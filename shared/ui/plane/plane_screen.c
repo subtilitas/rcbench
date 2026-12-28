@@ -7,6 +7,7 @@
  */
 
 #include "plane_screen.h"
+#include "plane_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

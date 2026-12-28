@@ -853,9 +853,6 @@ const char *servo_run_node_owed(void);
 /** @brief The line of the port the run that just ended gives back; NULL for
  *         none.  @return Valid until the next call. */
 const char *servo_run_node_returns(void);
-/** @brief Whether that port is the bound node's.
- *  @return true when that port is the bound node's. */
-bool servo_run_node_here(void);
 /** @brief The node port a screen needs the node's pages for: SERVO's target,
  *         and on PLANE the port that waits to go back.
  *  @param shown The screen shown.  @return 1 to 9; 0 none. */

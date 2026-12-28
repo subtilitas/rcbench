@@ -6,6 +6,7 @@
  */
 
 #include "ui_band.h"
+#include "ui_band_test.h"
 
 #include <stdio.h>
 #include <string.h>

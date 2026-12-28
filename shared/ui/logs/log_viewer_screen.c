@@ -33,6 +33,7 @@
  */
 
 #include "log_viewer_screen.h"
+#include "log_viewer_screen_test.h"
 
 #include <math.h>
 #include <stdio.h>

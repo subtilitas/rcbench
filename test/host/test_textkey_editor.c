@@ -24,6 +24,7 @@
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
 
 /** @brief The editor's keyboard area on FILES: under a panel of 8 rows. */
 static const gfx_rect_t k_area = { 8, 236, 1008, 260 };

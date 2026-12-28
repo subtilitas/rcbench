@@ -42,6 +42,7 @@
 #include "servo_rudder_int.h"
 #include "ui_help.h"
 #include "ui_workbench.h"
+#include "../../shared/ui/frame/ui_help_test.h"
 
 /** @brief The AS5600's center count in these cases. */
 #define CENTER_COUNT 2048u

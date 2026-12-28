@@ -41,6 +41,7 @@
 /* UPDATES' step control and SKIP, REMINDER AT START and HOLD 2s: UPDATE
  * IOMCU, in the body's coordinates. */
 #include "upd_spots.h"
+#include "../../shared/ui/update/coproc_update_screen_test.h"
 
 #define TICK_S     (1.0f / 39.0f)
 #define HOLD_TICKS ((int)(UI_HOLD_S / TICK_S) + 5)

@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "log_compare.h"
+#include "log_compare_test.h"
 #include "log_sweep.h"
 #include "ui_text.h"
 #include "ui_widgets.h"

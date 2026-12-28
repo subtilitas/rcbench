@@ -29,6 +29,8 @@
 #include "ui_widgets.h"
 #include "motor_spots.h"
 #include "link_pages_kst.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "print_ctl.h"
+#include "print_ctl_test.h"
 
 #include <stdio.h>
 #include <string.h>

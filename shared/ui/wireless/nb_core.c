@@ -7,6 +7,7 @@
  */
 
 #include "nb_core.h"
+#include "nb_core_test.h"
 
 #include <math.h>
 #include <stdio.h>

@@ -19,6 +19,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "imu_rig.h"
+#include "../../shared/ui/wireless/imu_ctl_test.h"
+#include "../../shared/ui/wireless/imu_sensor_test.h"
 
 /* Bound to the sensor, subscribed, and streaming at 50Hz. */
 static void connected(rig_t *r)

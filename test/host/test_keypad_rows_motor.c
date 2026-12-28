@@ -30,6 +30,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "motor_spots.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

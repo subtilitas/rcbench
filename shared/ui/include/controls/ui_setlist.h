@@ -572,15 +572,6 @@ gfx_rect_t ui_setlist_row_part(const ui_setlist_t *sl, int i,
                                ui_sl_part_t part);
 
 /**
- * @brief The row under a point of the pane.
- * @param sl The list.
- * @param x  The point's x, px.
- * @param y  Its y.
- * @return The row; -1 off every row.
- */
-int ui_setlist_row_at(const ui_setlist_t *sl, int x, int y);
-
-/**
  * @brief The rows' count.
  * @param sl The list.
  * @return The count.

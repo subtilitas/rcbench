@@ -21,6 +21,7 @@
 
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /* PROG 5V's button, mirrored from supply_screen_int.h: the box ends at the
  * left card's inner edge, x 618, and stands PROG5V_BOX_H over the legend

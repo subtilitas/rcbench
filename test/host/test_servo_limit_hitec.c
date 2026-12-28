@@ -19,6 +19,7 @@
 
 #include "servo_ready_int.h"
 #include "ui_text.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
 
 /** @brief The screen's left column, where LIMIT RUN asks. */
 static const gfx_rect_t k_left = { UI_MARGIN, UI_MARGIN, 620,

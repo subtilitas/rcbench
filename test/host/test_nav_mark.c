@@ -29,6 +29,8 @@
 #include "nav_rig.h"
 
 #include "node_balance.h"
+#include "../../shared/ui/frame/overview_screen_test.h"
+#include "../../shared/ui/frame/ui_watermark_test.h"
 
 /* ------------------------------------------------------- the simulation mark */
 

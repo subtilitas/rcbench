@@ -86,12 +86,6 @@ bool copy_pick_open(copy_pick_view_t view, const outbind_t *b, uint8_t index,
  */
 bool copy_pick_open_in(copy_pick_view_t view);
 
-/**
- * @brief The catalogue entry the list is for.
- * @return The entry, or -1 while no list is open.
- */
-int copy_pick_index(void);
-
 /** @brief Close the list without writing. */
 void copy_pick_close(void);
 
@@ -139,20 +133,6 @@ void copy_pick_follow(copy_pick_view_t view, const outbind_t *b, bool read);
  */
 copy_pick_act_t copy_pick_event(const touch_event_t *evt, const outbind_t *b,
                                 outbind_t *out);
-
-/**
- * @brief The list's box.
- * @return The box, empty while no list is open.
- */
-gfx_rect_t copy_pick_rect(void);
-
-/**
- * @brief Row @p row of the open list.
- * @param row 0 to OUTBIND_COPY_CHANNELS - 1 for CH 1 to CH 8, COPY_PICK_REMOVE
- *            for REMOVE.
- * @return Its box, empty while no list is open or past the rows.
- */
-gfx_rect_t copy_pick_row(unsigned row);
 
 /**
  * @brief Draw the open list; nothing while none is open.

@@ -19,6 +19,7 @@
 
 #include "ui_footer.h"
 #include "upd_dev.h"
+#include "../../shared/ui/update/upd_dev_test.h"
 
 /** @brief The devices' entry's middle, body coordinates. @{ */
 #define ENTRY_X (UPD_DEV_X + UPD_DEV_W / 2)

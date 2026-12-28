@@ -7,6 +7,7 @@
  */
 
 #include "sbk_screen.h"
+#include "sbk_screen_test.h"
 
 #include <string.h>
 

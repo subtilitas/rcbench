@@ -33,6 +33,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/frame/ui_help_test.h"
 
 /**
  * @brief Whether @p a and @p b come closer than @p gap px.

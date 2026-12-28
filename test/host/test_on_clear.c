@@ -39,6 +39,7 @@
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /** @brief SUPPLY's PROG 5V button, as test_prog5v_supply.c has it. */
 #define P5_BTN_X (618 - PROG5V_BOX_BTN_W / 2)

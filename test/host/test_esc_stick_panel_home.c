@@ -14,6 +14,8 @@
  */
 
 #include "esc_stick_panel_rig.h"
+#include "../../shared/ui/frame/ui_text_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* The pages the controls are on.  Closed: PROGRAM's list shows, and the
  * session is not open. */

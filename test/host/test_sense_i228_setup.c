@@ -27,6 +27,8 @@
 #include "settings_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
 
 /* Whether the driver takes the pair, as the page asks it. */
 static bool driver_takes(unsigned uohm, unsigned da)

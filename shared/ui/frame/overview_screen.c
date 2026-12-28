@@ -6,6 +6,7 @@
  */
 
 #include "overview_screen.h"
+#include "overview_screen_test.h"
 
 #include <string.h>
 

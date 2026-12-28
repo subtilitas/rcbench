@@ -11,6 +11,7 @@
  */
 
 #include "ui_text.h"
+#include "ui_text_test.h"
 #include "ui_card_text.h"
 
 #include <errno.h>

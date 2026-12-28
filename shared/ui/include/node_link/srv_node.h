@@ -670,16 +670,6 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
 srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
 
 /**
- * @brief ARM for @p roles, as srv_node_arm(): the bench's one state
- *        (bench_pair.h) sends the run's roles.
- * @param c      The controller.
- * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
- * @param now_ms The clock, ms.
- * @return As srv_node_arm(); SRV_ARM_NO_NODE for a roles value of 0.
- */
-srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
-
-/**
  * @brief ARM for @p roles, as srv_node_arm_roles(), for a run that needs
  *        board 4 (@p board4).  The bench's one state (srv_pair_take())
  *        takes the roles and the board with the ask: a servo run on a
@@ -693,16 +683,6 @@ srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
  */
 srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
                            uint32_t now_ms);
-
-/**
- * @brief ACCEPT (RCNODE_OP_SRV_ACCEPT), once: the node's accept card,
- *        whose 2s hold accepts this link and ends the node's latch without
- *        arming.  Owed as an ARM is, and dropped by a stop or a SAFE.
- * @param c      The controller.
- * @param now_ms The clock, ms.
- * @return As srv_node_arm().
- */
-srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
 
 /**
  * @brief A run on a node port (LIMIT RUN, RUDDER AUTO) begins or ends.

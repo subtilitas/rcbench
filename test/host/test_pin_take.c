@@ -39,7 +39,6 @@
 
 #include "bind_link.h"
 #include "outputs_screen_int.h"
-#include "pin_take.h"
 #include "port_view.h"
 #include "servo_screen.h"
 #include "text_mask.h"
@@ -52,6 +51,9 @@
 #include "link_pages_outputs.h"
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/frame/ui_cats_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/pin_take_test.h"
 
 /** @brief A point off the card: the IN USE column. */
 #define USE_X_PROBE 900

@@ -15,6 +15,7 @@
 #include "out_bind.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/outputs/copy_pick_test.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 #define W 1024

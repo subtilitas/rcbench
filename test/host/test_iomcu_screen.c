@@ -17,6 +17,7 @@
 #include "settings_screen.h"
 #include "ui_band.h"
 #include "ui_text.h"
+#include "../../shared/ui/update/iomcu_screen_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

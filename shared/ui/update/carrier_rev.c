@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "carrier_rev.h"
+#include "carrier_rev_test.h"
 
 #include <stdatomic.h>
 #include <stddef.h>

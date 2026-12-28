@@ -27,6 +27,7 @@
  */
 
 #include "logview_rig.h"
+#include "../../shared/ui/logs/log_select_test.h"
 
 /* -------------------------------------------------------------- pages --- */
 

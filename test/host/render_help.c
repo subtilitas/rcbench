@@ -24,6 +24,8 @@
 #include "ui_band.h"
 #include "ui_help.h"
 #include "ui_screen.h"
+#include "../../shared/ui/frame/ui_help_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /**
  * @brief A tap of contact 1 at the middle of @p r, in panel coordinates.

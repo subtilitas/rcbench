@@ -146,35 +146,6 @@ void iomcu_screen_set_view(const iomcu_view_t *v);
 bool iomcu_screen_take(iomcu_cmd_t *out);
 
 /**
- * @brief Where a part lies, in the body's coordinates.
- * @param part The part.
- * @return Its rectangle.
- */
-gfx_rect_t iomcu_screen_part(iomcu_part_t part);
-
-/**
- * @brief Whether a part takes a press now.
- * @param part The part.
- * @return true when a part takes a press now.
- */
-bool iomcu_screen_ready(iomcu_part_t part);
-
-/**
- * @brief The GPIO PIN shows: one of the view's pins.
- * @return The GPIO; 0xFF while the view has none.
- */
-uint8_t iomcu_screen_pin(void);
-
-/**
- * @brief Whether MODE shows RAW 1MHz.
- * @return true for raw mode.
- */
-bool iomcu_screen_raw(void);
-
-/** @brief Draw the screen whole at its next render. */
-void iomcu_screen_invalidate(void);
-
-/**
  * @brief Whether the contact of a completed hold that switches the image is
  *        still down.
  * @return true from the hold's end to the release, the change of screen or

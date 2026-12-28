@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srvn_bus.h"
+#include "srvn_bus_test.h"
 
 #include <stdio.h>
 #include <string.h>

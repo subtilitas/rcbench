@@ -34,6 +34,7 @@
 #include "supply_screen_rig.h"
 
 #include "prog5v_box.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /* PROG 5V's button, as test_prog5v_supply.c mirrors it from
  * supply_screen_int.h: the right end of the box over the legend. */

@@ -22,6 +22,10 @@
 #include "servo_active.h"
 #include "servo_end_ask.h"
 #include "servo_limit_state.h"
+#include "../../shared/ui/frame/ui_text_test.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 enum { LO = SERVO_LIMRUN_LO, HI = SERVO_LIMRUN_HI };
 

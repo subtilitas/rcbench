@@ -163,35 +163,10 @@ void wl_search_put_file(wls_view_t *v, unsigned i, const char *file);
 const ui_screen_t *wl_search_screen(void);
 
 /**
- * @brief The device the screen shows.
- * @return The entry, NULL before the first wl_search_open().
- */
-const wls_device_t *wl_search_device(void);
-
-/**
  * @brief The screen's view of its device, as it reads it now.
  * @param out Receives it; zeroed with no device.
  */
 void wl_search_view(wls_view_t *out);
-
-/**
- * @brief Whether the bind question is open.
- * @return True while it shows.
- */
-bool wl_search_asking(void);
-
-/**
- * @brief The device the open question binds.
- * @return Its copy as the tap took it; NULL with no question.
- */
-const wls_dev_t *wl_search_asked(void);
-
-/**
- * @brief Whether UNBIND takes its hold: the view names a bound device and
- *        no question is open.
- * @return True while it is drawn live.
- */
-bool wl_search_unbind_ready(void);
 
 /**
  * @brief Found device @p i's row, in the body's coordinates.
@@ -224,9 +199,6 @@ const char *wl_search_state_line(char *buf, size_t n);
  * @return @p buf; "" with no buffer or no device.
  */
 const char *wl_search_dev_line(const wls_dev_t *d, char *buf, size_t n);
-
-/** @brief Repaint the screen on the next frame of each framebuffer. */
-void wl_search_invalidate(void);
 
 /**
  * @brief The Dial's focus items (ui_focus.h): the found devices and SCAN

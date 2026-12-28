@@ -27,6 +27,8 @@
 #include "link_pages_status.h"
 
 #include "rbmod_told.h"
+#include "../../shared/ui/receiver/analyser_screen_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

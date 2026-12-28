@@ -20,6 +20,7 @@
 
 #include "outputs_node.h"
 #include "picker_screen.h"
+#include "picker_screen_test.h"
 #include "ui_text.h"
 
 #include "picker_screen_int.h"

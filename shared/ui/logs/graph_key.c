@@ -8,6 +8,7 @@
  */
 
 #include "graph_key.h"
+#include "graph_key_test.h"
 
 #include <stdio.h>
 #include <string.h>

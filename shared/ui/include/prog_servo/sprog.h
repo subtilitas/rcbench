@@ -452,13 +452,6 @@ bool sprog_due(sprog_t *f, int row);
  */
 void sprog_view_begin(sprog_t *f, uint8_t mask);
 /**
- * @brief The cell of row @p row while it shows on the tab shown.
- * @param f   the frame
- * @param row the row, an index of def->rows
- * @return the cell, or NULL
- */
-sprog_cell_t *sprog_cell(sprog_t *f, int row);
-/**
  * @brief Adds a note at @p level; nothing past SPROG_NOTES.
  * @param f     the frame
  * @param s     the text, kept until the next sprog_view_begin()
@@ -522,10 +515,6 @@ gfx_rect_t sprog_hold_rect(const sprog_t *f);
  * @param f the frame
  * @return the tab */
 int sprog_tab(const sprog_t *f);
-/** @brief Shows the table's tab @p tab where it shows; notes from page 1.
- * @param f the frame
- * @param tab the tab */
-void sprog_tab_set(sprog_t *f, int tab);
 
 /* ---------------------------------------------------------- the editors */
 

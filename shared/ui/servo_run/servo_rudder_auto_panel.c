@@ -25,6 +25,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 
 /** @brief The box's column: RUDDER's, from x 18, 500px wide. */
 #define RA_X      (PAD + 10)

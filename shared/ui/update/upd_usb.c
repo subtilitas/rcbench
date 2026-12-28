@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "upd_usb.h"
+#include "upd_usb_test.h"
 
 #include <string.h>
 

@@ -11,6 +11,7 @@
  */
 
 #include "servo_label_rows.h"
+#include "servo_label_rows_test.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -259,7 +260,11 @@ static bool new_busy(void)
     return s_io != NULL && s_io->new_busy != NULL && s_io->new_busy();
 }
 
-const char *servo_label_new_why(void)
+/**
+ * @brief Why NEW ID takes no press now.
+ * @return The reason; NULL while it takes one.
+ */
+static const char *servo_label_new_why(void)
 {
     if (servo_screen_run_active()) {
         return TR(SVL_RUN_ACTIVE);
@@ -333,7 +338,11 @@ static ui_text_id_t print_label(void)
     return printed_before() ? TX_SVL_PRINT_AGAIN : TX_SVL_PRINT;
 }
 
-const char *servo_label_print_why(void)
+/**
+ * @brief Why PRINT takes no press now.
+ * @return The reason; NULL while it takes one.
+ */
+static const char *servo_label_print_why(void)
 {
     const print_view_t *v = print_ctl_view();
     if (servo_active_id() == NULL) {

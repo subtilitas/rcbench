@@ -61,6 +61,8 @@
 #include "supply_page.h"
 #include "ui_board.h"
 #include "wire_set.h"
+#include "../../shared/ui/outputs/port_view_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

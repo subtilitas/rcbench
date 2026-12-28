@@ -106,9 +106,6 @@ void analyser_pass_cancel(void);
  */
 void analyser_pass_leave(void);
 
-/** @brief Forgets every press, hold and ownership: the screen's reset. */
-void analyser_pass_reset(void);
-
 /**
  * @brief Time passed: ARM's hold fills and, at 2s, asks the ARM of the
  *        surface role through the arming service (servo_screen_rx_post());

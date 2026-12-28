@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "rx_pick.h"
+#include "rx_pick_test.h"
 
 #include <stdio.h>
 #include <string.h>

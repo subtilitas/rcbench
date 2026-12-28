@@ -173,12 +173,6 @@ void ui_shot_poll(void);
 ui_shot_change_t ui_shot_service(bool may_stay, bool may_open);
 
 /**
- * @brief Whether a picture is held, waiting or on the popup.
- * @return true from the capture to CANCEL or a save that worked
- */
-bool ui_shot_held(void);
-
-/**
  * @brief Whether the popup is open.
  * @return true while it covers the body
  */
@@ -203,43 +197,6 @@ void ui_shot_render(gfx_canvas_t *c, int buf);
 
 /** @brief Repaint the popup into both framebuffers. */
 void ui_shot_invalidate(void);
-
-/**
- * @brief The picture, for tests.
- * @return its pixels, or NULL with none held
- */
-const gfx_color_t *ui_shot_image(void);
-
-/**
- * @brief The preview, for tests.
- * @return its pixels, or NULL with none held
- */
-const gfx_color_t *ui_shot_preview(void);
-
-/**
- * @brief The name as typed, for tests and the popup.
- * @return the name without its extension
- */
-const char *ui_shot_name(void);
-
-/**
- * @brief The text the popup's status line shows, for tests.
- * @return the text, "" for none
- */
-const char *ui_shot_status(void);
-
-/**
- * @brief The popup's keyboard, for tests.
- * @return the keyboard
- */
-const ui_textkey_t *ui_shot_keyboard(void);
-
-/**
- * @brief Where a key of the popup's keyboard is, for tests.
- * @param key  the key (ui_textkey.h)
- * @return its rectangle in body coordinates
- */
-gfx_rect_t ui_shot_key_rect(int key);
 
 #ifdef __cplusplus
 }

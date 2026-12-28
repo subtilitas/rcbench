@@ -130,41 +130,12 @@ bool wireless_printer_printed(const char *id);
  *         and SETUP's repaint from the view's changes. */
 void wireless_printer_tick(void);
 
-/** @brief Forget what the tick saw and the printed ids (the tests). */
-void wireless_printer_reset(void);
-
 /**
  * @brief The panel's rescan of the printer files, for RESCAN FILES.
  * @param fn It: true when the rescan is taken; NULL none (RESCAN FILES
  *           then says the card is busy).
  */
 void wireless_printer_set_rescan(bool (*fn)(void));
-
-/**
- * @brief Driver's value: the file that drives the bound printer's id
- *        (`prn_drv`) with its version and place, the card file's refusal
- *        when no file of that id loads, or NO PRINTER FILE.
- * @param out Takes it.
- * @param n   Its size, bytes.
- */
-void wireless_printer_driver_word(char *out, size_t n);
-
-/**
- * @brief A file in force in words: `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2
- *        CARD`.
- * @param e   The entry.
- * @param out Takes it.
- * @param n   Its size, bytes.
- */
-void wireless_printer_file_word(const prn_entry_t *e, char *out, size_t n);
-
-/**
- * @brief A refusal in words: `FILE ERROR E07 LINE 12`, `FILE ERROR E31`.
- * @param e   The entry.
- * @param out Takes it.
- * @param n   Its size, bytes.
- */
-void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n);
 
 /**
  * @brief The roll `prn_roll` names.

@@ -116,7 +116,9 @@ Die Ebenen `web` sind das TypeScript der Seiten, das kein C-Modul einbindet.
 `tools/check_layers.py --check` liest jedes Include und schlägt fehl mit Datei,
 Zeile, Regel und dem, was zu tun ist; ebenso bei einem Zyklus, bei einem privaten
 Header (`*_int.h`) außerhalb seines Moduls und bei einem Namen in der Liste, den
-kein Include braucht. Was zwei Module einer Ebene beide brauchen, wandert auf eine
+kein Include braucht. Ein Testzugang (`*_test.h` außerhalb eines `include/`)
+deklariert, was die Host-Tests aufrufen und keine Produktdatei. Er ist ebenso privat
+für sein Modul, also bindet ihn keine Firmware-Datei ein. Was zwei Module einer Ebene beide brauchen, wandert auf eine
 Ebene darunter, oder der Aufrufer übergibt es.
 
 Die `CMakeLists.txt` eines Moduls nennt die Module, die es einbindet, und keine
@@ -176,7 +178,8 @@ und `firmware/node/main` einen für jeden Teil der Funkmodule
 ([Die Ordner von `firmware/node/main`](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain), auf Englisch).
 `shared/bench`, `shared/outputs`, `firmware/iomcu/src` und
 `firmware/panel/main` können ebenfalls Unterordner haben. Eine
-C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner. Ein öffentlicher
+C-Datei und ihr privater Header (`*_int.h`) liegen nebeneinander im Unterordner,
+der Testzugang `plane_screen_test.h` des öffentlichen `plane_screen.h` daneben. Ein öffentlicher
 Header von `shared/` liegt im `include/` des Moduls oder in einem gleichnamigen
 Unterordner davon. Der Unterordner gehört zum Modul: Komponente, Bibliothek, Ebene
 und CMake-Kanten sind die des Moduls. Ein Unterordner eines Moduls von `shared/` mit

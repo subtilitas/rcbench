@@ -6,6 +6,7 @@
  */
 
 #include "upd_wizard.h"
+#include "upd_wizard_test.h"
 
 #include <stdio.h>
 #include <string.h>

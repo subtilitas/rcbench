@@ -34,6 +34,7 @@
 #include "ui_theme.h"
 
 #include "rbmod_told.h"
+#include "../../shared/ui/outputs/ports_view_test.h"
 
 #define W 600
 #define H 420

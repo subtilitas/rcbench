@@ -20,6 +20,7 @@
 #include "render_srvn.h"
 #include "srvn_screen.h"
 #include "srvn_test_sim.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)

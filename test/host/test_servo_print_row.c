@@ -32,6 +32,10 @@
 
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
+#include "../../shared/ui/label/print_ctl_test.h"
+#include "../../shared/ui/label/servo_label_rows_test.h"
+#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 /** @brief The printer the cases bind. @{ */
 #define ADDR_A "A4:93:40:30:FA:71 P"

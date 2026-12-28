@@ -85,11 +85,6 @@ bool hitec_panel_run_no_servo(void);
  *  @param out Receives it.
  *  @return out->ok. */
 bool hitec_panel_run_servo(hitec_run_servo_t *out);
-/** @brief The values the servo holds after the last write's read-back
- *         (hitec_prog_run_values()).
- *  @param value Receives the left and the right travel.
- *  @return false while no read-back stands. */
-bool hitec_panel_run_values(uint16_t value[2]);
 /** @brief The file that holds the servo as the run found it.
  *  @return Its base name, kept over the run's LEAVEs; "" for none. */
 const char *hitec_panel_run_backup(void);

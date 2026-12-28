@@ -30,6 +30,7 @@
 #include "srvn_screen.h"
 #include "rcnode.h"
 #include "link_pages_identity.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /** @brief Tile @p i's middle, in panel coordinates. */
 static void tap_tile(int i)

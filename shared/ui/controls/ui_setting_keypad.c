@@ -7,6 +7,7 @@
  */
 
 #include "ui_setting_keypad.h"
+#include "ui_setting_keypad_test.h"
 
 #include <math.h>
 #include <stdio.h>

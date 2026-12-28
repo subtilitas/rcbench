@@ -26,6 +26,7 @@
 #include "prog_choice.h"
 #include "servo_node_target.h"
 #include "wireless_srv.h"
+#include "../../shared/ui/node_link/servo_node_target_test.h"
 
 /** @brief The list with the node's ports: 5 local entries and S1 to S9. */
 #define NODE_LIST (1 + (int)LINK_PG_PORTS_MAX + (int)PORT_REF_NODE_PORTS)

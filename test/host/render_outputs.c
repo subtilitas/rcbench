@@ -52,6 +52,9 @@
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "wireless_srv.h"
+#include "../../shared/ui/node_link/outputs_node_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
 
 /** @brief The drawing the IOmcu serves for the RP2350-CAN. */
 extern const uint8_t  board_drawing_rp2350_can[];

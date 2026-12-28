@@ -285,6 +285,13 @@ static void channel_r(ui_help_page_t *p)
     add_arm(p);
 }
 
+bool sn_ports_idle(void)
+{
+    return !sn_is_off(SRVN_P_RAIL, 0) && (sn.view.f.port_on & RCNODE_SPT_PORTS) == 0u
+           && !sn.view.on_open && sn.qn == 0 && !sn.have_press
+           && !srvn_screen_test_busy() && !srvn_screen_read_all_on();
+}
+
 /**
  * @brief Whether every part that stops something now lies whole in @p live.
  *        ALL PORTS OFF counts while it stops something (sn_ports_idle()).

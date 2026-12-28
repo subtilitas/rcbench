@@ -34,6 +34,7 @@
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
 
 bool render_plane_view(const char *view)
 {

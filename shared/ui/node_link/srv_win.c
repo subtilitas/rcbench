@@ -6,6 +6,7 @@
  */
 
 #include "srv_win.h"
+#include "srv_win_test.h"
 
 #include <string.h>
 

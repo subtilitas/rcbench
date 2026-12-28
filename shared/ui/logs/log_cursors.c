@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "log_cursors.h"
+#include "log_cursors_test.h"
 #include "log_span.h"
 #include "ui_text.h"
 #include "ui_widgets.h"

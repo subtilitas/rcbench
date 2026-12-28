@@ -65,23 +65,6 @@ typedef enum {
 void ui_target_row_init(ui_target_row_t *t, gfx_rect_t row);
 
 /**
- * @brief The value box: the row less the label's share.
- * @param t The row.
- * @return The row less UI_TARGET_LABEL_W px at its left, or
- *         UI_TARGET_LABEL_W_TALL from UI_TARGET_TALL_H on; an empty
- *         rectangle for NULL or a row no wider than the label.
- */
-gfx_rect_t ui_target_row_value_rect(const ui_target_row_t *t);
-
-/**
- * @brief The face the row draws its label and its value in.
- * @param t The row.
- * @return The 10 x 20 face from UI_TARGET_TALL_H on, UI_FONT_LABEL under
- *         it and for NULL.
- */
-const gfx_font_t *ui_target_row_font(const ui_target_row_t *t);
-
-/**
  * @brief How many cells of text the value box holds, in the row's face.
  * @param t The row.
  * @return The box's width less 8px each side over the face's cell width;

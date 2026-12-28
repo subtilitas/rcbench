@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_node_target.h"
+#include "servo_node_target_test.h"
 #include "rx_pass_map.h"
 
 #include <stdio.h>

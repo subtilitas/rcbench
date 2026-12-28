@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "analyser_pass.h"
+#include "analyser_pass_test.h"
 #include "analyser_map_int.h"
 
 #include <stdio.h>

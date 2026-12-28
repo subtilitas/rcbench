@@ -40,6 +40,7 @@
  */
 
 #include "esc_stick_panel.h"
+#include "esc_stick_panel_test.h"
 
 #include <math.h>
 #include <stdio.h>

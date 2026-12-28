@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel.h"
+#include "hitec_panel_test.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -421,7 +422,9 @@ static void options_fresh(void)
     }
 }
 
-void hitec_panel_screen_entry(void)
+/** @brief The SERVO screen was entered: the options are read from the
+ *         settings, and the model's write gate shuts. */
+static void hitec_panel_screen_entry(void)
 {
     hitec_prog_move_stop(&hp.prog);
     options_fresh();

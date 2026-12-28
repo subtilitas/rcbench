@@ -21,6 +21,7 @@
 #include "servo_end_ask.h"
 #include "servo_orig_keep.h"
 #include "servo_run.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 void servo_orig_keep_begin(void);

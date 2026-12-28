@@ -7,6 +7,7 @@
  */
 
 #include "wireless_node.h"
+#include "wireless_node_test.h"
 
 #include <stdio.h>
 #include <string.h>

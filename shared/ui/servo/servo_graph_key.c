@@ -37,6 +37,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_screen_test.h"
 
 /** @brief The empty rectangle: no key. */
 static const gfx_rect_t k_none = { 0, 0, 0, 0 };

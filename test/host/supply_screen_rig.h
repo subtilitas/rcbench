@@ -33,6 +33,7 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "ui_workbench.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

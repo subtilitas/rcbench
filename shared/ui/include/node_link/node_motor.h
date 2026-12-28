@@ -367,11 +367,6 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
                 bool src_node);
 
 /**
- * @brief Clear: nothing written or taken.  @param p NULL does nothing.
- */
-void nmot_poles_init(nmot_poles_t *p);
-
-/**
  * @brief Whether the pole count is to be written now: the node answers,
  *        the run does not drive, none is on its way, the node has not
  *        taken @p poles on @p gen, and none went within
@@ -497,43 +492,6 @@ bool nmot_boot_fresh(const nmot_boot_t *b, uint32_t now_ms);
  *         the restarts seen.
  */
 bool nmot_boot_after(const nmot_boot_t *b, uint32_t from_ms);
-
-/**
- * @brief Clear the judgement.  @param g NULL does nothing.
- */
-void nmot_gap_init(nmot_gap_t *g);
-
-/**
- * @brief Start the bond's watch: no run, no error.
- * @param b The watch; NULL does nothing.
- */
-void nmot_bond_init(nmot_bond_t *b);
-
-/**
- * @brief One step of the bond's watch, each control pass: a run on the
- *        node that is ARMED on a link without its bond is one error, once
- *        a run.
- * @param b      The watch; NULL is no error.
- * @param armed  A run on the node holds the pair ARMED.
- * @param bonded The link to the node is bonded.
- * @return true on the step the error comes.
- */
-bool nmot_bond_step(nmot_bond_t *b, bool armed, bool bonded);
-
-/**
- * @brief One pass of the judgement.
- * @param g      The judgement; NULL is false.
- * @param drives The run drives (the pair ARMED for it).
- * @param have   A BENCH page is held.
- * @param age_ms Its age, ms.
- * @param now_ms The clock, ms.
- * @return true when this pass counts the run's error.
- */
-bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
-                   uint32_t now_ms);
-
-/** @brief Clear: no run.  @param r NULL does nothing. */
-void nmot_run_init(nmot_run_t *r);
 
 /**
  * @brief An ARM on the node was taken: its outputs are held from here on.

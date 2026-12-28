@@ -29,6 +29,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/files/files_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

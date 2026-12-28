@@ -8,6 +8,7 @@
  */
 
 #include "log_select.h"
+#include "log_select_test.h"
 
 #include <ctype.h>
 #include <stdio.h>

@@ -28,6 +28,7 @@
 #include "supply_link.h"
 #include "supply_page.h"
 #include "supply_screen.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 #define SUP_LAG_MS    20u    /* the module does what it is asked this late */
 #define SUP_READ_MS   100u   /* the panel's read of the page               */

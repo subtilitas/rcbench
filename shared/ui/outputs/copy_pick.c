@@ -6,6 +6,7 @@
  */
 
 #include "copy_pick.h"
+#include "copy_pick_test.h"
 
 #include <stdio.h>
 #include <string.h>

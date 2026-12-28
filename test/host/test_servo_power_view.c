@@ -27,6 +27,7 @@
 #include "servo_rudder_auto_panel_int.h"
 #include "ui_board.h"
 #include "ui_footer.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /** @brief SERVO fresh, the PD mini answering at 5.0V and 1.0A, its output
  *         on, and 20 samples of the rail plotted. */

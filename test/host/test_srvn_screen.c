@@ -21,6 +21,8 @@
 #include "srvn_model.h"
 #include "ui_footer.h"
 #include "ui_text.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)

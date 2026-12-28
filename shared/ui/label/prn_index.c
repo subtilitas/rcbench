@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "prn_index.h"
+#include "prn_index_test.h"
 
 #include <string.h>
 

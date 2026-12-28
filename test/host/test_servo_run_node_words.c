@@ -17,6 +17,7 @@
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"
+#include "../../shared/ui/servo_run/servo_run_test.h"
 
 /** @brief LIMIT RUN on S@p k, set up by its start, in force. */
 static void in_force(unsigned k)

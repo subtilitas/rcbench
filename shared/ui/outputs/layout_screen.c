@@ -14,6 +14,7 @@
  */
 
 #include "layout_screen.h"
+#include "layout_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

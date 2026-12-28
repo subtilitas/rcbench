@@ -133,14 +133,6 @@ bool upd_refusal_line(char *out, size_t n, fw_upd_t running,
                       fw_c6_ask_t ask);
 
 /**
- * @brief The versions' line.
- * @param v   the view
- * @param out the line
- * @param n   bytes of @p out
- */
-void upd_c6_line(const upd_c6_view_t *v, char *out, size_t n);
-
-/**
  * @brief The button's label: the hold's, or C6 UPDATE and the share while
  *        an update runs.
  * @param v   the view

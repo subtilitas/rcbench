@@ -178,16 +178,6 @@ uint8_t srvn_src(const srv_view_t *v, unsigned k);
 uint16_t srvn_powered(const srv_view_t *v);
 
 /**
- * @brief The channels that drive a pulse now: ARMED, a source other than
- *        OFF (or not known), and the port powered or fed by its own BEC
- *        (every port while the rail packet is not current: a BEC is then
- *        not known).
- * @param v The view; NULL reads 0.
- * @return Bit k channel k.
- */
-uint16_t srvn_live(const srv_view_t *v);
-
-/**
  * @brief The ports whose switch a HOLD 2s: ACTIVE PORTS ON asks for: active
  *        by the IOmcu's rule, with a switch, without a BEC, off now.
  * @param v The view; NULL reads 0.

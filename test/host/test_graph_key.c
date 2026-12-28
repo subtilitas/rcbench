@@ -40,6 +40,10 @@
 
 /* Last: its layout macros have short names (W, H, PAD). */
 #include "servo_screen_core_int.h"
+#include "../../shared/ui/logs/graph_key_test.h"
+#include "../../shared/ui/logs/log_viewer_screen_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /** @brief ui_router_int.h's: whether @p opener opens @p id, whose home
  *  tag then returns to it.  @param opener the card  @param id the screen

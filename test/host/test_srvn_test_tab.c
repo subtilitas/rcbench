@@ -12,6 +12,7 @@
  */
 #include "branch_rig.h"
 #include "srvn_test_tab_rig.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 /* -------------------------------------------------------------- the tab */
 

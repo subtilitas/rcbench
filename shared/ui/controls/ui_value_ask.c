@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "ui_value_gate.h"
+#include "ui_value_gate_test.h"
 
 /** @brief The stamp the last ARM posted carried; 0 before the first. */
 static uint32_t s_last_ask;

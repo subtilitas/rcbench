@@ -6,6 +6,7 @@
  */
 
 #include "dial_ctl.h"
+#include "dial_ctl_test.h"
 
 #include <stdio.h>
 #include <string.h>

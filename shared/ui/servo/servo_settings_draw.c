@@ -34,6 +34,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_screen_test.h"
 
 /**
  * @brief Whether the settings reached the card, along the bottom of a page.

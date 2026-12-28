@@ -20,6 +20,7 @@
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
 #include "rio.h"
+#include "../../shared/ui/node_link/rio_test.h"
 
 #include <stdint.h>
 #include <string.h>

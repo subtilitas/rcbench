@@ -21,6 +21,7 @@
 #include "sensors_rows.h"
 #include "settings_sensors.h"
 #include "ui_board.h"
+#include "../../shared/ui/setup/sensors_rows_test.h"
 
 #define RBMOD  ((uint16_t)OUTBIND_BOARD_RBMOD)
 #define MODULE ((uint16_t)OUTBIND_BOARD_PICO_HEADER)

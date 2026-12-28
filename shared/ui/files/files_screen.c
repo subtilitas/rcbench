@@ -15,6 +15,7 @@
  */
 
 #include "files_screen.h"
+#include "files_screen_test.h"
 
 #include <inttypes.h>
 #include <stdio.h>

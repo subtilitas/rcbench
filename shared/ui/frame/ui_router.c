@@ -7,6 +7,7 @@
  */
 
 #include "ui_screen.h"
+#include "ui_screen_test.h"
 #include "ui_shot.h"
 #include "shot_hold.h"
 #include "stop_hold.h"

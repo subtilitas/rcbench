@@ -6,6 +6,7 @@
  */
 
 #include "srv_tun.h"
+#include "srv_tun_test.h"
 
 #include <string.h>
 

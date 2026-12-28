@@ -7,6 +7,7 @@
  */
 
 #include "srvn_model.h"
+#include "srvn_model_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -6,6 +6,7 @@
  */
 
 #include "sbk_ctl.h"
+#include "sbk_ctl_test.h"
 
 #include <stdio.h>
 #include <string.h>

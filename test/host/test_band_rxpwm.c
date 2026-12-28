@@ -21,6 +21,7 @@
 #include "ui_theme.h"
 #include "link_pages_rx.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/frame/ui_band_test.h"
 
 static ui_bench_status_t status(void)
 {

@@ -6,6 +6,7 @@
  */
 
 #include "rio.h"
+#include "rio_test.h"
 
 #include <string.h>
 

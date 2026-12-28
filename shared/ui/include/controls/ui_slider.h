@@ -102,18 +102,6 @@ void ui_slider_init(ui_slider_t *s, gfx_rect_t track, float min, float max,
 void ui_slider_set_ticks(ui_slider_t *s, int n);
 
 /**
- * @brief Sets the presets, laid out in a row inside @p row with 4px gaps.
- * @param s the slider
- * @param values the presets' values
- * @param labels their labels
- * @param count how many
- * @param row the row they take
- */
-void ui_slider_set_presets(ui_slider_t *s, const float *values,
-                           const char *const *labels, int count,
-                           gfx_rect_t row);
-
-/**
  * @brief Sets the value, held to the range.
  *
  * @param s the slider

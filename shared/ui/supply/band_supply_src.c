@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "band_supply_src.h"
+#include "band_supply_src_test.h"
 
 #include <math.h>
 #include <string.h>

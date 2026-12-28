@@ -35,6 +35,9 @@
 #include "ui_card_text.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/frame/busfault_screen_test.h"
+#include "../../shared/ui/frame/ui_text_test.h"
+#include "../../shared/ui/prog_esc/esc_stick_panel_test.h"
 
 TEST_CASE(the_format_check_sees_what_is_read)
 {

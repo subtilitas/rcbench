@@ -32,6 +32,7 @@
 #include "link_pages_kst.h"
 #include "link_pages_prog.h"
 #include "prog_supply.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
 
 /* A suite with servos on several ports defines its own two. */
 #ifndef RIG_PORT

@@ -25,6 +25,7 @@
 #include "supply_screen.h"
 #include "ui_board.h"
 #include "ui_footer.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 enum { ST_OFF = 2, ST_ON = 3 };
 

@@ -15,6 +15,7 @@
 #include "servo_run.h"
 
 #include "../../shared/ui/plane/plane_batch_int.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
 
 /* LIMIT RUN's card reads @p text above every other line that names a value or
  * RESTORE: directly under the verdict. */

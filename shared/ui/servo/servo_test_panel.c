@@ -40,6 +40,7 @@
  * included after it may meet. */
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 
 static void test_apply(const servo_test_do_t *d);
 

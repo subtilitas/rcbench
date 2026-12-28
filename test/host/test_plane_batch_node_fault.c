@@ -13,6 +13,8 @@
 #include "branch_rig.h"
 #include "link_pages_outputs.h"
 #include "plane_batch_node_rig.h"
+#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_run/servo_run_test.h"
 
 /** @brief What goes wrong. */
 typedef enum { F_TAP, F_STOP, F_LINK, F_TRIP, F_ANGLE, F_LEAVE, F_BACK,

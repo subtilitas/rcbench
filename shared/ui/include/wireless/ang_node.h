@@ -347,33 +347,12 @@ bool ang_node_unzero(ang_node_t *c);
 ncl_req_t ang_node_name(ang_node_t *c, const char *name, bool armed);
 
 /**
- * @brief Where the node stands at @p now_ms.
- * @param c      The controller; NULL is ANG_LINK_OFF.
- * @param now_ms The clock, ms.
- * @return The state.
- */
-ang_link_t ang_node_link(const ang_node_t *c, uint32_t now_ms);
-
-/**
  * @brief What SETUP shows at @p now_ms.
  * @param c      The controller; NULL gives an OFF view.
  * @param now_ms The clock, ms.
  * @param out    Receives the view; NULL does nothing.
  */
 void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out);
-
-/**
- * @brief The last frame as the node sent it, without the panel's zero, and
- *        its age.
- * @param c      The controller.
- * @param now_ms The clock, ms.
- * @param out    Receives it.
- * @param age_ms Receives its age, ms.
- * @return false, and nothing written, without a frame of the bound node,
- *         while OFF, or for a NULL argument.
- */
-bool ang_node_frame(const ang_node_t *c, uint32_t now_ms, rcnode_ang_t *out,
-                    uint32_t *age_ms);
 
 /** @brief What ANGLE SOURCE NODE reads of the node, for the frame task. */
 typedef struct {
@@ -413,14 +392,6 @@ bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
  * @param out Receives it, SERVO_GRAV_NONE without a reading to use.
  */
 void ang_node_gravity(const ang_reading_t *r, servo_grav_t *out);
-
-/**
- * @brief An angle from a zero, wrapped into -18000 to 17999.
- * @param a    The angle, 0.01°.
- * @param zero The zero, 0.01°.
- * @return a - zero, 0.01°, wrapped.
- */
-int16_t ang_node_from_zero(int16_t a, int16_t zero);
 
 #ifdef __cplusplus
 }

@@ -14,6 +14,7 @@
  */
 
 #include "scanner_code.h"
+#include "scanner_code_test.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -80,7 +81,8 @@ typedef struct {
 /** @brief The screen, the frame task's. */
 static scanner_code_t v;
 
-void scanner_code_invalidate(void) { ui_cache_forget(&v.drawn); }
+/** @brief Draw the screen whole at its next render. */
+static void scanner_code_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t scanner_code_part(scanner_part_t part)
 {

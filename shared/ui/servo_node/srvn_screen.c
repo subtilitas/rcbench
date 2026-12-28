@@ -25,6 +25,7 @@
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "srvn_screen_test.h"
 
 _Static_assert(SN_TAB_Y + SN_TAB_H <= SN_STRIP_Y, "the tabs end over the strip");
 _Static_assert(SN_STRIP_Y + SN_STRIP_H < SN_BODY_Y, "the strip ends over the body");
@@ -244,13 +245,6 @@ static void open_last(void)
     }
     ui_router_goto(SCREEN_LOGS);
     log_viewer_back_leaves();
-}
-
-bool sn_ports_idle(void)
-{
-    return !rail_up() && (sn.view.f.port_on & RCNODE_SPT_PORTS) == 0u
-           && !sn.view.on_open && sn.qn == 0 && !sn.have_press
-           && !srvn_screen_test_busy() && !srvn_screen_read_all_on();
 }
 
 bool sn_is_off(srvn_part_t p, int k)

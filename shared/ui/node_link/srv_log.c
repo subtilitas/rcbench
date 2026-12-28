@@ -6,6 +6,7 @@
  */
 
 #include "srv_log.h"
+#include "srv_log_test.h"
 
 #include <stdarg.h>
 #include <stdio.h>

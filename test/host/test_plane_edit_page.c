@@ -19,6 +19,7 @@
 #include "help_check.h"
 #include "ui_focus.h"
 #include "ui_help.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
 
 /* "Discus" with a batch and "Other" on the card, EDIT PLANE of "Discus". */
 static void on_edit(void)

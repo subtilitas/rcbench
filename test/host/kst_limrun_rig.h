@@ -19,6 +19,7 @@
 #include "ui_board.h"
 /* kst_prog_say(): the test plants a message the programmer said earlier. */
 #include "../../shared/bench/kst_prog_int.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /* ------------------------------------------------- the SERVO screen's limit run */
 

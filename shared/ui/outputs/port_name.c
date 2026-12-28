@@ -113,7 +113,12 @@ size_t port_name_bench_pin(uint8_t gpio, char *buf, size_t cap)
     return ui_pin_name(buf, cap, gpio);
 }
 
-unsigned port_name_state(void)
+/**
+ * @brief What the names follow, as one number: the board, the carrier's
+ *        version, whether it is known, and the IOmcu's port order.
+ * @return it; another number when a name may have changed
+ */
+static unsigned port_name_state(void)
 {
     const unsigned board = (unsigned)ui_board() << 4;
     if (!prog_choice_rbmod()) {

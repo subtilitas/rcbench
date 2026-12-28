@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_end_ask.h"
+#include "servo_end_ask_test.h"
 
 #include <stdio.h>
 #include <string.h>

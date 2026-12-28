@@ -24,6 +24,7 @@
 #include "port_view.h"
 #include "prog_link.h"
 #include "ui_text.h"
+#include "../../shared/ui/outputs/port_view_test.h"
 
 static port_mail_t g_m = PORT_MAIL_INIT;
 static prog_link_t g_p;

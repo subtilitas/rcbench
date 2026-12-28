@@ -13,6 +13,7 @@
 #include "ui_screen.h"
 #include "ui_shot.h"
 #include "ui_textkey.h"
+#include "../../shared/ui/frame/ui_shot_test.h"
 
 /** @brief The answer the fake card task gives; true once. */
 static bool s_answer;

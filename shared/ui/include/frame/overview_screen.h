@@ -21,8 +21,6 @@
 extern "C" {
 #endif
 
-/** @brief Marks the whole screen to be drawn again. */
-void overview_invalidate(void);
 /**
  * @brief Gives the screen's table.
  *
@@ -37,22 +35,6 @@ const ui_screen_t *overview_screen(void);
  * @param real true when SUPPLY drives the PD mini
  */
 void overview_screen_set_supply_real(bool real);
-
-/**
- * @brief Whether the tile in slot @p slot carries the SIMULATED mark now.
- *
- * @param slot the slot, row by row from the top left
- * @return true when the tile shows the mark; false for an empty slot or
- *         one past the grid
- */
-bool overview_screen_tile_marked(int slot);
-
-/**
- * @brief The grid's columns: 4.
- *
- * @return the columns
- */
-int overview_screen_columns(void);
 
 /**
  * @brief The screen the tile in slot @p slot opens, row by row from the top
@@ -71,13 +53,6 @@ ui_screen_id_t overview_screen_tile(int slot);
  * @return the name
  */
 const char *overview_screen_tile_name(int slot);
-/**
- * @brief Gives the line under a tile's name in the language in force.
- *
- * @param slot the slot
- * @return the line; NULL for an empty slot
- */
-const char *overview_screen_tile_line(int slot);
 
 /**
  * @brief The slot's rectangle in the screen's own coordinates.

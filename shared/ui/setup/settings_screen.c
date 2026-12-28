@@ -30,6 +30,7 @@
  */
 
 #include "settings_screen.h"
+#include "settings_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

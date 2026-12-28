@@ -117,33 +117,6 @@ const char *ui_tr_pad(const ui_text_id_t *set, int count, int i, char *buf,
 const char *ui_tr_in(ui_lang_t lang, ui_text_id_t id);
 
 /**
- * @brief Whether @p lang's own table has @p id, rather than falling back.
- *
- * @param lang the language
- * @param id the text
- * @return true when @p lang's own table has @p id, rather than falling back
- */
-int ui_text_has(ui_lang_t lang, ui_text_id_t id);
-
-/**
- * @brief The cells @p id may take where it is drawn, from ui_text.def, or 0 when
- * the fit check measures it on a rendered screen instead.
- *
- * @param id the text
- * @return the cells; 0 when the fit check measures it
- */
-int ui_text_cells(ui_text_id_t id);
-
-/**
- * @brief The ID's name without the TX_ prefix, for the host's checks; "" on the
- *  panel, which carries no names.
- *
- * @param id the text
- * @return the name
- */
-const char *ui_text_name(ui_text_id_t id);
-
-/**
  * @brief The table of @p lang; NULL for English.
  *
  * @param lang the language
@@ -234,17 +207,6 @@ const char *const *ui_servo_table(void);
 const char *ui_on_off(int on);
 
 /* ---------------------------------------------------------------- units */
-
-/**
- * @brief Whether @p unit is a unit symbol, written with no space after its
- *        number: one of k_unit_symbols (ui_text.c), which holds the
- *        symbols of tools/check_units.py, alone or followed by a "/" part
- *        ("rpm/V", "%/s").
- * @param unit  the unit, UTF-8 ("mΩ"); NULL or "" is none
- * @return 1 for a symbol ("V", "S", a battery's cell count), 0 for a word
- *         ("GPIO"), none or NULL
- */
-int ui_unit_is_symbol(const char *unit);
 
 /**
  * @brief What stands between a number and @p unit: "" before a symbol

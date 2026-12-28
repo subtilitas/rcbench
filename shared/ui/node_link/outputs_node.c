@@ -19,6 +19,7 @@
 #include "settings.h"
 #include "srvn_model.h"
 #include "wireless_srv.h"
+#include "outputs_node_test.h"
 
 /** @brief A write whose result has not come by then is taken as NO LINK:
  *         the longest a job can run (RIO_BIND_JOB_MAX_MS, 68000ms) and 1000ms

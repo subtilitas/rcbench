@@ -26,6 +26,7 @@
 #include "servo_ready_int.h"
 #include "ui_board.h"
 #include "ui_text.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /* servo_screen_int.h's press guard and the SERVO and SERIES picks
  * (servo_pick.c), which this suite does not take in whole. */

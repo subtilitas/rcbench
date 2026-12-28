@@ -6,6 +6,7 @@
  */
 
 #include "node_motor.h"
+#include "node_motor_test.h"
 
 #include <stddef.h>
 #include <string.h>

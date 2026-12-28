@@ -33,9 +33,6 @@ extern "C" {
  */
 const ui_screen_t *layout_screen(void);
 
-/** @brief Every framebuffer's picture is stale: draw again. */
-void layout_screen_invalidate(void);
-
 /** @brief One connector position as the screen draws it. */
 typedef struct {
     char        role[8];   /**< the position's name, "J2-1"            */

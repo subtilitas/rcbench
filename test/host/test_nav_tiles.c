@@ -34,6 +34,12 @@
 #include "ui_setlist.h"
 #include "wifi_spots.h"
 #include "link_pages_identity.h"
+#include "../../shared/ui/frame/overview_screen_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
+#include "../../shared/ui/prog_esc/esc_stick_panel_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 static void tap_tile(int index)
 {

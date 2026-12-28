@@ -20,6 +20,7 @@
 #include "ui_text.h"
 
 #include "esc_link_rig.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
 
 /** @brief The session's area on MOTOR & ESC. */
 static const gfx_rect_t k_ew_area = { 0, PROG_FULL_Y, UI_PANEL_W,

@@ -144,19 +144,6 @@ void scanner_pane_test_line(const char *line, bool too_long, bool run_active,
 void scanner_pane_line(const char *line, servo_scan_t how, uint32_t now_ms);
 
 /**
- * @brief The last line kept and how it was taken.
- * @param at_ms Receives when it came, ms; may be NULL.
- * @return The line, "" for none; scanner_pane_taken() says how.
- */
-const char *scanner_pane_last(uint32_t *at_ms);
-
-/**
- * @brief How the last line was taken.
- * @return SCANNER_TAKEN_NONE before the first.
- */
-scanner_taken_t scanner_pane_taken(void);
-
-/**
  * @brief The entry's rows after its settings.
  * @param out Receives the rows; NULL counts them.
  * @param max Room in @p out.
@@ -180,12 +167,6 @@ const char *scanner_pane_state(char *buf, size_t n, gfx_color_t *ink);
  * @return The name in the language showing.
  */
 const char *scanner_pane_state_name(uint8_t state);
-
-/**
- * @brief Forget the view, the last line, TEST and the commands: SETUP's
- *        start and the host suite's.
- */
-void scanner_pane_reset(void);
 
 #ifdef __cplusplus
 }

@@ -45,6 +45,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/frame/ui_band_test.h"
 
 /** @brief The most a frame credits a hold, s; 8 of them are 2s exactly. */
 #define Q 0.25f

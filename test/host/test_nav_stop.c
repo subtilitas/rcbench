@@ -26,6 +26,7 @@
  */
 
 #include "nav_rig.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /** @brief The shaft in panel coordinates. */
 #define SHAFT_P_X SV_SHAFT_X

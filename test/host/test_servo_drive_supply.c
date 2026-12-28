@@ -27,6 +27,7 @@
 #include "prog5v_box.h"
 #include "servo_ready_int.h"
 #include "ui_board.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /** @brief SET V's and SET A's middle row on @p fn. */
 static int set_y(servo_fn_t fn)

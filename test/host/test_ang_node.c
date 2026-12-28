@@ -21,6 +21,7 @@
 #include "greatest.h"
 
 #include "ang_node.h"
+#include "../../shared/ui/wireless/ang_node_test.h"
 
 /** @brief The handles the rig serves, as bal_rig.h's. @{ */
 #define AR_CONN        3u

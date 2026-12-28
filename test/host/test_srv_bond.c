@@ -15,6 +15,7 @@
 
 #include "srv_bond.h"
 #include "srv_node.h"
+#include "../../shared/ui/node_link/srv_bond_test.h"
 
 /** @brief Every action owed, in srvb_take()'s order, as a bit set. */
 static unsigned drain(srvb_t *b)

@@ -139,13 +139,6 @@ bool imu_ctl_step(imu_ctl_t *c, uint32_t now_ms, bleu_act_t *out);
 void imu_ctl_view(const imu_ctl_t *c, imu_view_t *out);
 
 /**
- * @brief The link state of @p c (imu_view_t.link).
- * @param c The controller; NULL is IMU_LINK_OFF.
- * @return The state.
- */
-imu_link_t imu_ctl_link(const imu_ctl_t *c);
-
-/**
  * @brief The RATE option of SET_IMU_RATE as a WitMotion code.
  * @param option 0 10Hz, 1 20Hz, 2 50Hz, 3 100Hz, 4 200Hz; another is 50Hz.
  * @return The wit_rate_t code.

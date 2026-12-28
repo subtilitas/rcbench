@@ -39,6 +39,8 @@
 #include "safety_gate.h"
 #include "status_poll.h"
 #include "stop_latch.h"
+#include "../../shared/ui/frame/ui_band_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /** @brief LINK_FAULT_HEARTBEAT, FAULT 10. */
 #define BEAT ((uint16_t)LINK_FAULT_HEARTBEAT)

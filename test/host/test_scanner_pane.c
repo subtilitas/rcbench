@@ -20,6 +20,10 @@
 #include "servo_active.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
+#include "../../shared/ui/setup/scanner_code_test.h"
+#include "../../shared/ui/setup/scanner_pane_test.h"
+#include "../../shared/ui/setup/sensors_pane_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

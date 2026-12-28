@@ -20,6 +20,8 @@
 #include "link_pages_bench.h"
 #include "ui_footer.h"
 #include "ui_workbench.h"
+#include "../../shared/ui/controls/ui_footer_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /** @brief The body row 4px over the alert band: no text reaches it. */
 #define TEXT_FLOOR (UI_ALERT_Y - UI_BAND_H - 4)

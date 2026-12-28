@@ -110,21 +110,6 @@ void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
 bool srv_pair_node_live(const pair_node_t *node, uint8_t pair_st);
 
 /**
- * @brief The band's line for a refused ARM or ACCEPT, or an ended wait.
- * @param why The reason.
- * @return Its text, or TX_COUNT for one that gets no line (PAIR_OK,
- *         PAIR_WAITING, a panel stop or DISARM during the wait).
- */
-ui_text_id_t srv_pair_why_text(pair_why_t why);
-
-/**
- * @brief The band's line for an error of the pair.
- * @param err The error.
- * @return Its text; ALERT_SRV_LOST for PAIR_ERR_NONE.
- */
-ui_text_id_t srv_pair_err_text(pair_err_t err);
-
-/**
  * @brief The band's line for an error of the pair, with the node's reason
  *        for a failed ARM.
  * @param err The error.

@@ -19,6 +19,7 @@
 #include "port_ref.h"
 #include "rio_esc.h"
 #include "srvn_screen.h"
+#include "../../shared/ui/prog_esc/esc_wire_node_test.h"
 
 /** @brief The node's view as the frame task hands it on. */
 static srv_view_t g_v;

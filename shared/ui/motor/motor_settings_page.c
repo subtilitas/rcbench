@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "motor_screen.h"
+#include "motor_screen_test.h"
 #include "settings.h"
 #include "ui_setlist.h"
 #include "ui_text.h"

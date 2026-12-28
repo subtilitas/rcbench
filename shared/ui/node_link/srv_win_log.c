@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srv_win_log.h"
+#include "srv_win_log_test.h"
 
 #include <string.h>
 

@@ -40,7 +40,8 @@ static struct {
     ui_cache_t      drawn;        /**< the picture but its rows             */
 } s;  /**< the steps and the hold */
 
-void splash_invalidate(void) { ui_cache_forget(&s.drawn); }
+/** @brief Draws the whole splash again in every framebuffer. */
+static void splash_invalidate(void) { ui_cache_forget(&s.drawn); }
 
 /** @brief Every step pending, nothing held. */
 static void reset(void)

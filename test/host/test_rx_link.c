@@ -22,6 +22,7 @@
 #include "link_pages_identity.h"
 #include "link_pages_rx.h"
 #include "rxbus_auto.h"
+#include "../../shared/ui/receiver/analyser_screen_test.h"
 
 #define fresh() rig_fresh(RXBUS_SBUS)
 

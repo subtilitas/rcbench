@@ -26,6 +26,7 @@
 #include "ui_shapes.h"
 #include "ui_widgets.h"
 #include "wireless_srv.h"
+#include "outputs_node_test.h"
 
 /** @brief The node grid: three rows of three. */
 #define N_COLS   3
@@ -169,7 +170,8 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
     return true;
 }
 
-void outputs_node_sw_cancel(void)
+/** @brief A press on the switch under way is dropped. */
+static void outputs_node_sw_cancel(void)
 {
     if (on_s.sw.down) {
         ui_press_drop(&on_s.sw);

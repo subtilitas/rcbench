@@ -27,6 +27,9 @@
 #include "help_check.h"
 #include "ui_help.h"
 #include "wireless_pane.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 
 /* Pixels of one colour in a rectangle of the body. */
@@ -159,7 +162,8 @@ TEST_CASE(the_ports_of_a_node_name_their_servos_whole)
             CHECK_EQ(pl_pop_lines(name, true, top, low, sizeof(top)), 2);
             CHECK(gfx_text_cells(top) <= PL_POP_BESIDE);
             CHECK(gfx_text_cells(low) <= PL_POP_CELLS);
-            (void)snprintf(got, sizeof(got), "%s %s", top, low);
+            (void)snprintf(got, sizeof(got), "%s%s%s", top,
+                           low[0] != '\0' ? " " : "", low);
             CHECK_STR_EQ(got, name);
         }
     }

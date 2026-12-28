@@ -13,6 +13,7 @@
 
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "ui_screen_test.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"

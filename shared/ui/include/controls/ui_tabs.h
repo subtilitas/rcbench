@@ -113,13 +113,6 @@ void ui_tabs_render(const ui_tabs_t *t, gfx_canvas_t *c);
 #define UI_TABS_PAD     6
 
 /**
- * @brief The face the tabs' labels are drawn in now.
- * @param t The tabs.
- * @return The 10 x 20 face or UI_FONT_LABEL, as UI_TABS_LABEL_H says;
- *         UI_FONT_LABEL for NULL or no tab.
- */
-const gfx_font_t *ui_tabs_font(const ui_tabs_t *t);
-/**
  * @brief The tabs as ui_tabs_render() draws them, or with @p locked as a
  *        control that takes no press: the trough outlined, the selected
  *        tab's label dim rather than in the accent, a press under way not

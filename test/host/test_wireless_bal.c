@@ -18,6 +18,8 @@
 #include "wl_search.h"
 
 #include "wireless_bal.h"
+#include "../../shared/ui/wireless/wireless_bal_test.h"
+#include "../../shared/ui/wireless/wl_search_test.h"
 
 /** @brief The band's status with the bench ARMED or SAFE. */
 static void set_armed(bool armed)

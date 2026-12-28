@@ -13,6 +13,7 @@
  */
 #include "prog_registry.h"
 #include "servo_screen.h"
+#include "servo_screen_test.h"
 
 #include <math.h>
 

@@ -41,6 +41,9 @@
 #include "link_pages_identity.h"
 #include "link_pages_kst.h"
 #include "link_version.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* The SERVO tab's head names the port and, under it, what CONNECT asks
  * of the supply where the bench sets the supply; the labels of the rows

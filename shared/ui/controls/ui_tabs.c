@@ -7,6 +7,7 @@
  */
 
 #include "ui_tabs.h"
+#include "ui_tabs_test.h"
 
 #include <string.h>
 

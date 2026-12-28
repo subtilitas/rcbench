@@ -6,6 +6,7 @@
  */
 
 #include "busfault_screen.h"
+#include "busfault_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

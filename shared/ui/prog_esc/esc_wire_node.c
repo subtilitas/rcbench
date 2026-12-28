@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_node.h"
+#include "esc_wire_node_test.h"
 
 #include <math.h>
 #include <stdio.h>

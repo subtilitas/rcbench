@@ -32,6 +32,8 @@
 #include "log_name.h"
 #include "ui_textkey.h"
 #include "ui_workbench.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /** @brief RENAME LOG's middle row: the strip's tabs'. */
 #define LOG_Y MO_TAB_Y

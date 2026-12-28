@@ -30,6 +30,7 @@
 
 #include "rio_esc_rig.h"
 #include "rio_prog.h"
+#include "../../shared/ui/node_link/rio_esc_test.h"
 
 /* ------------------------------------------------------- the node's IOmcu */
 

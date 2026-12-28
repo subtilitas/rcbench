@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_node_drive.h"
+#include "servo_node_drive_test.h"
 
 #include <stdio.h>
 #include <string.h>

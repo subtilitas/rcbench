@@ -6,6 +6,7 @@
  */
 
 #include "sensors_pane.h"
+#include "sensors_pane_test.h"
 
 #include <stdio.h>
 

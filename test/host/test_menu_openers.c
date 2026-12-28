@@ -41,6 +41,11 @@
 #include "wifi_screen.h"
 #include "wifi_spots.h"
 #include "wireless_pane.h"
+#include "../../shared/ui/frame/overview_screen_test.h"
+#include "../../shared/ui/motor/motor_balance_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* Panel coordinates of the controls, from the suites' spots. */
 #define CAPS_TEST  SV_CAPS_X, (UI_BAND_H + SV_CAPS_TEST_Y)

@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "board_ask.h"
+#include "board_ask_test.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -70,7 +71,8 @@ typedef struct {
 /** @brief The question's one instance. */
 static board_ask_t a;
 
-void board_ask_invalidate(void) { ui_cache_forget(&a.drawn); }
+/** @brief Draw the question whole at its next render. */
+static void board_ask_invalidate(void) { ui_cache_forget(&a.drawn); }
 
 gfx_rect_t board_ask_part(board_ask_part_t part)
 {

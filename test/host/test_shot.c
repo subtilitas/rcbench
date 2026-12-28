@@ -9,6 +9,7 @@
 #include "wifi_screen.h"
 #include "coproc_update_screen.h"
 #include "ui_help.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /* ------------------------------------------------------------ the hold */
 

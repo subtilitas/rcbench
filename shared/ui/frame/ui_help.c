@@ -17,6 +17,7 @@
  */
 
 #include "ui_help.h"
+#include "ui_help_test.h"
 
 #include <stddef.h>
 #include <stdio.h>

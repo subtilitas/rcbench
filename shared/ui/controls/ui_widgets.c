@@ -15,6 +15,7 @@
  * entry macro of the same name. */
 #include "ui_text.h"
 #include "ui_widgets.h"
+#include "ui_widgets_test.h"
 
 #include <math.h>
 #include <stdio.h>

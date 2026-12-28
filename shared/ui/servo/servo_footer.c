@@ -47,6 +47,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_screen_test.h"
 
 /** @brief Each function's name in the footer and on its tile. */
 static const ui_text_id_t k_name[SERVO_FN_COUNT] = {

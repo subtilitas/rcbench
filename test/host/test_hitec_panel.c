@@ -38,6 +38,8 @@
 #include "ui_help.h"
 #include "rbmod_told.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /* The PORT row's label, left of its CONNECT button. */
 static void tap_port_label(void)

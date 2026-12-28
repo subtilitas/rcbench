@@ -19,6 +19,7 @@
 
 #include "layout_screen.h"
 #include "ui_board.h"
+#include "../../shared/ui/outputs/layout_screen_test.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

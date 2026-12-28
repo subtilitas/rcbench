@@ -16,6 +16,8 @@
 #include "ui_widgets.h"
 #include "ui_workbench.h"
 #include "ui_theme.h"
+#include "../../shared/ui/controls/ui_target_row_test.h"
+#include "../../shared/ui/controls/ui_workbench_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

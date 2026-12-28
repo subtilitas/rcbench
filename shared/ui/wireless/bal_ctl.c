@@ -6,6 +6,7 @@
  */
 
 #include "bal_ctl.h"
+#include "bal_ctl_test.h"
 
 #include <stddef.h>
 #include <string.h>

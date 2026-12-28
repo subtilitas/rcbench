@@ -7,6 +7,7 @@
  */
 
 #include "ui_target_row.h"
+#include "ui_target_row_test.h"
 #include "ui_widgets.h"
 
 #include <string.h>

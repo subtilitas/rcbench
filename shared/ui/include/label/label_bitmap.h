@@ -144,17 +144,6 @@ typedef struct {
 } label_bmp_t;
 
 /**
- * @brief Whether a roll can be printed, and its size in dots.
- * @param roll  the roll
- * @param w     out: dots across, or NULL
- * @param cols  out: image columns, or NULL
- * @return LABEL_OK, LABEL_NO_LABEL (a zero in the record), LABEL_TOO_SMALL
- *         or LABEL_TOO_LARGE
- */
-label_err_t label_roll_check(const label_roll_t *roll, uint16_t *w,
-                             uint16_t *cols);
-
-/**
  * @brief Whether a printer of geometry @p g can print a roll, and the
  *        label's size in dots as it is read.
  *
@@ -183,16 +172,6 @@ label_err_t label_roll_check_geom(const label_geom_t *g,
 size_t label_bmp_bytes_geom(const label_geom_t *g, const label_roll_t *roll);
 
 /**
- * @brief Size the bitmap for @p roll in the buffer @c b->bits of
- *        @c b->cap bytes and clear it to white, in the T50M Pro's
- *        geometry.
- * @param b     the bitmap; @c bits and @c cap set by the caller
- * @param roll  the roll
- * @return LABEL_OK, a refusal of label_roll_check(), or LABEL_MEMORY
- */
-label_err_t label_bmp_init(label_bmp_t *b, const label_roll_t *roll);
-
-/**
  * @brief label_bmp_init() in geometry @p g, which the bitmap keeps by
  *        pointer.
  * @param b     the bitmap; @c bits and @c cap set by the caller
@@ -202,31 +181,6 @@ label_err_t label_bmp_init(label_bmp_t *b, const label_roll_t *roll);
  */
 label_err_t label_bmp_init_geom(label_bmp_t *b, const label_geom_t *g,
                                 const label_roll_t *roll);
-
-/**
- * @brief Bytes the bitmap of @p roll takes, 0 for a roll that is refused.
- * @param roll  the roll
- * @return @c cols * 48
- */
-size_t label_bmp_bytes(const label_roll_t *roll);
-
-/**
- * @brief Set the dot at reading (x, y) black; a dot outside the label is
- *        dropped.
- * @param b  the bitmap
- * @param x  from the left edge, dots
- * @param y  from the top edge, dots
- */
-void label_px(label_bmp_t *b, int x, int y);
-
-/**
- * @brief Whether the dot at reading (x, y) is black.
- * @param b  the bitmap
- * @param x  from the left edge, dots
- * @param y  from the top edge, dots
- * @return false outside the label
- */
-bool label_px_at(const label_bmp_t *b, int x, int y);
 
 /**
  * @brief Fill a rectangle black, cut to the label.

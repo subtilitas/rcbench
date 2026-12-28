@@ -225,15 +225,6 @@ uint16_t servo_node_drive_period_ms(void);
 const char *servo_node_drive_sweep_refusal(uint16_t mhz);
 
 /**
- * @brief The band's line refusing a SYNC of two servos on two boards.
- * @param a One servo's port.
- * @param b The other's.
- * @return The line, or NULL when both are on one IOmcu.
- */
-const char *servo_node_drive_sync_refusal(const port_ref_t *a,
-                                          const port_ref_t *b);
-
-/**
  * @brief Whether the SERVO screen's target has a surface to drive and
  *        sweep: for a node target its port's slot and channel or its
  *        programming port (servo_node_drive_chan() or

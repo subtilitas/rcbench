@@ -12,6 +12,8 @@ the relative imports of the TypeScript and JavaScript sources and fails on
   not name;
 - a cycle between modules, with its path;
 - a private header, `*_int.h`, included outside its module;
+- a test seam, a `*_test.h` outside an `include/` folder, included outside its
+  module: what only the host tests call is not the firmware's to call;
 - a header name two other modules own, since the reader cannot tell which
   one a build takes;
 - a source in no module of the list, a module of the list without a source,
@@ -98,6 +100,7 @@ class Edge:
         name: The header or import as written.
         source: The including module.
         target: The included module.
+        seam: Whether the header is a test seam of the target.
     """
 
     path: str
@@ -105,6 +108,7 @@ class Edge:
     name: str
     source: str
     target: str
+    seam: bool = False
 
 
 def read_list(text: str) -> tuple[Layers, list[str]]:
@@ -264,6 +268,19 @@ def is_test(path: str) -> bool:
             or parts[-1].endswith(".config.ts"))
 
 
+def is_seam(path: str) -> bool:
+    """Tell whether a header is a test seam: what the host tests alone call.
+
+    Args:
+        path: The header, relative to the repository.
+
+    Returns:
+        True for a `*_test.h` that is not in an `include/` folder.
+        `shared/servo/include/servo_test.h` is the servo test's interface.
+    """
+    return path.endswith("_test.h") and "include" not in path.split("/")
+
+
 def without_comments(text: str) -> str:
     """Blank the comments of a C text and keep its lines and strings.
 
@@ -353,7 +370,8 @@ def graph(root: pathlib.Path, layers: Layers, files: list[str]
                 problems.append(f"{path}:{line} includes {name} from "
                                 f"{hits[0]}, which is in no module of {LIST}")
                 continue
-            edges.append(Edge(path, line, name, source, target))
+            edges.append(Edge(path, line, name, source, target,
+                              any(is_seam(p) for p in hits)))
     return edges, problems, held
 
 
@@ -414,6 +432,10 @@ def judge(edge: Edge, layers: Layers) -> str | None:
         return (f"{said}: a header named _int.h is private to its module. "
                 f"Use a public header of {b}, or give what {a} needs one "
                 "there")
+    if edge.seam:
+        return (f"{said}: a header named _test.h outside include/ is the "
+                "seam of the host tests, and no firmware includes it. Move "
+                f"what {a} needs to a public header of {b}")
     (sa, na), (sb, nb) = rank_of(a, layers), rank_of(b, layers)
     if sa != sb:
         return f"{said}: the {sa} and the {sb} do not use each other"

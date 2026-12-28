@@ -10,6 +10,7 @@
  * entry macro of the same name. */
 #include "ui_text.h"
 #include "ui_footer.h"
+#include "ui_footer_test.h"
 
 #include "ui_icons.h"
 #include "ui_theme.h"

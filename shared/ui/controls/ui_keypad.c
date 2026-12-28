@@ -6,6 +6,7 @@
  */
 
 #include "ui_keypad.h"
+#include "ui_keypad_test.h"
 
 #include <stdio.h>
 #include <string.h>

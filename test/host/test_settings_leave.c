@@ -11,6 +11,8 @@
 #include "picker_screen.h"
 #include "outputs_spots.h"
 #include "settings_sensors.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
 
 /* -------------------------------------------- the stored copy and leaving */
 

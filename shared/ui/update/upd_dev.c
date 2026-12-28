@@ -7,6 +7,7 @@
  */
 
 #include "upd_dev.h"
+#include "upd_dev_test.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -191,7 +192,8 @@ static void drop_rows(void)
 
 bool upd_dev_shown(void) { return s_shown; }
 
-void upd_dev_open(void)
+/** @brief Open the page.  A repaint follows. */
+static void upd_dev_open(void)
 {
     upd_dev_drop();
     s_shown = true;

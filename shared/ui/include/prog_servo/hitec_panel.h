@@ -72,16 +72,6 @@ typedef enum {
 } hitec_panel_page_t;
 
 /**
- * @brief Start over: closed, nothing held, laid out in @p area.
- * @param area the overlay's area, body pixels
- */
-void hitec_panel_init(gfx_rect_t area);
-/** @brief The SERVO screen was entered: the options are read from the
- *         settings, and the model's write gate shuts. */
-void hitec_panel_screen_entry(void);
-/** @brief Opens the overlay. */
-void hitec_panel_open(void);
-/**
  * @brief Whether the overlay is open.
  * @return true when open
  */
@@ -112,11 +102,6 @@ bool hitec_panel_holds_port(void);
  * @return true while the port is this panel's
  */
 bool hitec_panel_files_shown(void);
-/**
- * @brief The GPIO the port the overlay names drives.
- * @return the pin, or PROG_REG_NO_PIN
- */
-uint8_t hitec_panel_pin(void);
 /**
  * @brief Whether a press at (@p x, @p y) lands on a control of the session
  *        that stops and acts on that press: MOVE SERVO's value while the
@@ -167,17 +152,6 @@ void hitec_panel_event(const touch_event_t *evt);
  * @param c the canvas
  */
 void hitec_panel_render(gfx_canvas_t *c);
-/**
- * @brief Changes whenever a render would show something else.
- * @return the revision
- */
-uint32_t hitec_panel_revision(void);
-/**
- * @brief Changes while a page's hold fills; hitec_panel_apply_rect() is
- *        where.
- * @return the hold's revision
- */
-uint32_t hitec_panel_hold_revision(void);
 
 /* --- the control task's side ------------------------------------------- */
 
@@ -192,18 +166,6 @@ void hitec_panel_feed(const hitec_prog_feed_t *f);
  * @return true when one was taken
  */
 bool hitec_panel_take(hitec_prog_cmd_t *out);
-/**
- * @brief The gate the link task claims each command at; kept over
- *        hitec_panel_init().  NULL for none.
- * @param g the gate
- */
-void hitec_panel_gate(hitec_prog_gate_t *g);
-/**
- * @brief The bench is armed or asked to arm: CONNECT, READ ALL and every
- *        write are refused.
- * @param armed true while it is
- */
-void hitec_panel_bench_armed(bool armed);
 /**
  * @brief The record's text for the card (hitec_prog_file_take()).
  * @param out receives the text
@@ -308,25 +270,6 @@ gfx_rect_t hitec_panel_tab_rect(int page);
  */
 gfx_rect_t hitec_panel_value_rect(int page, int row, int col);
 /**
- * @brief A -/+ key of a position row while MOVE SERVO is on.
- * @param page the tab
- * @param row  the row
- * @param plus true for +
- * @return its rectangle; empty for a row with no keys now
- */
-gfx_rect_t hitec_panel_step_rect(int page, int row, bool plus);
-/**
- * @brief A key of the FIND STOP row on TRAVEL.
- * @param right true for RIGHT END's
- * @return its rectangle; empty while the row is not shown
- */
-gfx_rect_t hitec_panel_find_rect(bool right);
-/**
- * @brief The band's hint the open hold page gives a release before 2s.
- * @return its ui_text_id_t; -1 with no page open
- */
-int hitec_panel_page_hint(void);
-/**
  * @brief The label of a row as it is drawn now.
  * @param page the tab
  * @param row  the row
@@ -349,28 +292,6 @@ const char *hitec_panel_value(int page, int row, int col);
  */
 ui_text_id_t hitec_panel_port_text(void);
 /**
- * @brief Whether the control of a row takes a tap now.
- * @param page the tab
- * @param row  the row
- * @param col  the column
- * @return true when live
- */
-bool hitec_panel_row_live(int page, int row, int col);
-/**
- * @brief Line @p i of the SERVO tab's head: 0 the port, the pin and the
- *        series, 1 the receive mode and the supply CONNECT asks.
- * @param i the line
- * @return the line; NULL past the last
- */
-const char *hitec_panel_port_line(int i);
-/**
- * @brief The notes of the tab shown, every page of them, from the top,
- *        then the bottom line's message lines.
- * @param i the line
- * @return the line; NULL past the last
- */
-const char *hitec_panel_note(int i);
-/**
  * @brief Where the notes page shown and the bottom line stand, from the
  *        first note row drawn to the foot (sprog_notes_shown()).
  * @return the rectangle; empty when neither is drawn
@@ -386,13 +307,6 @@ int hitec_panel_message_lines(const hitec_prog_msg_t *m,
                               char out[HITEC_PANEL_MSG_LINES]
                                       [HITEC_PANEL_LINE]);
 /**
- * @brief The rows of 10 x 20 cells a line takes, wrapped at a space to the
- *        overlay's width less 10px a side: 60 cells on SERVO's left card.
- * @param s the line
- * @return its rows, 0 for an empty line
- */
-int hitec_panel_text_rows(const char *s);
-/**
  * @brief What is open over the page.
  * @return 0 none, 1 keypad, 2 choice list, 3 a hold page, 4 the keyboard
  */
@@ -402,68 +316,6 @@ int hitec_panel_editor(void);
  * @return hitec_panel_page_t
  */
 int hitec_panel_page(void);
-/**
- * @brief Entry @p i of the open list, 48px tall at a 56px pitch: up to 5
- *        one to a line, more two to a line (sprog_list_rect()).
- * @param i the entry
- * @return its rectangle
- */
-gfx_rect_t hitec_panel_choice_rect(int i);
-/**
- * @brief The open list's entry @p i.
- * @param i the entry
- * @return its label; NULL past the last or with no list open
- */
-const char *hitec_panel_choice_label(int i);
-/**
- * @brief The open list's title.
- * @return the title; NULL with no list open
- */
-const char *hitec_panel_choice_title(void);
-/**
- * @brief A list's CANCEL, 150 x 48px at the foot's right.
- * @return its rectangle
- */
-gfx_rect_t hitec_panel_choice_cancel_rect(void);
-/**
- * @brief A hold page's button, 300 x 56px at the foot's left; on the LEAVE
- *        page that lists unwritten edits up to 20px left of BACK, 380px
- *        wide on a card of 620px.
- * @return its rectangle
- */
-gfx_rect_t hitec_panel_apply_rect(void);
-/**
- * @brief A hold page's CANCEL, 180 x 56px at the foot's right.
- * @return its rectangle
- */
-gfx_rect_t hitec_panel_cancel_rect(void);
-/**
- * @brief Line @p i of the open hold page, its title first.
- * @param i the line
- * @return the line; NULL past the last or with no page open
- */
-const char *hitec_panel_page_line(int i);
-/**
- * @brief The open hold page's button label.
- * @return the label; NULL with no page open
- */
-const char *hitec_panel_apply_label(void);
-/**
- * @brief The open hold page's other button: BACK on the LEAVE page that
- *        lists unwritten edits, CANCEL on every other page.
- * @return the label; NULL with no page open
- */
-const char *hitec_panel_cancel_label(void);
-/**
- * @brief The keypad.
- * @return the overlay's keypad
- */
-ui_keypad_t *hitec_panel_keypad(void);
-/**
- * @brief The keyboard of a new file's name.
- * @return the overlay's keyboard
- */
-ui_textkey_t *hitec_panel_textkey(void);
 
 #ifdef __cplusplus
 }

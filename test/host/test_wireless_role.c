@@ -20,6 +20,7 @@
 #include "wireless_ang.h"
 #include "wireless_bal.h"
 #include "wireless_node.h"
+#include "../../shared/ui/wireless/wireless_node_test.h"
 
 /** @brief The node's address. */
 #define ADDR "A0:B1:C2:7F:3A:10 R"

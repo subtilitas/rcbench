@@ -14,6 +14,7 @@
 #include "hitec_panel_run.h"
 
 #include "hitec_panel_rig.h"
+#include "../../shared/ui/prog_servo/hitec_panel_run_test.h"
 
 /* Poll until the step ends; 60s is the bound. */
 static hitec_panel_run_t settle(void)

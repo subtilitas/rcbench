@@ -16,6 +16,8 @@
  */
 
 #include "logview_cmp_rig.h"
+#include "../../shared/ui/logs/log_graph_test.h"
+#include "../../shared/ui/logs/log_table_test.h"
 
 /* ------------------------------------------------------------- the cases */
 

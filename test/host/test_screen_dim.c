@@ -48,6 +48,8 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/frame/screen_dim_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /** @brief One minute, ms. */
 #define MIN_MS SCREEN_DIM_MS_PER_MIN

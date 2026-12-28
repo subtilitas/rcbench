@@ -45,6 +45,8 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 

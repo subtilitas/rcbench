@@ -36,6 +36,9 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "touch_feed.h"
+#include "../../shared/ui/setup/sensors_pane_test.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
+#include "../../shared/ui/wireless/wireless_pane_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

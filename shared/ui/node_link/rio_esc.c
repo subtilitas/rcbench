@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "rio_esc.h"
+#include "rio_esc_test.h"
 
 #include <string.h>
 

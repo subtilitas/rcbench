@@ -7,6 +7,7 @@
  */
 
 #include "wireless_printer.h"
+#include "wireless_printer_test.h"
 
 #include <stdio.h>
 #include <string.h>

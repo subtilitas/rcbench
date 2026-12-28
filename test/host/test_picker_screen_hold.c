@@ -25,6 +25,7 @@
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
 #include "picker_screen_rig.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 static uint8_t s_selected = 0xFFu;
 

@@ -28,6 +28,7 @@
 #include "esc_wire_panel.h"
 #include "gfx_key.h"
 #include "motor_screen.h"
+#include "motor_screen_test.h"
 #include "prog_registry.h"
 #include "supply_screen.h"
 #include "ui_text.h"

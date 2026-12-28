@@ -20,11 +20,11 @@
 #include "flash_gate.h"
 #include "rcbench_version.h"
 #include "sbk_card_rig.h"
-#include "sbk_ctl.h"
-#include "sbk_screen.h"
 #include "settings_backup.h"
 #include "settings_file.h"
 #include "splash_screen.h"
+#include "../../shared/ui/setup/sbk_ctl_test.h"
+#include "../../shared/ui/setup/sbk_screen_test.h"
 
 /** @brief What the panel feeds the driver. */
 static sbk_feed_t g_feed;

@@ -6,6 +6,7 @@
  */
 
 #include "dial_stream.h"
+#include "dial_stream_test.h"
 
 #include <string.h>
 
