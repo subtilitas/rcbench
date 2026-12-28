@@ -287,6 +287,19 @@ function(rcbench_suite suite)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endfunction()
 
+# A suite that is near the time limit of a test on a slow machine, as SHARES
+# tests of a share each (suite_share.h): ${suite} is share 0, ${suite}_1 and
+# on are the others.  The program refuses a count that is not its own.
+function(rcbench_shares suite count)
+    math(EXPR last "${count} - 1")
+    foreach(share RANGE 1 ${last})
+        add_test(NAME ${suite}_${share}
+                 COMMAND test_${suite} ${share} ${count})
+        set_tests_properties(${suite}_${share} PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endforeach()
+endfunction()
+
 foreach(suite
     about_screen
     acc_cal
@@ -1250,6 +1263,7 @@ foreach(suite
     yge_supply_hold)
     rcbench_suite(${suite})
 endforeach()
+rcbench_shares(supply_cycle_kst 4)
 # The node's one link: the first central keeps it, a second one is told.
 rcbench_suite(nc_link)
 target_include_directories(test_nc_link PRIVATE
@@ -1275,6 +1289,7 @@ rcbench_suite(plane_batch_axis)
 rcbench_suite(plane_batch_sum)
 rcbench_suite(plane_sum_page)
 target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
+rcbench_shares(plane_batch_axis 4)
 rcbench_suite(servo_run_row)
 rcbench_suite(servo_node_line)
 rcbench_suite(plane_batch_hitec)
@@ -2878,6 +2893,7 @@ rcbench_suite(servo_run_node_stop)
 rcbench_suite(servo_run_node_prep)
 rcbench_suite(servo_run_node_words)
 rcbench_suite(servo_run_node_row)
+rcbench_shares(servo_run_node_row 4)
 rcbench_suite(plane_batch_node)
 rcbench_suite(plane_batch_node_fault)
 foreach(suite servo_run_node servo_run_node_end servo_run_node_stop

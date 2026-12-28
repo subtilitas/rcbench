@@ -21,6 +21,9 @@
 #include "link_pages_supply.h"
 #include "supply_cycle_rig.h"
 
+#define SHARES 4u
+#include "suite_share.h"
+
 #define KST_MV 6000u
 #define KST_MA 1000u
 
@@ -153,14 +156,14 @@ TEST_CASE(after_a_leave_the_output_on_is_servos)
 }
 
 /* SERVO left every 97ms of a LEAVE or a CONNECT, from another ms at each
- * phase; the CONNECT with the output @p on before it. */
+ * phase, the phases dealt out to the shares; the CONNECT with the output @p on before it. */
 static sup_tally_t left_during(bool leave, bool on)
 {
     const kst_prog_state_t end = leave ? KST_PROG_PWM : KST_PROG_PROGRAMMING;
     sup_tally_t t = { 0u, 0u, 0u };
 
     for (uint32_t r = 0u; r < READS; ++r) {
-        bool ended = false;
+        bool ended = !share_mine(r);
 
         for (uint32_t at = 20u + r * 5u; !ended; at += 97u) {
             if (leave) {
@@ -192,7 +195,7 @@ TEST_CASE(servo_left_during_a_leave_ends_with_the_output_off)
 {
     const sup_tally_t t = left_during(true, true);
 
-    CHECK(t.n >= 100u);
+    CHECK(t.n >= 100u / SHARES);
     CHECK_EQ(t.on, 0u);
     CHECK(t.again_ms <= 100u);      /* an ON given before the OFF came */
 }
@@ -202,7 +205,7 @@ TEST_CASE(servo_left_during_a_connect_ends_with_the_output_off)
     for (unsigned k = 0u; k < 2u; ++k) {
         const sup_tally_t t = left_during(false, k != 0u);
 
-        CHECK(t.n >= 100u);
+        CHECK(t.n >= 100u / SHARES);
         CHECK_EQ(t.on, 0u);
         CHECK(t.again_ms <= 100u);
     }
@@ -266,14 +269,14 @@ TEST_CASE(the_ports_own_5v_cut_in_a_leave_is_no_fault)
 }
 
 /* OUTPUT OFF tapped every 97ms of a CONNECT or a LEAVE, from another ms at
- * each phase; the CONNECT with the output @p on before it. */
+ * each phase, the phases dealt out to the shares; the CONNECT with the output @p on before it. */
 static sup_off_tally_t off_during(bool leave, bool on)
 {
     const kst_prog_state_t end = leave ? KST_PROG_PWM : KST_PROG_PROGRAMMING;
     sup_off_tally_t t = { 0u, 0u, 0u, 0u, 0u };
 
     for (uint32_t r = 0u; r < READS; ++r) {
-        bool ended = false;
+        bool ended = !share_mine(r);
 
         for (uint32_t at = 1u + r * 2u; !ended; at += 97u) {
             if (leave) {
@@ -303,8 +306,8 @@ TEST_CASE(an_output_off_tapped_at_any_time_lasts)
     for (unsigned k = 0u; k < 3u; ++k) {
         const sup_off_tally_t t = off_during(k == 2u, k != 0u);
 
-        CHECK(t.n >= 100u);
-        CHECK(t.off >= 10u);
+        CHECK(t.n >= 100u / SHARES);
+        CHECK(t.off >= 3u);
         CHECK_EQ(t.again, 0u);
         CHECK_EQ(t.on, 0u);
         CHECK_EQ(t.unsaid, 0u);
@@ -336,13 +339,14 @@ TEST_CASE(the_ports_own_5v_switched_off_in_a_connect_stays_off)
     CHECK_EQ(on, 0u);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    RUN(after_a_leave_the_output_on_is_servos);
+    share_init(argc, argv);
+    RUN_IN(0u, after_a_leave_the_output_on_is_servos);
     RUN(servo_left_during_a_leave_ends_with_the_output_off);
     RUN(servo_left_during_a_connect_ends_with_the_output_off);
-    RUN(the_ports_own_5v_cut_in_a_leave_is_no_fault);
+    RUN_IN(1u, the_ports_own_5v_cut_in_a_leave_is_no_fault);
     RUN(an_output_off_tapped_at_any_time_lasts);
-    RUN(the_ports_own_5v_switched_off_in_a_connect_stays_off);
+    RUN_IN(2u, the_ports_own_5v_switched_off_in_a_connect_stays_off);
     return test_summary("supply_cycle_kst");
 }
