@@ -337,7 +337,7 @@ static void test_apply(const servo_test_do_t *d)
 }
 
 /* The set points back to what they were before the run, in stages; see
- * test_restore.  Dropped if they were set since the run ended. */
+ * test_state_t's restore.  Dropped if they were set since the run ended. */
 void test_restore_service(void)
 {
     if (!s_test.restore) {

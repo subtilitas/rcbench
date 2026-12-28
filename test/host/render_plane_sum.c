@@ -142,7 +142,8 @@ static void spoil(plane_run_t run)
 }
 
 /** @brief A LIMIT RUN that searches: every servo free, or one that binds, one
- *         skipped, or one that answered no programmer.  @param what which */
+ *         skipped, or one that answered no programmer, or none with angles.
+ *  @param what which */
 static void search(const char *what)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -151,7 +152,11 @@ static void search(const char *what)
     for (size_t i = 0u; i < n; ++i) {
         (void)result(keys[i], PLANE_FREE, 0u);
     }
-    if (strcmp(what, "-binds") == 0) {
+    if (strncmp(what, "-silent", 7) == 0) {
+        for (size_t i = 0u; i < n; ++i) {
+            plane_ctl_batch()->row[keys[i]].no_angles = true;
+        }
+    } else if (strcmp(what, "-binds") == 0) {
         plane_row_t *r = result(PLANE_K_AILERON_R1, PLANE_BINDS, 0u);
         r->bound = 4u;
         r->bind_us[0] = 1108u;
@@ -262,7 +267,11 @@ void rplane_pose_sum(const char *what)
         search(view);
         return;
     }
-    if (strcmp(view, "-unread") == 0) {
+    if (strcmp(view, "-silent") == 0) {
+        search(view);
+        return;
+    }
+    if (strcmp(view, "-unread") == 0 || strcmp(view, "-silent-one") == 0) {
         search(view);
         rplane_press(PLANE_C_SUM_ROW, 0);
         return;

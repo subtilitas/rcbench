@@ -1504,6 +1504,12 @@ FIT_ONLY = {
     "plane-sum-rauto-restore": (None, "plane", "dark"),
     "plane-sum-rauto-list": (None, "plane", "dark"),
     "plane-sum-limit-fail": (None, "plane", "dark"),
+    # A batch whose angle source does not answer.
+    "plane-batch-limit-silent-ready": (None, "plane", "dark"),
+    "plane-batch-limit-silent-running": (None, "plane", "dark"),
+    "plane-batch-limit-silent-search-free": (None, "plane", "dark"),
+    "plane-sum-limit-silent": (None, "plane", "dark"),
+    "plane-sum-limit-silent-one": (None, "plane", "dark"),
     "plane-sum-limit-fail-one": (None, "plane", "dark"),
     "plane-sum-limit-fail-line": (None, "plane", "dark"),
     "plane-sum-test": (None, "plane", "dark"),
