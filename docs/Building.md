@@ -325,7 +325,7 @@ breakout's own pull-ups go to its VDD, here 3.3V.
   from below turns the knob the other way.
 
 The knob is off until SETUP, PANEL, Rotary knob is switched on.
-[Screens](Screens.md#panel-the-rotary-knob) describes what it does.
+[Screens](Screens-setup.md#panel-the-rotary-knob) describes what it does.
 
 ## QR scanner wiring
 
@@ -413,7 +413,7 @@ the switch, and never enters deep sleep. A cell in BAT1 therefore keeps no
 time for the panel.
 
 What the panel does instead
-([Screens](Screens.md#panel-time-zone-and-the-clock)):
+([Screens](Screens-setup.md#panel-time-zone-and-the-clock)):
 
 - A power-on starts the system time at 1970-01-01 00:00:00 UTC. A software
   restart keeps it: ESP-IDF keeps the time in the RTC timer and two of its
@@ -716,7 +716,7 @@ tree and the role's update kind, read from the role record at byte 288 (`node-sr
 balance node's console text and fails on a swapped pair. The panel image carries none of them: a device
 step's hold downloads the file of the release the panel runs, or reads it
 from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
-([Screens: Device images](Screens.md#device-images)).
+([Screens: Device images](Screens-setup.md#device-images)).
 
 ## Tools
 
@@ -1074,7 +1074,7 @@ STABLE on SETUP > UPDATES, the default, and the 5 newest releases with
 TESTING. The ESP32-P4 panel's line is uncapped: on both settings
 it offers any release newer than the version it runs. The 0.22.x cap, with
 the second read STABLE makes for it, belongs to the ESP32-S3 panel's
-line only ([Screens: The release line](Screens.md#the-release-line)).
+line only ([Screens: The release line](Screens-setup.md#the-release-line)).
 A release can also be loaded manually: its
 `rcbench-panel-p4-vX.Y.Z.bin` through the panel's browser page, or its
 archives over USB (Universal Serial Bus), as described in
@@ -1087,4 +1087,4 @@ esp_hosted's version, and SHA256SUMS lists both. The release's
 `rcbench-dial-<version>.bin` and `rcbench-node-<role>-<version>.bin` are the images a panel of the
 release downloads for the Dial's and the nodes' updates; SHA256SUMS holds
 the SHA-256 each download is checked against
-([Screens: Device images](Screens.md#device-images)).
+([Screens: Device images](Screens-setup.md#device-images)).

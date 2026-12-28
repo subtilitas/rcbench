@@ -11,7 +11,7 @@ Pieptöne des Menüs am Phasenabgriff oder an einem INA3221-Kanal in der
 Versorgungsleitung des ESC
 ([Woher die Pieptöne kommen](#woher-die-pieptöne-kommen)). Auf dem
 Bildschirm ist es ESC STICK, die Zeile `ESCs per Gasknüppel` von MOTOR & ESC >
-PROGRAMMIEREN ([Programmieren](Screens-de.md#programmieren)).
+PROGRAMMIEREN ([Programmieren](Screens-bench-de.md#programmieren)).
 
 Was nicht bekannt ist:
 
@@ -39,11 +39,11 @@ Was nicht bekannt ist:
    halten. Wie gut Pieptöne durch die Wicklungen eines Motors im Strom zu
    lesen sind, ist nicht gemessen.
 3. Gib dem Lauf eine Pieptonquelle. Schließe entweder den
-   [Phasenabgriff](Screens-de.md#sensors-der-phasenabgriff) an eine
+   [Phasenabgriff](Screens-setup-de.md#sensors-der-phasenabgriff) an eine
    Motorleitung an und schalte ihn unter SETUP > SENSORS ein, oder lege den
    Shunt eines INA3221-Kanals in die Leitung vom Netzteil-Ausgang zum ESC
    und stelle die Zeile des Kanals, etwa `0x40 CH2 misst`, auf NETZTEIL
-   ([SENSORS: die INA3221-Bausteine](Screens-de.md#sensors-die-ina3221-bausteine)).
+   ([SENSORS: die INA3221-Bausteine](Screens-setup-de.md#sensors-die-ina3221-bausteine)).
    Ohne beide wird START abgelehnt
    (`Keine Pieptonquelle. Schalte unter SENSORS den Phasenabgriff ein oder stelle einen INA3221-Kanal auf NETZTEIL.`).
 4. Schließe die Signalleitung des ESC an einen Pin an, der auf OUTPUTS
@@ -268,7 +268,7 @@ Ist der Phasenabgriff unter SETUP bei SENSORS eingeschaltet, ergänzt die
 Seite unter der Stromzeile eine reine Anzeige des Abgriffs: seinen Zustand,
 die Tonhöhe seines letzten 8-ms-Fensters, die Zähler der verlorenen
 Pieptöne und der nicht gelesenen Pieptöne, und die letzten vier Pieptöne mit Nummer, Länge in ms und Tonhöhe in Hz
-([die Zeilen und Zustände des Abgriffs](Screens-de.md#sensors-der-phasenabgriff)).
+([die Zeilen und Zustände des Abgriffs](Screens-setup-de.md#sensors-der-phasenabgriff)).
 Ein Lauf, der startet, während die Erfassung läuft, zählt diese Pieptöne.
 
 ![Ein Lauf mit laufendem Phasenabgriff](img/de/motor-stick-tone.png)

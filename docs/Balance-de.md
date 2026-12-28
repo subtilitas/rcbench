@@ -127,7 +127,7 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
 1. SETUP > WIRELESS > AUSWUCHTMODUL: Auswuchtmodul EIN, dann Modul
    suchen (10s, nur bei SAFE: eine Suche bei ARMED wird abgelehnt, und das
    Schalten auf ARMED beendet eine laufende). Modul suchen öffnet SEARCH
-   ([Bildschirme](Screens-de.md#wireless-search)), das die gefundenen
+   ([Bildschirme](Screens-setup-de.md#wireless-search)), das die gefundenen
    Module, `rcbench-bal-XXXX`, am Ende der Suche listet; Gebundenes Modul
    öffnet es mit der letzten Liste. Tippen auf ein Modul und BINDEN
    binden ihn und behalten ihn über einen Neustart. Modulakku zeigt die
@@ -143,7 +143,7 @@ ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
    CSV-Zeile.
 4. Auf MOTOR & ESC > WUCHTEN nennt die Schrittzeile die nächste Handlung,
    und die zu drückende Taste ist grün
-   ([Bildschirme](Screens-de.md#wuchten-die-läufe-des-auswuchtmoduls)).
+   ([Bildschirme](Screens-bench-de.md#wuchten-die-läufe-des-auswuchtmoduls)).
    2 LÄUFE (braucht die Indexmarke) oder 4 LÄUFE wählen. Den Motor mit festem Gas laufen lassen. REFERENZ drücken: das
    Panel mittelt die nächsten 8 Berichte, 2s. Anhalten, die Testmasse auf
    Linie mit Blatt 1 aufkleben, mit gleichem Gas laufen lassen und TEST 0°

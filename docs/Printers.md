@@ -144,13 +144,13 @@ job reported.
 ## Printer files of a release
 
 The PRINTER FILES row on SETUP > UPDATES > OPTIONS > Single updates >
-WIRELESS DEVICE FIRMWARE ([The wireless devices](Screens.md#the-wireless-devices))
+WIRELESS DEVICE FIRMWARE ([The wireless devices](Screens-setup.md#the-wireless-devices))
 fetches the label printer files of the release the panel runs: one signed text asset, `rcbench-printers-vX.Y.Z.txt`, that
 holds every file of `protocols/printers/`. Its line reads
 `Release 0.24.0, to BENCH/PRINTER/CONF.`; after a fetch
 `0.24.0: 2 written, 1 kept, 0 failed.`, in the warning colour while a
 file failed. The fetch takes the device images' download path
-([Device images](Screens.md#device-images)): the home network, `SHA256SUMS`, the
+([Device images](Screens-setup.md#device-images)): the home network, `SHA256SUMS`, the
 file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
 then `CHECKING THE FILES`; it is grey then, while another update or image
 is on its way, and when Wi-Fi did not start with the panel. While the

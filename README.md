@@ -18,7 +18,7 @@ protocol with timing requirements. CAN (Controller Area Network) at 1Mbit/s
 connects the two.
 
 Releases up to 0.22.1 run on the ESP32-S3 panel. See which updates each
-panel offers in [Screens: The release line](docs/Screens.md#the-release-line).
+panel offers in [Screens: The release line](docs/Screens-setup.md#the-release-line).
 
 **Status.** The panel and the IOmcu run together over CAN at 1Mbit/s on a
 bench with a PD mini supply, servos and one ESC, and a beta tester runs
@@ -152,11 +152,11 @@ Institute of Technology) licence's "without warranty of any kind" applies.
 | OUTPUTS | the protocols bound to the IOmcu's pins and the pins each drives, behind the OUTPUTS tile, on the IOmcu board drawn to scale, which shows where the lead of a pin goes | built and host-tested |
 | SETUP | settings in the dark and the light theme, stored in NVS (non-volatile storage) | built |
 | SETUP > PANEL | Time zone (10 zones, BERLIN by default) sets the time zone for saving and displaying file timestamps. The clock starts unset at each power-on. Each time the panel joins the home network, SNTP (Simple Network Time Protocol) sets it once from `pool.ntp.org`, within 30000ms. Screen rotation turns the picture and the touch by 180° | built and host-tested; the board has no RTC (real-time clock) chip; a turned frame on SERVO LIVE sweeping took 3.8 to 4.8ms (TURN) at 30.2fps against 39 to 45fps unturned, 180° at rest is not measured |
-| SETUP > LAYOUT | on the rbmod carrier, the connectors in the bottom wall with the GPIO and the protocol of each position; its one control is the choice of the carrier's version, V1 or V2 ([Layout](docs/Screens.md#layout), [V1 or V2](docs/Carrier.md#v1-or-v2)) | built and host-tested |
+| SETUP > LAYOUT | on the rbmod carrier, the connectors in the bottom wall with the GPIO and the protocol of each position; its one control is the choice of the carrier's version, V1 or V2 ([Layout](docs/Screens-setup.md#layout), [V1 or V2](docs/Carrier.md#v1-or-v2)) | built and host-tested |
 | SETUP > WIRELESS, IMU | the WitMotion BWT901CL Bluetooth IMU (inertial measurement unit) as an angle source of the servo runs ([The Bluetooth IMU](docs/IMU.md)) | built and host-tested |
-| Servo labels | a Bluetooth label printer, bound under SETUP > WIRELESS and described by a [printer file](docs/Printers.md), prints a servo's label; a GM861S [QR scanner](docs/Screens.md#sensors-the-qr-scanner) on header P3 reads it | built and host-tested |
+| Servo labels | a Bluetooth label printer, bound under SETUP > WIRELESS and described by a [printer file](docs/Printers.md), prints a servo's label; a GM861S [QR scanner](docs/Screens-setup.md#sensors-the-qr-scanner) on header P3 reads it | built and host-tested |
 | Logic analyser | an IOmcu image of its own, installed from SETUP > IOMCU, records up to 4 signal lines and saves the capture to the card ([The bench logic analyser](docs/LogicAnalyser.md)) | built and host-tested |
-| Screenshot, settings backup | a hold of 1000ms on the empty part of the band takes the display, and SAVE writes it as a PNG file to the card ([Screenshot](docs/Screens.md#screenshot)); SETUP > SD CARD saves and loads the settings ([The settings backup](docs/Screens.md#sd-card-the-settings-backup)) | built and host-tested |
+| Screenshot, settings backup | a hold of 1000ms on the empty part of the band takes the display, and SAVE writes it as a PNG file to the card ([Screenshot](docs/Screens.md#screenshot)); SETUP > SD CARD saves and loads the settings ([The settings backup](docs/Screens-setup.md#sd-card-the-settings-backup)) | built and host-tested |
 
 ## Display change: ESP32-P4 panel from 0.23.0
 

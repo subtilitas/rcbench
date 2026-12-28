@@ -805,13 +805,13 @@ Rollentabelle und die Tests.
 Das Panel verbindet sich mit einem Leistungsmodul als drittem Client
 seines Bluetooth-LE-Hubs, neben der IMU und dem Dial (Owner 2 des Hubs von
 `protocols/bleuart`). SETUP > WIRELESS > LEISTUNGSMODUL enthält seine
-Zeilen ([Bildschirme](Screens-de.md#wireless-das-leistungsmodul)). Das
+Zeilen ([Bildschirme](Screens-setup-de.md#wireless-das-leistungsmodul)). Das
 erste Leistungsmodul EIN startet Bluetooth LE bis zum Neustart des
 Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
 ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
 
 - **Suchen und binden.** Modul suchen öffnet SEARCH
-  ([Bildschirme](Screens-de.md#wireless-search)) und sucht 10s lang nach
+  ([Bildschirme](Screens-setup-de.md#wireless-search)) und sucht 10s lang nach
   den Geräten, deren Advertising den BLE-Service der Module und in den
   Herstellerdaten die Rolle Leistung nennt (`rcnode_adv_match()`, der Name
   nur, wo keine Herstellerdaten kamen). Ein Auswuchtmodul wird nicht
@@ -856,7 +856,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   gebundene Modul und nimmt die übrigen Werte. Das Auswuchtmodul macht
   es ebenso.
 - **Bindung lösen.** BINDUNG LÖSEN auf SEARCH, ein Halten von 2s
-  ([Bildschirme](Screens-de.md#wireless-search)), schickt UNBIND an den
+  ([Bildschirme](Screens-setup-de.md#wireless-search)), schickt UNBIND an den
   Task `blec`. Der Controller (`pnode_ctl_unbind()`, `bal_ctl_unbind()`)
   trennt die Verbindung mit einem Disconnect oder bricht den laufenden
   Connect ab, löscht die gebundene Adresse und den Namen und zählt die
@@ -953,7 +953,7 @@ I (52120) node: 50 windows in 1000ms, 2214 readings, 55 packets, lost 0 bad 0 un
 Das Log des Prüfstands nennt die Quelle: `source` zeigt `node` in einer
 Zeile, deren INA228-Werte die des Moduls sind, und `ina voltage` und
 `ina current` enthalten sie
-([Bildschirme](Screens-de.md#tabelle-und-was-der-esc-meldet)).
+([Bildschirme](Screens-bench-de.md#tabelle-und-was-der-esc-meldet)).
 
 Die Kachel MOTOR & ESC im Menü zählt das Modul als Sensor des Akkus,
 solange Leistungsmodul EIN ist, INA228-Quelle NODE und ein Modul
@@ -973,10 +973,10 @@ für das Anzeigemodul, das runde Modul und das 1.69-Modul,
 `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin`
 oder `rcbench-node-ws169-<Version>.bin`, oder liest sie
 aus `BENCH/UPDATES` der SD-Karte, prüft sie
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)) und sendet sie
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)) und sendet sie
 von der Seite der Funkgeräte auf UPDATES:
 LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE
-([Bildschirme: Die Sensormodule](Screens-de.md#die-sensormodule)). Das
+([Bildschirme: Die Sensormodule](Screens-setup-de.md#die-sensormodule)). Das
 Halten von 2s auf der Zeile beendet den eigenen Link des Moduls
 (`pnode_ctl_hold()`, `bal_ctl_hold()`); dieses Ende und die Rückkehr des
 Links zählen als kein Verlust, das Band zeigt also kein
@@ -1268,7 +1268,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
   einem liest es sich wie das finale Release seiner Nummer. Ein Panel auf
   diesem finalen Release bietet ihm `NEU INSTALLIEREN` an und zählt es als
   aktuell; das Halten von 2s installiert das finale Release trotzdem
-  ([Screens](Screens-de.md#die-sensormodule)).
+  ([Screens](Screens-setup-de.md#die-sensormodule)).
 - BLE OTA trägt nur MAJOR.MINOR.PATCH: Ein Update von einem Release
   Candidate auf einen anderen derselben Nummer wird als Neuinstallation
   gesendet.

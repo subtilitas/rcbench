@@ -67,8 +67,8 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Ein Modul an seinem eigenen Bildschirm einstellen | [Die eigenen Einstellungen der Module](Nodes-setup-de.md) |
 | Die Status-LED eines Moduls mit dem ESP32-C6-Zero lesen | [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md) |
 | Einen Etikettendrucker über eine Beschreibungsdatei ergänzen | [Druckerdateien für Etikettendrucker](Printers-de.md) |
-| Den QR-Scanner (Quick Response) für Servoetiketten verdrahten und einrichten | [Verdrahtung des QR-Scanners](Building-de.md#verdrahtung-des-qr-scanners), [SENSORS: der QR-Scanner](Screens-de.md#sensors-der-qr-scanner) |
-| Ein Bild der Anzeige speichern oder die Einstellungen sichern | [Screenshot](Screens-de.md#screenshot), [Die Sicherung der Einstellungen](Screens-de.md#sd-card-die-sicherung-der-einstellungen) |
+| Den QR-Scanner (Quick Response) für Servoetiketten verdrahten und einrichten | [Verdrahtung des QR-Scanners](Building-de.md#verdrahtung-des-qr-scanners), [SENSORS: der QR-Scanner](Screens-setup-de.md#sensors-der-qr-scanner) |
+| Ein Bild der Anzeige speichern oder die Einstellungen sichern | [Screenshot](Screens-de.md#screenshot), [Die Sicherung der Einstellungen](Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen) |
 | Eine Lauf-Datei im Browser ansehen | [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) (Webseite; die Dateien bleiben im Browser) |
 
 ## Entwickeln

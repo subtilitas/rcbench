@@ -107,8 +107,8 @@ release it runs:
 | 0.19.0 or later | over CAN (Controller Area Network) from the panel, [The IOmcu over CAN](#the-iomcu-over-can) |
 
 Once the panel runs, it installs a later release over Wi-Fi ([Screens:
-Wi-Fi](Screens.md#wi-fi)) or downloads it from GitHub ([Screens:
-Updates](Screens.md#updates)). Both take the release asset
+Wi-Fi](Screens-setup.md#wi-fi)) or downloads it from GitHub ([Screens:
+Updates](Screens-setup.md#updates)). Both take the release asset
 `rcbench-panel-p4-vX.Y.Z.bin`; the update check looks for that name in the
 release's `SHA256SUMS`.
 
@@ -116,7 +116,7 @@ The SD (Secure Digital) card holds a FAT32, FAT16, FAT12 or exFAT
 (extended FAT) volume, so a card of up to 2TB mounts in the format it is
 sold in. The panel does not read NTFS (New Technology File System), a card
 with a GPT (GUID partition table) or a volume over 2TiB, and it formats no
-card ([Screens: The SD card's format](Screens.md#the-sd-cards-format)). A
+card ([Screens: The SD card's format](Screens-bench.md#the-sd-cards-format)). A
 card from a bench of 0.21.0 or older holds files in folders the panel does
 not read ([below](#the-sd-card-of-0210-and-older)).
 
@@ -229,7 +229,7 @@ is 4.61, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
    The step's card names the version on the IOmcu and the version in the
    panel. Hold `HOLD 2s TO UPDATE THE IOMCU` for 2s; after SKIP THIS STEP
    the same hold stands on SETUP > UPDATES > OPTIONS > Single updates. The
-   progress fills the screen ([Screens: IOmcu update](Screens.md#iomcu-update)),
+   progress fills the screen ([Screens: IOmcu update](Screens-setup.md#iomcu-update)),
    and back on UPDATES the band says `IOmcu updated to X.Y.Z.`.
 
 The update writes the slot the IOmcu does not run from. Its bindings, the
@@ -261,7 +261,7 @@ it, and the C6 as shipped reports none (`not reported`).
    downloads the image; without one, copy `rcbench-c6-2.13.0.bin` from the
    release to the SD card's `BENCH/UPDATES` first, and the hold reads
    `HOLD 2s TO UPDATE FROM THE SD CARD`
-   ([Screens: Device images](Screens.md#device-images)). Then the button
+   ([Screens: Device images](Screens-setup.md#device-images)). Then the button
    counts `C6 UPDATE 0%` to `100%`.
 3. The band says `C6 radio updated to 2.13.0. The panel restarts.`, and
    the panel restarts 3s later. After the next Wi-Fi start the row reads
@@ -277,7 +277,7 @@ measured.
 ### The SD card of 0.21.0 and older
 
 The panel keeps its files on the SD (Secure Digital) card in folders under
-`BENCH` and `USER` ([Logs](Screens.md#logs)). It moves nothing a card of
+`BENCH` and `USER` ([Logs](Screens-bench.md#logs)). It moves nothing a card of
 0.21.0 or older holds, and it does not read these:
 
 | 0.21.0 and older | Read from | On a computer |
@@ -382,7 +382,7 @@ picotool load -v -x -p 0 firmware/iomcu/build/rcbench-iomcu.uf2
 
 The panel's flash, 32MB, holds two application slots of 8,126,464 bytes
 (7,936KiB), `ota_0` and `ota_1`, so the panel updates itself over Wi-Fi
-([Screens: Wi-Fi](Screens.md#wi-fi)). The table is
+([Screens: Wi-Fi](Screens-setup.md#wi-fi)). The table is
 `firmware/panel/partitions.csv`:
 
 | Offset | Part |
@@ -569,9 +569,9 @@ the screen still shows the output as configured, but the lead carries no pulse.
 
 On the panel: **SETUP > OUTPUTS**, choose `SERVO PWM` in its list. On a
 board with a drawing, tap the pin's key on the drawing
-([board view](Screens.md#the-board-view)); grounds are marked `G`, rails
+([board view](Screens-setup.md#the-board-view)); grounds are marked `G`, rails
 carry their voltage. Otherwise tick the pin's cell
-([grid view](Screens.md#the-grid-view)).
+([grid view](Screens-setup.md#the-grid-view)).
 
 **Scope the pin before connecting the servo.**
 

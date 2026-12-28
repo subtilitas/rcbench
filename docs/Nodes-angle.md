@@ -25,7 +25,7 @@ The panel applies only NODE SIGN.
 | warm-up | the angle drifts while the board warms after power-up: 0.5° in the first 3min on one node (about 9mg of offset); ZERO waits until the die temperature moves 0.2°C/min or less, at most 10min ([The warm-up](#the-warm-up)) |
 
 SETUP > WIRELESS > ANGLE NODE binds it, shows its angles, its cell and its
-calibration, and takes its ZERO ([Screens](Screens.md#wireless-the-angle-node)).
+calibration, and takes its ZERO ([Screens](Screens-setup.md#wireless-the-angle-node)).
 The panel's controller is `shared/ui/wireless/ang_node.c` on the rcnode central,
 its `blec` task glue `firmware/panel/main/panel_ang.c`.
 

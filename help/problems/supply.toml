@@ -20,7 +20,7 @@ do_table = [
   ["`The supply does not answer, its output is off. Check its wires, then switch it on.`", "The supply stopped answering. The panel switches the output off, so that it does not come back by itself when the supply answers again."],
   ["`No values from the supply, its output is off. Check its wires, then switch it on.`", "No reading came for 3000ms from a PD mini that answers. Check its wires."],
 ]
-more = "[Screens: Supply](Screens.md#supply)"
+more = "[Screens: Supply](Screens-bench.md#supply)"
 
 [problem.de]
 title = "Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat"
@@ -36,7 +36,7 @@ do_table = [
   ["`Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.`", "Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet."],
   ["`Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.`", "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel."],
 ]
-more = "[Screens: Netzteil](Screens-de.md#netzteil)"
+more = "[Screens: Netzteil](Screens-bench-de.md#netzteil)"
 
 [[problem]]
 id = "supply-not-switching"
@@ -61,7 +61,7 @@ do_table = [
   ["`The PD mini's wiring changed, its output is off. Switch it on again on SUPPLY.`", "A change of the wiring reached an output that was on, for example DISCARD after a refused save on the leave warning of SETUP. The output is switched off."],
   ["`The supply was changed in SETUP, its output is off. Switch it on again on SUPPLY.`", "The supply was changed on SETUP. The output is switched off."],
 ]
-more = "[Screens: Supply](Screens.md#supply); [Screens: The PD mini's rows](Screens.md#the-pd-minis-rows)"
+more = "[Screens: Supply](Screens-bench.md#supply); [Screens: The PD mini's rows](Screens-bench.md#the-pd-minis-rows)"
 
 [problem.de]
 title = "Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt"
@@ -81,7 +81,7 @@ do_table = [
   ["`Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.`", "Eine Änderung der Anschlüsse erreichte einen eingeschalteten Ausgang, zum Beispiel VERWERFEN nach einem abgelehnten Speichern auf der Warnung beim Verlassen von SETUP. Der Ausgang wird ausgeschaltet."],
   ["`Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.`", "Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet."],
 ]
-more = "[Screens: Netzteil](Screens-de.md#netzteil); [Screens: Die Zeilen des PD mini](Screens-de.md#die-zeilen-des-pd-mini)"
+more = "[Screens: Netzteil](Screens-bench-de.md#netzteil); [Screens: Die Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)"
 
 [[problem]]
 id = "supply-on-not-taken"
@@ -179,7 +179,7 @@ do_table = [
   ["`INA3221 limits rejected. Check SENSORS.`", "The IOmcu refused the write of the limits. It keeps the limits it held, and the panel does not write again until a limit changes."],
   ["`IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.`", "The IOmcu is ARMED and keeps the set-up it holds."],
 ]
-more = "[Screens: SENSORS: the current monitors](Screens.md#sensors-the-current-monitors)"
+more = "[Screens: SENSORS: the current monitors](Screens-setup.md#sensors-the-current-monitors)"
 
 [problem.de]
 title = "Das Alarmband meldet, dass die Sensoreinstellung abgelehnt wurde"
@@ -198,7 +198,7 @@ do_table = [
   ["`INA3221-Grenzen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert."],
   ["`IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.`", "Der IOmcu ist ARMED und behält die Einstellung, die er hält."],
 ]
-more = "[Screens: SENSORS: die Strommonitore](Screens-de.md#sensors-die-strommonitore)"
+more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)"
 
 [[problem]]
 id = "sensor-not-answering"
@@ -218,7 +218,7 @@ do_table = [
   ["`The sensor bus is blocked, the panel tries to free it. If it stays, check the sensor wires.`", "The IOmcu found SDA or SCL held low and clocks the bus free. If the line stays, check the sensor wires."],
   ["`INA3221 has reset. Check its power supply.`", "The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples."],
 ]
-more = "[Screens: SENSORS: the current monitors](Screens.md#sensors-the-current-monitors)"
+more = "[Screens: SENSORS: the current monitors](Screens-setup.md#sensors-the-current-monitors)"
 
 [problem.de]
 title = "Das Alarmband meldet, dass ein Stromsensor nicht antwortet"
@@ -233,7 +233,7 @@ do_table = [
   ["`Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.`", "Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel."],
   ["`INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.`", "Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte."],
 ]
-more = "[Screens: SENSORS: die Strommonitore](Screens-de.md#sensors-die-strommonitore)"
+more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)"
 
 [[problem]]
 id = "sensor-over-range"
@@ -251,7 +251,7 @@ do_table = [
   ["`INA3221 0x41 CH2 (PORT 1) went over its limit of 0.80A. Check the load.`", "A window of the channel passed its limit since the last read. The target in brackets is what the channel watches. Check the load."],
   ["`An INA3221 channel went over its limit, which one is not known. Check the loads.`", "The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up."],
 ]
-more = "[Screens: SENSORS: the current monitors](Screens.md#sensors-the-current-monitors)"
+more = "[Screens: SENSORS: the current monitors](Screens-setup.md#sensors-the-current-monitors)"
 
 [problem.de]
 title = "Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt"
@@ -264,7 +264,7 @@ do_table = [
   ["`INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.`", "Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last."],
   ["`Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.`", "Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."],
 ]
-more = "[Screens: SENSORS: die Strommonitore](Screens-de.md#sensors-die-strommonitore)"
+more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)"
 
 [[problem]]
 id = "iomcu-too-old-for-feature"

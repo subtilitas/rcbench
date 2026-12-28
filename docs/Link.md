@@ -999,7 +999,7 @@ render task, 8 deep, the oldest dropped when it is full, each with the
 answer and the count of the poll that took it; the supply's samples carry
 them on their queue as well. The SERVO screen takes the snapshot's answer,
 every window and every supply sample once per frame and shows the meter's
-reading in its CURRENT row, line and plot ([Screens](Screens.md#servo)). When it receives
+reading in its CURRENT row, line and plot ([Screens](Screens-bench.md#servo)). When it receives
 two answers, it keeps the one with the later count. A window whose count is
 behind the meter in force is dropped, and a supply sample with an older count
 is not plotted: the snapshot and the queues are three
@@ -1178,7 +1178,7 @@ A DShot function is stored as 3 to 5.
 | older than 4.25 | reads no version 8 record and starts with an empty store | every port is at its default pin and function |
 
 The panel writes `PIN` and `FUNC` only at the operator's request, through OUTPUTS'
-PROG PORT entry ([Screens](Screens.md#the-prog-port-entry)). It does not restore
+PROG PORT entry ([Screens](Screens-setup.md#the-prog-port-entry)). It does not restore
 them from panel settings: port configuration belongs to the board, as output
 bindings do. The request waits until the bench is at rest. A port selected as
 `TARGET` is released first (its `PWM` bit off, `TARGET` 0). After reading the
@@ -1410,7 +1410,7 @@ channels, both orders of configuring the slots, the endpoints of the channel,
 SAFE, an error and a timeout, and the refusals above.
 
 The panel's OUTPUTS offers one entry, COPY S.BUS, while an S.BUS pin is bound;
-the channel 1 to 8 is chosen per pin in a list of 9 rows ([Screens](Screens.md#outputs)).
+the channel 1 to 8 is chosen per pin in a list of 9 rows ([Screens](Screens-setup.md#outputs)).
 `outbind_to_slots()` writes a copy as a PWM slot at 50Hz of one channel, the
 first channel of the S.BUS slot plus the pin's channel minus 1, and no channel
 budget; `outbind_from_slots()` reads a PWM slot of one channel inside the S.BUS
@@ -3183,7 +3183,7 @@ with the IOmcu's HASH_RUNNING over the same number of bytes.
 | Result | Panel |
 | --- | --- |
 | same | nothing |
-| different | the alert `IOmcu runs a different build. Update it on UPDATES.`, or the line naming what holds the opening back ([Screens](Screens.md#iomcu-update)); UPDATES opens on the menu at step 2 (IOMCU) while the bench is SAFE, the supply output off, the panel's Wi-Fi radio wholly off and no panel install under way |
+| different | the alert `IOmcu runs a different build. Update it on UPDATES.`, or the line naming what holds the opening back ([Screens](Screens-setup.md#iomcu-update)); UPDATES opens on the menu at step 2 (IOMCU) while the bench is SAFE, the supply output off, the panel's Wi-Fi radio wholly off and no panel install under way |
 | an image on trial | writes BUY at once and says `New IOmcu firmware kept.` |
 | BAD_PAGE or no slots | the alert `IOmcu cannot update over CAN. Install firmware once via USB.` |
 
@@ -3194,7 +3194,7 @@ that leaves UPDATES, declines the offer for that IOmcu version until the
 panel restarts. If a lost link brings up the fault screen over UPDATES,
 the offer remains unanswered and is made again at the next link-up. An
 older carried image is offered too; step 2's card then says so.
-[Screens](Screens.md#iomcu-update) shows the offer and the progress.
+[Screens](Screens-setup.md#iomcu-update) shows the offer and the progress.
 
 A panel built without `RCBENCH_IOMCU_BIN` carries no image, runs no check and
 offers nothing.

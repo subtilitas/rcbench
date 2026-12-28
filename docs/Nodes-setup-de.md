@@ -537,7 +537,7 @@ Jedes Modul hält seinen NAME selbst; das Leistungsmodul auch INA228-
 ADRESSE und SHUNT. Ein Modul ohne Bildschirm (das Leistungsmodul auf dem
 C6-Zero und das Auswuchtmodul) bekommt sie vom Panel: SETUP > WIRELESS,
 LEISTUNGSMODUL oder AUSWUCHTMODUL
-([Bildschirme](Screens-de.md#wireless-das-leistungsmodul)).
+([Bildschirme](Screens-setup-de.md#wireless-das-leistungsmodul)).
 
 ![WIRELESS beim Eintrag LEISTUNGSMODUL](img/de/setup-wireless-pnode.png)
 

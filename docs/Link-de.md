@@ -1091,7 +1091,7 @@ es genommen hat; die Samples des Netzteils tragen sie in ihrer Queue
 ebenfalls. Der SERVO-Bildschirm nimmt die Antwort des Snapshots, jedes
 Fenster und jedes Sample des Netzteils einmal je Frame und zeigt den
 Messwert des Messgeräts in seiner Zeile STROM, der Zeile über dem Plot und
-dem Plot ([Screens](Screens-de.md#servo)). Liegen zwei Antworten vor, behält er die
+dem Plot ([Screens](Screens-bench-de.md#servo)). Liegen zwei Antworten vor, behält er die
 mit dem späteren Zähler. Ein Fenster, dessen Zähler hinter dem geltenden
 Messgerät liegt, verwirft er, und ein Sample des Netzteils, dessen Zähler
 dahinter liegt, ist kein Punkt des Plots: Snapshot und Queues bilden drei
@@ -1290,7 +1290,7 @@ Eine DShot-Funktion wird als 3 bis 5 gespeichert.
 
 Das Panel schreibt `PIN` und `FUNC` nur auf Anforderung des Bedieners im
 Eintrag PROG-PORT von OUTPUTS
-([Bildschirme](Screens-de.md#der-eintrag-prog-port)). Es stellt sie nicht aus
+([Bildschirme](Screens-setup-de.md#der-eintrag-prog-port)). Es stellt sie nicht aus
 Panel-Einstellungen wieder her: Die Port-Konfiguration gehört wie die
 Ausgangsbindung zur Platine. Die Anforderung wartet, bis der Prüfstand in
 Ruhe ist. Ein als `TARGET` gewählter Port wird zuerst freigegeben (sein
@@ -1540,7 +1540,7 @@ einen Fehler und einen Timeout sowie die genannten Ablehnungen.
 
 OUTPUTS des Panels bietet einen Eintrag, COPY S.BUS, solange ein S.BUS-Pin
 gebunden ist; der Kanal 1 bis 8 wird je Pin in einer Liste mit 9 Zeilen gewählt
-([Screens](Screens-de.md#outputs)). `outbind_to_slots()` schreibt eine Kopie als
+([Screens](Screens-setup-de.md#outputs)). `outbind_to_slots()` schreibt eine Kopie als
 PWM-Slot mit 50Hz und einem Kanal, dem ersten Kanal des S.BUS-Slots plus dem
 Kanal des Pins minus 1, und ohne Kanalbudget; `outbind_from_slots()` liest einen
 PWM-Slot mit einem Kanal im Bereich des S.BUS-Slots als Kopie zurück und lehnt
@@ -3454,7 +3454,7 @@ gelesen, mit HASH_RUNNING des IOmcu über dieselbe Zahl von Bytes.
 | Ergebnis | Panel |
 | --- | --- |
 | gleich | nichts |
-| verschieden | der Alarm `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.` oder die Zeile, die nennt, was das Öffnen zurückhält ([Bildschirme](Screens-de.md#iomcu-update)); UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange der Prüfstand SAFE ist, der Ausgang der Versorgung aus, der Funk des Panels ganz aus und keine Panel-Installation im Gang |
+| verschieden | der Alarm `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.` oder die Zeile, die nennt, was das Öffnen zurückhält ([Bildschirme](Screens-setup-de.md#iomcu-update)); UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange der Prüfstand SAFE ist, der Ausgang der Versorgung aus, der Funk des Panels ganz aus und keine Panel-Installation im Gang |
 | ein Image auf Probe | schreibt sofort BUY und meldet `Neue IOmcu-Firmware dauerhaft übernommen.` |
 | BAD_PAGE oder keine Slots | der Alarm `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.` |
 
@@ -3466,7 +3466,7 @@ diese IOmcu-Version bis zum nächsten Panel-Neustart ab. Verdeckt der
 Busfehler-Bildschirm nach einem Linkverlust UPDATES, bleibt das Angebot
 unbeantwortet und kommt beim nächsten Link-Aufbau erneut. Ein älteres
 mitgebrachtes Image wird ebenfalls angeboten; die Karte von Schritt 2 sagt
-das dann. [Screens](Screens-de.md#iomcu-update) zeigt Angebot und
+das dann. [Screens](Screens-setup-de.md#iomcu-update) zeigt Angebot und
 Fortschritt.
 
 Ein Panel, das ohne `RCBENCH_IOMCU_BIN` gebaut ist, bringt kein Image mit,

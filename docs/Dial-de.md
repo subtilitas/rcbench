@@ -564,17 +564,17 @@ Das Panel sendet das Anwendungs-Image des Dial über BLE. Das Panel-Image
 bringt es nicht mit: Das Halten des Schritts DIAL lädt
 `rcbench-dial-<Version>.bin` aus dem Release, das das Panel ausführt, oder
 liest es aus `BENCH/UPDATES` der SD-Karte, und prüft es vorher
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)).
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)).
 Das Protokoll ist `protocols/bleota`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md));
 die Seite des Panels ist die Zeile DIAL-FIRMWARE auf der Seite, die der
 Eintrag FUNKGERÄTE auf EINZELNE UPDATES öffnet; EINZELNE UPDATES öffnet
 über die Zeile Einzelne Updates in den OPTIONEN von UPDATES
-([Bildschirme, Einzelne Updates](Screens-de.md#einzelne-updates),
-[Bildschirme, Das Dial](Screens-de.md#das-dial)). Auf UPDATES selbst ist
+([Bildschirme, Einzelne Updates](Screens-setup-de.md#einzelne-updates),
+[Bildschirme, Das Dial](Screens-setup-de.md#das-dial)). Auf UPDATES selbst ist
 das Dial Schritt 4: Läuft auf einem verbundenen Dial eine andere Version
 und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
-([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
+([Bildschirme, Die Schritte](Screens-setup-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
    zeigt `Dial: 0.24.0. Release: 0.24.1.` und `2s HALTEN ZUM DIAL-UPDATE`.
@@ -616,7 +616,7 @@ Dial beendet die Installation dann und startet in das neue Image, wenn es
 die Prüfung von ESP-IDF bestanden hat, ohne Link, um es dem Panel zu
 sagen. Das Panel liest die Version des Dial, sobald es zurück ist, bis zu
 60s lang, und meldet, was es findet
-([Bildschirme, Das Dial](Screens-de.md#das-dial)).
+([Bildschirme, Das Dial](Screens-setup-de.md#das-dial)).
 
 Bis zu dieser Verbindung zeigt das Warte-Face `NEUES IMAGE: PANEL VERBINDEN`,
 und so lange schalten die 120s ohne Panel das Dial nicht aus
@@ -649,7 +649,7 @@ von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 ## Das Panel
 
 SETUP > WIRELESS > DIAL enthält die Zeilen des Dial
-([Bildschirme](Screens-de.md#wireless-die-imu-und-das-dial)): Dial EIN oder AUS
+([Bildschirme](Screens-setup-de.md#wireless-die-imu-und-das-dial)): Dial EIN oder AUS
 (ab Werk AUS), Dial suchen, Gebundenes Dial, Dial-Modell, Dial-Akku und die
 Schritte einer Rastung, 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°,
 2° oder 5° Hornwinkel (ab Werk 1°). Dial-Modell nennt das Board, das das
@@ -674,7 +674,7 @@ Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 
 ### Suchen und Binden
 
-Dial suchen öffnet SEARCH ([Bildschirme](Screens-de.md#wireless-search))
+Dial suchen öffnet SEARCH ([Bildschirme](Screens-setup-de.md#wireless-search))
 und sucht 10.000ms nach bis zu 8 Geräten, die den dialknob-Dienst senden,
 das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
 Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche

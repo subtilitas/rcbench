@@ -558,7 +558,7 @@ to the C6 radio over SDIO (Secure Digital input/output), or to the Dial or
 a node over Bluetooth LE, where the device's own confirmation still
 applies, after the warning on the band and the step's card. At 1 such an
 image is refused
-([Screens: Device images](docs/Screens.md#device-images)).
+([Screens: Device images](docs/Screens-setup.md#device-images)).
 
 ## Unexpected output
 

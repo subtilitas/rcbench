@@ -6,7 +6,7 @@ left against right. It is served at `/rcbench/logs/` on the
 repository's GitHub Pages site, beside the configurator at `/rcbench/` and
 the web flasher at `/rcbench/flash/`. The user picks `.CSV` files or drops
 them on the page; the browser reads them and the page uploads nothing. The
-panel's own graph is LOGS ([Screens](../docs/Screens.md#logs)).
+panel's own graph is LOGS ([Screens](../docs/Screens-bench.md#logs)).
 
 ## What it reads
 

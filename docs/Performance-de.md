@@ -330,7 +330,7 @@ Zeilen je Frame aus:
 - alle 300 Frames, 5,0s bei 60,4fps und 9,9s bei 30,2fps, die Ratenzeile;
 - im Frame danach die Fensterzeile;
 - im Frame darauf die Zeile von `Dimmen nach`
-  ([PANEL: Dimmen nach](Screens-de.md#panel-dimmen-nach)), höchstens 101 Bytes;
+  ([PANEL: Dimmen nach](Screens-setup-de.md#panel-dimmen-nach)), höchstens 101 Bytes;
 - in den Frames dazwischen eine Zeile der Tiefststände, solange eine fällig
   ist: die Zeit des Stack-Scans, der interne Heap, dann ein Stack.
 
@@ -938,7 +938,7 @@ Bytes Code; `upd_dev.c` 566 Bytes .bss und 3.926 Bytes Code;
 `shared/devupd` 3.540 Bytes Code und `protocols/bleota` 446. Das
 Panel-Image bringt weder die Images dieser Geräte noch das des C6 mit: Ein
 Update lädt die Datei seines Geräts in den PSRAM
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)). Bei 0.23.16
 haben die vier Dateien 850.816 (Dial), 646.336 (Leistungsmodul), 642.768
 (Auswuchtmodul) und 1.283.616 (C6) Bytes. Der Release-Build des Panels
 bei 0.24.1-rc8 mit beiden IOmcu-Images hat 5.840.336 Bytes, 2.286.128
@@ -992,7 +992,7 @@ zwei Funkstarts, zwischen denen FILES und die Datei-API der Wi-Fi-Seite
 benutzt wurden: Stack, Puffer und der Task-Kontrollblock von 108 Bytes
 machen 23.148 Bytes davon aus, die übrigen 308 Bytes sind nicht
 zugeordnet. Die Datei-API belegt keinen internen RAM
-([Screens, Die Datei-API](Screens-de.md#die-datei-api)). Ihre
+([Screens, Die Datei-API](Screens-setup-de.md#die-datei-api)). Ihre
 Schreibzugriffe nehmen den Body in dasselbe PSRAM und teilen die Sperre
 des Karten-Tasks von FILES, einen FreeRTOS-Mutex, beim Start vom Heap
 genommen; seine Bytes sind nicht gemessen. Jeder Schreibzugriff schreibt

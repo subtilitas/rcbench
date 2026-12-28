@@ -9,13 +9,13 @@ backup file if a card is mounted. Before every write, it records the
 servo's current values. You can also save settings to a file, load a file
 into the draft and restore the session's backup.
 
-Tap HITEC on the [SERVO hub](Screens.md#servo). The programmer opens on a
+Tap HITEC on the [SERVO hub](Screens-bench.md#servo). The programmer opens on a
 screen of its own and covers the left card. The home tag returns to the
 hub while the programmer holds no port; the session has no CLOSE. The
 right card is the READY card with PORT, SERIES, the supply **CONNECT**
 switches and the servo read, and the footer's middle slot is the session's
 **WRITE n VALUES**; the screen has no **ARM**
-([Screens: Programmer](Screens.md#programmer)). The tile is grey with `IOMCU HAS NO SERVO PWM`
+([Screens: Programmer](Screens-bench.md#programmer)). The tile is grey with `IOMCU HAS NO SERVO PWM`
 and cannot be opened while the IOmcu, the RP2350 board, reports no servo PWM
 (pulse-width modulation), including when the IOmcu does not answer.
 
@@ -112,7 +112,7 @@ above the footer. Notes that need more rows than stand between the two
 turn over: `1/2` stands at the right of the last note row, and a tap on
 the notes shows the next page. Every control is at least 48px tall and ends
 4px above the alert band, as in the KST programmer
-([Screens](Screens.md#programmer)).
+([Screens](Screens-bench.md#programmer)).
 
 ![A D485HW read](img/servo-hitec-read.png)
 ![The SERIES list](img/servo-hitec-series.png)

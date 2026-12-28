@@ -132,7 +132,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **Check:** SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF after every start; this is the normal state.
 
-**More:** [The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens#the-pd-minis-rows)
+**More:** [The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-pd-minis-rows)
 
 ### The output voltage of the PD mini does not go higher
 
@@ -142,7 +142,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **What to do:** feed the PD mini from a USB-C PD source with a higher voltage.
 
-**More:** [Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)
+**More:** [Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply)
 
 ## First start
 
@@ -213,7 +213,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 2. Next time use the web flasher. It keeps the settings unless "Keep settings" is cleared under Advanced. With `esptool.py` use `@flash_args`.
 3. Before you flash, tap SETUP > SD CARD > Save settings. An update over Wi-Fi keeps the settings.
 
-**More:** [The settings backup](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-the-settings-backup)
+**More:** [The settings backup](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-the-settings-backup)
 
 ### The IOmcu is found at one start and not at the next
 
@@ -588,7 +588,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 2. Upload both on the panel's Wi-Fi page. Or flash the panel with the [web flasher](https://subtilitas.github.io/rcbench/flash/).
 3. From then on the panel finds releases by itself. The setting STABLE is not affected.
 
-**More:** [Updates](https://github.com/subtilitas/rcbench/wiki/Screens#updates)
+**More:** [Updates](https://github.com/subtilitas/rcbench/wiki/Screens-setup#updates)
 
 ## Servo and receiver
 
@@ -721,7 +721,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 1. For the first line: check the wires of the AS5600, or switch it off on SENSORS.
 2. For the other lines: move the magnet on the servo horn shaft closer or farther away until the line goes.
 
-**More:** [SENSORS: the output encoder](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-output-encoder)
+**More:** [SENSORS: the output encoder](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-output-encoder)
 
 ## Servo programmers
 
@@ -1420,7 +1420,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The supply does not answer, its output is off. Check its wires, then switch it on.` | The supply stopped answering. The panel switches the output off, so that it does not come back by itself when the supply answers again. |
 | `No values from the supply, its output is off. Check its wires, then switch it on.` | No reading came for 3000ms from a PD mini that answers. Check its wires. |
 
-**More:** [Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)
+**More:** [Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply)
 
 ### The PD mini does not switch on, does not take a value, or its pins are refused
 
@@ -1443,7 +1443,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The PD mini's wiring changed, its output is off. Switch it on again on SUPPLY.` | A change of the wiring reached an output that was on, for example DISCARD after a refused save on the leave warning of SETUP. The output is switched off. |
 | `The supply was changed in SETUP, its output is off. Switch it on again on SUPPLY.` | The supply was changed on SETUP. The output is switched off. |
 
-**More:** [Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply); [Screens: The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens#the-pd-minis-rows)
+**More:** [Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply); [Screens: The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-pd-minis-rows)
 
 ### The output stays off after the 2s hold on ON
 
@@ -1503,7 +1503,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `INA3221 limits rejected. Check SENSORS.` | The IOmcu refused the write of the limits. It keeps the limits it held, and the panel does not write again until a limit changes. |
 | `IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.` | The IOmcu is ARMED and keeps the set-up it holds. |
 
-**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)
+**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
 ### The alert band says that a current sensor does not answer
 
@@ -1521,7 +1521,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The sensor bus is blocked, the panel tries to free it. If it stays, check the sensor wires.` | The IOmcu found SDA or SCL held low and clocks the bus free. If the line stays, check the sensor wires. |
 | `INA3221 has reset. Check its power supply.` | The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples. |
 
-**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)
+**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
 ### The alert band says that a current sensor is over its range or its limit
 
@@ -1537,7 +1537,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `INA3221 0x41 CH2 (PORT 1) went over its limit of 0.80A. Check the load.` | A window of the channel passed its limit since the last read. The target in brackets is what the channel watches. Check the load. |
 | `An INA3221 channel went over its limit, which one is not known. Check the loads.` | The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up. |
 
-**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)
+**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
 ### The alert band says that the IOmcu cannot read a device yet
 
@@ -1588,7 +1588,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 2. If no node is bound, tap Scan for node, then the node, then BIND.
 3. To run without the node, set INA228 source to WIRED.
 
-**More:** [The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens#wireless-the-power-node)
+**More:** [The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup#wireless-the-power-node)
 
 ### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
 
@@ -1668,7 +1668,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 2. Format the card on a computer with FAT32 or exFAT and an MBR partition table. The panel formats no card.
 3. Put the card in and tap RESCAN.
 
-**More:** [The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens#the-sd-cards-format)
+**More:** [The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-sd-cards-format)
 
 ### A run is not recorded
 
@@ -1686,7 +1686,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created | Check the lock slider, or delete files in FILES. |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |
 
-**More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)
+**More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)
 
 ### A recording has gaps or ends early
 
@@ -1707,7 +1707,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 2. Use another card if the same message returns.
 3. Repeat the run.
 
-**More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)
+**More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)
 
 ### The browser page does not show the latest logs
 
@@ -1720,7 +1720,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 1. In the left pane open `BENCH`, then `LOGS`. The first tap selects a folder, the second opens it.
 2. To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to `USER/LOGS`.
 
-**More:** [Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-which-logs-are-written-and-where)
+**More:** [Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-which-logs-are-written-and-where)
 
 ### Files carry a date of 1980
 
@@ -1730,7 +1730,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **What to do:** open WI-FI and join your home network. The panel then takes the time from the internet. Files written before that keep their date.
 
-**More:** [Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens#panel-time-zone-and-the-clock)
+**More:** [Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens-setup#panel-time-zone-and-the-clock)
 
 ### The buttons on WI-FI are grey
 
@@ -1745,4 +1745,4 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.
 4. Start Wi-Fi again.
 
-**More:** [Wi-Fi](https://github.com/subtilitas/rcbench/wiki/Screens#wi-fi)
+**More:** [Wi-Fi](https://github.com/subtilitas/rcbench/wiki/Screens-setup#wi-fi)

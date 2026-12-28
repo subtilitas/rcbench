@@ -174,7 +174,7 @@ lines listed with line number, key and code. The file is text format 1, every sc
 (`shared/settings/settings_file.c`, `settings_backup.c`, `shared/ui/setup/sbk_ctl.c`;
 `test_settings_file`, `test_settings_backup`, `test_sbk_screen`: every setting and string
 round trip, format versions, refused lines, rotation, the offer's conditions, no card, a full
-card, the hold at 1999 and 2000ms). [Reference](docs/Screens.md#sd-card-the-settings-backup).
+card, the hold at 1999 and 2000ms). [Reference](docs/Screens-setup.md#sd-card-the-settings-backup).
 
 ### CSV (comma-separated values) and number parsing, log viewer
 
@@ -313,7 +313,7 @@ unsaved text goes; its keyboard has no digit row and leaves 8 rows of the text o
 SETUP's Keyboard see-through lets the text show through it at 25% or 50%; the typing rate on
 the panel is not measured.
 
-[Files](docs/Screens.md#files).
+[Files](docs/Screens-bench.md#files).
 
 ### Board, display, GT911, SD card
 
@@ -400,7 +400,7 @@ The page is 67,601 bytes in English and 68,185 in German on an empty card; its l
 panel is not measured. Not measured: the range, the time of
 an erase and a write, what the glass shows during an erase, the free internal heap with the
 radio and the display up, a scan and the C6's firmware version.
-[Wi-Fi](docs/Screens.md#wi-fi), [migration](docs/FirstRun.md#1-flash-both-boards).
+[Wi-Fi](docs/Screens-setup.md#wi-fi), [migration](docs/FirstRun.md#1-flash-both-boards).
 
 ### Release check, reminder and download from GitHub
 
@@ -422,7 +422,7 @@ Not run on a panel or against GitHub: the API request of RELEASES on TESTING, th
 (transport layer security) handshakes, the durations of the check and the download, and the
 free internal heap while a TLS connection runs are not measured.
 
-[Updates](docs/Screens.md#updates).
+[Updates](docs/Screens-setup.md#updates).
 
 ### Wall clock and time zone
 
@@ -511,7 +511,7 @@ screen, except a press on STOP. The M5Stack Dial's input wakes it too
 a bench screen and every input on a busy bench act (`dial_dim_filter()`, `test_dial_nav`).
 `firmware/panel/main/panel_render.c` sets the duty with
 `board_backlight_percent()`; not host-tested. Not run on a panel: the dim, the wake,
-the light 20% duty gives. [PANEL: Dim after](docs/Screens.md#panel-dim-after).
+the light 20% duty gives. [PANEL: Dim after](docs/Screens-setup.md#panel-dim-after).
 
 ### Motor & ESC (electronic speed controller) screen
 
@@ -1369,7 +1369,7 @@ written and read back through the LOGS reader). A SERVO or MOTOR run with a serv
 target adds the node's columns before `source`: `node window` and per node port its mean
 current, highest current and mean voltage, one row per node window, the stream at 20 packets
 a second during the run so a step of 2 marks a missing window (`shared/bench/log_node.c`,
-`shared/ui/node_link/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens.md#servo-node-columns-in-a-run-file)).
+`shared/ui/node_link/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens-bench.md#servo-node-columns-in-a-run-file)).
 SETUP > SENSORS sets up to four INA3221
 parts at 0x40 to 0x43: per part FITTED, per channel its shunt (0 off, 5.0 to 1000.0mΩ) and
 what it watches (NONE, an output OUT 1 to OUT 8, one of the four programming ports, SUPPLY),
@@ -2489,7 +2489,7 @@ keyboard, lists of up to 7 entries and hold pages with folding and parts. It is 
 host-tested on a fake brand of 2 tabs and 9 rows (`test_sprog`, `test_sprog_draw`,
 `test_sprog_page`). Both programmers draw, take presses and open their editors and pages
 through it: a brand fills the view and switches on the frame's result; the frame calls no
-brand: [the frame and what a new brand supplies](docs/Screens.md#servo-programmer-frame).
+brand: [the frame and what a new brand supplies](docs/Screens-bench.md#servo-programmer-frame).
 Code lines in `shared/ui` (`tools/check_sizes.py`) at main `abb5849b8`: the frame 1,798,
 KST 3,228, Hitec 3,706, 8,732 in sum, against 8,382 for KST (4,080) and Hitec (4,302) at
 `6f1449dc2` with no frame. The sum is 350 lines more than the two brands held without it; the design's
@@ -4257,7 +4257,7 @@ check) seed, frame length, legacy header, `status2`.
 Serving the interface to a browser on another machine is open; a browser on the panel is not
 planned. The panel runs Wi-Fi through the board's ESP32-C6 and an HTTP (Hypertext Transfer
 Protocol) server for the card's files and the firmware upload ([Screens:
-Wi-Fi](docs/Screens.md#wi-fi)); no page shows the bench's numbers or takes a control. The
+Wi-Fi](docs/Screens-setup.md#wi-fi)); no page shows the bench's numbers or takes a control. The
 server's task runs on core 0 beside the UI (user interface) loop; the internal RAM free at
 run time and the frame time during a page's request are not measured
 ([Performance](docs/Performance.md#internal-ram)). The safety line is a heartbeat, and a

@@ -94,7 +94,7 @@ Position 1 und 2, SCHIENE A Position 3 und 4.
 Die Reihenfolge der Positionen folgt dem Layout. Jeder Name trägt seine
 Position: PROGP0n ist J1 Position n und PWM0n ist J2 Position n. Das Panel
 nennt die Positionen selbst, `J1-1` bis `J1-4` und `J2-1` bis `J2-4`
-([Bildschirme: Portnamen](Screens-de.md#portnamen)). Die Netznamen im Schaltplan
+([Bildschirme: Portnamen](Screens-bench-de.md#portnamen)). Die Netznamen im Schaltplan
 benennen die Pins anders (GPIO 0 PROGP04, GPIO 13 bis 15 PROGP01 bis
 PROGP03, GPIO 2 PWM01, GPIO 5 PWM03); die Quellen der Firmware und diese Seiten
 verwenden die Positionsnamen.
@@ -206,9 +206,9 @@ dieser Stellen:
   ([Servo-Programmer: Der Port auf dem rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier));
 - mit der Taste PORT auf jeder Funktionsseite von SERVO: ein Tipp öffnet
   `J2 SERVOAUSGÄNGE` und `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` über der linken Karte
-  ([Bildschirme: SERVO](Screens-de.md#servo));
+  ([Bildschirme: SERVO](Screens-bench-de.md#servo));
 - in einem Eintrag `J1-n PROG-PORT` auf SETUP > OUTPUTS, SERVO-TESTER `J1-n`
-  ([Bildschirme: Auf dem rbmod-Carrier](Screens-de.md#auf-dem-rbmod-carrier)).
+  ([Bildschirme: Auf dem rbmod-Carrier](Screens-setup-de.md#auf-dem-rbmod-carrier)).
 
 | Regel | Wert |
 | --- | --- |
@@ -277,7 +277,7 @@ S.BUS-Slot belegt ist: der Slot nimmt alle 8 Kanäle der Bank, wie PPM. Eine
 Position lässt sich stattdessen als COPY S.BUS belegen: Ihr PWM-Pin trägt dann
 den Puls eines Kanals der Leitung, CH 1 bis CH 8 nach der Liste von OUTPUTS, für
 ein Servo an einer PWM-Leitung neben den S.BUS-Servos
-([Screens](Screens-de.md#outputs)). Die Leitung und bis zu 3 Kopien füllen die
+([Screens](Screens-setup-de.md#outputs)). Die Leitung und bis zu 3 Kopien füllen die
 4 Positionen. Ein S.BUS-Servo braucht
 die PWM-Pulsrate nicht; PULSRATE der Seite SERVO gilt nur für PWM-Ausgänge.
 
@@ -544,7 +544,7 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
 
 - Shunts und Grenzen lassen sich wie an jedem Prüfstand einstellen: Shunt
   AUS oder 5,0 bis 1000,0mΩ, Vorgabe 100,0mΩ; Grenze AUS oder 10 bis
-  32767mA ([Bildschirme: SENSORS](Screens-de.md#sensors-die-ina3221-bausteine)).
+  32767mA ([Bildschirme: SENSORS](Screens-setup-de.md#sensors-die-ina3221-bausteine)).
   M5 ist das DAOKAI-Modul mit Shunts von 0,1Ω, 100,0mΩ, der Vorgabe.
 - 0x41 bis 0x43 sind frei für Bausteine an J5.
 - Der Kanal, der mit 1kHz gelesen wird und den der Servotest und der
@@ -706,7 +706,7 @@ Ohne Antwort bietet das Panel das Image an, wenn beide Teile antworten:
   Image des Carriers: Das Band nennt das Image, der Schritt IOMCU von
   UPDATES nennt den Grund, und 2s Halten installiert es mit denselben
   Sperren (SAFE, Netzteilausgang aus, WLAN aus, keine Panel-Installation)
-  ([Bildschirme: IOmcu-Update](Screens-de.md#iomcu-update)). Der Panel-Build
+  ([Bildschirme: IOmcu-Update](Screens-setup-de.md#iomcu-update)). Der Panel-Build
   enthält das Image nur, wenn er `rcbench-iomcu-rbmod` einbettet
   (RCBENCH_IOMCU_RBMOD_BIN); jeder Release-Panel-Build tut das.
 - Nach der Installation meldet der IOmcu Board 2 und nimmt den normalen
@@ -723,7 +723,7 @@ fest:
   und ihren GPIO, bieten keinen Pin und keine Funktion an und bieten ab
   Protokoll 4.48 SERVO-TESTER und PORT-PWM an
   ([Der Programmierport](#der-programmierport);
-  [Bildschirme: Auf dem rbmod-Carrier](Screens-de.md#auf-dem-rbmod-carrier)).
+  [Bildschirme: Auf dem rbmod-Carrier](Screens-setup-de.md#auf-dem-rbmod-carrier)).
 - SETUP > SENSORS zeigt Sensor SDA und SCL sowie Tap pin auf den Pins des
   Carriers, ohne Tasten und ohne Tastenfeld, der Eintrag SENSORBUS lautet
   `GPIO 16 / 17 VERLÖTET`, und 0x40 ist bestückt mit seinen drei Kanälen auf
@@ -734,7 +734,7 @@ fest:
   links nach rechts, wie die untere Wand sie zeigt, mit Rolle, GPIO, Netz
   am + und dem gebundenen Protokoll jeder Position, die weiteren Stecker,
   die Wahl CARRIER, V1 oder V2, und die untere Wand maßstäblich mit 5,6px/mm
-  ([Bildschirme: Layout](Screens-de.md#layout)).
+  ([Bildschirme: Layout](Screens-setup-de.md#layout)).
 - Die Bildschirme, die einen verlöteten Pin einstellen oder wählen,
   zeichnen die Ports des Gehäuses daneben: OUTPUTS das Paar J2 und J1 mit
   der unteren Wand rechts vom Raster, die Positionen des gewählten

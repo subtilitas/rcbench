@@ -66,8 +66,8 @@ something does not work: [Problems and solutions](Problems.md).
 | Set up a node at its own screen | [The nodes' own settings](Nodes-setup.md) |
 | Read the status LED of a node on the ESP32-C6-Zero | [The C6-Zero node's status LED](Nodes-led.md) |
 | Add a label printer with a description file | [Label printer files](Printers.md) |
-| Wire and set up the QR (quick response) scanner for servo labels | [QR scanner wiring](Building.md#qr-scanner-wiring), [SENSORS: the QR scanner](Screens.md#sensors-the-qr-scanner) |
-| Save a picture of the display, or back up the settings | [Screenshot](Screens.md#screenshot), [The settings backup](Screens.md#sd-card-the-settings-backup) |
+| Wire and set up the QR (quick response) scanner for servo labels | [QR scanner wiring](Building.md#qr-scanner-wiring), [SENSORS: the QR scanner](Screens-setup.md#sensors-the-qr-scanner) |
+| Save a picture of the display, or back up the settings | [Screenshot](Screens.md#screenshot), [The settings backup](Screens-setup.md#sd-card-the-settings-backup) |
 | Look at a run file in the browser | [Log viewer](https://subtilitas.github.io/rcbench/logs/) (web page; the files stay in the browser) |
 
 ## Develop

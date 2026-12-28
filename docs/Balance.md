@@ -118,7 +118,7 @@ ARMED is no error, and its keys work while ARMED.
 1. SETUP > WIRELESS > BALANCE NODE: Balance node ON, then Scan for node
    (10s, SAFE only: a scan while ARMED is refused, and a switch to ARMED
    stops a running one). Scan for node opens SEARCH
-   ([Screens](Screens.md#wireless-search)), which lists the nodes found,
+   ([Screens](Screens-setup.md#wireless-search)), which lists the nodes found,
    `rcbench-bal-XXXX`, when the scan ends; Bound node opens it on the last
    list. A tap on a node and BIND bind it and keep it over a restart.
    Node battery shows the cell
@@ -131,7 +131,7 @@ ARMED is no error, and its keys work while ARMED.
    again with the new mass and writes a new CSV row.
 4. On MOTOR & ESC > BALANCE the step line names the next action and the
    key to press is green
-   ([Screens](Screens.md#balance-the-balance-nodes-runs)). Choose 2 RUNS
+   ([Screens](Screens-bench.md#balance-the-balance-nodes-runs)). Choose 2 RUNS
    (needs the index mark) or 4 RUNS. Run the motor at one throttle. Press BASELINE: the panel averages the
    next 8 reports, 2s. Stop, tape the trial mass in line with blade 1, run
    at the same throttle and press TRIAL 0°. With 4 RUNS, move the mass to

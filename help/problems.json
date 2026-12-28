@@ -511,7 +511,7 @@
      "Tap SAVE."
     ],
     "check": "SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF after every start; this is the normal state.",
-    "more": "[The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens#the-pd-minis-rows)"
+    "more": "[The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-pd-minis-rows)"
    },
    "de": {
     "title": "`ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY",
@@ -525,7 +525,7 @@
      "Tippe auf SPEICHERN."
     ],
     "check": "Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang ist nach jedem Start AUS; das ist der Normalzustand.",
-    "more": "[Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)"
+    "more": "[Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-zeilen-des-pd-mini)"
    }
   },
   {
@@ -546,14 +546,14 @@
     "see": "with a 5V input the set point ends at 4.3V.",
     "why": "the PD mini only steps the voltage down. Its output stays at least 0.7V under its input.",
     "do": "feed the PD mini from a USB-C PD source with a higher voltage.",
-    "more": "[Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)"
+    "more": "[Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply)"
    },
    "de": {
     "title": "Die Ausgangsspannung des PD mini lässt sich nicht höher stellen",
     "see": "An einem Eingang mit 5V endet der Sollwert bei 4,3V.",
     "why": "Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens 0,7V unter dem Eingang.",
     "do": "Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung.",
-    "more": "[Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)"
+    "more": "[Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil)"
    }
   },
   {
@@ -782,7 +782,7 @@
      "Next time use the web flasher. It keeps the settings unless \"Keep settings\" is cleared under Advanced. With `esptool.py` use `@flash_args`.",
      "Before you flash, tap SETUP > SD CARD > Save settings. An update over Wi-Fi keeps the settings."
     ],
-    "more": "[The settings backup](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-the-settings-backup)"
+    "more": "[The settings backup](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-the-settings-backup)"
    },
    "de": {
     "title": "Nach dem Flashen über USB fehlen die Einstellungen des Panels",
@@ -793,7 +793,7 @@
      "Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen, solange „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. Mit `esptool.py` nimm `@flash_args`.",
      "Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein Update über WLAN behält die Einstellungen."
     ],
-    "more": "[Die Sicherung der Einstellungen](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-die-sicherung-der-einstellungen)"
+    "more": "[Die Sicherung der Einstellungen](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-die-sicherung-der-einstellungen)"
    }
   },
   {
@@ -2232,7 +2232,7 @@
      "Upload both on the panel's Wi-Fi page. Or flash the panel with the [web flasher](https://subtilitas.github.io/rcbench/flash/).",
      "From then on the panel finds releases by itself. The setting STABLE is not affected."
     ],
-    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens#updates)"
+    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens-setup#updates)"
    },
    "de": {
     "title": "`GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` auf einem Panel mit 0.23.18 oder älter",
@@ -2258,7 +2258,7 @@
      "Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).",
      "Danach findet das Panel neue Releases selbst. Die Einstellung STABLE ist nicht betroffen."
     ],
-    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens-de#updates)"
+    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#updates)"
    }
   },
   {
@@ -2703,7 +2703,7 @@
      "For the first line: check the wires of the AS5600, or switch it off on SENSORS.",
      "For the other lines: move the magnet on the servo horn shaft closer or farther away until the line goes."
     ],
-    "more": "[SENSORS: the output encoder](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-output-encoder)"
+    "more": "[SENSORS: the output encoder](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-output-encoder)"
    },
    "de": {
     "title": "Das Band nennt den AS5600",
@@ -2736,7 +2736,7 @@
      "Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf SENSORS aus.",
      "Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle näher heran oder weiter weg, bis die Zeile verschwindet."
     ],
-    "more": "[SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-der-ausgangsencoder)"
+    "more": "[SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-der-ausgangsencoder)"
    }
   },
   {
@@ -7550,7 +7550,7 @@
       "No reading came for 3000ms from a PD mini that answers. Check its wires."
      ]
     ],
-    "more": "[Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)"
+    "more": "[Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply)"
    },
    "de": {
     "title": "Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat",
@@ -7587,7 +7587,7 @@
       "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel."
      ]
     ],
-    "more": "[Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)"
+    "more": "[Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil)"
    }
   },
   {
@@ -7706,7 +7706,7 @@
       "The supply was changed on SETUP. The output is switched off."
      ]
     ],
-    "more": "[Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply); [Screens: The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens#the-pd-minis-rows)"
+    "more": "[Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply); [Screens: The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-pd-minis-rows)"
    },
    "de": {
     "title": "Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt",
@@ -7759,7 +7759,7 @@
       "Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet."
      ]
     ],
-    "more": "[Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil); [Screens: Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)"
+    "more": "[Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil); [Screens: Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-zeilen-des-pd-mini)"
    }
   },
   {
@@ -8109,7 +8109,7 @@
       "The IOmcu is ARMED and keeps the set-up it holds."
      ]
     ],
-    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)"
+    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)"
    },
    "de": {
     "title": "Das Alarmband meldet, dass die Sensoreinstellung abgelehnt wurde",
@@ -8158,7 +8158,7 @@
       "Der IOmcu ist ARMED und behält die Einstellung, die er hält."
      ]
     ],
-    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)"
+    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
    }
   },
   {
@@ -8232,7 +8232,7 @@
       "The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples."
      ]
     ],
-    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)"
+    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)"
    },
    "de": {
     "title": "Das Alarmband meldet, dass ein Stromsensor nicht antwortet",
@@ -8265,7 +8265,7 @@
       "Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte."
      ]
     ],
-    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)"
+    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
    }
   },
   {
@@ -8321,7 +8321,7 @@
       "The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up."
      ]
     ],
-    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)"
+    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)"
    },
    "de": {
     "title": "Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt",
@@ -8346,7 +8346,7 @@
       "Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."
      ]
     ],
-    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)"
+    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
    }
   },
   {
@@ -8552,7 +8552,7 @@
      "If no node is bound, tap Scan for node, then the node, then BIND.",
      "To run without the node, set INA228 source to WIRED."
     ],
-    "more": "[The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens#wireless-the-power-node)"
+    "more": "[The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup#wireless-the-power-node)"
    },
    "de": {
     "title": "`Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`",
@@ -8563,7 +8563,7 @@
      "Ist kein Modul gebunden, tippe auf Modul suchen, dann auf das Modul, dann auf BINDEN.",
      "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED."
     ],
-    "more": "[Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-de#wireless-das-leistungsmodul)"
+    "more": "[Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#wireless-das-leistungsmodul)"
    }
   },
   {
@@ -8820,7 +8820,7 @@
      "Format the card on a computer with FAT32 or exFAT and an MBR partition table. The panel formats no card.",
      "Put the card in and tap RESCAN."
     ],
-    "more": "[The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens#the-sd-cards-format)"
+    "more": "[The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-sd-cards-format)"
    },
    "de": {
     "title": "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`",
@@ -8831,7 +8831,7 @@
      "Formatiere die Karte am Computer mit FAT32 oder exFAT und einer MBR-Partitionstabelle. Das Panel formatiert keine Karte.",
      "Stecke die Karte ein und tippe auf AKTUALISIEREN."
     ],
-    "more": "[Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-format-der-sd-karte)"
+    "more": "[Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#das-format-der-sd-karte)"
    }
   },
   {
@@ -8911,7 +8911,7 @@
       "Use another card."
      ]
     ],
-    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)"
+    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)"
    },
    "de": {
     "title": "Ein Lauf wird nicht aufgezeichnet",
@@ -8950,7 +8950,7 @@
       "Nimm eine andere Karte."
      ]
     ],
-    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)"
+    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-meldungen-der-karte-in-einem-lauf)"
    }
   },
   {
@@ -9020,7 +9020,7 @@
      "Use another card if the same message returns.",
      "Repeat the run."
     ],
-    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)"
+    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)"
    },
    "de": {
     "title": "Eine Aufzeichnung hat Lücken oder endet früh",
@@ -9054,7 +9054,7 @@
      "Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.",
      "Wiederhole den Lauf."
     ],
-    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)"
+    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-meldungen-der-karte-in-einem-lauf)"
    }
   },
   {
@@ -9078,7 +9078,7 @@
      "In the left pane open `BENCH`, then `LOGS`. The first tap selects a folder, the second opens it.",
      "To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to `USER/LOGS`."
     ],
-    "more": "[Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-which-logs-are-written-and-where)"
+    "more": "[Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-which-logs-are-written-and-where)"
    },
    "de": {
     "title": "Die Browserseite zeigt die neuesten Aufzeichnungen nicht",
@@ -9088,7 +9088,7 @@
      "Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.",
      "Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`."
     ],
-    "more": "[Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-welche-logs-geschrieben-werden-und-wohin)"
+    "more": "[Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-welche-logs-geschrieben-werden-und-wohin)"
    }
   },
   {
@@ -9115,14 +9115,14 @@
     "see": "a computer shows 1980 for files the bench wrote. INFO on FILES reads `not known`.",
     "why": "the panel has no clock that runs without power. The time is unset after each power-on.",
     "do": "open WI-FI and join your home network. The panel then takes the time from the internet. Files written before that keep their date.",
-    "more": "[Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens#panel-time-zone-and-the-clock)"
+    "more": "[Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens-setup#panel-time-zone-and-the-clock)"
    },
    "de": {
     "title": "Dateien tragen das Jahr 1980",
     "see": "Ein Computer zeigt 1980 bei Dateien, die der Prüfstand geschrieben hat. INFO auf DATEIEN zeigt `nicht bekannt`.",
     "why": "Das Panel hat keine Uhr, die ohne Strom läuft. Nach jedem Einschalten ist die Zeit nicht gestellt.",
     "do": "Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es holt sich dann die Zeit aus dem Internet. Dateien, die vorher geschrieben wurden, behalten ihr Datum.",
-    "more": "[Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-de#panel-zeitzone-und-uhr)"
+    "more": "[Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#panel-zeitzone-und-uhr)"
    }
   },
   {
@@ -9164,7 +9164,7 @@
      "If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.",
      "Start Wi-Fi again."
     ],
-    "more": "[Wi-Fi](https://github.com/subtilitas/rcbench/wiki/Screens#wi-fi)"
+    "more": "[Wi-Fi](https://github.com/subtilitas/rcbench/wiki/Screens-setup#wi-fi)"
    },
    "de": {
     "title": "Die Tasten auf WI-FI sind grau",
@@ -9176,7 +9176,7 @@
      "Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.",
      "Starte das WLAN erneut."
     ],
-    "more": "[WLAN](https://github.com/subtilitas/rcbench/wiki/Screens-de#wlan)"
+    "more": "[WLAN](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#wlan)"
    }
   }
  ]

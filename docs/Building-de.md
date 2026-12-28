@@ -333,7 +333,7 @@ SCL nach VDD; die eigenen Pull-ups eines Breakouts gehen an dessen VDD, hier
   Knopf andersherum.
 
 Der Knopf ist deaktiviert, bis du unter SETUP, PANEL die Einstellung `Drehknopf` einschaltest.
-[Bildschirme](Screens-de.md#panel-der-drehknopf) beschreibt seine Funktion.
+[Bildschirme](Screens-setup-de.md#panel-der-drehknopf) beschreibt seine Funktion.
 
 ## Verdrahtung des QR-Scanners
 
@@ -426,7 +426,7 @@ Vorwarnung, über das Link-Kabel oder den Schalter, und geht nie in den Deep
 Sleep. Eine Zelle in BAT1 erhält deshalb die Uhrzeit des Panels nicht.
 
 Was das Panel stattdessen tut
-([Bildschirme](Screens-de.md#panel-zeitzone-und-uhr)):
+([Bildschirme](Screens-setup-de.md#panel-zeitzone-und-uhr)):
 
 - Ein Einschalten startet die Systemzeit bei 1970-01-01 00:00:00 UTC. Ein
   Software-Neustart behält sie: ESP-IDF hält die Zeit im RTC-Timer und in
@@ -742,7 +742,7 @@ Auswuchtmoduls und schlägt bei einem vertauschten Paar fehl. Das
 Panel-Image bringt keines davon mit: Das Halten eines Geräteschritts lädt
 die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 `BENCH/UPDATES` der SD-Karte, und prüft sie vor dem Senden erneut
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)).
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)).
 
 ## Werkzeuge
 
@@ -1123,7 +1123,7 @@ neuesten Releases. Die Linie des ESP32-P4-Panels hat keine Obergrenze: In beiden
 bietet das Panel jedes Release an, das neuer ist als seine laufende Version. Die
 Grenze 0.22.x mit dem zweiten Lesen, das STABLE dafür macht, gehört nur zur
 Linie des ESP32-S3-Panels
-([Bildschirme: Die Release-Linie](Screens-de.md#die-release-linie)). Ein
+([Bildschirme: Die Release-Linie](Screens-setup-de.md#die-release-linie)). Ein
 Release lässt sich auch von Hand laden: seine
 `rcbench-panel-p4-vX.Y.Z.bin` über die Browser-Seite des Panels, oder seine
 Archive über USB (Universal Serial Bus), wie in
@@ -1136,4 +1136,4 @@ Header H4; ihre Namen tragen die Version von esp_hosted, und SHA256SUMS führt
 beide. `rcbench-dial-<Version>.bin` und `rcbench-node-<Rolle>-<Version>.bin` des Releases
 sind die Images, die ein Panel des Release für die Updates des Dial und der
 Module lädt; SHA256SUMS hält den SHA-256, gegen den jeder Download geprüft
-wird ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)).
+wird ([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)).

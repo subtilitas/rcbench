@@ -341,7 +341,7 @@ steps = [
     For the other lines: move the magnet on the servo horn shaft closer or \
     farther away until the line goes.""",
 ]
-more = "[SENSORS: the output encoder](Screens.md#sensors-the-output-encoder)"
+more = "[SENSORS: the output encoder](Screens-setup.md#sensors-the-output-encoder)"
 
 [problem.de]
 title = "Das Band nennt den AS5600"
@@ -367,4 +367,4 @@ steps = [
 ]
 more = """\
   [SENSORS: der \
-  Ausgangsencoder](Screens-de.md#sensors-der-ausgangsencoder)"""
+  Ausgangsencoder](Screens-setup-de.md#sensors-der-ausgangsencoder)"""
