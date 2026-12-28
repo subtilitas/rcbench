@@ -160,7 +160,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | power, feed | Versorgung | was ein Servo, ein ESC oder eine Platine versorgt, gleich aus welcher Quelle | Stromversorgung, Stromversorgungen |
 | rail | Schiene | die geschaltete Servospannung der IOmcu-Platine oder eines Moduls | Rail, Rails, Rail-…, …-Rail |
 | port | Port | ein Anschluss für ein Servo oder einen ESC | |
-| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
+| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 4 Anschlüsse des IOmcu zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
 | node | Modul (das) | ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
 | servo node | Servo Modul | das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“ | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel | rsn9… |

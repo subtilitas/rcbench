@@ -152,7 +152,7 @@ the counts.
 | power, feed | Versorgung | what feeds a servo, an ESC or a board, whatever its source | Stromversorgung, Stromversorgungen |
 | rail | Schiene | the switched servo voltage of the IOmcu board or of a node | Rail, Rails, Rail-…, …-Rail |
 | port | Port | one connector of a servo or an ESC | |
-| PROG PORT, programming port | PROG-PORT, Programmierport | one of the 2 programming connectors: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
+| PROG PORT, programming port | PROG-PORT, Programmierport | one of the 4 programming ports of the IOmcu: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
 | node | Modul (das) | a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
 | servo node | Servo Modul | the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls" | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target | rsn9… |
