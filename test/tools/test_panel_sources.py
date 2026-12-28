@@ -52,7 +52,7 @@ def test_a_protocol_minor_has_a_name():
 
 
 def _function(path: Path, name: str) -> str:
-    """The body of a function, from its head to the closing brace in column 0."""
+    """The body of a function, up to the closing brace in column 0."""
     m = re.search(rf"^[\w *]+\b{name}\([^)]*\)\s*\{{(.*?)^\}}",
                   _code(path), flags=re.S | re.M)
     assert m, name
