@@ -30,6 +30,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   full:
     name: Full mutation run, shard ${{ matrix.shard }} of 12
@@ -44,6 +51,10 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       # The turn is the run's number and not the week: every shard has the
       # same one, also one that is run again days later.
@@ -79,6 +90,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
         with:

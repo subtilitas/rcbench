@@ -59,6 +59,47 @@ def test_a_line_the_reader_does_not_know_stops_it():
         rc_ci.parse("a: b\n? c\n")
 
 
+@pytest.mark.parametrize("text, value", [
+    (r'"/*\n!/hardware/**/*.step"', "/*\n!/hardware/**/*.step"),
+    (r'"a\tb\\c\"d\/e"', 'a\tb\\c"d/e'),
+    (r'"\x41\u00e4\U0001F600"', "A\u00e4\U0001F600"),
+    (r'"\0\a\b\v\f\r\e\ \N\_\L\P"',
+     "\0\a\b\v\f\r\x1b \x85\xa0\u2028\u2029"),
+    (r'"no escape"', "no escape"),
+    (r'"x" # a comment', "x"),
+    ("'a\\nb'", "a\\nb"),
+    ("'it''s'", "it's"),
+    ("'' # empty", ""),
+    ('"say # not a comment"', "say # not a comment"),
+])
+def test_a_quoted_scalar_reads_as_yaml_does(text, value):
+    """Double quotes decode their escapes; single quotes keep a backslash."""
+    assert rc_ci.unquote(text) == value
+    assert rc_ci.parse(f"k: {text}\n") == {"k": value}
+
+
+@pytest.mark.parametrize("text, message", [
+    (r'"\q"', r"line 7: \\q is not an escape"),
+    (r'"\x4"', "line 7: .x needs 2 hexadecimal digits"),
+    (r'"\u12g4"', "line 7: .u needs 4 hexadecimal digits"),
+    ('"open', "line 7: the quoted scalar has no closing quote"),
+    ("'open", "line 7: the quoted scalar has no closing quote"),
+    ('"a" b', "line 7: text after the closing quote"),
+])
+def test_a_quoted_scalar_that_yaml_rejects_is_an_error_with_its_line(
+        text, message):
+    """An unknown escape or an open quote is not passed on as text."""
+    with pytest.raises(ValueError, match=message):
+        rc_ci.unquote(text, 7)
+    with pytest.raises(ValueError, match=message.replace("7", "3")):
+        rc_ci.parse(f"a: b\nc:\n  d: {text}\n")
+
+
+def test_a_quoted_scalar_of_two_lines_is_one_line_of_text():
+    """YAML folds the line break of a quoted scalar to a space."""
+    assert rc_ci.parse('k: "a\n  \\tb"\nm: 1\n') == {"k": "a \tb", "m": "1"}
+
+
 def same(ours, theirs):
     """Whether rc_ci.parse() and PyYAML read one value alike."""
     if isinstance(theirs, dict) and isinstance(ours, dict):
