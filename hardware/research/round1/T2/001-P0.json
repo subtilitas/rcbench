@@ -18,7 +18,7 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "DIGIKEY_ENV_FILE=github/.digikey_rcbench python3 tools/research/vendors.py digikey INA238AIDGSR",
+    "url": "DIGIKEY_ENV_FILE=<env file> python3 tools/research/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 936,

@@ -24,7 +24,7 @@
     "bytes": 936,
     "status_marker": "Active",
     "reachable": true,
-    "note": "Read 2026-09-28T14:59:32Z, run with DIGIKEY_ENV_FILE=github/.digikey_rcbench in the environment; API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails. INA238AIDGSR, Texas Instruments, ProductStatus Active, lead 16 weeks, stock_available 0 (TR, CT and Digi-Reel all 0). Rate limit remaining 600. bytes is the size of the command's printed JSON. Credentials not printed."
+    "note": "Read 2026-09-28T14:59:32Z, run with DIGIKEY_ENV_FILE=<env file> in the environment; API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails. INA238AIDGSR, Texas Instruments, ProductStatus Active, lead 16 weeks, stock_available 0 (TR, CT and Digi-Reel all 0). Rate limit remaining 600. bytes is the size of the command's printed JSON. Credentials not printed."
    },
    {
     "host": "www.lcsc.com",

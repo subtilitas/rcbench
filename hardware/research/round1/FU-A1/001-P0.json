@@ -24,7 +24,7 @@
     "bytes": 936,
     "status_marker": "Active",
     "reachable": true,
-    "note": "Read 2026-09-28T17:06:03Z, API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails, run with DIGIKEY_ENV_FILE=github/.digikey_rcbench. ProductStatus Active, lead 16 weeks, stock 0 in all 3 packagings. Rate limit remaining 272. bytes is the size of the command's JSON output"
+    "note": "Read 2026-09-28T17:06:03Z, API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails, run with DIGIKEY_ENV_FILE=<env file>. ProductStatus Active, lead 16 weeks, stock 0 in all 3 packagings. Rate limit remaining 272. bytes is the size of the command's JSON output"
    },
    {
     "host": "www.lcsc.com",

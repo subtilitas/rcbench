@@ -24,7 +24,7 @@
     "bytes": 953,
     "status_marker": "Active",
     "reachable": true,
-    "note": "run with DIGIKEY_ENV_FILE=github/.digikey_rcbench and DIGIKEY_CACHE_DIR=round1/cache/digikey. Answer marked cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails; ratelimit_remaining 742 at that reading. ProductStatus Active, maker Texas Instruments, lead 16 weeks, stock 0 on all 3 packagings. bytes is the size of the vendors.py JSON output."
+    "note": "run with DIGIKEY_ENV_FILE=<env file> and DIGIKEY_CACHE_DIR=round1/cache/digikey. Answer marked cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails; ratelimit_remaining 742 at that reading. ProductStatus Active, maker Texas Instruments, lead 16 weeks, stock 0 on all 3 packagings. bytes is the size of the vendors.py JSON output."
    },
    {
     "host": "www.lcsc.com",
