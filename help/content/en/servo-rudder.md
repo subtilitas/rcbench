@@ -131,7 +131,7 @@ The second line shows the result; after a PASS it gives each end point before an
 
 With the IMU as ANGLE SOURCE on AXIS Z (yaw), the ANGLE row reads `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y` in red and the hold is refused, in 6-AXIS and in 9-AXIS: yaw drifts about 2.4° in 100s in 6-AXIS and settled 38° off in 9-AXIS on the bench, more than TOLERANCE. Roll and pitch hold to gravity. Turn the sensor 90° so the hinge is its X or Y axis. A tap on the row offers `USE IMU AXIS X (ROLL)` and `USE IMU AXIS Y (PITCH)`; a pick sets and saves it. Another axis or algorithm needs a new ZERO.
 
-With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s state. `NODE NOT LINKED`, `HINGE TOO STEEP` (`LAY THE MODEL SO THE HINGE IS LEVEL`: under 0.50g of gravity on NODE AXIS) and `NODE NOT CALIBRATED` are red here and refuse the hold. `NODE BATTERY LOW` is amber. On TEST and LIMIT RUN only `HINGE TOO STEEP` is red; on RUDDER every state is amber.
+With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s state. `NODE NOT LINKED`, `HINGE TOO STEEP` (`LAY THE MODEL SO THE HINGE IS LEVEL`: under 0.50g of gravity on NODE AXIS) and `NODE NOT CALIBRATED` are red here and refuse the hold. `NODE WARMING UP` (its angle still drifts, and the ZERO of LIVE and of SETUP is refused) and `NODE BATTERY LOW` are amber. On TEST and LIMIT RUN only `HINGE TOO STEEP` is red; on RUDDER every state is amber.
 
 ![RUDDER AUTO's OPTIONS list](view:servo-rudder-auto-settings)
 

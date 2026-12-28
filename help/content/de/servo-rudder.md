@@ -131,7 +131,7 @@ Die zweite Zeile nennt das Ergebnis; nach BESTANDEN zeigt sie jeden Endpunkt vor
 
 Mit der IMU als WINKELQUELLE auf Achse Z (Gieren) zeigt die Zeile WINKEL `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` in Rot, und das Halten wird verweigert, in 6-AXIS und in 9-AXIS: das Gieren driftet in 6-AXIS etwa 2,4° in 100s und blieb in 9-AXIS am Prüfstand 38° daneben stehen, mehr als TOLERANZ. Rollen und Nicken halten sich an der Schwerkraft. Drehe den Sensor um 90°, sodass das Scharnier seine Achse X oder Y ist. Ein Tippen auf die Zeile bietet `IMU-ACHSE X NEHMEN (ROLLEN)` und `IMU-ACHSE Y NEHMEN (NICKEN)`; eine Wahl setzt und speichert sie. Eine andere Achse oder ein anderer Algorithmus benötigt einen neuen NULLPUNKT.
 
-Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setup-wireless.md). `MODUL GETRENNT`, `SCHARNIER ZU STEIL` (`LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT`: unter 0,50g Schwerkraft auf der Modul-Achse) und `MODUL UNKALIBRIERT` sind hier rot und verweigern das Halten. `MODULAKKU NIEDRIG` ist gelb. Auf TEST und LIMIT RUN ist nur `SCHARNIER ZU STEIL` rot; auf RUDER ist jeder Zustand gelb.
+Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setup-wireless.md). `MODUL GETRENNT`, `SCHARNIER ZU STEIL` (`LEGE DAS MODELL MIT DEM SCHARNIER WAAGERECHT`: unter 0,50g Schwerkraft auf der Modul-Achse) und `MODUL UNKALIBRIERT` sind hier rot und verweigern das Halten. `MODUL WÄRMT AUF` (sein Winkel driftet noch, und der NULLPUNKT von LIVE und von SETUP wird abgelehnt) und `MODULAKKU NIEDRIG` sind gelb. Auf TEST und LIMIT RUN ist nur `SCHARNIER ZU STEIL` rot; auf RUDER ist jeder Zustand gelb.
 
 ![Die OPTIONEN von RUDER AUTO](view:servo-rudder-auto-settings)
 

@@ -1767,6 +1767,7 @@ START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein Dreie
 | `MODUL GETRENNT`: WINKELMODUL AUS, kein Modul gebunden oder seine Verbindung nicht aufgebaut | rot | gelb | gelb |
 | `SCHARNIER ZU STEIL`: das Flag des Moduls für die Modul-Achse, Schwerkraft unter 0,50g auf dieser Achse | rot | rot | gelb |
 | `MODUL UNKALIBRIERT`: das Flag des Moduls, ein Versatz bis 100mg | rot | gelb | gelb |
+| `MODUL WÄRMT AUF`: das Flag des Moduls, sein Winkel driftet noch; der NULLPUNKT von LIVE und von SETUP wird mit denselben Worten abgelehnt | gelb | gelb | gelb |
 | `MODULAKKU NIEDRIG`: die Zelle des Moduls niedrig | gelb | gelb | gelb |
 
 Das Steil-Flag der anderen Achse zählt nicht. RUDER AUTO auf dem Schirm SERVO

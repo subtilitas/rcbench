@@ -1623,6 +1623,7 @@ without an angle, so its row is amber at most, a triangle.
 | `NODE NOT LINKED`: ANGLE NODE OFF, no node bound, or its link not up | red | amber | amber |
 | `HINGE TOO STEEP`: the node's flag for NODE AXIS, gravity under 0.50g on that axis | red | red | amber |
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
+| `NODE WARMING UP`: the node's flag, its angle still drifts; the ZERO of LIVE and of SETUP is refused with the same words | amber | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
 The steep flag of the other axis does not count. RUDDER AUTO on the SERVO screen
