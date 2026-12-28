@@ -59,7 +59,8 @@ extern "C" {
 #endif
 
 /** @brief Timing, ms. @{ */
-#define NSS_HOLD_MS 2000u  /**< a hold */
+#define NSS_HOLD_MS 2000u  /**< a hold, the panel's UI_HOLD_S
+                                (test_node_srv_touch) */
 #define NSS_HINT_MS  300u  /**< a press this long shows the hold's bar */
 #define NSS_UP_MS     60u  /**< no touch this long ends the press */
 /** @} */
