@@ -48,7 +48,8 @@ printed cases and the models are in [Mechanical models](mechanical/README.md).
 `hardware/` has its own repository structure (README, STATUS, `docs/`) so
 it can be separated later with a `git mv`. While it remains here:
 
-- `tools/check_docs.py` checks its links and anchors, and nothing else.
+- `tools/check_docs.py` checks its links and anchors, and the pin counts of
+  [Pins](docs/Pins.md) against `docs/ioboard-pinmap-draft.json`.
 - The pages are English only. The wiki is bilingual because it is a manual;
   this directory is a design record, with translation deferred until the boards exist.
 
@@ -65,8 +66,8 @@ same licence. Commercial use needs a separate licence from the copyright
 holder. Terms: [LICENSE](LICENSE).
 
 Under the MIT (Massachusetts Institute of Technology) licence instead:
-M5Stack's Dial mesh and the two Dial STEP files fitted to it, and
-`mechanical/_font.py` ([mechanical/LICENSE](mechanical/LICENSE)). The rest
+M5Stack's Dial mesh and the two Dial STEP files fitted to it
+([mechanical/LICENSE](mechanical/LICENSE)). The rest
 of rcbench, the software, is MIT licensed: [LICENSE](../LICENSE).
 
 Maker, product, protocol and firmware names belong to their owners and are

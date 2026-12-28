@@ -21,7 +21,7 @@ pack sold at Stefansliposhop (2026-09-30). The RP2354B is held in the owner's JL
 parts library, 20 of them, and 12 TPS55285, beside the other parts listed
 under [Held parts](docs/Research.md#held-parts) (export of 2026-09-25).
 [The IO board specification](docs/IOBoard.md) is a draft that records the chosen parts
-where selections are available. The workflow scripts are in `~/rcbench-research/tools-research/` on the owner's machine, outside the repository (prerequisite 6),
+where selections are available. The workflow scripts are kept outside the repository (prerequisite 6),
 and each task's reports are under `hardware/research/round1/` on the
 branch `research/round1-results`. The plan for round 2 is in
 [Research](docs/Research.md#round-2); its reports go under

@@ -661,8 +661,8 @@ has ever been in front of this firmware.
 The panel's own renderer is checked on the host: `tools/render_ui.py` draws
 every screen and `--check` fails on a pixel of drift. What that cannot see is
 the panel — a screen that is blank, torn, shifted, or the wrong colours,
-which is what `STATUS.md` warns about when a second core touches PSRAM while
-the bounce buffer is refilling.
+which is what `STATUS.md` warns about when a second core's PSRAM traffic
+starves the display's scan-out.
 
 A camera on a fixed mount closes that. The comparison is not naive: a
 photograph has perspective, lighting and a lens, so a run rectifies before it

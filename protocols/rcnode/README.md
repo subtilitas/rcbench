@@ -47,8 +47,8 @@ server on its own Bluetooth stack. The caller moves the bytes.
   into events of 40 bytes, each with its offset and the notification's
   number; every packet of `RCNODE_PKT_MAX` or less is one event, a longer
   one is joined again from one notification's events
-  (`shared/ui/include/node_link/srv_win.h`). The panel's joiner does not know
-  `RCNODE_T_SRV_PAGE` yet: the panel sends no SRV_SUB.
+  (`shared/ui/include/node_link/srv_win.h`). The joiner takes
+  `RCNODE_T_SRV_PAGE` as well, up to 78 bytes.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.
@@ -203,7 +203,7 @@ types only.
   the die temperature (int8, °C), the temperature's rate (int8, 0.1°C/min
   steps, byte 18; 0 without a rate) and 1 byte 0. `t_node` is the frame's last
   sample. The angles are calibrated and never zeroed: a ZERO changes the
-  node's screen only. The node's maths (shared/bench/hinge.h) writes the
+  node's screen only. The node's maths (shared/bench/include/hinge.h) writes the
   steps with `hinge_cdeg()` and `hinge_q_steps()`; the panel reads them
   with `rcnode_ang_deg()` and `rcnode_ang_g()`. The encoder and the
   decoder refuse an angle out of range and a sample count of 0 or over 32;

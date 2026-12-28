@@ -10,7 +10,7 @@ sending side is `protocols/ppm`.
 | RP2350 pin driver | none | |
 
 The module has no pin driver. The IOmcu's receiver line (`protocols/rxuart`)
-is to time the edges; the decoder takes the level after each edge and the time
+times the edges; the decoder takes the level after each edge and the time
 since the edge before, in microseconds. The caller supplies both.
 
 ## Source

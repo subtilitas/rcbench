@@ -29,7 +29,7 @@ The module has two parts.
 - `la_fmt.h` holds the capture formats: the edge layouts, the ring view and
   the raw sample packing.
 - `la_cfg.c` checks a request and returns a plan or one refusal.
-- `la_board.c` holds the pin tables of rcbench's three IOmcu boards.
+- `la_board.c` holds the pin tables of rcbench's IOmcu boards 1 to 3.
 - `la_uart.c` decodes 8N1 bytes from the edges of one line.
 - `la_trig.c` evaluates a trigger over the events of a capture.
 - `la_run.c` runs a capture session on a board's hardware through

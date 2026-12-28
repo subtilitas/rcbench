@@ -10,7 +10,7 @@ commands to the peer and reconnects after a drop. The core is a state
 machine fed events and a millisecond clock. It hands its caller actions
 for the host stack and the peer's stream bytes for a parser. A profile
 (`bleu_profile_t`) names another service, its characteristics by role and
-the connection parameters. A hub (`bleuart_hub.h`) runs up to 5 machines
+the connection parameters. A hub (`bleuart_hub.h`) runs up to 8 machines
 on one host stack.
 
 The module has no pin driver and no radio code: the caller runs the BLE

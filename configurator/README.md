@@ -641,15 +641,14 @@ page gives at most 2.6 pt for the widest picture. The swap is 1 line in
 ## Workflow
 
 `.github/workflows/pages.yml` runs when the label `ci` is added to a pull
-request and on a push to `main`, each when it touches `configurator/`, the
-workflow file, or the panel's web help (`help/`, `docs/img/`,
-`tools/help_site.py`). A push to a pull request starts no run.
+request and on a push to `main` that touches a web part, a file the web parts
+read, or a source of the API reference. `tools/pages_changes.py` picks the jobs. A push to a pull request starts no run.
 
 | Job | Does |
 |---|---|
 | `core` | Type check, tests, data check and coverage figure of `core/`. |
 | `build` | Fails when `src/stub` exists or `src/core.ts` does not import `../core/index.ts`. Type check, unit tests, drawings check, build, size check. Keeps `dist/` as artifact `configurator-dist` and 2 files of the PDF export as artifact `configurator-pdf-samples`, each for 14 days. |
-| `smoke` | Playwright against the artifact of `build`: `e2e/smoke.spec.ts`, `e2e/select.spec.ts`, `e2e/export.spec.ts`, `e2e/diagram.spec.ts`. Keeps the screenshots of the wiring picture as artifact `configurator-diagram-shots` for 14 days. A failed test leaves its trace and screenshot as an artifact for 14 days. |
+| `smoke` | Playwright against the artifact of `build`: every file `e2e/*.spec.ts`. Keeps the screenshots of the wiring picture as artifact `configurator-diagram-shots` for 14 days. A failed test leaves its trace and screenshot as an artifact for 14 days. |
 | `matrix` | Playwright against the artifact of `build` in 8 cells and on the hash corpus, in 4 shards. No retry. A failed test leaves its trace and screenshot as an artifact for 14 days. |
 | `help` | Builds the panel's web help with `tools/help_site.py`, which runs every check of the help first. Keeps it as artifact `help-site` for 14 days. |
 | `deploy` | Publishes the artifact to GitHub Pages, with `help-site` in its `help/` folder. Runs on a push to `main` only, after the other jobs pass. The size budget covers the configurator's files only. |
