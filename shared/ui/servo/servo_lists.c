@@ -715,11 +715,12 @@ static void list_changed(setting_id_t id)
 }
 
 /**
- * @brief RESET: the list's own settings to their defaults; on the hub
- *        also the profile to STANDARD PWM at 50Hz, TRIM 0, TRAVEL 90°,
- *        REVERSE and HV SERVO off, as at a restart; on TEST HV SERVO off;
- *        on the SERVO LABEL list ID PREFIX to its default, DUT NAME and
- *        the active servo stay.
+ * @brief RESET: the list's own settings to their defaults.
+ *
+ * On the hub also the profile to STANDARD PWM at 50Hz, TRIM 0, TRAVEL 90°,
+ * REVERSE and HV SERVO off, as at a restart; on TEST HV SERVO off; on the
+ * SERVO LABEL list ID PREFIX to its default, DUT NAME and the active servo
+ * stay.
  */
 static void list_reset(void)
 {
