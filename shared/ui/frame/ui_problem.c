@@ -24,9 +24,11 @@ typedef struct {
 
 /** @brief The table tools/problems.py writes. */
 static const row_t k_rows[] = {
+/// @cond X_MACRO
 #define UI_PROBLEM(text_, number_) { (uint16_t)TX_##text_, (number_) },
 #include "ui_problems.def"
 #undef UI_PROBLEM
+/// @endcond
 };
 
 /** @brief The rows of the table. */
