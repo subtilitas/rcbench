@@ -167,6 +167,15 @@ typedef struct {
     srv_win_rec_t rows[SN_LOG_ROWS]; /**< the last packets, for LOG */
     int         rows_n;      /**< packets in rows, the newest last */
     int         log_k;       /**< the channel LOG's rows show */
+    struct {
+        bool     known;      /**< a frame came on this link */
+        bool     rail;       /**< the rail on or starting */
+        bool     arm;        /**< ARMED, or its card waits */
+        bool     on_open;    /**< an ON asked was not taken yet */
+        uint16_t port_on;    /**< the ports on */
+        uint16_t fitted;     /**< the ports with a switch */
+    } seen;                  /**< the node's last frame on this link, for the
+                                  OFFs while no frame comes */
     ui_cache_t  drawn;       /**< the picture */
     unsigned    steps_drawn; /**< sn_test_steps_look() as last drawn */
 } srvn_t;
@@ -177,6 +186,8 @@ extern srvn_t sn;
 /**
  * @brief Whether a press on @p p at @p k acts on the press now: an OFF in
  *        its OFF state (RAIL OFF, DISARM, a port's OFF, ALL PORTS OFF).
+ *        Linked without a current frame, an OFF stands for what was on in
+ *        the last frame or is not known.
  * @param p The part.  @param k Its index.
  * @return true when a press on @p p at @p k acts on the press now.
  */

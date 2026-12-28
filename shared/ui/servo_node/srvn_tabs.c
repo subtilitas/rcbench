@@ -508,7 +508,7 @@ void sn_draw_power(gfx_canvas_t *c)
         port_tile(c, k);
     }
     ui_button_font(c, srvn_part_rect(SRVN_P_ALL_OFF, 0), TR(SVN_ALL_OFF),
-                   ui_action_fill(UI_ACTION_ACTIVE), false, srvn_up(&sn.view),
+                   ui_action_fill(UI_ACTION_ACTIVE), false, sn_is_off(SRVN_P_ALL_OFF, 0),
                    UI_FONT_LABEL);
     sn_draw_hold(c, SRVN_P_ACTIVE_ON, 0, TR(SVN_ACTIVE_ON), UI_ACTION_ACTIVE);
 }

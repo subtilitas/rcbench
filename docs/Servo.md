@@ -3077,6 +3077,12 @@ point are grey, and a tap says
 panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
 of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
 
+While the node is linked and no frame came for 500ms, every OFF stays: RAIL
+OFF, a port's PORT OFF and DISARM for what was on in the last frame, for
+everything when no frame came on this link or an ON is on its way, and ALL
+PORTS OFF always. A press sends the OFF. Without a link nothing can be sent:
+ALL PORTS OFF is grey, and a tap says `NO LINK TO THE NODE`.
+
 ### CHANNELS
 
 | Column | Content |

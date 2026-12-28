@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- SERVO NODE: an OFF goes out while the node is linked and sends no frame. ALL PORTS OFF, RAIL OFF, PORT OFF and DISARM
+  were gone then, and a press on the grey ALL PORTS OFF did nothing. Without a link it names the reason.
 - SERVO NODE: the sign of a running log, the red dot with the file's name and time, shows in German too while the rail is
   on. The strip's longer German words pushed it out; now the rate and gaps, VIN and PORTS give way to it, in this order.
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never

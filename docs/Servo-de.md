@@ -3332,6 +3332,13 @@ ein Tippen zeigt
 STOP des Panels zeigen sie `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, ohne Frame der
 letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 
+Ist das Modul verbunden und kam 500ms lang kein Frame, bleibt jedes AUS:
+SCHIENE AUS, das PORT AUS eines Ports und DISARM für das, was im letzten
+Frame ein war, für alles, wenn auf dieser Verbindung noch kein Frame kam oder
+ein EIN unterwegs ist, und ALLE PORTS AUS immer. Ein Druck sendet das AUS. Ohne
+Verbindung lässt sich nichts senden: ALLE PORTS AUS ist grau, und ein Tippen sagt
+`KEIN LINK ZUM MODUL`.
+
 ### KANÄLE
 
 | Spalte | Inhalt |

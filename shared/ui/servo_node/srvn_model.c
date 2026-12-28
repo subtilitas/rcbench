@@ -23,6 +23,11 @@ bool srvn_up(const srv_view_t *v)
     return v != NULL && v->link == (uint8_t)SRV_LINK_UP && v->fresh;
 }
 
+bool srvn_takes_off(const srv_view_t *v)
+{
+    return v != NULL && (srvn_up(v) || v->link == (uint8_t)SRV_LINK_QUIET);
+}
+
 bool srvn_stopped_there(const srv_view_t *v)
 {
     return srvn_up(v) && v->f.panel == RCNODE_SRV_STOPPED
@@ -207,6 +212,26 @@ static srvn_why_t drive_why(const srv_view_t *v)
                ? SRVN_WHY_OFF_LATE : why;
 }
 
+srvn_why_t srvn_off_why(const srv_view_t *v)
+{
+    if (srvn_takes_off(v)) {
+        return SRVN_WHY_OK;
+    }
+    const srvn_why_t why = node_why(v);
+    if (why != SRVN_WHY_NO_STATE) {
+        return why;
+    }
+    switch (v->link) {
+    case SRV_LINK_WAITING:
+    case SRV_LINK_WRONG:
+    case SRV_LINK_BOARD:
+    case SRV_LINK_UP:
+        return why;
+    default:
+        return SRVN_WHY_NO_LINK;
+    }
+}
+
 srvn_why_t srvn_on_why(const srv_view_t *v)
 {
     const srvn_why_t why = drive_why(v);
@@ -267,6 +292,7 @@ const char *srvn_why_text(srvn_why_t why, unsigned k, const srv_view_t *v,
     switch (why) {
     case SRVN_WHY_NO_NODE:   snprintf(buf, n, "%s", TR(SVN_NO_NODE)); break;
     case SRVN_WHY_NO_STATE:  snprintf(buf, n, "%s", TR(SNODE_LOCK_NO_STATE)); break;
+    case SRVN_WHY_NO_LINK:   snprintf(buf, n, "%s", TR(SNODE_LOCK_NO_LINK)); break;
     case SRVN_WHY_NO_STREAM: snprintf(buf, n, "%s", TR(SVN_NO_STREAM)); break;
     case SRVN_WHY_STOPPED:   snprintf(buf, n, "%s", TR(SNODE_LOCK_STOPPED)); break;
     case SRVN_WHY_OFF_LATE:  snprintf(buf, n, "%s", TR(SNODE_LOCK_OFF_LATE)); break;

@@ -298,11 +298,11 @@ static void draw_footer(gfx_canvas_t *c)
                                ? &gfx_font_10x20 : UI_FONT_LABEL;
     sn_text(c, gfx_rect_make(r.x + 16, r.y + 26, r.w - 16, 22), line, lf, ink,
             GFX_ALIGN_LEFT);
-    if (srvn_armed(&sn.view)) {
-        draw_off(c, SRVN_P_ARM, 0, "DISARM");
-    } else if (srvn_asking(&sn.view)) {
+    if (srvn_asking(&sn.view)) {
         ui_button_font(c, srvn_part_rect(SRVN_P_ARM, 0), TR(SVN_ARM_ASK),
                        ui_action_fill(UI_ACTION_WAITING), false, true, UI_FONT_LABEL);
+    } else if (sn_is_off(SRVN_P_ARM, 0)) {
+        draw_off(c, SRVN_P_ARM, 0, "DISARM");
     } else {
         /* The node asks on its own screen first: amber, then DISARM. */
         sn_draw_hold(c, SRVN_P_ARM, 0, TR(SVN_ARM_HOLD), UI_ACTION_WAITING);

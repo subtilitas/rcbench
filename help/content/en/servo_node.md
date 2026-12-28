@@ -87,7 +87,7 @@ The left card holds the rail, the right side a tile a port.
 - `-0.1` and `+0.1` move the set point between 0.80V and 8.40V and repeat while held. With the rail on, a higher voltage waits: the field reads `HOLD 2s: SET 6.30V` and takes a 2s hold. A lower one goes out at once.
 - PORT CHECK names the ports the board found, CRITICAL LIMIT the current at which a port stops the rail (4.00A as delivered), BEC FOUND the ports fed by another source.
 - `HOLD 2s: ON` on a tile switches that port on, `PORT OFF`, a red outline, off on the press.
-- ALL PORTS OFF acts on the press and leaves the rail as it is. ACTIVE PORTS ON switches on every port in use that has a switch and no BEC.
+- ALL PORTS OFF acts on the press and leaves the rail as it is. RAIL OFF, PORT OFF and ALL PORTS OFF go out also while the node is linked and sends no state. ACTIVE PORTS ON switches on every port in use that has a switch and no BEC.
 
 ![A higher voltage waits for its hold](view:snode-raise)
 
@@ -154,6 +154,7 @@ BUS shows what each port carries. A tap on a row chooses the port; KST, HITEC, E
 | The panel says | What to do |
 |---|---|
 | `NO SERVO NODE BOUND: SCAN AND BIND ONE UNDER WIRELESS IN SETUP` | bind the node on [Wireless](setup-wireless.md#the-servo-node) |
+| `NO LINK TO THE NODE` | an OFF cannot go out: bring the node closer or switch it on |
 | `NOTHING FROM THE NODE YET: SWITCH IT ON` | power the node and wait for its link |
 | `ARM THE NODE FIRST: HOLD 2s ON ARM NODE, AND ON THE NODE IF IT ASKS` | the node takes an ON only after an ARM on this link |
 | `SOURCE CHANGES ON SAFE ONLY: TAP SAFE NODE FIRST` | press DISARM, then change the source |
