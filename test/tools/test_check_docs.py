@@ -793,3 +793,20 @@ def test_the_tracked_folders_have_no_dot_folder():
     """.github is not a folder of the table."""
     assert ".github" not in cd.top_folders()
     assert "tools" in cd.top_folders()
+
+
+def test_both_building_pages_list_every_module(tree, monkeypatch):
+    """A module absent from one language's tree is a problem of that page."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    for folder in ("docs", "shared/gfx", "protocols/ppm"):
+        (tree / folder).mkdir(parents=True)
+    whole = "```\nshared/\n  gfx/   drawing\nprotocols/\n  ppm/   sum\n```\n"
+    (tree / "docs/Building.md").write_text(whole, encoding="utf-8")
+    german = tree / "docs/Building-de.md"
+    german.write_text(whole, encoding="utf-8")
+    problems = []
+    cd.check_shared_modules(problems)
+    assert problems == []
+    german.write_text(whole.replace("  ppm/   sum\n", ""), encoding="utf-8")
+    cd.check_shared_modules(problems)
+    assert problems == ["Building-de.md: the tree omits protocols/ppm/"]
