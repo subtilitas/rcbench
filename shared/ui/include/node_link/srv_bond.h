@@ -109,30 +109,6 @@ void srvb_enc(srvb_t *b, int status, bool bond, uint32_t now_ms);
 void srvb_number(srvb_t *b, uint32_t num, uint32_t now_ms);
 
 /**
- * @brief PAIR NODE's 2s hold.
- * @param b      The bond.
- * @param now_ms The clock, ms.
- * @return true when the pairing started: a link, no pairing under way.
- */
-bool srvb_pair(srvb_t *b, uint32_t now_ms);
-
-/**
- * @brief SAME NUMBER's 2s hold.
- * @param b      The bond.
- * @param now_ms The clock, ms.
- * @return true in COMPARE.
- */
-bool srvb_confirm(srvb_t *b, uint32_t now_ms);
-
-/**
- * @brief NOT SAME's tap.
- * @param b      The bond.
- * @param now_ms The clock, ms.
- * @return true in COMPARE.
- */
-bool srvb_refuse(srvb_t *b, uint32_t now_ms);
-
-/**
  * @brief FORGET BOND's 2s hold, or the node's UNBIND: the keys go.
  * @param b      The bond.
  * @param now_ms The clock, ms.

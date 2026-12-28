@@ -23,6 +23,7 @@
 #include "servo_ready_int.h"
 #include "servo_screen.h"
 #include "ui_help.h"
+#include "../../shared/ui/frame/ui_help_test.h"
 
 /* The MOVE SERVO row and LEFT END's row on TRAVEL. */
 #define MOVE_ROW 4

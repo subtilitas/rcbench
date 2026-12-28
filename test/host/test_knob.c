@@ -28,6 +28,7 @@
 #include "splash_screen.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /* ---- the bus model ---------------------------------------------------- */
 

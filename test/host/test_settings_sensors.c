@@ -14,6 +14,7 @@
 #include "sensors_rows.h"
 #include "settings_sensors.h"
 #include "ui_screen.h"
+#include "../../shared/ui/setup/sensors_rows_test.h"
 
 /* ------------------------------------------------------------ the rows */
 

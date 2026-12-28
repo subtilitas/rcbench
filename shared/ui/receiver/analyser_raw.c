@@ -16,6 +16,7 @@
 #include "rx_pass_map.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "analyser_screen_test.h"
 
 /**
  * @brief The rows the raw bytes take: four at least, so a 25-byte frame

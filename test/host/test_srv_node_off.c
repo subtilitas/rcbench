@@ -23,6 +23,9 @@
 #include "srv_accept.h"
 #include "srv_pair.h"
 #include "ui_text.h"
+#include "../../shared/ui/node_link/srv_accept_test.h"
+#include "../../shared/ui/node_link/srv_node_test.h"
+#include "../../shared/ui/node_link/srv_pair_test.h"
 
 /* The time to the error of the last OFF at 100ms a write, ms. */
 #define LAST_MS      2801u

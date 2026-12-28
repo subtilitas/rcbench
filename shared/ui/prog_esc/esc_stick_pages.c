@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "esc_stick_pages_int.h"
+#include "gfx_key.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -71,7 +72,7 @@ static void esc_stick_ps_init(gfx_rect_t area)
  */
 static uint32_t showing(void)
 {
-    const uint32_t h = (2166136261u ^ (uint32_t)pg.stage) * 16777619u;
+    const uint32_t h = gfx_key_word(GFX_KEY_SEED, (uint32_t)pg.stage);
     return esc_stick_panel_showing(h);
 }
 

@@ -334,14 +334,6 @@ ncl_req_t bal_ctl_name(bal_ctl_t *c, const char *name, bool armed);
 uint8_t bal_ctl_kind(const bal_ctl_t *c);
 
 /**
- * @brief Where the node stands at @p now_ms.
- * @param c      The controller; NULL is BAL_LINK_OFF.
- * @param now_ms The clock, ms.
- * @return The state.
- */
-bal_link_t bal_ctl_link(const bal_ctl_t *c, uint32_t now_ms);
-
-/**
  * @brief What SETUP shows at @p now_ms.
  * @param c      The controller; NULL gives an OFF view.
  * @param now_ms The clock, ms.

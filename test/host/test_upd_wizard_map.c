@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "upd_wiz_fx.h"
+#include "../../shared/ui/update/upd_wizard_test.h"
 
 TEST_CASE(every_cu_sec_maps_to_one_step_state)
 {

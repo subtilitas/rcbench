@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "link_pages_outputs.h"
 #include "outputs_grid_layout.h"
 #include "settings.h"
@@ -25,6 +26,7 @@
 #include "ui_shapes.h"
 #include "ui_widgets.h"
 #include "wireless_srv.h"
+#include "outputs_node_test.h"
 
 /** @brief The node grid: three rows of three. */
 #define N_COLS   3
@@ -168,7 +170,8 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
     return true;
 }
 
-void outputs_node_sw_cancel(void)
+/** @brief A press on the switch under way is dropped. */
+static void outputs_node_sw_cancel(void)
 {
     if (on_s.sw.down) {
         ui_press_drop(&on_s.sw);
@@ -396,16 +399,16 @@ static void draw_popup(gfx_canvas_t *c)
  */
 static uint32_t outside_key(void)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     for (unsigned k = 1u; k <= OUTPUTS_NODE_CELLS; ++k) {
         gfx_color_t ink;
         const char *tag = outputs_node_port_tag(k, &ink);
-        h = (h ^ (uint32_t)(uintptr_t)tag) * 16777619u;
-        h = (h ^ (uint32_t)ink) * 16777619u;
+        h = gfx_key_word(h, (uint32_t)(uintptr_t)tag);
+        h = gfx_key_word(h, (uint32_t)ink);
     }
-    h = (h ^ outputs_node_sw_revision()) * 16777619u;
-    h = (h ^ (on_s.session ? 1u : 0u)) * 16777619u;
-    return (h ^ (srvn_armed(wireless_srv_view()) ? 1u : 0u)) * 16777619u;
+    h = gfx_key_word(h, outputs_node_sw_revision());
+    h = gfx_key_word(h, on_s.session ? 1u : 0u);
+    return gfx_key_word(h, srvn_armed(wireless_srv_view()) ? 1u : 0u);
 }
 
 /**

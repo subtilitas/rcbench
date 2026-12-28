@@ -45,6 +45,7 @@
 #include "ui_setlist.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/controls/ui_setlist_test.h"
 
 /* --------------------------------------------------------- the custom rows */
 

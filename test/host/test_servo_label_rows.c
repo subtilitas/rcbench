@@ -49,6 +49,9 @@
 
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
+#include "../../shared/ui/label/servo_label_rows_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 /* ------------------------------------------------------- the card's side */
 

@@ -42,6 +42,7 @@
 #include "touch_feed.h"
 
 #include "stick_rig.h"
+#include "../../shared/ui/prog_esc/esc_stick_panel_test.h"
 
 /* ------------------------------------------------------- ESC STICK */
 

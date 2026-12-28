@@ -17,6 +17,7 @@
 #include "node_cfg_link.h"
 #include "rcnode.h"
 #include "ui_textkey.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
 
 /** @brief The band's status with the bench ARMED or SAFE. */
 static void set_armed(bool armed)

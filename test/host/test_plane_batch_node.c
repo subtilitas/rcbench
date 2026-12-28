@@ -10,6 +10,8 @@
 #include "plane_batch_node_rig.h"
 #include "servo_end_ask.h"
 #include "link_pages_control.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
  * GO, at 30 and at 140ms a way. */

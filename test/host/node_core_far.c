@@ -28,6 +28,7 @@
 #include "node_srv_win.h"
 #include "srv_accept.h"
 #include "srv_pair.h"
+#include "../../shared/ui/node_link/srv_accept_test.h"
 
 /* ---------------------------------------------------------------- the node */
 

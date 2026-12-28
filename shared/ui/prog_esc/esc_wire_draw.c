@@ -10,6 +10,7 @@
 #include "esc_wire_int.h"
 #include "link_pages_esc.h"
 #include "ui_theme.h"
+#include "esc_wire_panel_test.h"
 
 /** @brief The WRITE list's NEXT and PREV. */
 #define TURN_W 180

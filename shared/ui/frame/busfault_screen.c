@@ -6,6 +6,7 @@
  */
 
 #include "busfault_screen.h"
+#include "busfault_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -14,6 +15,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /** @brief The panel's width, UI_PANEL_W px. */
 #define W UI_PANEL_W
@@ -581,26 +583,6 @@ static void tick(float dt_s)
 /* ---------------------------------------------------------------- drawing */
 
 /**
- * @brief The bytes of the next line of @p at that fit @p cells: up to the last
- * space in it, or the whole width where no space falls after its start.
- * @param at the text from the line's start
- * @param cells the line's width, cells
- * @return the bytes, without the space the line ends on
- */
-static size_t line_len(const char *at, int cells)
-{
-    if (gfx_text_cells(at) <= cells) {
-        return strlen(at);
-    }
-    const size_t len = gfx_text_prefix(at, cells);
-    size_t cut = len;
-    while (cut > 0u && at[cut] != ' ') {
-        --cut;
-    }
-    return (cut > 0u) ? cut : len;
-}
-
-/**
  * @brief @p text in lines of at most @p cells of BF_FONT_BODY, broken after
  *        a space, from (x, y) down by WRAP_PITCH.
  * @param c     Canvas, the whole panel.
@@ -618,7 +600,7 @@ static int wrap_text(gfx_canvas_t *c, int x, int y, const char *text,
     const char *at = text;
     while (*at != '\0') {
         char buf[128];
-        size_t len = line_len(at, cells);
+        size_t len = ui_wrap_len(at, cells);
         const size_t n = (len < sizeof(buf)) ? len : sizeof(buf) - 1u;
         memcpy(buf, at, n);
         buf[n] = '\0';

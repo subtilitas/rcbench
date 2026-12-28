@@ -662,7 +662,7 @@ void test_hold_fired(void)
     }
     if (nr_on()) {
         /* A node port: the hold is the START of SERVO NODE > TEST's run on
-         * it, which shows there (srvn_test.h). */
+         * it, which shows there (srvn_test_run.h). */
         if (srvn_screen_test_port(servo_node_target(), s.test_hv, true,
                                   s_node_why, sizeof(s_node_why)) != NULL) {
             ui_router_set_alert(s_node_why);

@@ -39,6 +39,7 @@
 #include "ui_cats.h"
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/frame/ui_cats_test.h"
 
 /** @brief The index of the pose named @p name in ui_cat_poses[]. */
 static int pose_named(const char *name)

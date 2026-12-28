@@ -33,6 +33,8 @@
 #include "log_viewer_screen.h"
 #include "logview_spots.h"
 #include "text_view.h"
+#include "../../shared/ui/files/text_view_test.h"
+#include "../../shared/ui/logs/log_viewer_screen_test.h"
 
 /* ----------------------------------------------- LOGS over the card --- */
 

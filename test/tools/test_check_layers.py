@@ -140,6 +140,38 @@ def test_a_private_header_of_another_module_fails(tmp_path):
     assert "a header named _int.h is private to its module" in out[0]
 
 
+def test_a_test_seam_of_another_module_fails(tmp_path):
+    """No firmware file includes one; its own module and the tests do."""
+    seam = {"shared/ui/plane/plane_test.h": "",
+            "shared/ui/plane/plane.c": '#include "bench.h"\n'
+                                       '#include "gfx.h"\n'
+                                       '#include "plane_test.h"\n',
+            "test/host/test_a.c":
+                '#include "../../shared/ui/plane/plane_test.h"\n'}
+    assert problems(tmp_path, seam) == []
+    out = problems(tmp_path, seam | {
+        "firmware/panel/main/main.c": '#include "ui.h"\n#include "kst.h"\n'
+                                      '#include "plane_test.h"\n'})
+    assert len(out) == 1
+    assert out[0].startswith("firmware/panel/main/main.c:3 includes "
+                             "plane_test.h of shared/ui: ")
+    assert "the seam of the host tests" in out[0]
+
+
+def test_a_public_header_named_test_is_for_shared_modules_only(tmp_path):
+    """servo_test.h in include/ is the servo test's interface."""
+    run = {"shared/gfx/include/run_test.h": ""}
+    assert problems(tmp_path, run | {
+        "shared/ui/plane/plane.c": '#include "bench.h"\n#include "gfx.h"\n'
+                                   '#include "run_test.h"\n'}) == []
+    out = problems(tmp_path, {
+        "shared/ui/include/run_test.h": "",
+        "firmware/panel/main/main.c": '#include "run_test.h"\n'
+                                      '#include "kst.h"\n'})
+    assert len(out) == 1
+    assert "no firmware includes one" in out[0]
+
+
 def test_a_header_name_two_other_modules_own_fails(tmp_path):
     """The build's include path would decide; an own header is the own."""
     out = problems(tmp_path, {

@@ -18,6 +18,7 @@
 
 #include "esc_stick_panel_rig.h"
 #include "motor_spots.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /* ------------------------------------------------- taps, tracker-fed */
 

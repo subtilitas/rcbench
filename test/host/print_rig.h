@@ -31,6 +31,7 @@
 #include "print_ctl.h"
 #include "supvan.h"
 #include "sv_sim.h"
+#include "../../shared/ui/label/label_layout_test.h"
 
 /** @brief The printer's handles (H0). @{ */
 #define PR_SVC_START 0x000Cu

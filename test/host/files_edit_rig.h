@@ -13,6 +13,8 @@
 
 #include "text_view.h"
 #include "ui_textkey.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
+#include "../../shared/ui/files/text_view_test.h"
 
 /** @brief Check @p c, and leave the case when it fails. */
 #define NEED(c)                                                               \

@@ -98,15 +98,6 @@ bool esc_wire_node_held(bool yge);
 const char *esc_wire_node_name(unsigned k, char *out, size_t size);
 
 /**
- * @brief Why CONNECT on a page's node port is refused, the supply left
- *        out.
- * @param yge YGE's page, else ESC wire's.
- * @return The line, valid until the next call; NULL while it is taken,
- *         for a local target, and while the page's session holds the port.
- */
-const char *esc_wire_node_why(bool yge);
-
-/**
  * @brief Why CONNECT on a page's node port is refused, the supply
  *        included: esc_wire_node_why(), then a SWITCHED supply at @p mv
  *        that switches other node ports off.

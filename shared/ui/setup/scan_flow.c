@@ -6,6 +6,7 @@
  */
 
 #include "scan_flow.h"
+#include "scan_flow_test.h"
 
 #include <stdatomic.h>
 #include <stdio.h>

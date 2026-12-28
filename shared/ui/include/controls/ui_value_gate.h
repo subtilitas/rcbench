@@ -116,13 +116,6 @@ static inline ui_value_edge_t ui_value_edge(ui_value_state_t before,
 uint32_t ui_value_new_ask(void);
 
 /**
- * @brief For tests: the stamp the last ARM posted carried, so the next
- *        ui_value_new_ask() returns the one after it.
- * @param last The stamp taken as the last one given.
- */
-void ui_value_ask_seed(uint32_t last);
-
-/**
  * @brief An ARM has been posted.
  * @param g   The screen's gate.
  * @param ask Its stamp, from ui_value_new_ask().

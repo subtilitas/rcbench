@@ -18,6 +18,7 @@
 #include "ui_keypad.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/controls/ui_keypad_test.h"
 
 static const gfx_rect_t k_area = { 6, 24, 546, 402 };
 

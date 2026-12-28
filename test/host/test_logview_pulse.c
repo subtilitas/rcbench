@@ -32,6 +32,9 @@
 #include "log_graph.h"
 #include "log_preset.h"
 #include "servo_sweep_csv.h"
+#include "../../shared/ui/logs/log_compare_test.h"
+#include "../../shared/ui/logs/log_cursors_test.h"
+#include "../../shared/ui/logs/log_graph_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

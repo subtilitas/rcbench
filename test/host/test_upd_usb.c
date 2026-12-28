@@ -27,6 +27,7 @@
 #include "ui_text.h"
 #include "upd_usb.h"
 #include "upd_wiz_view.h"
+#include "../../shared/ui/update/upd_usb_test.h"
 
 /** @brief Every row empty, the language English. */
 static void clear(void)

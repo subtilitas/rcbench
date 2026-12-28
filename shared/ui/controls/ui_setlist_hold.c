@@ -12,6 +12,7 @@
 
 #include <string.h>
 
+#include "gfx_key.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_setlist.h"
@@ -140,17 +141,15 @@ void sl_hold_draw(ui_setlist_t *sl, gfx_canvas_t *c, int index,
 uint32_t sl_layout_key(const ui_setlist_t *sl)
 {
     const int n = ui_setlist_count(sl);
-    uint32_t h = 2166136261u;
-    h = (h ^ (uint32_t)n) * 16777619u;
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_word(h, (uint32_t)n);
     for (int i = 0; i < n; ++i) {
         const ui_setlist_row_t r = sl_row(sl, i);
         const uint32_t parts[5] = {
             r.kind, (uint32_t)(uint8_t)r.text, (uint32_t)r.id,
             (uint32_t)r.heading, (uint32_t)(uintptr_t)r.custom,
         };
-        for (size_t k = 0; k < sizeof(parts) / sizeof(parts[0]); ++k) {
-            h = (h ^ parts[k]) * 16777619u;
-        }
+        h = gfx_key_words(h, parts, sizeof(parts) / sizeof(parts[0]));
     }
     return h;
 }
@@ -169,11 +168,9 @@ static uint32_t heading_look(uint32_t h, const ui_setlist_row_t *e)
     }
     char line[64] = "";
     e->custom->value_text(line, sizeof(line));
-    for (const char *p = line; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
+    h = gfx_key_text(h, line);
     const bool warn = e->custom->locked != NULL && e->custom->locked() != NULL;
-    return (h ^ (warn ? 1u : 0u)) * 16777619u;
+    return gfx_key_word(h, warn ? 1u : 0u);
 }
 
 uint32_t sl_look(const ui_setlist_t *sl)
@@ -186,14 +183,9 @@ uint32_t sl_look(const ui_setlist_t *sl)
         && !host->name_line(line, sizeof(line), &warn)) {
         line[0] = '\0';
     }
-    h = (h ^ (warn ? 1u : 0u)) * 16777619u;
-    for (const char *p = line; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
-    for (const char *p = (host->name != NULL) ? host->name() : "";
-         *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
+    h = gfx_key_word(h, warn ? 1u : 0u);
+    h = gfx_key_text(h, line);
+    h = gfx_key_text(h, (host->name != NULL) ? host->name() : "");
     const int n = ui_setlist_count(sl);
     for (int i = 0; i < n; ++i) {
         const ui_setlist_row_t r = sl_row(sl, i);
@@ -208,10 +200,9 @@ uint32_t sl_look(const ui_setlist_t *sl)
         memcpy(&bits, &v, sizeof(bits));
         const bool keys = !settings_derived(r.id) && !settings_fixed(r.id)
                           && !settings_held(r.id);
-        h = (h ^ bits) * 16777619u;
-        h = (h ^ (uint32_t)(uintptr_t)sl_locked(sl, r.id)) * 16777619u;
-        h = (h ^ ((keys ? 1u : 0u) | (sl_unheld(sl, r.id) ? 2u : 0u)))
-            * 16777619u;
+        h = gfx_key_word(h, bits);
+        h = gfx_key_word(h, (uint32_t)(uintptr_t)sl_locked(sl, r.id));
+        h = gfx_key_word(h, (keys ? 1u : 0u) | (sl_unheld(sl, r.id) ? 2u : 0u));
     }
     return h;
 }

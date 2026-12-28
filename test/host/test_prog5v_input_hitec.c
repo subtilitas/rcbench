@@ -21,6 +21,7 @@
 #include "prog5v_box.h"
 #include "splash_screen.h"
 #include "ui_screen.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /** @brief The router on SUPPLY, a screen with the band: a refusal's notice
  *         shows only there (ui_action_refused()). */

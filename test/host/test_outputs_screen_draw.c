@@ -32,6 +32,7 @@
 #include "text_mask.h"
 #include "ui_pinlist.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 /* The programming port on GPIO 13, for the clash lines. */
 static const uint8_t k_gp13[1] = { 13u };

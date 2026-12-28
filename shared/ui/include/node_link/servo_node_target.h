@@ -109,15 +109,6 @@ bool servo_node_target_pick(unsigned k, bool locked);
 const char *servo_node_target_port_refusal(void);
 
 /**
- * @brief Why ARM is refused on the stored target: the pick's reasons;
- *        on LIVE, SWEEP and RUDDER (servo_screen_fn()) the port's
- *        (servo_node_drive_refusal()); elsewhere
- *        `NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY`.
- * @return The line, valid until the next call; NULL for a local target
- */
-const char *servo_node_target_arm_refusal(void);
-
-/**
  * @brief The one gate every SERVO ARM, start and ready card goes through:
  *        what refuses an ARM on the target now.  A run's released
  *        configuration whose values are not back yet (servo_run.h) comes

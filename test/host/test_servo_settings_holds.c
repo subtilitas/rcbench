@@ -11,6 +11,7 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /* KST's EXPERT MODE page opens on a session that holds no port; once
  * CONNECT has the port in programming, SETTINGS opens nothing, on a SAFE

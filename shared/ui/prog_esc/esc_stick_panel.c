@@ -40,12 +40,14 @@
  */
 
 #include "esc_stick_panel.h"
+#include "esc_stick_panel_test.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "esc_profile.h"
+#include "gfx_key.h"
 #include "prog_registry.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -654,10 +656,8 @@ static uint32_t sp_signature(void)
         s.tone.win_freq_dhz, s.tone.lost, s.tone.missed,
         s.tone.n, (s.tone.n > 0u) ? s.tone.beeps[0].seq : 0u,
     };
-    uint32_t h = 2166136261u;
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i) {
-        h = (h ^ parts[i]) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_words(h, parts, sizeof(parts) / sizeof(parts[0]));
     return h;
 }
 

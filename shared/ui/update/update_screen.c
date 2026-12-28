@@ -7,6 +7,7 @@
  */
 
 #include "wifi_screen.h"
+#include "wifi_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

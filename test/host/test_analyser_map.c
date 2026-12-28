@@ -31,6 +31,8 @@
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/receiver/analyser_pass_test.h"
+#include "../../shared/ui/receiver/rx_pick_test.h"
 
 static const ui_screen_t *scr;
 static gfx_color_t *fb;

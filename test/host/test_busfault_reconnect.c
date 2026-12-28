@@ -45,6 +45,7 @@
 #include "ui_widgets.h"
 
 #include "busfault_spots.h"
+#include "../../shared/ui/frame/busfault_screen_test.h"
 
 #define SCREEN_W UI_PANEL_W
 #define SCREEN_H UI_PANEL_H

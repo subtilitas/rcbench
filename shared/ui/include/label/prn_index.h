@@ -161,15 +161,6 @@ bool prn_index_in_force(const prn_index_t *x, int i);
 unsigned prn_index_order(const prn_index_t *x, uint8_t *out, unsigned max);
 
 /**
- * @brief How well a device matches entry @p i (prn_match_lines()).
- * @param x   The index.
- * @param i   The entry.
- * @param adv The advertisement.
- * @return 0 for none, a refused entry or one out of range; else 1 to 7.
- */
-unsigned prn_index_score(const prn_index_t *x, int i, const prn_adv_t *adv);
-
-/**
  * @brief The first entry of the highest score over prn_index_order().
  * @param x   The index.
  * @param adv The advertisement.

@@ -47,6 +47,8 @@
 #include "scan_flow.h"
 #include "servo_active.h"
 #include "ui_setlist.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* servo_screen_int.h's current-limit helpers, which this suite does not
  * take in whole. */

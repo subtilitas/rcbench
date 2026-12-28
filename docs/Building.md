@@ -117,7 +117,9 @@ levels `web` are the pages' TypeScript, which includes no C module.
 `tools/check_layers.py --check` reads every include and fails with the file, the
 line, the rule and what to do; it also fails on a cycle, on a private header
 (`*_int.h`) used outside its module, and on a name in the list that no include
-needs. What two modules of one level both need moves to a level below them, or
+needs. A test seam (`*_test.h` outside an `include/`) declares what the host tests
+call and no product file does. It is private to its module in the same way, so no
+firmware file includes one. What two modules of one level both need moves to a level below them, or
 the caller passes it in.
 
 A module's `CMakeLists.txt` names the modules it includes, and no other:
@@ -176,7 +178,8 @@ and `firmware/node/main` one for each part of the nodes
 ([the folders of firmware/node/main](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#the-folders-of-firmwarenodemain)).
 `shared/bench`, `shared/outputs`, `firmware/iomcu/src` and
 `firmware/panel/main` can have subfolders too. A C file and its private
-header (`*_int.h`) stand side by side in the subfolder. A public header of
+header (`*_int.h`) stand side by side in the subfolder, and the test seam
+`plane_screen_test.h` of the public `plane_screen.h` beside them. A public header of
 `shared/` stands in the module's `include/`, or in a subfolder of it with the same name.
 The subfolder belongs to the module: its component, library, level and
 CMake edges are the module's. A subfolder of a `shared/` module with sources has a `@dir`

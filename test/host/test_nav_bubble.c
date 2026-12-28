@@ -37,6 +37,8 @@
 #include "dial_panel.h"
 
 #include "prog5v_box.h"
+#include "../../shared/ui/frame/ui_band_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /* The band's chip names the role an arm covers: the motor's, the servo's,
  * or ARMED alone for both, as an arm with no link names no role. */

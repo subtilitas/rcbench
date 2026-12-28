@@ -222,13 +222,6 @@ typedef struct {
 void upd_wizard_eval(const upd_wiz_in_t *in, upd_wiz_t *out);
 
 /**
- * @brief Whether a state blocks the steps after it.
- * @param s the state
- * @return true for OPEN, HELD, RUNNING, PENDING, WAITING and FAILED
- */
-bool upd_wiz_blocks(upd_wiz_state_t s);
-
-/**
  * @brief The last card's heading from the steps.  A step counts as current
  *        when it is DONE with the tag CURRENT, or ABSENT with NOT BOUND:
  *        no device of the kind exists.

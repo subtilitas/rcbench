@@ -26,6 +26,7 @@
 
 /* The button across the bottom. */
 #include "busfault_spots.h"
+#include "../../shared/ui/frame/busfault_screen_test.h"
 
 /* A frame at the panel's rate, and enough of them to pass the hold. */
 #define TICK_S     (1.0f / 39.0f)

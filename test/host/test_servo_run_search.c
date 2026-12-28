@@ -31,6 +31,8 @@
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_board.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /** @brief What powers the servo. */
 typedef enum {

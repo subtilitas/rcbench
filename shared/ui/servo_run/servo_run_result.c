@@ -23,7 +23,7 @@
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "ui_text.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header

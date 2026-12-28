@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srv_accept.h"
+#include "srv_accept_test.h"
 
 #include <stddef.h>
 

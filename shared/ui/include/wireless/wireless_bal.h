@@ -52,16 +52,6 @@ const char *wireless_bal_state(char *buf, size_t n, gfx_color_t *ink);
 void wireless_bal_reset(void);
 
 /**
- * @brief The node's word for a view: OFF, STARTING, ... REPORTING.
- * @param v The view, NULL reads as OFF.
- * @param buf The text.  @param n Its size.  @param ink Receives its
- *        colour, may be NULL.
- * @return buf.
- */
-const char *wireless_pane_bal_word(const bal_view_t *v, char *buf, size_t n,
-                                   gfx_color_t *ink);
-
-/**
  * @brief The controller's view, each frame; a change repaints SETUP, and a
  *        refusal the controller counted since the last view says why on
  *        the band: a bind (NODE_BIND_SCANNING, NODE_BIND_GONE), a scan

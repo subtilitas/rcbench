@@ -7,6 +7,7 @@
  */
 
 #include "ui_focus.h"
+#include "ui_focus_test.h"
 
 #include <math.h>
 #include <stdio.h>

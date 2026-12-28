@@ -28,6 +28,7 @@
 #include "greatest.h"
 
 #include "bal_rig.h"
+#include "../../shared/ui/wireless/bal_ctl_test.h"
 
 /* The link comes up: INFO read and matched, BLADES 2 at once, RPM 0 (the
  * index mode) 250ms later, nothing more while nothing changes. */

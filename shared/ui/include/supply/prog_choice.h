@@ -215,11 +215,6 @@ void prog_choice_tick(uint32_t now_ms);
  */
 int prog_choice_text(int id);
 
-/**
- * @brief Start over: no far end, nothing refused.  For the tests.
- */
-void prog_choice_reset(void);
-
 #ifdef __cplusplus
 }
 #endif

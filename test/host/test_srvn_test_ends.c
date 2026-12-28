@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srvn_test_sim.h"
+#include "../../shared/ui/servo_node/srvn_test_run_test.h"
 
 TEST_CASE(the_csv_header_of_nine_channels_goes_whole)
 {

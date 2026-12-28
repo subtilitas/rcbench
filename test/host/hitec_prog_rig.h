@@ -47,6 +47,7 @@
 #include "link_pages_hitec.h"
 #include "link_pages_prog.h"
 #include "link_version.h"
+#include "../../shared/ui/prog_servo/hitec_panel_test.h"
 
 /* The control task's queue: HITEC_Q_LEN in main.c. */
 #define RIG_Q_LEN 4u

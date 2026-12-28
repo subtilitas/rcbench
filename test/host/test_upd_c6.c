@@ -30,6 +30,8 @@
 #include "upd_screen.h"
 
 #include "upd_spots.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/update/upd_c6_test.h"
 
 static const fw_version_t k_carried = { 2u, 13u, 0u, 0u };
 

@@ -30,6 +30,7 @@
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 
 /* ------------------------------------------------------------ the map */
 

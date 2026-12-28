@@ -104,13 +104,6 @@ bool port_name_position(uint16_t board, uint8_t gpio, char *buf, size_t cap);
 bool port_name_j1_known(void);
 
 /**
- * @brief What the names follow, as one number: the board, the carrier's
- *        version, whether it is known, and the IOmcu's port order.
- * @return it; another number when a name may have changed
- */
-unsigned port_name_state(void);
-
-/**
  * @brief Whether port_name_state() moved since the last call with @p seen.
  * @param seen the number seen last; takes the one now
  * @return true when what shows a port's name must be drawn again

@@ -30,6 +30,7 @@
 
 /* UPDATES' SKIP THIS STEP, in the body's coordinates. */
 #include "upd_spots.h"
+#include "../../shared/ui/update/coproc_update_screen_test.h"
 
 static const ui_screen_t *scr(void) { return coproc_update_screen(); }
 

@@ -20,6 +20,7 @@
  */
 
 #include "iomcu_screen.h"
+#include "iomcu_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -90,7 +91,8 @@ typedef struct {
 /** @brief The screen, the frame task's. */
 static iomcu_screen_t v;
 
-void iomcu_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
+/** @brief Draw the screen whole at its next render. */
+static void iomcu_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t iomcu_screen_part(iomcu_part_t part)
 {

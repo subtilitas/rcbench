@@ -34,6 +34,7 @@
 #include "ports_view.h"
 #include "settings.h"
 #include "supply_screen.h"
+#include "supply_screen_test.h"
 #include "ui_setlist.h"
 #include "ui_text.h"
 

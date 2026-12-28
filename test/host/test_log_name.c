@@ -27,6 +27,7 @@
 #include "log_name.h"
 #include "log_select.h"
 #include "outputs.h"
+#include "../../shared/ui/logs/log_select_test.h"
 
 /* ------------------------------------------------------------ the card */
 

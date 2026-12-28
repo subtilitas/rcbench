@@ -16,6 +16,7 @@
 #include "log_compare.h"
 #include "log_graph.h"
 #include "log_viewer_screen.h"
+#include "log_viewer_screen_test.h"
 #include "settings.h"
 #include "ui_screen.h"
 #include "ui_card_text.h"

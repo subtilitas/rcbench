@@ -34,6 +34,7 @@
  * included after it may meet. */
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 
 /** @brief The servo the last run started read, or read back, last. */
 static servo_ident_t s_ident;

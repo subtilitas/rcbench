@@ -233,19 +233,12 @@ void sbk_load_clear(void);
 
 /* --------------------------------------------------------- the restore offer */
 
-/** @brief The restore offer's state. @return The state. */
-sbk_offer_t sbk_offer_state(void);
-
 /** @brief The file the offer names, an index of sbk_files(). @return The
  *         index; -1 for none. */
 int sbk_offer_index(void);
 
 /** @brief The offer is answered: loaded, skipped, or left. */
 void sbk_offer_answered(void);
-
-/** @brief Whether an automatic copy may be written now: the offer is
- *         answered or not due. @return true when it may. */
-bool sbk_auto_allowed(void);
 
 #ifdef __cplusplus
 }

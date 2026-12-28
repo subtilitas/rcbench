@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srv_pair.h"
+#include "srv_pair_test.h"
 
 #include <stddef.h>
 #include <stdio.h>

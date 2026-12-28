@@ -26,6 +26,9 @@
 #include "supply_spots.h"
 #include "ui_keypad.h"
 #include "ui_setlist.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /** @brief One frame at 60 frames a second, s. */
 #define FRAME_S (1.0f / 60.0f)

@@ -5,10 +5,12 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_end_ask.h"
+#include "servo_end_ask_test.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
 #include "ui_text.h"
@@ -329,7 +331,7 @@ uint32_t ea_signature(void)
     if (!ea_shown()) {
         return 0u;
     }
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     const uint32_t f[] = {
         s.lim.end[0].asked, s.lim.end[1].asked, s.lim.go_due ? 1u : 0u,
         left_s(), s.lim.off_seen ? 1u : 0u, (uint32_t)prog5v_box_on(),
@@ -340,8 +342,6 @@ uint32_t ea_signature(void)
         (uint32_t)ea.hold[0].flash_ms, (uint32_t)ea.hold[1].flash_ms,
         (uint32_t)ea.hold[2].flash_ms,
     };
-    for (size_t i = 0u; i < sizeof(f) / sizeof(f[0]); ++i) {
-        h = (h ^ f[i]) * 16777619u;
-    }
+    h = gfx_key_words(h, f, sizeof(f) / sizeof(f[0]));
     return h;
 }

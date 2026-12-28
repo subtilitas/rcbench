@@ -38,6 +38,8 @@
 
 #include "busfault_spots.h"
 #include "upd_spots.h"
+#include "../../shared/ui/frame/busfault_screen_test.h"
+#include "../../shared/ui/update/coproc_update_screen_test.h"
 
 /** @brief A frame at the panel's rate. */
 #define TICK_S     (1.0f / 39.0f)

@@ -34,6 +34,7 @@
 #include "upd_single.h"
 #include "upd_wiz_view.h"
 #include "upd_wizard.h"
+#include "../../shared/ui/update/coproc_update_screen_test.h"
 
 /* ------------------------------------------------------------ the rule */
 

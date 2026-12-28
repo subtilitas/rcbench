@@ -32,6 +32,7 @@
  */
 
 #include "nav_rig.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /* The count moves on every switch to another screen, so away and back to the
  * same screen reads as a change although the screen is the same. */

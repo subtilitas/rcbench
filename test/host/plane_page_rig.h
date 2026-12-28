@@ -19,6 +19,7 @@
 #include "srv_bond.h"
 #include "srvn_screen.h"
 #include "ui_wrap.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
 
 /** @brief The batch's right card, in the body. */
 #define PG_CARD gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH)

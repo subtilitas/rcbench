@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "screen_dim.h"
+#include "screen_dim_test.h"
 
 #include <stddef.h>
 #include <stdio.h>

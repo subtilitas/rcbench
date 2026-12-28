@@ -19,6 +19,8 @@
 #include "settings_sensors.h"
 #include "ui_keypad.h"
 #include "ui_setting_keypad.h"
+#include "../../shared/ui/controls/ui_keypad_test.h"
+#include "../../shared/ui/controls/ui_setting_keypad_test.h"
 
 /* The value between a row's "-" and "+" keys, in panel coordinates. */
 #define XV ((MINUS_X + BTN_W + PLUS_X) / 2)

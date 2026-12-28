@@ -517,7 +517,13 @@ Eine Seite fehlt, solange ihr Hilfefeld ein Bedienelement verdeckt, das
 stoppt: DISARM, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports oder
 einer Versorgung. ALLE PORTS AUS auf VERSORGUNG von SERVO MODUL liegt unter
 dem Hilfefeld beider Seiten. VERSORGUNG hat daher nur dann eine Hilfe, wenn
-die Schiene, jeder Port und jede Anforderung zum Einschalten aus sind.
+bekannt ist, dass die Schiene und jeder Port aus sind: Der IOmcu des Moduls
+antwortet, die Schiene meldet den Zustand AUS, kein Port ist ein oder
+angefordert, und kein Ein- oder Ausschalten steht aus. Was nicht bekannt ist,
+zählt als ein. Ein Modul mit Platine 3 oder einem IOmcu vor Protokoll 4.44
+meldet keinen Zustand der Schiene und hat auf VERSORGUNG keine Hilfe. Ein Druck
+auf den sichtbaren Teil von ALLE PORTS AUS schließt die Hilfe und schaltet aus;
+ein Druck auf den Hilfetext darüber bewirkt nichts.
 
 ### Die Hilfe von SERVO und SUPPLY
 

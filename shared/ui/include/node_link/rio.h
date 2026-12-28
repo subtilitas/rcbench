@@ -227,21 +227,6 @@ bool rio_step(rio_t *r, uint32_t now_ms);
 void rio_hold(rio_t *r, bool hold);
 
 /**
- * @brief Carry @p n frames as one job in the current mode, for a session
- *        that packs frames itself (18 a write).  Counts as rio_step()'s
- *        jobs do.
- * @param r   The context.
- * @param f   The frames, 1 to SRV_TUN_JOB_MAX.
- * @param n   Their count.
- * @param ans Receives the answers.
- * @param got Receives their count.
- * @return srv_tun_status_t; SRV_TUN_NOT_SENT without the link or for a
- *         NULL argument.
- */
-uint8_t rio_frames(rio_t *r, const rcnode_tun_frame_t *f, uint16_t n,
-                   rcnode_tun_frame_t *ans, uint16_t *got);
-
-/**
  * @brief The host state for link code run on rio's task.
  * @param r The context.  @return Its host, NULL for NULL.
  */

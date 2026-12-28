@@ -34,6 +34,7 @@
 #include "link_page_ids.h"
 #include "link_pages_kst.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/node_link/rio_prog_test.h"
 
 #define MV 5000u
 #define MA 1000u

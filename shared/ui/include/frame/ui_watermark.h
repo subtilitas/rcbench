@@ -26,9 +26,6 @@ extern "C" {
  */
 void ui_watermark(gfx_canvas_t *c);
 
-/** @brief Drop the cached stencil, so the next call rebuilds it. */
-void ui_watermark_invalidate(void);
-
 #ifdef __cplusplus
 }
 #endif

@@ -159,13 +159,6 @@ void srv_tun_init(srv_tun_t *t);
 bool srv_tun_put(srv_tun_t *t, srv_tun_job_t *job, uint32_t now_ms);
 
 /**
- * @brief Whether a write waits to go.
- * @param t The tunnel; NULL is not.
- * @return true in SRV_TUN_DUE.
- */
-bool srv_tun_due(const srv_tun_t *t);
-
-/**
  * @brief Build the next write into the tunnel's wire buffer, stamped with
  *        the KEEPALIVE's flags and clock of this send.  Nothing changes
  *        until srv_tun_sent().  An MTU too small for one frame ends the job
@@ -264,14 +257,6 @@ uint32_t srv_tun_job_ms_max(uint16_t n, uint16_t mtu);
  * @return true until a refusal, again on the next link.
  */
 bool srv_tun_usable(const srv_tun_t *t);
-
-/**
- * @brief The writes a job of @p n frames takes at @p mtu.
- * @param n   The frames.
- * @param mtu The ATT MTU, 0 unknown (23).
- * @return ceil(n / rcnode_tun_n_for_mtu(mtu)); 0 when not one frame fits.
- */
-uint16_t srv_tun_writes_for(uint16_t n, uint16_t mtu);
 
 #ifdef __cplusplus
 }

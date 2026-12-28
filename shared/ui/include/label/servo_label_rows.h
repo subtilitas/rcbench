@@ -110,35 +110,11 @@ extern const ui_setlist_custom_t svl_print_row;
     UI_SL_ROW_CUSTOM(&svl_print_row)
 
 /**
- * @brief SERVO ID's choice list as it stands: NONE, the ids, TYPE ID.
- * @return Its rows, 2 to 8.
- */
-int servo_label_choices(void);
-
-/**
  * @brief Frame task, with a SERVO list open: the rows repaint when the
  *        active servo, the card's ids, NEW ID's request, the bound printer
  *        or the print's view changed since the last call.
  */
 void servo_label_tick(void);
-
-/**
- * @brief How many repaints servo_label_tick() asked, for the tests.
- * @return The count.
- */
-uint32_t servo_label_repaints(void);
-
-/**
- * @brief Why NEW ID takes no press now.
- * @return The reason; NULL while it takes one.
- */
-const char *servo_label_new_why(void);
-
-/**
- * @brief Why PRINT takes no press now.
- * @return The reason; NULL while it takes one.
- */
-const char *servo_label_print_why(void);
 
 #ifdef __cplusplus
 }

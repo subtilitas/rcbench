@@ -12,6 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_run.h"
+#include "hitec_panel_run_test.h"
 
 #include <stdio.h>
 #include <string.h>

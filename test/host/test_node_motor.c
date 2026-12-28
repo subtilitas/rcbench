@@ -34,6 +34,7 @@
 #include "node_srv_thr.h"
 #include "outputs.h"
 #include "settings.h"
+#include "../../shared/ui/node_link/node_motor_test.h"
 
 #include <string.h>
 

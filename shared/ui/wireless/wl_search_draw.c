@@ -18,6 +18,7 @@
 #include <string.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "gfx_key.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -205,18 +206,12 @@ static void draw_ask(gfx_canvas_t *c, const wls_view_t *v)
  */
 static uint32_t view_key(const wls_view_t *v)
 {
-    uint32_t h = 2166136261u;
-    const uint8_t *p = (const uint8_t *)v;
-    for (size_t i = 0; i < sizeof(*v); ++i) {
-        h = (h ^ p[i]) * 16777619u;
-    }
-    const uint8_t *q = (const uint8_t *)&wls.ask;
-    for (size_t i = 0; i < sizeof(wls.ask); ++i) {
-        h = (h ^ q[i]) * 16777619u;
-    }
-    h = (h ^ (wls.asking ? 1u : 0u)) * 16777619u;
-    h = (h ^ (wls.press.down ? 1u : 0u)) * 16777619u;
-    return (h ^ (uint32_t)(wls.press.hit + 2)) * 16777619u;
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_bytes(h, v, sizeof(*v));
+    h = gfx_key_bytes(h, &wls.ask, sizeof(wls.ask));
+    h = gfx_key_word(h, wls.asking ? 1u : 0u);
+    h = gfx_key_word(h, wls.press.down ? 1u : 0u);
+    return gfx_key_word(h, (uint32_t)(wls.press.hit + 2));
 }
 
 void wls_render(gfx_canvas_t *c, int buffer_index)

@@ -26,22 +26,6 @@ extern "C" {
 #define BAND_SUPPLY_PROG_GRACE_MS SUPPLY_LINK_STALE_MS
 
 /**
- * @brief The PD mini's output from the SUPPLY page.
- *
- * On while the page reads the module on, or possibly on (LINK_SP_LIVE) with
- * the module answering; not known once the page's read is
- * SUPPLY_LINK_STALE_MS old, or while a module that may be on does not
- * answer.  The voltage is the module's measured output, for as long as its
- * readings move.
- * @param l      the link state
- * @param offs   the panel's OFFs, errors and stops, counted
- * @param now_ms the time, ms
- * @param in     receives the facts; nothing for NULL
- */
-void band_supply_from_page(const supply_link_t *l, uint32_t offs,
-                           uint32_t now_ms, band_supply_in_t *in);
-
-/**
  * @brief Whether the SUPPLY page tells the output, and not the model: the PD
  *        mini is enabled in SETUP, or its output was on or may be on
  *        (LINK_SP_ON, LINK_SP_LIVE) as last read, or the page still reads a
@@ -51,16 +35,6 @@ void band_supply_from_page(const supply_link_t *l, uint32_t offs,
  * @return true for the page
  */
 bool band_supply_page_in_use(const supply_link_t *l, bool enabled);
-
-/**
- * @brief The output of SUPPLY's model: one in SIM alone.  With an IOmcu on
- *        the link it is no output of the bench.
- * @param m       the model's state
- * @param link_up the link to the IOmcu is up
- * @param in      receives the facts; nothing for NULL
- */
-void band_supply_from_model(const supply_state_t *m, bool link_up,
-                            band_supply_in_t *in);
 
 /**
  * @brief SUPPLY's output: the page's or the model's

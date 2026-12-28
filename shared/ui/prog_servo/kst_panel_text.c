@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_panel.h"
+#include "kst_panel_test.h"
 
 #include <stdio.h>
 #include <string.h>

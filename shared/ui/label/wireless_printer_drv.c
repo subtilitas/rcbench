@@ -67,7 +67,14 @@ static void upper(char *dst, size_t n, const char *src)
     dst[i] = '\0';
 }
 
-void wireless_printer_file_word(const prn_entry_t *e, char *out, size_t n)
+/**
+ * @brief A file in force in words: `T50M PRO V1 BUILT IN`, `NIIMBOT B1 V2
+ *        CARD`.
+ * @param e   The entry.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+static void wireless_printer_file_word(const prn_entry_t *e, char *out, size_t n)
 {
     char name[DRV_NAME_CUT + 1u];
     upper(name, sizeof(name), e->name);
@@ -75,7 +82,13 @@ void wireless_printer_file_word(const prn_entry_t *e, char *out, size_t n)
              name, (unsigned)e->version);
 }
 
-void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n)
+/**
+ * @brief A refusal in words: `FILE ERROR E07 LINE 12`, `FILE ERROR E31`.
+ * @param e   The entry.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+static void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n)
 {
     if (e->line != 0u) {
         snprintf(out, n, TR(PRN_DRV_ERROR_LINE), (unsigned)e->code,
@@ -85,7 +98,14 @@ void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n)
     }
 }
 
-void wireless_printer_driver_word(char *out, size_t n)
+/**
+ * @brief Driver's value: the file that drives the bound printer's id
+ *        (`prn_drv`) with its version and place, the card file's refusal
+ *        when no file of that id loads, or NO PRINTER FILE.
+ * @param out Takes it.
+ * @param n   Its size, bytes.
+ */
+static void wireless_printer_driver_word(char *out, size_t n)
 {
     const prn_index_t *x = prn_index_now();
     const char *id = settings_text(SET_TEXT_PRN_DRV);

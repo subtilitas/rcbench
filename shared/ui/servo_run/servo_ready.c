@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "kst_panel.h"
 #include "link_pages_prog.h"
 #include "link_pages_status.h"
@@ -576,27 +577,21 @@ void ready_render(gfx_canvas_t *c)
 
 uint32_t ready_sig(void)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     rdy_row_t row[READY_ROWS_MAX];
     const int n = ready_rows(row);
     for (int i = 0; i < n; ++i) {
         const rdy_row_t *r = &row[i];
-        h = (h ^ r->st) * 16777619u;
-        for (const char *p = r->value; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
-        for (const char *p = r->label; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
+        h = gfx_key_word(h, r->st);
+        h = gfx_key_text(h, r->value);
+        h = gfx_key_text(h, r->label);
     }
     ready_head_t head;
     ready_head(row, n, &head);
-    h = (h ^ head.say) * 16777619u;
-    h = (h ^ head.missing ^ (head.tap ? 0x100u : 0u)) * 16777619u;
-    for (const char *p = head.name; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
-    h = (h ^ (uint32_t)(s.rdy.pressed + 1)) * 16777619u;
+    h = gfx_key_word(h, head.say);
+    h = gfx_key_word(h, head.missing ^ (head.tap ? 0x100u : 0u));
+    h = gfx_key_text(h, head.name);
+    h = gfx_key_word(h, (uint32_t)(s.rdy.pressed + 1));
     return h;
 }
 

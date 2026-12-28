@@ -194,14 +194,6 @@ typedef struct {
 void nb_read(bool present, const rcnode_bal_report_t *r, uint32_t age_ms,
              nb_reading_t *out);
 
-/**
- * @brief The quality word of a report's flags and quality.
- * @param flags   RCNODE_BF_*.
- * @param quality %, 0 to 100.
- * @return The word, never NB_Q_NONE.
- */
-nb_quality_t nb_quality(uint16_t flags, uint8_t quality);
-
 /** @brief Clear: two runs, nothing taken. @param s NULL does nothing. */
 void nb_init(nb_session_t *s);
 

@@ -232,6 +232,42 @@ TEST_CASE(each_request_is_the_controllers_own_call)
     CHECK(!srvn_req_apply(&g.c, NULL, g.now));
 }
 
+/* An ON asked of the rail or a port reads open from the call to the node's
+ * answer; an OFF asked for it ends it. */
+TEST_CASE(an_on_not_taken_yet_is_open_in_the_view)
+{
+    static const srvn_req_t k_on[] = {
+        { SRVN_REQ_RAIL, 1u, 0u, 0u }, { SRVN_REQ_PORT, 1u, 0x0002u, 0u },
+    };
+    static const srvn_req_t off = { SRVN_REQ_RAIL, 0u, 0u, 0u };
+    static rig_t g;
+    srv_view_t v;
+    for (size_t i = 0; i < sizeof(k_on) / sizeof(k_on[0]); ++i) {
+        rig_up(&g);
+        srv_node_pw_want(&g.c, true);
+        frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+        run(&g, 200u);
+        srv_node_view(&g.c, g.now, &v);
+        CHECK(!v.on_open);
+        CHECK(srvn_req_apply(&g.c, &k_on[i], g.now));
+        srv_node_view(&g.c, g.now, &v);
+        CHECK(v.on_open);
+        CHECK(!v.off_open);
+        int steps = 0;
+        while (v.on_open && steps < 500) {
+            frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+            run(&g, 20u);
+            srv_node_view(&g.c, g.now, &v);
+            ++steps;
+        }
+        CHECK(steps < 500);
+        CHECK(srvn_req_apply(&g.c, &k_on[i], g.now));
+        CHECK(srvn_req_apply(&g.c, &off, g.now));
+        srv_node_view(&g.c, g.now, &v);
+        CHECK(!v.on_open);
+    }
+}
+
 TEST_CASE(the_offs_are_the_requests_that_switch_off)
 {
     const srvn_req_t k_off[] = {
@@ -474,6 +510,7 @@ int main(void)
     RUN(the_first_frame_of_a_link_with_a_trip_owes_nothing);
     RUN(a_trip_with_the_rail_packet_switches_off_the_wanted_ports);
     RUN(each_request_is_the_controllers_own_call);
+    RUN(an_on_not_taken_yet_is_open_in_the_view);
     RUN(the_offs_are_the_requests_that_switch_off);
     RUN(the_stall_rule_goes_once_as_a_channel_write_at_its_limits);
     RUN(the_test_runs_arm_carries_surface_only);

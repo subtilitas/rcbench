@@ -12,6 +12,7 @@
 #include "about_gen.h"
 #include "about_screen.h"
 #include "upd_screen.h"
+#include "../../shared/ui/setup/about_screen_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

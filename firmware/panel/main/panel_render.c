@@ -70,7 +70,7 @@
 #include "servo_screen.h"
 #include "settings.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "start_clear.h"
 #include "storage.h"
 #include "supply_screen.h"

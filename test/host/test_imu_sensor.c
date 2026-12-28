@@ -19,6 +19,7 @@
 
 #include "greatest.h"
 #include "imu_sensor.h"
+#include "../../shared/ui/wireless/imu_sensor_test.h"
 
 /** An angle frame of roll @p deg, pitch and yaw 0, version 0x1234. */
 static void angle_frame(uint8_t f[WIT_FRAME_LEN], float deg)

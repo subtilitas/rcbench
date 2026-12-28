@@ -27,6 +27,7 @@
 #include "error_sites.h"
 #include "servo_node_link.h"
 #include "srv_pair.h"
+#include "../../shared/ui/wireless/dial_ctl_test.h"
 
 /* A link comes up: connect, the service, INFO read; the stream then writes
  * SCREEN first and STATE, and every packet decodes. */

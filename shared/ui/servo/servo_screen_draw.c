@@ -616,22 +616,6 @@ static void clipped_session(gfx_canvas_t *c, gfx_rect_t box,
 #define HORN_SHAFT_REACH 27.0f
 
 /**
- * @brief The smallest rectangle holding @p a and @p b, neither empty.
- * @param a one rectangle
- * @param b the other
- * @return the rectangle holding both
- */
-static gfx_rect_t rect_union(gfx_rect_t a, gfx_rect_t b)
-{
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return (gfx_rect_t){ (int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0),
-                         (int16_t)(y1 - y0) };
-}
-
-/**
  * @brief Every pixel a horn at @p deg draws: the shaft's disc and the tip's
  *        rings, which hold the arm between them.
  * @param deg the horn's angle, degrees
@@ -696,17 +680,17 @@ static void dial_drawn(int buf)
  */
 static void draw_dial_part(gfx_canvas_t *c, int buf)
 {
-    gfx_rect_t box = rect_union(horn_box(s.drawn_deg[buf]),
-                                horn_box(s.shown_deg));
+    gfx_rect_t box = gfx_rect_union(horn_box(s.drawn_deg[buf]),
+                                    horn_box(s.shown_deg));
     if (s.drawn_ghost[buf]) {
-        box = rect_union(box, horn_box(s.drawn_cmd[buf]));
+        box = gfx_rect_union(box, horn_box(s.drawn_cmd[buf]));
     }
     if (ghost_shown()) {
-        box = rect_union(box, horn_box(s.commanded_deg));
+        box = gfx_rect_union(box, horn_box(s.commanded_deg));
     }
     clipped(c, box, draw_left);
-    clipped(c, rect_union(angle_box(s.drawn_deg[buf]),
-                          angle_box(s.shown_deg)), draw_left);
+    clipped(c, gfx_rect_union(angle_box(s.drawn_deg[buf]),
+                              angle_box(s.shown_deg)), draw_left);
     clipped(c, (gfx_rect_t){ (int16_t)READ_X(0), READ_NUM_Y,
                              (int16_t)(READ_W0 + READ_W1), READ_NUM_H },
             draw_left);

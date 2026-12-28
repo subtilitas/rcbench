@@ -36,6 +36,7 @@
 #include "link_pages_kst.h"
 #include "servo_ready_int.h"
 #include "splash_screen.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 /** @brief The alert band's text, "" for none. */
 static const char *alert(void)

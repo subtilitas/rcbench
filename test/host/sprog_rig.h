@@ -25,6 +25,7 @@
 #include "sprog.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/prog_servo/sprog_test.h"
 
 enum { R_HEAD = 0, R_READ, R_TYPE, R_FILES, R_MORE, R_RESTORE, R_WRITE,
        R_DEAD, R_SPEED, R_COUNT };

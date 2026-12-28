@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "esc_profile.h"
+#include "gfx_key.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
@@ -182,9 +183,7 @@ uint32_t esc_stick_panel_showing(uint32_t h)
         esc_stick_running(&t->run) ? 1u : 0u,
         (esc_stick_hand(&t->run) != NULL) ? 1u : 0u,
     };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i) {
-        h = (h ^ parts[i]) * 16777619u;
-    }
+    h = gfx_key_words(h, parts, sizeof(parts) / sizeof(parts[0]));
     return h;
 }
 

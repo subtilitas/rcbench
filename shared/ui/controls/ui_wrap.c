@@ -20,6 +20,7 @@
 
 size_t ui_wrap_len(const char *at, int cells)
 {
+    cells = (cells > 0) ? cells : 1;
     if (gfx_text_cells(at) <= cells) {
         return strlen(at);
     }

@@ -23,6 +23,7 @@
 #include "yge_panel_int.h"
 
 #include "yge_link_rig.h"
+#include "../../shared/ui/prog_esc/yge_panel_test.h"
 
 /* The session's area on MOTOR & ESC. */
 static const gfx_rect_t k_yg_area = { 0, PROG_FULL_Y, UI_PANEL_W,

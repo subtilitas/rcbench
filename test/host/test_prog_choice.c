@@ -38,6 +38,10 @@
 #include "rbmod_told.h"
 #include "link_pages_prog.h"
 #include "link_pages_sense_map.h"
+#include "../../shared/ui/outputs/port_view_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

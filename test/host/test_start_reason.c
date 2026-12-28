@@ -15,6 +15,7 @@
 #include "start_reason.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/frame/start_reason_test.h"
 
 TEST_CASE(every_reason_has_its_own_word)
 {

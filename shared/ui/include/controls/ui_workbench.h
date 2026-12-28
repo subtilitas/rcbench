@@ -97,15 +97,6 @@ void ui_wb_strip_init(ui_wb_strip_t *w, unsigned tasks, int16_t x, int16_t y);
 ui_wb_task_t ui_wb_strip_task(const ui_wb_strip_t *w);
 
 /**
- * @brief Whether the strip has @p task.
- *
- * @param w the strip
- * @param task the task
- * @return true when it has it
- */
-bool ui_wb_strip_has(const ui_wb_strip_t *w, ui_wb_task_t task);
-
-/**
  * @brief Show @p task.  Returns whether the task shown changed; a task the strip
  * lacks changes nothing and returns false.  A press under way is dropped.
  *
@@ -154,15 +145,6 @@ void ui_wb_strip_cancel(ui_wb_strip_t *w);
  * @return the tabs, without the trough's 3px around them
  */
 gfx_rect_t ui_wb_strip_rect(const ui_wb_strip_t *w);
-
-/**
- * @brief The tab of @p task, or an empty rectangle when the strip lacks it.
- *
- * @param w the strip
- * @param task the task
- * @return the rectangle
- */
-gfx_rect_t ui_wb_strip_tab_rect(const ui_wb_strip_t *w, ui_wb_task_t task);
 
 /**
  * @brief Draw the strip's tabs.

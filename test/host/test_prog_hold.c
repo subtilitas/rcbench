@@ -15,6 +15,7 @@
 #include "prog5v_box.h"
 #include "prog_hold.h"
 #include "ui_band.h"
+#include "../../shared/ui/frame/ui_band_test.h"
 
 /** @brief A table in which nobody holds a pin. */
 static void none(prog_hold_t h[PROG_HOLD_COUNT])

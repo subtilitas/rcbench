@@ -43,6 +43,7 @@
 #include "link_pages_artwork.h"
 #include "link_pages_pins.h"
 #include "picker_screen_rig.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 /* The button belonging to a pad is on the pad's own side, straight out from
  * it. Walking away from the board finds it without knowing the tiers. */

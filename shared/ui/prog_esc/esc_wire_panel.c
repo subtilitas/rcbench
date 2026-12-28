@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_panel.h"
+#include "esc_wire_panel_test.h"
 
 #include <stdio.h>
 #include <string.h>

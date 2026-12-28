@@ -60,16 +60,6 @@ typedef enum {
 void mbal_forget(void);
 
 /**
- * @brief Where a key sits in @p area; a TAKE key the method does not use
- *        has width 0, and so do the TAKE keys while BALANCE NODE shows and
- *        BALANCE NODE while they do.
- * @param key  mbal_key_t.
- * @param area The pane.
- * @return The key's rectangle.
- */
-gfx_rect_t mbal_key_rect(int key, gfx_rect_t area);
-
-/**
  * @brief Paint the pane into frame buffer @p buf when its revision moved.
  * @param c    The canvas.
  * @param buf  The frame buffer, 0 or 1.
@@ -93,12 +83,6 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t area, gfx_color_t fill,
  * @return true when a key took it.
  */
 bool mbal_event(const touch_event_t *evt, gfx_rect_t area, bool safe);
-
-/**
- * @brief The key the step line names, drawn in the OK colour.
- * @return mbal_key_t, -1 for none.
- */
-int mbal_next_key(void);
 
 /** @brief The blade count's keypad is open over the body.
  *  @return True while it is open. */
@@ -125,10 +109,6 @@ uint32_t mbal_kp_revision(void);
  * @param c The canvas.
  */
 void mbal_kp_render(gfx_canvas_t *c);
-
-/** @brief The keypad, for the tests and the renders.
- *  @return The keypad, never NULL. */
-const ui_keypad_t *mbal_keypad(void);
 
 #ifdef __cplusplus
 }

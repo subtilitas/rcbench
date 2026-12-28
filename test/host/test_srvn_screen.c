@@ -21,6 +21,9 @@
 #include "srvn_model.h"
 #include "ui_footer.h"
 #include "ui_text.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/servo_node/srvn_int.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)
@@ -1084,8 +1087,137 @@ TEST_CASE(no_two_parts_of_a_view_overlap)
     }
 }
 
+/** @brief A press on an OFF: what goes out, and that it goes on the press.
+ *  @param p The part.  @param k Its index.  @return the request. */
+static srvn_req_t press_off(srvn_part_t p, int k)
+{
+    int x = 0, y = 0;
+    center(p, k, &x, &y);
+    drain();
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    const srvn_req_t r = next();
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+    return r;
+}
+
+/** @brief The view @p v without a frame, as srv_node_view() gives it.
+ *  @param v The view.  @param link SRV_LINK_*. */
+static void silent(srv_view_t *v, srv_link_t link)
+{
+    memset(v, 0, sizeof(*v));
+    v->link = (uint8_t)link;
+}
+
+/* Linked and no frame for 500ms: every OFF whose output was on or is not
+ * known acts on the press and goes out; an ON stays refused. */
+TEST_CASE(an_off_goes_out_while_the_node_is_quiet)
+{
+    /* 0 the rail on with S1, 1 all off, 2 no frame on this link, 3 all off
+     * with an ON on its way. */
+    for (int was = 0; was < 4; ++was) {
+        srv_view_t v;
+        node(&v, was == 0);
+        v.f.fitted = 0x01FEu;           /* S1 without a switch of its own */
+        v.on_open = was == 3;
+        if (was == 2) {
+            silent(&v, SRV_LINK_CONNECTING);
+        }
+        open(&v);
+        silent(&v, SRV_LINK_QUIET);
+        srvn_screen_set_view(&v, 1600u);
+        drain();
+        const bool may = was != 1;
+        tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+        srvn_req_t r = press_off(SRVN_P_ALL_OFF, 0);
+        CHECK(r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == RCNODE_SPT_PORTS);
+        CHECK_EQ(sn_is_off(SRVN_P_RAIL, 0), may);
+        CHECK_EQ(sn_is_off(SRVN_P_PORT, 0), was == 0 || was == 2);
+        CHECK_EQ(sn_is_off(SRVN_P_PORT, 4), was >= 2);
+        CHECK_EQ(sn_is_off(SRVN_P_ARM, 0), was == 2);
+        if (may) {
+            r = press_off(SRVN_P_RAIL, 0);
+            CHECK(r.kind == SRVN_REQ_RAIL && r.on == 0u);
+            const int k = was == 0 ? 0 : 4;
+            r = press_off(SRVN_P_PORT, k);
+            CHECK(r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == 1u << k);
+        } else {
+            /* The rail known off: its ON takes no hold and says why. */
+            hold(SRVN_P_RAIL, 0, 2.5f, 1, true);
+            CHECK_EQ(next().kind, SRVN_REQ_NONE);
+            CHECK(ui_router_alert() != NULL
+                  && strcmp(ui_router_alert(), TR(SNODE_LOCK_NO_STATE)) == 0);
+        }
+        ui_router_set_alert(NULL);
+        hold(SRVN_P_ACTIVE_ON, 0, 2.5f, 1, true);
+        CHECK_EQ(next().kind, SRVN_REQ_NONE);
+        ui_router_set_alert(NULL);
+        /* The link gone and back: what was on is not known any more. */
+        silent(&v, SRV_LINK_CONNECTING);
+        srvn_screen_set_view(&v, 1700u);
+        CHECK(!sn_is_off(SRVN_P_RAIL, 0));
+        silent(&v, SRV_LINK_QUIET);
+        srvn_screen_set_view(&v, 1800u);
+        CHECK(sn_is_off(SRVN_P_RAIL, 0));
+        CHECK(sn_is_off(SRVN_P_PORT, 7));
+    }
+}
+
+/* DISARM of a node that was ARMED goes out while it is quiet. */
+TEST_CASE(disarm_goes_out_while_the_node_is_quiet)
+{
+    srv_view_t v;
+    node(&v, false);
+    v.f.arm = RCNODE_SRV_ARMED;
+    open(&v);
+    silent(&v, SRV_LINK_QUIET);
+    srvn_screen_set_view(&v, 1600u);
+    CHECK_EQ(press_off(SRVN_P_ARM, 0).kind, SRVN_REQ_SAFE);
+}
+
+/* With no link nothing goes out, and the press on ALL PORTS OFF says so. */
+TEST_CASE(an_off_without_a_link_names_the_reason)
+{
+    static const struct {
+        srv_link_t link;
+        ui_text_id_t why;
+    } k[] = {
+        { SRV_LINK_OFF, TX_SVN_NO_NODE },
+        { SRV_LINK_NONE, TX_SVN_NO_NODE },
+        { SRV_LINK_SCANNING, TX_SNODE_LOCK_NO_LINK },
+        { SRV_LINK_CONNECTING, TX_SNODE_LOCK_NO_LINK },
+        { SRV_LINK_TAKEN, TX_SNODE_LOCK_NO_LINK },
+        { SRV_LINK_WAITING, TX_SNODE_LOCK_NO_STATE },
+        { SRV_LINK_WRONG, TX_SNODE_LOCK_NO_STATE },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        srv_view_t v;
+        node(&v, true);
+        open(&v);
+        tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+        silent(&v, k[i].link);
+        srvn_screen_set_view(&v, 1600u);
+        drain();
+        static const srvn_part_t k_part[] = { SRVN_P_ALL_OFF, SRVN_P_RAIL,
+                                              SRVN_P_PORT };
+        for (size_t p = 0u; p < 3u; ++p) {
+            ui_router_set_alert(NULL);
+            CHECK(!sn_is_off(k_part[p], 0));
+            tap_part(k_part[p], 0);
+            CHECK_EQ(next().kind, SRVN_REQ_NONE);
+            CHECK(ui_router_alert() != NULL);
+            CHECK(p != 0u || ui_router_alert() == NULL
+                  || strcmp(ui_router_alert(), ui_tr(k[i].why)) == 0);
+        }
+    }
+    ui_router_set_alert(NULL);
+}
+
 int main(void)
 {
+    RUN(an_off_goes_out_while_the_node_is_quiet);
+    RUN(disarm_goes_out_while_the_node_is_quiet);
+    RUN(an_off_without_a_link_names_the_reason);
     RUN(the_ninth_tile_opens_servo_node_and_home_returns);
     RUN(the_tiles_line_fits_with_every_state_of_the_link);
     RUN(the_tile_is_grey_without_a_node_and_says_why);

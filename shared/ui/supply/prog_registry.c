@@ -8,6 +8,7 @@
  */
 
 #include "prog_registry.h"
+#include "prog_registry_test.h"
 
 #include <stdio.h>
 #include <string.h>

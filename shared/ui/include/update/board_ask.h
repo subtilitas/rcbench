@@ -146,16 +146,6 @@ bool board_ask_ready(void);
 void board_ask_again(void);
 
 /**
- * @brief Where a control lies, in the body's coordinates.
- * @param part The control.
- * @return its rectangle; an empty one outside the enum
- */
-gfx_rect_t board_ask_part(board_ask_part_t part);
-
-/** @brief Draw the question whole at its next render. */
-void board_ask_invalidate(void);
-
-/**
  * @brief The question's table, for the router.
  * @return the table
  */

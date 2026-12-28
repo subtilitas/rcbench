@@ -55,6 +55,7 @@
 #include "link_pages_bench.h"
 #include "motor_rig.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /* The same on a bench that reports itself armed: the throttle's controls
  * move it only there. */

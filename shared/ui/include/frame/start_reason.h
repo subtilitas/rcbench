@@ -78,14 +78,6 @@ typedef struct {
 } start_note_t;
 
 /**
- * @brief The reason as one word, the same in every language: `PANIC`.
- *
- * @param r  The reason.
- * @return The word; `UNKNOWN` for a value outside the list.
- */
-const char *start_reason_word(start_reason_t r);
-
-/**
  * @brief The fault log's line, without a line feed:
  *        `t=3s panel start: reset=PANIC firmware=0.25.0`.
  *

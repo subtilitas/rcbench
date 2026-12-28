@@ -32,6 +32,8 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/frame/ui_band_test.h"
+#include "../../shared/ui/supply/band_supply_src_test.h"
 
 /** @brief A read of an output, on or off, at @p mv. */
 static band_supply_in_t read_of(bool on, uint16_t mv)

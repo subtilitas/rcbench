@@ -11,6 +11,7 @@
 #include "outputs_screen_rig.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
+#include "../../shared/ui/receiver/rx_pick_test.h"
 
 static void pose(void)
 {

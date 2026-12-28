@@ -14,6 +14,8 @@
 #include "kst_limrun_rig.h"
 #include "link_pages_prog.h"
 #include "servo_limit_state.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /* SEARCH+PROG with SERVO PULSES at 1000-2000, REVERSION off and on: PULSE
  * LOWER and PULSE UPPER at 1000.0 and 2000.0us, both ends found bound,

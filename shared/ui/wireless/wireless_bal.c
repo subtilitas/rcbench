@@ -6,6 +6,7 @@
  */
 
 #include "wireless_bal.h"
+#include "wireless_bal_test.h"
 
 #include <stdio.h>
 #include <string.h>

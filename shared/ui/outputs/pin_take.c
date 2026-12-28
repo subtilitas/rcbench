@@ -7,6 +7,7 @@
  */
 
 #include "pin_take.h"
+#include "pin_take_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -176,6 +176,14 @@ static inline bool gfx_rect_contains(gfx_rect_t r, int x, int y)
  */
 bool gfx_rect_intersect(gfx_rect_t a, gfx_rect_t b, gfx_rect_t *out);
 
+/**
+ * @brief The smallest rectangle that holds @p a and @p b.
+ * @param a  The first rectangle.
+ * @param b  The second rectangle.
+ * @return The rectangle round both; the other one when one covers no pixel.
+ */
+gfx_rect_t gfx_rect_union(gfx_rect_t a, gfx_rect_t b);
+
 /* ------------------------------------------------------------------- canvas */
 
 /** @brief A block of pixels with a clip rectangle. */

@@ -11,6 +11,7 @@
 
 #include "card_tree.h"
 #include "ui_textkey.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
 
 /* The middle of string @p id's row on SD CARD's list, panel coordinates. */
 static int text_row_y(setting_text_id_t id)

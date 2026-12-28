@@ -46,6 +46,10 @@
 
 #include "motor_spots.h"
 #include "servo_spots.h"
+#include "../../shared/ui/controls/ui_value_gate_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

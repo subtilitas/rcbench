@@ -20,6 +20,7 @@
 #include "files_screen.h"
 #include "kst_file.h"
 #include "text_view.h"
+#include "text_view_test.h"
 #include "ui_text.h"
 
 #include "text_view_int.h"

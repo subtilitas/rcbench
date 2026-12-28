@@ -17,6 +17,7 @@
 #include "servo_node_runs_rig.h"
 
 #include "ready_judge.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 /** @brief Whether @p t fits a row's state. */
 static bool fits(const char *t)

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "port_ref.h"
+#include "port_ref_test.h"
 
 #include <stdio.h>
 #include <string.h>

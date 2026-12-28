@@ -16,6 +16,7 @@
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/receiver/rx_pick_test.h"
 
 #define W 1024
 #define H 540

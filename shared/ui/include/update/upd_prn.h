@@ -77,15 +77,6 @@ void upd_prn_set(const upd_prn_view_t *v);
 /** @brief Whether the hold completed, once. @return true once after it */
 bool upd_prn_take(void);
 
-/** @brief Whether the hold may run now. @return false while grey */
-bool upd_prn_live(void);
-
-/**
- * @brief The band's line for the grey hold.
- * @return the text, or NULL while the hold is live
- */
-const char *upd_prn_reason(void);
-
 /** @brief What a completed hold finds, for upd_prn_refusal(). */
 typedef struct {
     bool running;  /**< a fetch of the printer files runs           */
@@ -102,21 +93,6 @@ typedef struct {
  *         start
  */
 const char *upd_prn_refusal(const upd_prn_ask_t *a);
-
-/**
- * @brief The row's line.
- * @param out takes the line
- * @param n   bytes of @p out
- * @return true when the line is a failure: the warning colour
- */
-bool upd_prn_line(char *out, size_t n);
-
-/**
- * @brief The hold's label.
- * @param out takes the label
- * @param n   bytes of @p out
- */
-void upd_prn_label(char *out, size_t n);
 
 /** @brief The hold, in UPDATES' body. @return the rectangle */
 gfx_rect_t upd_prn_rect(void);

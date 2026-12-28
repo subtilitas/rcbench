@@ -26,6 +26,7 @@
 #include "link_page_ids.h"
 #include "link_pages_hitec.h"
 #include "link_pages_kst.h"
+#include "../../shared/ui/node_link/rio_prog_test.h"
 
 static bool g_safe, g_stop;
 

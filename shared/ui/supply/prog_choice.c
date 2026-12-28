@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "prog_choice.h"
+#include "prog_choice_test.h"
 
 #include <stdatomic.h>
 #include <stdio.h>

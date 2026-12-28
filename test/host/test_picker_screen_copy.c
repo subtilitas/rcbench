@@ -19,6 +19,7 @@
 #include "port_view.h"
 #include "settings.h"
 #include "ui_focus.h"
+#include "../../shared/ui/outputs/copy_pick_test.h"
 
 /* The board view with an S.BUS line on GP0 and COPY S.BUS picked. */
 static void with_line(void)

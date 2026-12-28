@@ -5,12 +5,14 @@
  * SPDX-License-Identifier: MIT
  */
 #include "analyser_pass.h"
+#include "analyser_pass_test.h"
 #include "analyser_map_int.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #include "analyser_supply_int.h"
+#include "gfx_key.h"
 #include "rx_pass_link.h"
 #include "servo_screen.h"
 #include "ui_value_gate.h"
@@ -557,24 +559,21 @@ static uint32_t signature(void)
     const rx_pass_feed_t *f = rxp_ui_state();
     rxp_row_t rows[16];
     const unsigned n = rxp_rows(rows);
-    uint32_t h = 2166136261u;
-    const unsigned char *p = (const unsigned char *)f;
+    uint32_t h = GFX_KEY_SEED;
 
-    for (size_t i = 0u; i < sizeof(*f); ++i) {
-        h = (h ^ p[i]) * 16777619u;
-    }
+    h = gfx_key_bytes(h, f, sizeof(*f));
     for (unsigned i = 0u; i < n; ++i) {
-        h = (h ^ rows[i].out) * 16777619u;
-        h = (h ^ rows[i].rx) * 16777619u;
-        h = (h ^ (rows[i].reverse ? 1u : 0u)) * 16777619u;
-        h = (h ^ rows[i].us) * 16777619u;
+        h = gfx_key_word(h, rows[i].out);
+        h = gfx_key_word(h, rows[i].rx);
+        h = gfx_key_word(h, rows[i].reverse ? 1u : 0u);
+        h = gfx_key_word(h, rows[i].us);
     }
-    h = (h ^ (uint32_t)(s_press + 1)) * 16777619u;
-    h = (h ^ (uint32_t)(s_arm_press + 1) ^ (s_ask != 0u ? 0x100u : 0u))
-        * 16777619u;
-    h = (h ^ (analyser_pass_arming() ? 1u : 0u)) * 16777619u;
-    return (h ^ (uint32_t)(s_arm_hold.held_s * 20.0f)
-            ^ (uint32_t)s_arm_hold.flash_ms) * 16777619u;
+    h = gfx_key_word(h, (uint32_t)(s_press + 1));
+    h = gfx_key_word(h, (uint32_t)(s_arm_press + 1)
+                            ^ (s_ask != 0u ? 0x100u : 0u));
+    h = gfx_key_word(h, analyser_pass_arming() ? 1u : 0u);
+    return gfx_key_word(h, (uint32_t)(s_arm_hold.held_s * 20.0f)
+                               ^ (uint32_t)s_arm_hold.flash_ms);
 }
 
 void analyser_pass_seed(void)

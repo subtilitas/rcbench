@@ -15,6 +15,10 @@ history is in git.
   out of the wake.
 - Guition JC3636K518C: after more encoder edges than the knob holds, 64 in 5ms, the detents that follow count. One could
   be missed.
+- SERVO NODE: an OFF goes out while the node is linked and sends no frame. ALL PORTS OFF, RAIL OFF, PORT OFF and DISARM
+  were gone then, and a press on the grey ALL PORTS OFF did nothing. Without a link it names the reason.
+- SERVO NODE: the sign of a running log, the red dot with the file's name and time, shows in German too while the rail is
+  on. The strip's longer German words pushed it out; now the rate and gaps, VIN and PORTS give way to it, in this order.
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
   stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.
@@ -162,6 +166,14 @@ history is in git.
   node says that the node reports every 1s.
 - In German, the two notes on the throttle pulses say Vollgaspuls, as the setting does, and LIMIT RUN on PLANE offers
   SUCHEN+PROG.
+- SERVO NODE > POWER, guide open: a tap on the guide's text over ALL PORTS OFF is the guide's alone. It closed the guide
+  and sent an OFF. A press on the part of the button in view sends the OFF, in every state. The guide shows only while the
+  rail and every port are known to be off: it goes when the node's IOmcu does not answer, and a node whose rail gives no
+  STATE has none on POWER.
+- SERVO NODE > TEST's guide names the key as it reads: STOP TEST while a run goes, not HOLD 2s: ARM + START.
+- PLANE: the sign of a finished servo stands clear of its port's name. It touched the last digit of J1-1 to J1-4.
+- PLANE's list of a servo node's ports writes every name whole, in two lines where one is too short: `QUERRUDER RECHTS`
+  was cut to `QUERRUD..RECHTS`.
 
 ## 0.24.1-rc8 - 2026-12-28
 

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief SERVO NODE's TEST tab (srvn_int.h): the run (srvn_test.h), the
+ * @brief SERVO NODE's TEST tab (srvn_int.h): the run (srvn_test_run.h), the
  *        tab's choices, its touches, and the hand-overs to the panel: the
  *        BENCH commands, the card's lines and the run's errors.
  *
@@ -396,9 +396,9 @@ srvn_why_t sn_test_why(srvn_part_t p, int k)
 void sn_test_refused(srvn_part_t p, int k)
 {
     (void)k;
-    char t[96];
     unsigned bad = 0u;
     if (p == SRVN_P_T_RUN) {
+        char t[96];
         ui_action_refused(snt_why_text(start_why(&bad), bad, t, sizeof(t)));
     } else if (p == SRVN_P_T_GRAPH || p == SRVN_P_T_REPORT) {
         ui_action_refused(TR(SNT_NO_FILE));

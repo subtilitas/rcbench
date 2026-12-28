@@ -2988,6 +2988,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_gfx_clip`](test/host/test_gfx_clip.c): The rasteriser's shortcuts past what it does not draw.
 - [`test_gfx_damage`](test/host/test_gfx_damage.c): The damage record: what the rasteriser wrote, for Screen rotation 180° to copy and nothing else (`gfx_damage.h`).
 - [`test_gfx_faces`](test/host/test_gfx_faces.c): Host unit tests for the four faces of the 1024 x 600 layout.
+- [`test_gfx_key`](test/host/test_gfx_key.c): `gfx_key.h`: the published values of 32-bit FNV-1a, each step's order, a text without its NUL, and no text at all.
 - [`test_gfx_ring`](test/host/test_gfx_ring.c): The antialiased 1px ring from a coverage table (`shared/gfx`, `gfx_ring.h`).
 - [`test_gfx_sprite`](test/host/test_gfx_sprite.c): `gfx_sprite_draw()`: each kind of run, the blend at every alpha and both extremes of the destination without a channel carrying into the next, clipping to the canvas and to a clip against an unclipped reference, the damage record and the fit check's box, the work counted, and a short, long or damaged table refused without a read past its end. Every generated cat reads to its last byte.
 - [`test_gfx_subpixel`](test/host/test_gfx_subpixel.c): Host unit tests for `gfx_subpixel.h`: the disc, the capsule and the ring placed in fractions of a pixel.

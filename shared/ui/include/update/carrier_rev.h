@@ -93,13 +93,6 @@ void carrier_rev_cancel(void);
  */
 unsigned carrier_rev_look(void);
 
-/**
- * @brief The tab of a version as last drawn.
- * @param rev OUTBIND_RBMOD_V1 or OUTBIND_RBMOD_V2
- * @return its rectangle, screen coordinates
- */
-gfx_rect_t carrier_rev_rect(uint8_t rev);
-
 #ifdef __cplusplus
 }
 #endif

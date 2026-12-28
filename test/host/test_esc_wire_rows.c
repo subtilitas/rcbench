@@ -12,6 +12,7 @@
 #include "greatest.h"
 #include "link_pages_esc.h"
 #include "ui_text.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
 
 /**
  * @brief The session as a read ESC of a firmware and layout.

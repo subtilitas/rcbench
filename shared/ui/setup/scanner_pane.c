@@ -7,6 +7,7 @@
  */
 
 #include "scanner_pane.h"
+#include "scanner_pane_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -24,6 +24,7 @@
  */
 
 #include "nav_rig.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /*
  * HOME and STOP are the router's gesture, not the screen's, so a band press

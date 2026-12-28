@@ -33,6 +33,7 @@
 #include "files_int.h"
 #include "servo_str.h"
 #include "text_view.h"
+#include "../../shared/ui/files/text_view_test.h"
 
 /* ---------------------------------------------------------- the card --- */
 

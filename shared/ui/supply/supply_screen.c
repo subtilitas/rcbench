@@ -15,6 +15,7 @@
 #include <stdatomic.h>
 
 #include "supply_screen.h"
+#include "supply_screen_test.h"
 
 #include <math.h>
 #include <stdint.h>

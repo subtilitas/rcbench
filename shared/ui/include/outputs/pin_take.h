@@ -118,12 +118,6 @@ bool pin_take_tap(pin_take_view_t view, const outbind_t *b, uint8_t index,
                   const outbind_take_ctx_t *ctx, gfx_rect_t card);
 
 /**
- * @brief Whether the card is open.
- * @return true while it is
- */
-bool pin_take_is_open(void);
-
-/**
  * @brief Whether the card is open in view @p view.
  * @param view the view
  * @return true while it is open there
@@ -214,33 +208,11 @@ bool pin_take_reason(pin_take_view_t view, const outbind_t *b,
                      const outbind_take_ctx_t *ctx, char *buf, size_t cap);
 
 /**
- * @brief The card's box.
- * @return the box, empty while no card is open
- */
-gfx_rect_t pin_take_rect(void);
-
-/**
  * @brief Where button @p which is on the open card.
  * @param which the button
  * @return its box, empty while no card is open
  */
 gfx_rect_t pin_take_button(pin_take_btn_t which);
-
-/**
- * @brief Line @p which of the open card, in the language in force.
- * @param which the line
- * @param buf   takes it, or an empty string
- * @param cap   bytes at @p buf
- * @return false while no card is open
- */
-bool pin_take_line(pin_take_line_t which, char *buf, size_t cap);
-
-/**
- * @brief How the open card lays its lines out, in the language in force.
- * @param out takes the layout
- * @return false while no card is open
- */
-bool pin_take_layout(pin_take_layout_t *out);
 
 /**
  * @brief Draw the open card; nothing while none is open.

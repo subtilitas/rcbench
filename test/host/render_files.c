@@ -34,6 +34,8 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
+#include "../../shared/ui/files/files_screen_test.h"
 
 /** @brief The card task the views run on. */
 static fh_t s_fh;

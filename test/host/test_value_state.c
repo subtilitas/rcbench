@@ -38,6 +38,7 @@
 #include "ui_value_gate.h"
 #include "ui_widgets.h"
 #include "motor_spots.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

@@ -37,6 +37,7 @@
 #include "port_name.h"
 #include "servo_end_ask.h"
 #include "servo_screen.h"
+#include "servo_screen_test.h"
 
 #include <string.h>
 

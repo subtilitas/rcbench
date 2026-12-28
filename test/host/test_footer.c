@@ -26,6 +26,7 @@
 #include "ui_layout.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/controls/ui_footer_test.h"
 
 #define W UI_PANEL_W
 #define H UI_BODY_H

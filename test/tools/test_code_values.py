@@ -34,7 +34,7 @@ GROUPS = [
     ("firmware/node/main/servo/node_srv_policy.h", "NODE_SRV_PW_", 9, False),
     ("shared/ui/include/servo_run/servo_run.h", "SERVO_RUN_C_(?!FAULTS)",
      88, False),
-    ("shared/ui/include/servo_node/srvn_test.h", "SNT_END_", 20, False),
+    ("shared/ui/include/servo_node/srvn_test_run.h", "SNT_END_", 20, False),
     ("shared/link/include/link_page_ids.h", "LINK_PAGE_", 50, False),
 ]
 

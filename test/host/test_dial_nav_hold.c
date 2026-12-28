@@ -18,6 +18,8 @@
 #include "outputs_screen_int.h"
 #include "ui_board.h"
 #include "ui_focus.h"
+#include "../../shared/ui/frame/ui_focus_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 /** @brief A tick of @p seconds in steps of 0.25s, as frames give them. */
 static void run_for(float seconds)

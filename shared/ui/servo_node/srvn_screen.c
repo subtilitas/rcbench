@@ -25,6 +25,7 @@
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "srvn_screen_test.h"
 
 _Static_assert(SN_TAB_Y + SN_TAB_H <= SN_STRIP_Y, "the tabs end over the strip");
 _Static_assert(SN_STRIP_Y + SN_STRIP_H < SN_BODY_Y, "the strip ends over the body");
@@ -246,6 +247,35 @@ static void open_last(void)
     log_viewer_back_leaves();
 }
 
+/**
+ * @brief Whether a part is an OFF while the node is linked and sends no
+ *        frame: what the last frame of the link showed on, or, with no frame
+ *        yet or an ON on its way, everything that may be on.
+ * @param p The part.  @param k Its index.
+ * @return true for an OFF.
+ */
+static bool quiet_off(srvn_part_t p, int k)
+{
+    const bool may = !sn.seen.known || sn.seen.on_open || sn.view.on_open;
+    switch (p) {
+    case SRVN_P_RAIL:    return may || sn.seen.rail;
+    case SRVN_P_ARM:     return !sn.seen.known || sn.seen.arm || sn.arm_asked;
+    case SRVN_P_ALL_OFF: return true;
+    case SRVN_P_PORT:
+    case SRVN_P_CH_PORT: {
+        const int port = port_of(p, k);
+        if (port < 0) {
+            return false;
+        }
+        const uint16_t bit = (uint16_t)(1u << port);
+        return (sn.seen.port_on & bit) != 0u
+               || (may && (!sn.seen.known || (sn.seen.fitted & bit) != 0u));
+    }
+    default:
+        return false;
+    }
+}
+
 bool sn_is_off(srvn_part_t p, int k)
 {
     if (p >= SRVN_P_T_FIRST) {
@@ -255,7 +285,7 @@ bool sn_is_off(srvn_part_t p, int k)
         return sn.log.on;   /* STOP LOG on the press, with or without a node */
     }
     if (!srvn_up(&sn.view)) {
-        return false;
+        return srvn_takes_off(&sn.view) && quiet_off(p, k);
     }
     switch (p) {
     case SRVN_P_RAIL:    return rail_up();
@@ -298,6 +328,8 @@ srvn_why_t sn_why(srvn_part_t p, int k)
     case SRVN_P_RAIL:
     case SRVN_P_MV_SET:
         return srvn_on_why(v);
+    case SRVN_P_ALL_OFF:
+        return srvn_off_why(v);
     case SRVN_P_ARM:
         return srvn_arm_why(v);
     case SRVN_P_PORT:
@@ -900,6 +932,26 @@ static void cancel(void)
 /* ------------------------------------------------------------- the view */
 
 /**
+ * @brief What the OFFs stand for while no frame comes: the last frame of
+ *        this link, forgotten with the link.
+ * @param v The new view.
+ */
+static void remember(const srv_view_t *v)
+{
+    if (srvn_up(v)) {
+        const srvn_rail_t r = srvn_rail(v);
+        sn.seen.known = true;
+        sn.seen.rail = r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING;
+        sn.seen.arm = srvn_armed(v) || srvn_asking(v);
+        sn.seen.on_open = v->on_open;
+        sn.seen.port_on = (uint16_t)(v->f.port_on & RCNODE_SPT_PORTS);
+        sn.seen.fitted = v->f.fitted;
+    } else if (!srvn_takes_off(v)) {
+        memset(&sn.seen, 0, sizeof(sn.seen));
+    }
+}
+
+/**
  * @brief The packets the view's ring holds that are new: into the traces,
  *        the log and LOG's last rows.
  * @param v The new view.
@@ -1062,6 +1114,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     } else {
         memset(&next, 0, sizeof(next));
     }
+    remember(&next);
     next.win_age_ms = 0u;    /* moves every call; freshness is win_fresh */
     if (!srvn_up(&next)) {
         sn.seq_known = false;
@@ -1183,9 +1236,9 @@ static bool back(void)
 static bool covered(void) { return sn.list >= 0 || sn_ext_covered(); }
 
 /**
- * @brief An OFF's press under the alert band or the guide's bubble.
+ * @brief An OFF's press under the alert band or the guide.
  * @param x The press.  @param y The press.
- * @return true on an OFF in its OFF state.
+ * @return true on an OFF in its OFF state; ALL PORTS OFF in every state.
  */
 static bool safe_at(int x, int y)
 {

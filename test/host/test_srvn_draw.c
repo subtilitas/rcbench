@@ -12,6 +12,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
+#include <string.h>
+
 #include "bolt_look.h"
 #include "nav_rig.h"
 
@@ -20,6 +23,7 @@
 #include "render_srvn.h"
 #include "srvn_screen.h"
 #include "srvn_test_sim.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)
@@ -516,8 +520,210 @@ TEST_CASE(an_off_acts_with_the_source_list_open)
     }
 }
 
+/** @brief A string's box as drawn, and the ones of one frame. @{ */
+static gfx_rect_t s_ink[256];
+static int s_inks; /**< the boxes */
+/** @} */
+
+/** @brief Keep a string's box.  @param c unused @param ink the box */
+static void watch(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    if (s_inks < (int)(sizeof(s_ink) / sizeof(s_ink[0]))) {
+        s_ink[s_inks++] = ink;
+    }
+}
+
+/** @brief How often a colour stands in a box of the body.  @param r the box
+ *  @param col the colour @return the pixels */
+static int pixels(gfx_rect_t r, gfx_color_t col)
+{
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[(UI_BAND_H + y) * W + x] == col;
+        }
+    }
+    return n;
+}
+
+/** @brief The strip's states, one bit or two each. */
+typedef struct {
+    unsigned rail;   /**< srvn_rail_t's four, and 4: the node's state unknown */
+    unsigned stream; /**< 0 fresh, 1 stale, 2 none */
+    bool     ports;  /**< every port on */
+    bool     log;    /**< a log runs */
+    bool     named;  /**< the logger gave its longest name */
+    bool     gaps;   /**< the most gaps */
+} strip_case_t;
+
+/** @brief Draw the strip in a state, with the largest figures.
+ *  @param k the state @param base the view as posed */
+static void strip_draw(const strip_case_t *k, const srv_view_t *base)
+{
+    srv_view_t v;
+    memcpy(&v, base, sizeof(v));
+    static const uint8_t k_state[4] = { LINK_PW_STATE_OFF, 3u,
+                                        LINK_PW_STATE_RUN,
+                                        LINK_PW_STATE_FAULT };
+    v.f.vin_mv = 30000u;
+    v.f.rail_mv = 26000u;
+    v.pw.set_mv = 26000u;
+    v.f.port_on = k->ports ? RCNODE_SPT_PORTS : 0u;
+    v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+    v.f.tripped = 0u;
+    v.pw.reason = LINK_PW_REASON_NONE;
+    if (k->rail < 4u) {
+        v.pw.state = k_state[k->rail];
+    } else {
+        v.fresh = false;
+    }
+    if (k->rail == 2u) {
+        v.f.flags |= RCNODE_SF_RAIL;
+    }
+    if (k->rail == 3u) {
+        v.pw.reason = LINK_PW_REASON_PORT_MISSING;
+        v.pw.want = RCNODE_SPT_PORTS;
+        v.pw.check = LINK_PW_CK_CHECKED;
+    }
+    for (unsigned c = 0u; c < RCNODE_SRV_CH; ++c) {
+        v.w.win.ch[c].mean_ma = 11000;
+    }
+    v.w.per_s = 200u;
+    v.w.gaps = k->gaps ? 4294967295u : 3u;
+    v.win_st = (uint8_t)(k->stream == 2u ? SRV_WINS_NONE : SRV_WINS_ON);
+    v.win_fresh = k->stream == 0u;
+    srvn_screen_set_view(&v, NOW);
+    sn.log.on = k->log;
+    sn.log.id = 7u;
+    sn.log.t_ms = 5999000u;
+    memset(&sn.log.card, 0, sizeof(sn.log.card));
+    sn.log.card.id = 7u;
+    snprintf(sn.log.card.name, sizeof(sn.log.card.name), "%s",
+             k->named ? "WWWWWWWW.CSV" : "");
+    srvn_screen_invalidate();
+    s_inks = 0;
+    gfx_text_watch(watch);
+    ui_router_render(&cv, 0);
+    gfx_text_watch(NULL);
+}
+
+/** @brief Whether a string of a width starts at a column of the strip.
+ *  @param x the column, -1 for any @param w the width @return true when one
+ *  does */
+static bool strip_has(int x, int w)
+{
+    bool hit = false;
+    for (int i = 0; i < s_inks; ++i) {
+        hit = hit || (s_ink[i].y >= SN_STRIP_Y
+                      && s_ink[i].y < SN_STRIP_Y + SN_STRIP_H
+                      && s_ink[i].w == w && (x < 0 || s_ink[i].x == x));
+    }
+    return hit;
+}
+
+/** @brief Hold the drawn strip to its state.  @param k the state */
+static void strip_holds(const strip_case_t *k)
+{
+    const int x0 = SN_X0 + SN_RAIL_W + 6;
+    const int top = SN_STRIP_Y;   /* the boxes stand in the body */
+    char s[64];
+    const srv_view_t *v = srvn_screen_view();
+    const srvn_rail_t r = srvn_rail(v);
+    const bool up = srvn_up(v);
+    CHECK_EQ(up, k->rail < 4u);
+    CHECK(!up || (unsigned)r == k->rail);
+    /* No string lies on another, on the sign's dot or past the strip. */
+    int sign = SN_X1;
+    if (k->log) {
+        snprintf(s, sizeof(s), "%s 99:59", k->named ? "WWWWWWWW" : TR(SVN_LOG_WAIT));
+        const int w = gfx_text_width(UI_FONT_LABEL, s, 1);
+        CHECK(strip_has(SN_X1 - 12 - w, w));
+        sign = SN_X1 - 12 - w - 16;
+        const gfx_rect_t dot = gfx_rect_make(sign, SN_STRIP_Y + SN_STRIP_H / 2 - 6,
+                                             12, 13);
+        CHECK(pixels(dot, UI_DANGER) > 90);
+    }
+    for (int i = 0; i < s_inks; ++i) {
+        const gfx_rect_t a = s_ink[i];
+        if (a.y < top || a.y >= top + SN_STRIP_H || a.x < x0) {
+            continue;
+        }
+        CHECK(a.x + a.w <= SN_X1 - 8);
+        CHECK(a.x + a.w <= sign || (k->log && a.x >= sign + 14));
+        for (int j = i + 1; j < s_inks; ++j) {
+            const gfx_rect_t b = s_ink[j];
+            CHECK(b.y < top || b.y >= top + SN_STRIP_H || a.x + a.w <= b.x
+                  || b.x + b.w <= a.x);
+        }
+    }
+    /* The rail's word with its bolt and voltage. */
+    const bool on = up && r == SRVN_RAIL_ON;
+    if (on) {
+        snprintf(s, sizeof(s), TR(SVN_ST_ON), "26.00V");
+        CHECK(pixels(gfx_rect_make(x0 + 10, SN_STRIP_Y + 14, UI_BOLT_W, 20),
+                     UI_DANGER) > 20);
+    } else {
+        snprintf(s, sizeof(s), "%s", !up ? TR(SVN_ST_NONE)
+                 : r == SRVN_RAIL_STARTING ? TR(SVN_ST_STARTING)
+                 : r == SRVN_RAIL_FAULT ? TR(SVN_ST_FAULT) : TR(SVN_ST_OFF));
+    }
+    CHECK(strip_has(x0 + 10 + (on ? UI_BOLT_W : 0),
+                    gfx_text_width(&gfx_font_10x20, s, 1)));
+    if (!up) {
+        return;
+    }
+    /* What is wrong stays: the fault's reason, a port on without the rail,
+     * a stream that is stale or missing.  So do the set point and TOTAL. */
+    if (r == SRVN_RAIL_FAULT) {
+        CHECK(srvn_fault_text(v, s, sizeof(s)) > 0u);
+        CHECK(strip_has(-1, gfx_text_width(UI_FONT_LABEL, s, 1)));
+    } else {
+        snprintf(s, sizeof(s), TR(SVN_SET), "26.00V");
+        CHECK(strip_has(-1, gfx_text_width(UI_FONT_LABEL, s, 1)));
+        CHECK(pixels(gfx_rect_make(x0, SN_STRIP_Y, sign - x0, SN_STRIP_H),
+                     UI_CURR) > 0);
+    }
+    const bool warn = k->stream != 0u || (k->ports && r == SRVN_RAIL_OFF)
+                      || r == SRVN_RAIL_STARTING;
+    CHECK_EQ(pixels(gfx_rect_make(x0, SN_STRIP_Y, sign - x0, SN_STRIP_H),
+                    UI_WARN) > 0, warn);
+    if (k->stream == 2u) {
+        CHECK(strip_has(-1, gfx_text_width(UI_FONT_LABEL,
+                                           TR(SVN_NO_STREAM_SHORT), 1)));
+    }
+    /* What gives way goes from the right: VIN never before the rate. */
+    snprintf(s, sizeof(s), TR(SVN_RATE), 200u, k->gaps ? 4294967295ul : 3ul);
+    const bool rate = strip_has(-1, gfx_text_width(UI_FONT_LABEL, s, 1));
+    const bool vin = strip_has(-1, gfx_text_width(UI_FONT_LABEL, "VIN 30.00V", 1));
+    CHECK(vin || !rate || k->stream != 0u);
+    CHECK(k->log || (rate && vin) || k->stream == 2u);
+}
+
+/* A running log shows its sign in every state, in both languages: the rail's
+ * word, a fault and a warning stay whole, and the plain figures give way. */
+TEST_CASE(the_strip_shows_a_running_log_in_every_state)
+{
+    pose("snode-log");
+    const srv_view_t base = posed();
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (unsigned q = 0u; q < 5u * 3u * 16u; ++q) {
+            const strip_case_t k = {
+                .rail = q % 5u, .stream = q / 5u % 3u,
+                .ports = (q / 15u & 1u) != 0u, .log = (q / 15u & 2u) != 0u,
+                .named = (q / 15u & 4u) != 0u, .gaps = (q / 15u & 8u) != 0u,
+            };
+            strip_draw(&k, &base);
+            strip_holds(&k);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
+    RUN(the_strip_shows_a_running_log_in_every_state);
     RUN(every_screenshot_view_draws_and_paints_the_panel);
     RUN(the_tables_rows_are_flat_until_a_run_has_steps);
     RUN(channels_draws_every_node_state);

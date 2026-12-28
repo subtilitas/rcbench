@@ -8,6 +8,7 @@
  */
 
 #include "picker_screen.h"
+#include "picker_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

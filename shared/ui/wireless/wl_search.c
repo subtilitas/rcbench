@@ -7,6 +7,7 @@
  */
 
 #include "wl_search.h"
+#include "wl_search_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -33,6 +33,7 @@
 #include "port_name.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 /** @brief The most conversions one entry's arguments are listed for. */
 #define ARGS_MAX 6

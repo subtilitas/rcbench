@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "servo_node_link.h"
+#include "servo_node_link_test.h"
 
 #include <string.h>
 

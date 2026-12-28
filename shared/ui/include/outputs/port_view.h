@@ -178,13 +178,6 @@ void port_view_set_ask_wait(prog_link_wait_t wait);
 prog_link_ask_state_t port_view_ask_state(uint8_t *port, uint8_t *kind);
 
 /**
- * @brief The number the last ask carried.
- *
- * @return the number
- */
-uint8_t port_view_ask_seq(void);
-
-/**
  * @brief The line a screen shows for port @p port's last ask: what it waits on,
  * refused, or the link lost before the write.  False and
  * an empty string when the last ask was for another port, is done, or

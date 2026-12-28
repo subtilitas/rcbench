@@ -6,6 +6,7 @@
  */
 
 #include "sensors_rows.h"
+#include "sensors_rows_test.h"
 
 #include <math.h>
 #include <stdio.h>

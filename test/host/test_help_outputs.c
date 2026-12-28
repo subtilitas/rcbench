@@ -28,6 +28,8 @@
 #include "ui_cats.h"
 #include "ui_help.h"
 #include "ui_layout.h"
+#include "../../shared/ui/frame/ui_cats_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

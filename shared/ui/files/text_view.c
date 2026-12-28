@@ -20,6 +20,7 @@
  */
 
 #include "text_view.h"
+#include "text_view_test.h"
 
 #include <stdio.h>
 #include <string.h>

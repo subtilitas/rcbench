@@ -31,6 +31,7 @@
 #include "graph_key.h"
 #include "log_name.h"
 #include "motor_screen.h"
+#include "motor_screen_test.h"
 #include "settings.h"
 #include "ui_layout.h"
 #include "ui_screen.h"

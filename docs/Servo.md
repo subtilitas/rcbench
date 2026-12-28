@@ -3036,7 +3036,7 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, a red dot with its name and time (`RSRV007 00:42`). Where the fields do not all fit, the rate and gaps go first, then VIN, then PORTS; the rail's state, a fault and an amber field stay |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
@@ -3076,6 +3076,12 @@ point are grey, and a tap says
 `ARM THE NODE FIRST: HOLD 2s ON ARM NODE, AND ON THE NODE IF IT ASKS`. With the
 panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
 of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
+
+While the node is linked and no frame came for 500ms, every OFF stays: RAIL
+OFF, a port's PORT OFF and DISARM for what was on in the last frame, for
+everything when no frame came on this link or an ON is on its way, and ALL
+PORTS OFF always. A press sends the OFF. Without a link nothing can be sent:
+ALL PORTS OFF is grey, and a tap says `NO LINK TO THE NODE`.
 
 ### CHANNELS
 

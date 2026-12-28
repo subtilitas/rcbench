@@ -25,6 +25,7 @@
 #include "link_pages_outputs.h"
 #include "motor_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 #define SETTLE_MS HEARTBEAT_SETTLE_MS
 #define WAIT_MS   ARMING_LINE_WAIT_MS

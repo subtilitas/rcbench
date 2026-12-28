@@ -27,6 +27,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "touch_feed.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 #define SCREEN_W UI_PANEL_W

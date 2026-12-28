@@ -6,6 +6,7 @@
  */
 
 #include "wireless_pane.h"
+#include "wireless_pane_test.h"
 
 #include <stdio.h>
 #include <string.h>

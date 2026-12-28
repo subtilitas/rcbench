@@ -192,19 +192,6 @@ const char *plane_screen_name(void);
  */
 void plane_screen_show(const char *name, int batch);
 
-/** @brief Repaint it on the next frame. */
-void plane_screen_invalidate(void);
-
-/** @brief The page showing. @return A plane_page_t. */
-plane_page_t plane_screen_page(void);
-
-/** @brief What covers it.
- *  @return A plane_pop_t, the one for none while nothing does. */
-plane_pop_t plane_screen_pop(void);
-
-/** @brief The position chosen on PLANE. @return It; PLANE_K_NONE without. */
-plane_key_t plane_screen_chosen(void);
-
 /**
  * @brief Whether a batch works off a hold: CENTERING over its ports, the
  *        wait between two of them included, or a run.  Every ON and ARM
@@ -212,9 +199,6 @@ plane_key_t plane_screen_chosen(void);
  * @return true from the hold to the last port's end
  */
 bool plane_screen_batch_driven(void);
-
-/** @brief Whether SCAN waits for labels. @return true until END SCAN. */
-bool plane_screen_scanning(void);
 
 /**
  * @brief Where a control that shows now is.

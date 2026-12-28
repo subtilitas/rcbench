@@ -111,13 +111,6 @@ void dial_stream_reset(dial_stream_t *st);
 size_t dial_stream_next(dial_stream_t *st, const dial_model_t *m,
                         uint32_t now_ms, bool degraded, uint8_t *out);
 
-/**
- * @brief Clamp the model's fields into their packets' ranges.
- * @param m The model; NULL does nothing.
- * @return Whether a field was out of its range.
- */
-bool dial_model_clamp(dial_model_t *m);
-
 #ifdef __cplusplus
 }
 #endif

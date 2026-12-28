@@ -7,6 +7,7 @@
  */
 
 #include "ui_workbench.h"
+#include "ui_workbench_test.h"
 
 #include <string.h>
 

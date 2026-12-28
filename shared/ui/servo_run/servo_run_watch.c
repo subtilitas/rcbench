@@ -12,7 +12,7 @@
 #include "off_press.h"
 #include "plane_screen.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */

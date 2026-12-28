@@ -20,6 +20,7 @@
 
 #include "outputs_node.h"
 #include "picker_screen.h"
+#include "picker_screen_test.h"
 #include "ui_text.h"
 
 #include "picker_screen_int.h"
@@ -49,24 +50,6 @@ static bool meets(gfx_rect_t a, gfx_rect_t b)
 }
 
 /**
- * @brief The smallest box holding @p a and @p b; an empty one counts as
- *        nothing.
- * @param a a box
- * @param b another
- * @return their union's bounding box
- */
-static gfx_rect_t hull(gfx_rect_t a, gfx_rect_t b)
-{
-    if (gfx_rect_empty(a)) { return b; }
-    if (gfx_rect_empty(b)) { return a; }
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
-}
-
-/**
  * @brief The board, every key and the traces from pad to key: the box
  *        holding the board and every key, which holds the traces too.
  * @return the box
@@ -80,7 +63,7 @@ static gfx_rect_t board_and_keys(void)
     for (int i = 0; i < (int)n; ++i) {
         gfx_rect_t k;
         if (pk_button_at(i, &k, NULL)) {
-            r = hull(r, k);
+            r = gfx_rect_union(r, k);
         }
     }
     return r;

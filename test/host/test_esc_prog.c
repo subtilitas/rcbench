@@ -14,6 +14,7 @@
 #include "ew_id.h"
 #include "shot_gate.h"
 #include "link_pages_esc.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
 
 static esc_prog_t g_m;
 static esc_prog_gate_t g_gate;

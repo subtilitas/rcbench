@@ -48,6 +48,7 @@
 #include "rbmod_told.h"
 #include "ui_board.h"
 #include "link_pages_board.h"
+#include "../../shared/ui/node_link/servo_node_prep_test.h"
 
 /** @brief The batch's plane: a file's, or a motor plane with 5 servos on 4
  *         ports.  @return its name */

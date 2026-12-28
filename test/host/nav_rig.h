@@ -54,6 +54,7 @@
 #include "ui_workbench.h"
 
 #include "servo_spots.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

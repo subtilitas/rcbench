@@ -48,6 +48,7 @@
 #include "srvn_screen.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "../../shared/ui/servo_node/srvn_screen_test.h"
 
 bool render_srvn_view(const char *view)
 {

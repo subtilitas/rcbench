@@ -39,6 +39,7 @@
 #include "ui_text.h"
 
 #include "rbmod_told.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 #define PIN(n) ((uint64_t)1u << (n))
 

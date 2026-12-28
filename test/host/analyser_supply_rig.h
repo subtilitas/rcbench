@@ -33,6 +33,8 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

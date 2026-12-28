@@ -63,12 +63,6 @@ typedef enum {
  */
 const ui_screen_t *about_screen(void);
 
-/** @brief Repaint the screen at the next frame. */
-void about_screen_invalidate(void);
-
-/** @brief Open ABOUT at its top; its home tag and BACK return to SETUP. */
-void about_screen_open(void);
-
 /**
  * @brief SETUP > PANEL's last row, About rcbench: a tap opens ABOUT.
  * @return The row.
@@ -81,38 +75,6 @@ const ui_setlist_custom_t *about_setup_row(void);
  * @return Its rectangle.
  */
 gfx_rect_t about_screen_part(about_part_t part);
-
-/**
- * @brief The rows the column holds in the language showing.
- * @return The count.
- */
-int about_screen_rows(void);
-
-/**
- * @brief The row on top of the column.
- * @return The row, from 0.
- */
-int about_screen_top(void);
-
-/**
- * @brief Scroll by @p rows rows, held to the first and the last screen.
- * @param rows Rows down; negative up.
- */
-void about_screen_scroll(int rows);
-
-/**
- * @brief Whether the last row shows at the column's foot.
- * @return True at the end.
- */
-bool about_screen_at_end(void);
-
-/**
- * @brief Row @p row's text, for a row of the generated parts.
- * @param row The row, from 0.
- * @return The text; NULL for a row of the screen's own lines or past the
- *         last.
- */
-const char *about_screen_gen_text(int row);
 
 #ifdef __cplusplus
 }

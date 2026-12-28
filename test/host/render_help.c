@@ -24,6 +24,8 @@
 #include "ui_band.h"
 #include "ui_help.h"
 #include "ui_screen.h"
+#include "../../shared/ui/frame/ui_help_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /**
  * @brief A tap of contact 1 at the middle of @p r, in panel coordinates.
@@ -140,6 +142,7 @@ static const struct {
     { "help-servo-node-graph", "snode-graph-off" },
     { "help-servo-node-log", "snode-log-ended-off" },
     { "help-servo-node-test", "snode-test-done" },
+    { "help-servo-node-test-run", "snode-test-prep" },
     { "help-servo-node-bus", "snode-bus-off" },
     { "help-servo-node-rail", "snode-bus" },
     { "help-servo-node-channel", "snode-channel-off" },

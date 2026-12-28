@@ -33,6 +33,9 @@ TEST_CASE(a_text_that_fits_is_one_row_and_a_text_one_cell_wider_is_two)
 TEST_CASE(a_word_wider_than_the_row_is_cut_at_the_row_width)
 {
     CHECK_EQ(ui_wrap_len("0123456789012345", 10), 10u);
+    /* A row holds one cell at least: a caller that steps by it ends. */
+    CHECK_EQ(ui_wrap_len("ab", 0), 1u);
+    CHECK_EQ(ui_wrap_len("\xC3\x84" "b", -3), 2u);
     CHECK_EQ(ui_wrap_center(NULL, 0, 0, ROW_PX, 26, 3,
                             "0123456789012345", UI_FONT_BODY, 0), 2);
 }

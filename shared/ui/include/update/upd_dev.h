@@ -210,27 +210,6 @@ const char *upd_dev_name(upd_dev_id_t id, unsigned board);
 const char *upd_dev_board_step(void);
 
 /**
- * @brief A row's heading: the power node's row names its board (DISPLAY
- *        NODE FIRMWARE, 1.85 or 1.69 NODE FIRMWARE) while it sends that
- *        board's image
- *        (upd_dev_view_t.board).
- * @param id the row
- * @param v  the view, may be NULL
- * @return the text
- */
-const char *upd_dev_head(upd_dev_id_t id, const upd_dev_view_t *v);
-
-/**
- * @brief A row's versions' line.
- * @param id  the row
- * @param v   the view
- * @param out the line
- * @param n   bytes of @p out
- */
-void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
-                  size_t n);
-
-/**
  * @brief A row's hold label.
  * @param id  the row
  * @param v   the view
@@ -241,33 +220,11 @@ void upd_dev_label(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
                    size_t n);
 
 /**
- * @brief The entry's summary line: the devices that reported a version,
- *        and those whose hold offers another version.
- * @param out the line
- * @param n   bytes of @p out
- */
-void upd_dev_summary(char *out, size_t n);
-
-/**
- * @brief The entry's button label: the running update's hold label, or
- *        WIRELESS DEVICE FIRMWARE.
- * @param out the label
- * @param n   bytes of @p out
- */
-void upd_dev_entry_label(char *out, size_t n);
-
-/**
  * @brief A row's hold on the page, in UPDATES' body.
  * @param id the row
  * @return the rectangle
  */
 gfx_rect_t upd_dev_rect(upd_dev_id_t id);
-
-/**
- * @brief The entry's button on UPDATES, in UPDATES' body.
- * @return the rectangle
- */
-gfx_rect_t upd_dev_entry_rect(void);
 
 /**
  * @brief The page's CANCEL UPDATE, in UPDATES' body: the footer's middle
@@ -294,9 +251,6 @@ gfx_rect_t upd_dev_back_rect(void);
 
 /** @brief Whether the page is open. @return true while it is */
 bool upd_dev_shown(void);
-
-/** @brief Open the page.  A repaint follows. */
-void upd_dev_open(void);
 
 /** @brief Close the page; every press on it ends unfired. */
 void upd_dev_close(void);

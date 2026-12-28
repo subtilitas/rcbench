@@ -27,6 +27,8 @@
 #include "upd_run.h"
 #include "upd_wiz_view.h"
 #include "upd_wizard.h"
+#include "../../shared/ui/update/upd_run_test.h"
+#include "../../shared/ui/update/upd_wizard_test.h"
 
 /* ----------------------------------------------------- the note's store */
 

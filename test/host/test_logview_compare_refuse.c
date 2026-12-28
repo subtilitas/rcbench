@@ -21,6 +21,7 @@
  */
 
 #include "logview_cmp_rig.h"
+#include "../../shared/ui/logs/log_graph_test.h"
 
 /** @brief A LIMIT RUN of LOG_MARKS_ROWS + 1 rows: one past the XY graph. */
 static char g_past[192 * 1024];

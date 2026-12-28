@@ -258,6 +258,26 @@ TEST_CASE(rect_intersect_cases)
     CHECK(!gfx_rect_contains(gfx_rect_make(2, 3, 4, 5), 1, 3));
 }
 
+/* The smallest box round both, apart or one in the other; one that covers
+ * no pixel adds nothing, wherever it stands. */
+TEST_CASE(rect_union_cases)
+{
+    const gfx_rect_t a = gfx_rect_make(10, 20, 5, 6);
+    const gfx_rect_t b = gfx_rect_make(-3, 40, 4, 2);
+    const gfx_rect_t none = gfx_rect_make(500, 500, 0, 9);
+    const gfx_rect_t both = gfx_rect_make(-3, 20, 18, 22);
+    gfx_rect_t u = gfx_rect_union(a, b);
+    CHECK(memcmp(&u, &both, sizeof(u)) == 0);
+    u = gfx_rect_union(b, a);
+    CHECK(memcmp(&u, &both, sizeof(u)) == 0);
+    u = gfx_rect_union(both, a);
+    CHECK(memcmp(&u, &both, sizeof(u)) == 0);
+    u = gfx_rect_union(a, none);
+    CHECK(memcmp(&u, &a, sizeof(u)) == 0);
+    u = gfx_rect_union(none, a);
+    CHECK(memcmp(&u, &a, sizeof(u)) == 0);
+}
+
 TEST_CASE(canvas_init_and_sub)
 {
     fresh();
@@ -961,6 +981,7 @@ int main(void)
     RUN(rgb565_packing);
     RUN(lerp_endpoints_and_midpoint);
     RUN(rect_intersect_cases);
+    RUN(rect_union_cases);
     RUN(canvas_init_and_sub);
     RUN(clip_set_and_intersect);
     RUN(pixel_respects_bounds_and_clip);

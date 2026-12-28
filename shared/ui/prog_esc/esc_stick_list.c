@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_stick_panel.h"
+#include "esc_stick_panel_test.h"
 
 #include <limits.h>
 #include <math.h>

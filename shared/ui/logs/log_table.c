@@ -17,6 +17,7 @@
 #include "log_compare_int.h"
 #include "log_compare.h"
 #include "log_table.h"
+#include "log_table_test.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"

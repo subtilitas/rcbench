@@ -18,6 +18,7 @@
  */
 
 #include "logview_rig.h"
+#include "../../shared/ui/logs/log_select_test.h"
 
 TEST_CASE(a_run_name_and_its_number_are_one_rule)
 {

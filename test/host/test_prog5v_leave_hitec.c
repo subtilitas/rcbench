@@ -18,6 +18,7 @@
 #include "prog5v_box.h"
 #include "servo_ready_int.h"
 #include "ui_board.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 static unsigned g_rises;
 static bool g_was;

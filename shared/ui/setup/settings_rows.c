@@ -18,6 +18,7 @@
 #include "scanner_pane.h"
 #include "sensors_pane.h"
 #include "settings_screen.h"
+#include "settings_screen_test.h"
 #include "settings_sensors.h"
 #include "wireless_pane.h"
 

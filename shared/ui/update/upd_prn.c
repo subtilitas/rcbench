@@ -6,6 +6,7 @@
  */
 
 #include "upd_prn.h"
+#include "upd_prn_test.h"
 
 #include <stdio.h>
 #include <string.h>

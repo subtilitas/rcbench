@@ -491,6 +491,7 @@ foreach(suite
     gfx_clip
     gfx_damage
     gfx_faces
+    gfx_key
     gfx_ring
     gfx_sprite
     gfx_subpixel

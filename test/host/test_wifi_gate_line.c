@@ -19,6 +19,8 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "wifi_screen.h"
+#include "../../shared/ui/setup/wifi_screen_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 #define SCREEN_W UI_PANEL_W
 #define BODY_H   (UI_PANEL_H - UI_BAND_H)

@@ -33,6 +33,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 enum { ST_UNKNOWN = 1, ST_OFF = 2, ST_ON = 3 };
 

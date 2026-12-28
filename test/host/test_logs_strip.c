@@ -38,6 +38,8 @@
 #include "wifi_spots.h"
 
 #include "files_int.h"
+#include "../../shared/ui/controls/ui_tabs_test.h"
+#include "../../shared/ui/logs/log_viewer_screen_test.h"
 
 /** @brief The tabs' middles: 499px wide, 4px apart. */
 #define TAB_CX(i) (LOGS_STRIP_X + (i) * 503 + 249)

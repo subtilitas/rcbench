@@ -24,6 +24,7 @@
 #include "wireless_pane.h"
 #include "ui_board.h"
 #include "ui_help.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

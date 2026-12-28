@@ -41,6 +41,7 @@
 
 #include "log_csv.h"
 #include "log_viewer_screen.h"
+#include "../../shared/ui/logs/log_viewer_screen_test.h"
 
 /** @brief The message the table writes for @p id and @p name. */
 static const char *msg(ui_text_id_t id, const char *name)
