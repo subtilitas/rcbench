@@ -27,7 +27,7 @@ is CH1 of the part at 0x40, channel 11 is CH3 of the part at 0x43.
 | 0 | `ENABLE` | bit a: the part at 0x40 + a is fitted. 0 to 15 |
 | 1 | `FAST` | the channel read every 1ms, 0 to 11, or 0xFF for none. SERVO_WIN carries its last 4 windows and SERVO_SENSE times a move on it |
 | 2 to 13 | `SHUNT[c]` | channel c's shunt in 0.1mΩ, 50 to 10000 (5mΩ to 1Ω); 0 switches the channel off: it is never read |
-| 14 to 25 | `WATCH[c]` | what channel c measures: 0 nothing named, 0x01 to 0x08 output channel 1 to 8, 0x10 to 0x13 programming port 1 to 4, 0x20 the supply; from 4.33 a board's own rails, 0x30 servo rail A, 0x31 servo rail B, 0x32 the programming ports' 5V. The IOmcu keeps it and sets IDENTITY's capability bit 3 while a channel it reads watches an output, a port or a rail. On the rbmod carrier 0x40 CH1 to CH3 hold 0x31, 0x30 and 0x32 ([Link, Boards with soldered pins](Link.md#boards-with-soldered-pins)) |
+| 14 to 25 | `WATCH[c]` | what channel c measures: 0 nothing named, 0x01 to 0x08 output channel 1 to 8, from 4.41 0x40 to 0x47 output channel 9 to 16, 0x10 to 0x13 programming port 1 to 4, 0x20 the supply; from 4.33 a board's own rails, 0x30 servo rail A, 0x31 servo rail B, 0x32 the programming ports' 5V. The IOmcu keeps it and sets IDENTITY's capability bit 3 while a channel it reads watches an output, a port or a rail. On the rbmod carrier 0x40 CH1 to CH3 hold 0x31, 0x30 and 0x32 ([Link, Boards with soldered pins](Link.md#boards-with-soldered-pins)) |
 | 26 to 29 | `ID[a]` | read only: the die ID part a answered at its last probe, 0 before one |
 | 30 | `FLAGS` | read only: bit a part a online; bit 4 + a part a answered with another identity; bit 8 the map has been written and is kept (`IN_FORCE`); bit 9 it has never been written and is SENSE's one part (`DERIVED`) |
 | 31 | reserved | reads 0 |
@@ -229,9 +229,9 @@ both without clearing them.
 
 ## Kept in flash
 
-The IOmcu's version 8 store record contains SENSE_MAP registers 0 to
+The IOmcu's version 9 store record contains SENSE_MAP registers 0 to
 25, the flag indicating whether the map is in force, and SENSE_LIMIT
-registers 0 to 11. A version 8 record occupies 308 bytes in a slot of
+registers 0 to 11. A version 9 record occupies 436 bytes in a slot of
 two 256-byte flash pages: 8 slots per 4096-byte sector, 16 in the
 store. A save programs both pages in one window. Programming interrupted
 in either page leaves no valid record, because the record's count of
@@ -245,10 +245,11 @@ there is not restored, and the map reads derived.
 
 A store written by an earlier build holds records of version 3 to 7 in
 one-page slots. This build reads the newest of them while the store holds no
-version 8 record: the map then reads derived. The sector that holds that
-record is not erased until the first version 8 record is written, so a power
-cut before then loses nothing. An IOmcu image older than 4.25 reads no
-version 8 record and starts as from an empty store.
+record of version 8 or 9: the map then reads derived. The sector that holds
+that record is not erased until the first version 9 record is written, so a
+power cut before then loses nothing. A version 8 record, 308 bytes in the same
+slots, holds the map and the limits as well. An IOmcu image older than 4.41
+reads no version 9 record and starts as from an empty store.
 
 ## Older peers
 

@@ -241,9 +241,9 @@ PROG 5V bleibt von einer SERVO-Seite zur nächsten an, den Hub
 eingeschlossen. Das Verlassen von SERVO schaltet es aus, auch nach einer
 Sitzung der Servoprogrammierung, die es aus- und eingeschaltet hat.
 
-Auf LIVE, SWEEP und RUDER zeigen die Zeilen PORT und VERSORGUNG der
-Karte BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus `ARM SCHALTET EIN` in
-Gelb. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
+Auf LIVE, SWEEP und RUDER tragen die Zeilen PORT und PROG 5V der Karte
+BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus einen grünen Pfeil: PORT
+zeigt `J1-1 PWM AUS`, PROG 5V `ARM SCHALTET EIN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
 wartet bis zu 1000ms auf ihre Rückmeldung, schaltet auf ARMED und wartet
 bis zu 500ms auf ARMED. Ein Schritt, der scheitert, nennt sich im
 Alarmband und schaltet alle Ausgänge aus. DISARM schaltet den Prüfstand
@@ -509,7 +509,7 @@ Aktuelle Einschränkungen:
 
 ![SUPPLY auf dem Carrier](img/de/supply-rbmod.png)
 
-![LIVE auf dem Carrier: PORT-PWM und PROG 5V gelb, ARM schaltet sie ein](img/de/servo-rbmod.png)
+![LIVE auf dem Carrier: PORT und PROG 5V mit grünem Pfeil, ARM schaltet sie ein](img/de/servo-rbmod.png)
 
 ![Der KST-Programmer hält die 5V](img/de/servo-kst-rbmod.png)
 
@@ -567,7 +567,7 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
   ÜBERWACHT VON jedes Programmierports nennt CH3, `INA3221 PROG 5V`. Die
   Spalten der Laufaufzeichnung heißen `rail b`, `rail a` und `prog 5v`.
 - Ein IOmcu-Image älter als Protokoll 4.33 lehnt die Map des Carriers ab:
-  0x40 zeigt `VOM IOMCU NICHT ÜBERNOMMEN`, bis der IOmcu das Image des
+  0x40 zeigt `VOM IOMCU ABGELEHNT`, bis der IOmcu das Image des
   Panels fährt.
 
 ### Vollausschlag der Schienenkanäle
@@ -606,7 +606,7 @@ Schalter hebt die Grenze nicht an.
 
 | Build | Dateien | Release-Asset |
 | --- | --- | --- |
-| `cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod` | `rcbench-iomcu-rbmod-install.uf2`, `rcbench-iomcu-rbmod.uf2`, `rcbench-iomcu-rbmod-pt.uf2`, `rcbench-iomcu-rbmod.bin`, `rcbench-iomcu-rbmod.elf` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
+| `cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod` | `rcbench-iomcu-rbmod-install.uf2`, `rcbench-iomcu-rbmod.uf2`, `rcbench-iomcu-rbmod-pt.uf2`, `rcbench-iomcu-rbmod.bin`, `rcbench-iomcu-rbmod.elf` und das Logic-Analyser-Image `rcbench-iomcu-rbmod-la.uf2`, `.bin` und `.elf` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
 
 Verwende für die erste Installation die Install-UF2 (USB Flashing
 Format) über USB, wie unter

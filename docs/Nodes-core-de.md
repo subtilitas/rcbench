@@ -32,7 +32,8 @@ enthält den Hinweis des Projekts.
 `firmware/nodecore/CMakeLists.txt` bindet je eine Listendatei pro Untersystem
 ein (`lcd`, `touch`, `power`, `store`, `ble`, `role`); jede fügt ihre
 Quellen, Include-Ordner und Anforderungen hinzu.
-`shared/ncore/CMakeLists.txt` tut dasselbe für `power`, `store` und `role`.
+`shared/ncore/CMakeLists.txt` tut dasselbe für `power`, `store`, `role` und
+`led`.
 Ein Projekt nennt beide Ordner in seinen `EXTRA_COMPONENT_DIRS`
 (`firmware/node/CMakeLists.txt`, `firmware/dial/CMakeLists.txt`) und führt
 `nodecore` und `ncore` in den Anforderungen seiner Komponente `main` auf.

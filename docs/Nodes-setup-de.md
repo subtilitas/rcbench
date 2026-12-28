@@ -181,7 +181,7 @@ rechts) scannt wieder; ZURÜCK behält die Einstellung.
 
 Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
 Bereich von MODUL-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
-`50-10000uΩ` wird orange. Die Tasten sind 76 × 48px groß, in 4 Spalten
+`50-10000uΩ` wird bernsteinfarben. Die Tasten sind 76 × 48px groß, in 4 Spalten
 und 3 Zeilen; ZURÜCK behält den alten Shunt.
 
 ### ANZEIGE, LICHT und INA228-MESSBEREICH
@@ -277,7 +277,7 @@ Die Texte des Messbilds sind englisch. Solange ein Panel verbunden ist,
 folgen sie seiner Sprache: Das Panel schreibt LANG nach CONTROL, nach INFO
 bei jeder Verbindung und bei jedem Wechsel seiner Sprache
 ([protocols/rcnode](../protocols/rcnode/README.md)). Auf Deutsch zeigt der
-Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `ALLE ZURÜCKSETZEN`. Ohne
+Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `LÖSCHEN`. Ohne
 Verbindung sind die Texte des Messbilds wieder englisch. Das Modul behält
 das letzte LANG für Startbildschirm und SETUP.
 
@@ -600,8 +600,9 @@ dieselben Rollen):
   seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
   zeigt keine Ablehnung.
 - Das Update-Image folgt der Image-Art, nicht der Rolle
-  ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
-  Zeile für ein Modul in der Winkelrolle: Auf LEISTUNG umgestellt,
+  ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES
+  sendet einem Modul in der Winkelrolle kein Image; seine Zeile dort nennt die
+  Version und `PER USB`. Auf LEISTUNG umgestellt,
   nehmen der 1.85 und der 1.69 ihr Image über die Zeile des
   Leistungsmoduls, die für sie 1.85-MODUL-FIRMWARE und 1.69-MODUL-FIRMWARE
   zeigt.

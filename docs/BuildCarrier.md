@@ -11,7 +11,8 @@ first link with the panel. The pins, supplies and limits are in
 [The rbmod carrier](Carrier.md). The schematic, board and production files
 are in [hardware/carrier](../hardware/carrier/README.md), with the steps to
 order the board. A rev 1 (V1) board also needs the
-[rev 1 rework](Carrier.md#rev-1-rework).
+[rev 1 rework](Carrier.md#rev-1-rework) and CARRIER set to V1 on SETUP > LAYOUT
+([V1 or V2](Carrier.md#v1-or-v2)).
 
 ![The assembled carrier from the top](../hardware/carrier/images/board-top.png)
 
@@ -260,7 +261,7 @@ GND at the bottom.
 | 5V on J1 while PROG 5V is OFF | EN of M7 is open | Solder EN; measure 2.2kΩ or less to GND |
 | Signals of J1 or J2 at the wrong pad | M1 turned, or its pads counted from the solder side | Compare with the pictures above; pad 1 is the square one |
 | No 15V from a source that offers it | the 1500µF capacitor is fitted on the input | Remove it |
-| Port n is not at position n of J1 | an image of 0.24.0 or older numbers positions 1 to 4 as PROG PORT 4, 1, 2, 3 | Update, or read the numbers on SETUP > LAYOUT |
+| Port n is not at position n of J1 | an image of 0.24.0 or older numbers positions 1 to 4 as PROG PORT 4, 1, 2, 3; or CARRIER on SETUP > LAYOUT names the other version, V1 or V2 | Update; choose the board's version on SETUP > LAYOUT |
 
 ## Licence
 

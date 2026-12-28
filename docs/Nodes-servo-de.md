@@ -295,13 +295,12 @@ nach einer IDENTITY warten oder der IOmcu verloren ist, bietet die Taste
 kein EIN: sie zeigt `SCHIENE AUS`, solange POWER RAIL 1 liest, ein
 SCHIENE EIN läuft oder POWER noch nicht gelesen ist, sonst `SCHIENE`, die
 nichts tut. Die Kanalansicht wiederholt die Taste
-SCHIENE bei x 6, y 204, 150x32, ihr EIN als `2s HALTEN: SCHIENE EIN`, und daneben bei x 164 die Taste des Ports:
+SCHIENE in ihrer Fußzeile, ihr EIN als `2s HALTEN: SCHIENE EIN`, und daneben die Taste des Ports:
 `2s HALTEN: PORT EIN`, `PORT AUS` oder `KEIN PORTSCHALTER` (kein FITTED-Bit,
 Board 3 oder ein Board 4 ohne den Schalter), die nichts tut. Ein EIN wirkt
 nach vollständigem 2s-Halten, nie beim Druck, seine Taste ist grün umrandet; ein AUS wirkt beim Druck: `SCHIENE AUS` ist voll rot, `PORT AUS`, ein Port der Schiene, rot umrandet.
 Ein Halten tut, wofür sein Druck begann: ein Druck auf `SCHIENE AUS` oder
-`PORT AUS` wird kein EIN, wenn die Taste unter dem Finger wechselt, und
-ein Druck auf den Graphen bleibt ein Rücksetzen der Spitzen. Eine Änderung
+`PORT AUS` wird kein EIN, wenn die Taste unter dem Finger wechselt. Eine Änderung
 der Verbindung (STANDALONE, PANEL WEG, STOP, der IOmcu verloren oder eine
 neue IDENTITY) beendet den laufenden Druck: sein Halten löst nicht aus.
 
@@ -353,7 +352,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | --- | --- |
 | kein verbundenes Panel | `ABGELEHNT: KEIN PANEL` |
 | STOP gesetzt | `ABGELEHNT: STOP GESETZT` |
-| IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU` |
+| IOmcu verloren oder anderes Board | `ABGELEHNT: KEIN IOMCU, PRÜFE KABEL` |
 | Alles-aus-Schreibvorgänge oder das AUS des Bildschirms ausstehend | `ABGELEHNT: AUSGÄNGE GEHEN AUS` |
 | Board 3: SUPPLY nicht aktiv oder der PD mini schweigt | `ABGELEHNT: KEIN PD MINI, SIEHE KABEL` |
 | Board 3: SET_MV oder SET_MA 0 | `ABGELEHNT: PD MINI AM PANEL SETZEN` |
@@ -370,6 +369,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | BAD_VALUE, ein Port | `ABGELEHNT: GAS ODER BEC AN S<k>` |
 | BAD_PAGE oder ein anderes NACK | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
 | keine Antwort | `ABGELEHNT: KEINE ANTWORT, NOCHMAL` |
+| ein EIN eines Centrals, das keine Freigabe eines Laufs deckt ([Die Freigabe des Panels](#die-freigabe-des-panels)) | `ABGELEHNT: ERST ARM MODUL` |
 | das AUS eines Ports abgelehnt, PORT_WANT 0 an seiner Stelle geschrieben | `S<k> AUS ABGELEHNT: PORTS AUS` |
 | PORT_WANT 0, RAIL 0 oder SUPPLY OUTPUT 0 abgelehnt: die Alles-aus-Schreibvorgänge | `AUS ABGELEHNT: ALLES AUS` |
 
@@ -893,7 +893,8 @@ Fenster geht vor der Prüfung über Funk.
 1 Fenster zu 50ms ist der kürzeste Blockierstopp, 20 Fenster (1000ms) der
 längste. Der STOP hält wie jeder STOP: das nächste ARM oder ACCEPT
 braucht die Karte des Moduls, oder ein ARM eines gebundenen Centrals bei
-APP MODE ein. Das Panel sendet noch kein SRV_STALL.
+APP MODE ein. Das Panel sendet SRV_STALL für den TEST von SERVO MODUL
+und für LIMIT RUN und RUDER AUTO an einem Modulport.
 
 ### Die Standardquelle auf Board 4
 

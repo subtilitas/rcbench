@@ -226,8 +226,9 @@ A PROG 5V switched on from SERVO stays on
 from one SERVO screen to another, the hub included. Leaving SERVO switches
 it off, also after a programmer's session that switched it off and on.
 
-On LIVE, SWEEP and RUDDER the READY card's PORT and SUPPLY rows read
-`ARM SWITCHES IT ON` in amber while SAFE with PORT PWM or PROG 5V off.
+On LIVE, SWEEP and RUDDER the READY card's rows PORT and PROG 5V carry a
+green arrow while SAFE with PORT PWM or PROG 5V off: PORT reads
+`J1-1 PWM OFF`, PROG 5V `ARM SWITCHES IT ON`.
 ARM's 2s hold then switches PORT PWM ON and PROG 5V ON, waits up to 1000ms
 for both to read back, arms and waits up to 500ms for ARMED. A step that
 fails names itself in the alert band and switches every output off. DISARM
@@ -477,7 +478,7 @@ Current limitations:
 
 ![SUPPLY on the carrier](img/supply-rbmod.png)
 
-![LIVE on the carrier: PORT PWM and PROG 5V amber, ARM switches them on](img/servo-rbmod.png)
+![LIVE on the carrier: PORT and PROG 5V with a green arrow, ARM switches them on](img/servo-rbmod.png)
 
 ![The KST programmer holding the 5V](img/servo-kst-rbmod.png)
 
@@ -568,7 +569,7 @@ clipped counts stay as they are. The switch does not raise the limit.
 
 | Build | Files | Release asset |
 | --- | --- | --- |
-| `cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod` | `rcbench-iomcu-rbmod-install.uf2`, `rcbench-iomcu-rbmod.uf2`, `rcbench-iomcu-rbmod-pt.uf2`, `rcbench-iomcu-rbmod.bin`, `rcbench-iomcu-rbmod.elf` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
+| `cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -DIOMCU_BOARD=rbmod` | `rcbench-iomcu-rbmod-install.uf2`, `rcbench-iomcu-rbmod.uf2`, `rcbench-iomcu-rbmod-pt.uf2`, `rcbench-iomcu-rbmod.bin`, `rcbench-iomcu-rbmod.elf`, and the logic analyser image `rcbench-iomcu-rbmod-la.uf2`, `.bin` and `.elf` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
 
 For the first load, use the install UF2 (USB Flashing Format) over USB,
 as described in [First run](FirstRun.md#from-the-release-assets). The
