@@ -84,7 +84,8 @@ nicht in PWM steht.
 
 Das Servo des Ports wird vom PD mini von SUPPLY (0x2A) versorgt. Bit 10 von
 Register 0 liest 1, solange ein PD mini antwortet; der Port schaltet ihn
-dann.
+dann. Auf dem rbmod-Carrier schaltet der Port stattdessen die festen 5V von
+PROG_SUPPLY (0x39) ([Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)).
 
 ENTER nimmt die Programmierspannung und die Stromgrenze aus den
 Schreibregistern 26 und 27. Antwortet ein PD mini, wird ENTER mit

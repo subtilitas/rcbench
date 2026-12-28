@@ -46,7 +46,7 @@ prüft ihn nicht. Die Regeln stehen in
 Der XL2515 verliert seine Einstellungen, wenn er von selbst neu startet, zum
 Beispiel bei einem Einbruch seiner Versorgung: Er steht dann im
 Configuration Mode und beantwortet nichts. Der IOmcu bringt ihn aus seiner
-Hauptschleife wieder hoch (`shared/can/can_watch.h`):
+Hauptschleife wieder hoch (`shared/can/include/can_watch.h`):
 
 | | |
 | --- | --- |
@@ -511,7 +511,7 @@ Die Page hat kein eigenes Capability-Bit. Aus der Minor erkennt das Panel,
 ob die Page verfügbar ist; FLAGS meldet, ob der Phasenabgriff läuft.
 
 Der IOmcu dieses Builds bedient die Page und speichert die Register 0 bis 6
-im Flash (Speicher-Record Version 8, die Register des Taps ab Version 6; ein
+im Flash (Speicher-Record Version 9, die Register des Taps ab Version 6; ein
 Record der Version 3 bis 5 ergibt einen ausgeschalteten Phasenabgriff
 mit seinen Standardwerten). Core 0 besitzt die
 PIO-State-Machine (PIO: Programmable Input/Output) und ihren DMA-Kanal (DMA:
@@ -647,7 +647,7 @@ Pages ermöglichen die Übernahme als einen Schritt:
 | Page | Register | Regeln |
 | --- | --- | --- |
 | BIND_CFG | 32, wie CHAN_CFG | eine CHAN_CFG-Page, die nicht gilt. Ein Frame wird nach den Wertregeln von CHAN_CFG geprüft (Rolle 0 oder 1, Slew 0 bis 3000, Endpunkte 400 bis 2500µs) und bei einem Verstoß mit BAD_VALUE abgelehnt, ohne etwas zu speichern. Kein Ausgang ändert sich |
-| BIND_OUT | 32, wie OUTPUTS | eine OUTPUTS-Page, die nicht gilt. Ein Frame wird nach den Wertregeln von OUTPUTS geprüft (ein Treiber 0 bis 4, eine Pin-Nummer bis 63) und bei einem Verstoß mit BAD_VALUE abgelehnt. Kein Ausgang ändert sich |
+| BIND_OUT | 32, wie OUTPUTS | eine OUTPUTS-Page, die nicht gilt. Ein Frame wird nach den Wertregeln von OUTPUTS geprüft (ein Treiber 0 bis 5, eine Pin-Nummer bis 63) und bei einem Verstoß mit BAD_VALUE abgelehnt. Kein Ausgang ändert sich |
 | BIND | 2: `COMMIT`, `WHY`; 3 ab 4.41 mit `COMMIT_ALL` | ein Schreiben von `COMMIT` trägt die CRC (Cyclic Redundancy Check) der 64 vorbereiteten Register. `COMMIT` liest die CRC dessen, was vorbereitet ist. `WHY` (ab 4.38) liest die Ursache des letzten abgelehnten Schreibens einer Zuordnung, nummeriert in der [Page Map](#page-map). `COMMIT_ALL` (ab 4.41) übernimmt auch die _HI-Pages: [Slots und Kanäle 9 bis 16](#slots-und-kanäle-9-bis-16) |
 
 Die CRC ist CRC-16/CCITT-FALSE: Polynom 0x1021, Startwert 0xFFFF, keine
@@ -1155,7 +1155,8 @@ genau eine dieser Funktionen:
   Servo-Programmier-Page (`KST`, 0x32) ausführt, siehe
   [Der Programmierport für Servos von KST und Chaservo](LinkKST-de.md); oder,
   seit 4.23, das Hitec-Leitungsprotokoll der Hitec-Page (`HITEC`, 0x34),
-  siehe [Der Programmierport für Servos von Hitec](LinkHitec-de.md). Ein
+  siehe [Der Programmierport für Servos von Hitec](LinkHitec-de.md). Auch
+  ESC_WIRE (0x3A), YGE_PROG (0x44) und RX_CTL (0x48) belegen einen Port. Ein
   Port wird immer nur von einer Page gehalten.
 
 Die Page unterstützt 4 Ports. Register 0 meldet, wie viele der Build
@@ -1175,7 +1176,7 @@ bereitstellt: 4 ab 4.26, 1 davor. `shared/outputs/prog_port.c` setzt die Regeln 
 | 24 + n | `FUNC` | lesen, schreiben | seit 4.26: die Funktion von Port n, 0 SERVO PWM, 1 NONE; seit 4.28 auch 2 DSHOT150, 3 DSHOT300, 4 DSHOT600. Jeder andere Wert wird mit BAD_VALUE abgewiesen, und 2 bis 4 von einem IOmcu mit 4.26 oder 4.27. Standard 0 für Port 0, 1 für die anderen. Gehalten |
 
 Der Puls eines Ports ist ein Kanal der Ausgangsbank: Port n ist Bankkanal
-9 + n, über den 8 Kanälen von CHANNELS und dem Kanal 8 des Prüfstandsgases.
+17 + n, über den 16 Ausgangskanälen 0 bis 15 und dem Kanal 16 des Prüfstandsgases.
 Das Schalten auf ARMED, die Begrenzung auf 0 bis 1000, der Slew, die Endpunkte und
 der Kommando-Timeout von 500ms sind die der Bank und wirken auf einen Port
 wie auf einen Standard-Servoport. Ein SERVO-PWM-Port ist eine Surface: er gibt einen
@@ -1231,7 +1232,7 @@ State Machine; ohne sie hält der Port keinen Pin, und Bit 8 + n von
 `FLAGS` ist gesetzt. Die Ausgangs-Slots gehen vor: ein Schreiben von
 OUTPUTS oder BIND, das einen DShot- oder PPM-Slot neu bindet, lässt jeden
 DShot-Port los, bindet die Slots und bindet die Ports wieder auf den State
-Machines, die übrig sind. Der DShot-Treiber des IOmcu hält 12 Pins, die 8
+Machines, die übrig sind. Der DShot-Treiber des IOmcu hält 20 Pins, die 16
 Slots und die 4 Ports. Ein Schreiben von `FUNC` oder `PIN`, das einen
 DShot-Port bindet, wird mit BAD_VALUE abgewiesen und ändert nichts,
 solange der PD-mini-UART der Versorgung auf sein Speichern wartet und der
@@ -1243,7 +1244,7 @@ das mit dem Pin oder den PWM-Ressourcen eines Ports kollidiert, sowie ein
 Schreiben von SUPPLY, SENSE oder TONE, das dessen Pin belegt.
 
 Kanäle. Der Kanalbereich eines Slots reicht
-nie in die Bank-Kanäle 9 bis 12 der Ports: ein Schreiben von OUTPUTS oder
+nie in die Bank-Kanäle 17 bis 20 der Ports: ein Schreiben von OUTPUTS oder
 BIND mit einem solchen Slot wird mit BAD_VALUE abgewiesen, und ein
 gespeicherter Slot mit einem solchen Bereich startet ungebunden. Zwei Ports
 dürfen einen Slice teilen. Der RP2350 betreibt beide Kanäle eines PWM-Slices
@@ -1473,7 +1474,7 @@ Wechsel des Ziels stoppt einen laufenden Sweep und setzt `FRAME_HZ` der
 SERVO-Page auf 0. Eine Position geht über die Kanal-Page und erreicht die Kanäle, die
 sie nennt.
 
-Ein Schreiben von Register 0 mit einem Bit über Bit 1 oder von Register 3 über 16
+Ein Schreiben von Register 0 mit einem Bit über Bit 3 oder der Skala 3 oder von Register 3 über 16
 wird mit BAD_VALUE abgelehnt, ein Fenster, das Register 1 oder 2 erreicht, mit
 READ_ONLY und eines über Register 3 hinaus mit BAD_RANGE; keines ändert die
 Page. Die Flags erreichen den Frame, der nach dem Schreiben gebaut wird.
@@ -1564,15 +1565,17 @@ READ_HELD ist deshalb ein Frame ohne Nutzdaten.
 
 | Bits | Feld | Breite | Werte |
 | --- | --- | ---: | --- |
-| 28..26 | Priorität | 3 | 0 control (die Pages CONTROL, LIMITS, FAILSAFE und SUPPLY, ihre Quittungen eingeschlossen), 1 normal (darunter SENSE, SERVO_SENSE und TONE), 2 bulk (reserviert); niedriger gewinnt die Arbitrierung |
+| 28..26 | Priorität | 3 | 0 control (die Pages CONTROL, LIMITS, FAILSAFE, SUPPLY und PROG_SUPPLY, ihre Quittungen eingeschlossen), 1 normal (darunter SENSE, SERVO_SENSE und TONE), 2 bulk (UPDATE_CTL und UPDATE_DATA); niedriger gewinnt die Arbitrierung |
 | 25..22 | op | 4 | 1 READ, 2 WRITE, 3 DATA, 4 ACK (Acknowledge), 5 NACK (Negative Acknowledge), 6 READ_HELD (ab 4.35) |
 | 21..14 | page | 8 | Page Map unten |
 | 13..11 | Austauschnummer | 3 | 0 ohne Nummer, 1 bis 7 ab 4.37 ([Eine verlorene Antwort](#eine-verlorene-antwort)); Bit 7 bis 5 des 8-Bit-Offset-Felds |
 | 10..6 | offset | 5 | erstes Register in diesem Frame, 0 bis 31 |
 | 5..0 | count | 6 | Register in diesem Frame, 0..32 |
 
-Die Priorität folgt aus der Page: die Pages CONTROL, LIMITS und FAILSAFE und
-ihre Quittungen sind Klasse 0; alles andere ist Klasse 1.
+Die Priorität folgt aus der Page: CONTROL, LIMITS, FAILSAFE, SUPPLY und
+PROG_SUPPLY mit ihren Quittungen sind Klasse 0, die Pages des Firmware-Updates
+UPDATE_CTL und UPDATE_DATA sind Klasse 2; alles andere ist Klasse 1
+(`link_can_priority()`).
 
 ### Frames
 
@@ -1594,7 +1597,7 @@ Ein NACK trägt seinen Grund in Register 0:
 | 3 | READ_ONLY |
 | 4 | BAD_VALUE |
 | 5 | NOT_ARMED |
-| 6 | BUSY: die Page nimmt den Wert, und etwas anderes hält vorerst, was er nennt; derselbe Write wird angenommen, sobald es frei ist. Nur TONE, seit 4.17 ([Ein belegter Pin am Phasenabgriff](#ein-belegter-pin-am-phasenabgriff)). Ab 4.35 auch ein READ_HELD, für dessen Page und Offset nichts behalten ist |
+| 6 | BUSY: die Page nimmt den Wert, und etwas anderes hält vorerst, was er nennt; derselbe Write wird angenommen, sobald es frei ist. Zuerst bei TONE in 4.17 ([Ein belegter Pin am Phasenabgriff](#ein-belegter-pin-am-phasenabgriff)); die Abschnitte der anderen Pages nennen ihre eigenen Fälle, etwa SUPPLY, die Programmier-Pages und POWER. Ab 4.35 auch ein READ_HELD, für dessen Page und Offset nichts behalten ist |
 
 Ein Schreibzugriff gilt ganz oder gar nicht. Jedes Register eines Frames wird geprüft,
 bevor eines davon gespeichert wird; ein NACK lässt die Page also genau so, wie
@@ -1679,7 +1682,7 @@ Include-Zeilen, auch die eines Branches, der `link_pages.h` einbindet.
 | 0x4E | `RX_FRAME` | lesen | der neueste Frame einer SUMD- oder CRSF-Leitung, auf dem IOmcu decodiert (seit 4.59; Boards 1 und 2): 32 Register, Frame-Zähler, Flags, Bus und Kanalzahl, Länge, Alter, Fehlerzähler, der Funkbericht, die Kanäle 1 bis 16 in us und die Bytes 64 bis 71; ein Lesen ab Register 0 hält den Frame für beide Pages fest ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)) |
 | 0x4F | `RX_FRAW` | lesen | die Bytes 0 bis 63 des Frames, den `RX_FRAME` festhält, Low-Byte zuerst: 32 Register (seit 4.59) |
 | 0x50 | BOARD | lesen, schreiben | nur Board 2 (seit 4.61): Register 0 `REV`, die Version des rbmod-Carriers, 1 V1 oder 2 V2. Im Flash gespeichert; 2 ohne gespeicherten Wert ([BOARD](#board)) |
-| 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); kein veröffentlichtes Image hat sie: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
+| 0xE0 | `CONSOLE` | lesen, schreiben | nur in Debug-Konsolen-Builds (`IOMCU_CONSOLE`); das Konsolen-Image des Servo Moduls(9x) ist das eine veröffentlichte Image damit: [Die Prüfstandskonsole](BenchConsole-de.md#über-den-link-ohne-usb-am-iomcu) |
 | 0xF0 | UPDATE_CTL | lesen, schreiben | das Firmware-Update des IOmcu selbst (seit 4.22; über Majors eingefroren): 32 Register. Version, Zustand, Fehler, Slot, Sektoren je Slot, nächster Block, Größe des Images, dann das Kommando in Register 8 mit bis zu 3 Argumenten und ein SHA-256-Digest in Register 16 bis 31. Ein Schreiben, das kein Kommando ist, wird mit READ_ONLY abgelehnt. [Firmware-Update über den Link](#firmware-update-über-den-link) hat die Regeln. Nichts wird behalten |
 | 0xF1 | UPDATE_DATA | lesen, schreiben | die 64 Byte des aktuellen Blocks, in jedem Register das niederwertige Byte zuerst (seit 4.22; über Majors eingefroren): 32 Register. FINISH nimmt den erwarteten SHA-256 aus Register 0 bis 15. Nichts wird behalten |
 
@@ -2471,7 +2474,7 @@ Alert hält.
 
 Auf Board 4, dem Servo Modul(9x), treibt die Page einen Schienen-Controller
 statt der Pins (`firmware/iomcu/src/iomcu_rsn9.c`,
-`shared/rsn9/rsn9_rail.h`): RAIL verlangt von ihm die Schiene bei
+`shared/rsn9/include/rsn9_rail.h`): RAIL verlangt von ihm die Schiene bei
 `RAIL_MV`, jedes Bit von `PORT_ON` diesen Port. Die Regeln der Register 0
 bis 5 oben gelten, mit diesen Unterschieden:
 
@@ -3118,7 +3121,7 @@ Integrationsnotizen des Servo Modul(9x), Abschnitt 10.1, Regeln F1 bis F13.
   der TPS55285 gehören zur Schiene. Das Schreiben eines Pins wird mit
   BAD_VALUE abgelehnt.
 - Die PIO-Blöcke laufen auf GPIO-Basis 16 wie auf Board 3, und ein Ausgang
-  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/rsn_pio.h`). PIO0 hält
+  auf PIO kommt in PIO1 oder PIO2 (`shared/outputs/include/rsn_pio.h`). PIO0 hält
   nur MIRROR und CAPTURE, 6 seiner 32 Worte und 2 seiner 4 State
   Machines: kein PD-mini-UART. Seine 2 freien State Machines nehmen
   nichts auf, da jedes Binden eines Ausgangs oder einer Leitung sie zuerst
@@ -3188,7 +3191,7 @@ die Werte der Schwellen und die Regel des Heartbeat-Pull-downs.
 #### Die USB-Statuszeile
 
 Das Image des Servo Modul(9x) schreibt eine Statuszeile aus
-key=value-Paaren auf seinen USB-Port (`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
+key=value-Paaren auf seinen USB-Port (`shared/rsn9/include/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`),
 für ein Programm wie die Android-App:
 
 - alle 500ms, solange ein USB-Host den Port offen hat
@@ -3256,7 +3259,7 @@ einer von drei:
 | --- | --- | --- |
 | Empfangspuffer | ein 11-Bit-Identifier, ein Remote Frame (RTR, Remote Transmission Request), ein DLC (Data Length Code) über 8 | `mcp2515_recv_next()` in `shared/can/mcp2515.c` |
 | Link-Dekodierung | ein unbekannter Op, ein Count über das Ende einer Page, ein DLC, der nicht zum Count passt (ein READ mit Nutzdaten, ein DATA, dessen Nutzdaten nicht 2 Byte je Register sind) | `link_can_decode_counted()` in `shared/link/link_can.c` |
-| UART-Decoder, Board 3 | eine falsche CRC-16, ein DLC über 8, ein COBS-Fehler, eine Länge, die nicht zum DLC passt, ein Identifier über 29 Bit, mehr als 16 Byte vor einem 0x00, Bytes vor dem ersten 0x00 ([Der UART-Transport](#der-uart-transport)) | `link_uart_feed()` in `shared/link/link_uart.c` |
+| UART-Decoder, Boards 3 und 4 | eine falsche CRC-16, ein DLC über 8, ein COBS-Fehler, eine Länge, die nicht zum DLC passt, ein Identifier über 29 Bit, mehr als 16 Byte vor einem 0x00, Bytes vor dem ersten 0x00 ([Der UART-Transport](#der-uart-transport)) | `link_uart_feed()` in `shared/link/link_uart.c` |
 
 Die Frames des CAN-Selbsttests werden beantwortet, nicht abgelehnt, und
 nicht gezählt. Ein READ, den ein Panel mit ESP-IDF v5.5.0 oder v5.5.1 als
@@ -3316,7 +3319,7 @@ Der Flash des IOmcu (Modul mit 4MB, RP2350A):
 | 0x3FE000 bis 0x3FFFFF | 8KiB | Ausgangsspeicher | ungenutzt: einmal für alte Bindungen gelesen, nie geschrieben |
 
 Ein Slot hat 2.084.864 Byte, 509 Sektoren zu 4KiB. Das Standard-Image hat
-279.860 Byte, 13% eines Slots. Der letzte Sektor bleibt ungenutzt, weil die
+346.752 Byte, 17% eines Slots, bei 0.24.1-rc8. Der letzte Sektor bleibt ungenutzt, weil die
 Umgehung für RP2350-E10 beim Laden einer UF2 (USB Flashing Format) auf einen
 Chip mit Stepping A2 ihn löschen kann. `firmware/iomcu/partitions.json` ist
 die Tabelle; der Build gibt ihre Offsets an den Code weiter und schlägt fehl,
@@ -3535,7 +3538,7 @@ Wiederholung nach 50ms, der Timeout nach 1000ms und der Failsafe nach 200ms
 Stille sind die oben beschriebenen; nur die Leitung ist eine andere.
 `firmware/iomcu/src/iomcu_link.h` enthält die eine Schnittstelle, die beide
 Transporte bedienen, und das Board wählt sie beim Bau des Images: CAN auf
-den Boards 1 und 2, den UART auf Board 3. `IOMCU_LINK` in CMake (`can` oder
+den Boards 1 und 2, den UART auf den Boards 3 und 4. `IOMCU_LINK` in CMake (`can` oder
 `uart`) übergeht die Wahl des Boards für eine Inbetriebnahme.
 
 | | |
