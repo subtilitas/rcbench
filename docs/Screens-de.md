@@ -858,10 +858,10 @@ ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 | --- | --- |
 | ARM auf MOTOR & ESC und SERVO | `Halte 2s, um auf ARMED zu schalten.` |
 | ARM auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port und Versorgung gehen an, dann ARM.` |
-| AUSGANG EIN auf SUPPLY und im Versorgungsfeld von SERVO, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
+| AUSGANG EIN auf SUPPLY, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
 | PROG 5V EIN im Feld PROG 5V auf SUPPLY und RECEIVER, rbmod-Carrier | `Halte 2s, um die 5V der Programmierports einzuschalten.` |
 | VERBINDEN in den Programmierern für KST und HITEC, wo die Sitzung die Servoversorgung schaltet | `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` |
-| ÜBERNEHMEN in den Warnungen zu HV, Pulsrate und weichen Grenzen von SERVO, KST und Chaservo und auf den Hitec-Seiten | `Halte 2s, um zu übernehmen.` |
+| Das Halten in den Warnungen zu HV, Pulsrate und weichen Grenzen von SERVO, KST und Chaservo und auf den Hitec-Seiten | `Halte 2s, um zu übernehmen.` |
 | 2s HALTEN: ARM + START auf TEST | `Halte 2s, um auf ARMED zu schalten und den Test zu starten.` |
 | 2s HALTEN: ARM + START auf LIMIT RUN | `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` |
 | 2s HALTEN ZUM SCHREIBEN, und n WERTE SCHREIBEN in den Programmierern für KST und HITEC | `Halte 2s, um zu schreiben.` |
@@ -1876,7 +1876,7 @@ zusätzliche Spalten:
 - `pulse` ist der Puls, den SOLL-PULSBREITE zeigt, in ganzen us. Leer, solange
   eine Programmiersitzung den Port hält.
 - `angle` ist der unter GEMESSEN angezeigte Winkel der gewählten Quelle,
-  AS5600 oder IMU, auf 0,1°. Die Zelle ist leer, wenn die Quelle ausgeschaltet
+  AS5600, IMU oder Winkelmodul, auf 0,1°. Die Zelle ist leer, wenn die Quelle ausgeschaltet
   ist, keinen gültigen Messwert liefert oder die Verbindung fehlt.
 - Eine Zelle ist leer, solange ihr Messgerät diesen Wert nicht geliefert
   hat.
@@ -2705,37 +2705,39 @@ Adresse es tut. Ohne Fenster dieses Kanals zeigt die Schienenzeile
 `PROG 5V KEIN MESSWERT` und `--V  --A`, die Legende `--V  --A  --W`; die
 Werte des PD mini stehen nie für die PROG 5V.
 
-| Zeile | Grün | Gelb | Rot |
-| --- | --- | --- | --- |
-| PORT | die Portzeile; auf einem Programmierport ist PORT-PWM an | auf einem Programmierport in SAFE mit PORT-PWM aus: ARM schaltet es ein. Ohne Ziel die Portzeile in der Warnfarbe | keiner |
-| WINKEL, RUDER | der Name der Winkelquelle | `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG`; ein Tippen öffnet die Optionen der Quelle | keiner |
-| NULLPUNKT, LIVE | `GESETZT` | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE`, Kurzform `NICHT GESETZT`; ein Tippen setzt den Nullpunkt, von dem GEMESSEN misst | keiner |
-| NULLPUNKT, RUDER | `GESETZT` | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE`; ein Tippen setzt den Nullpunkt | keiner |
-| VERSORGUNG | die Schiene hat 3.0V oder mehr ohne PD mini: `FREMD GESPEIST` | in SAFE und aus: `ARM SCHALTET EIN`. Eine Schiene mit 3.0V oder mehr bei PD mini aus: `FREMD GESPEIST`, und ARM lässt den PD mini aus. Kein PD mini antwortet: `EXTERN`. Ein Programmierport hält den PD mini | `EIN` für PROG 5V, `EIN 6.00V` für den PD mini, solange er das Servo speist. Ein Sollwert über 6.0V: `TIPPEN: HV-WARNUNG`; ein Tippen öffnet die HV-Warnung von AUSGANG EIN. PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
-| ARM | keiner | `2s HALTEN`; `ARM ANGEFRAGT`, solange die Schritte des Haltens laufen | `ARMED`. Eine Servoprogrammierung, ein Endlagenlauf oder ein automatischer Test, der ARM sperrt, mit Namen |
+| Zeile | Haken, an: Blitz | Pfeil: ARM erledigt es | Dreieck oder Strich: ARM ist nicht gesperrt | Kreuz: ARM wird abgelehnt |
+| --- | --- | --- | --- | --- |
+| PORT | die Portzeile; auf einem Programmierport ist PORT-PWM an | auf einem Programmierport in SAFE mit PORT-PWM aus, `J1-1 PWM AUS` | PORT-PWM aus, und ARM schaltet es nicht ein, etwa solange eine Programmierung den Port hält; kein Ziel, oder seine Pins sind nicht ausgelesen | ein Port, der keinen Puls gibt, mit seinem Grund |
+| WINKEL, RUDER | der Name der Winkelquelle | - | Dreieck, `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | - |
+| NULLPUNKT, LIVE | `GESETZT` | - | Strich, `NICHT GESETZT`: LIVE treibt auch ohne ihn; ein Tippen setzt den Nullpunkt, von dem GEMESSEN misst | - |
+| NULLPUNKT, RUDER | `GESETZT` | - | Dreieck, `NICHT GESETZT`; ein Tippen setzt den Nullpunkt | - |
+| VERSORGUNG | Blitz: `EIN` für PROG 5V, `EIN 6.00V` für den PD mini. Haken: die Schiene hat 3.0V oder mehr ohne PD mini, `FREMD GESPEIST` | in SAFE und aus, `ARM SCHALTET EIN` | Dreieck: eine Schiene mit 3.0V oder mehr bei PD mini aus, `FREMD GESPEIST`, und ARM lässt den PD mini aus; kein PD mini antwortet, `EXTERN`; ein Programmierport hält den PD mini. Strich: PROG 5V wartet auf einen Port mit Kreuz | ein Sollwert über 6.0V, `TIPPEN: HV-WARNUNG`; PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
+| ARM | Blitz, `ARMED` | `2s HALTEN`; `ARM ANGEFRAGT`, solange die Schritte des Haltens laufen, an einem Modulport `AM MODUL HALTEN` | Strich: eine andere Zeile nennt den Grund, aus dem ARM abgelehnt wird | eine Servoprogrammierung, ein Endlagenlauf oder ein automatischer Test, der ARM sperrt, mit Namen |
 
 Die Bezeichnung der Zeile VERSORGUNG nennt die Quelle: PROG 5V am
 Programmierport des rbmod-Carriers, PD MINI, wo ein PD mini antwortet,
 VERSORGUNG, wo keiner antwortet. Ein Tippen auf eine Zeile nennt ihren
 Zustand im Alarmband, zum Beispiel `VERSORGUNG: Kein PD mini antwortet: Schalte die Servoversorgung selbst. Oder richte einen auf SUPPLY ein.`, außer das Tippen
-behebt ihn. PORT öffnet die Portliste. Keine Zeile nimmt einen Druck an,
+behebt ihn. PORT öffnet die Portliste, WINKEL die Liste WINKELQUELLE
+([Servo](Servo-de.md#winkelquelle)), die rote Zeile VERSORGUNG über 6.0V die
+HV-Warnung. Keine Zeile nimmt einen Druck an,
 solange ein anderer Druck gehalten wird oder die Schritte von ARM laufen.
 NULLPUNKT nimmt sein Tippen bei ARMED und bei SAFE: ein Nullpunkt treibt
 nichts an, und das Ruder steht in Neutrallage, während das Servo
 ZENTRIEREN hält.
 
 NULLPUNKT auf LIVE ist der Nullpunkt, von dem GEMESSEN misst; nach dem
-Tippen zeigt GEMESSEN an dieser Stellung +0.0°. Er gilt für beide
-Winkelquellen:
+Tippen zeigt GEMESSEN an dieser Stellung +0.0°. Er gilt für jede Winkelquelle:
 
 | WINKELQUELLE | Ein Tippen mit Messwert | Zeigt GESETZT |
 | --- | --- | --- |
 | AS5600 | nimmt den aktuellen Zählerstand, 0 bis 4095, als SENSOR-MITTE und fordert ein Speichern an: dieselbe Einstellung wie SENSOR-MITTE in den Listen von LIVE und RUDER und SETUP > SENSORS > AS5600-Mitte | SENSOR-MITTE ist nicht 0, ihre Vorgabe, oder seit dem Start des Panels wurde ein Zählerstand übernommen; eine Mitte von vor einem Neustart zeigt GESETZT |
 | IMU | fordert den eigenen NULLPUNKT der IMU an, den von SETUP > WIRELESS > IMU: alle IMU-Winkel, Rollen, Nicken und Gieren, ab der aktuellen Stellung. Er verwirft den Nullpunkt und MAX von RUDER auf der IMU, wie jener NULLPUNKT | die IMU meldet ihren Nullpunkt gesetzt; der Nullpunkt der IMU gilt bis zum Neustart |
+| NODE | fordert den eigenen NULLPUNKT des Winkelmoduls an; abgelehnt mit dem Grund im Alarmband, solange das Modul warmläuft | der Nullpunkt des Moduls ist gesetzt |
 
 Ohne Messwert seit dem aktuellen Verbindungsaufbau, nach einem
 Verbindungsverlust bis ein neuer Messwert eintrifft, solange der AS5600
-keinen Magneten meldet oder ohne gültigen IMU-Messwert nimmt ein Tippen
+keinen Magneten meldet oder ohne gültigen Messwert der IMU oder des Winkelmoduls nimmt ein Tippen
 nichts und nennt den Zustand der Zeile im Alarmband: `SETZE DEN NULLPUNKT
 MIT DEM RUDER IN NEUTRALLAGE`, oder `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` bei
 einer Zeile, die GESETZT zeigt. NULLPUNKT auf RUDER ist der eigene
@@ -2753,12 +2755,13 @@ nicht vom Ausgang des PD mini unterscheiden. Eine in dieser Zeit
 angeschlossene Versorgung speist die Schiene neben dem PD mini, und die
 Schritte schalten ARMED.
 
-![LIVE auf dem rbmod-Carrier: PORT-PWM und PROG 5V gelb, ARM schaltet sie ein](img/de/servo-rbmod.png)
+![LIVE auf dem rbmod-Carrier: PORT-PWM und PROG 5V hinter Pfeilen, ARM schaltet sie ein](img/de/servo-rbmod.png)
 
 RUDER AUTO und LIMIT RUN behalten die Taste PORT und zeigen eine Karte
 BEREIT an der Stelle des Ausgangsfelds: Zeilen von 30px ab y 96, je zehn,
-so viele, wie die Karte über der Schienenzeile bei y 404 fasst, jede mit
-Punkt, Bezeichnung von 10 Zellen und Zustand von 20. Jeder Zustand
+so viele, wie die Karte über der Schienenzeile bei y 404 fasst, jede mit einem
+[Zeichen](#die-zeichen-einer-ready-zeile), einer Bezeichnung von 10 Zellen und
+einem Zustand von 20. Jeder Zustand
 steht auf einem erhabenen Schild von 24px Höhe, sein rechtes Ende um 30°
 gegen die Senkrechte geschnitten, und die Schilder einer Karte teilen die
 linke Kante, die der breiteste angezeigte Zustand braucht: sein Text, je
@@ -2779,7 +2782,7 @@ Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, verweigert nichts,
 und ein Tippen darauf öffnet die Liste WINKELQUELLE
 ([Servo](Servo-de.md#winkelquelle)). Ein Tippen auf BEREICH öffnet die
 OPTIONEN-Liste von TEST bei ihrer Zeile Bereich. LOG zeigt die
-Testaufzeichnungen: `EIN`, oder `AUS` in Gelb, dann schreibt ein Lauf
+Testaufzeichnungen: `EIN`, oder `AUS` hinter einem Strich, dann schreibt ein Lauf
 keine Datei. Ein Tippen schaltet sie um und speichert; während eines Laufs
 oder seiner Startschritte wird es mit `LOG: Der Lauf behält seine
 Einstellung. Schalte nach dem Lauf um.` abgelehnt, und die Zeile zeigt den
@@ -2913,8 +2916,8 @@ rbmod-Carrier oder den Ausgang des PD mini. Der Hinweis des Haltens lautet
 `Halte 2s: Port und Versorgung gehen an, dann ARM.`, und die Taste blinkt
 300ms, wenn das Halten auslöst. Das Halten führt dann die gemeinsamen
 Schritte des Starts von RUDER AUTO aus: PORT-PWM, die Versorgung, ihre
-Rückmeldung in 1000ms, ARM, ARMED in 500ms. Die Taste zeigt jeden Schritt
-in Gelb, `START, SCHRITT 3 VON 5: RÜCKMELDUNG`; ein Tippen darauf beendet
+Rückmeldung in 1000ms, ARM, ARMED in 500ms. Die Taste nennt jeden Schritt
+in Gelb, `RÜCKMELDUNG ...`; ein Tippen darauf beendet
 sie mit allem aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus
 und nennt sich im Alarmband, zum Beispiel
 `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`; das Band geht, wenn
@@ -2976,7 +2979,7 @@ Die Bedienelemente verhalten sich je nach Zustand so:
 | TEMPO | wird gesetzt; sendet nichts | wird gesetzt; eine gehaltene Stellung wird mit der neuen Rate erneut gesendet |
 | Die Liste des Hubs: TYP, PULSRATE, PULS MIN, MITTE und MAX, TRIMMUNG, WEG, UMKEHREN | werden auf dem Hub gesetzt, wo der Prüfstand SAFE ist; das nächste ARM ruht unter ihnen | nicht erreichbar: das Verlassen eines Funktionsbildschirms zum Hub schaltet auf SAFE |
 | PORT | ein Tippen öffnet die Liste mit OUTPUTS und den 4 Programmierports | gesperrt; nennt die Sperre im Alarmband |
-| SOLL, AUSGANG EIN, AUSGANG AUS auf KST und HITEC | wie auf SUPPLY | wie auf SUPPLY |
+| SET V, SET A auf LIVE, SWEEP und RUDER | ein Tippen öffnet das Tastenfeld | ein Tippen öffnet das Tastenfeld |
 | Die Zeilen von BEREIT auf LIVE, SWEEP und RUDER | ein Tippen behebt die Zeile oder nennt ihren Zustand | kein Druck |
 | 2s HALTEN: ARM + START auf TEST | schaltet ARMED und startet den Lauf nach der Haltegeste | startet den Lauf nach der Haltegeste |
 
@@ -3125,26 +3128,29 @@ misst und der PD mini das Netzteil ist; sonst den PD mini oder, bei
 simuliertem Netzteil, das Modell
 ([Der Strommesser des Laufs](Servo-de.md#der-strommesser-des-laufs)).
 
-GEMESSEN zeigt den Ruderhornwinkel aus der gewählten Quelle AS5600 oder
-IMU, in Zehntelgrad von -180,0° bis +179,9°. Der AS5600 wird 20-mal pro
+GEMESSEN zeigt den Ruderhornwinkel aus der gewählten Quelle AS5600, IMU
+oder Winkelmodul, in Zehntelgrad von -180,0° bis +179,9°. Der AS5600 wird 20-mal pro
 Sekunde ausgelesen; sein Winkel bezieht sich auf den Mittenwert,
 SENSOR-MITTE. Die Zeile NULLPUNKT auf LIVE setzt diese Mitte aus dem
-aktuellen Zählerstand, bei WINKELQUELLE IMU den Nullpunkt der IMU. Er muss
-unter SETUP > SENSORS eingeschaltet sein, antworten und seinen Magneten
+aktuellen Zählerstand, bei WINKELQUELLE IMU den Nullpunkt der IMU, bei
+NODE den des Winkelmoduls. Der AS5600 muss unter SETUP > SENSORS eingeschaltet sein, antworten und seinen Magneten
 erkennen. Ohne Antwort oder Magnet (STATUS MD nicht gesetzt) erscheint
 `---`; der Zählerstand ist dann kein gültiger Winkel. Ein zu schwacher
 oder zu starker Magnet lässt den Winkel sichtbar; das Alarmband nennt
 die Ursache.
 
-Bei gewählter IMU verwendet GEMESSEN deren eingestellte Achse und
-Vorzeichen. Ohne gültigen Wert der gewählten Quelle steht dort `---`.
+Bei gewählter IMU oder gewähltem Winkelmodul verwendet GEMESSEN die
+eingestellte Achse und das Vorzeichen. Ohne gültigen Wert der gewählten Quelle steht dort `---`.
 Ist AS5600 gewählt, aber ausgeschaltet, liefert stattdessen eine vorhandene
 Servorückmeldung den Winkel. SOLL-PULSBREITE daneben zeigt Mikrosekunden.
 
-**Das Netzteil lässt sich auch hier einstellen und schalten.** SOLL unter
-der Grafik enthält Spannungssollwert, Strombegrenzung und Ausgangsschalter
-von SUPPLY. Beide Seiten verwenden dieselben Werte; eine Änderung gilt
-sofort auf beiden.
+**Das Netzteil lässt sich auch hier einstellen.** Unter den Zeilen von BEREIT
+auf LIVE, SWEEP und RUDER zeigen SET V und SET A Spannungssollwert und
+Strombegrenzung von SUPPLY. Beide Seiten verwenden dieselben Werte; eine
+Änderung gilt sofort auf beiden. Einen Ausgangsschalter gibt es hier nicht:
+ARM schaltet das Netzteil ein, DISARM und STOP schalten es aus. Am
+Programmierport des rbmod-Carriers steht dort PROG 5V mit festen 5V, ohne
+Druck.
 
 - Tippe auf einen Sollwert, um das Tastenfeld über dem linken Feld zu
   öffnen. Werte außerhalb der Grenzen werden wie auf SUPPLY begrenzt.
@@ -3175,16 +3181,13 @@ sofort auf beiden.
   ([Servoprogrammierung, Die Versorgung](ServoProgrammer-de.md#die-versorgung)).
   Andere Arten der Portfreigabe lösen diese Rückfrage nicht aus.
 
-- AUSGANG EIN erfordert 2s Halten; AUSGANG AUS wirkt beim Aufsetzen, wie auf SUPPLY.
-  STOP beendet die Haltegeste. Bei einem Spannungssollwert über 6,0V,
-  unabhängig vom Eingabeort, öffnet AUSGANG EIN NUR HV-SERVOS mit der
-  Spannung. Nur das vollständige Halten von 2s HALTEN ZUM ÜBERNEHMEN
-  schaltet ein; die ursprüngliche Haltegeste oder ein Tipp auf ÜBERNEHMEN
-  genügt nicht. Steigt der Sollwert während einer normalen Haltegeste über
-  6,0V, durch SUPPLY oder die Wiederherstellung nach einem Lauf, öffnet
-  deren Ende die Warnung und lässt den Ausgang aus.
-- Beim Verlassen schaltet SERVO einen Ausgang aus, den es über AUSGANG
-  EIN, einen Test oder VERBINDEN eingeschaltet hat. Hält eine
+- Über einem Spannungssollwert von 6,0V, unabhängig vom Eingabeort, schaltet
+  ARM den PD mini nicht ein. Die Zeile VERSORGUNG hat dann ein Kreuz und zeigt
+  `TIPPEN: HV-WARNUNG`; ein Tippen öffnet NUR HV-SERVOS mit der Spannung. Nur
+  das vollständige 2s HALTEN: AUSGANG EIN dort schaltet ein; STOP beendet das
+  Halten.
+- Beim Verlassen schaltet SERVO einen Ausgang aus, den es über ARM,
+  die HV-Warnung, einen Test oder VERBINDEN eingeschaltet hat. Hält eine
   Servoprogrammierung den Port, bleibt der Ausgang an, damit Sitzung und
   Schreibvorgang nicht unterbrochen werden. Er schaltet bei der
   Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet. In der Auszeit
@@ -3195,8 +3198,7 @@ sofort auf beiden.
   Port das Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter
   Ausgang bleibt unverändert; einer, den keine Seite eingeschaltet hat, geht
   aus (siehe SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu
-  SERVO; ihr Öffnen ist kein Verlassen. Ein Druck auf AUSGANG AUS während
-  des Verlassens wird weiterhin gesendet.
+  SERVO; ihr Öffnen ist kein Verlassen.
 
 **SWEEP führt eine Kurve auf dem IOmcu aus.** Ihr Timing hängt damit nicht
 von der Verbindung ab. Die Liste von SWEEP bestimmt KURVE (Rechteck, Sinus
@@ -3324,19 +3326,19 @@ Warnfarbe, etwa `ZULETZT: ABGEBROCHEN - ERROR LINK`.
 
 Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
-| Zeile | Grün | Bernstein: das Halten erledigt es | Rot: das Halten wird abgelehnt |
+| Zeile | Haken, an: Blitz | Pfeil: das Halten erledigt es | Kreuz: das Halten wird abgelehnt |
 | --- | --- | --- | --- |
 | PORT | der Port, der das Servo ansteuert | PORT-PWM aus bei SAFE | ein Port, den eine Programmierung hält; PORT-PWM aus bei ARMED; ein Programmierport des rbmod-Carriers mit festen 5V: `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` |
 | MESSGERÄT | das Messgerät der Servoschiene | - | - |
 | PD MINI | der Ausgang und SET A von SUPPLY, die Strombegrenzung des Laufs: `EIN 2.00A` | `EIN BEI START 2.00A`: der PD mini aus, die Stufen des Laufs schalten ihn ein | kein Netzteil antwortet; der PD mini aus, während der INA3221 3.0V oder mehr auf der Schiene misst: `SCHIENE UNTER SPANNUNG BEI PD MINI AUS: FREMD GESPEIST` |
-| STUFEN | die Stufen, `4.8-6.0V, BROWN-OUT` | eine Stufe über 6.0V: ein Tipp öffnet NUR HV-SERVOS | keine Stufe gewählt; eine Stufe außerhalb der Spannungsgrenzen von SUPPLY |
+| STUFEN | die Stufen, `4.8-6.0V, BROWN-OUT` | eine Stufe über 6.0V, hinter einem Dreieck: ein Tipp öffnet NUR HV-SERVOS | keine Stufe gewählt; eine Stufe außerhalb der Spannungsgrenzen von SUPPLY |
 | BEREICH | die beiden Enden in us | - | BEREICH und WEG legen beide Enden auf PULS MITTE |
 | ARM | ARMED | SAFE: das Halten schaltet ARMED | ein Endlagenlauf oder RUDER AUTO läuft; ein Bericht wird noch geschrieben |
 
-Eine Zeile ist rot, sobald einer ihrer Texte das Halten ablehnt; das
+Eine Zeile hat ein Kreuz, sobald einer ihrer Texte das Halten ablehnt; das
 Halten ist dann grau. Ein Tipp auf PORT öffnet die Portliste, ein Tipp auf
 STUFEN die Liste des automatischen Tests oder bei einer Stufe über 6.0V
-NUR HV-SERVOS. Ein Tipp auf PD MINI, grün oder gelb, öffnet das Tastenfeld
+NUR HV-SERVOS. Ein Tipp auf PD MINI ohne Kreuz öffnet das Tastenfeld
 von SET A innerhalb der Grenzen von SUPPLY
 ([Servo: Die Strombegrenzung des Laufs](Servo-de.md#die-strombegrenzung-des-laufs)).
 Ein Tipp auf MESSGERÄT, solange es PD MINI zeigt, öffnet SETUP > SENSORS
@@ -3366,7 +3368,7 @@ auslöst; eine Änderung danach gilt für den nächsten Lauf. Der Prüfstand hat
 500ms, um ARMED zu melden; danach scheitert die Folge als `ARM: ...`, alle
 Ausgänge aus und der Prüfstand SAFE. Bei eingeschaltetem HV-SERVO und einer
 Stufe über 6.0V öffnet ein Tipp stattdessen NUR HV-SERVOS mit der höchsten
-Stufe; dessen 2s HALTEN ZUM ÜBERNEHMEN schaltet ARMED und startet. Jeder
+Stufe; dessen 2s HALTEN: ARM + START schaltet ARMED und startet. Jeder
 Neustart schaltet HV-SERVO aus.
 
 TEST bleibt beim Start sichtbar; die Zustandszeile nennt die aktuelle
@@ -3392,8 +3394,8 @@ unabhängig von der sichtbaren Seite. Das wartet auf den gesendeten
 AUS-Befehl und einen danach erfassten Messwert, mit dem das Netzteil
 selbst AUS bestätigt. Die Panelanforderung genügt nicht: Der PD mini folgt
 erst einen Verbindungsaustausch und eine Modultransaktion später. Keine
-Einschaltanforderung darf ausstehen, und AUSGANG EIN darf weder auf SERVO
-noch SUPPLY gehalten werden. Nach dem Laufende geänderte Sollwerte
+Einschaltanforderung darf ausstehen, und AUSGANG EIN darf weder auf SUPPLY
+noch auf der HV-Warnung von SERVO gehalten werden. Nach dem Laufende geänderte Sollwerte
 bleiben unverändert.
 
 ![Ein Lauf](img/de/servo-run.png)
@@ -3425,7 +3427,9 @@ RIGHT END bei Hitec.
 An einem SERVO-PWM-Pin läuft die Suche von PULS MITTE bis PULS MIN und
 MAX. An einem Programmierport beginnt sie mit einer Lesesitzung. Bei KST
 und Chaservo verwendet sie NEUTRAL, PULSE LOWER und PULSE UPPER des Servos;
-bei Hitec gilt das Pulsmodell der Familie.
+bei Hitec gilt das Pulsmodell der Familie. NUR SUCHE mit SERVOPULSE BEHALTEN
+braucht keine Antwort: Ohne sie geht die Suche von PULS MITTE bis PULS MIN
+und MAX.
 [Servoverfahren](Servo-de.md#eingebaute-mechanische-endlage) beschreibt
 Methode, Schutzfunktionen und Bericht.
 
@@ -3449,7 +3453,8 @@ PORT-PWM und die Versorgung ein, liest sie zurück, schaltet ARM und
 startet den Lauf ([Servo: Die 5,0V des Laufs](Servo-de.md#die-50v-des-laufs)). Während des Laufs zeigt das Halten LAUF BEENDEN, und OPTIONEN ist
 grau. Für jedes Schreiben schaltet der Lauf selbst auf SAFE und zurück auf
 ARMED; die Zeile ARM zeigt SAFE, solange eine Sitzung den Prüfstand SAFE
-hält. Nach dem letzten Befehl des Laufs schaltet der Prüfstand auf SAFE.
+hält. Nach dem letzten Befehl des Laufs schaltet der Prüfstand auf SAFE und
+die Versorgung des Servos aus.
 STOP, SAFE, Link-Verlust, das Verlassen des Bildschirms, ein Abbruchgrund
 des automatischen Tests oder ein NICHT BESTANDEN beenden den Lauf mit
 allen Ausgängen aus; nach einem NICHT BESTANDEN in einer Sitzung geht die
@@ -3497,7 +3502,7 @@ Die erste Zeile der Karte sagt, was als Nächstes kommt:
 | `1 FEHLT: MESSGERÄT ANTIPPEN` | ein Grund dagegen, und die Zeile, deren Tippen ihn beheben kann; bei mehreren die erste solche Zeile und die Anzahl, `2 FEHLEN: PORT ANTIPPEN` |
 | `1 FEHLT: ARM` | kein Tippen auf der Karte behebt es; ein Tippen auf die Zeile nennt den Grund im Alarmband |
 | `LÄUFT` | die Schritte des Starts, der Lauf oder ein Schritt der Sitzung laufen |
-| `ARMED` | der Prüfstand ist ARMED |
+| `ARMED`, rot hinter einem Blitz | der Prüfstand ist ARMED |
 
 Das Soll von RUDER AUTO hat keine Zeile. Liegt es innerhalb der doppelten
 Toleranz, steht dort `1 FEHLT: TOLERANZ ANTIPPEN`, das Feld auf der linken

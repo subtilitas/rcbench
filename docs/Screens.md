@@ -791,10 +791,10 @@ DISARM, OUTPUT OFF or a CONNECT that switches no supply, never carries it.
 | --- | --- |
 | ARM on MOTOR & ESC and SERVO | `Hold 2s to switch to ARMED.` |
 | ARM on LIVE, SWEEP and RUDDER while it switches PORT PWM or the supply on | `Hold 2s: the port and its supply go on, then ARM.` |
-| OUTPUT ON on SUPPLY and in SERVO's supply box, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
+| OUTPUT ON on SUPPLY, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
 | PROG 5V ON in the PROG 5V box on SUPPLY and RECEIVER, rbmod carrier | `Hold 2s to switch the programming ports' 5V on.` |
 | CONNECT on the KST and HITEC programmers, where the session switches the servo's supply | `Hold 2s to connect and switch the port's supply on.` |
-| APPLY on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
+| The hold on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
 | HOLD 2s: ARM + START on TEST | `Hold 2s to arm and start the test.` |
 | HOLD 2s: ARM + START on LIMIT RUN | `Hold 2s to switch the port and its supply on, ARM and start the limit run.` |
 | HOLD 2s TO WRITE, and WRITE n VALUES on the KST and HITEC programmers | `Hold 2s to write.` |
@@ -1736,7 +1736,7 @@ the switch arms no motor. It has two more columns before `source`:
     switch to ARMED, to 1mAh and 0.01Wh.
 - `pulse` is the pulse COMMANDED shows, in whole us. It is empty while a
   programming session holds the port.
-- `angle` is the angle from the selected source, AS5600 or IMU, shown by
+- `angle` is the angle from the selected source, AS5600, IMU or the angle node, shown by
   MEASURED, to 0.1°. It is empty when the source is disabled, has no valid
   reading or the link is down.
 - A cell is empty while its meter has not delivered that reading.
@@ -2510,34 +2510,37 @@ its address does. Without a window of that channel the rail line reads
 `PROG 5V NO READING` and `--V  --A`, the legend `--V  --A  --W`; the PD
 mini's values never stand in for the PROG 5V.
 
-| Row | Green | Amber | Red |
-| --- | --- | --- | --- |
-| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off: ARM switches it on. Without a target the port line in the warning colour | none |
-| ANGLE, RUDDER | the angle source's name | `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK`; a tap opens the source's settings | none |
-| ZERO, LIVE | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`, tag `ZERO NOT SET`; a tap sets the zero MEASURED reads from | none |
-| ZERO, RUDDER | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`; a tap sets the zero | none |
-| SUPPLY | the rail reads 3.0V or more without a PD mini: `FED FROM ELSEWHERE` | while SAFE and off: `ARM SWITCHES IT ON`. A rail at 3.0V or more with the PD mini off: `FED FROM ELSEWHERE`, and ARM leaves the PD mini off. No PD mini answers: `EXTERNAL`. A programming port holds the PD mini | `ON` for PROG 5V, `ON 6.00V` for the PD mini, while it feeds the servo. A set point past 6.0V: `TAP: HV WARNING`; a tap opens OUTPUT ON's HV warning. PROG 5V not read or held by a programming port |
-| ARM | none | `HOLD 2s`; `ARM ASKED` while the hold's steps run | `ARMED`. A programmer, a limit run or an automatic test that keeps ARM from the bench, named |
+| Row | Check, or bolt while on | Arrow: ARM does it | Triangle or dash: ARM is not refused | Cross: ARM is refused |
+| --- | --- | --- | --- | --- |
+| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off, `J1-1 PWM OFF` | PORT PWM off and ARM does not switch it, for one while a programmer holds the port; no target, or its pins not read | a port that gives no pulse, with its reason |
+| ANGLE, RUDDER | the angle source's name | - | triangle, `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` | - |
+| ZERO, LIVE | `SET` | - | dash, `ZERO NOT SET`: LIVE drives without it; a tap sets the zero MEASURED reads from | - |
+| ZERO, RUDDER | `SET` | - | triangle, `ZERO NOT SET`; a tap sets the zero | - |
+| SUPPLY | bolt: `ON` for PROG 5V, `ON 6.00V` for the PD mini. Check: the rail reads 3.0V or more without a PD mini, `FED FROM ELSEWHERE` | while SAFE and off, `ARM SWITCHES IT ON` | triangle: a rail at 3.0V or more with the PD mini off, `FED FROM ELSEWHERE`, and ARM leaves the PD mini off; no PD mini answers, `EXTERNAL`; a programming port holds the PD mini. Dash: PROG 5V waits on a port with a cross | a set point past 6.0V, `TAP: HV WARNING`; PROG 5V not read or held by a programming port |
+| ARM | bolt, `ARMED` | `HOLD 2s`; `ARM ASKED` while the hold's steps run, `CONFIRM ON NODE` on a node port | dash: another row names the reason ARM is refused | a programmer, a limit run or an automatic test that keeps ARM from the bench, named |
 
 The SUPPLY row's label names the feed: PROG 5V on the rbmod carrier's
 programming port, PD MINI where a PD mini answers, SUPPLY where none does.
 A tap on a row names its state in the alert band, for example
-`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list. No row takes a
+`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list, ANGLE
+the ANGLE SOURCE list ([Servo](Servo.md#angle-source)), and the red SUPPLY row
+past 6.0V the HV warning. No row takes a
 press while another press is held or while ARM's steps run. ZERO takes
 its tap ARMED and SAFE: a zero drives nothing, and the surface sits at
 neutral while the servo holds CENTER.
 
 LIVE's ZERO is the zero MEASURED reads from; after the tap MEASURED reads
-+0.0° at that position. It works for both angle sources:
++0.0° at that position. It works for every angle source:
 
 | ANGLE SOURCE | A tap with a reading on show | Reads SET |
 | --- | --- | --- |
 | AS5600 | takes the live count, 0 to 4095, as ENC CENTER and asks a save: the setting of ENC CENTER on LIVE's and RUDDER's lists and of SETUP > SENSORS > AS5600 center | ENC CENTER is not 0, its default, or a count was taken since the panel started; a center kept from before a restart reads SET |
 | IMU | asks the IMU's own ZERO, the one of SETUP > WIRELESS > IMU: every IMU angle, roll, pitch and yaw, from the current position. It drops RUDDER's zero and MAX taken on the IMU, as that ZERO does | the IMU reports its zero taken; the IMU's zero lasts until the restart |
+| NODE | asks the angle node's own ZERO; refused with its reason in the alert band while the node warms up | the node's zero is taken |
 
 Without a reading from the current link, after a link loss until a new
 reading arrives, while the AS5600 reports no magnet, or without a valid
-IMU reading, a tap takes nothing and names the row's state in the alert
+reading of the IMU or the angle node, a tap takes nothing and names the row's state in the alert
 band: `SET ZERO WITH THE SURFACE AT NEUTRAL`, or `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` on a row that reads SET. RUDDER's ZERO is RUDDER's own
 deflection zero ([Rudder deflection](Servo.md#rudder-deflection)) and
 changes no ENC CENTER. Current limitation: a count of 0 taken as ENC
@@ -2550,7 +2553,7 @@ to 1000ms, the INA3221 cannot tell a supply connected to the rail from the
 PD mini's own output. A supply connected in that time feeds the rail beside
 the PD mini, and the steps arm.
 
-![LIVE on the rbmod carrier: PORT PWM and PROG 5V amber, ARM switches them on](img/servo-rbmod.png)
+![LIVE on the rbmod carrier: PORT PWM and PROG 5V behind arrows, ARM switches them on](img/servo-rbmod.png)
 
 RUDDER AUTO and LIMIT RUN keep the PORT button and show a READY card in
 the output card's place: rows of 30px from y 96, ten on each, the most
@@ -2694,8 +2697,7 @@ or the PD mini's output. The hold's hint reads `Hold 2s: the port and its
 supply go on, then ARM.` and the button flashes 300ms when the hold
 fires. The hold then runs the shared steps of RUDDER AUTO's start: PORT
 PWM, the supply, their read-back within 1000ms, ARM, ARMED within 500ms.
-The button reads each step in amber, `START, STEP 3 OF 5: READ-BACK`; a
-tap on it ends them all off. A step that
+The button names each step in amber, `READ-BACK ...`; a tap on it ends them all off. A step that
 fails switches every output off and names itself in the alert band, for
 example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`; the band goes when the
 screen is left. Where nothing reads off, the hold arms at once.
@@ -2751,7 +2753,7 @@ What each control does while the bench is SAFE:
 | SPEED | set; sends nothing | set; a held position is sent again at the new rate |
 | The hub's list: TYPE, FRAME RATE, PULSE MIN, CENTER and MAX, TRIM, TRAVEL, REVERSE | set on the hub, where the bench is SAFE; the next ARM rests under them | not reachable: the hub's leave of a function screen switches to SAFE |
 | PORT | a tap opens the list of OUTPUTS and the 4 programming ports | locked; names the lock in the alert band |
-| SET, OUTPUT ON, OUTPUT OFF on KST and HITEC | as on SUPPLY | as on SUPPLY |
+| SET V, SET A on LIVE, SWEEP and RUDDER | a tap opens the keypad | a tap opens the keypad |
 | READY's rows on LIVE, SWEEP and RUDDER | a tap fixes the row or names its state | no press |
 | HOLD 2s: ARM + START on TEST | arms the bench and starts the run after its hold | starts the run after its hold |
 
@@ -2891,24 +2893,26 @@ the run starts: the INA3221 channel while the INA3221 is that meter and the
 supply is the PD mini, the PD mini's readings otherwise, and the model's
 with the supply modelled ([The meter](Servo.md#the-meter)).
 
-MEASURED shows the horn angle from the selected source, AS5600 or IMU,
-in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
+MEASURED shows the horn angle from the selected source, AS5600, IMU or the
+angle node, in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
 from its center count, ENC CENTER, and read 20 times per second. LIVE's
 ZERO row sets that center from the live count, the IMU's zero with ANGLE
-SOURCE IMU. It requires AS5600
-enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
+SOURCE IMU, the node's with NODE. The AS5600 angle requires AS5600 enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
 No response or no magnet (STATUS MD clear) gives `---`; the count is then
 not a valid angle. A weak or strong magnet warning leaves the angle visible
 and identifies the condition in the alert band.
 
-With IMU selected, MEASURED uses its configured axis and sign. Without a
+With IMU or NODE selected, MEASURED uses the configured axis and sign. Without a
 valid selected-source reading it shows `---`. If AS5600 is selected but
 disabled, available servo feedback supplies the angle instead. COMMANDED
 beside it shows pulse width in microseconds.
 
-**The supply can also be set and switched here.** Below the plot, SET shows
-SUPPLY's voltage and current-limit set points and output switch. Both
-screens use the same values; changing either screen updates the other.
+**The supply can also be set here.** Under the READY rows of LIVE, SWEEP and
+RUDDER, SET V and SET A show SUPPLY's voltage and current-limit set points.
+Both screens use the same values; changing either screen updates the other.
+There is no output switch: ARM switches the supply on, DISARM and STOP switch
+it off. On the rbmod carrier's programming port the row reads PROG 5V, whose
+5V is fixed, and takes no press.
 
 - A tap on a set point opens the keypad over the left card. A value outside
   the caps is brought inside them, as on SUPPLY.
@@ -2936,15 +2940,12 @@ screens use the same values; changing either screen updates the other.
   OFF ([Servo programmer, The supply](ServoProgrammer.md#the-supply)).
   No other end of a port's hold asks.
 
-- OUTPUT ON requires a 2s hold; OUTPUT OFF acts on the press, as on SUPPLY.
-  STOP cancels a hold. Above a 6.0V set point, wherever it was entered,
-  OUTPUT ON opens HV SERVOS ONLY with the voltage. Only a completed HOLD
-  2s TO APPLY switches on; the switch's original hold or a tap on APPLY
-  cannot. If the set point rises above 6.0V during an ordinary hold, through
-  SUPPLY or restoration after a run, the completed hold opens the warning
-  and leaves the output off.
-- Leaving SERVO turns off an output it switched on, whether through OUTPUT
-  ON, a test or the programmer's CONNECT. If a programmer holds the port,
+- ARM does not switch the PD mini on above a 6.0V set point, wherever it was
+  entered. The SUPPLY row then has a cross and reads `TAP: HV WARNING`; a tap
+  opens HV SERVOS ONLY with the voltage. Only its completed HOLD 2s: OUTPUT ON
+  switches on; STOP cancels the hold.
+- Leaving SERVO turns off an output it switched on, whether through ARM,
+  the HV warning, a test or the programmer's CONNECT. If a programmer holds the port,
   the output stays on to avoid interrupting the session or a write. It
   turns off when the port is released, unless SERVO has been reopened.
   Left in the off time of the session's power cycle, the output does not
@@ -2953,8 +2954,7 @@ screens use the same values; changing either screen updates the other.
   also counts as switched on by SERVO. An output another screen
   switched on is left unchanged; one no screen switched on goes off
   (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
-  opening them is not leaving it. An OUTPUT OFF press made while leaving
-  is still sent.
+  opening them is not leaving it.
 
 **SWEEP runs a curve on the IOmcu**, keeping its timing independent of the
 link. SWEEP's list sets CURVE (square, sine or triangle) and SPEED
@@ -3113,7 +3113,7 @@ moves the servo. The settings are read when the hold fires; a change after
 that reaches the next run. The bench has 500ms to report ARMED; past that
 the sequence fails as `ARM: ...`, every output off and the bench SAFE.
 With HV SERVO on and a step above 6.0V chosen, a tap opens HV SERVOS ONLY
-with the highest step instead, and its HOLD 2s TO APPLY arms and starts.
+with the highest step instead, and its HOLD 2s: ARM + START arms and starts.
 HV SERVO is reset to off on every restart.
 
 TEST remains visible at startup, with the current step on its state line.
@@ -3137,7 +3137,7 @@ visible screen. Restoration waits until the run's OFF has been sent and
 a later sample confirms that the supply itself is off. A panel request
 alone is insufficient: the PD mini follows one link exchange and one
 module transaction later. No ON may be pending, and OUTPUT ON must not
-be held on SERVO or SUPPLY. Set points edited after the run ends are
+be held on SUPPLY or on SERVO's HV warning. Set points edited after the run ends are
 left unchanged.
 
 ![A run](img/servo-run.png)
@@ -3167,7 +3167,8 @@ LEFT END and RIGHT END for Hitec.
 On a SERVO PWM pin, the search runs from PULSE CENTER to PULSE MIN and MAX.
 On a programming port, a read session comes first. For KST and Chaservo,
 the search uses the servo's NEUTRAL, PULSE LOWER and PULSE UPPER; Hitec uses
-its family's pulse model.
+its family's pulse model. SEARCH ONLY with SERVO PULSES at KEEP needs no
+answer: without one it searches from PULSE CENTER to PULSE MIN and MAX.
 [Servo procedures](Servo.md#installed-mechanical-limit) describes the
 method, protections and report.
 
@@ -3190,7 +3191,8 @@ PD mini to 5.0V, switches PORT PWM and the supply on, reads them back,
 arms and starts the run ([Servo: The run's 5.0V](Servo.md#the-runs-50v)). While the run runs the hold reads STOP RUN, and
 OPTIONS is grey. Each write switches the bench to SAFE and back to
 ARMED; the ARM row reads SAFE while a session holds the bench SAFE.
-After the run's last command the bench switches to SAFE. STOP,
+After the run's last command the bench switches to SAFE and the
+servo's supply off. STOP,
 SAFE, link loss, leaving the screen, an automatic-test abort condition or
 a FAIL ends the run with every output off; after a FAIL in a session the
 supply goes off once the LEAVE gave the port back. The run writes
