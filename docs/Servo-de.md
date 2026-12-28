@@ -10,8 +10,8 @@ kann sie auch die eigenen Weggrenzen des Servos verringern. Das zweite
 Verfahren, der Abgleich, braucht einen Sensor für den gemeinsamen Strom
 zweier Ausgänge. Dieser Sensor ist nicht bestückt; der Abgleich läuft
 deshalb nur mit einem simulierten Servo. Ihre Vorgabewerte stammen aus
-`servo_limit_defaults()` und `servo_sync_defaults()` in `shared/servo/`. Das
-dritte, der [automatische Test](#automatischer-test), liest den Strom des
+`servo_limit_defaults()` in `shared/servo/` und `servo_sync_defaults()` in
+`test/host/`. Das dritte, der [automatische Test](#automatischer-test), liest den Strom des
 Netzteils, das das Servo versorgt. RUDER, eine Funktionsseite von SERVO,
 liest den Ausschlag einer Ruderfläche in ° und mm
 ([Ruderausschlag](#ruderausschlag)).
@@ -758,8 +758,8 @@ solange der Port gehalten wird, ein gesetzter STOP oder verlorene
 Touch-Ereignisse halten den Prüfstand SAFE, und ein ARM, das nicht ankommt,
 beendet den Lauf.
 
-Der Abgleich ist ein Modul in `shared/servo`, auf dem Host gegen ein
-modelliertes Servo getestet; keines der beiden Firmware-Images ruft es auf.
+Der Abgleich ist `test/host/servo_sync.c` und läuft in der Host-Suite gegen ein
+modelliertes Servo (`test/host/servo_sim.c`); kein Firmware-Image enthält ihn.
 
 ### Was einen Endlagenlauf beendet
 

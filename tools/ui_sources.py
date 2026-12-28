@@ -57,8 +57,6 @@ EXCLUDED = {
         "its judgment through esc_wire_node.c",
     "shared/files/fm_logname.c":
         "a run's new name on the card, the logger task's; no screen calls it",
-    "shared/servo/servo_sync.c":
-        "the synchronisation search, which no screen starts",
 }
 
 

@@ -59,6 +59,7 @@ FP_FLAGS = ["-ffp-contract=off"]
 SOURCES = [
     "test/host/render_screen.c",
     "test/host/render_shot.c",
+    "test/host/servo_sim.c",
     *ui_sources.SOURCES,
     "shared/bench/kst_link.c",
     "shared/outputs/kst_port.c",

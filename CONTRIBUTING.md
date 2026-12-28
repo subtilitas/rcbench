@@ -139,8 +139,8 @@ A change fails if:
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
   (`tools/module_sources.py --check`), lies in a folder whose files lie in
   subfolders ([A file in a subfolder](docs/Building.md#a-file-in-a-subfolder)),
-  is not compiled into the host suite, or
-  is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
+  is not compiled into the host suite, is linked by no test or, under `shared/`,
+  is reached by no source under `firmware/`, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
   `firmware/rpbb/core` is neither compiled into the host suite nor named in

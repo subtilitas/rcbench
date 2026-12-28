@@ -22,7 +22,11 @@ function of that job does (`shared/header_dirs.cmake`).
 - a name in a CMake file with no file behind it;
 - a file named twice in one `set()` or in one `list()`;
 - two C files of one name: the coverage counters are found by that name;
-- a C file or a header in a folder of MOVED, whose files lie in subfolders.
+- a C file or a header in a folder of MOVED, whose files lie in subfolders;
+- a C file of `shared/` that no firmware reaches: no name it defines stands in
+  a source under `firmware/`, or in a module's file such a source reaches.
+  What the tests alone link lies in `test/host`.  The modules of `protocols/`
+  are left out: each is a library that leaves the repository whole.
 
 SPDX-License-Identifier: MIT
 """
@@ -33,6 +37,8 @@ import argparse
 import pathlib
 import re
 import sys
+
+import check_layers
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 #: The folders whose subfolders are modules.
@@ -53,6 +59,12 @@ MOVED: dict[str, tuple[str, ...]] = {
 # A C file of the module: no path out of the folder, no CMake variable.
 _OWN = re.compile(r"(?:[\w-]+/)*[\w-][\w.-]*\.c")
 _HERE = re.compile(r"\$\{CMAKE_CURRENT_(?:LIST|SOURCE)_DIR\}/")
+# What a C file defines at the start of a line, no static name.
+_DEFINED = re.compile(
+    r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b(\w+)\s*"
+    r"(?=[(\[=;])",
+    re.M)
+_WORD = re.compile(r"[A-Za-z_]\w*")
 _LISTS = re.compile(r"\b(?:set|list)\s*\(([^()]*)\)")
 
 
@@ -290,6 +302,55 @@ def problems(root: pathlib.Path = REPO) -> list[str]:
     return out + old_places(root)
 
 
+def unreached(root: pathlib.Path = REPO) -> list[str]:
+    """Name the C files of `shared/` that no firmware reaches.
+
+    A file is reached when a source under `firmware/`, or a reached file,
+    holds a name it defines.  A header counts with what it holds of code: the
+    lines that begin with a space or a `#`, so a declaration reaches nothing.
+
+    Args:
+        root: The repository root.
+
+    Returns:
+        One sentence a file.
+    """
+    def text(path: pathlib.Path) -> str:
+        return check_layers.without_comments(
+            path.read_text(encoding="utf-8", errors="replace"))
+
+    kinds = (".c", ".h", ".def", ".S")
+    headers: dict[str, list[pathlib.Path]] = {}
+    for top in ROOTS:
+        for path in (root / top).rglob("*"):
+            if path.suffix in kinds[1:3]:
+                headers.setdefault(path.name, []).append(path)
+    files = [root / path for module in modules(root)
+             for path in sources(module, root)]
+    owner: dict[str, list[pathlib.Path]] = {}
+    for path in files:
+        for name in _DEFINED.findall(text(path)):
+            owner.setdefault(name, []).append(path)
+    todo = [p for p in (root / "firmware").rglob("*") if p.suffix in kinds]
+    seen = set(todo)
+    while todo:
+        path = todo.pop()
+        code = text(path)
+        found = [h for _, name in check_layers.includes(path.name, code)
+                 for h in headers.get(name.rsplit("/", 1)[-1], [])]
+        if path.suffix == ".h":
+            code = "\n".join(line for line in code.splitlines()
+                             if line[:1] in (" ", "#"))
+        found += [p for word in set(_WORD.findall(code))
+                  for p in owner.get(word, [])]
+        todo += set(found) - seen
+        seen.update(found)
+    return [f"{path.relative_to(root).as_posix()} is reached by no source "
+            "under firmware/: what the tests alone link lies in test/host"
+            for path in files
+            if path not in seen and path.is_relative_to(root / "shared")]
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the problems; with --check, fail on one.
 
@@ -303,7 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true",
                     help="exit 1 when a C file and the lists differ")
     args = ap.parse_args(argv)
-    found = problems()
+    found = problems() + unreached()
     for line in found:
         print(line)
     if not found:

@@ -185,7 +185,31 @@ def test_the_check_holds_the_old_places(tmp_path, monkeypatch):
     assert said.startswith("shared/ui/a.c lies in shared/ui itself")
 
 
+def test_a_file_the_tests_alone_link_is_named(tmp_path):
+    """A call, a table and a macro reach a file; a declaration does not."""
+    root = tree(tmp_path, {
+        "firmware/panel/main.c": '#include "a.h"\nvoid m(void)\n{\n'
+                                 "    a_go(); /* sim_go() */\n}\n",
+        "shared/a/CMakeLists.txt": "set(SRCS a.c b.c c.c d.c sim.c sim2.c)\n",
+        "shared/a/include/a.h": "void a_go(void);\nvoid sim_go(void);\n"
+                                "#define A_D() d_go()\n"
+                                "static inline int a_c(void)\n{\n"
+                                "    return c_go(1);\n}\n",
+        "shared/a/a.c": "void a_go(void)\n{\n    use(k_b);\n}\n",
+        "shared/a/b.c": "const int k_b[2] = { 1, 2 };\n",
+        "shared/a/c.c": "int c_go(int a)\n{\n    return a;\n}\n",
+        "shared/a/d.c": "void d_go(void)\n{\n}\n",
+        "shared/a/sim.c": "void sim_go(void)\n{\n}\n"
+                          "static void use(void)\n{\n}\n",
+        "shared/a/sim2.c": "void sim2_go(void)\n{\n    sim_go();\n}\n",
+        "protocols/p/CMakeLists.txt": "set(SRCS p.c)\n",
+        "protocols/p/p.c": "void p_go(void)\n{\n}\n"})
+    assert [line.split()[0] for line in ms.unreached(root)] == [
+        "shared/a/sim.c", "shared/a/sim2.c"]
+
+
 def test_the_tree_has_every_file_in_its_list():
     """No C file of shared/ and protocols/ is in no list."""
     assert ms.problems() == []
+    assert ms.unreached() == []
     assert len(ms.host_sources()) > 500

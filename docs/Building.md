@@ -160,7 +160,9 @@ subfolder with the subfolder's name (`plane/plane_art.c`). The panel, the IOmcu,
 the nodes and the host suite build from that list.
 `tools/module_sources.py` reads it for the coverage, the renderers
 and the source checks. `tools/module_sources.py --check` fails on a C file no list
-names and on a name without a file. A file the renderers must not compile is an
+names, on a name without a file and on a C file of `shared/` that no source under
+`firmware/` reaches: what the tests alone link, a model or a simulator, lies in
+`test/host`. A file the renderers must not compile is an
 entry with its reason in `EXCLUDED` of `tools/ui_sources.py`; a table without a
 function is one in `DATA_ONLY` of `tools/coverage.py`. A test is an entry of its
 own in `test/host/CMakeLists.txt`.
@@ -779,7 +781,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/check_comment_only.py` | proves that a change between two commits touches comments and docstrings only, by comparing the C token streams and the Python syntax trees: `tools/check_comment_only.py BASE [HEAD]` |
 | `tools/ui_sources.py` | the C sources that `render_ui.py` and `frame_cost.py` compile: `shared/ui` and the modules the screens use whole from their `CMakeLists.txt`, less `EXCLUDED`, and single files of the other modules; data only |
 | `tools/lib/` | what several tools share and no command: `git.py` runs git, gives its output, and lists the tracked files (`tracked()`) for every check that reads the tree; `test_lib_git.py` fails on a tool that lists them with a call of its own |
-| `tools/module_sources.py` | reads the C files of each module under `shared/` and `protocols/` from its CMake files, for `coverage.py`, `ui_sources.py`, `check_holds.py` and `stack_check.py`; `--check` fails on a C file at any depth that no CMake file of its module names, on a name without a file, on a file named twice in one list and on two C files of one name ([A new C file](#a-new-c-file)) |
+| `tools/module_sources.py` | reads the C files of each module under `shared/` and `protocols/` from its CMake files, for `coverage.py`, `ui_sources.py`, `check_holds.py` and `stack_check.py`; `--check` fails on a C file at any depth that no CMake file of its module names, on a name without a file, on a file named twice in one list, on two C files of one name and on a C file of `shared/` no firmware reaches ([A new C file](#a-new-c-file)) |
 | `tools/move_files.py` | moves files to other folders by a table (old path, TAB, new path) and rewrites every place that names them ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)); `--check BASE` proves that the working tree is `BASE` moved and that no code token changed, `--left` lists what is by hand, `--objects` compares the objects of two builds |
 | `tools/check_layers.py`, `tools/layers.txt` | holds the includes between the modules of `shared/`, `protocols/`, `firmware/`, the touch injector and the web pages to the list of levels in `layers.txt`; `--check` fails on an upward or sideways include, a cycle, a use the list does not name or no include needs, a private header outside its module and a stale table; `--update` writes the tables of `docs/Building*.md` ([Layers](#layers)) |
 | `tools/check_prefixes.py`, `tools/prefixes.txt` | holds the first word of file and function names to one table: for each folder of `shared/`, `protocols/` and `firmware/` the words its C files and headers begin with, and for each short form of at most 5 characters that begins a function and is no word of a file name (`nsp_`) the header that declares it; `--check` fails on a name the table lacks and on an entry no name uses. A function whose first word is a word of a file name is not held to that file |

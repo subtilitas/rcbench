@@ -9,8 +9,8 @@ on a programming port, it can also reduce the servo's own travel limits.
 The second, the synchroniser, needs a sensor that measures the combined
 current of two outputs. That sensor is not fitted, so the synchroniser
 runs only against a simulated servo.
-Their defaults are from `servo_limit_defaults()` and `servo_sync_defaults()`
-in `shared/servo/`. The third, the [automatic test](#automatic-test), reads
+Their defaults are from `servo_limit_defaults()` in `shared/servo/` and
+`servo_sync_defaults()` in `test/host/`. The third, the [automatic test](#automatic-test), reads
 the current of the supply that feeds the servo. RUDDER, a function screen of
 SERVO, reads a control surface's deflection in ° and mm
 ([Rudder deflection](#rudder-deflection)).
@@ -694,8 +694,8 @@ screen and the programming port: its ARM is refused while the port is
 held, a STOP latch or lost touch events keep the bench SAFE, and an ARM
 that does not land ends the run.
 
-The synchroniser is a module in `shared/servo`, tested on the host against
-a modelled servo; neither firmware image calls it.
+The synchroniser is `test/host/servo_sync.c`, run in the host suite against
+a modelled servo (`test/host/servo_sim.c`); no firmware image has it.
 
 ### What ends a limit run
 
