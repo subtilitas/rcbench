@@ -178,6 +178,36 @@ bool ncore_kept_save(const ncore_store_t *s, const ncore_rec_t *r,
 bool ncore_kept_erase(const ncore_store_t *s, const ncore_rec_t *r,
                       const ncore_rec_t *mark);
 
+/** @brief The waits between the tries of a change the store did not take, ms:
+ *         the first, then twice the one before, up to the last.  The longest
+ *         gives 24 tries a day, 8,760 a year, of 126 entries a page: 70 page
+ *         erases a year of the flash's 100,000 for a one-entry record. @{ */
+#define NCORE_AGAIN_MS     10000u    /**< after the change */
+#define NCORE_AGAIN_MAX_MS 3600000u  /**< at most */
+/** @} */
+
+/** @brief When a change that the store did not take is tried again. */
+typedef struct {
+    uint32_t wait_ms; /**< the wait under way */
+    uint32_t from_ms; /**< since when */
+} ncore_again_t;
+
+/**
+ * @brief The first try was made: the first wait starts.
+ * @param a      the waits
+ * @param now_ms the clock, ms
+ */
+void ncore_again_start(ncore_again_t *a, uint32_t now_ms);
+
+/**
+ * @brief Whether the wait is over: the change is tried now, and the next wait,
+ *        twice as long, starts.
+ * @param a      the waits
+ * @param now_ms the clock, ms
+ * @return true when the wait is over
+ */
+bool ncore_again_due(ncore_again_t *a, uint32_t now_ms);
+
 #ifdef __cplusplus
 }
 #endif

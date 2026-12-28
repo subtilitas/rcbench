@@ -45,3 +45,33 @@ dial_bond_t dial_bond_load(const ncore_store_t *s, uint8_t *out);
  * @return true when the store took it
  */
 bool dial_bond_store(const ncore_store_t *s, const uint8_t *v);
+
+/** @brief The last bind or forget on its way to the store.  Zeroed: none. */
+typedef struct {
+    bool          owed;             /**< the store did not take it yet */
+    bool          bind;             /**< a bind; else a forget */
+    uint8_t       v[DIAL_BOND_LEN]; /**< the bind's panel */
+    ncore_again_t again;            /**< when it is tried again */
+} dial_bond_way_t;
+
+/**
+ * @brief A bind or a forget: tried at once, in place of one still owed.
+ * @param w      the way to the store
+ * @param s      the store
+ * @param v      DIAL_BOND_LEN bytes; NULL forgets
+ * @param now_ms the clock, ms
+ * @return true when the store took it; else dial_bond_step() tries it again
+ */
+bool dial_bond_change(dial_bond_way_t *w, const ncore_store_t *s,
+                      const uint8_t *v, uint32_t now_ms);
+
+/**
+ * @brief The clock: a bind or forget the store did not take is tried again
+ *        after each wait (ncore_again_due()).
+ * @param w      the way to the store
+ * @param s      the store
+ * @param now_ms the clock, ms
+ * @return true at the try that the store took
+ */
+bool dial_bond_step(dial_bond_way_t *w, const ncore_store_t *s,
+                    uint32_t now_ms);

@@ -119,8 +119,45 @@ TEST_CASE(a_power_cut_within_a_bind_or_a_forget_never_opens_the_dial)
     }
 }
 
+/* A forget whose erase fails would bring the panel back at the next start. */
+TEST_CASE(a_bind_or_forget_the_store_does_not_take_is_tried_again)
+{
+    uint8_t v[DIAL_BOND_LEN];
+    dial_bond_way_t w = { 0 };
+    uint32_t now = UINT32_MAX - 15000u;      /* across the clock's wrap */
+    sf_reset();
+    CHECK(!dial_bond_step(&w, &k_sf, now));
+    CHECK(dial_bond_change(&w, &k_sf, k_panel, now));
+    CHECK(!dial_bond_step(&w, &k_sf, now + NCORE_AGAIN_MAX_MS));
+    CHECK_EQ(g_sf.changes, 2u);
+    g_sf.power = 0u;
+    CHECK(!dial_bond_change(&w, &k_sf, NULL, now));
+    CHECK_EQ(dial_bond_load(&k_sf, v), DIAL_BOND_PANEL);
+    now += NCORE_AGAIN_MS - 1u;
+    g_sf.power = 1u;                         /* half of the forget */
+    CHECK(!dial_bond_step(&w, &k_sf, now));
+    CHECK_EQ(g_sf.power, 1u);
+    CHECK(!dial_bond_step(&w, &k_sf, ++now));
+    CHECK_EQ(g_sf.power, 0u);
+    now += 2u * NCORE_AGAIN_MS - 1u;
+    g_sf.power = 9u;
+    CHECK(!dial_bond_step(&w, &k_sf, now));
+    CHECK(dial_bond_step(&w, &k_sf, ++now));
+    CHECK_EQ(dial_bond_load(&k_sf, v), DIAL_BOND_NONE);
+    CHECK(!dial_bond_step(&w, &k_sf, now + NCORE_AGAIN_MAX_MS));
+    /* A bind in place of a forget still owed: the bind is what is tried. */
+    g_sf.power = 0u;
+    CHECK(!dial_bond_change(&w, &k_sf, NULL, now));
+    CHECK(!dial_bond_change(&w, &k_sf, k_panel, now));
+    g_sf.power = 9u;
+    CHECK(dial_bond_step(&w, &k_sf, now + NCORE_AGAIN_MS));
+    CHECK_EQ(dial_bond_load(&k_sf, v), DIAL_BOND_PANEL);
+    CHECK(memcmp(v, k_panel, sizeof v) == 0);
+}
+
 int main(void)
 {
+    RUN(a_bind_or_forget_the_store_does_not_take_is_tried_again);
     RUN(a_bound_panel_that_is_lost_keeps_the_dial_closed);
     RUN(a_panel_bound_before_the_mark_is_valid_and_gets_it);
     RUN(a_power_cut_within_a_bind_or_a_forget_never_opens_the_dial);

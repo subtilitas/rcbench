@@ -419,8 +419,10 @@ address type other than 0 and 1, may belong to a bench. It does not
 advertise: no central connects and none is bound, its own panel included.
 The face reads `BOUND PANEL NOT READABLE`, `HOLD BUTTON 10s` (on the K518
 `HOLD GLASS 10s`), `TO FORGET THE PANEL` and `THEN BIND AGAIN`. The 10s hold
-or `forget` ends it, and any central may bind the Dial then. NVS that refuses
-the erase as well closes the Dial again at its next start.
+or `forget` ends it, and any central may bind the Dial then. When NVS
+refuses the erase, the Dial tries again after 10s, then after twice the wait each
+time, 1h at most, and so it does with a bind; a restart before that brings back
+the state NVS holds.
 
 NVS drops a damaged record and answers that none is stored. The Dial therefore
 keeps a second record beside the address, a mark that a panel was bound: a mark

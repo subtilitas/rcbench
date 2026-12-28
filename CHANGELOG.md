@@ -18,7 +18,8 @@ history is in git.
   screen asks for the axis; the node turned about X as if that were the choice ([The touch nodes](docs/Nodes-round.md)).
 - Dial: a bound panel that cannot be read keeps the Dial closed. It does not advertise, its face reads `BOUND PANEL NOT
   READABLE`, and the 10s hold that forgets the panel opens it to a new bind. It advertised to anyone, and the next bench in
-  range took it ([Dial, Bind](docs/Dial.md#bind)).
+  range took it. A bind or a forget that the Dial's memory did not take is tried again after 10s, then at growing
+  intervals of up to 1h ([Dial, Bind](docs/Dial.md#bind)).
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal

@@ -46,6 +46,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "host/ble_hs.h"
 #include "nc_ble.h"
 #include "nc_nvs.h"
@@ -106,6 +107,11 @@ static atomic_uint_least32_t s_param_fails; /**< parameter requests the
 /** @brief The bound panel. @{ */
 static atomic_int s_bond; /**< dial_bond_t: whose connection is taken */
 static ble_addr_t s_panel; /**< the bound panel's address */
+static dial_bond_way_t s_way; /**< the last bind or forget on its way to NVS,
+                                   under s_way_mx */
+static SemaphoreHandle_t s_way_mx; /**< binds come from the NimBLE host, forgets
+                                        from the button and the console, tries
+                                        from the face's task */
 /** @} */
 /**
  * @brief Whether the Dial is in a state of its bond.
@@ -221,7 +227,8 @@ static void bind_load(void)
 }
 
 /**
- * @brief Keep a panel's address in NVS, or erase it.
+ * @brief Keep a panel's address in NVS, or erase it; dial_ble_poll() tries
+ *        again what NVS did not take.
  * @param a the address; NULL erases
  */
 static void bind_store(const ble_addr_t *a)
@@ -231,8 +238,14 @@ static void bind_store(const ble_addr_t *a)
         v[0] = a->type;
         memcpy(v + 1, a->val, 6);
     }
-    if (!dial_bond_store(&nc_nvs, a != NULL ? v : NULL)) {
-        ESP_LOGW(TAG, "NVS did not take the bind");
+    (void)xSemaphoreTake(s_way_mx, portMAX_DELAY);
+    const bool ok = dial_bond_change(&s_way, &nc_nvs, a != NULL ? v : NULL,
+                                     (uint32_t)(esp_timer_get_time() / 1000));
+    (void)xSemaphoreGive(s_way_mx);
+    if (!ok) {
+        ESP_LOGW(TAG, "NVS did not take the %s: tried again in %us",
+                 a != NULL ? "bind" : "forget",
+                 (unsigned)(NCORE_AGAIN_MS / 1000u));
     }
 }
 
@@ -375,6 +388,7 @@ static const nc_ble_proto_t k_proto = {
 void dial_ble_start(void)
 {
     s_rx = xQueueCreate(PANEL_QUEUE, sizeof(panel_pkt_t));
+    s_way_mx = xSemaphoreCreateMutex();
     bind_load();
     if (!nc_ble_start(&k_proto)) {
         return;
@@ -441,6 +455,13 @@ void dial_ble_poll(void)
         && now_ms - turn_ms >= DK_IDLE_MS) {
         atomic_store(&s_idle, true);
         ask_params(DK_LATENCY_IDLE);
+    }
+    /* A flash write stalls the update's own: it waits for that. */
+    if (!devota_active() && xSemaphoreTake(s_way_mx, 0) == pdTRUE) {
+        if (dial_bond_step(&s_way, &nc_nvs, now_ms)) {
+            ESP_LOGI(TAG, "%s", s_way.bind ? "bind stored" : "forget stored");
+        }
+        (void)xSemaphoreGive(s_way_mx);
     }
 }
 

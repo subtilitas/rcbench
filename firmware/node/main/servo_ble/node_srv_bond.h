@@ -138,19 +138,10 @@ typedef enum {
                            bring the other mode */
 } nbd_app_note_t;
 
-/** @brief The waits between the writes of an APP MODE the store did not take,
- *         ms: the first, then twice the one before, up to the last.  The
- *         longest gives 24 writes a day, 8,760 a year, of 126 entries a page:
- *         70 page erases a year of the flash's 100,000. @{ */
-#define NBD_APP_AGAIN_MS     10000u    /**< after the switch */
-#define NBD_APP_AGAIN_MAX_MS 3600000u  /**< at most */
-/** @} */
-
 /** @brief An APP MODE on its way to the store. */
 typedef struct {
-    uint8_t  note;    /**< nbd_app_note_t */
-    uint32_t wait_ms; /**< UNSAVED: the wait under way */
-    uint32_t from_ms; /**< UNSAVED: since when */
+    uint8_t       note;  /**< nbd_app_note_t */
+    ncore_again_t again; /**< UNSAVED: when it is written again */
 } nbd_app_t;
 
 /** @brief What the screen shows of the bond. */

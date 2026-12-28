@@ -359,7 +359,7 @@ void node_srv_bsec_app_toggle(uint32_t now_ms)
     atomic_store(&s_app, on);
     if (!nbd_app_switch(&s_app_way, &nc_nvs, on, now_ms)) {
         ESP_LOGW(TAG, "APP MODE not stored: written again in %us",
-                 (unsigned)(NBD_APP_AGAIN_MS / 1000u));
+                 (unsigned)(NCORE_AGAIN_MS / 1000u));
     }
     ESP_LOGI(TAG, "APP MODE %s", on ? "ON" : "OFF");
 }

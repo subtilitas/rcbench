@@ -463,7 +463,7 @@ TEST_CASE(an_app_mode_that_is_not_stored_is_written_again_until_it_is)
     CHECK_EQ(g_store.writes - was, 24u);
     /* An output on when the wait ends: written once none is. */
     g_store.takes = true;
-    now += NBD_APP_AGAIN_MAX_MS;
+    now += NCORE_AGAIN_MAX_MS;
     CHECK(!nbd_app_step(&a, &s, false, false, now));
     CHECK_EQ(a.note, NBD_APP_UNSAVED);
     CHECK(nbd_app_step(&a, &s, false, true, now + 100u));
@@ -472,7 +472,7 @@ TEST_CASE(an_app_mode_that_is_not_stored_is_written_again_until_it_is)
     CHECK_EQ(note, NBD_APP_KEPT);
     /* Stored: no write follows. */
     const unsigned done = g_store.writes;
-    CHECK(!nbd_app_step(&a, &s, false, true, now + 2u * NBD_APP_AGAIN_MAX_MS));
+    CHECK(!nbd_app_step(&a, &s, false, true, now + 2u * NCORE_AGAIN_MAX_MS));
     CHECK_EQ(g_store.writes, done);
     CHECK(nbd_app_switch(&a, &s, true, now));
     CHECK(nbd_app_load(&s, &note));
@@ -489,7 +489,7 @@ TEST_CASE(an_app_mode_that_cannot_be_read_is_not_written)
     g_store.takes = true;
     CHECK(!nbd_app_load(&s, &a.note));
     g_store.writes = 0u;
-    CHECK(!nbd_app_step(&a, &s, false, true, NBD_APP_AGAIN_MAX_MS));
+    CHECK(!nbd_app_step(&a, &s, false, true, NCORE_AGAIN_MAX_MS));
     CHECK_EQ(g_store.writes, 0u);
     CHECK_EQ(a.note, NBD_APP_UNREAD);
 }

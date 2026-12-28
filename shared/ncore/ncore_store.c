@@ -143,3 +143,20 @@ bool ncore_kept_erase(const ncore_store_t *s, const ncore_rec_t *r,
 {
     return ncore_erase(s, mark) && ncore_erase(s, r);
 }
+
+void ncore_again_start(ncore_again_t *a, uint32_t now_ms)
+{
+    a->wait_ms = NCORE_AGAIN_MS;
+    a->from_ms = now_ms;
+}
+
+bool ncore_again_due(ncore_again_t *a, uint32_t now_ms)
+{
+    if (now_ms - a->from_ms < a->wait_ms) {
+        return false;
+    }
+    a->wait_ms = a->wait_ms < NCORE_AGAIN_MAX_MS / 2u ? a->wait_ms * 2u
+                                                      : NCORE_AGAIN_MAX_MS;
+    a->from_ms = now_ms;
+    return true;
+}

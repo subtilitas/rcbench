@@ -444,8 +444,10 @@ sendet kein Advertising: Kein Central verbindet sich und keines wird
 gebunden, auch das eigene Panel nicht. Das Face zeigt `PANEL NICHT LESBAR`,
 `TASTE 10s HALTEN` (am K518 `GLAS 10s HALTEN`), `PANEL VERGESSEN` und
 `DANN NEU BINDEN`. Das Halten von 10s oder `forget` beendet das, danach darf
-jedes Central das Dial binden. Nimmt das NVS auch das Löschen nicht an,
-schließt sich das Dial beim nächsten Start wieder.
+jedes Central das Dial binden. Nimmt das NVS das Löschen nicht an,
+versucht es das Dial nach 10s noch einmal, dann jedes Mal nach der doppelten
+Zeit, höchstens nach 1h, ebenso beim Binden; ein Neustart davor bringt den Stand
+des NVS zurück.
 
 Das NVS verwirft einen beschädigten Eintrag und meldet, dass keiner
 gespeichert ist. Das Dial hält deshalb neben der Adresse einen zweiten
