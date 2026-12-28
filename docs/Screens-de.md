@@ -3570,7 +3570,7 @@ Die KST- und Chaservo-Programmierung schaltet den Programmierport des
 Testers von PWM (Pulsweitenmodulation) auf Lesen und Schreiben über die
 Servosignalleitung um. PROG-PORT 1 verwendet standardmäßig GPIO 13,
 Pad 17. Zum Verbinden muss die Taste PORT über dem Ausgangsfeld PROG-PORT 1, PROG-PORT 2,
-PROG-PORT 3 und PROG-PORT 4 nennen. Bei OUTPUTS bleibt VERBINDEN gesperrt; es erscheint
+PROG-PORT 3 oder PROG-PORT 4 nennen. Bei OUTPUTS bleibt VERBINDEN gesperrt; es erscheint
 `Zum Programmieren muss das Servo am Programmierport angeschlossen sein.`
 und `Tippe auf PORT und wähle einen PROG-PORT.`
 
@@ -3621,7 +3621,7 @@ Bedienelemente sind mindestens 48px hoch und enden 8px über dem Feldboden:
 | Kopf der Registerkarte SERVO | Zeile 0: links zwei Zeilen der Schrift 10 x 20, Port und Versorgung; rechts VERBINDEN, ABBRECHEN oder VERLASSEN mit 260 x 48px |
 | Hinweise und Meldungen | ab 8px unter der letzten Zeile abwärts, Schrift 10 x 20, 60 Zeichen je Zeile, 20px je Zeile; die letzte Meldung in der untersten Zeile, ihre letzte Zeile 8px über dem Feldboden: 6 Zeilen unter der Registerkarte SERVO |
 | Listen (DATEIEN, ZURÜCKSPIELEN, WEITERES, ein Faktor) | ein Titel, dann bis zu 7 Einträge, 48px hoch im Abstand von 56px, ABBRECHEN 150 x 48px am Fuß |
-| Warnseiten | der Titel in der Schrift 20 x 36, bis zu 16 Zeilen in der Schrift 10 x 20 (in einem niedrigeren Bereich weniger: die Zeilen, die 8px über den Tasten Platz haben), die Halte-Taste 300 x 56px, 380 x 56px auf PROGRAMMIERMODUS VERLASSEN mit ungeschriebenen Änderungen, und ABBRECHEN oder ZURÜCK 180 x 56px am Fuß |
+| Warnseiten | der Titel in der Schrift 20 x 36, bis zu 16 Zeilen in der Schrift 10 x 20 (in einem niedrigeren Bereich weniger: die Zeilen, die 8px über den Tasten Platz haben), die Halte-Taste 300 x 56px, 380 x 56px auf PROGRAMMIERMODUS VERLASSEN mit ungeschriebenen Änderungen, und ABBRECHEN, dort BLEIBEN, 180 x 56px am Fuß |
 
 Passen alle Beschriftungen in ihre 95px breiten Registerkarten, verwenden
 sie 10 x 20, wie im Englischen. Sonst verwenden sie 8 x 16, etwa für
@@ -3657,7 +3657,7 @@ Fußleiste, 48px hohe Zeilen mit 56px Abstand, Wertefelder von 150px oder
 260px Breite sowie Hinweise in 10 x 20 bis 4px über dem Alarmband.
 Bestätigungsseiten haben eine 300 x 56px große Halte-Taste und
 ABBRECHEN mit 180 x 56px, PROGRAMMIERMODUS VERLASSEN mit ungeschriebenen
-Änderungen eine 380 x 56px große Halte-Taste und ABBRECHEN.
+Änderungen eine 380 x 56px große Halte-Taste und BLEIBEN.
 
 Sie zeichnet über den Rahmen der Servoprogrammierung, mit der Reihenfolge
 des Reiters SERVO von KST: der Kopf, der Port, GPIO, Serie, Empfangsart und
@@ -3814,17 +3814,17 @@ gezählt von `tools/check_sizes.py`:
 | Teil | Wo | Schätzung, Zeilen | KST, Zeilen |
 | --- | --- | ---: | ---: |
 | das Protokoll und das Sitzungsmodell: verbinden, lesen, ändern mit Grenzen, schreiben mit Prüfung, Backup, Dateien | `protocols/<brand>/`, `shared/bench/` | außerhalb von `shared/ui` | außerhalb von `shared/ui` |
-| die Tabellen der Registerkarten und Zeilen, die 18 Funktionen des Page-Sets, der Zustand, die Sitzung für Fußleiste und Karte BEREIT, eine Zeile im Register | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 bis 180 | 901 |
-| die Ansichtsfüllung: Werte, Füllungen, Drücke, Ablehnungen, Kopf, Hinweise, untere Zeile | `<brand>_panel_draw.c` | 150 bis 250 | 506 |
-| der Switch über das Ergebnis | `<brand>_panel_touch.c` | 150 bis 200 | 183 |
-| die Werte der Editoren in den Entwurf, Dateien und Backup | `<brand>_panel_edit.c` | 150 bis 250 | 554 |
-| Texte: Zeilen, Meldungen, Seitenzeilen | `<brand>_panel_text.c`; die Texte in `shared/text/include/ui_text.def` | 300 bis 500 | 483 |
-| weiche Grenzen und ihre Seitenzeilen | `<brand>_panel_warn.c` | 150 bis 250 | 382 |
-| Anschlüsse an LIMIT RUN und RUDER AUTO, wo gewünscht | `<brand>_panel_run.c` | etwa 200 | 219 |
+| die Tabellen der Registerkarten und Zeilen, die 18 Funktionen des Page-Sets, der Zustand, die Sitzung für Fußleiste und Karte BEREIT, eine Zeile im Register | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 bis 180 | 1.004 |
+| die Ansichtsfüllung: Werte, Füllungen, Drücke, Ablehnungen, Kopf, Hinweise, untere Zeile | `<brand>_panel_draw.c` | 150 bis 250 | 528 |
+| der Switch über das Ergebnis | `<brand>_panel_touch.c` | 150 bis 200 | 214 |
+| die Werte der Editoren in den Entwurf, Dateien und Backup | `<brand>_panel_edit.c` | 150 bis 250 | 643 |
+| Texte: Zeilen, Meldungen, Seitenzeilen | `<brand>_panel_text.c`; die Texte in `shared/text/include/ui_text.def` | 300 bis 500 | 552 |
+| weiche Grenzen und ihre Seitenzeilen | `<brand>_panel_warn.c` | 150 bis 250 | 435 |
+| Anschlüsse an LIMIT RUN und RUDER AUTO, wo gewünscht | `<brand>_panel_run.c` | etwa 200 | 259 |
 | Referenzbilder EN und DE, eine Docs-Seite, eine Hilfeseite, die Hub-Kachel | `tools/render_ui.py`, `docs/`, `help/` | | |
 
 In Summe 1.300 bis 1.600 Zeilen für eine Marke mit wenigen Zeilen; KST
-braucht auf dem Rahmen 3.228 Zeilen und Hitec 3.706, mit SERVO BEWEGEN und
+braucht auf dem Rahmen 3.635 Zeilen und Hitec 4.123, mit SERVO BEWEGEN und
 ANSCHLAG SUCHEN. `tools/stack_check.py` braucht die Funktion der Marke in
 jedem der 18 Einträge von `PROG_CALLS`.
 
@@ -3838,15 +3838,18 @@ Eine Änderung gilt bis SPEICHERN als nicht gespeichert.
 
 | Bildschirm | OPTIONEN öffnet |
 | --- | --- |
-| der Hub | das Servoprofil: AUSGANG mit TYP, PULSRATE, PULS MIN, PULS MITTE, PULS MAX, TRIMMUNG, WEG, UMKEHREN und HV-SERVO; PRÜFLING mit NAME, Notiz zum Lauf und BERICHT |
+| der Hub | das Servoprofil: AUSGANG mit TYP, PULSRATE, PULS MIN, PULS MITTE, PULS MAX, TRIMMUNG, WEG, UMKEHREN und HV-SERVO; PRÜFLING mit NAME, Notiz zum Lauf und BERICHT; SERVO-ETIKETT mit ID-PRÄFIX, SERVO-ID, NEUE ID und DRUCKEN ([Servo](Servo-de.md#zeilen-servo-etikett)) |
 | LIVE | das Servoprofil, die Liste des Hubs; darunter WINKEL mit SENSOR-MITTE |
 | SWEEP | KURVE, TEMPO, Bereich und Haltezeit |
-| TEST | SPANNUNGSSTUFEN: Stufe 4.8V, Stufe 6.0V, HV-SERVO, Stufe 7.4V, Stufe 8.4V; BROWN-OUT: Brown-out, Brown-out Mindestspannung, Brown-out-Schritt; GRENZWERTE: Blockierschwelle, Ruhestrom max, Haltestrom max, Stellzeit max; DAUER UND ZEITEN: Länge nach, Testzeit, Bewegungen, Haltezeit, Einschwingzeit; BEREICH: Bereich, AUSGANG; PRÜFLING: Name des Prüflings, Notiz zum Lauf, Bericht |
-| LIMIT RUN | MODUS, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf und Testaufzeichnungen; ein Lauf programmiert mit 5,0V ([Servo](Servo-de.md#die-50v-des-laufs)). STROM ist SET A von SUPPLY, `SET A 2.00A`, ein Tipp sein Tastenfeld; `--` und gesperrt ohne PD mini ([Servo](Servo-de.md#die-strombegrenzung-des-laufs)) |
+| TEST | SPANNUNGSSTUFEN: Stufe 4.8V, Stufe 6.0V, HV-SERVO, Stufe 7.4V, Stufe 8.4V; BROWN-OUT: Brown-out, Brown-out Mindestspannung, Brown-out-Schritt; GRENZWERTE: Blockierschwelle, Ruhestrom max, Haltestrom max, Stellzeit max; DAUER UND ZEITEN: Länge nach, Testzeit, Bewegungen, Haltezeit, Einschwingzeit; BEREICH: Bereich, AUSGANG; PRÜFLING: Name des Prüflings, Notiz zum Lauf, Bericht; SERVO-ETIKETT wie beim Hub |
+| LIMIT RUN | MODUS, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf, Testaufzeichnungen und SERVO-ETIKETT; ein Lauf programmiert mit 5,0V ([Servo](Servo-de.md#die-50v-des-laufs)). STROM ist SET A von SUPPLY, `SET A 2.00A`, ein Tipp sein Tastenfeld; `--` und gesperrt ohne PD mini ([Servo](Servo-de.md#die-strombegrenzung-des-laufs)) |
 | RUDER | LÄNGE, SENSOR-MITTE und WINKELQUELLE |
-| RUDER AUTO | die Ziele, MARGIN, TOLERANZ, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, WINKELQUELLE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf und Testaufzeichnungen; STROM wie bei LIMIT RUN |
+| RUDER AUTO | die Ziele, MARGIN, TOLERANZ, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, WINKELQUELLE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf, Testaufzeichnungen und SERVO-ETIKETT; STROM wie bei LIMIT RUN |
 | KST | KST EXPERT MODE, eine Ebene tiefer |
 | HITEC | SERIE und EMPFANG |
+
+Steht PORT auf OUTPUTS und ist ein S.BUS-Ausgang zugeordnet, enden die Listen
+von LIVE und SWEEP mit S.BUS-Servo, S.BUS-Skala, S.BUS CH17 und S.BUS CH18.
 
 Bereich und Haltezeit sind je eine Einstellung auf SWEEP und TEST, Name
 des Prüflings, Notiz zum Lauf und Bericht die des Hubs, Testaufzeichnungen die von SETUP >
@@ -3863,8 +3866,8 @@ ARMED schaltet. Das Home-Feld schließt es, und der Funktionsbildschirm erschein
 wieder.
 
 Die Liste einer Funktion öffnet nur bei SAFE, ohne Sweep und ohne Lauf;
-schaltet der Prüfstand darunter auf ARMED, schließt sie, ebenso die Zeilen eines
-Laufs oder von KST. Die eigene OPTIONEN-Taste der Laufkarte folgt
+schaltet der Prüfstand darunter auf ARMED, schließt sie, ebenso die Seite von
+KST. Die eigene OPTIONEN-Taste der Laufkarte folgt
 derselben Regel und ist grau, solange sie ablehnt. Die Liste des Hubs
 öffnet jederzeit: der Hub steuert nichts. Keine Liste öffnet, solange
 eine Sitzung eines Programmers ihren Port hält
@@ -3880,17 +3883,15 @@ erst, nachdem ihre Warnung 2s gehalten wurde. Ein Tippen auf einen Puls,
 TRIMMUNG oder WEG öffnet dort das Tastenfeld.
 
 Die Kopfzeile von AUSGANG sagt, ob die Pulsrate die Pins erreicht hat, in
-Warnfarbe, wenn nicht. WINKELQUELLE ist nur lesbar; ein Tippen öffnet
-SETUP > SENSORS dort, und dessen Home-Feld führt zur Liste von RUDER
-zurück.
+Warnfarbe, wenn nicht. Ein Tippen auf WINKELQUELLE schließt die
+Liste und öffnet die Liste WINKELQUELLE ([Servo](Servo-de.md#winkelquelle)).
 
-Die Zeilen des Endlagenlaufs und die Seite KST EXPERT MODE behalten ihr
-Layout: drei 193px breite Spalten, jede Zeile ihr Name über einem 48px
-hohen Wertefeld im Abstand von 70px ab y 64. Hinweise und Speicherstatus
-enden 2px über dem Feldboden. SCHLIESSEN oben rechts neben dem Laufnamen
-oder das Home-Feld führt zum Feld des Laufs zurück.
+Die Seite KST EXPERT MODE hat ein eigenes Layout: ihr Name über einem
+48px hohen, 193px breiten Wertefeld ab y 64, darunter ein Hinweis, und der
+Speicherstatus unter dem Namen der Seite. SCHLIESSEN oben rechts oder das Home-Feld führt zur
+Karte zurück.
 
-Die Liste des automatischen Tests hat 21 Zeilen unter sechs Überschriften.
+Die Liste des automatischen Tests hat 26 Zeilen unter sieben Überschriften.
 Die Zeile jeder Überschrift sagt, was ihre Zeilen gerade bewirken:
 SPANNUNGSSTUFEN die Stufen eines Laufs oder `KEINE STUFE GEWÄHLT` in
 Warnfarbe; BROWN-OUT den Lauf am geltenden Netzteil,
@@ -4157,7 +4158,7 @@ zerstören.** Die Auswahl öffnet eine Warnung in Gefahrenfarbe. Sie nennt
 Einstellung und Gefahr und übernimmt erst nach vollständigem Halten von
 2s HALTEN ZUM ÜBERNEHMEN. ABBRECHEN, Herausgleiten, verlorene Berührung
 oder Verlassen der Seite übernimmt nichts. Der aktive Typ und die Rate
-bleiben im rechten Feld rot. Jeder Neustart setzt STANDARD PWM mit 50Hz,
+behalten im rechten Feld einen roten Rand und das Warnzeichen. Jeder Neustart setzt STANDARD PWM mit 50Hz,
 sodass ein anschließend angeschlossenes Servo keine für ein anderes
 Servo gewählte Rate erhält.
 
@@ -4203,12 +4204,11 @@ Zurücksetzen.
 AUSGANG-Einstellungen, HV-SERVO, MODUS und SERVOPULSE des Endlagenlaufs gelten für
 die Sitzung. SWEEP, automatischer Test, PRÜFLING und ZIEL werden im NVS
 gespeichert. Eine Änderung in einer OPTIONEN-Liste gilt bis SPEICHERN in
-der Leiste als nicht gespeichert. Eine Änderung in den Zeilen des
-Endlagenlaufs und eine Wahl unter PORT fordern das Schreiben sofort an; es erfolgt im
+der Leiste als nicht gespeichert. Eine Wahl unter PORT fordert das
+Schreiben sofort an; es erfolgt im
 ersten Frame bei ruhendem Prüfstand ([Werte behalten](#werte-behalten)).
-Die Zeilen des Endlagenlaufs zeigen `GESPEICHERT`, `SPEICHERN AUSSTEHEND`,
-`NICHT GESPEICHERT` oder `ÄNDERUNGEN IN SETUP NICHT GESPEICHERT` unter dem
-Laufnamen.
+Die Seite KST EXPERT MODE zeigt `GESPEICHERT`, `SPEICHERN AUSSTEHEND`,
+`NICHT GESPEICHERT` oder `ÄNDERUNGEN IN SETUP NICHT GESPEICHERT` unter ihrem Namen.
 
 ![Das Feld von TEST](img/de/servo-test.png)
 ![Die Liste des automatischen Tests](img/de/servo-test-settings.png)

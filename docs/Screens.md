@@ -3300,8 +3300,8 @@ IOmcu transport have no tile ([PROGRAM](#program) on MOTOR & ESC).
 The KST and Chaservo programmer takes the tester's programming port out
 of PWM (pulse-width modulation) and reads or writes settings over the
 servo's signal wire. PROG PORT 1 defaults to GPIO 13, pad 17. Connecting
-requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3 and
-PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
+requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3
+or PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 `Use the programming port to program a servo.` and
 `Tap PORT and pick a PROG PORT.`
 
@@ -3349,7 +3349,7 @@ tall or more and ending 8px above the card floor:
 | SERVO tab's head | line 0: two lines of the 10 x 20 face at the left, the port and the supply; CONNECT, ABORT or LEAVE 260 x 48px at the right |
 | notes and messages | from 8px under the last row down, 10 x 20 face, 60 cells a row, 20px a row; the last message on the bottom line, its last row 8px above the card floor: 6 rows under the SERVO tab |
 | lists (FILES, RESTORE, MORE, a factor) | a title, then up to 7 entries 48px tall at a 56px pitch, CANCEL 150 x 48px at the foot |
-| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL or BACK 180 x 56px at the foot |
+| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL, there STAY, 180 x 56px at the foot |
 
 The tabs' labels are in the 10 x 20 face when every label fits its 95px
 tab, as in English, and in the 8 x 16 face when one does not, as German
@@ -3380,7 +3380,7 @@ the same frame: five tabs (SERVO, MOTION, TRAVEL, PROTECT, INFO) of
 56px pitch; 150px values and 260px wide values; notes in 10 x 20 ending
 4px above the alert band; and hold pages with a 300 x 56px hold button
 and 180 x 56px CANCEL, on LEAVE PROGRAMMING with unwritten edits a
-380 x 56px hold button and CANCEL.
+380 x 56px hold button and STAY.
 
 It draws through the servo programmer frame with KST's SERVO tab order:
 the head, which shows the port, GPIO, series, receive mode and the supply
@@ -3416,7 +3416,7 @@ RIGHT END show 56 x 48px `-` and `+` keys around a 148px value; a key steps
 The label of the followed row is in the accent colour. The notes show the
 port and its GPIO, `POSITION 3344 (-65.1°)` with the AS5600 angle and the
 supply current, the reach and the end point's note. A press on ON, a tab
-change, CLOSE and the home tag switch it off; the button reads WAIT until
+change and the home tag switch it off; the button reads WAIT until
 the servo has restarted.
 
 While the loop runs, FIND STOP takes DIRECTION's row: two keys of
@@ -3521,17 +3521,17 @@ of few rows; KST's measured figures are code lines counted by
 | Part | Where | Estimate, lines | KST, lines |
 | --- | --- | ---: | ---: |
 | the protocol and the session model: connect, read, edit with limits, write with verify, backup, files | `protocols/<brand>/`, `shared/bench/` | outside `shared/ui` | outside `shared/ui` |
-| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 901 |
-| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 506 |
-| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 183 |
-| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 554 |
-| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 483 |
-| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 382 |
-| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 219 |
+| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 1,004 |
+| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 528 |
+| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 214 |
+| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 643 |
+| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 552 |
+| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 435 |
+| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 259 |
 | goldens EN and DE, a docs page, a help page, the hub tile | `tools/render_ui.py`, `docs/`, `help/` | | |
 
-In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,228 lines
-on the frame and Hitec 3,706, with MOVE SERVO and FIND STOP.
+In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,635 lines
+on the frame and Hitec 4,123, with MOVE SERVO and FIND STOP.
 `tools/stack_check.py` needs the brand's function in each of the 18 entries
 of `PROG_CALLS`.
 
@@ -3545,15 +3545,18 @@ until SAVE.
 
 | Screen | OPTIONS opens |
 | --- | --- |
-| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT |
+| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT; SERVO LABEL with ID PREFIX, SERVO ID, NEW ID and PRINT ([Servo](Servo.md#servo-label-rows)) |
 | LIVE | the servo profile, the hub's list; ANGLE with ENC CENTER under it |
 | SWEEP | CURVE, SPEED, Range and Dwell time |
-| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report |
-| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note and User logs; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
+| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report; SERVO LABEL as the hub's |
+| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
 | RUDDER | LENGTH, ENC CENTER and ANGLE SOURCE |
-| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note and User logs; CURRENT as LIMIT RUN's |
+| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; CURRENT as LIMIT RUN's |
 | KST | KST EXPERT MODE, one level down |
 | HITEC | SERIES and RECEIVE |
+
+With PORT at OUTPUTS and an S.BUS output bound, LIVE's and SWEEP's lists end
+with S.BUS servo, S.BUS scale, S.BUS CH17 and S.BUS CH18.
 
 Range and Dwell time are one setting each on SWEEP and TEST, DUT name, Run
 note and Report the hub's, User logs SETUP > SD CARD's: a change on one list is
@@ -3571,8 +3574,7 @@ refused with `OPTIONS open on a SAFE bench only. Switch to SAFE first.`
 The home tag closes it and the function screen shows again.
 
 A function's list opens on a SAFE bench only, with no sweep and no run;
-a bench that goes live under it closes it, and so does a run's or KST's
-page of rows. The run card's own OPTIONS follows the same rule and is
+a bench that goes live under it closes it, and KST's page of rows too. The run card's own OPTIONS follows the same rule and is
 grey while it refuses. The hub's list opens at any time: the hub drives
 nothing. No list opens while a programmer session holds its port
 (`SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`), or while a finger is still
@@ -3587,16 +3589,15 @@ for 2s. A tap on a pulse, TRIM or TRAVEL opens the keypad there.
 
 OUTPUT's heading line says whether the frame rate reached the pins, in
 the warning colour when it did not (below).
-ANGLE SOURCE is read-only; a tap opens SETUP > SENSORS on it, and its
-home tag returns to RUDDER's list.
+A tap on ANGLE SOURCE closes the list and opens the ANGLE SOURCE list
+([Servo](Servo.md#angle-source)).
 
-LIMIT RUN's page of rows and KST's EXPERT MODE page keep their layout:
-three 193px columns, each row its label over a 48px value at a 70px pitch
-from y 64. Notes and save status end 2px above the card floor. CLOSE at
-the upper right, beside the run's name, or the home tag returns to the
-card.
+KST's EXPERT MODE page has a layout of its own: its label over a
+48px value at y 64, 193px wide, a note under it, and the save status under the
+page's name. CLOSE at the upper right or the home tag returns
+to the card.
 
-The automatic test's list has 21 rows under six headings. Each heading's
+The automatic test's list has 26 rows under seven headings. Each heading's
 line names what its rows give: VOLTAGE STEPS the steps a run takes, or
 `NO STEP CHOSEN` in the warning colour; BROWN-OUT the walk on the supply
 in force, `From 5.00V down in 0.20V steps to 3.30V, 10 voltages`;
@@ -3849,7 +3850,7 @@ made for it.** Choosing one opens a warning in the danger colour that names
 what is chosen and what it does to a servo not made for it; it is applied only
 after HOLD 2s TO APPLY has been held. CANCEL, a finger that slides off,
 a touch loss and leaving the screen apply nothing. The type and frame rate in
-force stay red on the right card, and every restart goes back to STANDARD PWM
+force keep a red outline and the warning sign on the right card, and every restart goes back to STANDARD PWM
 at 50Hz: a servo plugged in after a restart never meets a rate meant for
 another one.
 
@@ -3893,11 +3894,11 @@ link was down reaches the IOmcu only after the reset succeeds.
 OUTPUT settings, HV SERVO, and LIMIT RUN's MODE and SERVO PULSES last for
 the session.
 SWEEP, automatic-test and DUT settings, plus TARGET, are saved in NVS. A
-change on a OPTIONS list is marked unsaved until the strip's SAVE. A
-change on LIMIT RUN's page and a PORT pick request a write at once; it runs
+change on an OPTIONS list is marked unsaved until the strip's SAVE. A PORT
+pick requests a write at once; it runs
 on the first idle frame ([Keeping the values](#keeping-the-values)).
-LIMIT RUN's page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
-`SETUP CHANGES NOT SAVED` below the run's name.
+KST's EXPERT MODE page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
+`SETUP CHANGES NOT SAVED` under its name.
 
 ![TEST's card](img/servo-test.png)
 ![The automatic test's list](img/servo-test-settings.png)
