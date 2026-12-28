@@ -361,8 +361,8 @@ FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
 
 ### Vor dem ersten Servo
 
-Einmal 2s Halten bringt die Servos auf PULSE CENTER, einen Port nach dem anderen, immer
-nur einen Puls; danach ist jeder Ausgang aus. Der erste Puls ist schon PULSE CENTER, weil
+Einmal 2s Halten bringt die Servos auf PULS MITTE, einen Port nach dem anderen, immer
+nur einen Puls; danach ist jeder Ausgang aus. Der erste Puls ist schon PULS MITTE, weil
 der Prüfstand nicht erfährt, wo das Servo steht: Das Servo fährt mit seiner eigenen
 Geschwindigkeit dorthin. Die Rampe der Läufe beginnt erst dort. PORT nennt die
 Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder die
@@ -427,12 +427,12 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
    jedes eingesteckte Servo ein, an einem Modul mit Portschaltern nur für dieses, und fährt dieses mit
-   vollem Tempo auf PULSE CENTER.
+   vollem Tempo auf PULS MITTE.
 2. Das Servo hält. Stelle die Anlenkung von Hand ein und den Rest mit `-` und `+`: 2us je Tippen, 8
    Schritte je Sekunde beim Halten, höchstens 40us in jede Richtung.
 3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
    des Servos geht zweimal aus und wieder an.
-4. Das Servo hält PULSE CENTER mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
+4. Das Servo hält PULS MITTE mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
    zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
@@ -458,7 +458,7 @@ Auf SERVO, Reiter KST: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verw
 Ein Lauf, der nach seinem Schreiben gestoppt wird, lässt die neue Mitte im Servo. ZURÜCKSPIELEN auf SERVO, Reiter
 KST, holt die alte zurück, und die Serie zählt das Servo dann als unverändert. Eine neue Mitte öffnet ein BESTANDEN dieses Ruders wieder.
 
-RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULSE CENTER
+RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULS MITTE
 liegt. In der Simulation scheitert seine letzte Prüfung ab etwa 16us, mit Grund 316, bei Zielen von 20°
 und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WIEDERHOLEN öffnet diesen Schritt dann wieder.
 
