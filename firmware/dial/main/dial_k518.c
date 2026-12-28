@@ -21,7 +21,8 @@
  * start, which gives both lines back to the digital GPIO matrix
  * (rtc_gpio_deinit()) before the input task's edge interrupt takes them.  A
  * line that is low already is waited out for up to 200ms
- * (DK518_WAKE_WAIT_MS).  The deep sleep current is not measured; the
+ * (DK518_WAKE_WAIT_MS), at first and again right before the lines are read
+ * for the wake.  The deep sleep current is not measured; the
  * divider alone draws about 190µA from a 3.8V cell.
  *
  * SPDX-License-Identifier: MIT
@@ -85,21 +86,18 @@ void dial_power_hold(void)
     nc_bat_init();
 }
 
-/**
- * @brief Wait until neither encoder line is low, at most
- *        DK518_WAKE_WAIT_MS.
- * @return true when both are high
- */
-static bool lines_high(void)
+/** @brief Both encoder lines now.
+ *  @return (GPIO8 << 1) | GPIO7, 1 for high */
+static uint8_t enc_levels(void)
 {
-    for (uint32_t t = 0u; t < DK518_WAKE_WAIT_MS; t += 10u) {
-        if (gpio_get_level(DIAL_PIN_ENC_CW) != 0
-            && gpio_get_level(DIAL_PIN_ENC_CCW) != 0) {
-            return true;
-        }
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
-    return false;
+    return (uint8_t)((gpio_get_level(DIAL_PIN_ENC_CW) != 0 ? 2u : 0u)
+                     | (gpio_get_level(DIAL_PIN_ENC_CCW) != 0 ? 1u : 0u));
+}
+
+/** @brief Let other tasks run. @param ms how long */
+static void wait_ms(uint32_t ms)
+{
+    vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
 void dial_power_off(void)
@@ -108,12 +106,13 @@ void dial_power_off(void)
         [DK518_LINE_CCW] = DIAL_PIN_ENC_CCW, [DK518_LINE_CW] = DIAL_PIN_ENC_CW,
     };
     ESP_LOGI(TAG, "soft OFF: deep sleep, a turn wakes the K518");
-    (void)lines_high();
+    (void)dk518_enc_rest(enc_levels, wait_ms, DK518_WAKE_WAIT_MS);
     dial_k518_io_sleep();
     dial_k518_lcd_sleep();
+    /* The display's sleep takes up to 2120ms: a detent begun in it ends
+     * here, or its line would be left out of the wake. */
     const uint8_t wake = dk518_enc_wake(
-        (uint8_t)((gpio_get_level(DIAL_PIN_ENC_CW) != 0 ? 2u : 0u)
-                  | (gpio_get_level(DIAL_PIN_ENC_CCW) != 0 ? 1u : 0u)));
+        dk518_enc_rest(enc_levels, wait_ms, DK518_WAKE_WAIT_MS));
     uint64_t lines = 0u;
     for (unsigned i = 0u; i < DK518_LINES; ++i) {
         rtc_gpio_pullup_en(k_pin[i]);

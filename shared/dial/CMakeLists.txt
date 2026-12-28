@@ -18,11 +18,11 @@
 # dial_lay.c is what the two Dial renderers share, the text's layout first
 # (dial_lay.h).  dial_batt.c is the battery's share and the K518's supply
 # reading, dk518_input.c is the K518's still touch, dk518_enc.c its encoder
-# decode.
+# decode, dk518_ring.c the edges' way from the interrupt to it.
 set(SRCS dial_scene.c dial_draw.c dial_lay.c dial_text.c dial_rings.c
          dial_button.c dial_batt.c dial_touch.c dial_idle.c
          dk518_boot.c dk518_draw.c dk518_input.c dk518_enc.c
-         nui_frame.c nui_draw.c nui_build.c)
+         dk518_ring.c nui_frame.c nui_draw.c nui_build.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include

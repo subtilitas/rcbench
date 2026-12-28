@@ -8,6 +8,9 @@
 
 #include <string.h>
 
+/** @brief The time between two readings of dk518_enc_rest(), ms. */
+#define REST_STEP_MS 10u
+
 /**
  * @brief A line's level in a pair.
  * @param pair the pair
@@ -95,6 +98,18 @@ uint8_t dk518_enc_wake(uint8_t pair)
 {
     /* High is 1 in a pair, so the high lines are the pair. */
     return pair & (uint8_t)((1u << DK518_LINES) - 1u);
+}
+
+uint8_t dk518_enc_rest(uint8_t (*levels)(void), void (*wait)(uint32_t ms),
+                       uint32_t most_ms)
+{
+    const uint8_t high = (1u << DK518_LINES) - 1u;
+    uint8_t pair = levels();
+    for (uint32_t t = 0u; pair != high && t < most_ms; t += REST_STEP_MS) {
+        wait(REST_STEP_MS);
+        pair = levels();
+    }
+    return pair;
 }
 
 uint8_t dk518_enc_pair(const dk518_enc_t *e)
