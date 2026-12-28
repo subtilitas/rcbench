@@ -21,11 +21,13 @@
 #include <string.h>
 
 #include "link_pages_board.h"
+#include "gm861.h"
 #include "plane_card_rig.h"
 #include "plane_file.h"
 #include "plane_screen.h"
 #include "prog_choice.h"
 #include "rbmod_told.h"
+#include "scanner_pane.h"
 #include "settings.h"
 #include "touch_types.h"
 #include "ui_board.h"
@@ -351,6 +353,12 @@ void render_plane_pose(const char *view)
     } else if (strcmp(what, "edit-rudder") == 0) {
         rplane_tap(PLANE_C_DOT, (int)rplane_at(PLANE_K_RUDDER_1));
     } else if (strcmp(what, "edit-scan") == 0) {
+        const scanner_view_t ready = { .on = true, .state = GM861_READY,
+                                       .baud = 9600u,
+                                       .bad_zone = GM861_NO_ZONE };
+
+        settings_set(SET_SCANNER_ENABLE, 1.0f);
+        scanner_pane_set_view(&ready, 1000u);
         rplane_tap(PLANE_C_DOT, (int)rplane_at(PLANE_K_RUDDER_1));
         rplane_tap(PLANE_C_SCAN, 0);
     } else if (strcmp(what, "edit-select") == 0) {

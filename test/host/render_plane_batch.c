@@ -626,6 +626,12 @@ static void pose_step(const char *what)
         }
     }
     st.armed_roles = st.armed ? UI_ARMED_SERVO : 0u;
+    /* What feeds the servo that moves: the PD mini, or the node's rail. */
+    if (st.armed || st.node == UI_NODE_ARMED) {
+        st.supply[st.armed ? BAND_SUPPLY_MAIN : BAND_SUPPLY_NODE] =
+            (band_supply_t){ .state = (uint8_t)BAND_SUPPLY_ON,
+                             .mv = 5000u, .has_mv = true };
+    }
     ui_router_set_status(&st);
 }
 
