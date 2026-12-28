@@ -22,8 +22,7 @@ parts library, 20 of them, and 12 TPS55285, beside the other parts listed
 under [Held parts](docs/Research.md#held-parts) (export of 2026-09-25).
 [The IO board specification](docs/IOBoard.md) is a draft that records the chosen parts
 where selections are available. The workflow scripts are kept outside the repository (prerequisite 6),
-and each task's reports are under `hardware/research/round1/` on the
-branch `research/round1-results`. The plan for round 2 is in
+and each task's reports are under `hardware/research/round1/`. The plan for round 2 is in
 [Research](docs/Research.md#round-2); its reports go under
 `hardware/research/round2/` on `research/round2-results`.
 
@@ -269,7 +268,7 @@ each item and mark it as not known or not verified.
    2026-10-01). It also selects the protection on the signal, sensor,
    balance-lead, link and heartbeat connectors. The power input's protection
    (R5) and the ESC pack path's (R3) are round 1's categories, which stage 1
-   researches. Stage 2 has no scripts in `~/rcbench-research/tools-research/`. Round 3 sets the
+   researches. Stage 2 has no scripts. Round 3 sets the
    mechanical, thermal and layout constraints, including the converter's
    heatsink ([Research](docs/Research.md#scope)).
 4. Schematic.
