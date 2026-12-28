@@ -19091,6 +19091,14 @@ UI_TEXT(PNODE_I228_AT, 18,
 UI_TEXT(PNODE_I228_UNREAD, 18,
     "NOT READABLE",
     "NICHT LESBAR")
+/* One of the two alone: the other row or value still holds.  The node's own
+ * screen uses the same words. */
+UI_TEXT(PNODE_I228_NO_SHUNT, 18,
+    "SHUNT NOT READABLE",
+    "SHUNT NICHT LESBAR")
+UI_TEXT(PNODE_I228_NO_ADDR, 18,
+    "ADDRESS UNREADABLE",
+    "ADRESSE UNLESBAR")
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")

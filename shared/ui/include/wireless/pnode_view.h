@@ -94,7 +94,11 @@ typedef struct {
                                  past 1 */
     uint16_t    shunt_refused; /**< SHUNT writes the node refused, counted:
                                     a change is a refusal to show */
-    uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed */
+    uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed; AUTO
+                                 as well with addr_unread */
+    bool        addr_unread; /**< the node cannot read its INA228 ADDRESS */
+    bool        shunt_unread; /**< it cannot read its shunt: shunt_uohm and
+                                   fs_ma are a default's */
     bool        range_known; /**< its CONFIG names a range choice: a node
                                   built before NODE RANGE names none */
     uint8_t     range_set;  /**< its NODE RANGE, RCNODE_RANGE_* */

@@ -661,8 +661,9 @@ Ein Panel schreibt seinen eigenen MODUL-SHUNT von selbst zum Modul, sobald der
 Prüfstand SAFE ist, wie bei jedem Shunt, der abweicht. Die Adresse wartet auf
 eine Hand: INA228-Adresse des Moduls am Panel, wo der erste Schritt `AUTO`
 gibt, oder das SETUP des Moduls. Das Panel zeigt so lange
-`MODULWERT NICHT LESBAR` und lehnt ein ARM ab, das BENCH liest
-([Das Schalten auf ARMED](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
+`MODULWERT NICHT LESBAR` und lehnt ein ARM ab, das BENCH liest; INA228 am
+Modul nennt, was von beiden fehlt, und fehlt allein der Shunt, zeigt und
+schaltet die Adresse wie sonst ([Das Schalten auf ARMED](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
 Text gebaut wurde, zeigt `KEIN INA228 AM MODUL` und keinen Messwert und lehnt
 das ARM auch ab. Startet ein Modul in einem Lauf ohne einen solchen Wert neu,
 endet der Lauf wie bei einer Lücke von mehr als 300ms.

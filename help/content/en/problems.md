@@ -1598,7 +1598,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **What to do:**
 
-1. Open the POWER NODE entry of SETUP > WIRELESS and tap `>` at INA228 address: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address.
+1. Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address.
 2. If the line comes back at the next start of the node, its memory keeps no value: replace the node's board.
 3. To run without the node, set INA228 source to WIRED.
 

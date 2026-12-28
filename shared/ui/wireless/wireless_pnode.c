@@ -66,7 +66,8 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
         && a->have_info == b->have_info && a->i228_addr == b->i228_addr
         && a->shunt_uohm == b->shunt_uohm && a->fs_ma == b->fs_ma
         && a->shunt_refused == b->shunt_refused
-        && a->i228_set == b->i228_set
+        && a->i228_set == b->i228_set && a->addr_unread == b->addr_unread
+        && a->shunt_unread == b->shunt_unread
         && a->range_known == b->range_known && a->range_set == b->range_set
         && a->adopt_seq == b->adopt_seq;
 }
@@ -88,7 +89,9 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
     const bool cfg_no = v != NULL && next.cfg_refused != s_node.cfg_refused;
     const bool req_no = v != NULL && next.cfg_req_no != s_node.cfg_req_no;
     const bool dropped = v != NULL && next.cfg_dropped != s_node.cfg_dropped;
-    if (v == NULL || !next.have_cfg || next.i228_set == s_addr_asked
+    /* AUTO in the CONFIG of an address not readable is no echo of AUTO. */
+    const bool echo = next.i228_set == s_addr_asked && !next.addr_unread;
+    if (v == NULL || !next.have_cfg || echo
         || next.i228_set != s_node.i228_set || cfg_no || req_no || dropped) {
         s_addr_ask = false;     /* the node's echo or answer, a refusal, a
                                    drop, or no link: steps go from CONFIG */
@@ -228,15 +231,19 @@ const ui_setlist_custom_t wireless_pane_pnode_bat_row = {
 /** @brief NODE INA228's value: "0x40, 125uΩ 1310A" from INFO, the
  *         address, the shunt and the full scale of INFO's ADCRANGE over it
  *         in whole A rounded down; NOT FOUND when the node names no
- *         address, NOT LINKED before INFO.
+ *         address, NOT LINKED before INFO; the address or the shunt named as
+ *         not readable, NOT READABLE for both.
  *  @param out The text. @param n Its size. */
 static void i228_value(char *out, size_t n)
 {
     if (!s_node.have_info) {
         snprintf(out, n, "%s", TR(PNODE_BAT_UNKNOWN));
-    } else if (s_node.link == (uint8_t)PNODE_LINK_UNREAD) {
-        /* INFO names the default the node measures with, no setting. */
-        snprintf(out, n, "%s", TR(PNODE_I228_UNREAD));
+    } else if (s_node.shunt_unread || s_node.addr_unread) {
+        /* INFO names the default the node measures with, or the part that
+         * AUTO finds: no setting of the node. */
+        snprintf(out, n, "%s", !s_node.addr_unread    ? TR(PNODE_I228_NO_SHUNT)
+                               : !s_node.shunt_unread ? TR(PNODE_I228_NO_ADDR)
+                                                      : TR(PNODE_I228_UNREAD));
     } else if (s_node.i228_addr == 0u) {
         snprintf(out, n, "%s", TR(PNODE_I228_NONE));
     } else {
@@ -314,7 +321,7 @@ static void addr_value(char *out, size_t n)
 {
     if (!s_node.have_cfg) {
         cfg_unknown(out, n);
-    } else if (s_node.link == (uint8_t)PNODE_LINK_UNREAD) {
+    } else if (s_node.addr_unread) {
         snprintf(out, n, "%s", TR(PNODE_I228_UNREAD));
     } else if (s_node.i228_set == RCNODE_I228_AUTO) {
         snprintf(out, n, "%s", TR(PNODE_ADDR_AUTO));
@@ -344,8 +351,7 @@ static void addr_step(int dir)
          * it, so two quick steps go two addresses on. */
         const uint8_t from = s_addr_ask ? s_addr_asked : s_node.i228_set;
         /* A setting that cannot be read has no next one: AUTO first. */
-        const bool none = !s_addr_ask
-                          && s_node.link == (uint8_t)PNODE_LINK_UNREAD;
+        const bool none = !s_addr_ask && s_node.addr_unread;
         s_addr_asked = none ? (uint8_t)RCNODE_I228_AUTO
                             : wireless_pane_pnode_addr_next(from, dir);
         s_addr_ask = true;

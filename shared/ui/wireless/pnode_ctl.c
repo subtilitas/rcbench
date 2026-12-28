@@ -532,6 +532,8 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
         out->i228_set = c->nc.cfg.i228_set;
         out->range_known = (c->nc.cfg.flags & RCNODE_CF_RANGE) != 0u;
         out->range_set = rcnode_cfg_range(&c->nc.cfg);
+        out->addr_unread = c->m.no_addr;
+        out->shunt_unread = c->m.no_shunt;
     }
     out->adopt_uohm = c->adopt_uohm;
     out->adopt_seq = c->adopt_seq;

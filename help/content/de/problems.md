@@ -1598,7 +1598,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du tust:**
 
-1. Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS und tippe bei INA228-Adresse auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.
+1. Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.
 2. Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein Speicher keinen Wert: Tausche die Platine des Moduls.
 3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
 

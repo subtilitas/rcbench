@@ -751,6 +751,17 @@ static void stands(const rig_t *r, pnode_link_t link, bool unread, bool refused)
     CHECK_EQ(pnode_arm_refused(true, true, &rd, r->now), refused);
 }
 
+/** @brief What the rows of WIRELESS are told apart by. @param r the rig
+ *  @param addr the address cannot be read @param shunt the shunt cannot */
+static void lost(const rig_t *r, bool addr, bool shunt)
+{
+    pnode_view_t v;
+    pnode_ctl_view(&r->c, r->now, &v);
+    CHECK(v.have_cfg);
+    CHECK_EQ(v.addr_unread, addr);
+    CHECK_EQ(v.shunt_unread, shunt);
+}
+
 /* The node's windows as psens_gate_win() leaves them.  A panel built before
  * PNODE_LINK_UNREAD sees NO SENSOR and refuses the same. */
 TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
@@ -767,6 +778,7 @@ TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
     stands(&r, PNODE_LINK_NO_SENSOR, false, true);
     /* The address: the windows say so, whatever the sensor's state is. */
     window(&r, RCNODE_WF_NO_ADDR);
+    lost(&r, true, false);
     stands(&r, PNODE_LINK_UNREAD, true, true);
     sensor(&r, RCNODE_SENSOR_ABSENT);
     stands(&r, PNODE_LINK_UNREAD, true, true);
@@ -777,6 +789,7 @@ TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
     r.shunt_unread = true;
     push_cfg(&r);
     window(&r, 0u);
+    lost(&r, false, true);
     stands(&r, PNODE_LINK_UNREAD, true, true);
     r.shunt_unread = false;
     push_cfg(&r);
@@ -784,6 +797,7 @@ TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
     stands(&r, PNODE_LINK_NO_SENSOR, false, true);
     window(&r, RCNODE_WF_ONLINE);
     stands(&r, PNODE_LINK_UP, false, false);
+    lost(&r, false, false);
 }
 
 int main(void)

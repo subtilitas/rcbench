@@ -626,7 +626,8 @@ A panel writes its own NODE SHUNT to the node by itself once the bench is
 SAFE, as for every shunt that differs. The address waits for a hand: INA228
 address of the node on the panel, where the first step gives `AUTO`, or the
 node's SETUP. The panel reads `NODE SETTING UNREADABLE` meanwhile and refuses
-an ARM that reads BENCH ([The switch to ARMED](Nodes.md#the-panel)). A panel
+an ARM that reads BENCH; Node INA228 names which of the two is lost, and with
+the shunt alone the address shows and steps as before ([The switch to ARMED](Nodes.md#the-panel)). A panel
 built before that text reads `NO INA228 ON THE NODE`, shows no value and
 refuses the ARM as well. A node that starts again in a run without such a
 setting ends the run as a dropout longer than 300ms does.
