@@ -34,6 +34,14 @@ def test_the_brief_is_one_line_and_names_of_code_are_spans(tmp_path):
         "at 5ms.")
 
 
+def test_the_full_stop_after_a_path_is_outside_its_span(tmp_path):
+    """A brief that ends with a path or a file closes the span before it."""
+    for name in ("protocols/x", "shared/q/q.c", "q.h"):
+        folder = host(tmp_path / name.replace("/", "-"),
+                      {"test_a.c": block(f"The queue of {name}.")})
+        assert gs.brief_of(folder / "test_a.c") == f"The queue of `{name}`."
+
+
 def test_only_the_brief_is_taken(tmp_path):
     """The block below the brief and a tag after it stay out."""
     folder = host(tmp_path, {"test_a.c": (
