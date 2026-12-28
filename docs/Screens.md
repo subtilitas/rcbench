@@ -11,7 +11,7 @@ Every screen shares the top status band. From right to left it shows STOP,
 or after a run), the arm chip, any reported FAULT code or
 [HWSTOP](#hwstop), the mode, and LINK or NO LINK. BENCH means the link is up and the panel controls the IOmcu's
 outputs. SIM means no IOmcu answers and the panel uses its own models.
-INJECT replaces either mode while a touch injector answers at I2C
+LA means the IOmcu runs the [logic analyser](LogicAnalyser.md) image. INJECT replaces the mode while a touch injector answers at I2C
 (Inter-Integrated Circuit) address 0x14. The panel checks for an injector
 once, at startup.
 
@@ -428,7 +428,7 @@ ARMED.
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |
-| UPDATES | 2 | CHECK FOR UPDATES or CANCEL; the card, the download's hold once a check found a newer release, OPTIONS |
+| UPDATES | 2 | CHECK FOR UPDATES or CANCEL, the steps; the card, the current step's hold or OPEN WI-FI, SKIP THIS STEP or SHOW SKIPPED STEPS, CANCEL UPDATE while an update that can be cancelled runs, OPTIONS |
 | UPDATES, OPTIONS | 2 | as a settings list |
 | UPDATES, SINGLE UPDATES | 2 | the IOmcu section, its hold, the WIRELESS DEVICES entry; the heading, the C6 radio's hold, BACK |
 | UPDATES, the wireless devices' page | 1 | the three device rows, CANCEL UPDATE while an update runs, BACK |
@@ -791,10 +791,10 @@ DISARM, OUTPUT OFF or a CONNECT that switches no supply, never carries it.
 | --- | --- |
 | ARM on MOTOR & ESC and SERVO | `Hold 2s to switch to ARMED.` |
 | ARM on LIVE, SWEEP and RUDDER while it switches PORT PWM or the supply on | `Hold 2s: the port and its supply go on, then ARM.` |
-| OUTPUT ON on SUPPLY and in SERVO's supply box, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
+| OUTPUT ON on SUPPLY, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
 | PROG 5V ON in the PROG 5V box on SUPPLY and RECEIVER, rbmod carrier | `Hold 2s to switch the programming ports' 5V on.` |
 | CONNECT on the KST and HITEC programmers, where the session switches the servo's supply | `Hold 2s to connect and switch the port's supply on.` |
-| APPLY on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
+| The hold on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
 | HOLD 2s: ARM + START on TEST | `Hold 2s to arm and start the test.` |
 | HOLD 2s: ARM + START on LIMIT RUN | `Hold 2s to switch the port and its supply on, ARM and start the limit run.` |
 | HOLD 2s TO WRITE, and WRITE n VALUES on the KST and HITEC programmers | `Hold 2s to write.` |
@@ -1131,8 +1131,8 @@ shared control determines the fonts and internal spacing.
   fields less than 56px tall.
 - **Tabs.** A row of tabs 32px tall or taller draws its labels in the
   10 x 20 face when every label fits its tab with 6px each side in the
-  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER and
-  BENCH and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
+  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER,
+  BENCH and PLANES and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
   strips of SERVO and MOTOR & ESC are 40px tall and draw in 10 x 20;
   SUPPLY's is 24px tall and keeps 8 x 16. RECEIVER's and BALANCE's tabs
   are 150 x 48px and draw in 10 x 20.
@@ -1165,10 +1165,12 @@ y 436.
 | SUPPLY | OUTPUT ON / OFF | the list of the supply's limits and the PD mini's wiring |
 | ESC STICK, on a profile's page, its run and its result | RUN n / ABORT / OK | the list of the supply and the 12 timing settings |
 | IMU | HOLD 2s: CALIBRATE | SETUP's WIRELESS list at the IMU entry |
-| UPDATES | HOLD 2s TO DOWNLOAD & INSTALL, with a newer release found | the list of the reminder, the releases and Single updates |
+| SERVO, a function screen | ARM / DISARM, HOLD 2s: ARM + START / the run's stop, or WRITE n VALUES | the list of the function; empty on a screen without one ([Settings](#settings)) |
+| UPDATES | empty; CANCEL UPDATE while an update that can be cancelled runs | the list of the reminder, the releases and Single updates |
 | LOGS, on the file list | empty | SETUP's SD CARD list |
 | FILES, on the panes | empty | SETUP's SD CARD list |
-| RECEIVER, BALANCE | empty | nothing: the slot is empty |
+| RECEIVER | the state of the pass-through; ARM / DISARM while it is on | nothing: the slot holds PASS-THROUGH ON / OFF |
+| BALANCE | empty | nothing: the slot is empty |
 
 A list opened from SETUP's SENSORS or SD CARD is SETUP's own; its home
 tag returns to the screen that opened it. WI-FI and OUTPUTS have no
@@ -1344,8 +1346,7 @@ none is known. Leaving MOTOR & ESC switches the bench to SAFE.
 
 The home tag on OUTPUTS returns to the task where TARGET was tapped. If
 another screen is opened in between, the next entry to MOTOR & ESC starts
-on LIVE, as from the menu tile. TARGET is locked and shows a locked edge
-under any of these conditions:
+on LIVE, as from the menu tile. TARGET is grey and takes no press under any of these conditions:
 
 | Condition | Why |
 | --- | --- |
@@ -1735,7 +1736,7 @@ the switch arms no motor. It has two more columns before `source`:
     switch to ARMED, to 1mAh and 0.01Wh.
 - `pulse` is the pulse COMMANDED shows, in whole us. It is empty while a
   programming session holds the port.
-- `angle` is the angle from the selected source, AS5600 or IMU, shown by
+- `angle` is the angle from the selected source, AS5600, IMU or the angle node, shown by
   MEASURED, to 0.1°. It is empty when the source is disabled, has no valid
   reading or the link is down.
 - A cell is empty while its meter has not delivered that reading.
@@ -1842,7 +1843,7 @@ The sites:
 | `READING` | the supply silent, or answering without a reading |
 | `CARD` | a write to the card failed |
 | `PROG` | a programmer's session fault |
-| `DIAL` | the M5Stack Dial lost while ARMED |
+| `DIAL` | the Dial lost while ARMED |
 | `NODE` | the power node's readings lost |
 | `LINK` | the IOmcu refused the switch to ARMED or the ARM of an armed bench, went quiet, or appeared under an armed bench; with SETUP > PANEL > Hardware stop OFF this includes the bench's stop button |
 | `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
@@ -2167,11 +2168,10 @@ written with it. A refused write leaves all changes unsaved and SAVE reads
 
 PROGRAM shows three ESC-programming rows in the task area, using the same
 registry as SERVO (`shared/ui/supply/prog_registry.c`,
-[Programmer](#programmer)). `ESCs via throttle stick` (German
-`ESCs per Gasknüppel`) belongs to STICK MENU (`STICK-MENÜ`). Its right side
-reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
+[Programmer](#programmer)). The right side of
+`ESCs via throttle stick` (German `ESCs per Gasknüppel`) reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
 port and requires no IOmcu capability. The second row opens the signal-wire
-session described below. The third, `YGE ESCs` in TELEMETRY WIRE, opens
+session described below. The third, `YGE ESCs`, opens
 [YGE ESC programming](YgeProgramming.md); it stays dimmed until the IOmcu
 reports `LINK_CAP_YGE`.
 
@@ -2509,34 +2509,37 @@ its address does. Without a window of that channel the rail line reads
 `PROG 5V NO READING` and `--V  --A`, the legend `--V  --A  --W`; the PD
 mini's values never stand in for the PROG 5V.
 
-| Row | Green | Amber | Red |
-| --- | --- | --- | --- |
-| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off: ARM switches it on. Without a target the port line in the warning colour | none |
-| ANGLE, RUDDER | the angle source's name | `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK`; a tap opens the source's settings | none |
-| ZERO, LIVE | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`, tag `ZERO NOT SET`; a tap sets the zero MEASURED reads from | none |
-| ZERO, RUDDER | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`; a tap sets the zero | none |
-| SUPPLY | the rail reads 3.0V or more without a PD mini: `FED FROM ELSEWHERE` | while SAFE and off: `ARM SWITCHES IT ON`. A rail at 3.0V or more with the PD mini off: `FED FROM ELSEWHERE`, and ARM leaves the PD mini off. No PD mini answers: `EXTERNAL`. A programming port holds the PD mini | `ON` for PROG 5V, `ON 6.00V` for the PD mini, while it feeds the servo. A set point past 6.0V: `TAP: HV WARNING`; a tap opens OUTPUT ON's HV warning. PROG 5V not read or held by a programming port |
-| ARM | none | `HOLD 2s`; `ARM ASKED` while the hold's steps run | `ARMED`. A programmer, a limit run or an automatic test that keeps ARM from the bench, named |
+| Row | Check, or bolt while on | Arrow: ARM does it | Triangle or dash: ARM is not refused | Cross: ARM is refused |
+| --- | --- | --- | --- | --- |
+| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off, `J1-1 PWM OFF` | PORT PWM off and ARM does not switch it, for one while a programmer holds the port; no target, or its pins not read | a port that gives no pulse, with its reason |
+| ANGLE, RUDDER | the angle source's name | - | triangle, `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` | - |
+| ZERO, LIVE | `SET` | - | dash, `ZERO NOT SET`: LIVE drives without it; a tap sets the zero MEASURED reads from | - |
+| ZERO, RUDDER | `SET` | - | triangle, `ZERO NOT SET`; a tap sets the zero | - |
+| SUPPLY | bolt: `ON` for PROG 5V, `ON 6.00V` for the PD mini. Check: the rail reads 3.0V or more without a PD mini, `FED FROM ELSEWHERE` | while SAFE and off, `ARM SWITCHES IT ON` | triangle: a rail at 3.0V or more with the PD mini off, `FED FROM ELSEWHERE`, and ARM leaves the PD mini off; no PD mini answers, `EXTERNAL`; a programming port holds the PD mini. Dash: PROG 5V waits on a port with a cross | a set point past 6.0V, `TAP: HV WARNING`; PROG 5V not read or held by a programming port |
+| ARM | bolt, `ARMED` | `HOLD 2s`; `ARM ASKED` while the hold's steps run, `CONFIRM ON NODE` on a node port | dash: another row names the reason ARM is refused | a programmer, a limit run or an automatic test that keeps ARM from the bench, named |
 
 The SUPPLY row's label names the feed: PROG 5V on the rbmod carrier's
 programming port, PD MINI where a PD mini answers, SUPPLY where none does.
 A tap on a row names its state in the alert band, for example
-`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list. No row takes a
+`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list, ANGLE
+the ANGLE SOURCE list ([Servo](Servo.md#angle-source)), and the red SUPPLY row
+past 6.0V the HV warning. No row takes a
 press while another press is held or while ARM's steps run. ZERO takes
 its tap ARMED and SAFE: a zero drives nothing, and the surface sits at
 neutral while the servo holds CENTER.
 
 LIVE's ZERO is the zero MEASURED reads from; after the tap MEASURED reads
-+0.0° at that position. It works for both angle sources:
++0.0° at that position. It works for every angle source:
 
 | ANGLE SOURCE | A tap with a reading on show | Reads SET |
 | --- | --- | --- |
 | AS5600 | takes the live count, 0 to 4095, as ENC CENTER and asks a save: the setting of ENC CENTER on LIVE's and RUDDER's lists and of SETUP > SENSORS > AS5600 center | ENC CENTER is not 0, its default, or a count was taken since the panel started; a center kept from before a restart reads SET |
 | IMU | asks the IMU's own ZERO, the one of SETUP > WIRELESS > IMU: every IMU angle, roll, pitch and yaw, from the current position. It drops RUDDER's zero and MAX taken on the IMU, as that ZERO does | the IMU reports its zero taken; the IMU's zero lasts until the restart |
+| NODE | asks the angle node's own ZERO; refused with its reason in the alert band while the node warms up | the node's zero is taken |
 
 Without a reading from the current link, after a link loss until a new
 reading arrives, while the AS5600 reports no magnet, or without a valid
-IMU reading, a tap takes nothing and names the row's state in the alert
+reading of the IMU or the angle node, a tap takes nothing and names the row's state in the alert
 band: `SET ZERO WITH THE SURFACE AT NEUTRAL`, or `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` on a row that reads SET. RUDDER's ZERO is RUDDER's own
 deflection zero ([Rudder deflection](Servo.md#rudder-deflection)) and
 changes no ENC CENTER. Current limitation: a count of 0 taken as ENC
@@ -2549,7 +2552,7 @@ to 1000ms, the INA3221 cannot tell a supply connected to the rail from the
 PD mini's own output. A supply connected in that time feeds the rail beside
 the PD mini, and the steps arm.
 
-![LIVE on the rbmod carrier: PORT PWM and PROG 5V amber, ARM switches them on](img/servo-rbmod.png)
+![LIVE on the rbmod carrier: PORT PWM and PROG 5V behind arrows, ARM switches them on](img/servo-rbmod.png)
 
 RUDDER AUTO and LIMIT RUN keep the PORT button and show a READY card in
 the output card's place: rows of 30px from y 96, ten on each, the most
@@ -2693,8 +2696,7 @@ or the PD mini's output. The hold's hint reads `Hold 2s: the port and its
 supply go on, then ARM.` and the button flashes 300ms when the hold
 fires. The hold then runs the shared steps of RUDDER AUTO's start: PORT
 PWM, the supply, their read-back within 1000ms, ARM, ARMED within 500ms.
-The button reads each step in amber, `START, STEP 3 OF 5: READ-BACK`; a
-tap on it ends them all off. A step that
+The button names each step in amber, `READ-BACK ...`; a tap on it ends them all off. A step that
 fails switches every output off and names itself in the alert band, for
 example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`; the band goes when the
 screen is left. Where nothing reads off, the hold arms at once.
@@ -2750,7 +2752,7 @@ What each control does while the bench is SAFE:
 | SPEED | set; sends nothing | set; a held position is sent again at the new rate |
 | The hub's list: TYPE, FRAME RATE, PULSE MIN, CENTER and MAX, TRIM, TRAVEL, REVERSE | set on the hub, where the bench is SAFE; the next ARM rests under them | not reachable: the hub's leave of a function screen switches to SAFE |
 | PORT | a tap opens the list of OUTPUTS and the 4 programming ports | locked; names the lock in the alert band |
-| SET, OUTPUT ON, OUTPUT OFF on KST and HITEC | as on SUPPLY | as on SUPPLY |
+| SET V, SET A on LIVE, SWEEP and RUDDER | a tap opens the keypad | a tap opens the keypad |
 | READY's rows on LIVE, SWEEP and RUDDER | a tap fixes the row or names its state | no press |
 | HOLD 2s: ARM + START on TEST | arms the bench and starts the run after its hold | starts the run after its hold |
 
@@ -2890,24 +2892,26 @@ the run starts: the INA3221 channel while the INA3221 is that meter and the
 supply is the PD mini, the PD mini's readings otherwise, and the model's
 with the supply modelled ([The meter](Servo.md#the-meter)).
 
-MEASURED shows the horn angle from the selected source, AS5600 or IMU,
-in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
+MEASURED shows the horn angle from the selected source, AS5600, IMU or the
+angle node, in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
 from its center count, ENC CENTER, and read 20 times per second. LIVE's
 ZERO row sets that center from the live count, the IMU's zero with ANGLE
-SOURCE IMU. It requires AS5600
-enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
+SOURCE IMU, the node's with NODE. The AS5600 angle requires AS5600 enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
 No response or no magnet (STATUS MD clear) gives `---`; the count is then
 not a valid angle. A weak or strong magnet warning leaves the angle visible
 and identifies the condition in the alert band.
 
-With IMU selected, MEASURED uses its configured axis and sign. Without a
+With IMU or NODE selected, MEASURED uses the configured axis and sign. Without a
 valid selected-source reading it shows `---`. If AS5600 is selected but
 disabled, available servo feedback supplies the angle instead. COMMANDED
 beside it shows pulse width in microseconds.
 
-**The supply can also be set and switched here.** Below the plot, SET shows
-SUPPLY's voltage and current-limit set points and output switch. Both
-screens use the same values; changing either screen updates the other.
+**The supply can also be set here.** Under the READY rows of LIVE, SWEEP and
+RUDDER, SET V and SET A show SUPPLY's voltage and current-limit set points.
+Both screens use the same values; changing either screen updates the other.
+There is no output switch: ARM switches the supply on, DISARM and STOP switch
+it off. On the rbmod carrier's programming port the row reads PROG 5V, whose
+5V is fixed, and takes no press.
 
 - A tap on a set point opens the keypad over the left card. A value outside
   the caps is brought inside them, as on SUPPLY.
@@ -2935,15 +2939,12 @@ screens use the same values; changing either screen updates the other.
   OFF ([Servo programmer, The supply](ServoProgrammer.md#the-supply)).
   No other end of a port's hold asks.
 
-- OUTPUT ON requires a 2s hold; OUTPUT OFF acts on the press, as on SUPPLY.
-  STOP cancels a hold. Above a 6.0V set point, wherever it was entered,
-  OUTPUT ON opens HV SERVOS ONLY with the voltage. Only a completed HOLD
-  2s TO APPLY switches on; the switch's original hold or a tap on APPLY
-  cannot. If the set point rises above 6.0V during an ordinary hold, through
-  SUPPLY or restoration after a run, the completed hold opens the warning
-  and leaves the output off.
-- Leaving SERVO turns off an output it switched on, whether through OUTPUT
-  ON, a test or the programmer's CONNECT. If a programmer holds the port,
+- ARM does not switch the PD mini on above a 6.0V set point, wherever it was
+  entered. The SUPPLY row then has a cross and reads `TAP: HV WARNING`; a tap
+  opens HV SERVOS ONLY with the voltage. Only its completed HOLD 2s: OUTPUT ON
+  switches on; STOP cancels the hold.
+- Leaving SERVO turns off an output it switched on, whether through ARM,
+  the HV warning, a test or the programmer's CONNECT. If a programmer holds the port,
   the output stays on to avoid interrupting the session or a write. It
   turns off when the port is released, unless SERVO has been reopened.
   Left in the off time of the session's power cycle, the output does not
@@ -2952,8 +2953,7 @@ screens use the same values; changing either screen updates the other.
   also counts as switched on by SERVO. An output another screen
   switched on is left unchanged; one no screen switched on goes off
   (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
-  opening them is not leaving it. An OUTPUT OFF press made while leaving
-  is still sent.
+  opening them is not leaving it.
 
 **SWEEP runs a curve on the IOmcu**, keeping its timing independent of the
 link. SWEEP's list sets CURVE (square, sine or triangle) and SPEED
@@ -3112,7 +3112,7 @@ moves the servo. The settings are read when the hold fires; a change after
 that reaches the next run. The bench has 500ms to report ARMED; past that
 the sequence fails as `ARM: ...`, every output off and the bench SAFE.
 With HV SERVO on and a step above 6.0V chosen, a tap opens HV SERVOS ONLY
-with the highest step instead, and its HOLD 2s TO APPLY arms and starts.
+with the highest step instead, and its HOLD 2s: ARM + START arms and starts.
 HV SERVO is reset to off on every restart.
 
 TEST remains visible at startup, with the current step on its state line.
@@ -3136,7 +3136,7 @@ visible screen. Restoration waits until the run's OFF has been sent and
 a later sample confirms that the supply itself is off. A panel request
 alone is insufficient: the PD mini follows one link exchange and one
 module transaction later. No ON may be pending, and OUTPUT ON must not
-be held on SERVO or SUPPLY. Set points edited after the run ends are
+be held on SUPPLY or on SERVO's HV warning. Set points edited after the run ends are
 left unchanged.
 
 ![A run](img/servo-run.png)
@@ -3166,7 +3166,8 @@ LEFT END and RIGHT END for Hitec.
 On a SERVO PWM pin, the search runs from PULSE CENTER to PULSE MIN and MAX.
 On a programming port, a read session comes first. For KST and Chaservo,
 the search uses the servo's NEUTRAL, PULSE LOWER and PULSE UPPER; Hitec uses
-its family's pulse model.
+its family's pulse model. SEARCH ONLY with SERVO PULSES at KEEP needs no
+answer: without one it searches from PULSE CENTER to PULSE MIN and MAX.
 [Servo procedures](Servo.md#installed-mechanical-limit) describes the
 method, protections and report.
 
@@ -3189,7 +3190,8 @@ PD mini to 5.0V, switches PORT PWM and the supply on, reads them back,
 arms and starts the run ([Servo: The run's 5.0V](Servo.md#the-runs-50v)). While the run runs the hold reads STOP RUN, and
 OPTIONS is grey. Each write switches the bench to SAFE and back to
 ARMED; the ARM row reads SAFE while a session holds the bench SAFE.
-After the run's last command the bench switches to SAFE. STOP,
+After the run's last command the bench switches to SAFE and the
+servo's supply off. STOP,
 SAFE, link loss, leaving the screen, an automatic-test abort condition or
 a FAIL ends the run with every output off; after a FAIL in a session the
 supply goes off once the LEAVE gave the port back. The run writes
@@ -3297,8 +3299,8 @@ IOmcu transport have no tile ([PROGRAM](#program) on MOTOR & ESC).
 The KST and Chaservo programmer takes the tester's programming port out
 of PWM (pulse-width modulation) and reads or writes settings over the
 servo's signal wire. PROG PORT 1 defaults to GPIO 13, pad 17. Connecting
-requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3 and
-PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
+requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3
+or PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 `Use the programming port to program a servo.` and
 `Tap PORT and pick a PROG PORT.`
 
@@ -3346,7 +3348,7 @@ tall or more and ending 8px above the card floor:
 | SERVO tab's head | line 0: two lines of the 10 x 20 face at the left, the port and the supply; CONNECT, ABORT or LEAVE 260 x 48px at the right |
 | notes and messages | from 8px under the last row down, 10 x 20 face, 60 cells a row, 20px a row; the last message on the bottom line, its last row 8px above the card floor: 6 rows under the SERVO tab |
 | lists (FILES, RESTORE, MORE, a factor) | a title, then up to 7 entries 48px tall at a 56px pitch, CANCEL 150 x 48px at the foot |
-| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL or BACK 180 x 56px at the foot |
+| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL, there STAY, 180 x 56px at the foot |
 
 The tabs' labels are in the 10 x 20 face when every label fits its 95px
 tab, as in English, and in the 8 x 16 face when one does not, as German
@@ -3377,7 +3379,7 @@ the same frame: five tabs (SERVO, MOTION, TRAVEL, PROTECT, INFO) of
 56px pitch; 150px values and 260px wide values; notes in 10 x 20 ending
 4px above the alert band; and hold pages with a 300 x 56px hold button
 and 180 x 56px CANCEL, on LEAVE PROGRAMMING with unwritten edits a
-380 x 56px hold button and CANCEL.
+380 x 56px hold button and STAY.
 
 It draws through the servo programmer frame with KST's SERVO tab order:
 the head, which shows the port, GPIO, series, receive mode and the supply
@@ -3408,12 +3410,12 @@ MOVE SERVO, the fifth row of a D series TRAVEL tab, moves the horn to the
 position being edited while the bench stays SAFE
 ([MOVE SERVO on the Hitec programmer](HitecMove.md)). A tap on OFF opens its
 page; HOLD 2s: MOVE switches it on. While it is on, NEUTRAL, LEFT END and
-RIGHT END show 56 x 48px `-` and `+` keys around a 148px value; a key steps
+RIGHT END show 56 x 48px `-` and `+` keys around a 140px value; a key steps
 8 counts on the press and repeats after 0.45s at 8Hz, at 30Hz from 2.25s.
 The label of the followed row is in the accent colour. The notes show the
 port and its GPIO, `POSITION 3344 (-65.1°)` with the AS5600 angle and the
 supply current, the reach and the end point's note. A press on ON, a tab
-change, CLOSE and the home tag switch it off; the button reads WAIT until
+change and the home tag switch it off; the button reads WAIT until
 the servo has restarted.
 
 While the loop runs, FIND STOP takes DIRECTION's row: two keys of
@@ -3518,17 +3520,17 @@ of few rows; KST's measured figures are code lines counted by
 | Part | Where | Estimate, lines | KST, lines |
 | --- | --- | ---: | ---: |
 | the protocol and the session model: connect, read, edit with limits, write with verify, backup, files | `protocols/<brand>/`, `shared/bench/` | outside `shared/ui` | outside `shared/ui` |
-| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 901 |
-| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 506 |
-| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 183 |
-| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 554 |
-| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 483 |
-| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 382 |
-| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 219 |
+| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 1,004 |
+| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 528 |
+| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 214 |
+| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 643 |
+| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 552 |
+| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 435 |
+| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 259 |
 | goldens EN and DE, a docs page, a help page, the hub tile | `tools/render_ui.py`, `docs/`, `help/` | | |
 
-In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,228 lines
-on the frame and Hitec 3,706, with MOVE SERVO and FIND STOP.
+In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,635 lines
+on the frame and Hitec 4,123, with MOVE SERVO and FIND STOP.
 `tools/stack_check.py` needs the brand's function in each of the 18 entries
 of `PROG_CALLS`.
 
@@ -3542,15 +3544,18 @@ until SAVE.
 
 | Screen | OPTIONS opens |
 | --- | --- |
-| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT |
+| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT; SERVO LABEL with ID PREFIX, SERVO ID, NEW ID and PRINT ([Servo](Servo.md#servo-label-rows)) |
 | LIVE | the servo profile, the hub's list; ANGLE with ENC CENTER under it |
 | SWEEP | CURVE, SPEED, Range and Dwell time |
-| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report |
-| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note and User logs; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
+| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report; SERVO LABEL as the hub's |
+| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
 | RUDDER | LENGTH, ENC CENTER and ANGLE SOURCE |
-| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note and User logs; CURRENT as LIMIT RUN's |
+| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; CURRENT as LIMIT RUN's |
 | KST | KST EXPERT MODE, one level down |
 | HITEC | SERIES and RECEIVE |
+
+With PORT at OUTPUTS and an S.BUS output bound, LIVE's and SWEEP's lists end
+with S.BUS servo, S.BUS scale, S.BUS CH17 and S.BUS CH18.
 
 Range and Dwell time are one setting each on SWEEP and TEST, DUT name, Run
 note and Report the hub's, User logs SETUP > SD CARD's: a change on one list is
@@ -3568,8 +3573,7 @@ refused with `OPTIONS open on a SAFE bench only. Switch to SAFE first.`
 The home tag closes it and the function screen shows again.
 
 A function's list opens on a SAFE bench only, with no sweep and no run;
-a bench that goes live under it closes it, and so does a run's or KST's
-page of rows. The run card's own OPTIONS follows the same rule and is
+a bench that goes live under it closes it, and KST's page of rows too. The run card's own OPTIONS follows the same rule and is
 grey while it refuses. The hub's list opens at any time: the hub drives
 nothing. No list opens while a programmer session holds its port
 (`SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`), or while a finger is still
@@ -3584,16 +3588,15 @@ for 2s. A tap on a pulse, TRIM or TRAVEL opens the keypad there.
 
 OUTPUT's heading line says whether the frame rate reached the pins, in
 the warning colour when it did not (below).
-ANGLE SOURCE is read-only; a tap opens SETUP > SENSORS on it, and its
-home tag returns to RUDDER's list.
+A tap on ANGLE SOURCE closes the list and opens the ANGLE SOURCE list
+([Servo](Servo.md#angle-source)).
 
-LIMIT RUN's page of rows and KST's EXPERT MODE page keep their layout:
-three 193px columns, each row its label over a 48px value at a 70px pitch
-from y 64. Notes and save status end 2px above the card floor. CLOSE at
-the upper right, beside the run's name, or the home tag returns to the
-card.
+KST's EXPERT MODE page has a layout of its own: its label over a
+48px value at y 64, 193px wide, a note under it, and the save status under the
+page's name. CLOSE at the upper right or the home tag returns
+to the card.
 
-The automatic test's list has 21 rows under six headings. Each heading's
+The automatic test's list has 26 rows under seven headings. Each heading's
 line names what its rows give: VOLTAGE STEPS the steps a run takes, or
 `NO STEP CHOSEN` in the warning colour; BROWN-OUT the walk on the supply
 in force, `From 5.00V down in 0.20V steps to 3.30V, 10 voltages`;
@@ -3726,8 +3729,7 @@ port once it takes commands
 ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)), and so do
 LIMIT RUN and RUDDER AUTO; TEST's hold starts SERVO NODE > TEST on the
 port ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)).
-The other function screens refuse with
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+KST and HITEC run their sessions on the node port and have no ARM. A node
 target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
@@ -3846,7 +3848,7 @@ made for it.** Choosing one opens a warning in the danger colour that names
 what is chosen and what it does to a servo not made for it; it is applied only
 after HOLD 2s TO APPLY has been held. CANCEL, a finger that slides off,
 a touch loss and leaving the screen apply nothing. The type and frame rate in
-force stay red on the right card, and every restart goes back to STANDARD PWM
+force keep a red outline and the warning sign on the right card, and every restart goes back to STANDARD PWM
 at 50Hz: a servo plugged in after a restart never meets a rate meant for
 another one.
 
@@ -3890,11 +3892,11 @@ link was down reaches the IOmcu only after the reset succeeds.
 OUTPUT settings, HV SERVO, and LIMIT RUN's MODE and SERVO PULSES last for
 the session.
 SWEEP, automatic-test and DUT settings, plus TARGET, are saved in NVS. A
-change on a OPTIONS list is marked unsaved until the strip's SAVE. A
-change on LIMIT RUN's page and a PORT pick request a write at once; it runs
+change on an OPTIONS list is marked unsaved until the strip's SAVE. A PORT
+pick requests a write at once; it runs
 on the first idle frame ([Keeping the values](#keeping-the-values)).
-LIMIT RUN's page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
-`SETUP CHANGES NOT SAVED` below the run's name.
+KST's EXPERT MODE page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
+`SETUP CHANGES NOT SAVED` under its name.
 
 ![TEST's card](img/servo-test.png)
 ![The automatic test's list](img/servo-test-settings.png)
@@ -4145,8 +4147,8 @@ Boards without the switch show neither control.
 The PD mini on the carrier runs from the same input as M7. While it reads
 that input under 13.5V, the head line names it in red after the PD mini's
 pins, `INPUT 5.1V < 15V` in place of `ONLINE`, the box's second line reads
-`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON takes no hold: the alert
-band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
+`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON is grey and takes no
+hold: the alert band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
 shows that text once as the reading goes low and takes it back once it is
 13.5V or more ([Carrier, The input supply](Carrier.md#the-input-supply)).
 
@@ -4222,12 +4224,14 @@ below the limit to switch off a load that draws too much for too long.
 
 The output stays off at a restart, whatever the start values.
 
-With the PD mini active, OPTIONS offers RESET PD MINI. It switches the
-output off and sends SYSTEM_RESET, allowing a module showing ERR after
-an excessive set point to restart without unplugging it. About 1s later,
+With the PD mini active, OPTIONS offers RESET PD MINI. It sends
+SYSTEM_RESET, allowing a module showing ERR after an excessive set point
+to restart without unplugging it. It takes no press while the output is on,
+a programming port holds the supply or the bench is ARMED
+([The PD mini's rows](#the-pd-minis-rows)). About 1s later,
 the driver requests the module's identity again. Whether reset clears
 every ERR has not been measured. Before IOmcu protocol 4.4, reset is
-unavailable; the output switches off and the band reports this.
+unavailable and the band reports this.
 
 ### The log
 
@@ -4371,8 +4375,8 @@ says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM 
 `This IOmcu cannot pass CRSF on: update it (4.60).` or
 `AUTO found no bus: switch the receiver on, or pick the bus.`
 OFF acts on the press and is never refused. While the pass-through is off
-the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
-the reason in 12 x 24 under it.
+the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) in
+12 x 24 with the reason in 10 x 20 under it.
 
 ![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
 
@@ -4427,7 +4431,7 @@ tap; the map is edited on the tab MAPPING.
 
 MAPPING shows each servo PWM output of the first 8 bank channels as a face of
 348 x 48px, 2 to a row and in the order of the bank channels, on every board:
-`GPIO 0 <- CH1`, with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
+`GPIO 0 <- CH1`, on the rbmod carrier `J2-1 <- CH1` ([Port names](#port-names)), with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
 for an output the bench drives. The faces come from the binding the panel read
 from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list
 `GPIO 1 FROM THE RECEIVER`, the one the [OUTPUTS](#outputs) grid opens on a
@@ -4470,7 +4474,7 @@ BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE 
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS, RAW DATA and MAPPING are
 98 x 48px tabs, 4px apart. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
-(below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
+(below). The cards end at body y 436 on the footer, which names the screen and holds the pass-through's state or ARM / DISARM and the PASS-THROUGH switch, and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
 page names it, `J1-2 PROG PORT` (`GPIO 14 PROG PORT 2` on a module, `PROG PORT 2` while its pin is not
@@ -4708,7 +4712,7 @@ it; the cursors' line right-aligned beside them
   top; the chips the series leave hold the legend of the letters (German:
   M, A, E, L, F, S). RUDDER AUTO shows SEARCH and STEPS as two tabs of
   115 x 38px in the fourth chip's place; a tab loads its picture's columns.
-- A tap on a chip focuses its series: drawn 2px thick, its scale's top and
+- A tap on a chip focuses its series: drawn 3px thick, its scale's top and
   foot at the plot's left edge in its colour. A second tap hides it, a
   third brings it back focused.
 - One finger on the plot puts the cursor on the nearest row drawn: nearest
@@ -4786,7 +4790,7 @@ always opens a run over its time. Over its pulse it is an XY graph of
 - A row's direction is the sign of the step in `pulse` from the row
   before it. A step of 0 keeps the direction, so a dwell, a pause and a
   square's flat stay with the move that led to them. The rows rising are
-  drawn 2px (3px focused) in the series' colour, the rows falling 1px in
+  drawn 3px (4px focused) in the series' colour, the rows falling 2px in
   its dim shade, halfway to the plot's background. The legend in the
   free chip slot names RISING and FALLING.
 - A reversal starts a new line of its direction, joined from the row
@@ -5152,7 +5156,7 @@ state it started with. Both are ON by default. The fault log,
 Changing a folder under [Setup](#setup) > SD CARD affects the next file.
 An open run or test finishes in its original folder; the next uses numbers
 from the new folder. Both log types may share one folder and one number
-sequence across all six names.
+sequence across all eight names.
 
 USER and BENCH list the configured folders. Files in other
 folders stay on the card but are not listed there. Selecting that folder
@@ -5168,8 +5172,8 @@ run takes the highest existing number plus one, so `SUPPL041.CSV` and
 `SERVO042.CSV` in `BENCH/LOGS` are followed by `MOTOR043.CSV` or
 `SUPPL043.CSV`. A number used by a CSV, TXT or folder name is occupied.
 The panel scans the folder on its first write after startup, then caches
-the next number. Before using it, it checks all 12 possible names
-(6 prefixes with CSV and TXT), skipping files created in the meantime.
+the next number. Before using it, it checks all 16 possible names
+(8 prefixes with CSV and TXT), skipping files created in the meantime.
 It never overwrites one or fills a lower gap left by deletion. A number
 with a name the card does not look up, asked twice 100ms apart, is stepped
 over; the third such number ends the attempt with `The card does not read: this run is not recorded. Insert it again.`
@@ -5617,7 +5621,7 @@ Below the name are the entry's kind and state:
 
 | State | Meaning |
 |---|---|
-| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
+| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/YGE/CONF`, `BENCH/PRINTER/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
 | FIXED | `Servos` and each servo's folder in it, named by the servo's id (`Servos/KST_X10-0000A`, any case). RENAME, MOVE and DELETE are unavailable, DELETE also on an empty folder: the folder's name is the id on the servo's label, and the highest id folder is the count of ids handed out. A folder in `Servos` that is no id (`Servos/notes`) and every file in a servo's folder are not FIXED |
 | LOCKED | the programmers' records, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` and `BENCH/ESCW/CONF/ESCW.TXT`, plus their `KST.NEW`, `HITEC.NEW` and `ESCW.NEW` files while being written. Only INFO is available |
 | WRITING | a file open in the logger. Only INFO is available |
@@ -5916,7 +5920,8 @@ The note says
 The programmer then reads the file's value lines as a manual edit,
 without checking a checksum ([Programmer](#programmer)). Saving an
 unchanged KST file preserves its checksum. Files in `BENCH/ESC/CONF`
-ending in `.json` are read at panel startup; saving one shows
+ending in `.json` and files in `BENCH/PRINTER/CONF` ending in `.prn` are read
+at panel startup; saving one shows
 `Saved. The panel reads it at its next start.`
 
 ![The question over unsaved changes](img/files-edit-unsaved.png)
