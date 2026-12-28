@@ -77,9 +77,10 @@ static const char *TAG = "rcbench";
  *        that the processor owning the STOP button is running its loop, which a
  *        level cannot assert and a crashed panel cannot fake.
  *
- * The monostable the line gates is on no board: the edges reach a header
- * pin of the panel (PANEL_HEARTBEAT_PIN) and the IOmcu's monitor.  They
- * are emitted regardless, at one GPIO (general-purpose input/output) write
+ * The line gates no monostable on the bench's own boards: the edges reach a
+ * header pin of the panel (PANEL_HEARTBEAT_PIN) and the IOmcu's monitor.  The
+ * monostable on the carriers of the servo node, boards 3 and 4, is fed by the
+ * node.  The edges are emitted regardless, at one GPIO (general-purpose input/output) write
  * per pass, so the line is running and can be scoped.
  */
 static heartbeat_gen_t s_beat;

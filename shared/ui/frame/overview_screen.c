@@ -296,7 +296,7 @@ static bool mark_rect(int i, gfx_rect_t *out)
     if (t == NULL) {
         return false;
     }
-    /* Two states.  MODELLED: the hardware is not fitted, so the values are
+    /* Two states.  SIMULATED: the hardware is not fitted, so the values are
      * modelled.  No mark: the hardware is fitted.  The pack's volts and
      * amps come from the IOmcu's INA228 or from the power node; the
      * balance readings from the IOmcu's vibration sensor or from the

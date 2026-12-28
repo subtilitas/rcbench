@@ -236,8 +236,8 @@ TEST_CASE(the_iomcus_line_names_its_release_candidate)
         memset(&cu, 0, sizeof(cu));
         cu.known = true;
         cu.running = (cu_version_t){ 0u, 24u, 1u, rc[k] };
-        upd_screen_set_coproc(&cu);
         on_panel_end();
+        upd_screen_set_coproc(&cu);
         about_setup_row()->tap();
         frame();
         REQUIRE(ui_router_current() == SCREEN_ABOUT);

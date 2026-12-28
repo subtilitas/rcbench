@@ -25,8 +25,9 @@
 /**
  * @brief The panel's safety line, watched in firmware as well as in hardware.
  *
- * No board carries the retriggerable monostable that would gate the output
- * enable in hardware (docs/Safety.md), so this monitor is the whole check.
+ * The retriggerable monostable that gates the outputs in hardware is on the
+ * carriers of the servo node, boards 3 and 4 (docs/Safety.md).  On boards 1
+ * and 2 this monitor is the whole check.
  * A ringing line, a short to a clock or a floating input next to a switching
  * supply look like edges.  heartbeat_mon_t knows the expected period and
  * rejects what cannot be the panel's control task edging every 20ms.
