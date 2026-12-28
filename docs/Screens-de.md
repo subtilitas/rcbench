@@ -930,7 +930,7 @@ Eine geschnittene Ecke sagt etwas; eine runde Ecke nimmt einen Finger.
 | Kasten in einer Karte, beide Ecken um 5px geschnitten | eine Zahl, eine Zeile, die keinen Druck nimmt |
 | Taste, alle Ecken mit 8px gerundet, eine feine Kante | eine Schaltfläche, eine Kachel, ein Wertefeld, ein Feld mit Liste, eine Zeile, die öffnet oder verstellt |
 | flache Zeile, eine feine Linie darunter | eine Zeile, die keinen Druck nimmt: die einer Tabelle, eine abgeleitete oder gehaltene Einstellung |
-| Wanne mit erhabenen Teilen | eine Wahl aus wenigen: die Reiter, 2 LÄUFE bis 4 LÄUFE, PROPELLER und EDF, die Anzahlen, Läufe, Ports und Pulse auf PLANE, der Prüfstand oder das Servo Modul auf OUTPUTS |
+| Wanne mit erhabenen Teilen | eine Wahl aus wenigen: die Reiter, 2 LÄUFE bis 4 LÄUFE, PROPELLER und EDF, die Anzahlen, Läufe, Ports und Pulse auf MODELL, der Prüfstand oder das Servo Modul auf OUTPUTS |
 
 - STOP ist rund. Das Home-Feld ist geschnitten und nimmt einen Druck: Es ist die eine Ausnahme.
 - Im hellen Thema hat jede neutrale Taste die feine Kante; ihre Füllung liegt nahe an der der Karte.
@@ -964,9 +964,9 @@ löscht, verlässt oder bestätigt.
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN und NULLPUNKT auf RUDER, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | cyan (`UI_C_ACCENT`), solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
-| Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
+| Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf MODELL, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; das Wort eines gewählten Reiters cyan (`UI_C_ACCENT`) | - | - | grau |
-| Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Flugzeugs | neutral, die Beschriftung rot | - | - | grau |
+| Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Modells | neutral, die Beschriftung rot | - | - | grau |
 | Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet, Daten löscht oder eine anliegende Spannung erhöht (ÜBERNEHMEN von NUR HV-SERVOS bei eingeschaltetem Ausgang, mit dem Blitz vor seinem Wort; VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
 | Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
 | Öffnet eine Rückfrage | n WERTE SCHREIBEN und BACKUP ZURÜCKSPIELEN der ESC-Leitung | neutral (`UI_C_PANEL_HI`) | - | - | grau |
@@ -1051,7 +1051,7 @@ Jedes Wort hat eine Bedeutung, außer ABBRECHEN: Es steht für zwei englische Ta
 | SCHLIESSEN | schließt, was über einer Seite liegt: eine Hilfe, das INFO einer Datei, eine Liste, das Feld VERGLEICHEN. Was darin gewählt ist, bleibt |
 | ABBRECHEN | verwirft eine Eingabe oder beantwortet eine Frage mit Nein: nichts wird übernommen, geschrieben oder gelöscht |
 | VERLASSEN | beendet eine Sitzung mit einem Servo oder ESC und gibt den Pin zurück |
-| FERTIG | beendet eine Eingabe und behält sie: eine Tastatur, eine Seite von PLANE |
+| FERTIG | beendet eine Eingabe und behält sie: eine Tastatur, eine Seite von MODELL |
 | BLEIBEN | beantwortet eine Frage nach dem Verlassen mit Nein: PROGRAMMIERMODUS VERLASSEN, ungesicherte Änderungen |
 | ABBRECHEN in Rot (ABORT auf Englisch) | stoppt beim Aufsetzen, was läuft |
 
