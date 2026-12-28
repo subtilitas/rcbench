@@ -610,11 +610,12 @@ void motor_screen_plot_scales(float *volt, float *curr, float *rpm)
 bool motor_screen_dial_press(void)
 {
     /* 0% is the throttle a stop would leave: taken over a drag, which
-     * ends, and over a pending throttle; never over an arm, a disarm or a
-     * peak reset. */
+     * ends, and over a pending throttle or peak reset; never over an arm or
+     * a disarm. */
     if (!motor_screen_knob_shown() || !mo_value_live()
         || (s.pending.kind != MOTOR_CMD_NONE
-            && s.pending.kind != MOTOR_CMD_THROTTLE)
+            && s.pending.kind != MOTOR_CMD_THROTTLE
+            && s.pending.kind != MOTOR_CMD_RESET_PEAKS)
         || (s.slider.value == 0.0f && s.pending.kind == MOTOR_CMD_NONE)) {
         return false;
     }

@@ -363,7 +363,10 @@ static void take_event(dial_ctl_t *c, const uint8_t *data, size_t len,
     ++c->events;
     c->in.detents += moved;
     switch (ev.gesture) {
-    case DK_G_PRESS: ++c->in.presses; break;
+    case DK_G_PRESS:
+        ++*((ev.buttons & DK_BTN_SCREEN) != 0u ? &c->in.stops
+                                               : &c->in.presses);
+        break;
     case DK_G_HOLD:  ++c->in.holds;   break;
     case DK_G_TAP:   ++c->taps;       break;
     default:                          break;
@@ -468,8 +471,10 @@ void dial_ctl_take(dial_ctl_t *c, dial_input_t *out)
     if (c->cfg.en && up) {
         *out = c->in;
     } else if (c->cfg.en) {
-        /* A HOLD only disarms: it goes through whatever the link. */
+        /* A HOLD only disarms and a stop only sets 0%: they go through
+         * whatever the link. */
         out->holds = c->in.holds;
+        out->stops = c->in.stops;
     }
     memset(&c->in, 0, sizeof(c->in));
 }

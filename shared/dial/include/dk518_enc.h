@@ -110,6 +110,18 @@ void dk518_enc_resync(dk518_enc_t *e, uint8_t pair, uint64_t us);
  */
 uint8_t dk518_enc_pair(const dk518_enc_t *e);
 
+/**
+ * @brief The lines whose low wakes the K518 from its deep sleep: those that
+ *        are high as it goes.  A line that is low then, the ring resting
+ *        halfway or a stuck contact, would wake it at once, and again after
+ *        each 120s; a turn the other way still pulls the high one low.  With
+ *        both low there is none: the K518 sleeps until the slide switch
+ *        cuts the power and gives it back.
+ * @param pair the levels as it goes to sleep; higher bits are ignored
+ * @return the lines, as the bits of a pair; 0 for none
+ */
+uint8_t dk518_enc_wake(uint8_t pair);
+
 #ifdef __cplusplus
 }
 #endif

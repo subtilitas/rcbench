@@ -89,7 +89,7 @@ settings-sim                 3,374     422 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
-settings-list-chrome        37,319    4665 KiB
+settings-list-chrome        38,519    4815 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -548,7 +548,7 @@ oben ist deshalb eine Untergrenze:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  515
+  519
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion
@@ -936,8 +936,8 @@ Update lädt die Datei seines Geräts in den PSRAM
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
 haben die vier Dateien 850.816 (Dial), 646.336 (Leistungsmodul), 642.768
 (Auswuchtmodul) und 1.283.616 (C6) Bytes. Der Release-Build des Panels
-bei 0.24.1-rc7 mit beiden IOmcu-Images hat 5.696.960 Bytes, 2.429.504
-(29,9%) unter dem Slot von 8.126.464.
+bei 0.24.1-rc8 mit beiden IOmcu-Images hat 5.840.336 Bytes, 2.286.128
+(28,1%) unter dem Slot von 8.126.464.
 Die 4.096 Bytes der Ereignis-Warteschlange, die aufgehobenen DISCONNECTs
 und der Hub stecken in der DIRAM-Zahl, außerhalb von `libbt.a`. Hub und 5
 Verbindungen fügen dem Standard-Build mit einer Verbindung 3.704 Bytes

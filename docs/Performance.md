@@ -86,7 +86,7 @@ settings-sim                 3,374     422 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
-settings-list-chrome        37,319    4665 KiB
+settings-list-chrome        38,519    4815 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -512,7 +512,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  515 such
+  519 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -875,8 +875,8 @@ image carries neither these devices' images nor the C6's: an update
 downloads its device's file into PSRAM ([Screens: Device images](Screens.md#device-images)).
 At 0.23.16 the four files are 850,816 (Dial), 646,336 (power node),
 642,768 (balance node) and 1,283,616 (C6) bytes. The release build of
-the panel at 0.24.1-rc7 with both IOmcu images is 5,696,960 bytes,
-2,429,504 (29.9%) under the slot of 8,126,464.
+the panel at 0.24.1-rc8 with both IOmcu images is 5,840,336 bytes,
+2,286,128 (28.1%) under the slot of 8,126,464.
 The event queue's 4,096 bytes, the kept DISCONNECTs and the hub are in the
 DIRAM figure, outside `libbt.a`. The hub and 5 connections add 3,704 bytes
 of DIRAM and 3,570 bytes of `libbleuart.a` to the default build of one

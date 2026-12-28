@@ -45,7 +45,8 @@ DEFAULT_OUT = REPO / "build" / "contributions"
 SENTINEL = ".contributions-site"
 LANGS = ("en", "de")
 LANG_DIR = {"en": "", "de": "de/"}
-DISCORD = "https://discord.gg/k5Qnh3u2K"
+DISCORD = "https://discord.gg/ZKQymC6pPE"  # opens the English channel
+DISCORD_DE = "https://discord.gg/2Q2FcnFZ6j"  # opens the German channel
 FILE_KINDS = (".step", ".stl", ".3mf")
 
 WORDS = {
@@ -92,7 +93,7 @@ WORDS = {
         "changes": "Was anders ist als beim Original",
         "hand_in": "Ein Modell einreichen",
         "hand_in_text": [
-            f"Stell es im [rcbench-Discord]({DISCORD}) ein:",
+            f"Stell es im [rcbench-Discord]({DISCORD_DE}) ein:",
         ],
         "hand_in_items": [
             "das Modell als STEP-Datei",

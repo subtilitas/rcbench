@@ -38,6 +38,57 @@ history is in git.
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
   OpenYGE share to one text.
+## 0.24.1-rc8 - 2026-12-28
+
+0.24.1-rc8 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and, from this
+release, every node report `0.24.1-rc8`. The Dial's Bluetooth LE status
+carries 0.24.1 alone, so a Dial on this release reports 0.24.1. A node on an
+earlier release reports its version without the release candidate.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol goes from 4.60 to 4.61.
+- The Dial and the K518, then the power, balance, display, 1.85 and 1.69
+  nodes, from UPDATES. A K518 on an earlier release needs one flash over
+  USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the [web flasher](flasher/README.md): the panel does not update
+  them. An OFF pressed on the servo node ends a run of the panel only when
+  the panel AND the servo node are on this release.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,840,336 bytes, 2,286,128
+bytes (28.1%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.1-rc7 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc7 set to RELEASES: TESTING is offered
+0.24.1-rc8. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc8.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
+- M5Stack Dial and Guition JC3636K518C: after an update over the air the waiting face shows `NEW IMAGE: CONNECT PANEL`
+  until the panel has connected. A start before that brings the earlier image back.
+- Guition JC3636K518C: a ring that rests halfway between two detents, or a stuck encoder contact, no longer wakes the knob
+  from its deep sleep at once, again and again. A turn the other way wakes it, and with both lines low the slide switch.
+- Values set from elsewhere, by a receiver, the browser or the supply's own answer, show at once on the open screen: TEST's
+  steps and CAPS, the limits in SUPPLY's OPTIONS, RECEIVER's bus and port, the state of each sensor in SETUP, the steps
+  on SERVO NODE's TEST and the rated kV on MOTOR & ESC. They stood as drawn until the next change on the screen.
+- SERVO, MOTOR & ESC and SUPPLY: with the OPTIONS list open, the line under the screen's name follows the port, the pulse
+  and the source when they change from elsewhere. `PORT 1` could stand there while port 3 pulsed, until the list closed.
+  A setting's value in an open list, the port in the PORT list and on KST's and HITEC's page, and the grey of the OPTIONS
+  key on SUPPLY and ESC STICK follow too. 0.24.0 and 0.24.1-rc1 to rc7 have the fault.
+- M5Stack Dial and Guition JC3636K518C: on MOTOR & ESC while ARMED the screen button sets the throttle to 0% as it goes
+  down, and a finger that slides off the glass does not take it back. It acted at the release. The K518 vibrates at the
+  touch, in place of the lift. The panel takes this 0% with a help bubble open too. A 0% or HOLD that a full radio buffer
+  refuses goes with the next packet; it was lost.
+- M5Stack Dial and Guition JC3636K518C: without a panel for 120s the Dial switches itself off, and its face counts the last
+  10s. A turn wakes the K518, WAKE switches the M5Stack Dial on. A USB host keeps it on, a charger does not. The press
+  of WAKE that switches the M5Stack Dial on is no PRESS for the panel.
 - A first pairing of the servo node and the servo node(9x) works without the documents. The guide of the SERVO NODE entry
   on WIRELESS and the help line of `Pair node` name the steps in order: restart the node, tap `MENU` within the
   splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING
@@ -223,7 +274,7 @@ history is in git.
   and German. Its 12 links are affiliate links and marked as advertising.
 - The website has a page for models from users, [subtilitas.github.io/rcbench/contributions/](https://subtilitas.github.io/rcbench/contributions/), in English
   and German. Its first model is the bench case adapted by dschmibee: the stop button in the left wall, the PD mini
-  turned by 90 degrees and M3 screws that cut their thread. STEP and STL are in `hardware/mechanical/models/users/`.
+  turned by 90 degrees and M3 threads cut into the plastic. STEP and STL are in `hardware/mechanical/models/users/`.
   The configurator, the docs and the README link to the page.
 - LIMIT RUN without a PD mini says on its card `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. It read
   `NO PD MINI TO SWITCH THE SERVO: SET ONE UP ON SUPPLY` beside a START that was enabled.

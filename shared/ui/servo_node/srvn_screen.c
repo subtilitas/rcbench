@@ -849,6 +849,10 @@ static void event(const touch_event_t *evt)
 /** @brief A frame: the hold, a key's repeats.  @param dt_s Its time, s. */
 static void tick(float dt_s)
 {
+    /* The TEST tab names SERVO > TEST's steps, whoever set them. */
+    if (sn.tab == SRVN_TAB_TEST && sn.steps_drawn != sn_test_steps_look()) {
+        srvn_screen_invalidate();
+    }
     if (sn.hold.down || sn.hold.flash_ms > 0) {
         srvn_screen_invalidate();
     }

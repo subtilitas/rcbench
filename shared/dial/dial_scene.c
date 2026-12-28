@@ -554,6 +554,24 @@ void dial_scene_signed_ring(dial_scene_t *s, int i, int32_t num, int32_t fs,
     g->ccw = num < 0 && g->end > 0u;
 }
 
+/**
+ * @brief The second hint of a face without a link: the seconds until the
+ *        Dial switches itself off, while they count.
+ * @param s the scene
+ * @param l DK_LANG_*
+ * @param v the Dial's own state
+ */
+static void idle_hint(dial_scene_t *s, uint8_t l, const dial_face_view_t *v)
+{
+    char line[DIAL_TXT];
+    if (v->idle_secs == 0u) {
+        return;
+    }
+    snprintf(line, sizeof line, DF(DIAL_IDLE_OFF), (unsigned)v->idle_secs);
+    hints(s, NULL, line, s->hint[0].color);
+    s->hint[1].color = UI_C_WARN;
+}
+
 void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
                       const dial_face_view_t *v, uint8_t lang_last)
 {
@@ -595,6 +613,7 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
                   DIAL_FONT_SMALL, UI_C_TEXT, 1, DIAL_B_TEXT);
         }
         hints(s, dial_text(l, DIAL_TOUCH_RETRY), NULL, UI_C_WARN);
+        idle_hint(s, l, v);
         return;
     }
     if (v->upd != DIAL_UPD_NONE) {
@@ -640,6 +659,7 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         block(s, 4, dial_text(l, DIAL_SCAN_TAP), 165, DIAL_FONT_FINE,
               UI_C_TEXT_DIM, 1, DIAL_B_TEXT);
         hints(s, dial_text(l, DIAL_ADVERTISING), NULL, UI_C_TEXT_FAINT);
+        idle_hint(s, l, v);
         return;
     }
     if (v->lost && f->any) {
@@ -662,6 +682,7 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
                                           : DIAL_OUTPUTS_OFF),
               160, DIAL_FONT_SMALL, UI_C_TEXT, 1, DIAL_B_TEXT);
         hints(s, dial_text(l, DIAL_ARM_PANEL), NULL, UI_C_WARN);
+        idle_hint(s, l, v);
         return;
     }
     if (v->lost || !f->have_screen) {
@@ -679,10 +700,16 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         }
         block(s, 0, dial_text(l, DIAL_WAITING), 106, DIAL_FONT_MID,
               UI_C_TEXT, 2, DIAL_B_TEXT);
-        if (v->lost) {
+        if (v->trial) {
+            /* A start before the panel connects brings the image before it
+             * back. */
+            block(s, 1, dial_text(l, DIAL_NEW_IMAGE), 154, DIAL_FONT_SMALL,
+                  UI_C_WARN, 2, DIAL_B_TEXT);
+        } else if (v->lost) {
             block(s, 1, dial_text(l, DIAL_MOVES_NOTHING), 154,
                   DIAL_FONT_SMALL, UI_C_TEXT_DIM, 2, DIAL_B_TEXT);
         }
+        idle_hint(s, l, v);
         return;
     }
 

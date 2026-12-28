@@ -696,6 +696,9 @@ static bool back(void)
 static void tick(float dt_s)
 {
     ui_setlist_tick(&s.sl, dt_s);
+    if (stg_entries_moved()) {
+        settings_screen_invalidate();    /* a sensor OFF, or another state */
+    }
     if (!s.sl.open && !ui_setlist_covered(&s.sl)
         && ui_setlist_save_moved(&s.sl)) {
         settings_screen_invalidate();    /* SAVE on the tiles */

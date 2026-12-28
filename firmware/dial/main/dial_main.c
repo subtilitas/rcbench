@@ -18,9 +18,12 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_idle.h"
+#include "dial_touch.h"
 #include "dial_batt.h"
 
 #include "devota.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -32,6 +35,9 @@
 /** @brief How long the touch controller needs after the shared reset, ms;
  *         the FT5x06 family's start-up time, not measured on this part. */
 #define TOUCH_START_MS 300u
+/** @brief How long the latch stays open before it holds again, ms: on the
+ *         cell the power is gone by then; the time it takes is not measured. */
+#define IDLE_OFF_MS 1000u
 /** @brief The whole frame is drawn and sent at least this often, ms. */
 #define FACE_REFRESH_MS 10000u
 
@@ -82,6 +88,7 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     memcpy(v->upd_from, u.from, sizeof v->upd_from);
     memcpy(v->upd_to, u.to, sizeof v->upd_to);
     v->upd_offer = u.offer;
+    v->trial = devota_trial();
     dial_input_off(v);
 }
 
@@ -157,6 +164,35 @@ static void take_packets(uint32_t now)
     }
 }
 
+/**
+ * @brief The switch-off without a panel (dial_idle_step()).  The M5Stack
+ *        Dial on a charger has power without its latch: it stays on, the
+ *        latch holds again for the cell, and the 120s run anew.
+ * @param v   the face's view; its seconds set here
+ * @param now the time, ms
+ */
+static void idle_poll(dial_face_view_t *v, uint32_t now)
+{
+    static dial_idle_t s_idle;
+    const dial_idle_in_t in = {
+        .ready = v->ready,
+        .busy = devota_active() || v->off != DIAL_OFF_NONE,
+        .host = usb_serial_jtag_is_connected(),
+        .trial = devota_trial(),
+        .links = dial_ble_link_count(),
+        .acts = dial_input_acts(),
+    };
+    if (!dial_idle_step(&s_idle, &in, now, &v->idle_secs)) {
+        return;
+    }
+    ESP_LOGI(TAG, "no panel for %us: switching off",
+             (unsigned)(DIAL_IDLE_MS / 1000u));
+    dial_power_off();
+    vTaskDelay(pdMS_TO_TICKS(IDLE_OFF_MS));
+    dial_power_hold();
+    memset(&s_idle, 0, sizeof s_idle);
+}
+
 /** @brief The start, then the face task's loop; never returns. */
 void app_main(void)
 {
@@ -203,7 +239,8 @@ void app_main(void)
             dk_face_link_reset(&s_face);
         }
         take_packets(now);
-        dial_input_link(s_face.any, s_face.last_ms);
+        dial_input_link(s_face.any, s_face.last_ms,
+                        (uint8_t)dial_view(&s_face));
         view_read(&view, addr, now);
         if (!view.batt_empty) {
             empty_ms = 0u;
@@ -227,6 +264,7 @@ void app_main(void)
         if (view.lost && !was_lost && was_ready && !first) {
             dial_buzz_tone(800, 80);    /* LINK LOST */
         }
+        idle_poll(&view, now);
         const bool all = first || now - drawn_ms >= FACE_REFRESH_MS;
         (void)dial_screen_show(&s_face, &view, all);
         s_face.changed = 0;

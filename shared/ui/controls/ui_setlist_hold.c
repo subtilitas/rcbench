@@ -10,6 +10,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <string.h>
+
+#include "settings.h"
 #include "ui_text.h"
 #include "ui_setlist.h"
 
@@ -148,6 +151,67 @@ uint32_t sl_layout_key(const ui_setlist_t *sl)
         for (size_t k = 0; k < sizeof(parts) / sizeof(parts[0]); ++k) {
             h = (h ^ parts[k]) * 16777619u;
         }
+    }
+    return h;
+}
+
+/**
+ * @brief A heading's line and its colour into the look: what it says of the
+ *        bench changes without a press.
+ * @param h The number so far.
+ * @param e The heading's row.
+ * @return The number with it.
+ */
+static uint32_t heading_look(uint32_t h, const ui_setlist_row_t *e)
+{
+    if (e->custom == NULL || e->custom->value_text == NULL) {
+        return h;
+    }
+    char line[64] = "";
+    e->custom->value_text(line, sizeof(line));
+    for (const char *p = line; *p != '\0'; ++p) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    const bool warn = e->custom->locked != NULL && e->custom->locked() != NULL;
+    return (h ^ (warn ? 1u : 0u)) * 16777619u;
+}
+
+uint32_t sl_look(const ui_setlist_t *sl)
+{
+    const ui_setlist_host_t *host = sl->host;
+    uint32_t h = sl_layout_key(sl);
+    char line[48] = "";
+    bool warn = false;
+    if (host->name_line != NULL
+        && !host->name_line(line, sizeof(line), &warn)) {
+        line[0] = '\0';
+    }
+    h = (h ^ (warn ? 1u : 0u)) * 16777619u;
+    for (const char *p = line; *p != '\0'; ++p) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    for (const char *p = (host->name != NULL) ? host->name() : "";
+         *p != '\0'; ++p) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    const int n = ui_setlist_count(sl);
+    for (int i = 0; i < n; ++i) {
+        const ui_setlist_row_t r = sl_row(sl, i);
+        if (r.kind == UI_SL_HEADING) {
+            h = heading_look(h, &r);
+        }
+        if (r.kind != UI_SL_SETTING) {
+            continue;
+        }
+        const float v = settings_get(r.id);
+        uint32_t bits = 0u;
+        memcpy(&bits, &v, sizeof(bits));
+        const bool keys = !settings_derived(r.id) && !settings_fixed(r.id)
+                          && !settings_held(r.id);
+        h = (h ^ bits) * 16777619u;
+        h = (h ^ (uint32_t)(uintptr_t)sl_locked(sl, r.id)) * 16777619u;
+        h = (h ^ ((keys ? 1u : 0u) | (sl_unheld(sl, r.id) ? 2u : 0u)))
+            * 16777619u;
     }
     return h;
 }

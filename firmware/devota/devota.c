@@ -58,6 +58,7 @@ static devota_offer_key_fn s_offer_key;
 /** @brief The connection and CTRL's subscription. @{ */
 static atomic_uint_least16_t s_conn = CONN_NONE;
 static atomic_bool s_sub; /**< notifications on */
+static atomic_bool s_trial; /**< the image waits for its first connection */
 /** @} */
 /** @brief The view, copied out under s_lock. */
 static devota_view_t s_view;
@@ -340,8 +341,24 @@ static void ota_task(void *arg)
     }
 }
 
+/** @brief Whether the bootloader started this image on trial.
+ *  @return true while it is not marked valid */
+static bool on_trial(void)
+{
+    esp_ota_img_states_t st;
+    const esp_partition_t *run = esp_ota_get_running_partition();
+    return run != NULL && esp_ota_get_state_partition(run, &st) == ESP_OK
+           && st == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
+bool devota_trial(void)
+{
+    return atomic_load(&s_trial);
+}
+
 bool devota_start(uint8_t kind, uint8_t confirm, devota_key_fn key)
 {
+    atomic_store(&s_trial, on_trial());
     const esp_partition_t *next = esp_ota_get_next_update_partition(NULL);
     const esp_app_desc_t *d = esp_app_get_description();
     unsigned v[3] = { 0u, 0u, 0u };
@@ -381,13 +398,9 @@ bool devota_start(uint8_t kind, uint8_t confirm, devota_key_fn key)
 void devota_connected(uint16_t conn)
 {
     atomic_store(&s_conn, conn);
-    esp_ota_img_states_t st;
-    const esp_partition_t *run = esp_ota_get_running_partition();
-    if (run != NULL && esp_ota_get_state_partition(run, &st) == ESP_OK
-        && st == ESP_OTA_IMG_PENDING_VERIFY) {
-        if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
-            ESP_LOGI(TAG, "first connection of this image: kept");
-        }
+    if (on_trial() && esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
+        atomic_store(&s_trial, false);
+        ESP_LOGI(TAG, "first connection of this image: kept");
     }
 }
 
