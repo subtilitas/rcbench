@@ -122,9 +122,14 @@ def all_checkouts():
             for job, with_ in checkouts(name)]
 
 
+def patterns_of(with_):
+    """Read the patterns of a checkout; a quoted backslash n is a newline."""
+    return with_.get("sparse-checkout", "").replace("\\n", "\n").strip()
+
+
 def is_model_free(with_):
     """Say whether a checkout takes the sparse block of this file."""
-    return (with_.get("sparse-checkout", "").strip() == BLOCK
+    return (patterns_of(with_) == BLOCK
             and with_.get("sparse-checkout-cone-mode") == "false")
 
 
@@ -177,7 +182,7 @@ def test_the_full_checkouts_are_listed_with_a_reason():
 def test_a_sparse_list_of_folders_names_no_model_folder():
     """A list of folders takes everything in them, models included."""
     for name, job, with_ in all_checkouts():
-        patterns = with_.get("sparse-checkout", "")
+        patterns = patterns_of(with_)
         if patterns and not is_model_free(with_):
             assert "hardware" not in patterns, f"{name}: {job}"
 
@@ -262,6 +267,6 @@ def test_the_block_leaves_the_models_out_and_keeps_everything_else(tmp_path):
 def test_the_block_of_the_file_is_the_one_the_test_applies():
     """No checkout carries a near copy of the block."""
     for name, job, with_ in all_checkouts():
-        patterns = with_.get("sparse-checkout", "")
+        patterns = patterns_of(with_)
         if "step" in patterns:
             assert is_model_free(with_), f"{name}: {job}"

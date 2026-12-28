@@ -72,9 +72,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - name: Build

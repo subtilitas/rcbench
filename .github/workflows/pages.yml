@@ -207,9 +207,7 @@ jobs:
           # The commit changes are counted from has to be here.
           fetch-depth: 0
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       # tools/pages_changes.py holds FULL_PATHS and the rule.  A push counts
@@ -315,9 +313,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -394,9 +390,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -460,9 +454,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -508,9 +500,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       # The help publishes docs/img; a screenshot that is not the panel's
@@ -545,9 +535,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       # The archive is 115MB; the cache holds it, and the script checks
@@ -592,9 +580,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -639,9 +625,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -688,9 +672,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -742,9 +724,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -847,9 +827,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7

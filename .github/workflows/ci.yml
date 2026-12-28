@@ -84,9 +84,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
@@ -118,9 +116,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
@@ -158,9 +154,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
@@ -590,9 +584,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
@@ -647,9 +639,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/apt-prepare
@@ -696,9 +686,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/apt-prepare
@@ -799,9 +787,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
@@ -860,9 +846,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
@@ -938,9 +922,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
@@ -1095,9 +1077,7 @@ jobs:
           # The base branch has to be here to diff against.
           fetch-depth: 0
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       # The archive is 115MB; the cache holds it, and the script checks
@@ -1167,9 +1147,7 @@ jobs:
           # The base branch has to be here to diff against.
           fetch-depth: 0
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - name: Mutate the changed lines of shared/ and protocols/
@@ -1333,9 +1311,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       # The .deb files are cached because the Azure mirror serves at about
@@ -1407,9 +1383,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Without the STEP models (test/tools/test_ci_checkout.py)
-          sparse-checkout: |
-            /*
-            !/hardware/**/*.step
+          sparse-checkout: "/*\n!/hardware/**/*.step"
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
