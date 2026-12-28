@@ -8,23 +8,23 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/53df618d92bd1b33/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/53df618d92bd1b33/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
     "status_marker": "none",
     "reachable": true,
-    "note": "Read 2026-09-29T09:35:08Z from https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList. Exact match for C39843328: RP2354B, maker label Raspberry Pi, QFN-80-EP(10x10), stockCount 2970, canPresaleNumber 2813, componentLibraryType expand, erpComponentName SC1512(13)-A4, other_results 0. bytes is the size of the printed JSON reading; the raw API response size is not exposed. The API carries no lifecycle field. Kept in /home/claude/rcbench-research/round1/scratch/T3/P0/jlcpcb.json."
+    "note": "Read 2026-09-29T09:35:08Z from https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList. Exact match for C39843328: RP2354B, maker label Raspberry Pi, QFN-80-EP(10x10), stockCount 2970, canPresaleNumber 2813, componentLibraryType expand, erpComponentName SC1512(13)-A4, other_results 0. bytes is the size of the printed JSON reading; the raw API response size is not exposed. The API carries no lifecycle field. Kept in round1/scratch/T3/P0/jlcpcb.json."
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/53df618d92bd1b33/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/53df618d92bd1b33/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 953,
     "status_marker": "Active",
     "reachable": true,
-    "note": "Run with DIGIKEY_ENV_FILE and DIGIKEY_CACHE_DIR set. The answer came back cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails: Texas Instruments, ProductStatus Active, lead time 16 weeks, stock 0 on all three packagings (TR, CT, Digi-Reel). To confirm the API answers live, vendors.py digikey-quota was run at 2026-09-29T09:35:15Z: HTTP 200, 551 calls left today. bytes is the size of the printed JSON reading. Kept in /home/claude/rcbench-research/round1/scratch/T3/P0/digikey.json and dkquota.json."
+    "note": "Run with DIGIKEY_ENV_FILE and DIGIKEY_CACHE_DIR set. The answer came back cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails: Texas Instruments, ProductStatus Active, lead time 16 weeks, stock 0 on all three packagings (TR, CT, Digi-Reel). To confirm the API answers live, vendors.py digikey-quota was run at 2026-09-29T09:35:15Z: HTTP 200, 551 calls left today. bytes is the size of the printed JSON reading. Kept in round1/scratch/T3/P0/digikey.json and dkquota.json."
    },
    {
     "host": "www.lcsc.com",
@@ -54,7 +54,7 @@
     "bytes": 2747812,
     "status_marker": "none",
     "reachable": true,
-    "note": "Run 2026-09-29T09:36:27Z to 09:36:28Z into a scratch bare repository, /home/claude/rcbench-research/round1/scratch/T3/P0/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the scratch repository after the fetch. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is present in the checkout (git cat-file -e exit 0), so it was not fetched again."
+    "note": "Run 2026-09-29T09:36:27Z to 09:36:28Z into a scratch bare repository, round1/scratch/T3/P0/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the scratch repository after the fetch. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is present in the checkout (git cat-file -e exit 0), so it was not fetched again."
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01Z (manifest.json \"created\": \"2026-09-14T09:56:01+00:00\", read 2026-09-29T09:36Z)",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

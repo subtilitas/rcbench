@@ -39,7 +39,7 @@
    {
     "question_id": "V214",
     "value": "100 V at the clip's input (the divider and clamp, round 2). The phase node swings between the IO board ground and the pack node, which R3's clamp keeps under the INA238's 85 V absolute maximum; R3's V34 found a 100 V rating meets that node. The switching overshoot of a motor phase above the pack node is not found at a primary source; 100 V is applied and leaves 15 V above the 85 V clamp ceiling",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-A2/010-P2-R3.json, found value V34 (INA238 SLYS025B 5.1, VVBUS -0.3 to 85 V, read 2026-09-29T00:20:02Z); checkout e13f5f60d2e5: hardware/docs/IOBoard.md:415; hardware/docs/Research.md:543 (F15), :281",
+    "source": "round1/results/hardware/research/round1/FU-A2/010-P2-R3.json, found value V34 (INA238 SLYS025B 5.1, VVBUS -0.3 to 85 V, read 2026-09-29T00:20:02Z); checkout e13f5f60d2e5: hardware/docs/IOBoard.md:415; hardware/docs/Research.md:543 (F15), :281",
     "read_at": "2026-09-29T06:46:24Z"
    },
    {
@@ -1723,14 +1723,14 @@
         "required": "20 Mcounts/s (5 MHz on each of A and B, RS-422) and 4 Mcounts/s (1 MHz, single-ended)",
         "datasheet": "not a datasheet figure; derived from datasheet timing. Each state machine executes one instruction a system clock cycle unless it stalls (11.2.2); clk_sys up to 150 MHz. quad_edge.pio (19 words) runs on one state machine per channel: WAIT for this channel's edge, JMP PIN on the other channel, JMP X-- or JMP Y--, MOV ISR, MOV RXFIFO[i]; at most 6 cycles (40 ns) an edge against 100 ns (15 cycles) between edges at 5 MHz a channel, 80 ns (12 cycles) at 40/60 duty; 2 state machines give 20 Mcounts/s. The cycle model decoded 40,000 counts at 5 MHz without error for A-to-B spacing 30 to 70 ns, duty 40 to 60 %, 3 ns jitter and 200 reversals, and 1 MHz with 50 reversals",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, sections 11.2.2 and 11.4; /home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, sections 11.2.2 and 11.4; round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
        },
        {
         "name": "direction",
         "required": "quadrature decoding with direction from A and B",
         "datasheet": "on each edge of its channel a state machine samples the other channel with JMP PIN (EXECCTRL_JMP_PIN): low counts in X, high in Y, reversed on the other edge; net count = Y(A) - X(A) + X(B) - Y(B) modulo 2^32, which matched the true count through reversals in the model",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4.2; /home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4.2; round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
        },
        {
         "name": "index",
@@ -1744,7 +1744,7 @@
         "required": "PIO state machines, instruction words, DMA channels, PWM slices and GPIO reported for P5",
         "datasheet": "2 state machines in one PIO block running one copy of the 19-word program (13 of the block's 32 words left, fewer than the 16 a bidirectional DShot port takes); the two state machines' RX FIFOs in put mode (FJOIN_RX_PUT), read at any time through RXFn_PUTGET0 and RXFn_PUTGET1; 0 DMA channels; A and B on any 2 GPIO inside the block's 32-GPIO window, I on 1 more GPIO; 0 PWM slices, or 1 if the index is counted",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4 (FJOIN_RX_PUT, RXF0_PUTGET0); /home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4 (FJOIN_RX_PUT, RXF0_PUTGET0); round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
        },
        {
         "name": "external decoder maker",
@@ -2057,7 +2057,7 @@
         "required": "the F4 encoder's A, B and I through the receiver of the function encoder input into the RP2354B's PIO decoder of the function encoder decode",
         "datasheet": "the PIO decoder of the function encoder decode: 2 state machines running quad_edge.pio, 20 Mcounts/s derived",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11; /home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11; round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z"
        }
       ],
       "jlcpcb": "stockCount 2980, canPresaleNumber 2823, componentLibraryType expand, price USD 1.5335 a part at the 1 break (need 5), read 2026-09-29T06:42:36Z, vendors.py jlcpcb C39843328 (jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList, exact LCSC match)",
@@ -2079,12 +2079,12 @@
    {
     "figure": "encoder decoding",
     "value": "Two PIO state machines in one RP2354B PIO block, one per channel, run one copy of quad_edge.pio (19 instruction words); no external decoder, no DMA channel, no PWM slice for A and B. Each edge takes at most 6 clk_sys cycles (40 ns at 150 MHz) against 100 ns between edges at 5 MHz a channel (80 ns at 40/60 duty), so 2 state machines decode 20 Mcounts/s; 1 MHz single-ended is 4 Mcounts/s. A cycle model with the 2-flip-flop input synchroniser decodes 40,000 counts at 5 MHz without error for A-to-B spacing 30 to 70 ns, duty 40 to 60 %, 3 ns jitter and 200 reversals, and 1 MHz with 50 reversals; it holds down to 14 ns of A-to-B spacing and fails at 13 ns (AM26LV32EIDR adds 9 ns maximum part-to-part skew to the 50 ns quadrature spacing). The counts sit in the RX FIFO in put mode, read at any time; net = Y(A) - X(A) + X(B) - Y(B) modulo 2^32; a read while the shaft turns can mix counts a few edges apart, and the error does not accumulate. The index I is captured by a GPIO edge interrupt on the 1 us system timer or counted on a PWM slice's B pin. pico-examples' one-state-machine quadrature_encoder reads only sysclk / 10 = 15 Msteps/s. No quadrature decoder from an allowlisted maker is in the jlcparts copy. Derived from the datasheet's instruction timing and the model; the program is not in the tree",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z; RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, sections 11.2.2, 11.4, 11.5.6.3, 12.5.2.5, 12.8.1; pico-examples quadrature_encoder.pio (FU-C1 P2 reading, 2026-09-29T02:54:59Z)"
+    "source": "round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z; RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, sections 11.2.2, 11.4, 11.5.6.3, 12.5.2.5, 12.8.1; pico-examples quadrature_encoder.pio (FU-C1 P2 reading, 2026-09-29T02:54:59Z)"
    },
    {
     "figure": "encoder decode resources for P5",
     "value": "2 PIO state machines in one block; 19 of its 32 instruction words, 13 left, so no bidirectional DShot port (16 words) fits beside it in that block; the two state machines' RX FIFOs in put mode (FJOIN_RX_PUT), each keeping a 4-entry TX FIFO; 0 DMA channels; A and B on any 2 GPIO inside the block's 32-GPIO window; the index on 1 more GPIO; 0 PWM slices, or 1 if the index is counted on a B pin; clk_sys at least 75 MHz at 5 MHz a channel with 40/60 duty (6 cycles in 80 ns), the pico-sdk default being 150 MHz",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z; RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4; checkout e13f5f60d2e5: hardware/docs/Research.md:359 (P5 row)"
+    "source": "round1/scratch/FU-C2/P2-R11/quad_edge.pio (copy of the FU-C1 re-rank program, assembled by pioasm 2.3.0 to 19 words identical to FU-C1's quad_edge.hex) and quad_sim.py, run 2026-09-29T06:46:01Z; RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T06:44:38Z, section 11.4; checkout e13f5f60d2e5: hardware/docs/Research.md:359 (P5 row)"
    },
    {
     "figure": "R11 pins",

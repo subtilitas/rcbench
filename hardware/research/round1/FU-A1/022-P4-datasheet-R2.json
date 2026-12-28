@@ -527,7 +527,7 @@
     "figure": "P2 report: TLE9251VLE lifecycle disagreement",
     "verdict": "confirmed",
     "evidence": "Infineon part page: data-productstatus=\"not for new design\" (three places), data-hasreplacement=\"false\". Digi-Key not re-read: my call answered HTTP 429 'Daily Ratelimit exceeded' at 18:26:25Z. P2's recorded API response (TLE9251VLEXUMA1 productdetails, HTTP 200, 17:26:08Z) shows status Active, lead 26 weeks, matching the report.",
-    "source": "https://www.infineon.com/part/TLE9251VLE (vendors.py fetch, HTTP 200, 2,116,900 bytes); /home/claude/rcbench-research/round1/scratch/FU-A1/P2-R2/dk_TLE9251VLEXUMA1.json",
+    "source": "https://www.infineon.com/part/TLE9251VLE (vendors.py fetch, HTTP 200, 2,116,900 bytes); round1/scratch/FU-A1/P2-R2/dk_TLE9251VLEXUMA1.json",
     "read_at": "2026-09-28T18:27:09Z"
    },
    {
@@ -597,14 +597,14 @@
     "figure": "re-rank report: Digi-Key readings not taken",
     "verdict": "confirmed",
     "evidence": "The re-rank's recorded responses: TJA1448AT/0Z productdetails HTTP 404 'Duplicate Products found for tja1448at/0z' (18:14:42Z); keyword search TJA1448AT HTTP 429 (18:14:47Z). My own call at 18:26:25Z (TCAN3413DR productdetails) also answered HTTP 429 'Daily Ratelimit exceeded', so the limit still held.",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A1/rerank-R2/dk-TJA1448AT_0Z.json, dks-TJA1448AT.json; vendors.py digikey TCAN3413DR",
+    "source": "round1/scratch/FU-A1/rerank-R2/dk-TJA1448AT_0Z.json, dks-TJA1448AT.json; vendors.py digikey TCAN3413DR",
     "read_at": "2026-09-28T18:26:25Z"
    },
    {
     "figure": "re-rank report: Digi-Key re-reads of P2 parts",
     "verdict": "confirmed",
     "evidence": "Not re-read at the API: HTTP 429 daily rate limit at 18:26:25Z. Checked against the re-rank's recorded API responses: TCAN3413DR Active, lead 16, cut tape 4,455 (18:13:10Z); TCAN1044AVDRQ1 Active, lead 16, 0 (18:13:12Z); SN65HVD230DR Active, 0 (18:14:46Z); SN65HVD231DR Active, 0 (18:13:14Z). The figures match those responses.",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A1/rerank-R2/dk-TCAN3413DR.json, dk-TCAN1044AVDRQ1.json, dk-SN65HVD230DR.json, dk-SN65HVD231DR.json (https://api.digikey.com/products/v4/search/<MPN>/productdetails)",
+    "source": "round1/scratch/FU-A1/rerank-R2/dk-TCAN3413DR.json, dk-TCAN1044AVDRQ1.json, dk-SN65HVD230DR.json, dk-SN65HVD231DR.json (https://api.digikey.com/products/v4/search/<MPN>/productdetails)",
     "read_at": "2026-09-28T18:26:25Z"
    },
    {
@@ -618,7 +618,7 @@
     "figure": "re-rank report: jlcparts presence of the ranked new parts",
     "verdict": "confirmed",
     "evidence": "jlc_components lcsc 1852061: mfr TCAN1044VDRQ1, package SOIC-8; lcsc 61643: mfr SN65HVD233DR, package SOIC-8.",
-    "source": "sqlite3 file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro, select from jlc_components where lcsc in (1852061, 61643)",
+    "source": "sqlite3 file:jlcparts-2026-09-14/cache.sqlite3?mode=ro, select from jlc_components where lcsc in (1852061, 61643)",
     "read_at": "2026-09-28T18:29:56Z"
    },
    {

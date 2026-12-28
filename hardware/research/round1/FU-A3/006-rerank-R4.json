@@ -1597,7 +1597,7 @@
    {
     "figure": "rerank R4: Digi-Key readings",
     "value": "Every Digi-Key figure of the new records came back \"cached\": true from P3's calls of the same UTC day (2026-09-29T05:06:42Z to 05:08:10Z); they count as readings of this task. No new Digi-Key call was made",
-    "source": "vendors.py digikey with DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey, called 2026-09-29T05:15Z"
+    "source": "vendors.py digikey with DIGIKEY_CACHE_DIR=round1/cache/digikey, called 2026-09-29T05:15Z"
    },
    {
     "figure": "rerank R4: first-ranked parts re-read at JLCPCB",
@@ -1607,7 +1607,7 @@
    {
     "figure": "rerank R4: candidates in the jlcparts copy",
     "value": "All 16 LCSC numbers of P3's candidates are rows of the 2026-09-14 copy (fetched 2026-05-23 to 2026-08-05); stock counted at JLCPCB's API only",
-    "source": "sqlite3 file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by lcsc, queried 2026-09-29T05:23Z"
+    "source": "sqlite3 file:jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by lcsc, queried 2026-09-29T05:23Z"
    }
   ]
  }

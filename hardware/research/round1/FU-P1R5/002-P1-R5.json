@@ -180,7 +180,7 @@
     "quantity": "3.3 V rail tolerance",
     "value": "3.3 V +/-3 % (3.201 to 3.399 V) at the monostable, including reference accuracy, feedback resistors, ripple, load regulation and drift",
     "marking": "sourced",
-    "source": "hardware/docs/Monostable.md:27 and :36 at commit 23c82ca (/home/claude/rcbench-research/round1/monostable-23c82ca), read 2026-09-28",
+    "source": "hardware/docs/Monostable.md:27 and :36 at commit 23c82ca (round1/monostable-23c82ca), read 2026-09-28",
     "refutation_tried": "Monostable.md:27 specifies the 155 to 185 ms window at a rail of 3.3 V +/-3 % over 0 to 50 deg C, and :36 names the coprocessor board's 3.3 V rail as its supply. 3.3 x 0.97 = 3.201 V; 3.3 x 1.03 = 3.399 V.",
     "question": -1
    },

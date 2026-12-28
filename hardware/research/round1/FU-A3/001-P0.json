@@ -8,7 +8,7 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/56acb79f6e9b41f8/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/56acb79f6e9b41f8/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
@@ -18,13 +18,13 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/56acb79f6e9b41f8/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/56acb79f6e9b41f8/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 953,
     "status_marker": "Active",
     "reachable": true,
-    "note": "run with DIGIKEY_ENV_FILE=/home/claude/github/.digikey_rcbench and DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey. Answer marked cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails; ratelimit_remaining 742 at that reading. ProductStatus Active, maker Texas Instruments, lead 16 weeks, stock 0 on all 3 packagings. bytes is the size of the vendors.py JSON output."
+    "note": "run with DIGIKEY_ENV_FILE=github/.digikey_rcbench and DIGIKEY_CACHE_DIR=round1/cache/digikey. Answer marked cached: true, read 2026-09-29T02:34:14Z (same UTC day) from https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails; ratelimit_remaining 742 at that reading. ProductStatus Active, maker Texas Instruments, lead 16 weeks, stock 0 on all 3 packagings. bytes is the size of the vendors.py JSON output."
    },
    {
     "host": "www.lcsc.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01+00:00",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

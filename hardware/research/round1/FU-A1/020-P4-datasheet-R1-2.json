@@ -130,7 +130,7 @@
     "figure": "found V1",
     "verdict": "confirmed",
     "evidence": "link_dev.h:29-31 'the coprocessor gives up after 200 ms ... the processor holding the outputs is the more suspicious of the two', LINK_DEV_SILENCE_MS 200u. Safety.md:51 'The panel is healthy and the coprocessor misbehaves ... no help'. IOBoard.md:186 'within 200 ms of the last edge, no slower than the coprocessor's 200 ms link failsafe'. Monostable.md:28, :115-116 at 23c82ca give 200 ms. Derived deadline, not an owner figure, as stated",
-    "source": "shared/link/include/link_dev.h, docs/Safety.md, hardware/docs/IOBoard.md at commit 10b0bade34de; /home/claude/rcbench-research/round1/monostable-23c82ca/hardware/docs/Monostable.md",
+    "source": "shared/link/include/link_dev.h, docs/Safety.md, hardware/docs/IOBoard.md at commit 10b0bade34de; round1/monostable-23c82ca/hardware/docs/Monostable.md",
     "read_at": "2026-09-28T18:25:35Z to 18:30:09Z"
    },
    {
@@ -228,7 +228,7 @@
     "figure": "P2 report: XAL5030-332MEC second source",
     "verdict": "confirmed",
     "evidence": "jlcparts copy (read-only, jlc_components): C2927046 XAL5030-332MEB, C3911724 XGL5030-332MEC, C5342047 XAL5030-332MEC. JLCPCB exact matches: C5342047 stockCount 117, canPresaleNumber 103 (18:30:09Z); C2927046 0/0 (18:30:11Z); C3911724 0/0 (18:30:13Z). XAL50xx Document 908, revised 02/26/26: XAL5030-332ME_ 3.3 uH, DCR 21.20/23.30 mOhm, Isat 8.7 A. Digi-Key readings not re-read: API answered HTTP 429, daily rate limit exceeded (18:30:14Z to 18:30:58Z)",
-    "source": "sqlite file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro; vendors.py jlcpcb C5342047, C2927046, C3911724 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList); https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf",
+    "source": "sqlite file:jlcparts-2026-09-14/cache.sqlite3?mode=ro; vendors.py jlcpcb C5342047, C2927046, C3911724 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList); https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf",
     "read_at": "2026-09-28T18:30:13Z"
    },
    {

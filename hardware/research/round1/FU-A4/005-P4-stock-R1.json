@@ -19,7 +19,7 @@
       "figure": "stock",
       "stated": "JLCPCB C39843328 stockCount 2977 (re-rank, 2026-09-29T09:06:04Z; P2 2982 at 08:33:50Z); gate max(5 x 5, 50) = 50",
       "read": "Exact match for C39843328, other_results 0: stockCount 2977. Need 5 boards (S7) x 1 placement = 5; S4 gate max(25, 50) = 50; 2977 >= 50: rule 4 passes",
-      "source": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C39843328 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
+      "source": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C39843328 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
       "agrees": true,
       "passes": true,
       "read_at": "2026-09-29T09:11:21Z"
@@ -154,7 +154,7 @@
       "figure": "stock",
       "stated": "C20625731 stockCount 15120 (re-read 09:06:04Z; 15125 at 08:33:49Z); gate 50",
       "read": "Exact match for C20625731, other_results 0: stockCount 15120. Need 5 = 5 boards (S7) x 1; S4 gate max(25, 50) = 50; 15120 >= 50: rule 4 passes",
-      "source": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C20625731 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
+      "source": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C20625731 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
       "agrees": true,
       "passes": true,
       "read_at": "2026-09-29T09:11:21Z"
@@ -280,7 +280,7 @@
       "figure": "stock",
       "stated": "C42411119 stockCount 4561 (08:33:50Z and 09:06:04Z); gate 50",
       "read": "Exact match for C42411119, other_results 0: stockCount 4566. Need 5 = 5 boards (S7) x 1; S4 gate max(25, 50) = 50; 4566 >= 50: rule 4 passes. Moved by +5 from the stated 4561",
-      "source": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C42411119 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
+      "source": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C42411119 (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
       "agrees": false,
       "passes": true,
       "read_at": "2026-09-29T09:11:22Z"

@@ -18,7 +18,7 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "DIGIKEY_ENV_FILE=/home/claude/github/.digikey_rcbench python3 tools/research/vendors.py digikey INA238AIDGSR",
+    "url": "DIGIKEY_ENV_FILE=github/.digikey_rcbench python3 tools/research/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 936,
@@ -54,7 +54,7 @@
     "bytes": 9543680,
     "status_marker": "none",
     "reachable": true,
-    "note": "Run 2026-09-28T12:47:57Z to 12:48:00Z in an empty scratch repository under /home/claude/rcbench-research/round1/scratch/T2/P0/git-probe3 with GIT_TRACE_CURL=1: three HTTP/2 200 answers, FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc (pico-sdk HEAD, master). bytes is the fetched pack size, 9320 KiB. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d checked locally: git cat-file -e succeeds in the checkout, and /home/claude/rcbench-research/round1/monostable-23c82ca is at that commit with a clean status."
+    "note": "Run 2026-09-28T12:47:57Z to 12:48:00Z in an empty scratch repository under round1/scratch/T2/P0/git-probe3 with GIT_TRACE_CURL=1: three HTTP/2 200 answers, FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc (pico-sdk HEAD, master). bytes is the fetched pack size, 9320 KiB. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d checked locally: git cat-file -e succeeds in the checkout, and round1/monostable-23c82ca is at that commit with a clean status."
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01Z",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "c25aa863372d2e61e3f23a58d47bc3bf19d35702",

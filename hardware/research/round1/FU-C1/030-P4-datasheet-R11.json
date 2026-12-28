@@ -468,7 +468,7 @@
       "figure": "count rate",
       "stated": "quad_edge.pio (19 words) on one state machine per channel, at most 6 cycles (40 ns) an edge at 150 MHz; 2 state machines give 20 Mcounts/s; cycle model exact at 5 MHz for 30 to 70 ns spacing, 40 to 60 % duty, fails at 13 ns",
       "read": "11.2.2: one instruction a cycle unless it stalls; clk_sys 150 MHz (clock table). Traced the assembled words: WAIT + 4 or 5 instructions back to the next WAIT, 6 cycles worst. Re-assembled quad_edge.pio with pioasm 2.3.0: identical to quad_edge.hex (20a0 00cf 0043 a0c1 8018 2020 00cb 0088 a0c2 8019 0000 004c a0c1 8018 0000 0090 a0c2 8019 0005). Re-ran quad_sim.py: 40,000 counts exact at 5 MHz for 30, 50, 70 ns spacing, 40/60 % duty with 3 ns jitter, 200 reversals; 1 MHz exact; match at 14 ns, fail at 13 ns and below. 11.5.6.3: 2-cycle synchroniser on every input. Derived",
-      "source": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (build-date 2025-07-29, served from pip-assets.raspberrypi.com) sections 11.2.2, 11.5.6.3, clock table; /home/claude/rcbench-research/round1/scratch/FU-C1/P4-datasheet-R11/sim/ (quad_sim.py run 2026-09-29T04:05:49Z)",
+      "source": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (build-date 2025-07-29, served from pip-assets.raspberrypi.com) sections 11.2.2, 11.5.6.3, clock table; round1/scratch/FU-C1/P4-datasheet-R11/sim/ (quad_sim.py run 2026-09-29T04:05:49Z)",
       "agrees": true,
       "passes": true,
       "read_at": "2026-09-29T04:05:49Z"
@@ -504,7 +504,7 @@
       "figure": "external decoder maker",
       "stated": "none: no external decoder; no allowlisted quadrature decoder in the jlcparts copy",
       "read": "read-only search of the jlcparts copy (description quadrature/encoder counter, mfr LS7*, HCTL*): quadrature counters found are LSI CSI only (LS7366R-S, LS7366R-TS, LS7184N-S, LS7183N-S, LS7083N-S, LS7166A, LS7766 and others); none from an S1 maker",
-      "source": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3 (read-only)",
+      "source": "jlcparts-2026-09-14/cache.sqlite3 (read-only)",
       "agrees": true,
       "passes": true,
       "read_at": "2026-09-29T04:08:00Z"
@@ -561,7 +561,7 @@
     "figure": "found V214",
     "verdict": "confirmed",
     "evidence": "FU-A2/010-P2-R3.json V34: at least 85 V, the clamp stays under the INA238's 85 V, a 100 V rating meets it. IOBoard.md:415 INA238 bus input 85 V; Research.md:543 F15 67.2 V. 100 V leaves 15 V above 85 V; the phase overshoot is stated as not found, not asserted.",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-A2/010-P2-R3.json (found_values V34); checkout e13f5f60d2e5 hardware/docs/IOBoard.md:415, hardware/docs/Research.md:281, :543",
+    "source": "round1/results/hardware/research/round1/FU-A2/010-P2-R3.json (found_values V34); checkout e13f5f60d2e5 hardware/docs/IOBoard.md:415, hardware/docs/Research.md:281, :543",
     "read_at": "2026-09-29T04:19:44Z"
    },
    {
@@ -701,7 +701,7 @@
     "figure": "P2 report: R11 pins",
     "verdict": "confirmed",
     "evidence": "A, B, I (3) + optical comparator + magnetic latch + phase-wire comparator = 6 GPIO. T4/002-P2-R10.json V201: '1 axis', IOBoard.md:451 one axis across the shaft.",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/T4/002-P2-R10.json (V201); checkout e13f5f60d2e5 hardware/docs/IOBoard.md:451",
+    "source": "round1/results/hardware/research/round1/T4/002-P2-R10.json (V201); checkout e13f5f60d2e5 hardware/docs/IOBoard.md:451",
     "read_at": "2026-09-29T04:19:44Z"
    },
    {
@@ -757,14 +757,14 @@
     "figure": "re-rank report: encoder decode program",
     "verdict": "confirmed",
     "evidence": "Re-assembled quad_edge.pio with pioasm 2.3.0: 19 words, identical hex; .fifo txput. Traced paths: 6 cycles worst an edge; 11.4.8.2 MOV to RX with FJOIN_RX_PUT, system reads RXFn_PUTGET at any time; net-count formula checked by hand. pico-sdk checkout at 98a542c1a62f.",
-    "source": "rerank-R11/quad_edge.pio, pioasm-build/pioasm; RP2350 datasheet build 2025-07-29 sections 11.2.2, 11.4.2, 11.4.8; /home/claude/toolchains/pico-sdk (git HEAD 98a542c1)",
+    "source": "rerank-R11/quad_edge.pio, pioasm-build/pioasm; RP2350 datasheet build 2025-07-29 sections 11.2.2, 11.4.2, 11.4.8; toolchains/pico-sdk (git HEAD 98a542c1)",
     "read_at": "2026-09-29T04:05:49Z"
    },
    {
     "figure": "re-rank report: encoder decode cycle model",
     "verdict": "confirmed",
     "evidence": "Re-ran quad_sim.py: all 7 cases exact, longest edge path 6 cycles; spacing 14 ns matches, 13 ns fails. platform_defs.h:123 SYS_CLK_HZ 150000000; no set_sys_clock in firmware/iomcu; out_pwm.c:132 reads clock_get_hz(clk_sys). AM26LV32E tsk(pp) 9 ns max. Note: the '60 MHz minimum' holds for evenly spaced edges; at 40/60 duty (80 ns spacing) 6 cycles need 75 MHz, still under 150 MHz.",
-    "source": "sim/quad_sim.py run; /home/claude/toolchains/pico-sdk/src/rp2350/hardware_regs/include/hardware/platform_defs.h:123; checkout e13f5f60d2e5 firmware/iomcu/src/out_pwm.c:132",
+    "source": "sim/quad_sim.py run; toolchains/pico-sdk/src/rp2350/hardware_regs/include/hardware/platform_defs.h:123; checkout e13f5f60d2e5 firmware/iomcu/src/out_pwm.c:132",
     "read_at": "2026-09-29T04:05:49Z"
    },
    {

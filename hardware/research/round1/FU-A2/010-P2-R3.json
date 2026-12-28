@@ -2972,8 +2972,8 @@
    },
    {
     "figure": "full records of this return",
-    "value": "the records above are shortened to fit the return; the full records, with the complete requirement texts, lifecycle fields, all drops and three survivors per function, are in /home/claude/rcbench-research/round1/scratch/FU-A2/P2-R3/return.json (builders build.py to build4.py in the same directory)",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A2/P2-R3/return.json, 2026-09-29"
+    "value": "the records above are shortened to fit the return; the full records, with the complete requirement texts, lifecycle fields, all drops and three survivors per function, are in round1/scratch/FU-A2/P2-R3/return.json (builders build.py to build4.py in the same directory)",
+    "source": "round1/scratch/FU-A2/P2-R3/return.json, 2026-09-29"
    }
   ]
  }

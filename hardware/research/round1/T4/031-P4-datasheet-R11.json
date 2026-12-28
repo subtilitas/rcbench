@@ -570,7 +570,7 @@
     "figure": "found V214",
     "verdict": "confirmed",
     "evidence": "T2/007-P2-R3.json V34: 'at least 17.8 V above 67.2 V (85 V), met by a 100 V drain-source rating', from INA238 SLYS025B 5.1 (85 V absolute maximum); confirmed by T2's P4 datasheet verifier of R3. The R3 row sets the clamp under the INA238's 85 V. 100 − 85 = 15 V. The overshoot above the pack node is stated as not found and 100 V as applied, not found",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/T2/007-P2-R3.json, 032-P4-datasheet-R3.json; checkout c25aa863 hardware/docs/Research.md:281, :543",
+    "source": "round1/results/hardware/research/round1/T2/007-P2-R3.json, 032-P4-datasheet-R3.json; checkout c25aa863 hardware/docs/Research.md:281, :543",
     "read_at": "2026-09-28T16:18:43Z"
    },
    {
@@ -619,7 +619,7 @@
     "figure": "found V221",
     "verdict": "refuted",
     "evidence": "The sentence 'Every analogue accelerometer found comes in a 4 x 4 mm or 5 x 5 mm LFCSP' is false for analogue parts P2 found and dropped. ADXL377 (C579467) is in a 3 mm × 3 mm × 1.45 mm 16-lead LFCSP (ADXL377 datasheet page 1). ADXL356CEZ (C579461) is in a 14-terminal 6 mm × 5.6 mm × 2.2 mm LCC (ADXL356/357 datasheet page 1). NXP MMA1200KEG575 is SOIC-16 (jlcparts copy, C3224858). ADXL316 (12-lead 4 × 4 mm LFCSP) and ADXL326 (16-lead 4 × 4 mm LFCSP) are as stated. The answer itself holds: a sensor board JLCPCB assembles, because each of those packages also needs a board",
-    "source": "https://www.analog.com/media/en/technical-documentation/data-sheets/adxl377.pdf (16:12:57Z); https://www.analog.com/media/en/technical-documentation/data-sheets/adxl356-357.pdf (16:12:58Z); adxl316.pdf (16:04:30Z); ADXL326.pdf (16:09:33Z); /home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3 (read-only)",
+    "source": "https://www.analog.com/media/en/technical-documentation/data-sheets/adxl377.pdf (16:12:57Z); https://www.analog.com/media/en/technical-documentation/data-sheets/adxl356-357.pdf (16:12:58Z); adxl316.pdf (16:04:30Z); ADXL326.pdf (16:09:33Z); jlcparts-2026-09-14/cache.sqlite3 (read-only)",
     "read_at": "2026-09-28T16:12:58Z"
    },
    {
@@ -829,7 +829,7 @@
     "figure": "re-rank drop: encoder input: SN65LBC175 (SN65LBC175ADR, SN65LBC175DR, SN65LBC175DWR)",
     "verdict": "confirmed",
     "evidence": "Exact JLCPCB matches: C2671018 SN65LBC175ADR stockCount 11, C2671435 SN65LBC175DR 2, C2863114 SN65LBC175DWR 10, each under 50. The other SN65LBC175 rows of the 2026-09-14 copy list 0, except SN65LBC175AMDREP with 3. A part on the board is counted at JLCPCB (rule 1)",
-    "source": "vendors.py jlcpcb C2671018, C2671435, C2863114 (16:11:50Z to 16:11:51Z); /home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3 (read-only)",
+    "source": "vendors.py jlcpcb C2671018, C2671435, C2863114 (16:11:50Z to 16:11:51Z); jlcparts-2026-09-14/cache.sqlite3 (read-only)",
     "read_at": "2026-09-28T16:11:51Z"
    },
    {

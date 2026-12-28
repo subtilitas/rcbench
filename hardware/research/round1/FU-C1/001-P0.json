@@ -8,7 +8,7 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/b5225222477b945a/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/b5225222477b945a/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
@@ -18,13 +18,13 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/b5225222477b945a/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/b5225222477b945a/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 936,
     "status_marker": "Active",
     "reachable": true,
-    "note": "Read 2026-09-29T02:34:14Z, API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails, run with DIGIKEY_ENV_FILE=/home/claude/github/.digikey_rcbench and DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey. Live reading, not marked cached; ratelimit_remaining 742. Maker Texas Instruments, ProductStatus Active, manufacturer lead time 16 weeks, stock 0 in all 3 packagings (Tape & Reel, Cut Tape, Digi-Reel). bytes is the size of the command's JSON output"
+    "note": "Read 2026-09-29T02:34:14Z, API https://api.digikey.com/products/v4/search/INA238AIDGSR/productdetails, run with DIGIKEY_ENV_FILE=github/.digikey_rcbench and DIGIKEY_CACHE_DIR=round1/cache/digikey. Live reading, not marked cached; ratelimit_remaining 742. Maker Texas Instruments, ProductStatus Active, manufacturer lead time 16 weeks, stock 0 in all 3 packagings (Tape & Reel, Cut Tape, Digi-Reel). bytes is the size of the command's JSON output"
    },
    {
     "host": "www.lcsc.com",
@@ -54,7 +54,7 @@
     "bytes": 2747812,
     "status_marker": "none",
     "reachable": true,
-    "note": "git fetch --depth 1 https://github.com/raspberrypi/pico-sdk master into a scratch bare repository (/home/claude/rcbench-research/round1/scratch/FU-C1/P0/pico.git) at 2026-09-29T02:35:48Z, exit 0: FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc 'SDK 2.3.1 Release'. GIT_TRACE_CURL shows HTTP/2 200 on all 3 requests. bytes is the size of the scratch repository after the fetch. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is present in the checkout (git cat-file -e exit 0, 2026-09-29T02:34:35Z)"
+    "note": "git fetch --depth 1 https://github.com/raspberrypi/pico-sdk master into a scratch bare repository (round1/scratch/FU-C1/P0/pico.git) at 2026-09-29T02:35:48Z, exit 0: FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc 'SDK 2.3.1 Release'. GIT_TRACE_CURL shows HTTP/2 200 on all 3 requests. bytes is the size of the scratch repository after the fetch. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is present in the checkout (git cat-file -e exit 0, 2026-09-29T02:34:35Z)"
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01Z",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

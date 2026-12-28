@@ -2052,7 +2052,7 @@
     "figure": "P2 report: Digi-Key readings in this return",
     "verdict": "confirmed",
     "evidence": "P2's saved Digi-Key answers span 00:16:37Z (dk/74HC423BQ_115.json) to 00:43:39Z (dks/fb180.json), 60 files, product details and keyword searches. No saved reading at 00:16:23Z was found, so the stated start is not confirmed; the range covers every saved reading. Today's re-reads agree with P2's figures (5361, 649, 3184, 3297, 7384, 7902, 8728, 85623, 93341, 8982, 12057, 41253, 67979)",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A2/P2-R3/dk and dks; vendors.py digikey and digikey-search",
+    "source": "round1/scratch/FU-A2/P2-R3/dk and dks; vendors.py digikey and digikey-search",
     "read_at": "2026-09-29T02:06:20Z"
    },
    {
@@ -2066,14 +2066,14 @@
     "figure": "P2 report: document readings",
     "verdict": "confirmed",
     "evidence": "P2's fetch logs hold each [Dn] URL with HTTP 200 at the times listed (e.g. D2 00:19:26Z, D33 00:19:02Z, D41 00:19:56Z, D46 00:34:46Z); D26 answered 403 at 00:43:21Z as listed. Every datasheet URL re-fetched in this task answered 200 between 01:44:22Z and 01:44:26Z",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A2/P2-R3/ds_log.json and pages_log.json; vendors.py fetch",
+    "source": "round1/scratch/FU-A2/P2-R3/ds_log.json and pages_log.json; vendors.py fetch",
     "read_at": "2026-09-29T01:44:26Z"
    },
    {
     "figure": "P2 report: full records of this return",
     "verdict": "confirmed",
     "evidence": "return.json and build.py to build4.py exist in the named directory",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A2/P2-R3/return.json",
+    "source": "round1/scratch/FU-A2/P2-R3/return.json",
     "read_at": "2026-09-29T02:11:27Z"
    },
    {
