@@ -2,9 +2,9 @@
 
 <sub>**English** · [Deutsch](Building-de.md)</sub>
 
-Three builds use the same source tree: the host test suite, the panel firmware
-(ESP-IDF, Espressif Internet-of-Things Development Framework) and the
-IOmcu firmware (pico-sdk).
+One source tree holds every build: the host test suite; the firmware of the panel,
+the Dial and the nodes (ESP-IDF, Espressif Internet-of-Things Development
+Framework); and the firmware of the IOmcu and the rpbb converter (pico-sdk).
 
 ## The tree
 
@@ -25,14 +25,14 @@ rcbench/
     link/                 page protocol · CAN framing · watchdogs · diagnosis
     artwork/              the panel's cache of board drawings
     bench/                bench_state · telemetry simulator · log writer · rotary knob decode
-    rxbus/                receiver buses behind one interface: S.BUS and SUMD decoders with their character time and silence timeout · the decoder set; the panel and the IOmcu both use it
+    rxbus/                receiver buses behind one interface: S.BUS, SUMD, CRSF, EX Bus and PPM decoders with their character time and silence timeout · the decoder set; the panel and the IOmcu both use it
     outputs/              channels · driver table · the ARMED state, slew and staleness
     rsn9/                 the servo node(9x)'s servo rail: the board's interface (rsn9_rail.h), TPS55285, HUSB238 and INA3221 drivers and the start, test and stop machine
     safety/               heartbeat generator (panel) and monitor (IOmcu) · IOmcu reset cause · IOmcu loop watchdog
     servo/                limit and synchronisation searches · servo model
     can/                  bit timing for both controllers · MCP2515 registers · echo self-test · transmit queue
     esc/                  ESC programming profiles, their JSON reader and registry
-    sense/                INA228 and INA3221 current monitor drivers
+    sense/                sensors on the I2C bus and their schedule: INA228 and INA3221 current monitors · AS5600 angle · QMI8658 and ADXL345 acceleration · TMP1075 temperature · TCA9554 port expander
     fwupdate/             panel firmware image check · upload staging · installer · IOmcu update slots and BUY
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
     prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
@@ -52,7 +52,7 @@ rcbench/
     dshot/                DShot frames · GCR decode · eRPM · PIO driver, plain and bidirectional
     ppm/                  PPM frame layout · PIO and DMA driver
     ppmin/                PPM sum input decoder: 4 to 16 channels from timed edges; no pin driver
-    sbus/                 S.BUS decoder and encoder; no pin driver
+    sbus/                 S.BUS decoder and encoder · rp2350: sbus_tx.pio · out_sbus
     sumd/                 SUMD (Graupner HoTT) decoder and encoder; no pin driver
     crsf/                 CRSF (Crossfire) decoder and encoder: RC channels and link statistics; no pin driver
     exbus/                JETI EX Bus packet decoder and encoder, read only; no pin driver
@@ -92,6 +92,7 @@ rcbench/
   flasher/                web page: writes firmware over Web Serial and WebUSB
   viewer/                 web page: plots log files
   inlay/                  web page: designs the inlay of a transport box
+    web/shared/             what the web pages share: colours, page frame, navigation, language
   help/                   the web help: content/ in English and German, site/ its page frame
   privacy/                a privacy policy page
   contributions/          web page: models from users; models.json lists them
@@ -364,7 +365,7 @@ P3 and to header H8 as follows:
   pin with no module reads low (NOT CONNECTED), a module idling high is
   seen. The task `scan` (core 0, priority 2, every 20ms) finds the module's
   rate, sets the zones the bench needs and saves them in the module
-  (`shared/scanner/gm861.h`).
+  (`shared/scanner/include/gm861.h`).
 - The load on the 3V3 rail with the module's light on is not measured.
 
 ## The touch bus header
@@ -697,8 +698,9 @@ as `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
 `PICO_BOARD` defaults to `pimoroni_pico_plus2_rp2350`. The module used for
 bring-up is a Waveshare RP2350-CAN (RP2350A, 4MB flash), which has no board
 file in the SDK (software development kit); the default builds and runs on it.
-Override with `-DPICO_BOARD=`. The final board needs an RP2350B: the planned
-pin budget is 27 to 32 GPIO (general-purpose input/output).
+Override with `-DPICO_BOARD=`. The IO board needs the RP2350B: its draft
+pin map uses 44 and 32 of 48 GPIO (general-purpose input/output) on its two
+IOmcu ([Pins](../hardware/docs/Pins.md)).
 
 `tools/c6_image.py device ROLE IMAGE` checks a wireless device's image
 before a release publishes it: an ESP-IDF application of the role's chip
@@ -730,7 +732,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/check_same_text.py` | holds the set-up text the pin drivers of `kst`, `hitec`, `escwire` and `openyge` share to one text, because no module takes code from another: `--check` compares the blocks between the marks `/* same text: NAME */` and `/* end of same text: NAME */` word by word, without comments and with the module's prefix read as one name, and fails on a difference, a missing block and a block `BLOCKS` in the tool does not list |
 | `tools/pio_budget.py` | reads the length of every PIO (programmable input/output) program from the `.pio` files under `protocols/` as pioasm 2.3.0 counts it, loads each board's programs into a model of the RP2350's 3 PIO blocks of 4 state machines and 32 instruction words and its 16 DMA (direct memory access) channels, placed as pico-sdk 2.3.0 places them, and prints per block the words used and free and the state machines used, and the DMA channels used, for every mix in a board's table: boards 1 and 2 in the firmware's boot order, and each logic analyser (LA) mode alone in their LA image, board 3, the servo node, with MIRROR and CAPTURE from `protocols/passthru` pinned to PIO0; for board 3 it also runs every order of up to 9 plain DShot, bidirectional DShot and PPM (pulse-position modulation) slots with each programming session and holds the capture ring's event rate against the 42ms flash window; it exits 1 when a mix a table allows does not fit or a mix it refuses fits; `--check` prints the failures only |
 | `tools/security_parsers.py` | lists the modules under `shared/` and `protocols/` whose public headers declare a `parse`, `decode`, `unpack`, `_rx`, `_feed`, `_write`, `_read`, `_done` or `_utf8_next` function, plus the forced modules in the tool, which take outside input under other names, each with a reason (`shared/settings`, `shared/touch`); `--check` fails when the parser table in `SECURITY.md` and that list differ, or when a forced entry names a module that does not exist or that the name rule finds, a module being excused only by an entry with a reason in the tool |
-| `tools/check_docs.py` | holds the pages to the tree: links and anchors resolve, every image is used, the sidebar is complete, every page has a German counterpart, every suite `STATUS.md` names is built by CMake, the list of suites in `test/host/CMakeLists.txt` is one name a line and sorted, a count given as "more than N" (suites, screenshots, views, texts) is below the tree's (`--figures` prints them), every view has a screenshot in both languages, the stick programming pages' red light table matches `esc_stick_reason_is_fault()`, the tree above lists every module under `shared/` and `protocols/`, `README.md` and `README-de.md` have a table row for every top-level folder git tracks, the C sources of `shared/`, `protocols/`, `firmware/` and `test/` and the scripts of `tools/` and `test/tools/` carry an SPDX (Software Package Data Exchange) line, the protocol version, the heartbeat and link timings, the heartbeat and CAN pins, the coverage floors and the stack margin a page states are the constants in the headers and tools (`FACTS` in the tool lists each sentence), a table row that names a C constant gives its value, [Performance](Performance.md) has the ceilings of `CEILINGS` in `tools/frame_cost.py`, which a step of `ci.yml` runs with `--check`, the pin counts in `hardware/docs/Pins.md` match `pinmap.json`, a German page of `docs/`, `README-de.md` or the web help quotes in backticks the German the screen shows: interface strings and formats, setting labels, help, options and categories, and the servo test's words |
+| `tools/check_docs.py` | holds the pages to the tree: links and anchors resolve, every image is used, the sidebar is complete, every page has a German counterpart, every suite `STATUS.md` names is built by CMake, the list of suites in `test/host/CMakeLists.txt` is one name a line and sorted, a count given as "more than N" (suites, screenshots, views, texts) is below the tree's (`--figures` prints them), every view has a screenshot in both languages, the stick programming pages' red light table matches `esc_stick_reason_is_fault()`, the tree above lists every module under `shared/` and `protocols/`, `README.md` and `README-de.md` have a table row for every top-level folder git tracks, the C sources of `shared/`, `protocols/`, `firmware/` and `test/` and the scripts of `tools/` and `test/tools/` carry an SPDX (Software Package Data Exchange) line, the protocol version, the heartbeat and link timings, the heartbeat and CAN pins, the coverage floors and the stack margin a page states are the constants in the headers and tools (`FACTS` in the tool lists each sentence), a table row that names a C constant gives its value, [Performance](Performance.md) has the ceilings of `CEILINGS` in `tools/frame_cost.py`, which a step of `ci.yml` runs with `--check`, the pin counts in `hardware/docs/Pins.md` match `hardware/docs/ioboard-pinmap-draft.json`, a German page of `docs/`, `README-de.md` or the web help quotes in backticks the German the screen shows: interface strings and formats, setting labels, help, options and categories, and the servo test's words |
 | `tools/wiki_links.py` | rewrites the links of a copy of `docs/` for the wiki, where pages are addressed by title: `Page.md` becomes `Page`, a target above `docs/` a repository URL (`blob`, `tree`, `raw` for an image); compares each page with its rewrite through markdown-it-py 3.0.0 and exits 1 on any other difference, with page and line; `--stamp` then writes the line under each title that names the version of the tree, read from `rcbench_version.h`, which `tools/release.py bump` sets; `--check` changes nothing; `--verify` fails on a converted page whose links a wiki cannot open |
 | `tools/printer_files.py` (with `printer_spec.py`, `printer_steps.py`) | reads label printer files as `prn_parse()` does (`protocols/printers/README.md`); `--check FILE...` fails on a file the reader refuses, with its code E01 to E30 and line, and on a file without `licence MIT`, the line `# SPDX-License-Identifier: MIT` or a `source`; CI runs it on `protocols/printers/*.prn`; `--dump FILE...` prints one line a file of what the reader took, which `test/host/prn_parity.py` compares with `prn_parse_dump` on 3,000 changed files |
 | `tools/check_formats.py` | compiles `shared/` with every `TR()` lookup and report word replaced by its English literal, under `-Wformat=2 -Wformat-nonliteral -Wformat-signedness`, and fails on any warning: each English format against the arguments of its call ([Language](Language.md)) |
@@ -761,7 +763,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/pinmap_check.py` | checks the IO board's draft pin map, `hardware/docs/ioboard-pinmap-draft.json`, against the pin functions in the pico-sdk's `io_bank0.h`; needs a pico-sdk checkout |
 | `tools/gen_board_drawing.py`, `tools/gen_esc_profiles.py` | generate the checked-in board drawings and ESC profile tables from their JSON sources (the board drawing from the configurator's `configurator/drawings/panel.json`); `--check` fails if the committed tables differ |
 | `tools/check_prose.py` | holds the Markdown pages to the writing rules, each a rule name in the output (`dash`, `marketing`, `narrator-en`, `history-en`, `exclamation`, `emoji`, `stale-esp32s3`, `stale-simulation`, `stale-coprocessor`, `stale-usable` and the German `narrator-de`, `history-de` and `thousands-de`); reads the READMEs, `STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md` and the pages under `docs/`, `help/content/`, `testbench/` and `hardware/`; each exception is an entry of `tools/check_prose_allow.txt` with its reason; `--check` fails on a hit and on an entry that matches nothing; `--long` also lists sentences of more than 40 words |
-| `tools/check_sdkconfig.py` | compares an ESP-IDF `sdkconfig` with the `sdkconfig.defaults` it is built from, by default `firmware/panel/sdkconfig`, or with the list a build names in `SDKCONFIG_DEFAULTS` (`--defaults`, once for each file; `node.yml` checks the five node builds this way), and fails on a setting of the defaults that it holds at another value or not at all; a local `sdkconfig` takes precedence over the defaults in a build, so a local build that keeps an old one is not CI's build |
+| `tools/check_sdkconfig.py` | compares an ESP-IDF `sdkconfig` with the `sdkconfig.defaults` it is built from, by default `firmware/panel/sdkconfig`, or with the list a build names in `SDKCONFIG_DEFAULTS` (`--defaults`, once for each file; `node.yml` checks the six node builds this way), and fails on a setting of the defaults that it holds at another value or not at all; a local `sdkconfig` takes precedence over the defaults in a build, so a local build that keeps an old one is not CI's build |
 | `tools/check_wifi_secrets.py` | fails on a use of the HOTSPOT PASSWORD or ACCESS CODE names in a source of `firmware/panel/` or `shared/` that is not on the tool's list, and on a log or console call whose arguments name one |
 | `tools/gen_cats.py` | generates the cat drawings of the panel's screens as run-length encoded tables; `--check` fails if the committed files differ, `--preview DIR` writes each pose as a PNG; needs Pillow 12.3.0, the version CI pins |
 | `tools/gen_scanner_codes.py` | writes `shared/scanner/scanner_codes.c`, the QR scanner's "Serial Output" setup code as a 21 x 21 module matrix, and checks it as a QR code: finder and timing patterns, the dark module, the format bits, the Reed-Solomon check; `--check` fails if the committed file differs or a check fails, `--from-png IMAGE` prints an image's matrix (needs Pillow) |
@@ -822,10 +824,10 @@ against a mock of the panel. The test needs no panel, no card and no network.
 | --- | --- |
 | `test/host/wa_page_dump.c` | a host program, the CMake target `wa_page_dump`: writes the page `wa_page_main()` builds, in English and German, with the panel's highlighter words and colours, and the servo test's reports as the panel writes them, with the spans `text_hl_line()` gives each of their lines |
 | `test/host/wa_mock_server.py` | serves the dumped page byte for byte and answers `/api/status`, `/api/list`, `/api/info`, `/api/file`, `PUT /api/file`, `/api/mkdir`, `/api/rename`, `/api/delete` and `/card/PATH` from a card in memory, with the JSON, headers, status codes and refusals of `wa_api.c`, `If-Match` and `If-None-Match` with 412 and 409, and the request guard of `wa_guard.c` (Host 421, Origin and `X-Rcbench-Upload` 403, body limits of 1MiB for a PUT and 1,024B for a form 413). One request at a time. The reason words and their statuses are read from `wa_api.c`, the sentences from `ui_text.def`. Python standard library only |
-| `test/web/` | Playwright 1.64.0, the configurator's version, one worker, Chromium: `files.spec.ts` runs 19 tests in English and in German |
+| `test/web/` | Playwright 1.64.0, the configurator's version, one worker, Chromium: `files.spec.ts` runs 22 tests in English and in German |
 | `test/tools/test_wa_mock_server.py` | pytest cases of the mock's contract: the guard, the status codes, the PUT checks, paging, the rules of rename, move and delete |
 
-The 19 tests: the page opens on the card's root and the User log folder;
+The 22 tests: the page opens on the card's root and the User log folder;
 a folder of 49 entries pages as 48 and 1; a report is viewed and every line
 carries the classes of `text_hl_line()`; an edit is saved with `If-Match`;
 a save over a changed file gets 412 and the unsaved question, STAY keeps the
@@ -846,7 +848,7 @@ WA_PAGE_DUMP=../host/build/wa_page_dump npm run e2e
 ```
 
 The test needs Node.js 24. `E2E_PORT` names another port than 4180. The
-test makes 38 runs; 36 of them take 29s on the development machine; the job's time on the CI
+test makes 44 runs; 36 of them take 29s on the development machine; the job's time on the CI
 runner is not measured.
 
 What the mock does not do: the access code (Browser writes CODE), the ZIP
@@ -874,7 +876,7 @@ update and recovery, failures and the Bluetooth LE service.
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; no release carries it; artifact `rpbb` |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image and its checks (`tools/c6_image.py`); artifact `c6` |
 | `release.yml` | tag `v*`, manual for a tag | takes the result of the CI runs on the tagged commit, waits for one under way (`tools/ci_gate.py`) and, when one passed, builds the images with `iomcu.yml`, `panel.yml`, `c6.yml`, `node.yml` and `dial.yml`, the panel's carrying the IOmcu images, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
-| `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the catalogue check, type check, tests, size budget, single-file build and browser tests of the inlay creator, and in a job of its own the STEP files it writes read by Open CASCADE (`tools/inlay_step_check.py`); the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the page of the models from users (`tools/contributions_site.py`); the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/`, the log viewer under `logs/`, the inlay creator under `inlay/` and the models from users under `contributions/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test. A pull request that touches none of these paths runs no job but `Web apps`. That check reports on every run: it passes when each needed job succeeded or none is needed, and fails when a needed job failed, was cancelled or was skipped |
+| `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `flasher/`, `viewer/`, `inlay/`, `web/shared/`, `privacy/`, `contributions/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the catalogue check, type check, tests, size budget, single-file build and browser tests of the inlay creator, and in a job of its own the STEP files it writes read by Open CASCADE (`tools/inlay_step_check.py`); the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the page of the models from users (`tools/contributions_site.py`); the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/`, the log viewer under `logs/`, the inlay creator under `inlay/` and the models from users under `contributions/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test. A pull request that touches none of these paths runs no job but `Web apps`. That check reports on every run: it passes when each needed job succeeded or none is needed, and fails when a needed job failed, was cancelled or was skipped |
 
 Every job runs on Ubuntu 26.04 (`runs-on: ubuntu-26.04`), not on
 `ubuntu-latest`. The host suite runs in parallel jobs: `Host suite, build and

@@ -451,7 +451,7 @@ Windows laufen die Befehle in Git Bash mit `python`.
 - `TR(ID)` zeichnet ihn. Name und Hilfetext einer Einstellung sind ein
   Eintrag `UI_SETTING_LABEL` und ein Eintrag `UI_SETTING_HELP` für ihre
   ID `SET_`; eine Optionsliste ist ein Block `UI_OPTIONS`, den
-  `ENUM_OPTS(name)` in `shared/settings/settings.c` an seine Einstellung
+  `ENUM_OPTS(name)` in `shared/settings/settings_schema.c` an seine Einstellung
   bindet.
 - Zahl und Einheit stehen in beiden Sprachen ohne Leerzeichen: `40s`,
   `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. Ein Wort nach einer Zahl behält

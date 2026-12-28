@@ -429,7 +429,7 @@ program is missing. On Windows the commands run in Git Bash with `python`.
 - `TR(ID)` draws it. A setting's label and help line are a
   `UI_SETTING_LABEL` and a `UI_SETTING_HELP` entry for its `SET_` ID; an
   option list is a `UI_OPTIONS` block, bound to its setting by
-  `ENUM_OPTS(name)` in `shared/settings/settings.c`.
+  `ENUM_OPTS(name)` in `shared/settings/settings_schema.c`.
 - A number and its unit stand together, in both languages: `40s`,
   `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. A word after a number keeps its
   space: `3 servos`.
