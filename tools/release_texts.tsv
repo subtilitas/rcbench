@@ -16,12 +16,12 @@ place	shared/link/include/rcbench_version.h	^/\*\* @brief "{V}", for anything th
 place	docs/BenchConsole.md docs/BenchConsole-de.md	`rcbench-iomcu: firmware {V}, protocol	the IOmcu's start line
 place	docs/*.md help/content/*.md	rcbench-dial-(?:k518-)?(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
 place	docs/*.md help/content/*.md	\b0\.23\.18\. Release: {V}\.	the rows of UPDATES that show the panel's release
-place	docs/Screens.md help/content/en/updates.md	; this release has {V}\.	the failed check V05
-place	docs/Screens-de.md help/content/de/updates.md	, dieses Release {V}\.	the failed check V05
-place	docs/Screens*.md	: download of v{V}'s file	the console's download line
-place	docs/Screens*.md	\.bin: {V} \d+ bytes, SHA-256	the console's line of a checked file
-place	docs/Screens.md help/content/en/updates.md	\bPower node updated to {V}\.	the band after a node's update
-place	docs/Screens-de.md help/content/de/updates.md	\bLeistungsmodul auf {V}\b	the band after a node's update
+place	docs/Screens-setup.md help/content/en/updates.md	; this release has {V}\.	the failed check V05
+place	docs/Screens-setup-de.md help/content/de/updates.md	, dieses Release {V}\.	the failed check V05
+place	docs/Screens-setup*.md	: download of v{V}'s file	the console's download line
+place	docs/Screens-setup*.md	\.bin: {V} \d+ bytes, SHA-256	the console's line of a checked file
+place	docs/Screens-setup.md help/content/en/updates.md	\bPower node updated to {V}\.	the band after a node's update
+place	docs/Screens-setup-de.md help/content/de/updates.md	\bLeistungsmodul auf {V}\b	the band after a node's update
 place	docs/*.md help/content/*.md	&fw={V}(?=[&`\n])	the info column of a CSV
 place	docs/Servo.md docs/Servo-de.md	^Firmware: +rcbench {V}$	the sample reports
 place	docs/Nodes-servo.md docs/Nodes-servo-de.md	`FW {V}`	the servo node's IOMCU page
@@ -55,8 +55,8 @@ limit	docs/Nodes-servo.md	up to release 0.24.1-rc7 a hold	the panel that does no
 limit	docs/Nodes-servo-de.md	bis Version 0.24.1-rc7 endet ein Halten	the panel that does not end a hold at an OFF pressed on the node
 limit	docs/Building.md	STATUS packet carries N from 0.24.1-rc8	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	docs/Building-de.md	trägt N ab 0.24.1-rc8	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
-limit	docs/Screens.md	names its release candidate from 0.24.1-rc8 on	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
-limit	docs/Screens-de.md	nennt seinen Release Candidate ab 0.24.1-rc8,	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Screens-setup.md	names its release candidate from 0.24.1-rc8 on	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	docs/Screens-setup-de.md	nennt seinen Release Candidate ab 0.24.1-rc8,	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	docs/Nodes.md	A node built before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	docs/Nodes-de.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	help/content/en/updates.md	A node from before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)

@@ -616,8 +616,11 @@ SETUP > PANEL.
     line in `COVERED_BY` of `tools/help_site.py` names the page of another screen
     that describes it instead. `tools/help_site.py` has 1,000 code lines, the
     limit of `tools/check_sizes.py`: a page of its own avoids the line.
-11. **The wiki.** A section in `docs/Screens.md` and in `docs/Screens-de.md`
-    with the pictures of step 9. `tools/check_docs.py` holds each number and
+11. **The wiki.** A section with the pictures of step 9, in English and
+    German: a tile of the menu in `docs/Screens-bench.md` and
+    `docs/Screens-bench-de.md`, a tile of SETUP in `docs/Screens-setup.md` and
+    `docs/Screens-setup-de.md`, a part every screen shares in `docs/Screens.md`
+    and `docs/Screens-de.md`, whose list "Where each section is" names it. `tools/check_docs.py` holds each number and
     image link of the text to the tree, and the two languages to one structure.
 12. **The change log.** One entry under Unreleased in `CHANGELOG.md`.
 

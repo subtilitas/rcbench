@@ -132,7 +132,7 @@ Geräte gehört hat und zu keinem eine Datei fand, zeigt `KEINE DRUCKERDATEI PAS
 | `DATEIFEHLER E07 ZEILE 12` | keine Datei mit der ID aus `prn_drv` lädt, und ihre Kartendatei ist in Zeile 12 abgelehnt |
 | `KEINE DRUCKERDATEI: SIEHE UPDATES` | es gibt keine Datei mit der ID aus `prn_drv` |
 
-Tippen öffnet die Treiberliste ([Screens-de.md](Screens-de.md), WIRELESS:
+Tippen öffnet die Treiberliste ([Bildschirme: SETUP](Screens-setup-de.md), WIRELESS:
 der Etikettendrucker): die geltenden Dateien, die zum gebundenen Drucker
 am besten passende zuerst; die abgelehnten Kartendateien mit Code und
 Zeile; die Kartendateien, die eine eingebaute Datei übertrifft; die nicht

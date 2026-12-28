@@ -44,7 +44,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |
 | Use STOP and clear the latched stop | [STOP: stop and reset](Stop.md) |
-| Look up every detail of a screen | [Screens](Screens.md) |
+| Look up every detail of a screen | [Screens](Screens.md) (what every screen shares, and where each screen stands), [Screens: working on the bench](Screens-bench.md), [Screens: SETUP](Screens-setup.md) |
 | Test a servo, measure its installed limit, or synchronise two servos | [Servo procedures](Servo.md) |
 | Set every servo of a plane, one after the other, and see left against right | [Planes](Planes.md) |
 | Read, back up and change the settings of a KST or Chaservo servo | [Servo programmer for KST and Chaservo servos](ServoProgrammer.md) |

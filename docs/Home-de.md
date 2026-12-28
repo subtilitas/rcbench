@@ -45,7 +45,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
 | Mit STOP stoppen und STOP lösen | [STOP: anhalten und lösen](Stop-de.md) |
-| Jede Einzelheit einer Seite nachschlagen | [Bildschirme](Screens-de.md) |
+| Jede Einzelheit einer Seite nachschlagen | [Bildschirme](Screens-de.md) (was alle Bildschirme teilen, und wo jeder steht), [Bildschirme: Arbeiten am Prüfstand](Screens-bench-de.md), [Bildschirme: SETUP](Screens-setup-de.md) |
 | Ein Servo testen, seine mechanische Endlage im eingebauten Zustand messen oder zwei Servos abgleichen | [Servoverfahren](Servo-de.md) |
 | Alle Servos eines Modells nacheinander einstellen und die Seiten vergleichen | [Modelle](Planes-de.md) |
 | Die Einstellungen eines KST- oder Chaservo-Servos auslesen, sichern und ändern | [Servoprogrammierung für KST- und Chaservo-Servos](ServoProgrammer-de.md) |

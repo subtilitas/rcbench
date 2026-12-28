@@ -2917,7 +2917,7 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   a walk of `Servos` not read to its end), `NO FREE ID, ZZZZZ is taken: change the ID prefix`, `PREFIX STARTS WITH .: change ID prefix`, and `This ID prefix cannot be used: use A-Z, 0-9, space, - _ .` for a prefix written with another
   character.
 - PRINT prints the active servo's label on the printer bound on SETUP >
-  WIRELESS > PRINTER (Screens.md, WIRELESS: the label printer): the QR
+  WIRELESS > PRINTER (Screens-setup.md, WIRELESS: the label printer): the QR
   code of the id, the id and DUT NAME, laid out for the roll the printer
   reports. The row reads PRINT AGAIN for a servo whose label printed in
   this session, whichever servo was active when the job ended (the

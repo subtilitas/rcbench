@@ -76,10 +76,8 @@ docs/Safety-de.md	link.de	39
 docs/Safety-de.md	stop-latched.de	1
 docs/Safety.md	stop-latched.en	2
 docs/Safety.md	stop-reset.en	1
-docs/Screens-de.md	bench.de	13
-docs/Screens-de.md	link.de	52
-docs/Screens.md	safe.en	2
-docs/Screens.md	supply.en	1
+docs/Screens-de.md	link.de	6
+docs/Screens.md	safe.en	1
 docs/Servo-de.md	link.de	11
 docs/Servo-de.md	node.de	1
 docs/Servo-de.md	supply.de	1

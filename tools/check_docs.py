@@ -143,7 +143,8 @@ def walked_pages() -> list[pathlib.Path]:
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$", re.M)
 # An anchor of its own, for a heading whose old name a released section of
 # the changelog or a page outside the repository links.
-ANCHOR_ID_RE = re.compile(r'^<a id="([^"]+)"></a>\s*$', re.M)
+ANCHOR_ID_RE = re.compile(
+    r'<a id="([^"]+)"></a>(?=[ \t]*$|\[|<a id=)', re.M)
 
 
 def anchors(text: str) -> set[str]:
@@ -152,10 +153,11 @@ def anchors(text: str) -> set[str]:
     Lowercase, punctuation dropped, each space to a hyphen, so
     "Files & update" is "files--update".  Close enough to GitHub's rule for
     the links this project actually writes.  A line `<a id="name"></a>` is
-    an anchor as well.
+    an anchor as well, and so is one directly before a link: Screens.md
+    keeps the old names of the sections of its two other pages that way.
 
     Returns:
-        The ids, one for each heading and each `<a id>` line.
+        The ids, one for each heading and each such `<a id>`.
     """
     out = set(ANCHOR_ID_RE.findall(text))
     for heading in HEADING_RE.findall(text):
@@ -530,7 +532,8 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "HOLD"),
     # The value of a source setting (ANGLE SOURCE, INA228 SOURCE), whose
     # column is English; the touch nodes' tile NODE reads MODUL.
-    ("Screens-de.md", "NODE"),
+    ("Screens-bench-de.md", "NODE"),
+    ("Screens-setup-de.md", "NODE"),
     ("Servo-de.md", "NODE"),
     # The flags of the RX_FRAME page.
     ("LinkRx-de.md", "ON"),
@@ -546,14 +549,14 @@ ENGLISH_QUOTES = {
     ("Servo-de.md", "OFF"),
     ("Servo-de.md", "HOLD"),
     # The info cell's meter, written in English (log_info.h).
-    ("Screens-de.md", "MODEL"),
+    ("Screens-bench-de.md", "MODEL"),
     # The event cell's words and sites, written in English (log_event.h).
-    ("Screens-de.md", "OFF"),
-    ("Screens-de.md", "END"),
-    ("Screens-de.md", "CARD"),
-    ("Screens-de.md", "SUPPLY"),
-    ("Screens-de.md", "DIAL"),
-    ("Screens-de.md", "LINK"),
+    ("Screens-bench-de.md", "OFF"),
+    ("Screens-bench-de.md", "END"),
+    ("Screens-bench-de.md", "CARD"),
+    ("Screens-bench-de.md", "SUPPLY"),
+    ("Screens-bench-de.md", "DIAL"),
+    ("Screens-bench-de.md", "LINK"),
     ("help/content/de/logs.md", "OFF"),
     ("help/content/de/logs.md", "END"),
     ("help/content/de/logs.md", "CARD"),
@@ -566,7 +569,26 @@ ENGLISH_QUOTES = {
     ("Servo-de.md", "VERIFY"),
     ("Servo-de.md", "SEARCH"),
     # RUDDRnnn.CSV's column name in the table of LOGS' presets.
-    ("Screens-de.md", "within"),
+    ("Screens-bench-de.md", "within"),
+    # SETTINGS.TXT's switches, the file API's words and the console's lines,
+    # written in English.
+    ("Screens-setup-de.md", "ON"),
+    ("Screens-setup-de.md", "OFF"),
+    ("Screens-setup-de.md", "open"),
+    ("Screens-setup-de.md", "OPEN"),
+    ("Screens-setup-de.md", "HOLD"),
+    ("Screens-setup-de.md", "FOLDER"),
+    ("Screens-setup-de.md", "RUN"),
+    ("Screens-setup-de.md", "REPORT"),
+    ("Screens-setup-de.md", "OTHER"),
+    ("Screens-setup-de.md", "FREE"),
+    ("Screens-setup-de.md", "FIXED"),
+    ("Screens-setup-de.md", "LOCKED"),
+    ("Screens-setup-de.md", "no card"),
+    ("Screens-setup-de.md", "none"),
+    ("Screens-setup-de.md", "unreadable"),
+    # OUTPUTS' tag of an S.BUS copy, the same in both languages.
+    ("Screens-setup-de.md", "COPY"),
     ("EscProfiles-de.md", "none"),
     ("Bringup-de.md", "none"),
     # Protocol state LINK_ESC_OPEN, not the translated OPEN file control.
@@ -713,7 +735,10 @@ def quoted_spans(page: pathlib.Path):
         The line number of each quote, the quote with its line breaks
         collapsed, and whether it follows "Konsole: ".
     """
-    text = re.sub(r"```.*?```", lambda m: "\n" * m.group().count("\n"),
+    # A span in double backticks holds a backtick of its own: neither is the
+    # start or the end of a quote.
+    text = re.sub(r"```.*?```|``[^`].*?``",
+                  lambda m: "\n" * m.group().count("\n"),
                   read(page), flags=re.S)
     for m in re.finditer(r"`([^`]+)`", text):
         if "\n\n" in m.group(1):

@@ -66,14 +66,14 @@ docs/Performance.md: stale-simulation: with the SIMULATION watermark
 docs/Performance.md: stale-simulation: SIMULATION is drawn on every frame
 docs/Performance-de.md: stale-simulation: mit dem SIMULATION-Watermark
 docs/Performance-de.md: stale-simulation: SIMULATION wird auf
-docs/Screens.md: stale-simulation: SIMULATION appears across the screen
-docs/Screens.md: stale-simulation: under the SIMULATION watermark
-docs/Screens-de.md: stale-simulation: SIMULATION steht quer über der Anzeige
-docs/Screens-de.md: stale-simulation: unter dem SIMULATION-Wasserzeichen
-docs/Screens.md: stale-simulation: Demo mode, OFF by default, hides the SIMULATION watermark
-docs/Screens.md: stale-simulation: hides the SIMULATION watermark and leaves
-docs/Screens-de.md: stale-simulation: SIMULATION aus und sonst nichts
-docs/Screens-de.md: stale-simulation: Demo-Modus blendet das Wasserzeichen SIMULATION aus
+docs/Screens-bench.md: stale-simulation: SIMULATION appears across the screen
+docs/Screens-bench.md: stale-simulation: under the SIMULATION watermark
+docs/Screens-bench-de.md: stale-simulation: SIMULATION steht quer über der Anzeige
+docs/Screens-bench-de.md: stale-simulation: unter dem SIMULATION-Wasserzeichen
+docs/Screens-bench.md: stale-simulation: Demo mode, OFF by default, hides the SIMULATION watermark
+docs/Screens-setup.md: stale-simulation: hides the SIMULATION watermark and leaves
+docs/Screens-bench-de.md: stale-simulation: SIMULATION aus und sonst nichts
+docs/Screens-setup-de.md: stale-simulation: Demo-Modus blendet das Wasserzeichen SIMULATION aus
 help/content/en/setup.md: stale-simulation: hides the SIMULATION watermark
 help/content/de/setup.md: stale-simulation: blendet das Wasserzeichen SIMULATION
 help/content/en/motor.md: stale-simulation: the SIMULATION watermark
@@ -84,12 +84,12 @@ help/content/de/motor.md: stale-simulation: SIMULATION steht quer
 # The 0.22 release line is the last one for the ESP32-S3 panel.  The update
 # screen, its card text and the pages that quote it name that older panel
 # and its release line (shared/fwupdate, FW_REL_LINE_MAJOR/MINOR).
-docs/Screens.md: stale-esp32s3: release for the ESP32-S3 panel; the ESP32-P4 panel
-docs/Screens.md: stale-esp32s3: 0.22 is the last release for the ESP32-S3 panel.
-docs/Screens.md: stale-esp32s3: The ESP32-S3 panel's line, 0.22
-docs/Screens-de.md: stale-esp32s3: 0.22 ist das letzte Release für das ESP32-S3-Panel;
-docs/Screens-de.md: stale-esp32s3: 0.22 ist das letzte Release für das ESP32-S3-Panel.
-docs/Screens-de.md: stale-esp32s3: Die Linie des ESP32-S3-Panels, 0.22
+docs/Screens-setup.md: stale-esp32s3: release for the ESP32-S3 panel; the ESP32-P4 panel
+docs/Screens-setup.md: stale-esp32s3: 0.22 is the last release for the ESP32-S3 panel.
+docs/Screens-setup.md: stale-esp32s3: The ESP32-S3 panel's line, 0.22
+docs/Screens-setup-de.md: stale-esp32s3: 0.22 ist das letzte Release für das ESP32-S3-Panel;
+docs/Screens-setup-de.md: stale-esp32s3: 0.22 ist das letzte Release für das ESP32-S3-Panel.
+docs/Screens-setup-de.md: stale-esp32s3: Die Linie des ESP32-S3-Panels, 0.22
 help/content/en/updates.md: stale-esp32s3: The ESP32-S3 panel is limited to the 0.22 release line
 help/content/en/updates.md: stale-esp32s3: 0.22 is the last release for the ESP32-S3 panel.
 help/content/en/updates.md: stale-esp32s3: The ESP32-S3 panel accepts only 0.22.x

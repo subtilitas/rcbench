@@ -829,6 +829,17 @@ def test_a_whole_german_text_with_a_label_start_passes(tree, monkeypatch):
         "shows as `SPANNUNG EIN`"]
 
 
+def test_a_backtick_in_double_backticks_ends_no_quote(tree, monkeypatch):
+    """A label quoted after a span that holds one backtick is still read."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    page = tree / "docs" / "Keys-de.md"
+    page.parent.mkdir(exist_ok=True)
+    page.write_text("Die Zeichen `` ` { | } ~ ``. `abc` und\n`SUPPLY`.\n",
+                    encoding="utf-8")
+    assert [(line, quote) for line, quote, _ in cd.quoted_spans(page)] == [
+        (1, "abc"), (2, "SUPPLY")]
+
+
 HEAD = ("#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 24\n"
         "#define RCBENCH_VERSION_PATCH 0\n")
 

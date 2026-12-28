@@ -4270,7 +4270,7 @@ and before any code, a written answer to how a remote session proves it is still
 ### No ESC reports its kV
 
 The ESC screen shows the rated kV, what the motor turns per volt, and the ratio of the two
-as EFF, an estimate documented as such in [Screens](docs/Screens.md). The rated value is
+as EFF, an estimate documented as such in [Screens](docs/Screens-bench.md#eff-is-an-estimate). The rated value is
 `SET_MOTOR_KV`, whatever the operator entered, and zero draws the field empty.
 
 **Next evidence or work:** an ESC that reports its kV. No setting the bench reads over the link

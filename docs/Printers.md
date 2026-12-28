@@ -127,7 +127,7 @@ matched none reads `NO PRINTER FILE FITS (n HEARD): SEE UPDATES`.
 | `FILE ERROR E07 LINE 12` | no file of `prn_drv`'s id loads, and its card file is refused at line 12 |
 | `NO PRINTER FILE: SEE UPDATES` | no file of `prn_drv`'s id exists |
 
-A tap opens the driver list ([Screens.md](Screens.md), WIRELESS: the label
+A tap opens the driver list ([Screens: SETUP](Screens-setup.md), WIRELESS: the label
 printer): the files in force, the one that matches the bound printer best
 first; the refused card files with their code and line; the card files a
 built-in file outranks; the files not read; RESCAN FILES. A tap on a file

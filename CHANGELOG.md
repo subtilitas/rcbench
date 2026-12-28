@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
+  and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
+  [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link
+  to a section of Screens opens that section's line in the list.
 - SERVO > LIMIT RUN and TEST, and both in a batch of PLANE: a run starts without angles while the angle source, the
   AS5600, the IMU or the angle node, is switched on and does not answer. With a silent AS5600 the run ended after 320ms
   with `AS5600 not answering`, before the servo moved, and READY's ANGLE was green. ANGLE is amber then,

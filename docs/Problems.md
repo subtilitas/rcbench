@@ -1763,7 +1763,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Switch the node on and wait until SETUP > WIRELESS shows its link.
   2. If no node is bound, tap Scan for node, then the node, then BIND.
   3. To run without the node, set INA228 source to WIRED.
-- **More:** [The power node on WIRELESS](Screens-setup.md#wireless-the-power-node)
+- **More:** [The power node on
+  WIRELESS](Screens-setup.md#wireless-the-power-node)
 
 ### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
 
@@ -1917,7 +1918,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   after each power-on.
 - **What to do:** open WI-FI and join your home network. The panel then takes
   the time from the internet. Files written before that keep their date.
-- **More:** [Time zone and the clock](Screens-setup.md#panel-time-zone-and-the-clock)
+- **More:** [Time zone and the
+  clock](Screens-setup.md#panel-time-zone-and-the-clock)
 
 ### The buttons on WI-FI are grey
 

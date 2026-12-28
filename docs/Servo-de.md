@@ -3159,7 +3159,7 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   las), `KEINE FREIE ID, ZZZZZ ist belegt: ändere den ID-Präfix`, `PRÄFIX BEGINNT MIT .:
   ID-Präfix ändern` und `Dieser ID-Präfix geht nicht: nimm A-Z, 0-9, Leerz., - _ .` für ein Präfix mit einem anderen Zeichen.
 - DRUCKEN druckt das Etikett des aktiven Servos auf dem Drucker, der in
-  SETUP > WIRELESS > DRUCKER gebunden ist (Screens-de.md, WIRELESS: der
+  SETUP > WIRELESS > DRUCKER gebunden ist (Screens-setup-de.md, WIRELESS: der
   Etikettendrucker): den QR-Code der ID, die ID und den Namen des Prüflings, gesetzt für
   die Rolle, die der Drucker meldet. Die Zeile heißt NOCHMAL DRUCKEN,
   für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, gleich

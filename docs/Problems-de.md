@@ -153,7 +153,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   5. Tippe auf SPEICHERN.
 - **Prüfung:** Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der
   Ausgang ist nach jedem Start AUS; das ist der Normalzustand.
-- **Mehr:** [Die Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
+- **Mehr:** [Die Zeilen des PD
+  mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
 
 ### Die Ausgangsspannung des PD mini lässt sich nicht höher stellen
 
@@ -1705,8 +1706,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.` | Eine Änderung der Anschlüsse erreichte einen eingeschalteten Ausgang, zum Beispiel VERWERFEN nach einem abgelehnten Speichern auf der Warnung beim Verlassen von SETUP. Der Ausgang wird ausgeschaltet. |
 | `Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.` | Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet. |
 
-- **Mehr:** [Screens: Netzteil](Screens-bench-de.md#netzteil); [Screens: Die Zeilen
-  des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
+- **Mehr:** [Screens: Netzteil](Screens-bench-de.md#netzteil); [Screens: Die
+  Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
 
 ### Der Ausgang bleibt nach dem 2s-Halten auf EIN aus
 
@@ -1964,7 +1965,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Formatiere die Karte am Computer mit FAT32 oder exFAT und einer
      MBR-Partitionstabelle. Das Panel formatiert keine Karte.
   3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
-- **Mehr:** [Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)
+- **Mehr:** [Das Format der
+  SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)
 
 ### Ein Lauf wird nicht aufgezeichnet
 
