@@ -114,6 +114,27 @@ TEST_CASE(the_report_runs_held_and_spread_while_a_face_gathers)
     CHECK_EQ(p.dg[RCNODE_FACE_ZN], RCNODE_DG_NONE);
 }
 
+/* The frames carry UNCAL while the axis cannot be read (nang_cal_holds()): the
+ * report says the same, and never an axis no reader knows. */
+TEST_CASE(the_report_names_no_calibration_without_an_axis)
+{
+    nrc_t r;
+    nang_cal_t k;
+    nrc_init(&r);
+    nang_cal_init(&k);
+    nrc_node_t nd = k_node;
+    rcnode_ang_set_t p;
+    nd.cal = true;
+    nrc_report(&r, &k, &nd, 0u, &p);
+    CHECK_EQ(p.flags & RCNODE_ASF_CAL, RCNODE_ASF_CAL);
+    nd.axis = NANG_AXIS_UNREAD;
+    nrc_report(&r, &k, &nd, 0u, &p);
+    CHECK_EQ(p.flags & RCNODE_ASF_CAL, 0u);
+    CHECK_EQ(p.axis, RCNODE_AXIS_X);
+    uint8_t b[RCNODE_ANG_SET_LEN];
+    CHECK_EQ(rcnode_enc_ang_set(&p, b, sizeof b), (size_t)RCNODE_ANG_SET_LEN);
+}
+
 TEST_CASE(a_move_no_samples_and_the_warm_up_begin_the_face_again)
 {
     nrc_t r;
@@ -306,6 +327,7 @@ int main(void)
 {
     RUN(a_session_takes_six_faces_and_solves);
     RUN(the_report_runs_held_and_spread_while_a_face_gathers);
+    RUN(the_report_names_no_calibration_without_an_axis);
     RUN(a_move_no_samples_and_the_warm_up_begin_the_face_again);
     RUN(a_moved_face_names_its_spread);
     RUN(commands_are_refused_with_their_reason);

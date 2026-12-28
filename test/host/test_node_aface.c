@@ -60,7 +60,7 @@ TEST_CASE(stored_settings_out_of_their_choices_read_as_the_defaults)
     CHECK_EQ(a.auto_off, 10u);
     CHECK_EQ(a.dim, 30u);
     CHECK(naf_set_mend(&a));
-    a.axis = 2u;
+    a.axis = 3u;
     a.len_mm = 9u;
     a.arc_deg = 50u;
     a.auto_off = 7u;
@@ -74,6 +74,14 @@ TEST_CASE(stored_settings_out_of_their_choices_read_as_the_defaults)
     a.len_mm = 500u;
     a.arc_deg = 90u;
     CHECK(naf_set_mend(&a));
+    /* An axis that cannot be read stays that: X would be stored with the
+     * next LENGTH and read as chosen. */
+    a.axis = NAF_AXIS_UNREAD;
+    CHECK(naf_set_mend(&a));
+    CHECK_EQ(a.axis, NAF_AXIS_UNREAD);
+    char t[24];
+    naf_value(RCNODE_LANG_EN, 'a', NAF_AXIS_UNREAD, t, sizeof t);
+    CHECK_STR_EQ(t, "NOT READABLE");
     CHECK(!naf_set_mend(NULL));
     CHECK_EQ(naf_arc_deg(0u), 10u);
     CHECK_EQ(naf_arc_deg(NAF_ARC_N - 1u), 90u);

@@ -131,6 +131,83 @@ bool ncore_save(const ncore_store_t *s, const ncore_rec_t *r, const void *buf,
  */
 bool ncore_erase(const ncore_store_t *s, const ncore_rec_t *r);
 
+/* A record with a mark, for a setting whose default is not the safe value.
+ * NVS drops an entry whose checksum fails and answers that none is stored, so
+ * a damaged record alone cannot be told from one never written.  The mark, a
+ * U8 record in a namespace of its own, says that a value was stored: a lost
+ * value, or a lost namespace of the value, leaves it.  With both lost, by an
+ * erase of all of NVS or of the flash page that holds the two, the read is
+ * NCORE_READ_NONE. */
+
+/**
+ * @brief Read a record that has a mark.  A value without a mark, stored before
+ *        there was one or by a write the power cut short, is valid and gets
+ *        its mark.
+ * @param s    the backend
+ * @param r    the record
+ * @param mark its mark: U8, in another namespace than @p r
+ * @param buf  receives the value with NCORE_READ_OK
+ * @param n    the buffer's size (ncore_rec_fits())
+ * @return NCORE_READ_NONE only without a value and without a mark; NCORE_READ_ERROR
+ *         for a mark without its value
+ */
+ncore_read_t ncore_kept_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                               const ncore_rec_t *mark, void *buf, size_t n);
+
+/**
+ * @brief Write a record that has a mark: the value, then the mark.  Between
+ *        the two the value stands, which reads as valid.
+ * @param s    the backend
+ * @param r    the record
+ * @param mark its mark
+ * @param buf  the value
+ * @param n    its size
+ * @return true when both are stored
+ */
+bool ncore_kept_save(const ncore_store_t *s, const ncore_rec_t *r,
+                     const ncore_rec_t *mark, const void *buf, size_t n);
+
+/**
+ * @brief Remove a record that has a mark: the mark, then the value.  Between
+ *        the two the value still stands; a mark that stays keeps the value.
+ * @param s    the backend
+ * @param r    the record
+ * @param mark its mark
+ * @return true when both are gone
+ */
+bool ncore_kept_erase(const ncore_store_t *s, const ncore_rec_t *r,
+                      const ncore_rec_t *mark);
+
+/** @brief The waits between the tries of a change the store did not take, ms:
+ *         the first, then twice the one before, up to the last.  The longest
+ *         gives 24 tries a day, 8,760 a year, of 126 entries a page: 70 page
+ *         erases a year of the flash's 100,000 for a one-entry record. @{ */
+#define NCORE_AGAIN_MS     10000u    /**< after the change */
+#define NCORE_AGAIN_MAX_MS 3600000u  /**< at most */
+/** @} */
+
+/** @brief When a change that the store did not take is tried again. */
+typedef struct {
+    uint32_t wait_ms; /**< the wait under way */
+    uint32_t from_ms; /**< since when */
+} ncore_again_t;
+
+/**
+ * @brief The first try was made: the first wait starts.
+ * @param a      the waits
+ * @param now_ms the clock, ms
+ */
+void ncore_again_start(ncore_again_t *a, uint32_t now_ms);
+
+/**
+ * @brief Whether the wait is over: the change is tried now, and the next wait,
+ *        twice as long, starts.
+ * @param a      the waits
+ * @param now_ms the clock, ms
+ * @return true when the wait is over
+ */
+bool ncore_again_due(ncore_again_t *a, uint32_t now_ms);
+
 #ifdef __cplusplus
 }
 #endif

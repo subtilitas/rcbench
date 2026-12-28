@@ -48,6 +48,7 @@
 
 #include "acc_cal.h"
 #include "hinge.h"
+#include "ncore_store.h"
 #include "rcnode.h"
 
 #ifdef __cplusplus
@@ -145,6 +146,45 @@ int8_t nang_temp(float c);
  */
 bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
                 rcnode_ang_t *out);
+
+/* ---------------------------------------------------------- NODE AXIS */
+
+/** @brief NODE AXIS whose stored choice cannot be read (NAF_AXIS_UNREAD). */
+#define NANG_AXIS_UNREAD 2u
+
+/**
+ * @brief NODE AXIS from the store.
+ * @param s the store
+ * @return HINGE_AXIS_X when none is stored; the stored axis;
+ *         NANG_AXIS_UNREAD for a failed read and for a value that is no axis
+ */
+uint8_t nang_axis_load(const ncore_store_t *s);
+
+/**
+ * @brief Keep NODE AXIS.
+ * @param s    the store
+ * @param axis HINGE_AXIS_X, HINGE_AXIS_Y or NANG_AXIS_UNREAD, which is no
+ *             choice: the store stays as it is
+ * @return false when the store did not take a choice
+ */
+bool nang_axis_save(const ncore_store_t *s, uint8_t axis);
+
+/**
+ * @brief The axis the node turns about.
+ * @param axis NODE AXIS or NANG_AXIS_UNREAD
+ * @return the axis; HINGE_AXIS_X, the choice of a node never set, for
+ *         NANG_AXIS_UNREAD
+ */
+hinge_axis_t nang_axis_used(uint8_t axis);
+
+/**
+ * @brief Whether a frame counts as calibrated: with a calibration and a
+ *        known axis.
+ * @param cal  a calibration is applied
+ * @param axis NODE AXIS or NANG_AXIS_UNREAD
+ * @return false: the frame carries RCNODE_ANF_UNCAL
+ */
+bool nang_cal_holds(bool cal, uint8_t axis);
 
 /* ------------------------------------------------------- the FIFO read */
 

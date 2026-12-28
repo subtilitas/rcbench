@@ -8769,7 +8769,7 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
 | SERVO MODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servo Modul](#wireless-das-servo-modul)) | 1 bei AUS; 15 bei EIN, 16, solange ein Koppeln seine Zahl zeigt |
-| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 11 bei EIN |
+| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `MODULWERT NICHT LESBAR`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 11 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
 
@@ -8810,8 +8810,8 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Modulakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zellspannung aus dem letzten STATUS des Moduls, alle 1000ms gesendet; `SCHWACH` unter 3.5V, `KEINE ZELLE` an USB allein |
-| INA228 am Modul | `0x45, 200uΩ 204A`, `NICHT GEFUNDEN` | | Adresse, Shunt und Vollausschlag des Bausteins, den das Modul liest |
-| INA228-Adresse | `AUTO`, `0x40` bis `0x4F`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | `<` und `>` schalten sie; jeder Schritt schreibt I228 bei SAFE zum Modul |
+| INA228 am Modul | `0x45, 200uΩ 204A`, `NICHT GEFUNDEN`, `SHUNT NICHT LESBAR`, `ADRESSE UNLESBAR`, `NICHT LESBAR` | | Adresse, Shunt und Vollausschlag des Bausteins, den das Modul liest |
+| INA228-Adresse | `AUTO`, `0x40` bis `0x4F`, `NICHT LESBAR`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | `<` und `>` schalten sie; jeder Schritt schreibt I228 bei SAFE zum Modul |
 | Modul-Shunt | 50 bis 10000uΩ | 200uΩ | der Shunt des INA228 am Modul, abgeglichen mit dem eigenen Wert des Moduls ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Messbereich am Modul | `AUTO`, `FINE`, `COARSE`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | der Messbereich des INA228, FINE 40.96mV oder COARSE 163.84mV; `<` und `>` schalten ihn bei SAFE ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)) |
 
@@ -8830,7 +8830,11 @@ Mit INA228-Quelle auf NODE:
   und Leistung erscheinen als nicht gemessen.
 - Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange
   Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam; das
-  Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Die ARMs von SERVO und OUTPUTS lesen
+  Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
+  Kann das Modul seinen Shunt oder die Adresse seines INA228 nicht lesen, zeigt es `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
+  und der Eintrag `MODULWERT NICHT LESBAR` ([Ein Shunt oder eine Adresse, die
+  nicht lesbar
+  sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)). Die ARMs von SERVO und OUTPUTS lesen
   keinen INA228 und werden nicht abgelehnt.
 - Ein Lauf von MOTOR & ESC oder ESC STICK zählt auf das Modul. Eine Lücke
   ohne Messwert von bis zu 300ms wird überbrückt, einmal in 10s. Eine

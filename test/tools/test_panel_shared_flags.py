@@ -125,10 +125,13 @@ def test_every_command_is_judged_before_it_is_carried_out():
         assert line in facts, line
     say = _function("arm_refused_say", "panel_arm.c")
     for verdict, alert in (("CMD_PAIRING", "ALERT_ARM_PAIRING"),
-                           ("CMD_NODE_OFF_LATE", "SNODE_ARM_OFF_LATE"),
-                           ("CMD_NO_METER", "ALERT_ARM_PNODE")):
+                           ("CMD_NODE_OFF_LATE", "SNODE_ARM_OFF_LATE")):
         assert re.search(rf"case {verdict}:\s*control_alert\(TR\({alert}\)\);",
                          say), verdict
+    # The node's reason: no reading at all, or a setting it cannot read.
+    assert re.search(r"case CMD_NO_METER:\s*control_alert\("
+                     r"panel_pnode_unread\(\) \? TR\(ALERT_ARM_PNODE_UNREAD\)"
+                     r"\s*: TR\(ALERT_ARM_PNODE\)\);", say)
     judge = _function("cmd_counts", "panel_arm.c")
     assert judge.index("cmd_first(pc, &f)") < judge.index("control_pump()") \
         < judge.index("after.now = cmd_counts_now();") \

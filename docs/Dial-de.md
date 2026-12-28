@@ -463,6 +463,26 @@ Ein Halten der Bildschirmtaste von 10s vergisst das gebundene Panel, ebenso
 wieder für jeden. Die HOLD-Geste nach 1s geht dabei an das Panel, und ab 5s
 zeigt das Face die Warnung vor dem Ausschalten ([Ausschalten](#ausschalten)).
 
+Ein Dial, dessen NVS die Adresse des Panels nicht zurückgibt oder einen
+Adresstyp außer 0 und 1 liefert, gehört vielleicht zu einem Prüfstand. Es
+sendet kein Advertising: Kein Central verbindet sich und keines wird
+gebunden, auch das eigene Panel nicht. Das Face zeigt `PANEL NICHT LESBAR`,
+`TASTE 10s HALTEN` (am K518 `GLAS 10s HALTEN`), `PANEL VERGESSEN` und
+`DANN NEU BINDEN`. Das Halten von 10s oder `forget` beendet das, danach darf
+jedes Central das Dial binden. Nimmt das NVS das Löschen nicht an,
+versucht es das Dial nach 10s noch einmal, dann jedes Mal nach der doppelten
+Zeit, höchstens nach 1h, ebenso beim Binden; ein Neustart davor bringt den Stand
+des NVS zurück.
+
+Das NVS verwirft einen beschädigten Eintrag und meldet, dass keiner
+gespeichert ist. Das Dial hält deshalb neben der Adresse einen zweiten
+Eintrag, ein Zeichen, dass ein Panel gebunden wurde: Das Zeichen ohne Adresse
+gilt als nicht lesbar. Wird das ganze NVS gelöscht oder geht die Flash-Seite
+mit beiden verloren, steht das Dial jedem offen.
+
+![Das gebundene Panel ist nicht lesbar](img/de/dial-bond-unread.png)
+![Dasselbe auf dem K518](img/de/dial-k518-bond-unread.png)
+
 ## Ausschalten
 
 Das Halten und die Wahl unten gelten für beide Geräte; die Versorgung
@@ -1061,7 +1081,7 @@ Die Konsole ist der USB-Serial/JTAG-Port der USB-C-Buchse, mit dem Prompt
 
 | Befehl | Was er tut |
 | --- | --- |
-| `status` | Name, Adresse, Firmware- und Protokollversion, die Platine, das gebundene Panel, der Link und sein RSSI (Received Signal Strength Indication), die Verbindungen seit dem Start, der Grund der letzten Trennung und die vom Host abgelehnten Parameteranfragen, die EVENT-Zähler, die Klick-Einstellung, beim K518 die Rastungen und das Prellen des Encoders je Richtung, der Akkuwert, der freie interne Heap und sein Tiefstwert seit dem Start |
+| `status` | Name, Adresse, Firmware- und Protokollversion, die Platine, das gebundene Panel oder `not readable: forget`, der Link und sein RSSI (Received Signal Strength Indication), die Verbindungen seit dem Start, der Grund der letzten Trennung und die vom Host abgelehnten Parameteranfragen, die EVENT-Zähler, die Klick-Einstellung, beim K518 die Rastungen und das Prellen des Encoders je Richtung, der Akkuwert, der freie interne Heap und sein Tiefstwert seit dem Start |
 | `sound on` / `sound off` | der Klick pro Rastung; das SCREEN-Paket des Panels setzt ihn ebenfalls, Standard ON |
 | `forget` | das gebundene Panel vergessen, wie das Halten von 10s |
 | `enc` | nur beim K518: die letzten 32 rohen Flanken des Encoders, jede mit den ms seit der vorigen Flanke, beiden Leitungen davor und danach (GPIO8 zuerst, 1 für high) und der Dauer des beendeten Pegels (`+31.25 01>11  GPIO8 low for 31.25ms`), die Flanken, die ein voller Ring verworfen hat, und die Pegel beider Leitungen beim Aufruf |

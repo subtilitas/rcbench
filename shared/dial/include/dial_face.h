@@ -85,6 +85,8 @@ typedef struct {
     bool        lost;    /**< no panel packet for DK_DIAL_LOST_MS */
     bool        ready;   /**< connected and subscribed */
     bool        bound;   /**< a panel is bound */
+    bool        bond_unread; /**< a panel may be bound and cannot be read:
+                                  nobody connects until it is forgotten */
     const char *name;    /**< the Dial's name, "DIAL-3A10"; NULL "" */
     const char *addr;    /**< its address as text; NULL "" */
     int8_t      rssi;    /**< the link's RSSI, dBm; DK_RSSI_NONE */
@@ -152,6 +154,8 @@ typedef enum {
     DIAL_FACE_EMPTY,       /**< the cell is empty: the Dial switches off */
     DIAL_FACE_TOUCH,       /**< the touch controller does not answer: the
                                 knob is off */
+    DIAL_FACE_BOND_UNREAD, /**< the bound panel cannot be read: closed until
+                                the 10s hold forgets it */
 } dial_face_id_t;
 
 /** @brief Kinds of body block. @{ */

@@ -113,6 +113,13 @@ static uint8_t  s_diag_of;              /**< RCNODE_AF_*_OF since the last packe
 
 static atomic_int  s_run_tag = -1;      /**< a RUN tag to take, 1 to 255; -1 none */
 static atomic_bool s_online;            /**< the part is online */
+static atomic_uint s_unread;            /**< nst_unread(): the shunt or the
+                                             address setting is not known; for
+                                             `pwr`, before a sample alone */
+static atomic_uint s_held;              /**< s_unread as the last sample had it:
+                                             what the part works with, for all
+                                             that goes out */
+static psens_gate_t s_gate;             /**< keeps the values back until then */
 static atomic_bool s_pack;              /**< the last window's mean is 5.0V or more */
 static atomic_uint s_resets;            /**< set-ups after the first */
 static atomic_uint s_windows;           /**< windows closed, for the console */
@@ -338,6 +345,7 @@ static void slow_step(uint64_t t_us)
     s_acc.flags |= s_diag_of;
     s_diag_of = 0u;
 
+    psens_gate_acc(&s_gate, &s_acc);
     uint8_t b[RCNODE_PKT_MAX];
     s_acc.hdr.seq    = node_ble_stream_seq();
     s_acc.hdr.t_node = (uint32_t)t_us;
@@ -443,12 +451,23 @@ static void pwr_task(void *arg)
 
         const int tag = atomic_exchange(&s_run_tag, -1);
 
+        /* Before the step: it takes the shunt and the address posted before
+         * they count as known (node_pwr_set_unread()). */
+        const unsigned no = atomic_load(&s_unread);
         rcnode_sample_t s;
         sample_step(now_ms, &s);
+        atomic_store(&s_held, no);
         s_wflags = (uint8_t)((s_wflags & RCNODE_WF_RUN)
                              | (atomic_load(&s_online) ? RCNODE_WF_ONLINE : 0u));
         rcnode_pwr_win_t w;
         const bool closed = rcnode_win_add(&s_win, t, &s, s_wflags, &w);
+        if (closed) {
+            /* A pack holds the node in its role and awake whatever the
+             * settings are. */
+            atomic_store(&s_pack, (w.flags & RCNODE_WF_PACK) != 0u);
+        }
+        psens_gate_win(&s_gate, (no & NST_CH_SHUNT) == 0u,
+                       (no & NST_CH_I228) == 0u, closed ? &w : NULL);
         /* The closed window first, then the marker: the window is from
          * before the RUN write. */
         rcnode_run_step(&s_run, closed ? &w : NULL, tag);
@@ -456,7 +475,6 @@ static void pwr_task(void *arg)
             s_wflags |= RCNODE_WF_RUN;
         }
         if (closed) {
-            atomic_store(&s_pack, (w.flags & RCNODE_WF_PACK) != 0u);
             atomic_store(&s_last_i, w.i_mean);
             atomic_store(&s_last_v, w.v_mean);
             atomic_store(&s_last_n, w.n);
@@ -518,6 +536,8 @@ static void pwr_start(void)
     (void)psens_set_range(&s_sns, node_set_range());
     (void)psens_set_addr(&s_sns, v.i228);
     s_rtc_fixed = s_sns.fixed;
+    atomic_store(&s_unread, nst_unread(&v));
+    atomic_store(&s_held, nst_unread(&v));
     atomic_store(&s_shunt, s_sns.shunt_uohm | ((unsigned)s_sns.range << 16));
     ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, range %u, ADCRANGE %u, full scale "
              "%umA", (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.range,
@@ -565,6 +585,11 @@ void node_pwr_set_range(uint8_t choice)
 void node_pwr_set_addr(uint8_t setting)
 {
     atomic_store(&s_addr_req, (int)setting);
+}
+
+void node_pwr_set_unread(unsigned no)
+{
+    atomic_store(&s_unread, no);
 }
 
 /**
@@ -641,35 +666,17 @@ static void pwr_control(const rcnode_ctl_t *c)
 }
 
 /**
- * @brief The part's state in the status's terms.
- *
- * @param st The driver's state.
- * @return The rcnode_sensor_t.
- */
-static uint8_t sensor_word(sense_state_t st)
-{
-    switch (st) {
-    case SENSE_PART_UNPROBED: return RCNODE_SENSOR_UNPROBED;
-    case SENSE_PART_ABSENT:   return RCNODE_SENSOR_ABSENT;
-    case SENSE_PART_WRONG_ID: return RCNODE_SENSOR_WRONG_ID;
-    case SENSE_PART_REFUSED:  return RCNODE_SENSOR_REFUSED;
-    case SENSE_PART_ONLINE:   return RCNODE_SENSOR_ONLINE;
-    case SENSE_PART_OFFLINE:  return RCNODE_SENSOR_OFFLINE;
-    default:                  return RCNODE_SENSOR_NONE;
-    }
-}
-
-/**
  * @brief The role's status fields.
  *
  * @param s The status.
  */
 static void pwr_status(rcnode_status_t *s)
 {
-    s->sensor = sensor_word(psens_state(&s_sns));
+    const bool known = atomic_load(&s_held) == 0u;
+    s->sensor = psens_status(known, psens_state(&s_sns));
     s->errors = s_sbus.errors;
     s->resets = (uint16_t)atomic_load(&s_resets);
-    if (atomic_load(&s_online)) {
+    if (known && atomic_load(&s_online)) {
         s->flags |= RCNODE_ST_SENSOR;
     }
     if (atomic_load(&s_pack)) {
@@ -718,7 +725,8 @@ static void pwr_line(char *buf, size_t n)
              w - s_prev, atomic_load(&s_last_n), v / 500, (v % 500) / 5,
              i_ua < 0 ? "-" : "", (i_ma < 0 ? -i_ma : i_ma) / 1000,
              (i_ma < 0 ? -i_ma : i_ma) % 1000,
-             atomic_load(&s_online) ? "online" : "not answering", at,
+             atomic_load(&s_held) != 0u ? "with a setting not readable"
+             : atomic_load(&s_online) ? "online" : "not answering", at,
              shunt, (unsigned)rcnode_adcrange_for((uint8_t)(word >> 16), shunt),
              (unsigned)s_acc.epoch);
     s_prev = w;

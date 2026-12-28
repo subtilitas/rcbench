@@ -96,6 +96,8 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
 
 _Static_assert(RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y,
                "the link's axes are the faces' axes");
+_Static_assert(NANG_AXIS_UNREAD == NAF_AXIS_UNREAD,
+               "an axis not readable is one value for the policy and the faces");
 _Static_assert(RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP
                && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN,
                "the link's faces are the calibration's");
@@ -134,8 +136,6 @@ static const int k_axes[3] = { NC_IMU_AXIS_X, NC_IMU_AXIS_Y,
 /** @brief NVS records. @{ */
 static const ncore_rec_t k_rec_cal = { "ang", "cal", NCORE_REC_BLOB,
                                        NANG_CAL_LEN };   /**< calibration */
-static const ncore_rec_t k_rec_axis = { "ang", "axis", NCORE_REC_U8, 0u };
-                                                      /**< NODE AXIS */
 static const ncore_rec_t k_rec_len = { "ang", "len", NCORE_REC_U16, 0u };
                                                       /**< LENGTH, mm */
 static const ncore_rec_t k_rec_arc = { "ang", "arc", NCORE_REC_U8, 0u };
@@ -177,7 +177,7 @@ static bool        s_rep_due;   /**< one is owed now */
 static bool        s_zref;      /**< the panel's last ZERO on this link
                                      was refused: RCNODE_ANF_ZERO_REFUSED */
 static acc_cal_t   s_cal;       /**< the calibration in force */
-static uint8_t     s_axis = HINGE_AXIS_X; /**< NODE AXIS */
+static uint8_t     s_axis = NANG_AXIS_UNREAD; /**< NODE AXIS, or not read */
 static nang_cal_t  s_gather;    /**< the calibration's faces */
 static uint16_t    s_len;       /**< LENGTH, the node's own, mm */
 static uint8_t     s_arc = NAF_ARC_DEFAULT; /**< ARC SCALE, ° */
@@ -327,6 +327,7 @@ static void frame(uint32_t count)
         ++s_cal_drops;   /* not whole accelerometer samples, it seems */
     }
     const acc_cal_t cal = s_cal;
+    const bool cal_ok = nang_cal_holds(cal.valid, s_axis);
     const bool zeroed = s_zero.set;
     const bool warming = nang_warm_blocks(&s_warm);
     const bool zref = s_zref;
@@ -340,7 +341,7 @@ static void frame(uint32_t count)
     nang_ang_sign(&h, NC_ANG_SIGN);   /* the mount's sign, before all else */
     const nang_frame_in_t in = {
         .seq = node_ble_stream_seq(), .t_us = t_us, .n = (uint8_t)n,
-        .clip = clip, .cal = cal.valid, .zeroed = zeroed, .temp_c = s_temp,
+        .clip = clip, .cal = cal_ok, .zeroed = zeroed, .temp_c = s_temp,
         .warming = warming, .warm = warm, .zero_refused = zref,
     };
     rcnode_ang_t a;
@@ -415,14 +416,15 @@ static void ang_task(void *arg)
 
 /* ------------------------------------------------------- the settings */
 
-/** @brief NODE AXIS, LENGTH, ARC SCALE and the calibration from NVS; a
- *  stored value outside its choices reads as its default. */
+/** @brief NODE AXIS (nang_axis_load()), LENGTH, ARC SCALE and the calibration
+ *  from NVS; a LENGTH or ARC SCALE outside its choices reads as its
+ *  default. */
 static void load(void)
 {
-    uint8_t axis = HINGE_AXIS_X;
-    if (ncore_load(&nc_nvs, &k_rec_axis, &axis, sizeof axis)
-        && axis == HINGE_AXIS_Y) {
-        s_axis = HINGE_AXIS_Y;
+    s_axis = nang_axis_load(&nc_nvs);
+    if (s_axis == NANG_AXIS_UNREAD) {
+        ESP_LOGW(TAG, "NODE AXIS cannot be read: X serves, frames carry UNCAL "
+                      "until it is set");
     }
     naf_set_t st;
     naf_set_default(&st);
@@ -634,7 +636,9 @@ static void ang_line(char *buf, size_t n)
     taskENTER_CRITICAL(&s_mux);
     const hinge_t h = s_last;
     const bool have = s_have;
-    const bool cal = s_cal.valid;
+    const bool cal = nang_cal_holds(s_cal.valid, s_axis);
+    const char axis = s_axis == NANG_AXIS_UNREAD ? '?'
+                      : s_axis == HINGE_AXIS_Y   ? 'Y' : 'X';
     const bool zero = s_zero.set;
     const uint8_t cnt = s_n;
     const uint8_t st = s_sensor;
@@ -661,7 +665,7 @@ static void ang_line(char *buf, size_t n)
                    "n %u, %s, zero %s, read %s, %.1fC, warm-up %s %s, "
                    "FIFO resets %lu, cal drops %lu",
                    (double)h.ang_x, (double)h.qx, (double)h.ang_y,
-                   (double)h.qy, s_axis == HINGE_AXIS_Y ? 'Y' : 'X',
+                   (double)h.qy, axis,
                    (unsigned)cnt, cal ? "calibrated" : "UNCAL",
                    zero ? "set" : "none", way, (double)s_temp,
                    (unsigned)ws < 4u ? k_warm[ws] : "?", wr,
@@ -731,7 +735,8 @@ bool node_ang_view(naf_live_t *v)
     const uint32_t now = (uint32_t)(node_us() / 1000u);
     v->have = fresh() != NULL;
     const hinge_t h = s_last;
-    const hinge_axis_t axis = (hinge_axis_t)s_axis;
+    const hinge_axis_t axis = nang_axis_used(s_axis);
+    v->axis_unread = s_axis == NANG_AXIS_UNREAD;
     v->deg = v->have ? nang_shown(&s_zero, &h, axis) : 0.0f;
     v->q = v->have ? hinge_q(&h, axis) : 0.0f;
     v->cal = s_cal.valid;
@@ -794,7 +799,7 @@ bool node_ang_set_save(const naf_set_t *st)
     s_len = v.len_mm;
     s_arc = v.arc_deg;
     taskEXIT_CRITICAL(&s_mux);
-    const bool kept = ncore_save(&nc_nvs, &k_rec_axis, &v.axis, sizeof v.axis)
+    const bool kept = nang_axis_save(&nc_nvs, v.axis)
                       && ncore_save(&nc_nvs, &k_rec_len, &v.len_mm,
                                     sizeof v.len_mm)
                       && ncore_save(&nc_nvs, &k_rec_arc, &v.arc_deg,
@@ -802,7 +807,8 @@ bool node_ang_set_save(const naf_set_t *st)
     node_set_own_len(v.len_mm);
     const bool pwr = node_ws185_pwr_set(v.auto_off, v.dim);
     ESP_LOGI(TAG, "SETUP: axis %c, LENGTH %umm, ARC SCALE %udeg%s",
-             v.axis == NAF_AXIS_Y ? 'Y' : 'X', (unsigned)v.len_mm,
+             v.axis == NAF_AXIS_UNREAD ? '?' : v.axis == NAF_AXIS_Y ? 'Y' : 'X',
+             (unsigned)v.len_mm,
              (unsigned)v.arc_deg, kept ? "" : " (not kept: NVS refused)");
     return kept && pwr;
 }
@@ -927,7 +933,7 @@ static int cmd_axis(const char *w)
     taskENTER_CRITICAL(&s_mux);
     s_axis = axis;
     taskEXIT_CRITICAL(&s_mux);
-    const bool ok = ncore_save(&nc_nvs, &k_rec_axis, &axis, sizeof axis);
+    const bool ok = nang_axis_save(&nc_nvs, axis);
     printf("axis %c%s\n", axis == HINGE_AXIS_Y ? 'Y' : 'X',
            ok ? "" : " (not kept: NVS refused)");
     return ok ? 0 : 1;

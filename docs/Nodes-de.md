@@ -917,7 +917,11 @@ und das Panel zählt aus den Messwerten, solange sie fehlen.
 
 **Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
 STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
-oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
+oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Kann das
+Modul seinen Shunt oder die Adresse seines INA228 nicht lesen ([Ein Shunt oder
+eine Adresse, die nicht lesbar
+sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)),
+zeigt es `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
 (`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.

@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
+  stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
+  stored. Settings stored by an earlier version stay valid and get their mark at the first start.
+- Power node: a shunt or an INA228 address that cannot be read stops the values. The node measured with 200µΩ and AUTO
+  then, so a node with a 500µΩ shunt showed 2.5 times the current. The node and the panel name the setting, a run on the
+  node's readings does not start, and the panel sends its shunt by itself. A damaged shunt, which ESP-IDF's NVS reports as
+  never stored, counts too: the panel took the 200µΩ into its NODE SHUNT ([A shunt or address that cannot be
+  read](docs/Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)).
+- Angle node: a NODE AXIS that cannot be read is marked. The frames carry the flag of a missing calibration and the node's
+  screen asks for the axis; the node turned about X as if that were the choice ([The touch nodes](docs/Nodes-round.md)).
+- Dial: a bound panel that cannot be read keeps the Dial closed. It does not advertise, its face reads `BOUND PANEL NOT
+  READABLE`, and the 10s hold that forgets the panel opens it to a new bind. It advertised to anyone, and the next bench in
+  range took it. A bind or a forget that the Dial's memory did not take is tried again after 10s, then at growing
+  intervals of up to 1h ([Dial, Bind](docs/Dial.md#bind)).
 - The light theme reads in sunshine: its own dark cyan, green, amber and red for words, signs and lines, white ink on
   coloured buttons, 7:1 for text, labels and notes. Cyan words on white had 2:1.
 - Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one. Under 65% BRIGHTNESS the
@@ -94,7 +108,8 @@ history is in git.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal
   wire and OpenYGE do. The block's next user of the pin finds nothing driven.
 - Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
-  not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
+  not read and one that was not saved. The node writes a mode that was not saved again by itself, after 10s and then at
+  growing intervals of up to 1h, while its outputs are off ([The servo node](docs/Nodes-servo.md)).
 - Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
   starts is not missed: the advertising stops, or starts again with the new data.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed

@@ -26,7 +26,42 @@ static bool shunt_ok(uint32_t uohm)
  */
 static bool load(const nst_io_t *io, nst_key_t k, void *buf, size_t n)
 {
-    return io != NULL && io->load != NULL && io->load(io->ctx, k, buf, n);
+    return io != NULL && io->load != NULL
+           && io->load(io->ctx, k, buf, n) == NCORE_READ_OK;
+}
+
+/**
+ * @brief Whether the store holds something under a key that is no value to
+ *        use: the read failed, or @p sound says no.
+ * @param io    The store; NULL holds nothing.
+ * @param k     The key.
+ * @param buf   Receives the value.
+ * @param n     Its size.
+ * @param sound Judges the value.
+ * @return NCORE_READ_NONE with nothing stored, NCORE_READ_OK for a sound value,
+ *         else NCORE_READ_ERROR.
+ */
+static ncore_read_t look(const nst_io_t *io, nst_key_t k, void *buf, size_t n,
+                         bool (*sound)(const void *buf))
+{
+    if (io == NULL || io->load == NULL) {
+        return NCORE_READ_NONE;
+    }
+    const ncore_read_t got = io->load(io->ctx, k, buf, n);
+    return got == NCORE_READ_OK && !sound(buf) ? NCORE_READ_ERROR : got;
+}
+
+/** @brief look()'s judge of a shunt.  @param buf It.  @return shunt_ok(). */
+static bool shunt_sound(const void *buf)
+{
+    return shunt_ok(*(const uint16_t *)buf);
+}
+
+/** @brief look()'s judge of an address.  @param buf It.
+ *  @return rcnode_i228_ok(). */
+static bool i228_sound(const void *buf)
+{
+    return rcnode_i228_ok(*(const uint8_t *)buf);
 }
 
 /**
@@ -71,20 +106,41 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
         s->agreed = s->v.shunt;
         return;
     }
-    if (load(io, NST_K_I228, &b, sizeof b) && rcnode_i228_ok(b)) {
-        s->v.i228 = b;
+    const ncore_read_t a = look(io, NST_K_I228, &b, sizeof b, i228_sound);
+    if (a != NCORE_READ_NONE) {
+        s->v.i228 = a == NCORE_READ_OK ? b : NST_I228_UNREAD;
     }
     if (load(io, NST_K_RANGE, &b, sizeof b) && rcnode_range_ok(b)) {
         s->v.range = b;
     }
     uint16_t u = 0u;
-    if (load(io, NST_K_SHUNT, &u, sizeof u) && shunt_ok(u)) {
+    const ncore_read_t h = look(io, NST_K_SHUNT, &u, sizeof u, shunt_sound);
+    uint16_t g = 0u;
+    const ncore_read_t ag = look(io, NST_K_AGREED, &g, sizeof g, shunt_sound);
+    if (h == NCORE_READ_OK) {
         s->v.shunt = u;
+    } else if (h == NCORE_READ_ERROR || ag != NCORE_READ_NONE) {
+        /* An agreed value is stored only after or with a shunt: one without
+         * the other is a shunt that was lost (NVS drops a damaged record and
+         * answers that there is none). */
+        s->v.shunt = NST_SHUNT_UNREAD;
     }
-    s->agreed = s->v.shunt;
-    if (load(io, NST_K_AGREED, &u, sizeof u) && shunt_ok(u)) {
-        s->agreed = u;
+    if (h != NCORE_READ_OK || ag == NCORE_READ_NONE) {
+        /* No shunt to compare, or a store written before AGREED. */
+        s->agreed = s->v.shunt;
+    } else {
+        /* An agreed value that is no shunt: SETUP stored 0 with a shunt set
+         * while the one before was not readable.  Nothing is agreed on then,
+         * and the panel takes the node's shunt.  The shunt in its place would
+         * read as unchanged, and the panel would write its own over it. */
+        s->agreed = ag == NCORE_READ_OK ? g : 0u;
     }
+}
+
+unsigned nst_unread(const nst_vals_t *v)
+{
+    return (v->shunt == NST_SHUNT_UNREAD ? NST_CH_SHUNT : 0u)
+           | (v->i228 == NST_I228_UNREAD ? NST_CH_I228 : 0u);
 }
 
 /**
@@ -140,12 +196,17 @@ static unsigned set_i228(nst_t *s, const nst_io_t *io, uint8_t a)
 unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
                         uint32_t now_ms)
 {
-    if (s == NULL || v == NULL
-        || strnlen(v->name, sizeof v->name) > RCNODE_UNAME_MAX
+    if (s == NULL || v == NULL) {
+        return 0u;
+    }
+    const unsigned no = nst_unread(v);   /* what v leaves as it is */
+    if (strnlen(v->name, sizeof v->name) > RCNODE_UNAME_MAX
         || !rcnode_uname_ok(v->name)
         || v->screen >= NST_SCREEN_N || v->light >= NST_LIGHT_N
-        || (s->power && (!rcnode_i228_ok(v->i228) || !shunt_ok(v->shunt)
-                         || !rcnode_range_ok(v->range)))) {
+        || (s->power
+            && (((no & NST_CH_I228) == 0u && !rcnode_i228_ok(v->i228))
+                || ((no & NST_CH_SHUNT) == 0u && !shunt_ok(v->shunt))
+                || !rcnode_range_ok(v->range)))) {
         return 0u;
     }
     unsigned ch = set_name(s, io, v->name);
@@ -154,9 +215,11 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
     if (!s->power) {
         return ch;
     }
-    ch |= set_i228(s, io, v->i228);
+    if ((no & NST_CH_I228) == 0u) {
+        ch |= set_i228(s, io, v->i228);
+    }
     ch |= set_byte(s, io, NST_K_RANGE, &s->v.range, v->range, NST_CH_RANGE);
-    if (v->shunt != s->v.shunt) {
+    if ((no & NST_CH_SHUNT) == 0u && v->shunt != s->v.shunt) {
         s->v.shunt = v->shunt;
         save(s, io, NST_K_SHUNT, &s->v.shunt, sizeof s->v.shunt);
         /* The agreed value is stored with it: one read back from the
@@ -255,7 +318,8 @@ void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out)
     }
     out->flags = (uint8_t)(RCNODE_CF_SHUNT | RCNODE_CF_RANGE
                            | (s->v.range << RCNODE_CF_RANGE_SHIFT));
-    out->i228_set = s->v.i228;
+    out->i228_set = s->v.i228 == NST_I228_UNREAD ? RCNODE_I228_AUTO
+                                                 : s->v.i228;
     out->shunt_uohm = s->v.shunt;
     out->shunt_agreed = s->agreed;
     if (s->aged) {

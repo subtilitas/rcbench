@@ -707,6 +707,101 @@ TEST_CASE(an_ina228_beside_the_tmp1075s_is_found_at_0x40_and_at_0x47)
     }
 }
 
+/* A shunt of 500uOhm read as the default 200uOhm shows 2.5 times the current:
+ * nothing of a window goes out that holds a sample from before the settings
+ * were known, and no charge or energy. */
+TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
+{
+    const rcnode_pwr_win_t full = {
+        .hdr = { .t_node = 20000u }, .n = 18u, .i_mean = 25000000,
+        .i_max = 26000000, .v_mean = 11100u, .v_min = 11000u,
+        .flags = RCNODE_WF_ONLINE | RCNODE_WF_RUN | RCNODE_WF_PACK
+                 | RCNODE_WF_CLIP_HIGH,
+    };
+    psens_gate_t g = { 0 };
+    rcnode_pwr_win_t w = full;
+    psens_gate_win(&g, true, true, &w);
+    CHECK(memcmp(&w, &full, sizeof w) == 0);
+    /* One sample without them, the rest with: that window's values go. */
+    psens_gate_win(&g, false, true, NULL);
+    for (int k = 0; k < 17; ++k) {
+        psens_gate_win(&g, true, true, NULL);
+    }
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN);
+    CHECK_EQ(w.n, 0u);
+    CHECK_EQ(w.i_mean, 0);
+    CHECK_EQ(w.i_max, RCNODE_I_NONE);
+    CHECK_EQ(w.v_mean, 0u);
+    CHECK_EQ(w.v_min, RCNODE_V_NONE);
+    CHECK_EQ(w.hdr.t_node, 20000u);
+    uint8_t b[RCNODE_PKT_MAX];
+    CHECK(rcnode_enc_pwr_win(&w, b, sizeof b) != 0u);
+    /* The next window holds known samples alone. */
+    w = full;
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.n, 18u);
+    /* The sample that closes a window is the next one's: known at the close
+     * says nothing for the window it opens. */
+    psens_gate_win(&g, false, true, &w);
+    CHECK_EQ(w.n, 18u);
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.n, 0u);
+
+    /* The address names itself on each window that holds such a sample. */
+    psens_gate_win(&g, true, false, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN);
+    for (int k = 0; k < 2; ++k) {
+        w = full;
+        psens_gate_win(&g, true, k == 0, k == 0 ? NULL : &w);
+    }
+    CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
+    CHECK_EQ(w.n, 0u);
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
+    w = full;
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.flags, full.flags);
+
+    rcnode_pwr_acc_t a = { .flags = RCNODE_AF_ONLINE | RCNODE_AF_CHARGE_OK
+                                    | RCNODE_AF_ENERGY_OK,
+                           .charge = 7u, .energy = 9u, .epoch = 3u };
+    psens_gate_win(&g, true, true, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.charge, 7u);
+    /* The part's settings are those of the last sample: the shunt or the
+     * address known before the next one changes nothing yet. */
+    const rcnode_pwr_acc_t was = a;
+    psens_gate_win(&g, true, false, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.flags, 0u);
+    a = was;
+    psens_gate_win(&g, false, true, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.flags, 0u);
+    CHECK_EQ(a.charge, 0u);
+    CHECK_EQ(a.energy, 0u);
+    CHECK_EQ(a.epoch, 3u);
+    a = was;
+    psens_gate_win(&g, true, true, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.charge, 7u);
+
+    static const uint8_t k_word[] = {
+        [SENSE_PART_UNPROBED] = RCNODE_SENSOR_UNPROBED,
+        [SENSE_PART_ABSENT] = RCNODE_SENSOR_ABSENT,
+        [SENSE_PART_WRONG_ID] = RCNODE_SENSOR_WRONG_ID,
+        [SENSE_PART_REFUSED] = RCNODE_SENSOR_REFUSED,
+        [SENSE_PART_ONLINE] = RCNODE_SENSOR_ONLINE,
+        [SENSE_PART_OFFLINE] = RCNODE_SENSOR_OFFLINE,
+    };
+    for (unsigned k = 0u; k < sizeof k_word; ++k) {
+        CHECK_EQ(psens_status(true, (sense_state_t)k), k_word[k]);
+        CHECK_EQ(psens_status(false, (sense_state_t)k), RCNODE_SENSOR_UNPROBED);
+    }
+    CHECK_EQ(psens_status(true, (sense_state_t)99), RCNODE_SENSOR_NONE);
+}
+
 int main(void)
 {
     RUN(an_ina228_at_0x40_is_found_at_the_first_address_and_probed_next);
@@ -731,5 +826,6 @@ int main(void)
     RUN(a_fixed_address_without_an_ina228_is_absent_and_back_to_auto_finds);
     RUN(tmp1075s_at_0x48_to_0x4f_never_bind_and_are_never_written);
     RUN(an_ina228_beside_the_tmp1075s_is_found_at_0x40_and_at_0x47);
+    RUN(no_value_goes_out_before_the_shunt_and_the_address_are_known);
     return test_summary("node_pwr_sens");
 }

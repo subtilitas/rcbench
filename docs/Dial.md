@@ -440,6 +440,24 @@ the console. The Dial beeps, ends a link, and advertises to anyone again.
 The 1s HOLD gesture goes to the panel on the way, and from 5s the face
 shows the switch-off's warning ([Switching off](#switching-off)).
 
+A Dial whose NVS does not give the panel's address back, or gives an
+address type other than 0 and 1, may belong to a bench. It does not
+advertise: no central connects and none is bound, its own panel included.
+The face reads `BOUND PANEL NOT READABLE`, `HOLD BUTTON 10s` (on the K518
+`HOLD GLASS 10s`), `TO FORGET THE PANEL` and `THEN BIND AGAIN`. The 10s hold
+or `forget` ends it, and any central may bind the Dial then. When NVS
+refuses the erase, the Dial tries again after 10s, then after twice the wait each
+time, 1h at most, and so it does with a bind; a restart before that brings back
+the state NVS holds.
+
+NVS drops a damaged record and answers that none is stored. The Dial therefore
+keeps a second record beside the address, a mark that a panel was bound: a mark
+without an address reads as not readable. An erase of all of NVS, or the loss
+of the flash page that holds both, leaves the Dial open to anyone.
+
+![The bound panel cannot be read](img/dial-bond-unread.png)
+![The same on the K518](img/dial-k518-bond-unread.png)
+
 ## Switching off
 
 The holds and the choice below hold for both boards; the power differs. On
@@ -1001,7 +1019,7 @@ prompt `dial>` and the log on the same port.
 
 | Command | What it does |
 | --- | --- |
-| `status` | name, address, firmware and protocol version, the board, the bound panel, the link and its RSSI (received signal strength indication), the connections since the start, the last disconnect's reason and the parameter requests the host refused, the EVENT counts, the click setting, on the K518 the encoder's detents and bounces of each direction, the battery reading, the internal heap free and its lowest since the start |
+| `status` | name, address, firmware and protocol version, the board, the bound panel or `not readable: forget`, the link and its RSSI (received signal strength indication), the connections since the start, the last disconnect's reason and the parameter requests the host refused, the EVENT counts, the click setting, on the K518 the encoder's detents and bounces of each direction, the battery reading, the internal heap free and its lowest since the start |
 | `sound on` / `sound off` | the click per detent; the panel's SCREEN packet sets it as well, default ON |
 | `forget` | forget the bound panel, as the 10s hold |
 | `enc` | the K518 only: the encoder's last 32 raw edges, each as the ms since the edge before, both lines before and after it (GPIO8 first, 1 for high) and how long the level that ended lasted (`+31.25 01>11  GPIO8 low for 31.25ms`), the edges a full ring dropped, and both lines' levels at the call |

@@ -12,6 +12,7 @@
 #include "greatest.h"
 
 #include "ncore_store.h"
+#include "store_fake.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -200,8 +201,43 @@ TEST_CASE(a_record_never_stored_is_told_from_one_that_cannot_be_read)
     CHECK_EQ(ncore_lookup(&s, &k_name, back, sizeof back), NCORE_READ_ERROR);
 }
 
+TEST_CASE(a_mark_tells_a_lost_value_from_one_never_stored)
+{
+    static const ncore_rec_t mark = { "kept", "lang", NCORE_REC_U8, 0u };
+    uint8_t v = 5u;
+    sf_reset();
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_NONE);
+    CHECK_EQ(g_sf.changes, 0u);
+    CHECK(ncore_kept_save(&k_sf, &k_lang, &mark, &v, 1u));
+    CHECK_EQ(g_sf.changes, 2u);
+    v = 6u;
+    CHECK(ncore_kept_save(&k_sf, &k_lang, &mark, &v, 1u));
+    CHECK_EQ(g_sf.changes, 3u);          /* the mark stands: not written again */
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_OK);
+    CHECK_EQ(v, 6u);
+    /* The mark lost: the value holds, and is marked again. */
+    sf("kept", "lang")->got = NCORE_READ_NONE;
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_OK);
+    CHECK_EQ(sf("kept", "lang")->got, NCORE_READ_OK);
+    /* The value lost, or not readable. */
+    sf("node", "lang")->got = NCORE_READ_NONE;
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_ERROR);
+    sf("node", "lang")->got = NCORE_READ_ERROR;
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_ERROR);
+    /* A mark that is not erased keeps the value. */
+    sf("node", "lang")->got = NCORE_READ_OK;
+    g_sf.power = 0u;
+    CHECK(!ncore_kept_erase(&k_sf, &k_lang, &mark));
+    CHECK_EQ(sf("node", "lang")->got, NCORE_READ_OK);
+    g_sf.power = 9u;
+    CHECK(ncore_kept_erase(&k_sf, &k_lang, &mark));
+    CHECK_EQ(ncore_kept_lookup(&k_sf, &k_lang, &mark, &v, 1u), NCORE_READ_NONE);
+    CHECK_EQ(ncore_kept_lookup(NULL, &k_lang, &mark, &v, 1u), NCORE_READ_ERROR);
+}
+
 int main(void)
 {
+    RUN(a_mark_tells_a_lost_value_from_one_never_stored);
     RUN(a_record_needs_names_nvs_takes_and_a_size);
     RUN(each_kind_takes_its_own_size_only);
     RUN(a_wrong_size_never_reaches_the_backend);

@@ -61,6 +61,8 @@ typedef enum {
     PNODE_LINK_SETUP,      /**< INFO's INA228 set-up is not one
                                 ina228_calibrate() gives */
     PNODE_LINK_NO_SENSOR,  /**< windows come; the INA228 is not online */
+    PNODE_LINK_UNREAD,     /**< windows come without a reading: the node cannot
+                                read its shunt or its INA228's address */
     PNODE_LINK_UP,         /**< a reading within PNODE_STALE_MS */
     PNODE_LINK_STALE,      /**< linked; no reading for PNODE_STALE_MS */
     PNODE_LINK_LOST,       /**< the link dropped after a reading */
@@ -92,7 +94,11 @@ typedef struct {
                                  past 1 */
     uint16_t    shunt_refused; /**< SHUNT writes the node refused, counted:
                                     a change is a refusal to show */
-    uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed */
+    uint8_t     i228_set;   /**< its INA228 ADDRESS: 0 AUTO, else fixed; AUTO
+                                 as well with addr_unread */
+    bool        addr_unread; /**< the node cannot read its INA228 ADDRESS */
+    bool        shunt_unread; /**< it cannot read its shunt: shunt_uohm and
+                                   fs_ma are a default's */
     bool        range_known; /**< its CONFIG names a range choice: a node
                                   built before NODE RANGE names none */
     uint8_t     range_set;  /**< its NODE RANGE, RCNODE_RANGE_* */

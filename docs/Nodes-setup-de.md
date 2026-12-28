@@ -195,7 +195,9 @@ sie, und sie liegen im NVS unter `screen` und `light` im Namensraum
 `node`. INA228-MESSBEREICH ist MESSBEREICH AM MODUL des Panels
 ([Der INA228-Bereich](#der-ina228-bereich)): derselbe Wert unter dem
 Schlüssel `range`, den auch ein RANGE-Schreiben des Panels ändert. Ein
-gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe.
+gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe, außer bei
+SHUNT und INA228-ADRESSE ([Ein Shunt oder eine Adresse, die nicht lesbar
+sind](#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)).
 
 | Zeile | Werte | Vorgabe |
 | --- | --- | --- |
@@ -246,6 +248,8 @@ mit nur übersteuerten Stromsamples zählt nicht. Ohne Fenster seit dem
 letzten Bild zeigen die Werte `--`, und das Band zeigt `KEIN SENSOR`.
 
 ![Kein Fenster vom INA228](img/de/node-no-sensor.png)
+
+![Der gespeicherte Shunt ist nicht lesbar](img/de/node-not-readable.png)
 
 Nur was sich geändert hat, wird gezeichnet und zum Display gesendet: Ein
 Bild mit einem neuen Wert sendet den Teil seiner Zeile, nicht das ganze
@@ -376,6 +380,8 @@ links von LÖSCHEN in der Fußzeile.
 Graphfeld; Karten, Uhr und Summen nur, wenn sich ihr Text ändert.
 
 ![Der Graphbildschirm in Ruhe](img/de/node-graph-idle.png)
+
+![Der Graphbildschirm, die gespeicherte Adresse ist nicht lesbar](img/de/node-graph-not-readable.png)
 
 ![Der Graphbildschirm 0,6s in einem F5B-Lauf](img/de/node-graph-run.png)
 
@@ -620,8 +626,48 @@ dieselben Rollen):
 | RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: das Modul hält MESSBEREICH AM MODUL, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
 
 Die Aufbauten stehen in [protocols/rcnode](../protocols/rcnode/README.md).
-Ein gespeicherter Name oder eine Adresse außerhalb des Bereichs gilt als
-Vorgabe: kein Name, AUTO.
+Ein gespeicherter Name außerhalb des Bereichs gilt als kein Name.
+
+## Ein Shunt oder eine Adresse, die nicht lesbar sind
+
+Mit einem falschen Shunt ist jeder Strom um das Verhältnis der Shunts falsch,
+und AUTO an Stelle einer festen Adresse findet womöglich ein anderes Bauteil.
+Ein gespeicherter SHUNT oder eine INA228-ADRESSE, die das NVS nicht
+zurückgibt oder die außerhalb des Bereichs liegt, hat deshalb keine Vorgabe;
+die Vorgabe gilt nur, wo nie ein Wert gespeichert wurde. Das NVS verwirft einen
+beschädigten Eintrag und meldet, dass es keinen gibt: Fehlt der Shunt neben
+einem gespeicherten vereinbarten Shunt, gilt er als nicht lesbar. Bei der
+INA228-ADRESSE hält ein zweiter Eintrag fest, dass eine gespeichert wurde. Ist
+das ganze NVS gelöscht oder die Flash-Seite mit den Einträgen verloren, gilt
+der Wert als nie gespeichert: 200µΩ und AUTO wie bei einem neuen Modul. Bis ein
+nicht lesbarer Wert neu geschrieben ist, sendet das Leistungsmodul keinen
+Messwert:
+
+- die Fenster tragen kein Sample, keinen Strom, keine Spannung und kein
+  `RCNODE_WF_ONLINE`, dazu `RCNODE_WF_NO_ADDR`, solange die Adresse nicht
+  lesbar ist; das Paket der Akkumulatoren trägt kein Flag;
+- STATUS trägt den Sensorzustand `RCNODE_SENSOR_UNPROBED` (1) ohne
+  `RCNODE_ST_SENSOR`; ein Akku ab 5V setzt weiter `RCNODE_ST_PACK` und hält
+  das Modul wach und in seiner Rolle;
+- CONFIG trägt 0 für den Shunt und den vereinbarten Shunt und AUTO für die
+  Adresse. INFO nennt die 200µΩ, mit denen das Modul misst.
+
+Der Bildschirm des Moduls zeigt Striche mit `SHUNT NICHT LESBAR` oder
+`ADRESSE UNLESBAR`, und die Zeile im SETUP zeigt `NICHT LESBAR`. SPEICHERN ohne
+einen neuen Wert für die Zeile lässt sie, wie sie ist.
+
+![Adresse und Shunt sind nicht lesbar](img/de/node-setup-not-readable.png)
+
+Ein Panel schreibt seinen eigenen MODUL-SHUNT von selbst zum Modul, sobald der
+Prüfstand SAFE ist, wie bei jedem Shunt, der abweicht. Die Adresse wartet auf
+eine Hand: INA228-Adresse des Moduls am Panel, wo der erste Schritt `AUTO`
+gibt, oder das SETUP des Moduls. Das Panel zeigt so lange
+`MODULWERT NICHT LESBAR` und lehnt ein ARM ab, das BENCH liest; INA228 am
+Modul nennt, was von beiden fehlt, und fehlt allein der Shunt, zeigt und
+schaltet die Adresse wie sonst ([Das Schalten auf ARMED](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
+Text gebaut wurde, zeigt `KEIN INA228 AM MODUL` und keinen Messwert und lehnt
+das ARM auch ab. Startet ein Modul in einem Lauf ohne einen solchen Wert neu,
+endet der Lauf wie bei einer Lücke von mehr als 300ms.
 
 ## Der Shunt im Gleichschritt
 
@@ -744,8 +790,8 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 - Der I2C-SCAN beschreibt kein Register: Seine einzigen Datenbytes sind
   die 1-Byte-Registerzeiger 3Eh und 3Fh an antwortenden Adressen von 0x40
   bis 0x4F.
-- Ein gespeicherter Name oder eine Adresse außerhalb des Bereichs gilt als
-  Vorgabe.
+- Ein gespeicherter Name außerhalb des Bereichs gilt als keiner; ein Shunt
+  oder eine Adresse, die nicht lesbar sind, halten die Messwerte an.
 
 ## Aktuelle Einschränkungen
 

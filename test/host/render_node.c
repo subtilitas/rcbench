@@ -145,6 +145,10 @@ static int setup_scene(const char *scene, uint8_t lang)
     strcpy(v.name, "XT90 MAIN");
     v.i228 = 0x45u;
     v.shunt = 500u;
+    if (strcmp(scene, "setup-not-readable") == 0) {
+        v.i228 = NST_I228_UNREAD;
+        v.shunt = NST_SHUNT_UNREAD;
+    }
     const uint8_t fw[4] = { RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
                             RCBENCH_VERSION_PATCH, 0u };
     ns_t s;
@@ -165,7 +169,8 @@ static int setup_scene(const char *scene, uint8_t lang)
         tap(&s, NS_T_KEY0 + NS_KB_PAGE, now);
         tap(&s, NS_T_KEY0 + NS_KB_SPACE, now);
         tap(&s, NS_T_KEY0 + 27, now);          /* "2" */
-    } else if (strcmp(scene, "setup-page2") == 0) {
+    } else if (strcmp(scene, "setup-page2") == 0
+               || strcmp(scene, "setup-not-readable") == 0) {
         tap(&s, NS_T_PAGE, now);
     } else if (strcmp(scene, "setup-page3") == 0) {
         tap(&s, NS_T_PAGE, now);
@@ -232,6 +237,8 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
         end_ms = 1500;
         light = strcmp(scene, "graph-light-temp") == 0 ? NST_LIGHT_TEMP
                                                        : NST_LIGHT_OFF;
+    } else if (strcmp(scene, "graph-not-readable") == 0) {
+        end_ms = -5000;     /* no window */
     } else if (strcmp(scene, "graph-idle") != 0) {
         return 1;
     }
@@ -266,6 +273,7 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     s_gm.lang = lang;
     s_gm.linked = linked;
     nv_stats_frame(&st, &s_gm.f);
+    s_gm.unread = strcmp(scene, "graph-not-readable") == 0 ? NST_CH_I228 : 0u;
     ngv_fill(&s_gm, &s_graph);
     if (temps) {
         /* Readings across the tiles' colour stops, one sensor lost. */
@@ -741,6 +749,8 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[2], "values") == 0) {
         run_values(&m);
+    } else if (strcmp(argv[2], "not-readable") == 0) {
+        m.unread = NST_CH_SHUNT;
     } else if (strcmp(argv[2], "no-sensor") != 0) {
         fprintf(stderr, "unknown scene %s\n", argv[2]);
         return 1;

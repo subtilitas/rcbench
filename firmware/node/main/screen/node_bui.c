@@ -239,15 +239,20 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
          * one. */
         if (s->geo != NUI_GEO_ROUND) {
             snprintf(s->buf, sizeof s->buf, "%u",
-                     s->row == NRF_ROW_SHUNT ? (unsigned)s->edit.shunt
-                                             : (unsigned)s->aedit.len_mm);
+                     s->row != NRF_ROW_SHUNT ? (unsigned)s->aedit.len_mm
+                     : s->edit.shunt == NST_SHUNT_UNREAD
+                         ? (unsigned)RCNODE_SHUNT_DEF_UOHM
+                         : (unsigned)s->edit.shunt);
         }
         s->scr = NB_PAD;
         break;
     default: {
         /* The popup opens on the page that holds the value in force. */
         s->scr = NB_PICK;
-        const unsigned now_i = nb_opt_now(s, s->row);
+        unsigned now_i = nb_opt_now(s, s->row);
+        if (now_i >= nb_opts(s, s->row)) {
+            now_i = 0u;   /* a value that cannot be read: the first page */
+        }
         const unsigned per = nb_page_rows(s, nb_opts(s, s->row), NULL);
         s->ptop = (uint8_t)(per > 0u ? now_i / per * per : 0u);
         break;

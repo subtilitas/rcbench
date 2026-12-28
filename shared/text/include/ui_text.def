@@ -10701,6 +10701,9 @@ UI_TEXT(ALERT_ON_PAIRING, 94,
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
     "Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.")
+UI_TEXT(ALERT_ARM_PNODE_UNREAD, 94,
+    "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
+    "Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.")
 UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "ARMED gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
@@ -19055,6 +19058,9 @@ UI_TEXT(PNODE_ST_SETUP, 25,
 UI_TEXT(PNODE_ST_NO_SENSOR, 25,
     "NO INA228 ON THE NODE",
     "KEIN INA228 AM MODUL")
+UI_TEXT(PNODE_ST_UNREAD, 25,
+    "NODE SETTING UNREADABLE",
+    "MODULWERT NICHT LESBAR")
 UI_TEXT(PNODE_ST_STALE, 25,
     "NO READING FOR 300ms",
     "300ms KEIN MESSWERT")
@@ -19106,6 +19112,17 @@ UI_TEXT(PNODE_ROW_I228_HELP, 43,
 UI_TEXT(PNODE_I228_AT, 18,
     "0x%02X, %uuΩ %uA",
     "0x%02X, %uuΩ %uA")
+UI_TEXT(PNODE_I228_UNREAD, 18,
+    "NOT READABLE",
+    "NICHT LESBAR")
+/* One of the two alone: the other row or value still holds.  The node's own
+ * screen uses the same words. */
+UI_TEXT(PNODE_I228_NO_SHUNT, 18,
+    "SHUNT NOT READABLE",
+    "SHUNT NICHT LESBAR")
+UI_TEXT(PNODE_I228_NO_ADDR, 18,
+    "ADDRESS UNREADABLE",
+    "ADRESSE UNLESBAR")
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")
@@ -21511,6 +21528,23 @@ UI_DIAL_TEXT(DIAL_SCAN_TAP,
 UI_DIAL_TEXT(DIAL_ADVERTISING,
     "ADVERTISING",
     "BEREIT ZUM SCAN")
+/* The bound panel cannot be read: nobody connects until it is forgotten by
+ * a 10s hold of the button, on a Dial without one of the glass. */
+UI_DIAL_TEXT(DIAL_BOND_NOT_READ,
+    "BOUND PANEL NOT READABLE",
+    "PANEL NICHT LESBAR")
+UI_DIAL_TEXT(DIAL_BOND_HOLD_BUTTON,
+    "HOLD BUTTON 10s",
+    "TASTE 10s HALTEN")
+UI_DIAL_TEXT(DIAL_BOND_HOLD_GLASS,
+    "HOLD GLASS 10s",
+    "GLAS 10s HALTEN")
+UI_DIAL_TEXT(DIAL_BOND_FORGETS,
+    "TO FORGET THE PANEL",
+    "PANEL VERGESSEN")
+UI_DIAL_TEXT(DIAL_BOND_AGAIN,
+    "THEN BIND AGAIN",
+    "DANN NEU BINDEN")
 UI_DIAL_TEXT(DIAL_UPD_TITLE,
     "UPDATE",
     "UPDATE")
@@ -21691,6 +21725,10 @@ UI_DIAL_TEXT(DIAL_N_HINGE_LEVEL,
 UI_DIAL_TEXT(DIAL_N_UNCAL,
     "NOT CALIBRATED",
     "NICHT KALIBRIERT")
+/* The angle node's axis, whose stored choice cannot be read. */
+UI_DIAL_TEXT(DIAL_N_AXIS_NOT_READ,
+    "SET THE AXIS IN SETUP",
+    "ACHSE IM SETUP WÄHLEN")
 UI_DIAL_TEXT(DIAL_N_CALIBRATED,
     "CALIBRATED",
     "KALIBRIERT")

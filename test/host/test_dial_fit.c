@@ -306,8 +306,8 @@ TEST_CASE(every_string_fits_at_the_ends_of_every_field)
         CHECK(drawn(l ? "DREHEN" : "TURN"));
         /* The switch-off without a panel, on every face without a link. */
         static const int k_unlinked[] = { DM_BIND, DM_WAITING, DM_LINK_ENDED,
-                                          DM_TOUCH_SILENT };
-        for (unsigned i = 0; i < 4u; ++i) {
+                                          DM_TOUCH_SILENT, DM_BOND_UNREAD };
+        for (unsigned i = 0; i < 5u; ++i) {
             for (uint8_t secs = 1; secs <= 10u; ++secs) {
                 char want[16];
                 dial_model(&m, k_unlinked[i], l);

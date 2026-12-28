@@ -86,6 +86,9 @@ typedef struct {
     uint32_t i_n;       /**< ...with a current, clipped ends included */
     int64_t  i_sum;     /**< their currents summed, µA */
     uint32_t clip_n;    /**< ...with a clipped sample */
+    bool     unread;    /**< the node cannot read its shunt (CONFIG names 0) or
+                             its INA228's address setting (the windows carry
+                             RCNODE_WF_NO_ADDR), so it sends no reading */
     bool     have_win;  /**< a reading window came */
     uint32_t win_ms;    /**< the last one's arrival */
     bool     last_v;    /**< it carries a voltage */
@@ -119,6 +122,8 @@ typedef struct {
     uint32_t         windows;  /**< windows taken, readings or not */
     bool             have_any; /**< a window came, a reading or not */
     uint32_t         any_ms;   /**< the last one's arrival */
+    bool             no_shunt; /**< the last CONFIG names no shunt */
+    bool             no_addr;  /**< the last window carries RCNODE_WF_NO_ADDR */
     pnode_reading_t  r;        /**< what the control task takes */
     bool             have_acc; /**< acc holds a packet with both _OK */
     rcnode_pwr_acc_t acc;      /**< the last such packet */
@@ -149,6 +154,13 @@ void pnode_meter_init(pnode_meter_t *m);
  * @param m The meter; NULL does nothing.
  */
 void pnode_meter_link(pnode_meter_t *m);
+
+/**
+ * @brief The node's CONFIG: whether it knows its shunt.
+ * @param m The meter; NULL does nothing.
+ * @param g The CONFIG; NULL does nothing.
+ */
+void pnode_meter_config(pnode_meter_t *m, const rcnode_config_t *g);
 
 /**
  * @brief INFO's INA228 set-up: taken when ina228_calibrate() gives the same

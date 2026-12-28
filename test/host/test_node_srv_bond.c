@@ -12,13 +12,15 @@
  * asked to encrypt, or an unbonded one asked to pair; a bonded central
  * that lost its key and so deletes the node's keys outside the window; an
  * APP MODE switched off that reads as ON when the store cannot be read, or
- * whose failed write nobody sees.
+ * whose failed write nobody sees or nobody repeats; a repeated write that
+ * switches the mode, wears the flash, or runs into an output that is on.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
 
 #include "node_srv_bond.h"
+#include "store_fake.h"
 #include "rcnode.h"
 
 #include <stddef.h>
@@ -357,12 +359,15 @@ static struct {
     uint8_t      v;
     bool         takes;
     ncore_rec_t  rec;
+    unsigned     writes; /**< writes asked */
+    uint8_t      asked;  /**< the last one's value */
 } g_store;
 static ncore_read_t store_get(void *ctx, const ncore_rec_t *r, void *buf,
                               size_t n)
 {
-    (void)ctx;
-    (void)n;
+    if (strcmp(r->ns, "kept") == 0) {
+        return sf_get(ctx, r, buf, n);
+    }
     g_store.rec = *r;
     *(uint8_t *)buf = g_store.v;    /* also with an error: not to be used */
     return g_store.got;
@@ -370,9 +375,12 @@ static ncore_read_t store_get(void *ctx, const ncore_rec_t *r, void *buf,
 static bool store_set(void *ctx, const ncore_rec_t *r, const void *buf,
                       size_t n)
 {
-    (void)ctx;
-    (void)n;
+    if (strcmp(r->ns, "kept") == 0) {
+        return sf_set(ctx, r, buf, n);
+    }
     g_store.rec = *r;
+    ++g_store.writes;
+    g_store.asked = *(const uint8_t *)buf;
     if (g_store.takes) {
         g_store.v = *(const uint8_t *)buf;
         g_store.got = NCORE_READ_OK;
@@ -401,6 +409,7 @@ TEST_CASE(app_mode_is_on_only_when_stored_on_or_never_stored)
     const ncore_store_t s = { .get = store_get, .set = store_set };
     for (size_t i = 0u; i < sizeof k_case / sizeof k_case[0]; ++i) {
         uint8_t note = 9u;
+        sf_reset();
         g_store.got = k_case[i].got;
         g_store.v = k_case[i].v;
         CHECK_EQ(nbd_app_load(&s, &note), k_case[i].on);
@@ -410,27 +419,114 @@ TEST_CASE(app_mode_is_on_only_when_stored_on_or_never_stored)
     }
 }
 
-TEST_CASE(an_app_mode_that_is_not_stored_is_said_until_one_is)
+TEST_CASE(an_app_mode_that_is_not_stored_is_written_again_until_it_is)
 {
     const ncore_store_t s = { .get = store_get, .set = store_set };
-    uint8_t note = 9u;
+    nbd_app_t a = { 0 };
+    sf_reset();
+    uint32_t now = UINT32_MAX - 15000u;      /* across the clock's wrap */
     g_store.got = NCORE_READ_OK;
     g_store.v = 1u;
     g_store.takes = false;
-    CHECK_EQ(nbd_app_save(&s, false), NBD_APP_UNSAVED);
-    CHECK(nbd_app_load(&s, &note));          /* the restart: ON again */
+    CHECK(nbd_app_load(&s, &a.note));
+    CHECK(!nbd_app_step(&a, &s, true, true, now));
+    CHECK_EQ(a.note, NBD_APP_KEPT);
+    g_store.writes = 0u;
+    CHECK(!nbd_app_switch(&a, &s, false, now));
+    CHECK_EQ(g_store.writes, 1u);
+    CHECK_EQ(a.note, NBD_APP_UNSAVED);
+    uint8_t note = 9u;
+    CHECK(nbd_app_load(&s, &note));          /* a restart now: ON again */
+    /* 10s, 20s, 40s ... up to 1h between the writes, each of them OFF, the
+     * note standing: every step of 100ms counts for nothing before. */
+    static const uint32_t k_wait[] = { 10u, 20u, 40u, 80u, 160u, 320u, 640u,
+                                       1280u, 2560u, 3600u, 3600u };
+    for (size_t i = 0u; i < sizeof k_wait / sizeof k_wait[0]; ++i) {
+        const unsigned was = g_store.writes;
+        for (uint32_t t = 0u; t + 100u < k_wait[i] * 1000u; t += 100u) {
+            now += 100u;
+            CHECK(!nbd_app_step(&a, &s, false, true, now));
+        }
+        CHECK_EQ(g_store.writes, was);
+        now += 100u;
+        CHECK(!nbd_app_step(&a, &s, false, true, now));
+        CHECK_EQ(g_store.writes, was + 1u);
+        CHECK_EQ(g_store.asked, 0u);         /* never ON */
+        CHECK_EQ(a.note, NBD_APP_UNSAVED);
+    }
+    /* A day more at the longest wait: 24 writes. */
+    const unsigned was = g_store.writes;
+    for (uint32_t t = 0u; t < 86400u; t += 10u) {
+        now += 10000u;
+        (void)nbd_app_step(&a, &s, false, true, now);
+    }
+    CHECK_EQ(g_store.writes - was, 24u);
+    /* An output on when the wait ends: written once none is. */
     g_store.takes = true;
-    CHECK_EQ(nbd_app_save(&s, false), NBD_APP_KEPT);
+    now += NCORE_AGAIN_MAX_MS;
+    CHECK(!nbd_app_step(&a, &s, false, false, now));
+    CHECK_EQ(a.note, NBD_APP_UNSAVED);
+    CHECK(nbd_app_step(&a, &s, false, true, now + 100u));
+    CHECK_EQ(a.note, NBD_APP_KEPT);
     CHECK(!nbd_app_load(&s, &note));
     CHECK_EQ(note, NBD_APP_KEPT);
-    CHECK_EQ(nbd_app_save(&s, true), NBD_APP_KEPT);
+    /* Stored: no write follows. */
+    const unsigned done = g_store.writes;
+    CHECK(!nbd_app_step(&a, &s, false, true, now + 2u * NCORE_AGAIN_MAX_MS));
+    CHECK_EQ(g_store.writes, done);
+    CHECK(nbd_app_switch(&a, &s, true, now));
     CHECK(nbd_app_load(&s, &note));
+}
+
+/* A mode nobody could read is not one to write: OFF would be stored over the
+ * ON or OFF somebody chose. */
+TEST_CASE(an_app_mode_that_cannot_be_read_is_not_written)
+{
+    const ncore_store_t s = { .get = store_get, .set = store_set };
+    nbd_app_t a = { 0 };
+    sf_reset();
+    g_store.got = NCORE_READ_ERROR;
+    g_store.takes = true;
+    CHECK(!nbd_app_load(&s, &a.note));
+    g_store.writes = 0u;
+    CHECK(!nbd_app_step(&a, &s, false, true, NCORE_AGAIN_MAX_MS));
+    CHECK_EQ(g_store.writes, 0u);
+    CHECK_EQ(a.note, NBD_APP_UNREAD);
+}
+
+/* NVS drops a damaged record and answers that none is stored, which is ON. */
+TEST_CASE(an_app_mode_off_that_is_lost_is_not_on)
+{
+    nbd_app_t a = { 0 };
+    for (unsigned cut = 0u; cut <= 2u; ++cut) {
+        sf_reset();
+        CHECK(nbd_app_load(&k_sf, &a.note));     /* never stored */
+        CHECK_EQ(a.note, NBD_APP_KEPT);
+        CHECK_EQ(g_sf.changes, 0u);
+        /* OFF, the power gone within the two writes. */
+        g_sf.power = cut;
+        CHECK_EQ(nbd_app_switch(&a, &k_sf, false, 0u), cut == 2u);
+        g_sf.power = 9u;
+        CHECK_EQ(nbd_app_load(&k_sf, &a.note), cut == 0u);
+        CHECK_EQ(a.note, NBD_APP_KEPT);
+        if (cut != 0u) {
+            sf("srvbond", "app")->got = NCORE_READ_NONE;
+            CHECK(!nbd_app_load(&k_sf, &a.note));
+            CHECK_EQ(a.note, NBD_APP_UNREAD);
+        }
+    }
+    /* Switched again: a mode like any other. */
+    CHECK(nbd_app_switch(&a, &k_sf, true, 0u));
+    CHECK(nbd_app_load(&k_sf, &a.note));
+    CHECK_EQ(a.note, NBD_APP_KEPT);
 }
 
 int main(void)
 {
+    RUN(an_app_mode_off_that_is_lost_is_not_on);
     RUN(app_mode_is_on_only_when_stored_on_or_never_stored);
-    RUN(an_app_mode_that_is_not_stored_is_said_until_one_is);
+    RUN(an_app_mode_that_is_not_stored_is_written_again_until_it_is);
+    RUN(an_app_mode_that_cannot_be_read_is_not_written);
     RUN(an_unbonded_app_does_its_writes_with_app_mode_on);
     RUN(an_unbonded_central_never_sends_the_panels_writes);
     RUN(stop_and_the_offs_pass_from_every_central);

@@ -8,7 +8,9 @@
  * Dial advertises the service UUID with its name `DIAL-xxxx` in the scan
  * response: every 100ms to anyone while it holds no bound panel, every
  * 500ms to its bound panel only, through the controller's accept list,
- * once it holds one.
+ * once it holds one.  A bound panel that the store does not give
+ * (dial_bond.h) stops the advertising until it is forgotten: a stranger
+ * would be the next to bind.
  *
  * The bind: the first central that subscribes to EVENT is the bound panel;
  * its address goes to NVS (non-volatile storage, namespace "dial", key
@@ -19,8 +21,8 @@
  *
  * The peripheral's skeleton (the host, the address, the advertising's
  * start, the GAP events, the update's hooks) is the node core's
- * (firmware/nodecore, nc_ble.h); the bound panel's record goes through
- * its NVS backend (nc_nvs.h).
+ * (firmware/nodecore, nc_ble.h); the bound panel's record (dial_bond.h)
+ * goes through its NVS backend (nc_nvs.h).
  *
  * Connection parameters: the central's at the connect; once the panel
  * subscribes to EVENT the Dial asks for 11.25 to 15ms, latency 0,
@@ -35,6 +37,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_bond.h"
 #include "dial_status.h"
 
 #include "devota.h"
@@ -43,6 +46,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "host/ble_hs.h"
 #include "nc_ble.h"
 #include "nc_nvs.h"
@@ -53,9 +57,6 @@ DEVOTA_ROLE(DIAL_BOARD_KIND);
 
 /** @brief The panel's packets waiting for the face task. */
 #define PANEL_QUEUE 32u
-/** @brief The bound panel's record in NVS: namespace "dial", key "panel",
- *         7 bytes (the address type and the address). */
-static const ncore_rec_t k_bind = { "dial", "panel", NCORE_REC_BLOB, 7u };
 
 /** @brief The log's tag. */
 static const char *TAG = "ble";
@@ -104,9 +105,23 @@ static atomic_uint_least32_t s_param_fails; /**< parameter requests the
                                                  host refused */
 /** @} */
 /** @brief The bound panel. @{ */
-static atomic_bool s_bound;
+static atomic_int s_bond; /**< dial_bond_t: whose connection is taken */
 static ble_addr_t s_panel; /**< the bound panel's address */
+static dial_bond_way_t s_way; /**< the last bind or forget on its way to NVS,
+                                   under s_way_mx */
+static SemaphoreHandle_t s_way_mx; /**< binds come from the NimBLE host, forgets
+                                        from the button and the console, tries
+                                        from the face's task */
 /** @} */
+/**
+ * @brief Whether the Dial is in a state of its bond.
+ * @param b the state
+ * @return true when the Dial is in state @p b
+ */
+static bool bond_is(dial_bond_t b)
+{
+    return atomic_load(&s_bond) == (int)b;
+}
 /** @brief The advertised name. */
 static char s_name[DK_NAME_MAX + 1u] = "DIAL";
 /** @brief The panel's packets for the face task. */
@@ -128,7 +143,7 @@ static size_t info_value(uint8_t *out)
     for (unsigned k = 0; k < 3u; ++k) {
         i.fw[k] = (uint8_t)(v[k] > 255u ? 255u : v[k]);
     }
-    i.flags = (uint8_t)((atomic_load(&s_bound) ? DK_INFO_BOUND : 0u)
+    i.flags = (uint8_t)((bond_is(DIAL_BOND_PANEL) ? DK_INFO_BOUND : 0u)
                         | (RCBENCH_DIAL_HOOKS ? DK_INFO_HOOKS : 0u));
     i.hw = DIAL_BOARD_HW;
     dk_text_copy(i.name, sizeof i.name, s_name);
@@ -199,31 +214,38 @@ static const struct ble_gatt_svc_def s_svcs[] = {
 /** @brief Read the bound panel from NVS. */
 static void bind_load(void)
 {
-    uint8_t v[7];
-    if (ncore_load(&nc_nvs, &k_bind, v, sizeof v) && v[0] <= BLE_ADDR_RANDOM) {
+    uint8_t v[DIAL_BOND_LEN];
+    const dial_bond_t b = dial_bond_load(&nc_nvs, v);
+    if (b == DIAL_BOND_PANEL) {
         s_panel.type = v[0];
         memcpy(s_panel.val, v + 1, 6);
-        atomic_store(&s_bound, true);
+    } else if (b == DIAL_BOND_UNREAD) {
+        ESP_LOGE(TAG, "the bound panel cannot be read: no advertising until "
+                      "it is forgotten");
     }
+    atomic_store(&s_bond, (int)b);
 }
 
 /**
- * @brief Keep a panel's address in NVS, or erase it.
+ * @brief Keep a panel's address in NVS, or erase it; dial_ble_poll() tries
+ *        again what NVS did not take.
  * @param a the address; NULL erases
  */
 static void bind_store(const ble_addr_t *a)
 {
-    bool ok;
+    uint8_t v[DIAL_BOND_LEN] = { 0 };
     if (a != NULL) {
-        uint8_t v[7];
         v[0] = a->type;
         memcpy(v + 1, a->val, 6);
-        ok = ncore_save(&nc_nvs, &k_bind, v, sizeof v);
-    } else {
-        ok = ncore_erase(&nc_nvs, &k_bind);
     }
+    (void)xSemaphoreTake(s_way_mx, portMAX_DELAY);
+    const bool ok = dial_bond_change(&s_way, &nc_nvs, a != NULL ? v : NULL,
+                                     (uint32_t)(esp_timer_get_time() / 1000));
+    (void)xSemaphoreGive(s_way_mx);
     if (!ok) {
-        ESP_LOGW(TAG, "NVS did not take the bind");
+        ESP_LOGW(TAG, "NVS did not take the %s: tried again in %us",
+                 a != NULL ? "bind" : "forget",
+                 (unsigned)(NCORE_AGAIN_MS / 1000u));
     }
 }
 
@@ -233,11 +255,14 @@ static void bind_store(const ble_addr_t *a)
  *        panel otherwise.  The bytes are protocols/dialknob's
  *        (dk_adv_build(), dk_rsp_build()), held by test_dialknob_golden.
  * @param out the set-up
- * @return always true: there is always something to advertise
+ * @return false while the bound panel cannot be read
  */
 static bool adv_fill(nc_ble_adv_t *out)
 {
-    const bool bound = atomic_load(&s_bound);
+    if (bond_is(DIAL_BOND_UNREAD)) {
+        return false;
+    }
+    const bool bound = bond_is(DIAL_BOND_PANEL);
     out->ad_len = (uint8_t)dk_adv_build(out->ad, sizeof out->ad);
     out->rsp_len = (uint8_t)dk_rsp_build(s_name, out->rsp, sizeof out->rsp);
     out->itvl_ms = (uint16_t)(bound ? DK_ADV_BOUND_MS : DK_ADV_UNBOUND_MS);
@@ -278,9 +303,9 @@ static void ask_params(uint16_t latency)
 static void subscribed(uint16_t conn)
 {
     struct ble_gap_conn_desc d;
-    if (!atomic_load(&s_bound) && ble_gap_conn_find(conn, &d) == 0) {
+    if (bond_is(DIAL_BOND_NONE) && ble_gap_conn_find(conn, &d) == 0) {
         s_panel = d.peer_id_addr;
-        atomic_store(&s_bound, true);
+        atomic_store(&s_bond, (int)DIAL_BOND_PANEL);
         bind_store(&s_panel);
         ESP_LOGI(TAG, "bound to %02X:%02X:%02X:%02X:%02X:%02X",
                  s_panel.val[5], s_panel.val[4], s_panel.val[3],
@@ -345,7 +370,9 @@ static void on_sync(void)
     snprintf(s_name, sizeof s_name, "DIAL-%02X%02X", a[1], a[0]);
     nc_ble_set_name(s_name);
     ESP_LOGI(TAG, "%s, %s", s_name,
-             atomic_load(&s_bound) ? "bound" : "not bound");
+             bond_is(DIAL_BOND_PANEL)  ? "bound"
+             : bond_is(DIAL_BOND_NONE) ? "not bound"
+                                       : "bound panel not readable");
 }
 
 /** @brief The dialknob service on the node core's peripheral. */
@@ -361,6 +388,7 @@ static const nc_ble_proto_t k_proto = {
 void dial_ble_start(void)
 {
     s_rx = xQueueCreate(PANEL_QUEUE, sizeof(panel_pkt_t));
+    s_way_mx = xSemaphoreCreateMutex();
     bind_load();
     if (!nc_ble_start(&k_proto)) {
         return;
@@ -428,11 +456,22 @@ void dial_ble_poll(void)
         atomic_store(&s_idle, true);
         ask_params(DK_LATENCY_IDLE);
     }
+    /* A flash write stalls the update's own: it waits for that. */
+    if (!devota_active() && xSemaphoreTake(s_way_mx, 0) == pdTRUE) {
+        /* The clock once more, under the mutex: a bind or forget that came
+         * since the reading above is stamped later than it, and its wait
+         * would read as 49.7 days gone. */
+        const uint32_t try_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        if (dial_bond_step(&s_way, &nc_nvs, try_ms)) {
+            ESP_LOGI(TAG, "%s", s_way.bind ? "bind stored" : "forget stored");
+        }
+        (void)xSemaphoreGive(s_way_mx);
+    }
 }
 
 void dial_ble_forget(void)
 {
-    atomic_store(&s_bound, false);
+    atomic_store(&s_bond, (int)DIAL_BOND_NONE);
     bind_store(NULL);
     if (nc_ble_conn() != NC_BLE_CONN_NONE) {
         nc_ble_terminate();  /* then the advertising */
@@ -452,7 +491,12 @@ void dial_ble_drop(void)
 
 bool dial_ble_bound(void)
 {
-    return atomic_load(&s_bound);
+    return bond_is(DIAL_BOND_PANEL);
+}
+
+bool dial_ble_bond_unread(void)
+{
+    return bond_is(DIAL_BOND_UNREAD);
 }
 
 uint16_t dial_ble_last_reason(void)
@@ -489,7 +533,7 @@ void dial_ble_addresses(char *own, char *panel)
     const uint8_t *a = nc_ble_addr();
     snprintf(own, 20, "%02X:%02X:%02X:%02X:%02X:%02X", a[5], a[4], a[3], a[2],
              a[1], a[0]);
-    if (!atomic_load(&s_bound)) {
+    if (!bond_is(DIAL_BOND_PANEL)) {
         panel[0] = '\0';
         return;
     }
