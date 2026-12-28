@@ -428,12 +428,12 @@ bool target_locked_by_bench(setting_id_t id)
         }
         if (settings_get_bool(SET_SERVO_PORT_PWM)) {
             /* Off is taken, armed or not, outside a run. */
-            return s.sweeping || svs_test_running()
+            return svs_sweeping() || svs_test_running()
                    || svs_lim_running()
                    || svs_rauto_running();
         }
     }
-    return svs_armed() || s.sweeping || svs_test_running()
+    return svs_armed() || svs_sweeping() || svs_test_running()
            || svs_lim_running() || svs_rauto_running()
            || prog_holds();
 }

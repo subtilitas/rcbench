@@ -126,24 +126,6 @@ typedef struct {
     float    travel_deg;  /**< how far each way the horn is allowed, degrees */
 } servo_map_t;
 
-/** @brief A curve the far end runs and this screen no longer does; see s.dr. */
-typedef struct {
-    bool        on;  /**< the curve is drawn */
-    sweep_t     sw;  /**< the curve */
-    uint32_t    from_ms;  /**< where on the curve the far end stands, ms */
-    int         speed_pct;  /**< SPEED when it was sent, percent */
-    servo_map_t map;  /**< the mapping its commands were sent under */
-    float       out;  /**< the output in that mapping's command units */
-} sweep_drain_t;
-
-/** @brief The newest start or resume sent, as sent; see s.start_rec. */
-typedef struct {
-    bool        live;  /**< the record holds a start not yet superseded */
-    uint16_t    seq;  /**< the command's number */
-    sweep_cfg_t cfg;  /**< the curve sent */
-    int         speed_pct;  /**< SPEED sent with it, percent */
-} start_rec_t;
-
 /**
  * @brief The drag's time constant, ms: the dial's target follows the finger
  *        through a one-pole filter this slow.
@@ -242,8 +224,6 @@ typedef struct {
     gfx_rect_t center_btn;       /**< CENTER; empty off LIVE           */
     gfx_rect_t sweep_btn;        /**< SWEEP                            */
     gfx_rect_t release_btn;      /**< RELEASE                          */
-    bool       kst_shown;        /**< a session had the left column      */
-    bool       sup_held;         /**< the port holds the supply: SET is dim */
     uint32_t   drawn_kst[2],     /**< kst_panel_revision() as each buffer drew it */
                drawn_kst_hold[2];  /**< kst_panel_hold_revision() as each buffer drew it */
     ui_slider_t speed;  /**< SPEED's slider */
@@ -263,8 +243,6 @@ typedef struct {
     bool           have_sup;  /**< sup holds a state */
     uint32_t       power_rev;  /**< a count of the power line's look */
     uint32_t       drawn_power[2];  /**< power_rev as each buffer drew it */
-    /** @brief The supply was the panel's model when the line was drawn: the pill. */
-    bool           model_shown;
     /* The meter, as the panel last said it (servo_screen_source()), and the
      * INA3221's last CH1 window (servo_screen_window()). */
     servo_source_id_t source;  /**< the meter in force */
@@ -305,9 +283,6 @@ typedef struct {
     bool       out_down;  /**< a finger is on the button */
     int        out_id;  /**< the contact on the button */
     bool       out_press_on;  /**< the press began as OUTPUT OFF       */
-    bool       out_on;        /**< the output as last drawn              */
-    float      sup_v,            /**< the voltage set point as last seen, V */
-               sup_i;            /**< the set points as last seen           */
     uint32_t   sup_rev;  /**< a count of the set points' look */
     uint32_t   drawn_sup[2];  /**< sup_rev as each buffer drew it */
     /** @brief The programming ports' own 5V on a board that switches it
@@ -407,121 +382,7 @@ typedef struct {
     servo_rate_state_t rate_st;   /**< what became of the rate rate_hz    */
     uint16_t           rate_hz;   /**< the rate asked for, Hz */
 
-    /* The sweep: the same curve the IOmcu runs, on this screen's own
-     * clock, to draw the horn by. */
-    bool        sweep_able;      /**< the IOmcu speaks 4.2 or later  */
-    /*
-     * The pause whose HOLD what the screen expects of the far end rests on,
-     * or 0.  Set by a PAUSE of a sweep the far end is known to run.  Kept
-     * by everything that carries that pause on: its resume and the resume
-     * said again, a position said again under a changed profile, and a
-     * further PAUSE before the resume is acknowledged -- that HOLD holds
-     * what the first pause left.  Ended by the acknowledgement of a start
-     * or a resume (the far end then moves on its own), and by anything
-     * that sets a new origin: stop_sweep() -- a drag, CENTER, RELEASE, a
-     * curve restarted, a disarm, leaving, the link going -- and
-     * start_sweep() -- SWEEP, or a PAUSED that starts a changed curve.
-     * Every command carries it (from_pause); the panel drops those of a
-     * pause it lets go of, and the screen takes that let-go exactly while
-     * it is still set to that pause (servo_screen_released()).
-     */
-    uint16_t    lineage;  /**< the pause whose HOLD the screen expects of the far end, 0 for none */
     bool        surfaces;        /**< a surface is bound to sweep          */
-    /* The tap's phase of the pause in force, and for a resume asked before
-     * that pause's HOLD was acknowledged, where its replay starts: the
-     * output the far end held, once that acknowledgement says it. */
-    uint32_t    pause_tap_ms;  /**< the tap's phase of the pause in force, ms */
-    /** @brief the resume's origin is set, before its pause's HOLD is acknowledged */
-    bool        resume_from_set;
-    uint16_t    resume_pause_seq;  /**< the pause the resume was asked for */
-    /** @brief the output the far end held, the resume's replay origin, degrees */
-    float       resume_from_cmd;
-    bool        sweeping;  /**< a sweep runs on this screen's clock */
-    bool        paused;          /**< a sweep held by PAUSE: HOLD posted   */
-    /** @brief SPEED as the sweep ran when PAUSE was tapped: the far end slews at it
-     * until the HOLD reaches it, whatever the slider says meanwhile, since
-     * a paused slider sends nothing. */
-    int         pause_speed_pct;
-    /* And where the output was drawn at the tap, which the replay of the
-     * acknowledgement interval starts from. */
-    float       pause_from_cmd;  /**< where the output was drawn at the tap, degrees */
-    /** @brief Which pause stands, so an acknowledgement is applied to its own. */
-    uint16_t    pause_seq;
-    bool        sweep_ended;     /**< the next command ends it             */
-    sweep_t     sw;  /**< the sweep curve */
-    uint32_t    clock_ms;  /**< the screen's clock, ms */
-    float       clock_frac_ms;  /**< the fraction of a millisecond not yet in clock_ms */
-    /* Without feedback: the last second and a half of where the output
-     * has been drawn, to start from where the far end's output starts. */
-    struct {
-        uint32_t t;    /**< the clock when the output was drawn, ms */
-        float    cmd;  /**< the output as drawn, as the far end's command */
-    } trail[64];       /**< the output as drawn lately, a ring, trail_head the next slot */
-    uint8_t     trail_head,      /**< the trail's next slot */
-                trail_n;         /**< the points the trail holds */
-    /*
-     * A start or a resume asked for and not yet acknowledged: the far end
-     * is not known to move yet, so the curve is not drawn; the output goes
-     * on as it was (servo_screen_sweep_started()).  The phase the curve
-     * would begin moving from: 0 for a start, the kept one for a resume.
-     */
-    bool        awaiting;  /**< a start or resume was asked for and not acknowledged */
-    uint32_t    await_phase_ms;  /**< the phase the curve begins moving from, ms */
-    /*
-     * The far end runs a curve this screen has stopped drawing as its own:
-     * a PAUSE whose HOLD is not yet acknowledged, or a curve replaced by a
-     * start not yet acknowledged.  It is drawn on as the far end runs it --
-     * its curve, SPEED and the pulse mapping its commands were sent under
-     * -- for at most OUT_DEFAULT_TIMEOUT_MS, the longest the far end runs a
-     * sweep it has not heard.  out is the output in that mapping's command
-     * units, chased as the far end slews it.
-     */
-    sweep_drain_t dr;  /**< the sweep the far end still runs */
-    /** @brief The mapping the last sweep command was sent under. */
-    servo_map_t posted_map;
-    /*
-     * Sweep commands are numbered; the newest start or resume is kept with
-     * the curve it was sent with, and the wait for it is ended by its own
-     * acknowledgement or a later repeat's (servo_screen_sweep_started()).
-     * The SPEED each of the last 8 sweep commands was sent with, by
-     * number, for the one acknowledged.
-     */
-    uint16_t    start_seq;  /**< the number of the newest sweep command */
-    start_rec_t start_rec;  /**< the newest start or resume as sent */
-    struct {
-        uint16_t seq;        /**< the command's number */
-        int16_t  speed_pct;  /**< the SPEED it was sent with, percent */
-    } sent_speed[8];         /**< the last 8 sweep commands' SPEED, by number */
-    /*
-     * The sweep button's last tap and the screen as it was before it, while
-     * its command has not left: a second tap in the same pass undoes both,
-     * since the far end never heard the first.  post_count counts commands
-     * posted, so another command posted since makes the tap's command gone.
-     */
-    struct {
-        servo_cmd_t pending;  /**< the sweep command the tap posted */
-        sweep_t     sw;  /**< the sweep curve before the tap */
-        bool        sweeping,    /**< sweeping before the tap */
-                    paused,      /**< paused before the tap */
-                    awaiting,    /**< awaiting before the tap */
-                    sweep_ended,  /**< sweep_ended before the tap */
-                    driving;     /**< driving before the tap */
-        uint32_t    await_phase_ms;  /**< await_phase_ms before the tap */
-        float       commanded_deg;  /**< commanded_deg before the tap */
-        sweep_drain_t dr;  /**< dr before the tap */
-        start_rec_t start_rec;  /**< start_rec before the tap */
-        uint16_t    pause_seq,   /**< pause_seq before the tap */
-                    resume_pause_seq,  /**< resume_pause_seq before the tap */
-                    lineage;     /**< lineage before the tap */
-        uint32_t    pause_tap_ms;  /**< pause_tap_ms before the tap */
-        float       pause_from_cmd,  /**< pause_from_cmd before the tap */
-                    resume_from_cmd;  /**< resume_from_cmd before the tap */
-        int         pause_speed_pct;  /**< pause_speed_pct before the tap */
-        bool        resume_from_set;  /**< resume_from_set before the tap */
-    }           undo;  /**< The sweep button's last tap and the screen as it was before it. */
-    bool        toggle_live;  /**< the sweep button's command is live */
-    servo_cmd_kind_t toggle_kind;  /**< the kind of the sweep button's command */
-    uint32_t    toggle_post;  /**< the post count at which the sweep button's command was posted */
     uint32_t    post_count;  /**< the commands posted */
 
     /** @brief HV SERVO: 7.4 and 8.4V run.  For the session only and off at
@@ -632,6 +493,17 @@ void post(servo_cmd_kind_t kind, uint16_t us);
 void release(void);
 void stop_sweep(void);
 sweep_cfg_t sweep_cfg_now(void);
+/* The sweep's state is static in servo_screen_sweep.c: what every file
+ * reads of it. */
+/** @brief A sweep runs, on this screen's clock.  @return true while it does */
+bool svs_sweeping(void);
+/** @brief A sweep is held by PAUSE: its HOLD is the command in force.
+ *  @return true while it is */
+bool svs_paused(void);
+/** @brief The IOmcu sweeps: it speaks 4.2 or later.  @return true then */
+bool svs_sweep_able(void);
+/** @brief The screen's own clock, which its frames advance.  @return it, ms */
+uint32_t svs_clock_ms(void);
 
 /* Whether a run is under way, told to the panel where it changes, and a
  * supply sample as a run reads it: both runs' (servo_screen_on_testing()). */
@@ -1265,7 +1137,7 @@ static inline const char *enc_name(char *buf, size_t n)
  */
 static inline uint32_t test_now(void)
 {
-    return s.have_now ? s.now_ms : s.clock_ms;
+    return s.have_now ? s.now_ms : svs_clock_ms();
 }
 
 /**

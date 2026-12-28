@@ -336,7 +336,7 @@ static void value_edge(ui_value_edge_t edge, servo_test_abort_t why)
             s.shown_deg = s.commanded_deg;
             /* And where it was drawn before the arm is no part of where
              * a sweep started after it begins. */
-            s.trail_n = 0u;
+            svs_trail_clear();
         }
         ++s.ctrl_rev;
     }

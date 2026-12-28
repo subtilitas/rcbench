@@ -1006,14 +1006,14 @@ void drive_render_card(gfx_canvas_t *c)
         /* SWEEP green; PAUSE red while a sweep drives the servo; PAUSED
          * amber while it is paused. */
         ui_button_font(c, s.sweep_btn,
-                       s.paused     ? TR(SV_PAUSED)
-                       : s.sweeping ? TR(SV_PAUSE) : "SWEEP",
-                       ui_action_fill(s.sweeping ? UI_ACTION_ACTIVE
-                                      : s.paused ? UI_ACTION_WAITING
+                       svs_paused()     ? TR(SV_PAUSED)
+                       : svs_sweeping() ? TR(SV_PAUSE) : "SWEEP",
+                       ui_action_fill(svs_sweeping() ? UI_ACTION_ACTIVE
+                                      : svs_paused() ? UI_ACTION_WAITING
                                                  : UI_ACTION_AVAILABLE),
                        false,
-                       s.sweeping || s.paused
-                           || (value_live() && s.sweep_able && s.surfaces
+                       svs_sweeping() || svs_paused()
+                           || (value_live() && svs_sweep_able() && s.surfaces
                                && s.link_up),
                        SV_FONT_LABEL);
     }

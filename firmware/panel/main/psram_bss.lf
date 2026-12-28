@@ -78,6 +78,7 @@ entries:
     servo_rudder_auto_panel (rcbench_extram_bss)
     servo_rudder_panel (rcbench_extram_bss)
     servo_screen_link (rcbench_extram_bss)
+    servo_screen_sweep (rcbench_extram_bss)
     servo_orig_keep (rcbench_extram_bss)
     log_table (rcbench_extram_bss)
     ui_watermark (rcbench_extram_bss)

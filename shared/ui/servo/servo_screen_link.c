@@ -176,7 +176,7 @@ void servo_screen_feedback(uint16_t position_us, float current_a, bool valid)
          * the angle a changed profile says again (reissue()) is the one it
          * reports, not the one it had at the tap.
          */
-        if (s.paused) {
+        if (svs_paused()) {
             const uint16_t was = svs_deg_to_us(s.commanded_deg);
             s.commanded_deg = clamp_travel(deg);
             if (svs_deg_to_us(s.commanded_deg) != was) {
@@ -651,15 +651,11 @@ void servo_screen_set_link(bool up)
         /* And one not yet taken is not sent once the link is back. */
         if (!servo_cmd_survives_link_loss(&s.pending)) {
             s.pending.kind = SERVO_CMD_NONE;
-            s.toggle_live  = false;
+            svs_sweep_no_undo();
         }
-        if (s.sweeping || s.paused || s.awaiting || s.dr.on) {
-            stop_sweep();
-            s.paused        = false;
+        if (svs_sweep_under_way()) {
+            svs_sweep_forget();
             s.driving       = false;
-            s.toggle_live   = false;
-            s.sw.running    = false;
-            s.sw.paused     = false;
             if (!s.have_feedback) {
                 s.shown_cmd = (float)OUT_SPAN / 2.0f;
                 s.shown_deg = us_to_deg_f(svs_cmd_to_us(s.shown_cmd));
@@ -804,19 +800,18 @@ void servo_screen_set_surfaces(bool any)
 
 void servo_screen_sweep_refused(void)
 {
-    s.toggle_live = false;      /* no undo across a notification */
+    svs_sweep_no_undo();        /* no undo across a notification */
     /* Nothing bound to sweep: no start comes, nothing moves, and nothing
      * is driven for a change of profile to say again. */
-    if (s.sweeping || s.paused) {
+    if (svs_sweeping() || svs_paused()) {
         servo_screen_drive_refused();
     }
 }
 
 void servo_screen_drive_refused(void)
 {
-    s.toggle_live = false;
+    svs_sweep_no_undo();
     stop_sweep();
-    s.paused  = false;
     s.driving = false;
     s.commanded_deg = clamp_travel(s.shown_deg);
     ++s.ctrl_rev;

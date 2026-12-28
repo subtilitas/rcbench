@@ -16,6 +16,7 @@
 #include "servo_screen_test.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "kst_panel.h"
 #include "outputs.h"
@@ -33,6 +34,275 @@
 #include "servo_run.h"
 
 /* ------------------------------------------------------------------- sweep */
+
+/** @brief A curve the far end runs and this screen no longer does. */
+typedef struct {
+    bool        on;  /**< the curve is drawn */
+    sweep_t     sw;  /**< the curve */
+    uint32_t    from_ms;  /**< where on the curve the far end stands, ms */
+    int         speed_pct;  /**< SPEED when it was sent, percent */
+    servo_map_t map;  /**< the mapping its commands were sent under */
+    float       out;  /**< the output in that mapping's command units */
+} sweep_drain_t;
+
+/** @brief The newest start or resume sent, as sent. */
+typedef struct {
+    bool        live;  /**< the record holds a start not yet superseded */
+    uint16_t    seq;  /**< the command's number */
+    sweep_cfg_t cfg;  /**< the curve sent */
+    int         speed_pct;  /**< SPEED sent with it, percent */
+} start_rec_t;
+
+/** @brief The sweep, its pause and its resume: what a second tap in the
+ *         same pass puts back whole (svs_toggle_sweep()). */
+typedef struct {
+    sweep_t     sw;  /**< the sweep curve */
+    bool        sweeping;  /**< a sweep runs on this screen's clock */
+    bool        paused;          /**< a sweep held by PAUSE: HOLD posted   */
+    /*
+     * A start or a resume asked for and not yet acknowledged: the far end
+     * is not known to move yet, so the curve is not drawn; the output goes
+     * on as it was (servo_screen_sweep_started()).  The phase the curve
+     * would begin moving from: 0 for a start, the kept one for a resume.
+     */
+    bool        awaiting;  /**< a start or resume was asked for and not acknowledged */
+    uint32_t    await_phase_ms;  /**< the phase the curve begins moving from, ms */
+    bool        ended;     /**< the next command ends it             */
+    /*
+     * The far end runs a curve this screen has stopped drawing as its own:
+     * a PAUSE whose HOLD is not yet acknowledged, or a curve replaced by a
+     * start not yet acknowledged.  It is drawn on as the far end runs it --
+     * its curve, SPEED and the pulse mapping its commands were sent under
+     * -- for at most OUT_DEFAULT_TIMEOUT_MS, the longest the far end runs a
+     * sweep it has not heard.  out is the output in that mapping's command
+     * units, chased as the far end slews it.
+     */
+    sweep_drain_t dr;  /**< the sweep the far end still runs */
+    /*
+     * Sweep commands are numbered; the newest start or resume is kept with
+     * the curve it was sent with, and the wait for it is ended by its own
+     * acknowledgement or a later repeat's (servo_screen_sweep_started()).
+     */
+    start_rec_t start_rec;  /**< the newest start or resume as sent */
+    /*
+     * The pause whose HOLD what the screen expects of the far end rests on,
+     * or 0.  Set by a PAUSE of a sweep the far end is known to run.  Kept
+     * by everything that carries that pause on: its resume and the resume
+     * said again, a position said again under a changed profile, and a
+     * further PAUSE before the resume is acknowledged -- that HOLD holds
+     * what the first pause left.  Ended by the acknowledgement of a start
+     * or a resume (the far end then moves on its own), and by anything
+     * that sets a new origin: stop_sweep() -- a drag, CENTER, RELEASE, a
+     * curve restarted, a disarm, leaving, the link going -- and
+     * start_sweep() -- SWEEP, or a PAUSED that starts a changed curve.
+     * Every command carries it (from_pause); the panel drops those of a
+     * pause it lets go of, and the screen takes that let-go exactly while
+     * it is still set to that pause (servo_screen_released()).
+     */
+    uint16_t    lineage;  /**< the pause whose HOLD the screen expects of the far end, 0 for none */
+    /** @brief Which pause stands, so an acknowledgement is applied to its own. */
+    uint16_t    pause_seq;
+    /* The tap's phase of the pause in force, and for a resume asked before
+     * that pause's HOLD was acknowledged, where its replay starts: the
+     * output the far end held, once that acknowledgement says it. */
+    uint32_t    pause_tap_ms;  /**< the tap's phase of the pause in force, ms */
+    /** @brief SPEED as the sweep ran when PAUSE was tapped: the far end slews at it
+     * until the HOLD reaches it, whatever the slider says meanwhile, since
+     * a paused slider sends nothing. */
+    int         pause_speed_pct;
+    /* And where the output was drawn at the tap, which the replay of the
+     * acknowledgement interval starts from. */
+    float       pause_from_cmd;  /**< where the output was drawn at the tap, degrees */
+    /** @brief the resume's origin is set, before its pause's HOLD is acknowledged */
+    bool        resume_from_set;
+    uint16_t    resume_pause_seq;  /**< the pause the resume was asked for */
+    /** @brief the output the far end held, the resume's replay origin, degrees */
+    float       resume_from_cmd;
+} sweep_core_t;
+
+/** @brief The sweep's state: the same curve the IOmcu runs, on this
+ *         screen's own clock, to draw the horn by. */
+typedef struct {
+    sweep_core_t c;  /**< the sweep, its pause and its resume */
+    bool        able;      /**< the IOmcu speaks 4.2 or later  */
+    uint32_t    clock_ms;  /**< the screen's clock, ms */
+    float       clock_frac_ms;  /**< the fraction of a millisecond not yet in clock_ms */
+    /* Without feedback: the last second and a half of where the output
+     * has been drawn, to start from where the far end's output starts. */
+    struct {
+        uint32_t t;    /**< the clock when the output was drawn, ms */
+        float    cmd;  /**< the output as drawn, as the far end's command */
+    } trail[64];       /**< the output as drawn lately, a ring, trail_head the next slot */
+    uint8_t     trail_head,      /**< the trail's next slot */
+                trail_n;         /**< the points the trail holds */
+    /** @brief The mapping the last sweep command was sent under. */
+    servo_map_t posted_map;
+    uint16_t    start_seq;  /**< the number of the newest sweep command */
+    struct {
+        uint16_t seq;        /**< the command's number */
+        int16_t  speed_pct;  /**< the SPEED it was sent with, percent */
+    } sent_speed[8];         /**< the last 8 sweep commands' SPEED, by
+                                  number, for the one acknowledged */
+    /*
+     * The sweep button's last tap and the screen as it was before it, while
+     * its command has not left: a second tap in the same pass undoes both,
+     * since the far end never heard the first.  s.post_count counts
+     * commands posted, so another command posted since makes the tap's
+     * command gone.
+     */
+    struct {
+        servo_cmd_t  pending;  /**< the command waiting before the tap */
+        sweep_core_t c;        /**< the sweep before the tap */
+        bool         driving;  /**< driving before the tap */
+        float        commanded_deg;  /**< commanded_deg before the tap */
+    }           undo;  /**< The sweep button's last tap and the screen as it was before it. */
+    bool        toggle_live;  /**< the sweep button's command is live */
+    servo_cmd_kind_t toggle_kind;  /**< the kind of the sweep button's command */
+    uint32_t    toggle_post;  /**< the post count at which the sweep button's command was posted */
+} sweep_state_t;
+
+/** @brief The one instance. */
+static sweep_state_t s_sw;
+
+/** @brief What the frame compares with, to repaint what moved. */
+typedef struct {
+    bool  session;  /**< a session had the left column            */
+    bool  sup_held; /**< the port holds the supply: SET is dim    */
+    bool  model;    /**< the supply was the panel's model when the
+                         line was drawn: the pill                 */
+    bool  out_on;   /**< the output as last drawn                 */
+    float v,        /**< the voltage set point as last seen, V    */
+          i;        /**< the current set point as last seen, A    */
+} frame_seen_t;
+
+/** @brief The one instance. */
+static frame_seen_t s_seen;
+
+void svs_sweep_reset(void)
+{
+    memset(&s_sw, 0, sizeof(s_sw));
+    memset(&s_seen, 0, sizeof(s_seen));
+}
+
+bool svs_sweeping(void)
+{
+    return s_sw.c.sweeping;
+}
+
+bool svs_paused(void)
+{
+    return s_sw.c.paused;
+}
+
+bool svs_sweep_able(void)
+{
+    return s_sw.able;
+}
+
+uint32_t svs_clock_ms(void)
+{
+    return s_sw.clock_ms;
+}
+
+/* ------------------------------------------------ what a command does to it */
+
+void svs_sweep_posted(servo_cmd_kind_t kind, bool was_sweep)
+{
+    const bool sw = kind == SERVO_CMD_SWEEP;
+    /* A start not yet taken stays the start, as it will be sent. */
+    const bool carry = sw && was_sweep && s_sw.c.start_rec.live
+                       && s.pending.start_seq == s_sw.c.start_rec.seq;
+    /* Any command but the HOLD replaces the curve at the far end: what is
+     * drawn stops being drawn on. */
+    if (kind != SERVO_CMD_HOLD) {
+        s_sw.c.dr.on = false;
+    }
+    s.pending.from_pause = s_sw.c.lineage;
+    if (sw) {
+        ++s_sw.start_seq;
+        s.pending.start_seq = s_sw.start_seq;
+        s_sw.sent_speed[s_sw.start_seq % 8u].seq       = s_sw.start_seq;
+        s_sw.sent_speed[s_sw.start_seq % 8u].speed_pct = (int16_t)s.speed_pct;
+        if (carry) {
+            s_sw.c.start_rec.seq       = s_sw.start_seq;
+            s_sw.c.start_rec.cfg       = s_sw.c.sw.cfg;
+            s_sw.c.start_rec.speed_pct = s.speed_pct;
+        }
+        s_sw.posted_map = svs_map_now();
+    }
+    /* Paused while the hold is the command in force: anything sent after it
+     * replaces it at the far end, and the button goes with it. */
+    if (s_sw.c.paused != (kind == SERVO_CMD_HOLD)) {
+        s_sw.c.paused = (kind == SERVO_CMD_HOLD);
+        ++s.ctrl_rev;
+    }
+    s.pending.ends_sweep     = s_sw.c.ended && !sw;
+    if (!sw) {
+        s_sw.c.ended = false;
+    }
+    s.pending.sweep_kind     = sw ? (uint16_t)s_sw.c.sw.cfg.kind : 0u;
+    s.pending.sweep_mhz      = sw ? s_sw.c.sw.cfg.mhz : 0u;
+    s.pending.sweep_span     = sw ? s_sw.c.sw.cfg.amplitude : 0u;
+    s.pending.sweep_dwell_ms = sw ? s_sw.c.sw.cfg.dwell_ms : 0u;
+}
+
+void svs_sweep_dropped(bool ends)
+{
+    s_sw.c.ended = s_sw.c.ended || ends;
+}
+
+void svs_sweep_no_undo(void)
+{
+    s_sw.toggle_live = false;
+}
+
+void svs_sweep_reissue(void)
+{
+    /*
+     * Said again under the profile now in force -- its range and its
+     * frame rate, which a changed type or rate moves even where the
+     * curve in command units stays the same.  A curve that did change
+     * is started over by tick(); one that did not carries on, here and
+     * at the far end.
+     */
+    const sweep_cfg_t now = sweep_cfg_now();
+    if (svs_same_sweep(&now, &s_sw.c.sw.cfg)) {
+        post(SERVO_CMD_SWEEP, 0);
+    } else {
+        /* The curve changed with the range -- MIN, CENTER, MAX or
+         * TRAVEL move its amplitude -- so it starts over now, rather
+         * than going out once with the old amplitude under the new
+         * range before tick() catches it. */
+        svs_restart_sweep();
+    }
+}
+
+void svs_sweep_hold_drawn(void)
+{
+    if (s_sw.c.dr.on) {
+        s_sw.c.dr.on = false;
+        s.commanded_deg = clamp_travel(s.shown_deg);
+    }
+}
+
+void svs_sweep_forget(void)
+{
+    stop_sweep();
+    s_sw.toggle_live  = false;
+    s_sw.c.sw.running = false;
+    s_sw.c.sw.paused  = false;
+}
+
+bool svs_sweep_under_way(void)
+{
+    return s_sw.c.sweeping || s_sw.c.paused || s_sw.c.awaiting
+           || s_sw.c.dr.on;
+}
+
+void svs_trail_clear(void)
+{
+    s_sw.trail_n = 0u;
+}
 
 /**
  * @brief The sweep the SWEEP page describes, under the profile in force: CURVE,
@@ -92,18 +362,18 @@ static float sweep_deg(uint16_t cmd)
  */
 void stop_sweep(void)
 {
-    s.lineage         = 0u;
-    s.resume_from_set = false;
-    s.awaiting       = false;
-    s.dr.on          = false;
-    s.start_rec.live = false;
-    if (s.sweeping) {
-        s.sweeping    = false;
-        s.sweep_ended = true;
+    s_sw.c.lineage         = 0u;
+    s_sw.c.resume_from_set = false;
+    s_sw.c.awaiting       = false;
+    s_sw.c.dr.on          = false;
+    s_sw.c.start_rec.live = false;
+    if (s_sw.c.sweeping) {
+        s_sw.c.sweeping    = false;
+        s_sw.c.ended = true;
         ++s.ctrl_rev;
     }
-    if (s.paused) {
-        s.paused = false;
+    if (s_sw.c.paused) {
+        s_sw.c.paused = false;
         ++s.ctrl_rev;
     }
 }
@@ -120,45 +390,45 @@ void svs_hold_sweep(void)
 {
     /* A PAUSE before the resume of an earlier pause is acknowledged holds
      * what that pause left, and stays on it. */
-    const uint16_t root = s.lineage;
-    const bool moving = !s.awaiting;
+    const uint16_t root = s_sw.c.lineage;
+    const bool moving = !s_sw.c.awaiting;
     if (!moving) {
         /* Not yet moving at the far end as far as is known here: paused
          * where it would have begun, and the HOLD's acknowledgement says
          * how far it got. */
-        s.sw.running   = false;
-        s.sw.paused    = true;
-        s.sw.paused_ms = s.await_phase_ms;
+        s_sw.c.sw.running   = false;
+        s_sw.c.sw.paused    = true;
+        s_sw.c.sw.paused_ms = s_sw.c.await_phase_ms;
     } else {
-        s.dr.sw = s.sw;
-        sweep_pause(&s.sw, s.clock_ms);
+        s_sw.c.dr.sw = s_sw.c.sw;
+        sweep_pause(&s_sw.c.sw, s_sw.clock_ms);
     }
-    s.pause_tap_ms = s.sw.paused_ms;
-    s.pause_speed_pct = s.speed_pct;
-    s.dr.speed_pct    = s.speed_pct;
-    s.dr.map          = svs_map_now();
-    s.dr.out          = s.shown_cmd;
+    s_sw.c.pause_tap_ms = s_sw.c.sw.paused_ms;
+    s_sw.c.pause_speed_pct = s.speed_pct;
+    s_sw.c.dr.speed_pct    = s.speed_pct;
+    s_sw.c.dr.map          = svs_map_now();
+    s_sw.c.dr.out          = s.shown_cmd;
     /* With feedback the reading itself: tick() turns it into a command
      * only on its next pass. */
-    s.pause_from_cmd  = s.have_feedback
+    s_sw.c.pause_from_cmd  = s.have_feedback
                         ? svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg))
                         : s.shown_cmd;
     stop_sweep();
     /* Drawn on along the curve until the HOLD is acknowledged, as the far
      * end runs it; held where it is if it was not yet moving. */
-    s.dr.on      = moving;
-    s.dr.from_ms = s.clock_ms;
+    s_sw.c.dr.on      = moving;
+    s_sw.c.dr.from_ms = s_sw.clock_ms;
     s.commanded_deg = clamp_travel(s.shown_deg);
-    ++s.pause_seq;
-    if (s.pause_seq == 0u) {
-        s.pause_seq = 1u;       /* 0 is no pause */
+    ++s_sw.c.pause_seq;
+    if (s_sw.c.pause_seq == 0u) {
+        s_sw.c.pause_seq = 1u;       /* 0 is no pause */
     }
-    s.lineage = root;
+    s_sw.c.lineage = root;
     post(SERVO_CMD_HOLD, 0);
     if (s.pending.kind == SERVO_CMD_HOLD) {
-        s.pending.pause_seq = s.pause_seq;
+        s.pending.pause_seq = s_sw.c.pause_seq;
     }
-    s.lineage = (root != 0u) ? root : s.pause_seq;
+    s_sw.c.lineage = (root != 0u) ? root : s_sw.c.pause_seq;
     ++s.ctrl_rev;
 }
 
@@ -168,10 +438,10 @@ static void record_start(void)
     if (s.pending.kind != SERVO_CMD_SWEEP) {
         return;
     }
-    s.start_rec.live      = true;
-    s.start_rec.seq       = s.pending.start_seq;
-    s.start_rec.cfg       = s.sw.cfg;
-    s.start_rec.speed_pct = s.speed_pct;
+    s_sw.c.start_rec.live      = true;
+    s_sw.c.start_rec.seq       = s.pending.start_seq;
+    s_sw.c.start_rec.cfg       = s_sw.c.sw.cfg;
+    s_sw.c.start_rec.speed_pct = s.speed_pct;
 }
 
 /**
@@ -182,17 +452,17 @@ static void record_start(void)
  */
 static void start_sweep(void)
 {
-    if (!value_live() || !s.sweep_able || !s.surfaces || !s.link_up) {
+    if (!value_live() || !s_sw.able || !s.surfaces || !s.link_up) {
         return;
     }
     const sweep_cfg_t cfg = sweep_cfg_now();
-    if (!sweep_start(&s.sw, &cfg, s.clock_ms)) {
+    if (!sweep_start(&s_sw.c.sw, &cfg, s_sw.clock_ms)) {
         return;
     }
-    s.sweeping       = true;
-    s.awaiting       = true;
-    s.await_phase_ms = 0u;
-    s.lineage        = 0u;      /* a new origin */
+    s_sw.c.sweeping       = true;
+    s_sw.c.awaiting       = true;
+    s_sw.c.await_phase_ms = 0u;
+    s_sw.c.lineage        = 0u;      /* a new origin */
     post(SERVO_CMD_SWEEP, 0);
     s.pending.resume = false;   /* a start, whatever it replaced */
     record_start();
@@ -208,15 +478,15 @@ static void start_sweep(void)
  */
 void svs_restart_sweep(void)
 {
-    const bool was_drawn = s.sweeping && !s.awaiting;
+    const bool was_drawn = s_sw.c.sweeping && !s_sw.c.awaiting;
     const sweep_drain_t old = {
-        .on = true, .sw = s.sw, .from_ms = s.clock_ms,
-        .speed_pct = s.speed_pct, .map = s.posted_map, .out = s.shown_cmd,
+        .on = true, .sw = s_sw.c.sw, .from_ms = s_sw.clock_ms,
+        .speed_pct = s.speed_pct, .map = s_sw.posted_map, .out = s.shown_cmd,
     };
     stop_sweep();
     start_sweep();
-    if (s.sweeping && was_drawn) {
-        s.dr = old;
+    if (s_sw.c.sweeping && was_drawn) {
+        s_sw.c.dr = old;
     }
 }
 
@@ -251,21 +521,21 @@ bool svs_same_sweep(const sweep_cfg_t *a, const sweep_cfg_t *b)
 static void resume_sweep(void)
 {
     const sweep_cfg_t now = sweep_cfg_now();
-    if (!value_live() || !s.sweep_able || !svs_same_sweep(&now, &s.sw.cfg)
-        || !sweep_resume(&s.sw, s.clock_ms)) {
+    if (!value_live() || !s_sw.able || !svs_same_sweep(&now, &s_sw.c.sw.cfg)
+        || !sweep_resume(&s_sw.c.sw, s_sw.clock_ms)) {
         start_sweep();
         return;
     }
-    s.sweeping       = true;
-    s.awaiting       = true;
-    s.await_phase_ms = s.sw.paused_ms;
+    s_sw.c.sweeping       = true;
+    s_sw.c.awaiting       = true;
+    s_sw.c.await_phase_ms = s_sw.c.sw.paused_ms;
     /* A HOLD not yet acknowledged: the curve stops being drawn on here, and
      * the resume's acknowledgement times it from the far end's phase. */
-    s.dr.on       = false;
+    s_sw.c.dr.on       = false;
     s.commanded_deg  = clamp_travel(s.shown_deg);
-    s.resume_from_set  = true;
-    s.resume_from_cmd  = s.shown_cmd;
-    s.resume_pause_seq = s.pause_seq;
+    s_sw.c.resume_from_set  = true;
+    s_sw.c.resume_from_cmd  = s.shown_cmd;
+    s_sw.c.resume_pause_seq = s_sw.c.pause_seq;
     post(SERVO_CMD_SWEEP, 0);
     record_start();
     s.pending.resume = s.pending.kind == SERVO_CMD_SWEEP;
@@ -281,64 +551,34 @@ static void resume_sweep(void)
  */
 void svs_toggle_sweep(void)
 {
-    if (s.toggle_live && s.post_count == s.toggle_post
-        && s.pending.kind == s.toggle_kind) {
-        s.pending        = s.undo.pending;
-        s.sw             = s.undo.sw;
-        s.sweeping       = s.undo.sweeping;
-        s.paused         = s.undo.paused;
-        s.awaiting       = s.undo.awaiting;
-        s.dr             = s.undo.dr;
-        s.start_rec      = s.undo.start_rec;
-        s.await_phase_ms = s.undo.await_phase_ms;
-        s.sweep_ended    = s.undo.sweep_ended;
-        s.driving        = s.undo.driving;
-        s.commanded_deg  = s.undo.commanded_deg;
-        s.pause_seq        = s.undo.pause_seq;
-        s.pause_tap_ms     = s.undo.pause_tap_ms;
-        s.pause_from_cmd   = s.undo.pause_from_cmd;
-        s.pause_speed_pct  = s.undo.pause_speed_pct;
-        s.resume_from_set  = s.undo.resume_from_set;
-        s.resume_from_cmd  = s.undo.resume_from_cmd;
-        s.resume_pause_seq = s.undo.resume_pause_seq;
-        s.lineage          = s.undo.lineage;
-        s.toggle_live    = false;
+    if (s_sw.toggle_live && s.post_count == s_sw.toggle_post
+        && s.pending.kind == s_sw.toggle_kind) {
+        s.pending       = s_sw.undo.pending;
+        s_sw.c          = s_sw.undo.c;
+        s.driving       = s_sw.undo.driving;
+        s.commanded_deg = s_sw.undo.commanded_deg;
+        s_sw.toggle_live = false;
         ++s.ctrl_rev;
         return;
     }
-    s.undo.pending        = s.pending;
-    s.undo.sw             = s.sw;
-    s.undo.sweeping       = s.sweeping;
-    s.undo.paused         = s.paused;
-    s.undo.awaiting       = s.awaiting;
-    s.undo.dr             = s.dr;
-    s.undo.start_rec      = s.start_rec;
-    s.undo.await_phase_ms = s.await_phase_ms;
-    s.undo.sweep_ended    = s.sweep_ended;
-    s.undo.driving        = s.driving;
-    s.undo.commanded_deg  = s.commanded_deg;
-    s.undo.pause_seq        = s.pause_seq;
-    s.undo.pause_tap_ms     = s.pause_tap_ms;
-    s.undo.pause_from_cmd   = s.pause_from_cmd;
-    s.undo.pause_speed_pct  = s.pause_speed_pct;
-    s.undo.resume_from_set  = s.resume_from_set;
-    s.undo.resume_from_cmd  = s.resume_from_cmd;
-    s.undo.resume_pause_seq = s.resume_pause_seq;
-    s.undo.lineage          = s.lineage;
+    s_sw.undo.pending       = s.pending;
+    s_sw.undo.c             = s_sw.c;
+    s_sw.undo.driving       = s.driving;
+    s_sw.undo.commanded_deg = s.commanded_deg;
     const uint32_t before = s.post_count;
-    if (s.sweeping) {
+    if (s_sw.c.sweeping) {
         svs_hold_sweep();
-    } else if (s.paused) {
+    } else if (s_sw.c.paused) {
         resume_sweep();
     } else {
         start_sweep();
     }
-    s.toggle_live = s.post_count != before;
-    s.toggle_kind = s.pending.kind;
-    s.toggle_post = s.post_count;
+    s_sw.toggle_live = s.post_count != before;
+    s_sw.toggle_kind = s.pending.kind;
+    s_sw.toggle_post = s.post_count;
 }
 
-bool servo_screen_sweeping(void) { return s.sweeping; }
+bool servo_screen_sweeping(void) { return s_sw.c.sweeping; }
 
 bool servo_screen_output_held(void)
 {
@@ -350,9 +590,12 @@ bool servo_screen_asks_restore(void)
     return s.ask.open && s.ask.purpose == ASK_RESTORE;
 }
 
-bool servo_screen_paused(void) { return s.paused; }
+bool servo_screen_paused(void) { return s_sw.c.paused; }
 
-uint32_t servo_screen_curve_ms(void) { return s.clock_ms - s.sw.start_ms; }
+uint32_t servo_screen_curve_ms(void)
+{
+    return s_sw.clock_ms - s_sw.c.sw.start_ms;
+}
 
 void servo_screen_released(uint16_t pause_seq)
 {
@@ -364,14 +607,14 @@ void servo_screen_released(uint16_t pause_seq)
      * a new start, the screen's newer command was sent and is what the
      * surfaces do, so this changes nothing.
      */
-    s.toggle_live = false;      /* no undo across a notification */
-    if (pause_seq == 0u || pause_seq != s.lineage) {
+    s_sw.toggle_live = false;      /* no undo across a notification */
+    if (pause_seq == 0u || pause_seq != s_sw.c.lineage) {
         return;
     }
     stop_sweep();
     s.driving       = false;
-    s.paused        = false;
-    s.dr.on      = false;
+    s_sw.c.paused        = false;
+    s_sw.c.dr.on      = false;
     /* Where the pins follow; behind a disarm the value last driven stays. */
     if (value_live()) {
         s.commanded_deg = svs_rest_deg();
@@ -421,12 +664,12 @@ static float chase_cmd(float from, float want, float step)
  */
 static float shown_cmd_ago(uint32_t ago_ms)
 {
-    const uint32_t when = s.clock_ms - ago_ms;
+    const uint32_t when = s_sw.clock_ms - ago_ms;
     float best = s.shown_cmd;
-    for (unsigned k = 0; k < s.trail_n; ++k) {
-        const unsigned i = (s.trail_head + 64u - 1u - k) % 64u;
-        best = s.trail[i].cmd;
-        if ((int32_t)(s.trail[i].t - when) <= 0) {
+    for (unsigned k = 0; k < s_sw.trail_n; ++k) {
+        const unsigned i = (s_sw.trail_head + 64u - 1u - k) % 64u;
+        best = s_sw.trail[i].cmd;
+        if ((int32_t)(s_sw.trail[i].t - when) <= 0) {
             break;
         }
     }
@@ -439,7 +682,7 @@ static float drawn_after(const sweep_t *w, uint32_t phase_ms, uint32_t ms,
 void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
                                 servo_sweep_from_t from, uint32_t since_ms)
 {
-    s.toggle_live = false;      /* no undo across a notification */
+    s_sw.toggle_live = false;      /* no undo across a notification */
     /*
      * The far end's curve has phase 0 age_ms ago: this one is timed from
      * then, rather than from the tap that asked for it a queue and a few
@@ -450,7 +693,7 @@ void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
      * at SPEED, which the sweep's command carries.  For a sweep that froze
      * unrepeated, from where it froze, since_ms ago.
      */
-    if (!s.sweeping) {
+    if (!s_sw.c.sweeping) {
         return;
     }
     /*
@@ -465,31 +708,33 @@ void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
      * froze unrepeated, or a link that came back -- at the SPEED in force.
      */
     int speed = s.speed_pct;
-    if (s.awaiting) {
-        const uint16_t after  = (uint16_t)(start_seq - s.start_rec.seq);
-        const uint16_t posted = (uint16_t)(s.start_seq - s.start_rec.seq);
-        if (!s.start_rec.live || after > posted) {
+    if (s_sw.c.awaiting) {
+        const uint16_t after  = (uint16_t)(start_seq - s_sw.c.start_rec.seq);
+        const uint16_t posted = (uint16_t)(s_sw.start_seq
+                                           - s_sw.c.start_rec.seq);
+        if (!s_sw.c.start_rec.live || after > posted) {
             return;
         }
-        s.sw.cfg = s.start_rec.cfg;
-        speed    = s.start_rec.speed_pct;
-        if (s.sent_speed[start_seq % 8u].seq == start_seq) {
-            speed = s.sent_speed[start_seq % 8u].speed_pct;
+        s_sw.c.sw.cfg = s_sw.c.start_rec.cfg;
+        speed    = s_sw.c.start_rec.speed_pct;
+        if (s_sw.sent_speed[start_seq % 8u].seq == start_seq) {
+            speed = s_sw.sent_speed[start_seq % 8u].speed_pct;
         }
     }
-    s.start_rec.live = false;
+    s_sw.c.start_rec.live = false;
     const uint32_t moving = (from == SERVO_SWEEP_RESUMED && since_ms < age_ms)
                             ? since_ms : age_ms;
-    s.sw.start_ms = s.clock_ms - age_ms;
-    s.sw.running  = true;
-    s.sw.paused   = false;
-    s.awaiting    = false;
-    s.lineage     = 0u;         /* the far end moves on its own now */
-    s.dr.on    = false;
+    s_sw.c.sw.start_ms = s_sw.clock_ms - age_ms;
+    s_sw.c.sw.running  = true;
+    s_sw.c.sw.paused   = false;
+    s_sw.c.awaiting    = false;
+    s_sw.c.lineage     = 0u;         /* the far end moves on its own now */
+    s_sw.c.dr.on    = false;
     ++s.ctrl_rev;
     /* A resume's origin is for this acknowledgement only. */
-    const bool from_resume = from == SERVO_SWEEP_RESUMED && s.resume_from_set;
-    s.resume_from_set = false;
+    const bool from_resume = from == SERVO_SWEEP_RESUMED
+                             && s_sw.c.resume_from_set;
+    s_sw.c.resume_from_set = false;
     if (s.have_feedback) {
         return;
     }
@@ -497,10 +742,10 @@ void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
      * acknowledgement can have said since the tap. */
     const float from_cmd = (from == SERVO_SWEEP_FROM_FROZEN)
                            ? shown_cmd_ago(since_ms)
-                           : from_resume ? s.resume_from_cmd
+                           : from_resume ? s_sw.c.resume_from_cmd
                                          : shown_cmd_ago(moving);
     const uint32_t ms = (moving > 5000u) ? 5000u : moving;
-    s.shown_cmd = drawn_after(&s.sw, age_ms - moving, ms, from_cmd, speed);
+    s.shown_cmd = drawn_after(&s_sw.c.sw, age_ms - moving, ms, from_cmd, speed);
     s.shown_deg = us_to_deg_f(svs_cmd_to_us(s.shown_cmd));
 }
 
@@ -540,7 +785,7 @@ static float drawn_after(const sweep_t *w, uint32_t phase_ms, uint32_t ms,
 
 void servo_screen_sweep_held(uint16_t pause_seq, uint32_t kept_ms)
 {
-    s.toggle_live = false;      /* no undo across a notification */
+    s_sw.toggle_live = false;      /* no undo across a notification */
     /*
      * The far end ran its curve on until the HOLD reached it, a queue and an
      * exchange after the tap; at 5Hz that is a visible share of a cycle.
@@ -555,11 +800,11 @@ void servo_screen_sweep_held(uint16_t pause_seq, uint32_t kept_ms)
      * acknowledged; without one, the tap's estimate stands.  At most 5s is
      * worked through, 1250 steps.
      */
-    if (pause_seq != s.pause_seq) {
+    if (pause_seq != s_sw.c.pause_seq) {
         return;
     }
-    if (!s.paused && s.awaiting && s.resume_from_set
-        && s.resume_pause_seq == pause_seq) {
+    if (!s_sw.c.paused && s_sw.c.awaiting && s_sw.c.resume_from_set
+        && s_sw.c.resume_pause_seq == pause_seq) {
         /*
          * PAUSED was tapped before this arrived: the far end ran on from
          * the tap and froze here, and stays frozen until the RESUME reaches
@@ -570,52 +815,54 @@ void servo_screen_sweep_held(uint16_t pause_seq, uint32_t kept_ms)
         if (s.have_feedback) {
             /* The reading, kept for the resume's replay in case feedback
              * goes before the resume is acknowledged. */
-            s.resume_from_cmd = svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg));
+            s_sw.c.resume_from_cmd =
+                svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg));
         } else {
-            const uint32_t late = kept_ms - s.pause_tap_ms;
+            const uint32_t late = kept_ms - s_sw.c.pause_tap_ms;
             const uint32_t ms = ((int32_t)late <= 0) ? 0u
                                 : (late > 5000u) ? 5000u : late;
-            s.resume_from_cmd = drawn_after(&s.sw, s.pause_tap_ms, ms,
-                                            s.pause_from_cmd,
-                                            s.pause_speed_pct);
-            s.shown_cmd = s.resume_from_cmd;
+            s_sw.c.resume_from_cmd =
+                drawn_after(&s_sw.c.sw, s_sw.c.pause_tap_ms, ms,
+                            s_sw.c.pause_from_cmd, s_sw.c.pause_speed_pct);
+            s.shown_cmd = s_sw.c.resume_from_cmd;
             s.shown_deg = us_to_deg_f(svs_cmd_to_us(s.shown_cmd));
             s.commanded_deg = clamp_travel(s.shown_deg);
             ++s.ctrl_rev;
         }
         return;
     }
-    if (!s.paused || !s.sw.paused) {
+    if (!s_sw.c.paused || !s_sw.c.sw.paused) {
         return;
     }
     /* Behind the tap's phase by this screen's own timing error: nothing to
      * replay, and the kept phase stands. */
-    const uint32_t extra = kept_ms - s.sw.paused_ms;
+    const uint32_t extra = kept_ms - s_sw.c.sw.paused_ms;
     if (s.have_feedback) {
         /* The servo is where it reports, and is held there. */
         s.shown_cmd = svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg));
     } else {
         const uint32_t ms = ((int32_t)extra <= 0) ? 0u
                             : (extra > 5000u) ? 5000u : extra;
-        s.shown_cmd = drawn_after(&s.sw, s.sw.paused_ms, ms,
-                                  s.pause_from_cmd, s.pause_speed_pct);
+        s.shown_cmd = drawn_after(&s_sw.c.sw, s_sw.c.sw.paused_ms, ms,
+                                  s_sw.c.pause_from_cmd,
+                                  s_sw.c.pause_speed_pct);
         s.shown_deg = us_to_deg_f(svs_cmd_to_us(s.shown_cmd));
     }
     /* Either way the held angle is the one a changed profile says again
      * (reissue()), and the curve is no longer drawn on. */
-    s.dr.on = false;
+    s_sw.c.dr.on = false;
     s.commanded_deg = clamp_travel(s.shown_deg);
-    s.sw.paused_ms = kept_ms;
+    s_sw.c.sw.paused_ms = kept_ms;
     ++s.ctrl_rev;
 }
 
 void servo_screen_set_sweep(bool able)
 {
-    if (able == s.sweep_able) {
+    if (able == s_sw.able) {
         return;
     }
-    s.sweep_able = able;
-    if (!able && (s.sweeping || s.paused)) {
+    s_sw.able = able;
+    if (!able && (s_sw.c.sweeping || s_sw.c.paused)) {
         /* The panel would go on repeating a sweep the IOmcu no longer
          * takes: what it holds is ended, and the surfaces rest. */
         stop_sweep();
@@ -630,11 +877,11 @@ void servo_screen_set_sweep(bool able)
  */
 static void remember_shown(void)
 {
-    s.trail[s.trail_head].t   = s.clock_ms;
-    s.trail[s.trail_head].cmd = s.shown_cmd;
-    s.trail_head = (uint8_t)((s.trail_head + 1u) % 64u);
-    if (s.trail_n < 64u) {
-        ++s.trail_n;
+    s_sw.trail[s_sw.trail_head].t   = s_sw.clock_ms;
+    s_sw.trail[s_sw.trail_head].cmd = s.shown_cmd;
+    s_sw.trail_head = (uint8_t)((s_sw.trail_head + 1u) % 64u);
+    if (s_sw.trail_n < 64u) {
+        ++s_sw.trail_n;
     }
 }
 
@@ -709,54 +956,55 @@ void svs_tick_body(float dt_s)
     if (supply_screen_port_held()) {
         supply_screen_claim(SUPPLY_BY_SERVO);
     }
-    if (supply_screen_port_held() != s.sup_held) {
-        s.sup_held = supply_screen_port_held();
+    if (supply_screen_port_held() != s_seen.sup_held) {
+        s_seen.sup_held = supply_screen_port_held();
         /* A hold on OUTPUT ON that was under way ends with nothing asked. */
-        if (s.sup_held && s.out_down && !s.out_press_on) {
+        if (s_seen.sup_held && s.out_down && !s.out_press_on) {
             ui_hold_reset(&s.out_hold);
             s.out_down = false;
         }
         ++s.sup_rev;
     }
     /* The supply's model switched on or off: the pill on the plot. */
-    if (supply_screen_model() != s.model_shown) {
-        s.model_shown = supply_screen_model();
+    if (supply_screen_model() != s_seen.model) {
+        s_seen.model = supply_screen_model();
         ++s.power_rev;
     }
-    if (prog_shown() != s.kst_shown) {
-        s.kst_shown = prog_shown();
+    if (prog_shown() != s_seen.session) {
+        s_seen.session = prog_shown();
         servo_invalidate();
         ++s.ctrl_rev;
     }
     /* The screen's own clock, for the sweep it draws. */
     if (dt_s > 0.0f) {
-        s.clock_frac_ms += dt_s * 1000.0f;
-        const uint32_t whole = (uint32_t)s.clock_frac_ms;
-        s.clock_ms += whole;
-        s.clock_frac_ms -= (float)whole;
+        s_sw.clock_frac_ms += dt_s * 1000.0f;
+        const uint32_t whole = (uint32_t)s_sw.clock_frac_ms;
+        s_sw.clock_ms += whole;
+        s_sw.clock_frac_ms -= (float)whole;
     }
     /* The drag's filtered target, before the horn is moved towards it. */
     svs_drag_tick(dt_s);
-    if (s.sweeping) {
+    if (s_sw.c.sweeping) {
         /* A sweep whose curve a setting or the profile changed starts over,
          * as the IOmcu's does when it is written. */
         const sweep_cfg_t now = sweep_cfg_now();
-        if (!svs_same_sweep(&now, &s.sw.cfg)) {
+        if (!svs_same_sweep(&now, &s_sw.c.sw.cfg)) {
             svs_restart_sweep();
         }
         uint16_t cmd = (uint16_t)SWEEP_CENTER;
-        if (s.sweeping && !s.awaiting
-            && sweep_step(&s.sw, s.clock_ms, &cmd)) {
+        if (s_sw.c.sweeping && !s_sw.c.awaiting
+            && sweep_step(&s_sw.c.sw, s_sw.clock_ms, &cmd)) {
             s.commanded_deg = clamp_travel(sweep_deg(cmd));
             ++s.dial_rev;
         }
     }
-    if (s.dr.on) {
+    if (s_sw.c.dr.on) {
         uint16_t cmd = (uint16_t)SWEEP_CENTER;
-        if ((uint32_t)(s.clock_ms - s.dr.from_ms) > OUT_DEFAULT_TIMEOUT_MS
-            || !sweep_step(&s.dr.sw, s.clock_ms, &cmd)) {
+        const uint32_t unheard = s_sw.clock_ms - s_sw.c.dr.from_ms;
+        if (unheard > OUT_DEFAULT_TIMEOUT_MS
+            || !sweep_step(&s_sw.c.dr.sw, s_sw.clock_ms, &cmd)) {
             /* Unheard for that long the far end has stopped too. */
-            s.dr.on = false;
+            s_sw.c.dr.on = false;
             s.commanded_deg = clamp_travel(s.shown_deg);
         } else {
             /*
@@ -767,13 +1015,13 @@ void svs_tick_body(float dt_s)
              * paused says again (reissue()) -- never a point the curve was
              * still heading for.
              */
-            const servo_map_t *m = &s.dr.map;
+            const servo_map_t *m = &s_sw.c.dr.map;
             if (!s.have_feedback) {
-                const float per_ms = slew_per_ms(s.dr.speed_pct);
-                s.dr.out = chase_cmd(s.dr.out, (float)cmd,
+                const float per_ms = slew_per_ms(s_sw.c.dr.speed_pct);
+                s_sw.c.dr.out = chase_cmd(s_sw.c.dr.out, (float)cmd,
                                      (per_ms < 0.0f) ? -1.0f
                                                      : per_ms * dt_s * 1000.0f);
-                const float us = svs_map_cmd_to_us(m, s.dr.out);
+                const float us = svs_map_cmd_to_us(m, s_sw.c.dr.out);
                 s.shown_deg = svs_map_us_to_deg(m, us);
                 s.shown_cmd = svs_us_to_cmd(us);
             }
@@ -788,8 +1036,8 @@ void svs_tick_body(float dt_s)
 
     /* The supply as SUPPLY holds it: its output and its set points. */
     const bool on = supply_screen_output_on();
-    if (on != s.out_on) {
-        s.out_on = on;
+    if (on != s_seen.out_on) {
+        s_seen.out_on = on;
         if (on) {
             ui_hold_reached(&s.out_hold);
         } else {
@@ -868,9 +1116,10 @@ void svs_tick_body(float dt_s)
             svs_cur_follow();       /* the PROG 5V's current, where it feeds */
         }
     }
-    if (supply_screen_set_v() != s.sup_v || supply_screen_set_i() != s.sup_i) {
-        s.sup_v = supply_screen_set_v();
-        s.sup_i = supply_screen_set_i();
+    if (supply_screen_set_v() != s_seen.v
+        || supply_screen_set_i() != s_seen.i) {
+        s_seen.v = supply_screen_set_v();
+        s_seen.i = supply_screen_set_i();
         ++s.sup_rev;
     }
 
@@ -958,7 +1207,7 @@ void svs_tick_body(float dt_s)
      * of the command on either side, and PAUSE, which keeps the servo where
      * the horn is drawn, would keep it somewhere else.
      */
-    if (s.dr.on) {
+    if (s_sw.c.dr.on) {
         remember_shown();       /* drawn above, in its own mapping */
         return;
     }

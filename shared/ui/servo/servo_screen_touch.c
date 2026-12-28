@@ -137,7 +137,7 @@ void svs_knob_note_owner(void)
 {
     if ((!live_shown() && !rudder_shown()) || svs_test_running()
         || svs_lim_running() || lim_leaving()
-        || svs_rauto_running() || s.sweeping || s.paused) {
+        || svs_rauto_running() || svs_sweeping() || svs_paused()) {
         s.knob_owned = true;
     }
 }
@@ -256,7 +256,7 @@ bool servo_screen_knob_shown(void)
 {
     return (live_shown() || rudder_shown()) && !svs_test_running()
            && !svs_lim_running() && !lim_leaving()
-           && !svs_rauto_running() && !s.sweeping && !s.paused;
+           && !svs_rauto_running() && !svs_sweeping() && !svs_paused();
 }
 
 float servo_screen_travel_deg(void)
@@ -600,7 +600,7 @@ void svs_event_body(const touch_event_t *evt)
         /* The rate is part of the command, so a held output takes the new
          * one rather than waiting for the next drag.  Not a paused sweep:
          * the hold moves nothing, and the resume carries the new rate. */
-        if (!s.paused) {
+        if (!svs_paused()) {
             reissue();
         }
         ++s.ctrl_rev;

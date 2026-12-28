@@ -210,6 +210,35 @@ uint16_t svs_slew_of(int pct);
 
 /** @brief The sweep paused where the output has got to, as PAUSE does. */
 void svs_hold_sweep(void);
+/** @brief The screen's start: no sweep, no pause, the clock at 0. */
+void svs_sweep_reset(void);
+/**
+ * @brief A command of @p kind goes into s.pending (post()): its sweep
+ *        fields are filled, a start counted, a curve still drawn on ended,
+ *        and PAUSED follows whether it is the HOLD.
+ * @param kind      the command
+ * @param was_sweep the command it replaces was a sweep's
+ */
+void svs_sweep_posted(servo_cmd_kind_t kind, bool was_sweep);
+/** @brief A command not taken is dropped.  @param ends it was to end a
+ *         sweep at the far end, which the next command still does */
+void svs_sweep_dropped(bool ends);
+/** @brief No undo of the sweep button's last tap: its command went, or a
+ *         notification came between. */
+void svs_sweep_no_undo(void);
+/** @brief The running sweep said again under a changed profile. */
+void svs_sweep_reissue(void);
+/** @brief A curve still drawn on after PAUSE stops where it is drawn: the
+ *         angle held is that one. */
+void svs_sweep_hold_drawn(void);
+/** @brief The sweep ends with everything kept about it: no curve, no drain,
+ *         no pause and no undo. */
+void svs_sweep_forget(void);
+/** @brief A sweep, a pause, a start on its way or a curve still drawn on.
+ *  @return true while any of them stands */
+bool svs_sweep_under_way(void);
+/** @brief Where the output was drawn is no part of the next sweep. */
+void svs_trail_clear(void);
 /** @brief The sweep started over under the curve the settings give now. */
 void svs_restart_sweep(void);
 /** @brief SWEEP's tap: start, pause or resume, or undo a tap whose

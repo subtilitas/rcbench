@@ -267,36 +267,14 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     /* Any other command takes the horn from the drag's filter. */
     svs_drag_on_post(kind, us);
     /* A resume not yet taken stays one when the sweep is said again. */
-    const bool resume = kind == SERVO_CMD_SWEEP
-                        && s.pending.kind == SERVO_CMD_SWEEP
+    const bool was_sweep = s.pending.kind == SERVO_CMD_SWEEP;
+    const bool resume = kind == SERVO_CMD_SWEEP && was_sweep
                         && s.pending.resume;
-    /* And a start not yet taken stays the start, as it will be sent. */
-    const bool carry = kind == SERVO_CMD_SWEEP
-                       && s.pending.kind == SERVO_CMD_SWEEP
-                       && s.start_rec.live
-                       && s.pending.start_seq == s.start_rec.seq;
-    /* Any command but the HOLD replaces the curve at the far end: what is
-     * drawn stops being drawn on. */
-    if (kind != SERVO_CMD_HOLD) {
-        s.dr.on = false;
-    }
     s.pending.kind       = kind;
     s.pending.value_us   = us;
     s.pending.resume     = resume;
-    s.pending.from_pause = s.lineage;
     ++s.post_count;
-    if (kind == SERVO_CMD_SWEEP) {
-        ++s.start_seq;
-        s.pending.start_seq = s.start_seq;
-        s.sent_speed[s.start_seq % 8u].seq       = s.start_seq;
-        s.sent_speed[s.start_seq % 8u].speed_pct = (int16_t)s.speed_pct;
-        if (carry) {
-            s.start_rec.seq       = s.start_seq;
-            s.start_rec.cfg       = s.sw.cfg;
-            s.start_rec.speed_pct = s.speed_pct;
-        }
-        s.posted_map = svs_map_now();
-    }
+    svs_sweep_posted(kind, was_sweep);
     s.pending.at = svs_order_at();
     s.pending.ask = 0u;
     if (kind == SERVO_CMD_ARM) {
@@ -314,21 +292,6 @@ void post(servo_cmd_kind_t kind, uint16_t us)
      * has to follow the command rather than the screen being open. */
     s.driving = (kind == SERVO_CMD_POSITION || kind == SERVO_CMD_CENTER
                  || kind == SERVO_CMD_SWEEP || kind == SERVO_CMD_HOLD);
-    /* Paused while the hold is the command in force: anything sent after it
-     * replaces it at the far end, and the button goes with it. */
-    if (s.paused != (kind == SERVO_CMD_HOLD)) {
-        s.paused = (kind == SERVO_CMD_HOLD);
-        ++s.ctrl_rev;
-    }
-    const bool sw = kind == SERVO_CMD_SWEEP;
-    s.pending.ends_sweep     = s.sweep_ended && !sw;
-    if (!sw) {
-        s.sweep_ended = false;
-    }
-    s.pending.sweep_kind     = sw ? (uint16_t)s.sw.cfg.kind : 0u;
-    s.pending.sweep_mhz      = sw ? s.sw.cfg.mhz : 0u;
-    s.pending.sweep_span     = sw ? s.sw.cfg.amplitude : 0u;
-    s.pending.sweep_dwell_ms = sw ? s.sw.cfg.dwell_ms : 0u;
 }
 
 /*
@@ -369,32 +332,13 @@ void reissue(void)
         }
         return;
     }
-    if (s.sweeping) {
-        /*
-         * Said again under the profile now in force -- its range and its
-         * frame rate, which a changed type or rate moves even where the
-         * curve in command units stays the same.  A curve that did change
-         * is started over by tick(); one that did not carries on, here and
-         * at the far end.
-         */
-        const sweep_cfg_t now = sweep_cfg_now();
-        if (svs_same_sweep(&now, &s.sw.cfg)) {
-            post(SERVO_CMD_SWEEP, 0);
-        } else {
-            /* The curve changed with the range -- MIN, CENTER, MAX or
-             * TRAVEL move its amplitude -- so it starts over now, rather
-             * than going out once with the old amplitude under the new
-             * range before tick() catches it. */
-            svs_restart_sweep();
-        }
+    if (svs_sweeping()) {
+        svs_sweep_reissue();
         return;
     }
     if (s.driving) {
         /* Paused with the curve still drawn on: held where it is drawn. */
-        if (s.dr.on) {
-            s.dr.on = false;
-            s.commanded_deg = clamp_travel(s.shown_deg);
-        }
+        svs_sweep_hold_drawn();
         /* The held position said again under the new rate or range: the
          * drag's filter, settling, goes on (svs_drag_on_post()). */
         s.df.restating = true;
@@ -447,11 +391,11 @@ void svs_drop_motion(void)
     if (k == SERVO_CMD_POSITION || k == SERVO_CMD_CENTER
         || k == SERVO_CMD_SWEEP || k == SERVO_CMD_HOLD) {
         /* What it was to end at the far end, the next command still ends. */
-        s.sweep_ended  = s.sweep_ended || s.pending.ends_sweep;
+        svs_sweep_dropped(s.pending.ends_sweep);
         s.pending.kind = SERVO_CMD_NONE;
     }
     /* And no undo of a tap whose command went with it. */
-    s.toggle_live = false;
+    svs_sweep_no_undo();
 }
 
 /* ------------------------------------------------------------- the profile */
@@ -546,6 +490,7 @@ void svs_reset(void)
     lim_reset();
     rauto_reset();
     rauto_box_reset();
+    svs_sweep_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     test_tell();                /* a run the reset took with it is over */
     test_looked();
@@ -734,11 +679,7 @@ void svs_leave(void)
     ++s.power_rev;
     /* The sweep and everything kept about it: a reopened screen draws no
      * curve, drain or acknowledgement of this one. */
-    stop_sweep();
-    s.paused      = false;
-    s.toggle_live = false;
-    s.sw.running  = false;
-    s.sw.paused   = false;
+    svs_sweep_forget();
     close_panels();
     svs_list_close();
     wb_leave();
@@ -787,7 +728,7 @@ void svs_cancel(void)
     /* And a sweep: the event that went missing may be the PAUSE that was to
      * stop it, and the panel would go on repeating it.  Paused where the
      * output has got to, as PAUSE pauses it. */
-    if (s.sweeping) {
+    if (svs_sweeping()) {
         svs_hold_sweep();
     }
     /* And a run, for the same reason: the lost event may be STOP TEST.
