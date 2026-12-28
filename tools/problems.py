@@ -107,7 +107,8 @@ FIELDS = ("title", "see", "why", "why_table", "do", "steps", "do_table",
 TEXT_FIELDS = ("title", "see", "why", "do", "check", "limit", "more")
 TABLE_FIELDS = ("why_table", "do_table")
 REQUIRED = ("title", "see", "why")
-PROBLEM_KEYS = {"id", "number", "section", "where", "texts", "from", "to", "en", "de"}
+PROBLEM_KEYS = {"id", "number", "section", "where", "texts", "from", "to",
+                "en", "de"}
 PAGE_KEYS = {"title", "intro"}
 ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 VERSION_RE = re.compile(r"\d+\.\d+\.\d+(?:-rc\d+)?\Z")
