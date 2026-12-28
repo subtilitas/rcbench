@@ -3321,7 +3321,8 @@ einschaltet: SCHIENE EIN, das EIN eines Ports, ARM, einen Quellwechsel und
 ein Erhöhen des Sollwerts. Nach dem Auslösen schaltet nichts ohne neues
 Halten ein. Das Verlassen von SERVO MODUL schaltet das
 Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
-diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat; Schiene und
+diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat, auch
+wenn kein Frame kommt und der letzte es so zeigte; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
 
 Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an

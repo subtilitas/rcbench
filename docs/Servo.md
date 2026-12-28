@@ -3067,8 +3067,9 @@ that switches something on: RAIL ON, a port's ON, ARM, a source change and
 a raise of the set point. Nothing switches on after a trip without a new
 hold.
 Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
-waits, or an ARM went out from the screen that the node has not answered; the rail and the ports stay as they are, and the hub's tile names
-them (`RAIL ON`, `PORTS ON`).
+waits, or an ARM went out from the screen that the node has not answered,
+also while no frame comes and the last one showed it so; the rail and the
+ports stay as they are, and the hub's tile names them (`RAIL ON`, `PORTS ON`).
 
 The node takes an ON only after an ARM held on its own screen on this link.
 Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
