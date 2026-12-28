@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `docs.yml` orders the commit it publishes against the one the wiki holds from the commit history of `main`
+  (`tools/wiki_order.py`, in a clone without trees). The call to GitHub's compare API ended in HTTP 422 once the models
+  made the diff too large, and the wiki was not published. A commit missing from the history stops the step with its name.
 - Developers: a CI job that reads no STEP model of `hardware/` checks out the tree without the 129 `*.step` files
   (577MB): `ci.yml`, `pages.yml`, `mutation.yml` and the image workflows take `sparse-checkout` with `/*` and
   `!/hardware/**/*.step`. The median checkout of 59 jobs took 49s with the models in the tree and 23s before them. The jobs
