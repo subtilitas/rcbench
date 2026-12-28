@@ -1355,10 +1355,11 @@ bool svs_profile_refused(void);
  *         programmer's session.
  *  @return true when a finger holds a press anywhere on the screen */
 bool svs_press_held(void);
-/** @brief The SERVO LABEL row of every list with DUT NAME: its value the
- *         active servo's id or NONE, a tap opens the SERVO LABEL list
- *         (servo_label_rows.h) in the list's place.  The home tag over that
- *         list goes back to the list it came from, at the same scroll. */
+/** @brief The SERVO LABEL row of every list with DUT NAME: its value is the
+ *         active servo's id or NONE, a tap opens the SERVO LABEL list.
+ *
+ * That list (servo_label_rows.h) stands in the list's place; its home tag
+ * goes back there, at the same scroll. */
 extern const ui_setlist_custom_t svs_label_row;
 /** @brief SETTINGS tapped: the function's list, or its page of rows. */
 void svs_list_open(void);

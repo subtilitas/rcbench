@@ -7,7 +7,7 @@ Signatur, `<image>.sig`, neben dem Asset oder neben der Datei in dessen
 ZIP-Archiv: das Anwendungs-Image und das zusammengefügte Image des Panels,
 Bootloader, Partitionstabelle und OTA-Daten (over-the-air) des Panels, die
 IOmcu-Images (`.bin`, `.uf2` und das Installations-`.uf2`, RP2350-CAN und
-rbmod), der C6-Funk, das M5Stack Dial, das Leistungsmodul, das Wuchtmodul und
+rbmod), der C6-Funk, das M5Stack Dial, das Leistungsmodul, das Auswuchtmodul und
 das Anzeigemodul (Anwendungs-Image und zusammengefügtes Image) und das Bündel
 der Etikettendrucker-Dateien `rcbench-printers-vX.Y.Z.txt`. Die Signatur ist
 ECDSA (elliptic curve digital signature algorithm) auf der Kurve P-256 über
@@ -213,7 +213,7 @@ authentifiziert. Der Auslöser ist jede BLE-Zentrale in Reichweite, die sich
 verbindet, während keine andere das Modul hält: Sie liest die Messwerte des
 Moduls, und ein Schreiben auf CONTROL legt das Modul schlafen (SLEEP) oder
 schaltet es bis zu seiner RESET-Taste aus (OFF), beginnt seine Extremwerte des
-Laufs neu (RUN) oder ändert am Wuchtmodul die Blattzahl (BLADES) oder die
+Laufs neu (RUN) oder ändert am Auswuchtmodul die Blattzahl (BLADES) oder die
 Drehzahl des Modus ohne Index (RPM), was seine Messwerte ändert. Das Modul
 steuert keinen Ausgang an, und seine Messwerte speisen keinen Schutz.
 
@@ -331,7 +331,7 @@ oder nicht. Ein Modul, das ARM MODUL für jede Rolle auf ARMED gelassen hat,
 bleibt so.
 
 Aktuelle Einschränkung, die Bluetooth-Clients des Panels: Das Panel bindet das
-M5Stack Dial, das Leistungsmodul, das Wuchtmodul und das Winkelmodul allein
+M5Stack Dial, das Leistungsmodul, das Auswuchtmodul und das Winkelmodul allein
 über ihre gespeicherte Adresse, ohne Pairing und ohne Bonding. Der Auslöser ist
 ein BLE-Gerät in Reichweite, das die Verbindung zu einer gespeicherten Adresse
 gewinnt, indem es sie bewirbt, während das echte Gerät aus oder außer
@@ -376,7 +376,7 @@ dann die Pakete dieses Geräts als die des echten:
   Wert liest sich also wie der echte. Sie speisen keine Grenze und keine
   Auslösung. Ein Gerät, das zu senden aufhört, beendet den Lauf nach der Regel
   für Aussetzer, wie die Aussetzer des echten Moduls.
-- Wuchtmodul: seine Berichte. Eine Aufnahme nimmt sie, ein falscher Bericht
+- Auswuchtmodul: seine Berichte. Eine Aufnahme nimmt sie, ein falscher Bericht
   ergibt also eine Korrektur mit Masse und Ort und eine CSV-Zeile. Ein Schreiben
   auf CONTROL, das das Panel sendet (BLADES, RPM), erreicht das Gerät, das die
   Verbindung hält.
