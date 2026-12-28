@@ -36,6 +36,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   build:
     name: Node image ${{ matrix.role }} (ESP-IDF v6.1, ${{ matrix.target }})
@@ -71,6 +78,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - name: Build
         uses: espressif/esp-idf-ci-action@v1
