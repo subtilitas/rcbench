@@ -4386,7 +4386,7 @@ hold: it switches no voltage and no supply (the servo supply box does), and an o
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.55 or later, an output mapped on MAPPING and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
-says why (`BENCH ARMED: SAFE FIRST`, `MAP AN OUTPUT ON MAPPING FIRST`, `OUTPUTS NOT READ: CHECK THE CAN`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
+says why (`BENCH ARMED: SAFE FIRST`, `MAP AN OUTPUT ON MAPPING FIRST`, `OUTPUTS NOT READ: CHECK THE CAN`, `PINS DAMAGED: SEE OUTPUTS`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through takes S.BUS, SUMD, CRSF or PPM: pick one.`,
 `This IOmcu cannot pass PPM on: update it (4.58).`,
 `This IOmcu cannot pass CRSF on: update it (4.60).` or

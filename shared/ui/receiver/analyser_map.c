@@ -201,7 +201,7 @@ static uint32_t settings_look(void)
 anm_gap_t analyser_map_gap(void)
 {
     if (!binding_read()) {
-        return ANM_GAP_UNREAD;
+        return binding_odd() ? ANM_GAP_ODD : ANM_GAP_UNREAD;
     }
     const outs_t o = outs();
     for (unsigned i = 0u; i < o.n; ++i) {

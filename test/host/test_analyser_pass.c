@@ -297,11 +297,9 @@ TEST_CASE(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it)
     CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
 }
 
-/* A tap for CRSF: an ON to an IOmcu of 4.60; with an older one a notice that
- * names CRSF and 4.60, and the ON the link module refuses. */
-TEST_CASE(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it)
+/** @brief The router on RECEIVER, a screen with the band. */
+static void on_receiver(void)
 {
-    /* The router on RECEIVER, a screen with the band. */
     ui_router_init();
     for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
         splash_screen_set((splash_step_t)i, SPLASH_OK, "");
@@ -309,6 +307,13 @@ TEST_CASE(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it)
     ui_router_tick(2.0f);
     ui_router_goto(SCREEN_OVERVIEW);
     ui_router_goto(SCREEN_ANALYSER);
+}
+
+/* A tap for CRSF: an ON to an IOmcu of 4.60; with an older one a notice that
+ * names CRSF and 4.60, and the ON the link module refuses. */
+TEST_CASE(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it)
+{
+    on_receiver();
     for (int lang = 0; lang < 2; ++lang) {
         rx_pass_feed_t f = base();
         uint8_t bus = 0u;
@@ -961,16 +966,19 @@ TEST_CASE(an_on_without_an_output_to_drive_is_grey_and_posts_nothing)
 {
     const gfx_rect_t r = analyser_pass_switch_rect();
     const gfx_rect_t st = ui_footer_rect(UI_FOOTER_HOLD);
-    long said[2];
+    const char *const full[] = { TR(RXP_LIST_NONE), TR(RXP_MAP_UNREAD),
+                                 TR(OUT_NOT_MAPPED) };
+    long said[3];
 
-    for (int k = 0; k < 2; ++k) {
+    on_receiver();
+    for (int k = 0; k < 3; ++k) {
         rx_pass_feed_t f = base();
 
         fresh();
         if (k == 0) {
             settings_set(SET_RXP_MAP0, 0.0f);
         } else {
-            rx_bound_read(BIND_READ_NONE);
+            rx_bound_read(k == 1 ? BIND_READ_NONE : BIND_READ_ODD);
         }
         analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
         CHECK(button_looks(fb, r, TR(RXP_SWITCH_ON), UI_ACTION_REFUSED,
@@ -978,6 +986,8 @@ TEST_CASE(an_on_without_an_output_to_drive_is_grey_and_posts_nothing)
         ui_router_set_alert(NULL);
         CHECK(tap_switch(0u, (uint8_t)RXBUS_SBUS));
         CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+        CHECK(ui_router_alert() != NULL
+              && strcmp(ui_router_alert(), full[k]) == 0);
         said[k] = ink(st);
         f.want_on = true;
         rxp_ui_feed(&f);
@@ -994,6 +1004,7 @@ TEST_CASE(an_on_without_an_output_to_drive_is_grey_and_posts_nothing)
         CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     }
     CHECK(said[0] != said[1]);
+    CHECK(said[1] != said[2]);                /* the CAN works: no cable */
 }
 
 int main(void)

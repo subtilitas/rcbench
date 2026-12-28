@@ -4739,7 +4739,7 @@ pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
 Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
 PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
-den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
+den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`, `PINBELEGUNG DEFEKT: OUTPUTS`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
 `Durchleitung nur mit S.BUS, SUMD, CRSF, PPM: Wähle eines.`,
 `Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).`,
 `Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).` oder

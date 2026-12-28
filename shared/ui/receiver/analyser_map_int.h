@@ -77,7 +77,9 @@ bool analyser_map_press(int x, int y);
 typedef enum {
     ANM_GAP_NONE = 0, /**< an output is mapped                           */
     ANM_GAP_EMPTY,    /**< the outputs are read, and none has a channel  */
-    ANM_GAP_UNREAD    /**< the outputs are not read from the IOmcu       */
+    ANM_GAP_UNREAD,   /**< the outputs are not read from the IOmcu       */
+    ANM_GAP_ODD       /**< the IOmcu answers with pages that describe no
+                           binding: the pins are to be set anew          */
 } anm_gap_t;
 
 /**

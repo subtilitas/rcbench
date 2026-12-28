@@ -210,7 +210,8 @@ gfx_rect_t analyser_pass_switch_rect(void)
  * @return 0 for none, 1 no IOmcu, 2 armed, 3 a bus the IOmcu does not decode,
  *         4 PPM with an IOmcu before 4.58, 5 CRSF with one before 4.60,
  *         6 AUTO chosen and no bus found, 7 an IOmcu without the page,
- *         8 no output mapped, 9 the outputs not read (analyser_map_gap()).
+ *         8 no output mapped, 9 the outputs not read, 10 a binding that
+ *         describes no pins (analyser_map_gap()).
  */
 static int refusal(uint8_t bus)
 {
@@ -228,7 +229,7 @@ static int refusal(uint8_t bus)
     const anm_gap_t gap = analyser_map_gap();
     if (gap != ANM_GAP_NONE) {
         /* An ON would open the line and drive nothing. */
-        return gap == ANM_GAP_UNREAD ? 9 : 8;
+        return gap == ANM_GAP_UNREAD ? 9 : gap == ANM_GAP_ODD ? 10 : 8;
     }
     if (bus == RXBUS_AUTO_ASK) {
         return 6;
@@ -394,6 +395,9 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 9:
                 ui_action_refused(TR(RXP_MAP_UNREAD));
+                break;
+            case 10:
+                ui_action_refused(TR(OUT_NOT_MAPPED));
                 break;
             case 2:
                 ui_action_refused(TR(RXP_REFUSE_ARMED));
@@ -598,10 +602,12 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
     char why[48];
     bool has_why = rxp_reason_text(f, why, sizeof(why));
     const int no = on ? 0 : refusal(bus);
-    const bool no_map = no == 8 || no == 9;
+    const bool no_map = no >= 8;
     if (no_map) {
         (void)snprintf(why, sizeof(why), "%s",
-                       no == 8 ? TR(RXP_WHY_NO_MAP) : TR(RXP_WHY_UNREAD));
+                       no == 8   ? TR(RXP_WHY_NO_MAP)
+                       : no == 9 ? TR(RXP_WHY_UNREAD)
+                                 : TR(RXP_WHY_ODD));
         has_why = true;
     }
     const bool warn = f->enabled
