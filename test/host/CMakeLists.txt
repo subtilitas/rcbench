@@ -1340,6 +1340,7 @@ rcbench_suite(plane_parts)
 rcbench_suite(plane_batch_pages)
 rcbench_suite(plane_batch_runs)
 rcbench_suite(plane_batch_edges)
+rcbench_suite(plane_ports)
 rcbench_suite(plane_screen)
 rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the

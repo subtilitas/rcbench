@@ -65,12 +65,19 @@
 #define PL_POP_CLOSE_W 104 /**< CANCEL's, px                              */
 #define PL_POP_CELLS 15   /**< the cells of 8px of a name in one of two
                                columns: 122px                             */
-#define PL_POP_NAME_DX 30 /**< from a port, S9 in 10 x 20, to the first line
-                               of its name beside it, px                  */
+#define PL_POP_NAME_GAP 10 /**< from a port to the name beside it, px       */
+#define PL_POP_NAME_DX (20 + PL_POP_NAME_GAP) /**< from the left edge of a
+                               port, S9 in 10 x 20, to the first line of its
+                               name beside it, px                         */
+#define PL_POP_WIDE_CELLS 20 /**< the cells of 10px a name takes in a list of
+                               one column; a longer one is written in 8px */
 #define PL_POP_BESIDE 11  /**< the cells of 8px beside the port           */
 _Static_assert(PL_POP_NAME_DX + 8 * PL_POP_BESIDE <= (PL_POP_W - 20) / 2 - 18
                    && 8 * PL_POP_CELLS <= (PL_POP_W - 20) / 2 - 18,
                "a name's lines end inside one of the list's two columns");
+_Static_assert(50 + PL_POP_NAME_GAP + 8 * ((int)PLANE_POS_NAME_SIZE - 1)
+                   <= PL_POP_W - 20 - 18,
+               "a port of 5 cells and the longest name fit the one column");
 
 _Static_assert(PL_ROWS == (int)PLANE_LIST_PAGE, "the driver reads a page");
 _Static_assert(PL_ROW_H >= UI_TAP_MIN, "a plane's row is a tap target");
@@ -324,6 +331,14 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken);
  * @return 2 with the first words beside the port, 1 with all under it.
  */
 int pl_pop_lines(const char *who, bool beside, char *top, char *low, size_t n);
+/**
+ * @brief Whether a name of the list of ports has no room in its row: wider
+ *        than PL_POP_CELLS under its port in two columns, or than
+ *        PL_POP_WIDE_CELLS in one.  In two columns every row then writes its
+ *        name's first words beside the port, in one its name in 8 x 16.
+ * @return true when one is; false for a list without ports.
+ */
+bool pl_pop_small(void);
 /** @brief A button of the screen: @p id's, grey when @p on is false, the
  *         primary colour when @p go.
  *  @param c The canvas of the body.

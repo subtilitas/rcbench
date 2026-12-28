@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "link_pages_board.h"
+#include "link_pages_prog.h"
 #include "gm861.h"
 #include "plane_card_rig.h"
 #include "plane_file.h"
@@ -256,6 +257,16 @@ void render_plane_pose(const char *view)
     } else if (strcmp(what, "none") == 0) {
         pcard_fresh();
     }
+    if (strcmp(what, "rbmod-port-wide") == 0) {
+        static plane_t w;
+        (void)plane_init(&w, PLANE_GLIDER);
+        (void)plane_set_count(&w, PLANE_ASK_AILERONS, 2u);
+        rplane_fit(&w, PLANE_K_AILERON_L1, "KST_X10-0000A", 1u);
+        rplane_fit(&w, PLANE_K_AILERON_L2, "KST_X10-0000B", 2u);
+        rplane_fit(&w, PLANE_K_AILERON_R2, "KST_X10-0000C", 3u);
+        rplane_fit(&w, PLANE_K_AILERON_R1, "KST_X10-0000D", 4u);
+        pcard_plane("ASW 4Q", &w);
+    }
     if (strcmp(what, "odd") == 0) {
         static const char k_new[] = "rcbench plane, format 2\nend\n";
         pcard_put("Planes/Freestyler 5/plane.csv", k_new, sizeof(k_new) - 1u);
@@ -321,6 +332,15 @@ void render_plane_pose(const char *view)
     } else if (strncmp(what, "full", 4) == 0) {
         rplane_open("Prestige 3PK");
         rplane_tap(PLANE_C_DOT, (int)PLANE_K_OTHER_1);
+    } else if (strcmp(what, "rbmod-port-wide") == 0) {
+        /* 4 ailerons on the carrier's ports, an IOmcu too old for them: each
+         * row has its widest name and a reason under it. */
+        ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
+        rbmod_told();
+        prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS - 1u);
+        rplane_open("ASW 4Q");
+        rplane_tap(PLANE_C_DOT, (int)PLANE_K_AILERON_R1);
+        rplane_tap(PLANE_C_PORT, 0);
     } else if (strncmp(what, "rbmod", 5) == 0) {
         /* The bench's ports on the carrier, by their places. */
         ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
