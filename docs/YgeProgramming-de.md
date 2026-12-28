@@ -107,7 +107,7 @@ Die Fußleiste trägt `NEU AUSLESEN`, `DATEIEN`, `n WERTE SCHREIBEN` und `VERLAS
 
 `n WERTE SCHREIBEN` ist ein 2s-Halten, grün mit Übergang zu Bernstein, ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
 
-Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf.
+Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf: `Geschrieben und erneut ausgelesen.`
 
 `NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ABBRECHEN` behält den Entwurf.
 

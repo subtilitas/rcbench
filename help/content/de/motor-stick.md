@@ -16,7 +16,7 @@ Ein ESC wurde aufgezeichnet, ein Flycolor FlyDragon Lite 40A. Jedes andere Profi
 2. Lass den fest montierten Motor am ESC angeschlossen oder ersetze ihn durch einen Lastwiderstand an den Motorleitungen.
 3. Gib dem Lauf eine Pieptonquelle: schließe den Phasenabgriff an eine Motorleitung an und schalte ihn unter SETUP, SENSORS ein, oder lege den Shunt eines INA3221-Kanals in die Leitung vom Netzteilausgang zum ESC und stelle die Zeile des Kanals, etwa `0x40 CH2 misst`, auf NETZTEIL.
 4. Verbinde die ESC-Signalleitung mit einem unter [Ausgänge](outputs.md) als Gas zugeordneten Pin: MOTOR PWM oder ein DShot-Eintrag.
-5. Verbinde die ESC-Versorgungsleitungen mit dem Netzteilausgang. Aktiviere den PD mini [im Reiter PD MINI auf SUPPLY](supply.md#zeilen-des-pd-mini).
+5. Verbinde die ESC-Versorgungsleitungen mit dem Netzteilausgang. Aktiviere den PD mini [in den OPTIONEN von SUPPLY unter PD MINI](supply.md#zeilen-des-pd-mini).
 6. Schalte den Netzteilausgang aus.
 
 START bleibt gesperrt, bis diese Voraussetzungen erfüllt sind. Die Zeile daneben nennt den Grund, etwa `Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.` `Netzteil ist simuliert. START benötigt einen PD mini.` oder `Keine Pieptonquelle. Schalte unter SENSORS den Phasenabgriff ein oder stelle einen INA3221-Kanal auf NETZTEIL.` START benötigt einen höchstens 1000ms alten Netzteilmesswert: Ausgang aus und Strom für 200ms höchstens 20mA.

@@ -92,9 +92,9 @@ OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BE
 | PRÜFLING | Notiz zum Lauf | bis 23 Zeichen | leer | der Zustand des Laufs, `greased` oder `200g on the horn`, in der Spalte `info` der Datei jedes Laufs, bis sie geändert wird ([Logs](logs.md#was-ein-lauf-schreibt)) |
 | PRÜFLING | Bericht | EIN, AUS | EIN | ein Textbericht zu jeder Testaufzeichnung |
 
-![HV-SERVO eingeschaltet](view:servo-hv)
+![NUR HV-SERVOS](view:servo-hv)
 
-Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: ARM + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN ZUM ÜBERNEHMEN schaltet ARMED und startet.
+Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: ARM + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN: ARM + START schaltet ARMED und startet.
 
 ## Der Brown-out-Lauf
 

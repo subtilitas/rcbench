@@ -52,7 +52,7 @@ Was nicht bekannt ist:
    als Gasausgang zugeordnet ist (`Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.`) und solange das Panel
    die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`).
 5. Schließe die Versorgungsleitungen des ESC an den Netzteil-Ausgang an.
-   Als Netzteil dient der PD mini. Ist er auf SETUP abgeschaltet, verwendet
+   Als Netzteil dient der PD mini. Ist er in den OPTIONEN von SUPPLY abgeschaltet, verwendet
    das Panel seine Netzteilsimulation, die keine Hardware schaltet,
    und START wird abgelehnt mit `Netzteil ist simuliert. START benötigt einen PD mini.`. Ein Grund, der entsteht, während die Warnung PROPELLER AB? MOTOR GESICHERT? offen ist, schließt sie, und die Zeile neben START
    nennt den Grund.
@@ -967,7 +967,7 @@ Wie oft das Panel auf dem Prüfstand ein Fenster verpasst, ist nicht gemessen.
 
 ## Simulation
 
-Ist der PD mini im Reiter PD MINI auf SUPPLY ausgeschaltet, verwendet
+Ist der PD mini in den OPTIONEN von SUPPLY ausgeschaltet, verwendet
 SUPPLY die Netzteilsimulation des Panels. START wird in diesem Zustand wie
 oben beschrieben abgelehnt. Der Modellcode enthält außerdem die folgende
 ESC-Simulation. Während eines Stick-Laufs ist der Strom

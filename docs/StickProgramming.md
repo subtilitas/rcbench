@@ -48,7 +48,7 @@ What it does not know:
    a throttle (`No throttle pin assigned. Assign one on OUTPUTS.`) and while the
    panel has not read the binding from the IOmcu (`The throttle pin is not read yet. Check the link to the IOmcu.`).
 5. Connect the ESC's power leads to the supply output. The supply is the PD
-   mini: with the PD mini disabled on SETUP the panel's supply model takes
+   mini: with the PD mini disabled in SUPPLY's OPTIONS the panel's supply model takes
    its place and switches nothing, and RUN is refused with `Supply is simulated. RUN needs a PD mini.`. A reason that arises while the warning
    PROPELLER REMOVED? MOTOR SECURED? is open closes it, and the line beside RUN
    names the reason.

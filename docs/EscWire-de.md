@@ -75,7 +75,7 @@ Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am r
 
 Die Sitzung hat keine Vorgabespannung. SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis du auf eine Zahl tippst und einen anderen Wert eingibst. VERSORGUNG behält die letzte Wahl auch nach einem Neustart des Panels im nichtflüchtigen Speicher (NVS-Schlüssel `escw_by_hand`). Ohne gespeicherten Wert beginnt sie mit SWITCHED. SWITCHED nutzt den PD mini. BY HAND legt die Leitung auf high und wartet höchstens 60s auf `VERSORGUNG EIN`.
 
-Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Eliminator Circuit) auf der Mittelader des ESC würde sonst die Versorgungsschiene des Prüfstands speisen. Stecke Servos ab. Halte die rote Taste VERBINDEN 2s.
+Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Eliminator Circuit) auf der Mittelader des ESC würde sonst die Versorgungsschiene des Prüfstands speisen. Stecke Servos ab. VERBINDEN ist ein 2s-Halten, von Grün zu Rot.
 
 ![Verbinden](img/de/motor-wire-connect.png)
 

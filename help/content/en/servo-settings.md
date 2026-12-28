@@ -92,9 +92,9 @@ OPTIONS in TEST's footer, or a tap on RANGE on TEST's READY card, opens the auto
 | DUT | Run note | up to 23 characters | empty | the run's condition, `greased` or `200g on the horn`, in the `info` column of every run's file until changed ([Logs](logs.md#what-a-run-writes)) |
 | DUT | Report | ON, OFF | ON | a text report beside each test's log |
 
-![HV SERVO on](view:servo-hv)
+![HV SERVOS ONLY](view:servo-hv)
 
-With HV SERVO on and a step above 6.0V chosen, HOLD 2s: ARM + START is a tap that opens HV SERVOS ONLY first, naming the highest step; its HOLD 2s TO APPLY arms and starts.
+With HV SERVO on and a step above 6.0V chosen, HOLD 2s: ARM + START is a tap that opens HV SERVOS ONLY first, naming the highest step; its HOLD 2s: ARM + START arms and starts.
 
 ## The brown-out walk
 
