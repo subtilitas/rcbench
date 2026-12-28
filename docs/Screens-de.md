@@ -8173,7 +8173,7 @@ Adresse hin. Dann wird keiner von beiden ausgelesen.
 | INA228-Höchststrom | 1,0 bis 300,0A, Schritte von 0,1A | 204,8 | der Strom, für den der Messbereich eingestellt wird: er wählt den ADC-Bereich (ADC: Analog-Digital-Wandler) und sonst nichts. 300A ist das Auslegungsmaximum des Prüfstands; mehr lehnt der IOmcu ab. Seine Ablehnung eines Bereichs über 2000A Vollausschlag bleibt, und 300A am kleinsten Shunt, 50µΩ, erreichen sie nicht. Bis 40,96mV über dem Shunt nimmt er ±40,96mV, 78,125nV je Schritt; bis 163,84mV ±163,84mV, 312,5nV je Schritt; darüber lehnt der IOmcu das Paar ab |
 | Sensor-SDA | −1, 0, 4, 6, 14, 16, 18, 20, 26 | 16 | GPIO des IOmcu (GPIO: General-Purpose Input/Output). `-` und `+` gehen von einem dieser Werte zum nächsten und halten bei −1 und bei 26. −1: die Pins sind nicht gesetzt, und auf der Page ist kein Bauteil eingeschaltet |
 | Sensor-SCL | SDA + 1 oder −1 | 17 | der GPIO nach Sensor-SDA, und −1 mit ihm. Die Zeile zeigt den Wert und hat keine Tasten |
-| Messbereichswarnung | EIN, AUS | EIN | die Bandmeldungen `INA228-Strom am Messbereichsende.` und `INA3221 0x40 CH1 bei 1.64A übersteuert.` ([die Meldungen](#sensors-die-ina3221-bausteine)). AUS unterdrückt nur diese beiden Meldungen: die Messwerte, die ÜBERSTEUERT-Markierungen in Plots und Lauf-Logs und die Zähler übersteuerter Messungen bleiben unverändert. Der Schlüssel ist `sns_clip`; die Einstellung wirkt sofort, und ein Messbereichsende, das bei AUS erreicht wurde, wird beim Einschalten nicht nachgemeldet |
+| Messbereichswarnung | EIN, AUS | EIN | die Bandmeldungen `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` und `INA3221 0x40 CH1 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.` ([die Meldungen](#sensors-die-ina3221-bausteine)). AUS unterdrückt nur diese beiden Meldungen: die Messwerte, die ÜBERSTEUERT-Markierungen in Plots und Lauf-Logs und die Zähler übersteuerter Messungen bleiben unverändert. Der Schlüssel ist `sns_clip`; die Einstellung wirkt sofort, und ein Messbereichsende, das bei AUS erreicht wurde, wird beim Einschalten nicht nachgemeldet |
 
 Die Hilfe der beiden Zeilen nennt jeweils den zulässigen Wert zur
 Einstellung der anderen Zeile: `Bis 300.0A an 200uΩ (163.84mV)` bei INA228-Höchststrom, `Bis 800uΩ bei
@@ -8597,7 +8597,7 @@ wie bei den Strommonitoren:
 | `Dieser IOmcu kann den Phasenabgriff noch nicht lesen. Aktualisiere ihn über UPDATES.` | der Abgriff ist eingeschaltet und der IOmcu spricht ein Protokoll älter als 4.8; gesagt beim Link-Aufbau und wenn der Abgriff eingeschaltet wird, während er antwortet |
 | `Phasenabgriff an GPIO 22, 400 bis 6500Hz abgelehnt. Prüfe SENSORS.` | der IOmcu lehnte den ersten Frame ab: der Pin ist nicht erlaubt, der Tonbereich nicht einer, den er nimmt (der höchste Ton nicht über dem tiefsten, oder die Pause kürzer als die Periode des tiefsten Tons), oder er führt seit seinem Start keine Erfassung aus (Core 1 nicht gestartet). Ein Pin, den ein Ausgang, der Sensorbus, der PD mini oder ein Programmierport hält, wird als belegt abgelehnt (BUSY, Protokoll 4.17): alle 5s ohne weitere Meldung erneut angeboten, damit ein freigegebener Pin den Abgriff startet. Jede andere Ablehnung wird erst nach der nächsten Änderung unter SETUP SENSORS oder dem Link-Aufbau erneut geschrieben. Von einem IOmcu mit 4.16 oder älter, der für beides BAD_VALUE sagt, wird der Frame alle 5s erneut angeboten, wenn sein Tonbereich und seine Pause gültig sind ([Link](Link-de.md#ein-belegter-pin-am-phasenabgriff)) |
 | `Phasenabgriff: Sprung, Pause oder Perioden abgelehnt. Prüfe SENSORS.` | der IOmcu lehnte den zweiten Frame ab; nicht erneut geschrieben, bis sich ein Wert ändert |
-| `Der Phasenabgriff läuft nicht: GPIO 22 ist belegt. Wähle einen anderen Abgriff-Pin.` | der IOmcu meldet den Pin als abgelehnt, aus einem von zwei Gründen. Eine im Flash gehaltene Einstellung traf bei seinem Start auf eine Bindung: der erste Frame wird alle 5s ohne weitere Meldung erneut angeboten, damit ein freigegebener Pin den Abgriff startet. Der IOmcu führt seit seinem Start keine Erfassung aus (Core 1 nicht gestartet, Protokoll 4.17): kein Pin ist gebunden, und einen freizugeben ändert nichts. Das nächste Angebot des ersten Frames wird ohne weitere Meldung mit BAD_VALUE abgelehnt, und der Frame wird erst nach der nächsten Änderung unter SETUP SENSORS oder dem Link-Aufbau erneut angeboten; nur ein Neustart des IOmcu lässt den Abgriff laufen. Das Band sagt `Phasenabgriff an GPIO 22, 400 bis 6500Hz abgelehnt. Prüfe SENSORS.` nur für eine andere Einstellung als die, die der IOmcu behalten hat, geschrieben beim Link-Aufbau vor dem ersten Lesen des Status oder weniger als 5s, nachdem der Pin zuerst als nicht frei gemeldet oder zuletzt angeboten wurde; eine spätere Änderung geht als stilles Angebot hinaus |
+| `Der Phasenabgriff läuft nicht: GPIO 22 ist belegt. Wähle auf SENSORS einen Abgriff-Pin.` | der IOmcu meldet den Pin als abgelehnt, aus einem von zwei Gründen. Eine im Flash gehaltene Einstellung traf bei seinem Start auf eine Bindung: der erste Frame wird alle 5s ohne weitere Meldung erneut angeboten, damit ein freigegebener Pin den Abgriff startet. Der IOmcu führt seit seinem Start keine Erfassung aus (Core 1 nicht gestartet, Protokoll 4.17): kein Pin ist gebunden, und einen freizugeben ändert nichts. Das nächste Angebot des ersten Frames wird ohne weitere Meldung mit BAD_VALUE abgelehnt, und der Frame wird erst nach der nächsten Änderung unter SETUP SENSORS oder dem Link-Aufbau erneut angeboten; nur ein Neustart des IOmcu lässt den Abgriff laufen. Das Band sagt `Phasenabgriff an GPIO 22, 400 bis 6500Hz abgelehnt. Prüfe SENSORS.` nur für eine andere Einstellung als die, die der IOmcu behalten hat, geschrieben beim Link-Aufbau vor dem ersten Lesen des Status oder weniger als 5s, nachdem der Pin zuerst als nicht frei gemeldet oder zuletzt angeboten wurde; eine spätere Änderung geht als stilles Angebot hinaus |
 | `Der Phasenabgriff bekam zu viele Flanken, Pieptöne fehlen. Prüfe Kabel und Abgriff-Pause.` | der Aufnahmering oder die FIFO (First in, first out: Warteschlange) des IOmcu ist seit dem Einschalten des Abgriffs übergelaufen; der laufende Piepton wurde abgeschnitten |
 
 Die drei Einstellungsalarme (erster Frame abgelehnt, zweiter Frame abgelehnt,
@@ -8666,9 +8666,8 @@ zurück.
 
 ![SETUP CODE](img/de/setup-scanner-setup-code.png)
 
-TYPE ID in der Zeile SERVO ID, das eine ID ohne Scanner eintippt, kommt
-mit den Zeilen SERVO LABEL; bis dahin bietet die Liste von Aktives Servo
-KEINES.
+Eine ID ohne Scanner gibst du mit ID TIPPEN in der Zeile SERVO ID auf SERVO ein;
+die Liste von Aktives Servo bietet nur KEINES.
 
 ### Die Bluetooth-IMU
 
@@ -9230,7 +9229,7 @@ Ordner gilt weiter; rechts vom Titel steht der Grund:
 | mehr als 2 Ordner | `A/B/C` (`A/B` wird genommen) | `Höchstens 2 Ordnerebenen` |
 | ein Zeichen außer A-Z, 0-9, `_` und `-` | `MY LOGS` | `Nur A-Z, 0-9, _ und -` |
 | ein Gerätename von Windows: CON, PRN, AUX, NUL, COM1 bis COM9, LPT1 bis LPT9 | `AUX/LOGS` | `Reservierter Name` |
-| ein Ordner der eigenen Dateien des Prüfstands: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` wird genommen) | `Für Prüfstand-Dateien reserviert` |
+| ein Ordner der eigenen Dateien des Prüfstands: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/PRINTER`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` wird genommen) | `Für Prüfstand-Dateien reserviert` |
 
 Jeder Ordnername, den das Panel nimmt, ist ein kurzer 8.3-Name von FAT (File
 Allocation Table), auf jedem Computer derselbe. Der längste Ordner hat 17
@@ -9340,7 +9339,7 @@ abgelehnten Zeilen bleiben erhalten; eine Zeile darunter zählt den Rest.
 Eine ganz abgelehnte Datei lädt nichts und zeigt `<Datei> ist defekt: Lade eine neue (n/m).` Eine Datei, deren Lesen in einem Frame endet, der den Prüfstand
 ARMED sieht oder ein ARM, das wartet oder eingereiht ist, wird ebenfalls
 nicht geladen, wie auch immer der Prüfstand beim
-Halten stand: `<Datei> nicht geladen: ARMED, erst DISARM.`
+Halten stand: `<Datei> nicht geladen: ARMED. Tippe DISARM.`
 
 **Das Angebot beim Start.** Ein Panel, das nur mit den Standardwerten
 startet (das NVS hielt keine Einstellungen oder nach einem Löschen die
@@ -9365,10 +9364,12 @@ Bildschirm zeigt bis dahin `Keine Karte: Lege eine ein, dann öffne dies neu.` u
 dieser Karte gewählt zurück.
 
 **Was die Datei enthält.** Jede Einstellung des Schemas (die Listen von
-SETUP, MOTOR & ESC > SETTINGS, SUPPLY, SERVO, die vier INA3221-Schlüssel
+SETUP, MOTOR & ESC > OPTIONEN, SUPPLY, SERVO, die vier INA3221-Schlüssel
 von 0.21, die keine Liste zeigt) und jeden Text: den
-DUT-Namen, die beiden Aufzeichnungsordner und die Bindungen von IMU, Dial,
-Leistungsmodul und Balanciermodul, je eine Adresse und ein Name. Sensor
+DUT-Namen, die Laufnotiz, das Präfix der Servo-ID, die beiden
+Aufzeichnungsordner, Treiber und Rolle des Druckers und die Bindungen von
+IMU, Dial, Leistungs-, Auswucht-, Winkel- und Servo Modul und Drucker, je
+eine Adresse und ein Name. Sensor
 SCL wird nicht geschrieben: Er folgt Sensor SDA.
 
 **Was sie nicht enthält.** Das WLAN-Heimnetz und sein Passwort,
@@ -9415,7 +9416,7 @@ end
 - Die letzte Zeile, die nicht leer und kein Kommentar ist, lautet `end`.
   Einer abgeschnittenen Datei fehlt sie, und sie wird ganz abgelehnt.
 - Eine Datei hat höchstens 32.768 Bytes; eine vom Panel geschriebene etwa
-  12.400.
+  15.000.
 
 | Datei-Code | Ganz abgelehnt |
 | --- | --- |
@@ -9468,8 +9469,7 @@ Ein Druck fordert das Speichern zunächst an. Das Schreiben der
 Einstellungen bestätigt eine Page im NVS (Non-Volatile Storage). Dabei
 schaltet die Flash-Operation des ESP32-P4 den Cache ab; währenddessen kann
 keiner der beiden Kerne Code aus dem Flash ausführen. Geschrieben wird im ersten Frame, in dem der
-Prüfstand SAFE ist und kein Schalten auf ARMED wartet, der Ausgang des
-Netzteils aus ist und kein ON eingereiht ist und keine Zeichnung der Platine geholt
+Prüfstand SAFE ist und kein Schalten auf ARMED wartet, der Ausgang des Netzteils und PROG 5V aus sind und kein ON eingereiht ist und keine Zeichnung der Platine geholt
 oder abgelegt wird. Auf
 dem Einstellungs-Bildschirm ist das der nächste Frame, und die Beschriftung
 steht auf `GESPEICHERT`. In ARMED steht die
@@ -9821,7 +9821,7 @@ nebeneinander, AUF KARTE SPEICHERN und unten
 - ARM ist ein Tippen. STOP wirkt beim Drücken, wie jeder Stopp.
 - AUF KARTE SPEICHERN ist abgelehnt, solange ein Speichern läuft.
 - Solange das Logic-Analyser-Image antwortet, bleiben MOTOR & ESC, SERVO
-  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER und
+  und seine Funktionsseiten, OUTPUTS, SUPPLY, RECEIVER und
   BALANCE zu: Ein Tippen auf ihre Kachel zeigt
   `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
   im Alarmband. Eine davon, die offen ist, wenn das Image
@@ -9835,8 +9835,7 @@ verbundene IOmcu einen anderen Build verwendet. Die Prüfung läuft bei jedem
 Verbindungsaufbau und vergleicht SHA-256-Digests (Secure Hash Algorithm),
 keine Versionsnummern. Ein anderer Build ist ein Angebot: Es öffnet
 [Updates](#updates) mit Schritt 2 (IOMCU) als aktuellem Schritt, einmal je
-Angebot, auf dem Menü, solange der Prüfstand SAFE ist, der Ausgang der
-Versorgung aus, der Funk des Panels ganz aus und keine Installation eines
+Angebot, auf dem Menü, solange der Prüfstand SAFE ist, der Ausgang der Versorgung und PROG 5V aus, der Funk des Panels ganz aus und keine Installation eines
 Panel-Images im Gang. Das Band sagt im selben Frame
 `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.`.
 
@@ -10043,7 +10042,7 @@ das gespeicherte Heimnetz. Suche und Download brauchen:
   Taste öffnet WI-FI, dessen Home-Feld hierher zurückführt; der Funk geht dabei
   aus, wie auf jedem Weg von WI-FI weg. Eine Prüfung, die mangels
   Netz endete, sagt auf PANEL UPDATE `Speichere ein Netzwerk unter WI-FI.`;
-- einen Prüfstand in SAFE, einen ausgeschalteten Netzteilausgang und keinen
+- einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keinen
   offenen Aufzeichnungslauf.
   Sonst ist die Taste grau, und die Karte sagt
   `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`;
@@ -10085,7 +10084,7 @@ die die späteren Schritte senden.
 | --- | --- | --- |
 | 1 PANEL | eine Suche ein neueres Release fand | `2s HALTEN: LADEN & INSTALLIEREN` ([Der Download](#der-download)); die Karte nennt das Release und sagt, dass das Panel damit neu startet |
 | 2 IOMCU | der IOmcu einen anderen Build als den mitgebrachten ausführt | `2s HALTEN ZUM IOMCU-UPDATE` ([Der IOmcu](#der-iomcu)); `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe für ein älteres Image |
-| 3 C6-FUNK | der C6 eine andere Version als die des C6-Images des Release meldet | `2s HALTEN ZUM C6-FUNK-UPDATE` ([Der C6-Funk](#der-c6-funk)); die Karte sagt `Nach diesem Schritt startet das Panel neu.` |
+| 3 C6-FUNK | der C6 eine andere Version als die des C6-Images des Release meldet, oder dieselbe ohne den rcbench-Build des Release | `2s HALTEN ZUM C6-FUNK-UPDATE` ([Der C6-Funk](#der-c6-funk)); die Karte sagt `Nach diesem Schritt startet das Panel neu.` |
 | 4 DIAL | das verbundene Dial eine andere Version ausführt | `2s HALTEN ZUM DIAL-UPDATE` ([Das Dial](#das-dial)) |
 | 5 LEISTUNGSMODUL | das verbundene Leistungsmodul eine andere Version ausführt | `2s HALTEN ZUM LEISTUNGSMODUL-UPDATE` ([Die Sensormodule](#die-sensormodule)) |
 | 6 AUSWUCHTMODUL | das verbundene Auswuchtmodul eine andere Version ausführt | `2s HALTEN ZUM AUSWUCHTMODUL-UPDATE` |
@@ -10122,7 +10121,7 @@ der Schrift 8 x 16 oder 6 x 12.
 | `NICHT GEBUNDEN` | kein Gerät der Art ist auf WIRELESS gebunden |
 | `AUS` | ein Gerät ist gebunden, und sein Schalter auf WIRELESS steht auf AUS: Das Panel hält keine Verbindung zu ihm |
 | `KEIN BLUETOOTH` | ein Gerät ist gebunden und EIN, und Bluetooth LE kann es nicht verbinden: Die Verbindung zum C6 schlug fehl, oder der Host hat keinen Sync mit dem C6 |
-| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `NICHT GEMELDET` | nichts zu tun: Das Panel bringt kein IOmcu-Image mit, das mitgebrachte IOmcu-Image besteht seine Prüfung nicht, die Build-Prüfung des IOmcu gab keine Antwort, der IOmcu nimmt kein Update über CAN an, die Verbindung zum C6 schlug fehl, der C6 nannte keine Version |
+| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `ZU WENIG RAM`, `NICHT GEMELDET` | nichts zu tun: Das Panel bringt kein IOmcu-Image mit, das mitgebrachte IOmcu-Image besteht seine Prüfung nicht, die Build-Prüfung des IOmcu gab keine Antwort, der IOmcu nimmt kein Update über CAN an, die Verbindung zum C6 schlug fehl, die Verbindung zum C6 fand zu wenig internen RAM, der C6 nannte keine Version |
 
 Ein Schritt, bei dem nichts zu tun ist, wird übergangen. Steht nach einem
 Neustart ein Update-Lauf, warten stattdessen der IOmcu ohne Verbindung und
@@ -10142,9 +10141,9 @@ Lauf.
 ![Ein Schritt, gesperrt bei ARMED](img/de/updates-held.png)
 
 Ein Schritt, dessen Sperre der Bediener aufheben kann, ist gesperrt:
-ARMED, ein wartendes ARM, der Netzteilausgang an, ein offener
+ARMED, ein wartendes ARM, der Netzteilausgang oder PROG 5V an, ein offener
 Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, eine
-Panel-Installation. Das Bedienelement ist grau, die Karte nennt den Grund,
+Programmierung, die einen Port hält, eine Panel-Installation. Das Bedienelement ist grau, die Karte nennt den Grund,
 und ein Druck auf das Bedienelement nennt ihn im Meldeband. Ein laufendes
 Halten endet ohne Auslösen, wenn sich sein Schritt unter dem Finger
 ändert: Die Sperre greift, die Verbindung fällt weg, ein neueres Release
@@ -10652,7 +10651,7 @@ den Start: Das Band nennt den Grund, und das nächste Halten startet das
 Update aus dem Image im Speicher.
 
 Ein Download braucht, was eine Suche braucht: ein Heimnetz, den Prüfstand
-in SAFE ohne wartendes ARM, den Netzteilausgang aus, keinen Log-Lauf, kein
+in SAFE ohne wartendes ARM, Netzteilausgang und PROG 5V aus, keinen Log-Lauf, kein
 anderes Update und keine Panel-Installation. Solange ARMED gilt, startet
 kein Download: Das Halten des Schritts ist grau, und ein Druck nennt den
 Grund im Band. ARMED, das Netzteil, ein Log-Lauf, STOP oder das Öffnen von
@@ -10728,7 +10727,7 @@ es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
 | `Der C6-Funk hat nicht geantwortet. Starte das Panel neu.` | Die Verbindung zum C6 ist seit dem Panel-Start ausgefallen; der C6 wird im Reset gehalten. |
 | `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4.096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
 | `Das C6-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
-| `Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.` | Der Netzteilausgang ist an oder schaltet ein. |
+| `Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.` | Der Netzteilausgang oder PROG 5V ist an oder schaltet ein. |
 | `Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.` | Ein Log-Lauf ist offen. |
 | `Das C6-Update wartet: Eine Platinenzeichnung wird geladen oder gespeichert.` | Eine Platinenzeichnung wird geholt oder behalten. |
 | `Das C6-Update wartet auf das Ende des IOmcu-Updates.` | Das IOmcu-Update läuft. |
@@ -10816,7 +10815,7 @@ Während das Update läuft, zeigt die Taste nacheinander:
 | --- | --- |
 | `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT`, `SD-KARTE WIRD GELESEN` | das Image des Dial ist unterwegs ([Geräte-Images](#geräte-images)) |
 | `DIAL-UPDATE: VERBINDET` | Der Knopf-Link des Dial endet, und das Update verbindet sich mit dem gebundenen Dial |
-| `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s` | Das Dial hat BEGIN angenommen und fragt nach einem Druck seiner Bildschirmtaste; die Sekunden sind die des Dial |
+| `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`, auf einem Guition K518 `AM DIAL TIPPEN ZUM ANNEHMEN: 27s` | Das Dial hat BEGIN angenommen und fragt nach einem Druck seiner Bildschirmtaste, das K518 nach einem Tippen auf sein Glas; die Sekunden sind die des Dial |
 | `DIAL-UPDATE 37%` | der Anteil des Images, den das Dial angenommen hat |
 
 Das Band sagt `Drücke innerhalb von 30s die Taste am Dial, um das Update
@@ -10844,7 +10843,7 @@ Bricht der Link nach END ab, kann das Dial gerade installieren: Das Panel
 wartet bis zu 60s auf die Version des Dial, nur vom Dial gelesen. Startet
 in diesen 60s das Update eines anderen Geräts, meldet es zuerst das
 Warten: die Version des Dial, wenn es sie gemeldet hat, sonst `Dial hat
-sich nach dem Update nicht gemeldet.` Die Version des Images wird als
+sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Die Version des Images wird als
 erledigt gemeldet, eine andere Version als abgebrochen, `Verbindung
 verloren`.
 
@@ -10988,14 +10987,14 @@ nebeneinander; das Halten ist 812 x 64px darunter.
 
 Mit Erinnerung beim Start an und einem gespeicherten Heimnetz sucht das
 Panel einmal nach jedem Start. Die Suche wartet auf einen Moment, den der
-Prüfstand erlaubt: Splash vorbei, Prüfstand SAFE, Netzteilausgang aus, kein
+Prüfstand erlaubt: Splash vorbei, Prüfstand SAFE, Netzteilausgang und PROG 5V aus, kein
 offener Aufzeichnungslauf, WI-FI geschlossen und kein Update des
 IOmcu angeboten oder im Gang. Sind diese Bedingungen in den ersten 10min nach dem Start nicht erfüllt,
 entfällt die Suche für diesen Start.
 
 Findet die Suche ein neueres Release, erscheint die Erinnerung im Menü
 (OVERVIEW). Sie wartet, solange der Prüfstand ARMED ist, ARM angefordert
-ist, der Netzteilausgang eingeschaltet ist oder das IOmcu-Update angeboten
+ist, der Netzteilausgang oder PROG 5V eingeschaltet ist oder das IOmcu-Update angeboten
 wird oder läuft. Sobald diese Hindernisse
 entfallen und das Menü zu sehen ist, öffnet sie sich.
 
@@ -11049,7 +11048,7 @@ dem Halten und dem eigentlichen Schreiben bleibt der Flash unverändert.
 | `SHA-256-Prüfsumme und Firmware werden geprüft.` | die Prüfungen laufen |
 
 ABBRECHEN beendet den Download. Er endet auch bei STOP, bei ARMED, beim
-Einschalten des Netzteilausgangs, beim Beginn eines Aufzeichnungslaufs,
+Einschalten des Netzteilausgangs oder von PROG 5V, beim Beginn eines Aufzeichnungslaufs,
 beim Laden einer Platinenzeichnung oder 180s nach dem Halten. Der laufende
 Build bleibt erhalten. SCHLIESSEN führt zu UPDATES zurück oder zum Menü,
 wenn die Installation aus der Erinnerung gestartet wurde.
@@ -11078,8 +11077,9 @@ Aktuelle Einschränkungen:
 
 ## Outputs
 
-Öffne OUTPUTS über die Kachel unter SETUP oder die Zeile ZIEL auf
-MOTOR & ESC. Das Home-Feld führt zum Ausgangsbildschirm zurück.
+Öffne OUTPUTS über die Kachel unter SETUP, die Zeile ZIEL auf MOTOR & ESC, den
+ersten Eintrag der PORT-Liste von SERVO, solange kein Pin als SERVO PWM gebunden
+ist, oder `OUTPUTS ÖFFNEN` auf der Registerkarte ZUORDNEN von RECEIVER. Das Home-Feld führt zum Ausgangsbildschirm zurück.
 Bei geöffneter Protokollliste schließt es zunächst die Liste ohne Auswahl;
 OUTPUTS bleibt geöffnet. Der Bildschirm zeigt die an IOmcu-Pins gebundenen
 Protokolle, ihre Pins und die Programmierports. Von SETUP aus öffnet der Bildschirm auf der
@@ -11091,6 +11091,7 @@ einer Zeile ZIEL aus zeigt er das von diesem Prüfstand angesteuerte Ziel:
 | --- | --- |
 | der Kachel OUTPUTS auf SETUP | der Übersicht, AUS |
 | der Zeile ZIEL von MOTOR & ESC | dem Protokoll, an das die Gas-Pins gebunden sind; dem Eintrag PROG-PORT eines DShot-Ports ohne Pin daneben; der Übersicht, solange sie an mehrere gebunden sind (`GEMISCHT`), zwei Ports das Gas treiben oder keines bekannt ist |
+| der PORT-Liste von SERVO, ZUORDNEN von RECEIVER | SERVO PWM |
 
 ![Outputs](img/de/outputs.png)
 
@@ -11389,8 +11390,9 @@ hält ein Ankreuzfeld von 24px, den Pin-Namen in 16 x 28 (`GPIO 28`, 112px) und 
 den Pin hält, oder sein Pad in 8 x 16, höchstens 18 Zeichen. Die letzte
 Rasterzeile endet bei Körper-y 492, 4px über dem Alarmband. Die offene
 Protokoll-Liste hält die 8 Protokolle in einer Spalte mit Zeilen von 48px
-(7,2mm) ab der Oberkante der Fläche und die Einträge PROG-PORT in einer
-zweiten Spalte mit denselben Zeilen daneben; mit 4 Einträgen ist die Liste
+(7,2mm) ab der Oberkante der Fläche und die Einträge PROG-PORT in der
+letzten Spalte mit denselben Zeilen daneben, hinter der S.BUS-Spalte, wo der
+IOmcu eine hat; mit 4 Einträgen und ohne S.BUS-Spalte ist die Liste
 600 x 392px groß und endet bei Körper-y 436. Darauf wird keine Katze gezeichnet.
 
 Ein Pin, den ein anderes Protokoll hält, wird mit grau gefülltem Kästchen
@@ -11721,7 +11723,8 @@ stehen oben links; die Tabelle PINS darunter, 171px breit, Zeilen von
 Tabellen stehen 8px frei von der äußersten Taste, die eine 600px breite
 Platine haben kann, auch bei einem Pad direkt an ihrer Kante. Die
 Protokoll-Liste öffnet über der Platine: die Protokolle in einer Spalte mit
-Zeilen von 48px, die Einträge PROG-PORT in einer zweiten Spalte daneben.
+Zeilen von 48px, S.BUS, S.BUS FAST und COPY S.BUS in einer zweiten, solange der
+IOmcu sie meldet, und die Einträge PROG-PORT in der letzten Spalte.
 
 LETZTER SCHREIBVORGANG steht rechts der Fläche der Liste, 140 x 56px ab x 296:
 die Beschriftung in 8 x 16, das Ergebnis in der größten Schrift von 12 x 24, 10 x 20
@@ -12104,8 +12107,8 @@ kein Löschen. Wie lange ein Page Program auf dem Flash des Moduls dauert, ist
 nicht gemessen; die Konsolenzeile nach jedem Speichervorgang trägt den Wert.
 
 Bei einem Stromausfall während des Speicherns bleibt die vorherige Bindung
-erhalten. Der unvollständige Record scheitert an der Prüfsumme; sein
-Vorgänger bleibt der neueste gültige. Gelöscht wird nie der Sektor mit dem
+erhalten. Jeder Record trägt die Zahl seiner 0-Bits und deren
+Komplement; an ihr scheitert der unvollständige Record, und sein Vorgänger bleibt der neueste gültige. Gelöscht wird nie der Sektor mit dem
 noch benötigten Record.
 
 Pages, die der Bildschirm nicht beschreiben kann — ein Pin in zwei Slots,
@@ -12191,8 +12194,9 @@ gewählten Pins zeigt er `DIESE PLATINE HAT KEINE VERLÖTETEN PINS.` und
 Auf einer eigenen Seite beschrieben: [Auswuchten](Balance-de.md).
 
 Die Registerkarte WUCHTEN zeigt einen festen Winkel (265°) und zwei feste Werte
-(0,42g Vibration, 0,35g zuzufügende Masse), solange kein Sensor verbaut ist.
-Die Marke SIMULIERT und der Text „Nicht gemessen.“ stehen unter den Werten,
+(0,42g Vibration, 0,35g zuzufügende Masse), solange kein Auswuchtmodul gebunden und EIN ist; mit einem zeigt sie dessen
+sechs Messwerte. Ohne Modul stehen die Marke SIMULIERT und der Text
+„Nicht gemessen.“ unter den vier Werten,
 20px hoch und 88px breit. Die Registerkarten PRÜFGESTELL und FLUGMODELL zeigen
 Platzierungshilfen und tragen keine Marke.
 
