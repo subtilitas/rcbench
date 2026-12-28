@@ -32,10 +32,12 @@ shared/bench/kst_prog.c | 2143 +-100 | row 7 moved the card and file parts out; 
 
 # Tables left whole.
 shared/text/include/ui_text.def | none | owner 2026-10-21: one file, all languages
+test/host/test_srvn_screen.c | none | 1,157 lines: the cases of that one screen on one rig
 test/host/test_link_pages.c | none | one register map
 
 # Modules left whole.
 shared/servo/servo_test.c | none | one state machine; 14 of its 24 statics cross every cut
+shared/ui/servo_node/srvn_screen.c | none | 1,036 lines: the screen's state, touch handling and the OFFs it owes a node on one struct
 firmware/panel/components/wifi_access/wifi_access.c | 1643 +-100 | one state struct used 275 times; macros read by path; owner 2026-10-23: accepted as is, no split planned
 
 # Tools left whole.
