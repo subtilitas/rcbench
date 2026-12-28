@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The KST programmer on a servo node port
- *         (shared/ui/node_link/rio_prog.c) end to end: the node half over the
+ *         (shared/node_link/rio_prog.c) end to end: the node half over the
  *         remote IOmcu context and its tunnel model (rio_prog_rig.h), the node
  *         IOmcu's KST page (shared/outputs/kst_port.c) and the simulated servo
  *         of kst_sim.h.
@@ -34,7 +34,7 @@
 #include "link_page_ids.h"
 #include "link_pages_kst.h"
 #include "link_pages_prog.h"
-#include "../../shared/ui/node_link/rio_prog_test.h"
+#include "../../shared/node_link/rio_prog_test.h"
 
 #define MV 5000u
 #define MA 1000u

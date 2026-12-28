@@ -16,7 +16,7 @@
 #include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"
-#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_node/servo_node_prep_test.h"
 #include "../../shared/ui/plane/plane_screen_test.h"
 
 /** @brief S1's NEUTRAL, 0.1us. */

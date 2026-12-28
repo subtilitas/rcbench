@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's controller as the bench's one state sees it
- *         (shared/ui/node_link/srv_pair.c with srv_node.c on the scripted node
+ *         (shared/ui/servo_node/srv_pair.c with srv_node.c on the scripted node
  *         of srv_rig.h): an ARM asked of the controller by another caller is
  *         dropped before it goes and handed to the pair, the pair's own ARM
  *         goes once with its roles, SRV_ACCEPT goes once and is dropped by a
@@ -30,8 +30,8 @@
 #include "wireless_srv.h"
 #include "link_pages_control.h"
 #include "../../shared/ui/frame/ui_band_test.h"
-#include "../../shared/ui/node_link/srv_node_test.h"
-#include "../../shared/ui/node_link/srv_pair_test.h"
+#include "../../shared/node_link/srv_node_test.h"
+#include "../../shared/ui/servo_node/srv_pair_test.h"
 
 /* The rig with the link up and a fresh frame, SAFE. */
 static void up(rig_t *g)

@@ -15,7 +15,7 @@
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"
-#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_node/servo_node_prep_test.h"
 
 /* servo_screen_core_int.h, whose layout macros the rig has too. */
 const char *nr_port_why(void);

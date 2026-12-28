@@ -47,9 +47,9 @@
 #include "wireless_srv.h"
 
 #include "servo_ready_int.h"
-#include "../../shared/ui/node_link/servo_node_drive_test.h"
-#include "../../shared/ui/node_link/servo_node_target_test.h"
-#include "../../shared/ui/node_link/srv_win_test.h"
+#include "../../shared/ui/servo_node/servo_node_drive_test.h"
+#include "../../shared/ui/servo_node/servo_node_target_test.h"
+#include "../../shared/node_link/srv_win_test.h"
 
 /** @brief The node's view and the tunnel's snapshot the cases edit. */
 static srv_view_t v;

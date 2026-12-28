@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief ESC wire programming on a servo node port
- *         (shared/ui/node_link/rio_esc.c) end to end: the node half over the
+ *         (shared/node_link/rio_esc.c) end to end: the node half over the
  *         remote IOmcu context and its tunnel model (rio_esc_rig.h), the node
  *         IOmcu's ESC_WIRE and ESC_DATA pages (shared/outputs/esc_port.c) and
  *         the simulated ESC of ew_sim.h.
@@ -30,7 +30,7 @@
 
 #include "rio_esc_rig.h"
 #include "rio_prog.h"
-#include "../../shared/ui/node_link/rio_esc_test.h"
+#include "../../shared/node_link/rio_esc_test.h"
 
 /* ------------------------------------------------------- the node's IOmcu */
 

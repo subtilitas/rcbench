@@ -34,7 +34,7 @@
 #include "label_layout.h"
 #include "png_enc.h"
 #include "print_spec.h"
-#include "../../shared/ui/label/label_bitmap_test.h"
+#include "../../shared/label/label_bitmap_test.h"
 
 /** @brief The longest label's bitmap. */
 static uint8_t s_bits[LABEL_BMP_MAX];

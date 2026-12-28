@@ -80,7 +80,7 @@ KEYS: dict[str, tuple[int, str]] = {
     "logs/log_compare_draw.c": (1, "a file's chip"),
     "logs/log_graph_draw.c": (1, "a trace's chip switches it"),
     "logs/log_viewer_draw.c": (2, "a run's row, on the list and to compare"),
-    "node_link/outputs_node_draw.c": (1, "a port's row opens it"),
+    "outputs/outputs_node_draw.c": (1, "a port's row opens it"),
     "outputs/outputs_grid_draw.c": (2, "UNBIND ALL PINS, a pin"),
     "outputs/picker_draw.c": (1, "a pin of the picker"),
     "plane/plane_batch_draw.c": (1, "a run"),

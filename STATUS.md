@@ -1369,7 +1369,7 @@ written and read back through the LOGS reader). A SERVO or MOTOR run with a serv
 target adds the node's columns before `source`: `node window` and per node port its mean
 current, highest current and mean voltage, one row per node window, the stream at 20 packets
 a second during the run so a step of 2 marks a missing window (`shared/bench/log_node.c`,
-`shared/ui/node_link/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens-bench.md#servo-node-columns-in-a-run-file)).
+`shared/node_link/srv_win_log.c`, `test_log_node_cols`; [the columns](docs/Screens-bench.md#servo-node-columns-in-a-run-file)).
 SETUP > SENSORS sets up to four INA3221
 parts at 0x40 to 0x43: per part FITTED, per channel its shunt (0 off, 5.0 to 1000.0mΩ) and
 what it watches (NONE, an output OUT 1 to OUT 8, one of the four programming ports, SUPPLY),
@@ -1701,7 +1701,7 @@ rows keeps RESET and SAVE; a dimmed panel woken by the Dial), with the
 Built and host-tested, not run with a node: the panel's side of the power
 node ([docs/Nodes.md](docs/Nodes.md), "The panel"). The controller on the
 panel's Bluetooth LE hub, owner 2 (`shared/ui/wireless/pnode_ctl.c`, the power
-role's handler on the rcnode central `shared/ui/wireless/rnode_ctl.c` that the
+role's handler on the rcnode central `shared/node_link/rnode_ctl.c` that the
 balance node's controller runs on as well, `test_rnode_ctl` with a third
 handler; `test_pnode_ctl` against a scripted host stack and node: the profile's
 UUIDs, INFO's protocol, role and INA228 set-up, UP, STALE after 300ms and
@@ -1896,7 +1896,7 @@ rounds of posts and pumps.
 The UART link, the heartbeat on IO21 and the RUN pulse on IO14 build for
 the ES3C28P; the link host and the framing under them are the suites of
 `link_host.c` and `link_uart.c`. The panel's client is
-`shared/ui/node_link/srv_node.c` (`test_srv_node`).
+`shared/node_link/srv_node.c` (`test_srv_node`).
 The node's screen ([The servo node's screen](docs/Nodes-servo.md)) is
 pure C under the host suite: `test_node_srv_view` (the graph and tile
 geometry for 0 to 9 active outputs, active by the IOmcu's rule from its
@@ -2549,10 +2549,10 @@ nothing written) is host-tested against the same model with a horn held at a blo
 ### Servo label
 
 The label of a servo id for a Supvan T50M Pro label printer is built and host-tested; SERVO
-LABEL's PRINT row and the debug console print it. `shared/ui/label/label_bitmap.c` holds the printer's column-major bitmap,
+LABEL's PRINT row and the debug console print it. `shared/label/label_bitmap.c` holds the printer's column-major bitmap,
 48 bytes a column, least significant bit first; reading (0, 0) on a 40x30mm roll is column 0,
 head row 351, and (319, 223) is column 223, head row 32 (`test_label_bitmap`).
-`shared/ui/label/label_layout.c` places the QR (Quick Response) code from the vendored qrcodegen
+`shared/label/label_layout.c` places the QR (Quick Response) code from the vendored qrcodegen
 1.8.0 (`third_party/qrcodegen`) at level M, versions 1 to 3, quiet zone 2 modules, beside or
 over the prefix, the serial and DUT NAME, for rolls of 15 to 48mm by 20 to 100mm
 (`test_label_layout`). Where the height drops a DUT NAME line, the id is joined in one line over DUT NAME in
@@ -2563,7 +2563,7 @@ suite compares 11 labels with `test/host/fixtures/label/`, and `test/tools/test_
 decodes their codes with OpenCV or zbarimg. Print quality and a scan of a printed label are
 not measured.
 
-`shared/ui/label/print_ctl.c` is the printer's Bluetooth LE client on the `blec` task
+`shared/label/print_ctl.c` is the printer's Bluetooth LE client on the `blec` task
 (`firmware/panel/main/panel_print.c`): the bound address, a link made for a request and ended
 30s after the last answer, a QUERY for the roll, the layout and one print buffer encoded each
 5ms poll in one heap block, the PRINT job and the counter's verdict, 23 errors with EN and DE
@@ -2576,8 +2576,8 @@ on the station are step H1: the first link of a session took 4.94s, later ones 0
 0.8s, the MTU was 240, the build 37ms to 42ms, a 40x30mm label 4.2s to 6.7s from the request
 to its verdict, and an IMU at 100Hz with the Dial linked lost no frame during a job.
 
-The screens' side of printing is `shared/ui/label/print_req.c` (the requests and the view the frame
-task reads) and `shared/ui/label/wireless_printer.c`: SETUP > WIRELESS > PRINTER with 8 rows, SEARCH
+The screens' side of printing is `shared/label/print_req.c` (the requests and the view the frame
+task reads) and `shared/ui/wireless/wireless_printer.c`: SETUP > WIRELESS > PRINTER with 8 rows, SEARCH
 fed by the controller's scan (`PRINT_REQ_SCAN`: public addresses `A4:93:40`, 10s, refused while
 ARMED, while a job, a scan or a device update runs, waiting up to 10s for Bluetooth LE), the
 bind into `prn_ble` and `prn_name`, and the frame-task tick that marks a printed servo and puts a
@@ -2611,7 +2611,7 @@ describes the ORGSTA S001 from the station's decode of 2026-12-02;
 labels take the narrow layout (`test_label_narrow`): the code at 3 dots a
 module. No S001 label has printed from the panel yet, and the reading of
 3-dot codes by a phone or scanner is a station check.
-`shared/ui/label/prn_ble.c` builds a `protocols/bleuart` profile from a spec
+`shared/label/prn_ble.c` builds a `protocols/bleuart` profile from a spec
 (`prn_profile_of()`) and lists a scan's devices by `prn_match()` over
 several specs (`prn_ble_match()`), each with its spec's index and score
 (`test_prn_ble`). The central writes up to 244B without response as
@@ -2619,7 +2619,7 @@ several specs (`prn_ble_match()`), each with its spec's index and score
 for up to 1,000ms (`test_bleuart_ext`); a service in the Bluetooth base is
 searched in 16 bits (`test_bleuart_profile`).
 The panel reads up to 16 card files of `BENCH/PRINTER/CONF` beside the
-built-in file into an index (`shared/ui/label/prn_index.c`): each file's id,
+built-in file into an index (`shared/label/prn_index.c`): each file's id,
 name, version and match lines, or its code and line; the 17th file on is
 counted (E31), an unreadable one is E32. One file drives the printer of an
 id: a card file of a higher version than the built-in's, else the
@@ -2669,7 +2669,7 @@ each holds. `git ls-files <directory>` lists the files of one.
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | yes | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -3267,7 +3267,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_node_graph`](test/host/test_node_graph.c): The display node's graph model without hardware (`firmware/node/main/screen/node_graph.c`).
 - [`test_node_gview`](test/host/test_node_gview.c): The display node's graph screen without hardware (`firmware/node/main/screen/node_gview.c`).
 - [`test_node_light`](test/host/test_node_light.c): The display node's strip inputs and LIGHT chip (`firmware/node/main/board/node_light.c`).
-- [`test_node_motor`](test/host/test_node_motor.c): MOTOR & ESC on the servo node's outputs (`shared/ui/node_link/node_motor.c`): the node's throttle outputs read from the remote IOmcu's snapshot, held to the node's own reading of the same pages (`firmware/node/main/` `node_srv_thr.c`'s `nthr_bound()`); where the run's motors are; ARM's refusals in their order and at their limits; what the run asks of the bench's one state; the node's BENCH page in the bench state; the gap judgement at its ms boundaries and across the clock's wrap; INA228 SOURCE SERVO NODE changed on a SAFE bench only.
+- [`test_node_motor`](test/host/test_node_motor.c): MOTOR & ESC on the servo node's outputs (`shared/ui/motor/node_motor.c`): the node's throttle outputs read from the remote IOmcu's snapshot, held to the node's own reading of the same pages (`firmware/node/main/` `node_srv_thr.c`'s `nthr_bound()`); where the run's motors are; ARM's refusals in their order and at their limits; what the run asks of the bench's one state; the node's BENCH page in the bench state; the gap judgement at its ms boundaries and across the clock's wrap; INA228 SOURCE SERVO NODE changed on a SAFE bench only.
 - [`test_node_policy`](test/host/test_node_policy.c): The node's battery and sleep decisions (`firmware/node/main/common/node_policy.c`).
 - [`test_node_pwr_sens`](test/host/test_node_pwr_sens.c): The power node's INA228 search and shunt setting (`firmware/node/main/sensor/node_pwr_sens.c`), over the modelled bus of `fake_ina.h`.
 - [`test_node_recs`](test/host/test_node_recs.c): The records of the node's own settings (`firmware/node/main/common/node_recs.c`).
@@ -3409,7 +3409,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_pnode_ctl`](test/host/test_pnode_ctl.c): The panel's power node controller (`pnode_ctl.h`) against a scripted host stack and power node.
 - [`test_pnode_meter`](test/host/test_pnode_meter.c): The power node's readings on the panel (`pnode_meter.h`).
 - [`test_pnode_shunt`](test/host/test_pnode_shunt.c): The panel's SHUNT write to the power node (`pnode_ctl.h`) against the scripted host stack and node of `pnode_rig.h`.
-- [`test_port_mail`](test/host/test_port_mail.c): The programming ports between the panel's control task and its UI task (`shared/ui/node_link/port_mail.c`).
+- [`test_port_mail`](test/host/test_port_mail.c): The programming ports between the panel's control task and its UI task (`shared/ui/outputs/port_mail.c`).
 - [`test_port_name`](test/host/test_port_name.c): The names of the bench's ports (`port_name.h`): connector and position on the rbmod carrier V1 and V2, the GPIO on a module, S1 to S9 on the servo node(9x)'s board, a port of J1 by its GPIO while the version is not known, and the 25 and 20 cells the PORT button and a READY card hold.
 - [`test_port_ref`](test/host/test_port_ref.c): Port references (`port_ref.h`): the node ports S1 to S9 at their limits, `SET_SERVO_TARGET`'s values 0 to 13 both ways, each node port's GPIO on boards 3 and 4, the compact and full names in English and German at their field widths, the 25-cell PORT button line with local pins and node ports, and the setting's range.
 - [`test_port_screens`](test/host/test_port_screens.c): The programming ports on the screens (protocol 4.26): the view the control task hands them (`shared/ui/outputs/port_view.c`), the OUTPUTS PROG PORT entry (`outputs_port_entry.c`) and the board view with a port picked (`picker_port.c`).
@@ -3421,11 +3421,11 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_print_ctl_ends`](test/host/test_print_ctl_ends.c): The label printer's controller (`print_ctl.h`) on the scripted stack and printer of `print_rig.h`, each way a request ends without a label: every error of `print_err_t` reached, with its text in English and German; the printer gone (the connect unanswered for 10s, the connect refused for want of a radio link, and the link dropped in SENDING with a reconnect inside 5s that prints, one whose counter stays, and none); a second drop after the reconnect, in the counter check and in step 11, giving no verdict; a request that does not wait out a retry gap grown to 30s; an abort while connecting ending the connect; the MTU at 130 refused and 131 taken; the heap block refused; a device update running, and `print_ctl_busy()` for the update's refusal.
 - [`test_print_ctl_scan`](test/host/test_print_ctl_scan.c): The label printer's scan (`print_ctl.h`, `PRINT_REQ_SCAN`) on the scripted stack of `print_rig.h`: the list holds only public addresses A4:93:40:xx:xx:xx, with their names and RSSI, never a device for the service it advertises, and no connect follows the scan; a random address binds nothing; the refusals while a job or a scan runs, while ARMED and while a device update runs, and the busy flag the update reads; a switch to ARMED stops the scan; a label stops it and prints; the wait for Bluetooth and its end at 10s; a lingering link ends before a scan, which then lists the bound printer, and a job's link is left; a bind of the bound address keeps the roll and labels left, another address clears them and State, also while a job runs, whose end leaves them clear; the frame task's ask.
 - [`test_print_ctl_spec`](test/host/test_print_ctl_spec.c): The label printer's controller (`print_ctl.h`) driven by its printer file: the built-in T50M Pro file, its profile and its scan match, each value the controller takes from a file at its ends (the least MTU, the roll limits, the heap block's cap, a stream without compression, the dictionary in the stream's header), `print_ctl_driver()`'s refusals, `print_ctl_no_driver()` ending every request with NO PRINTER FILE, a request waiting for the driver on its way (`print_ctl_drv_wait()`), and the roll a file of `roll source fixed` takes from `print_ctl_roll()`, whose new pick drops the roll read.
-- [`test_prn_ble`](test/host/test_prn_ble.c): A printer file's Bluetooth LE side (`shared/ui/label/prn_ble.c`): the profile a parsed file asks for, and the scan over several files.
+- [`test_prn_ble`](test/host/test_prn_ble.c): A printer file's Bluetooth LE side (`shared/label/prn_ble.c`): the profile a parsed file asks for, and the scan over several files.
 - [`test_prn_bundle`](test/host/test_prn_bundle.c): The printer files' release bundle (`shared/prnfiles`): the strict read, every refusal with its code and line, the signature gate, the version rules of the card write, and `<id>.NEW` before the rename.
 - [`test_prn_fuzz`](test/host/test_prn_fuzz.c): Random printer files and random printers for the printer engine, with what a caller relies on checked on every case.
 - [`test_prn_image`](test/host/test_prn_image.c): The engine's image stream with the T50M Pro file against the station's captures (`test/host/fixtures/supvan`, H0) and against `protocols/supvan`.
-- [`test_prn_index`](test/host/test_prn_index.c): The printer files' index (`shared/ui/label/prn_index.c`, `prn_index_build.c`): card files and built-in files listed with their facts or their refusal, the 16-file limit, which file drives an id (PLAN section 3.5, row by row), the order of precedence of a scan, its match and the bound printer's best file.
+- [`test_prn_index`](test/host/test_prn_index.c): The printer files' index (`shared/label/prn_index.c`, `prn_index_build.c`): card files and built-in files listed with their facts or their refusal, the 16-file limit, which file drives an id (PLAN section 3.5, row by row), the order of precedence of a scan, its match and the bound printer's best file.
 - [`test_prn_job`](test/host/test_prn_job.c): The engine's job on what the T50M Pro file does not use, with the suites' printer files (`fixtures/printers`): writes without response, a step done on its write, a wait step, a delay, a poll on two conditions with a saved variable, a check, row frames, a notify joiner; a length joiner with a tail and a checksum, chunks without pad, a relink to a step and to the verdict, the verdicts "done" and "result"; the abort range; the start's refusals; a value too large for its encoding; the 120s limit.
 - [`test_prn_job_vs_sv`](test/host/test_prn_job_vs_sv.c): Byte identity, layer 3: `protocols/supvan`'s `sv_job` and the engine with `protocols/printers/supvan-t50m-pro.prn`, each against its own simulated printer (`sv_sim.h`), through every scenario of `test_supvan_job.c` and `test_supvan_job_ends.c`. Each scenario runs twice, once per job; the run fails on the first write whose time, bytes, length or kind differ, and on any state the scenario looks at (the step, the end, relinked, counted) that differs.
 - [`test_prn_parse`](test/host/test_prn_parse.c): The printer file reader: the T50M Pro file and the suites' fixtures read as written; each refusal E01 to E30 with its line, made by one change of the T50M Pro file; CRLF line ends; the limits of 8,192B, 120B a line and 256 lines on both sides; a refused file leaves the spec zeroed; `prn_spec_check()` on damaged specs; the advertisement match and its score.
@@ -3444,7 +3444,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_prog_hold`](test/host/test_prog_hold.c): What the programmers hold (`prog_hold.c`): the ARM refusal and the band's SAFE chip read one table, so every programmer that keeps the bench from arming shows on the band, an ESC wire session included.
 - [`test_prog_link`](test/host/test_prog_link.c): The panel's side of the programming ports' page: what is read, what is wanted and the one write between them.
 - [`test_prog_link_ask`](test/host/test_prog_link_ask.c): The panel's side of the PROG page: a port's PIN and FUNC written on the operator's ask (`shared/bench/prog_link.c`, protocol 4.26).
-- [`test_prog_node`](test/host/test_prog_node.c): The KST and HITEC screens on a servo node port (`shared/ui/node_link/prog_node.c`) and their READY card (`servo_prog_ready.c`): the port's name in English and German, every reason CONNECT is refused, the ask before a session at another voltage switches the node's other ports off, and the card's PORT and supply rows with the supply row's OFF reaching the SERVO NODE screen's request queue.
+- [`test_prog_node`](test/host/test_prog_node.c): The KST and HITEC screens on a servo node port (`shared/ui/servo_node/prog_node.c`) and their READY card (`servo_prog_ready.c`): the port's name in English and German, every reason CONNECT is refused, the ask before a session at another voltage switches the node's other ports off, and the card's PORT and supply rows with the supply row's OFF reaching the SERVO NODE screen's request queue.
 - [`test_prog_port`](test/host/test_prog_port.c): The programming ports and the PROG link page (`shared/outputs/prog_port.c`).
 - [`test_prog_port_fn`](test/host/test_prog_port_fn.c): The programming ports' functions (`shared/outputs/prog_port.c`, protocol 4.26 and 4.28): FUNC per port, SERVO PWM, NONE, DSHOT150, DSHOT300 or DSHOT600.
 - [`test_prog_rail`](test/host/test_prog_rail.c): Programming on the servo node's common rail (`shared/outputs/prog_rail.c` over `power_page.c` and the SUPPLY page), with the port switches (FITTED 0x1FF) and without them (FITTED 0).
@@ -3474,13 +3474,13 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_report_lines`](test/host/test_report_lines.c): The lines of the IOmcu's 3s console report (`report_lines.h`).
 - [`test_report_steps`](test/host/test_report_steps.c): The IOmcu's 3s console report, one line per pass (`report_steps.h`), over a transport and a snapshot source this suite controls: a host that is there or not, a room that is set per pass, and counts of every snapshot and every line.
 - [`test_reset_cause`](test/host/test_reset_cause.c): Why the IOmcu last started: one case per pattern of POWMAN `CHIP_RESET`, WATCHDOG REASON, the boot ROM's boot word and WATCHDOG `SCRATCH2/3`, and the text the console prints.
-- [`test_rio`](test/host/test_rio.c): The remote IOmcu context (`shared/ui/node_link/rio.c`): the snapshot of the servo node's IOmcu through the page tunnel, requests in session and snapshot mode, which ends count as errors, and the link's end.
-- [`test_rio_bind`](test/host/test_rio_bind.c): OUTPUTS' binding written to the servo node's IOmcu through the remote IOmcu context (`shared/ui/node_link/rio_bind.c`): the staged pages and their commit without a SERVO write, the cause read after a refusal, the tunnel ending mid-write as an error with nothing assumed, and every gate that sends nothing.
-- [`test_rio_esc`](test/host/test_rio_esc.c): ESC wire programming on a servo node port (`shared/ui/node_link/rio_esc.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_esc_rig.h`), the node IOmcu's `ESC_WIRE` and `ESC_DATA` pages (`shared/outputs/esc_port.c`) and the simulated ESC of `ew_sim.h`.
-- [`test_rio_esc_yge`](test/host/test_rio_esc_yge.c): YGE programming on a servo node port (`shared/ui/node_link/rio_esc.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_esc_rig.h`), the node IOmcu's `YGE_PROG` and `YGE_DATA` pages (`shared/outputs/yge_port.c`) and the simulated ESC of `oy_sim.h`.
-- [`test_rio_prog`](test/host/test_rio_prog.c): The KST programmer on a servo node port (`shared/ui/node_link/rio_prog.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_prog_rig.h`), the node IOmcu's KST page (`shared/outputs/kst_port.c`) and the simulated servo of `kst_sim.h`.
-- [`test_rio_prog_hitec`](test/host/test_rio_prog_hitec.c): The HITEC programmer on a servo node port (`shared/ui/node_link/rio_prog.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_prog_rig.h`), the node IOmcu's HITEC page (`shared/outputs/hitec_port.c`) and the servo model of `hitec_sim.h`.
-- [`test_rio_pulse`](test/host/test_rio_pulse.c): The run's pulse on a programming port of the node's IOmcu (`shared/ui/node_link/rio_pulse.c`) against the IOmcu's own rules (`node_iomcu_rig.h`): the set-up, the commands and their period, the errors at their boundary, and the bit taken off after; and OUTPUTS' port jobs (`rio_bind.c`), refused, lost and with the bit still on.
+- [`test_rio`](test/host/test_rio.c): The remote IOmcu context (`shared/node_link/rio.c`): the snapshot of the servo node's IOmcu through the page tunnel, requests in session and snapshot mode, which ends count as errors, and the link's end.
+- [`test_rio_bind`](test/host/test_rio_bind.c): OUTPUTS' binding written to the servo node's IOmcu through the remote IOmcu context (`shared/node_link/rio_bind.c`): the staged pages and their commit without a SERVO write, the cause read after a refusal, the tunnel ending mid-write as an error with nothing assumed, and every gate that sends nothing.
+- [`test_rio_esc`](test/host/test_rio_esc.c): ESC wire programming on a servo node port (`shared/node_link/rio_esc.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_esc_rig.h`), the node IOmcu's `ESC_WIRE` and `ESC_DATA` pages (`shared/outputs/esc_port.c`) and the simulated ESC of `ew_sim.h`.
+- [`test_rio_esc_yge`](test/host/test_rio_esc_yge.c): YGE programming on a servo node port (`shared/node_link/rio_esc.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_esc_rig.h`), the node IOmcu's `YGE_PROG` and `YGE_DATA` pages (`shared/outputs/yge_port.c`) and the simulated ESC of `oy_sim.h`.
+- [`test_rio_prog`](test/host/test_rio_prog.c): The KST programmer on a servo node port (`shared/node_link/rio_prog.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_prog_rig.h`), the node IOmcu's KST page (`shared/outputs/kst_port.c`) and the simulated servo of `kst_sim.h`.
+- [`test_rio_prog_hitec`](test/host/test_rio_prog_hitec.c): The HITEC programmer on a servo node port (`shared/node_link/rio_prog.c`) end to end: the node half over the remote IOmcu context and its tunnel model (`rio_prog_rig.h`), the node IOmcu's HITEC page (`shared/outputs/hitec_port.c`) and the servo model of `hitec_sim.h`.
+- [`test_rio_pulse`](test/host/test_rio_pulse.c): The run's pulse on a programming port of the node's IOmcu (`shared/node_link/rio_pulse.c`) against the IOmcu's own rules (`node_iomcu_rig.h`): the set-up, the commands and their period, the errors at their boundary, and the bit taken off after; and OUTPUTS' port jobs (`rio_bind.c`), refused, lost and with the bit still on.
 - [`test_rnode_ctl`](test/host/test_rnode_ctl.c): The panel's rcnode central (`rnode_ctl.h`) under a third handler, the probe, which is neither the power node's nor the balance node's: a role runs on the core with its hooks alone.
 - [`test_rpbb_ads`](test/host/test_rpbb_ads.c): The ADS131M08 frame codec (`firmware/rpbb/core/rpbb_ads.c`).
 - [`test_rpbb_ctl`](test/host/test_rpbb_ctl.c): The core 1 control tick of both rpbb converters (`firmware/rpbb/core/rpbb_ctl.c`), without a plant.
@@ -3808,8 +3808,8 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_sprog_draw`](test/host/test_sprog_draw.c): The servo programmers' frame (`sprog_draw.c`): the flow of the rows, the head, the notes and their pager, the lists of 2 to 7 entries, the files list, the rows' controls and the hold page, on the fake brand of `sprog_rig.h`.
 - [`test_sprog_page`](test/host/test_sprog_page.c): The servo programmers' frame's page builder (`sprog_page.c`): the lines and their room, the groups that fold into "and n more", the fit at the 28px pitch and the parts of a page too long for one, on the fake brand of `sprog_rig.h`.
 - [`test_srv_accept`](test/host/test_srv_accept.c): The panel's own ACCEPT ask and its rail packet ask (`srv_accept.h`) over the scripted node of `srv_rig.h` and the bench's one state (`bench_pair.h`, `srv_pair.h`).
-- [`test_srv_bond`](test/host/test_srv_bond.c): The panel's bond with the servo node (`shared/ui/node_link/srv_bond.c`).
-- [`test_srv_log`](test/host/test_srv_log.c): The servo node's log (`shared/ui/node_link/srv_log.c`): when RSRVnnn.CSV runs, its header and rows, its gaps, the logger's word, and LOGS reading the file back (`shared/logfile`).
+- [`test_srv_bond`](test/host/test_srv_bond.c): The panel's bond with the servo node (`shared/node_link/srv_bond.c`).
+- [`test_srv_log`](test/host/test_srv_log.c): The servo node's log (`shared/node_link/srv_log.c`): when RSRVnnn.CSV runs, its header and rows, its gaps, the logger's word, and LOGS reading the file back (`shared/logfile`).
 - [`test_srv_node`](test/host/test_srv_node.c): The servo node's controller on the panel (`srv_node.h`): the servo role's handler on the rcnode central, over a scripted host stack and node.
 - [`test_srv_node_bond`](test/host/test_srv_node_bond.c): The servo node's controller on the panel without and with a bonded link (`srv_node_bonded()`, `srv_node.c`), over the scripted node of `srv_rig.h`.
 - [`test_srv_node_held`](test/host/test_srv_node_held.c): A person's completed 2s hold for an ON or a set point as the panel's controller gives it to the node (`srv_node_held()`, `srv_node_go.c`), the requests that carry its number (`srvn_req.h`), and a run's end that did not arrive, over the scripted node of `srv_rig.h`.
@@ -3817,11 +3817,11 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_srv_node_pw`](test/host/test_srv_node_pw.c): The servo node's controller (`srv_node.h`): the rail packet asked for while SERVO NODE wants it, once a link, and a node that refuses it; a rail trip on the frames owes SAFE and every OFF and drops the ONs owed; SERVO NODE's requests (`srvn_req.h`) handed to the controller as its own calls; TEST's ARM written with SURFACE only.
 - [`test_srv_node_tun`](test/host/test_srv_node_tun.c): The page tunnel in the servo node controller's write scheduler (`srv_node.c` with `srv_tun.h`), over the scripted node of `srv_rig.h`: a `SRV_TUN` goes in a KEEPALIVE's place, stamped with its flags and clock at the send, only while the panel passes and the stream runs; the KEEPALIVE's cadence holds while batches run at a 60ms and a 100ms write time; a STOP keeps a queued batch back; the link's end mid- batch.
 - [`test_srv_node_win`](test/host/test_srv_node_win.c): The servo node's controller on the panel with the channel stream (`srv_node.h`, `srv_win.h`): WINREP, the KEEPALIVE with the panel's clock, the stream's loss while ARMED, and the channel writes of the SERVO NODE screens, over the scripted node of `srv_rig.h`.
-- [`test_srv_pair`](test/host/test_srv_pair.c): The servo node's controller as the bench's one state sees it (`shared/ui/node_link/srv_pair.c` with `srv_node.c` on the scripted node of `srv_rig.h`): an ARM asked of the controller by another caller is dropped before it goes and handed to the pair, the pair's own ARM goes once with its roles, `SRV_ACCEPT` goes once and is dropped by a stop or a SAFE, the frame's events reach the pair once, and a local stop (the link to the local IOmcu lost while ARMED) owes the node its `SRV_STOP` first.
-- [`test_srv_thr`](test/host/test_srv_thr.c): The panel's THROTTLE and BENCH subscription to the servo node (`shared/ui/node_link/srv_thr.c`) through its controller (`srv_node.c`) on the scripted node of `srv_rig.h`, and the panel's writes judged by the node's own throttle rules (`firmware/node/main/servo_ble/node_srv_thr.c`, `node_srv_policy.c`).
-- [`test_srv_tun`](test/host/test_srv_tun.c): The panel's end of the servo node's page tunnel (`shared/ui/node_link/srv_tun.c`): writes of up to 18 frames, answers by tag, the 1000ms limits, BUSY, DROPPED, CLOSED, a NACK, a STOP and the link's end.
-- [`test_srv_win`](test/host/test_srv_win.c): The servo node's channel stream on the panel (`shared/ui/node_link/srv_win.c`): the slices of a long notification joined, and the model the SERVO NODE screens read.
-- [`test_srv_win_page`](test/host/test_srv_win_page.c): The panel's joiner of a long STREAM notification (`shared/ui/node_link/srv_win.c`) on `RCNODE_T_SRV_PAGE` (`rcnode_sub.h`), 14 + 2n bytes: its length taken from the register count in byte 10, at n = 0, at the most one slice holds (13, 40 bytes), one past it (14, 42 bytes), at the most (32, 78 bytes), and with a corrupt count: over 32, or a count that names fewer bytes than the notification carries.
+- [`test_srv_pair`](test/host/test_srv_pair.c): The servo node's controller as the bench's one state sees it (`shared/ui/servo_node/srv_pair.c` with `srv_node.c` on the scripted node of `srv_rig.h`): an ARM asked of the controller by another caller is dropped before it goes and handed to the pair, the pair's own ARM goes once with its roles, `SRV_ACCEPT` goes once and is dropped by a stop or a SAFE, the frame's events reach the pair once, and a local stop (the link to the local IOmcu lost while ARMED) owes the node its `SRV_STOP` first.
+- [`test_srv_thr`](test/host/test_srv_thr.c): The panel's THROTTLE and BENCH subscription to the servo node (`shared/node_link/srv_thr.c`) through its controller (`srv_node.c`) on the scripted node of `srv_rig.h`, and the panel's writes judged by the node's own throttle rules (`firmware/node/main/servo_ble/node_srv_thr.c`, `node_srv_policy.c`).
+- [`test_srv_tun`](test/host/test_srv_tun.c): The panel's end of the servo node's page tunnel (`shared/node_link/srv_tun.c`): writes of up to 18 frames, answers by tag, the 1000ms limits, BUSY, DROPPED, CLOSED, a NACK, a STOP and the link's end.
+- [`test_srv_win`](test/host/test_srv_win.c): The servo node's channel stream on the panel (`shared/node_link/srv_win.c`): the slices of a long notification joined, and the model the SERVO NODE screens read.
+- [`test_srv_win_page`](test/host/test_srv_win_page.c): The panel's joiner of a long STREAM notification (`shared/node_link/srv_win.c`) on `RCNODE_T_SRV_PAGE` (`rcnode_sub.h`), 14 + 2n bytes: its length taken from the register count in byte 10, at n = 0, at the most one slice holds (13, 40 bytes), one past it (14, 42 bytes), at the most (32, 78 bytes), and with a corrupt count: over 32, or a count that names fewer bytes than the notification carries.
 - [`test_srvn_bus`](test/host/test_srvn_bus.c): SERVO NODE > BUS's model (`srvn_bus.c`): the rows per binding, the skips of READ ALL 9 (a BEC, its state not known, a throttle, no switch, no programming port), and the sequence against a model of the two programmers and the node's ports: one port on at a time, KST then HITEC D, the ports on at the start switched off first, the waits at `1999/2000ms` (the feed), `999/1000ms` (a port's OFF) and `29999/30000ms` (a step), LEAVE on the press, every STOP, link loss and late end with all off, a second port on beside the one read ending it with all off, SERVO's target put back, and a wrap of the ms clock.
 - [`test_srvn_bus_tab`](test/host/test_srvn_bus_tab.c): SERVO NODE > BUS's tab (`srvn_bus_tab.c`, `srvn_bus_draw.c`) through the router, against `srvn_test_sim.h`'s model of the node and the KST and HITEC models fed as the control task feeds them: READ ALL 9 after its 2s hold, refused with its reason (no snapshot, a programmer not idle, the node not SAFE, a STOP, no rail state, board 3, the target locked); the question before it switches node ports off, its CANCEL and its hold; LEAVE on the press with 2 and 3 contacts down; a STOP and the link's end with all off; SERVO NODE left; SERVO's target put back; the foot row's KST, HITEC, ESC WIRE and YGE; the rows drawn.
 - [`test_srvn_draw`](test/host/test_srvn_draw.c): SERVO NODE's drawing (`srvn_draw.c`, `srvn_tabs.c`) through the router onto the host framebuffer: every tab and the channel view of each channel, in the states the node reports (ARMED, SAFE, an ARM asked, the rail off, starting, at its set point and tripped), with values stale, without a window, without a link, with the source list open and with a hold running. Each picture differs from the one before its change and paints the panel. The node is `render_srvn.c`'s servo node(9x); its views are posed as the screenshots are.

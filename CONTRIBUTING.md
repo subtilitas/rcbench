@@ -468,11 +468,11 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | --- | --- |
 | `frame` | router, status band, alerts, STOP, guide, focus, screenshot, splash, home |
 | `controls` | buttons, icons, settings lists, tabs, sliders, keypad, keyboard, plot, footer |
-| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists |
+| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists, servo label |
 | `servo_run` | LIMIT RUN, RUDDER, RUDDER AUTO, the READY card, start and end of a run |
 | `prog_servo` | programming of KST and HITEC servos |
 | `prog_esc` | programming of an ESC (electronic speed controller): signal wire, throttle stick, YGE |
-| `motor` | MOTOR & ESC, BALANCE |
+| `motor` | MOTOR & ESC, BALANCE, the servo node's throttle outputs |
 | `supply` | SUPPLY, the supply chip, who holds a supply or a programming port |
 | `receiver` | RECEIVER |
 | `outputs` | OUTPUTS, LAYOUT, PICK A PIN, board drawing, names of pins and ports |
@@ -480,11 +480,14 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | `files` | FILES, text viewer and editor |
 | `setup` | SETUP, settings backup, SENSORS, QR scanner, WI-FI, ABOUT |
 | `update` | UPDATES, PANEL UPDATE, IOMCU |
-| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node |
-| `node_link` | the servo node's connection, its ports as targets, runs and programmers on them |
-| `servo_node` | the SERVO NODE screen |
-| `label` | label printer, servo label |
+| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node; label printer |
+| `servo_node` | the SERVO NODE screen; the servo node's ports as targets, runs and programmers on them |
 | `plane` | PLANE |
+
+What draws nothing and words nothing lies below the screens in a module of its own:
+the connection to the nodes in `shared/node_link`, the label printer's client and
+layout in `shared/label`. `tools/check_layers.py` fails on an include of `shared/ui`
+from there.
 
 ### The folders of firmware/node/main
 

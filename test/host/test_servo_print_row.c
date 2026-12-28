@@ -32,9 +32,9 @@
 
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
-#include "../../shared/ui/label/print_ctl_test.h"
-#include "../../shared/ui/label/servo_label_rows_test.h"
-#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/label/print_ctl_test.h"
+#include "../../shared/ui/servo/servo_label_rows_test.h"
+#include "../../shared/ui/wireless/wireless_printer_test.h"
 #include "../../shared/ui/setup/scan_flow_test.h"
 
 /** @brief The printer the cases bind. @{ */

@@ -92,11 +92,13 @@ shared/files: fm png shot text
 shared/fwupdate: fw
 shared/gfx: gfx
 shared/la_sr: la
+shared/label: label print prn
 shared/ledstrip: ledstrip
 shared/link: console link rcbench
 shared/logfile: card fault log servo
 shared/mstime: mstime
 shared/ncore: ncore
+shared/node_link: node port rio rnode servo srv
 shared/outputs: bind board chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
 shared/plane: plane
 shared/prnfiles: prn
@@ -112,22 +114,20 @@ shared/touch: cst816 ft5x06 touch
 shared/ui/controls: ui
 shared/ui/files: files help text
 shared/ui/frame: busfault cmd overview screen shot splash start stop ui
-shared/ui/label: label print prn servo wireless
 shared/ui/logs: graph help log logs run
-shared/ui/motor: mbal motor
-shared/ui/node_link: node outputs port prog rio servo srv
+shared/ui/motor: mbal motor node
 shared/ui/outputs: board copy help layout outputs picker pin port ports ui
 shared/ui/plane: plane
 shared/ui/prog_esc: esc yge
 shared/ui/prog_servo: hitec kst sprog
 shared/ui/receiver: analyser help rx
 shared/ui/servo: servo
-shared/ui/servo_node: help srvn
+shared/ui/servo_node: help prog servo srv srvn
 shared/ui/servo_run: ready servo
 shared/ui/setup: about help sbk scan scanner sensors settings wifi
 shared/ui/supply: band nobodys off on prog prog5v supply
 shared/ui/update: board carrier coproc help iomcu upd update
-shared/ui/wireless: ang bal balance dial imu nb node pnode rnode wireless wl
+shared/ui/wireless: ang bal balance dial imu nb node pnode wireless wl
 shared/vibe: vibe
 shared/webaccess: wa
 

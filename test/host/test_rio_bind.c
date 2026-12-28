@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief OUTPUTS' binding written to the servo node's IOmcu through the remote
- *         IOmcu context (shared/ui/node_link/rio_bind.c): the staged pages and
+ *         IOmcu context (shared/node_link/rio_bind.c): the staged pages and
  *         their commit without a SERVO write, the cause read after a refusal,
  *         the tunnel ending mid-write as an error with nothing assumed, and
  *         every gate that sends nothing.

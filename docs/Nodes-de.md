@@ -50,7 +50,7 @@ enthält den Hinweis des Projekts.
 | Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/screen/node_setup.c`, `firmware/node/main/screen/node_setup_view.c`, `firmware/node/main/common/node_scan.c` |
 | die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
 | die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/common/node_store.c`, `firmware/node/main/common/node_set.c` |
-| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/wireless/node_cfg_link.c` |
+| die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/node_link/node_cfg_link.c` |
 | Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/board/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_disp.c` |
 | die Werte auf seinen Bildschirmen | `firmware/node/main/screen/node_vals.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |

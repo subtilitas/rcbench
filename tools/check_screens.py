@@ -58,21 +58,21 @@ OPEN = {
         "the one state of the supply: its set points, the asks for ON and "
         "OFF, and what it reads"),
     "srvn_screen.h": Open(
-        ("frame", "logs", "node_link", "plane", "servo", "servo_run"),
+        ("frame", "logs", "plane", "servo", "servo_run"),
         "the servo node as last heard, and the test runs on its channels"),
     "outputs_screen.h": Open(
-        ("motor", "node_link", "receiver", "servo", "setup", "supply",
+        ("motor", "receiver", "servo", "servo_node", "setup", "supply",
          "layout_screen.c", "picker_screen.c"),
         "the one binding of pins and the way into OUTPUTS; LAYOUT and the "
         "board view show the same binding"),
     "outputs_node.h": Open(
-        ("motor", "outputs", "servo_run"),
+        ("motor", "servo_run", "outputs_screen.c", "outputs_view.c"),
         "OUTPUTS' third view: the servo node's pins"),
     "picker_screen.h": Open(
         ("outputs_view.c",), "OUTPUTS' second view: the board"),
     "servo_screen.h": Open(
-        ("frame", "label", "logs", "node_link", "outputs", "prog_servo",
-         "receiver", "servo_run", "setup", "supply", "wireless"),
+        ("frame", "logs", "outputs", "prog_servo", "receiver", "servo_node",
+         "servo_run", "setup", "supply", "wireless"),
         "SERVO's one target and what runs on it"),
     "motor_screen.h": Open(
         ("prog_esc", "servo_node", "wireless"),
@@ -89,10 +89,8 @@ OPEN = {
         "a text file opened, and the words for an error, a size and a time"),
     "balance_screen.h": Open(
         ("motor",), "the rotor and its blades, one for both BALANCE pages"),
-    "wl_search.h": Open(
-        ("label",), "SEARCH opened for the label printer"),
     "settings_screen.h": Open(
-        ("controls", "label", "outputs", "wireless"),
+        ("controls", "outputs", "wireless"),
         "SETUP's own rows and lists, which stand in these folders"),
     "upd_screen.h": Open(
         ("setup", "coproc_update_screen.c"),

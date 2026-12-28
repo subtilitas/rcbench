@@ -34,7 +34,7 @@
 #include "ui_setlist.h"
 #include "ui_textkey.h"
 #include "../../shared/ui/controls/ui_textkey_test.h"
-#include "../../shared/ui/label/servo_label_rows_test.h"
+#include "../../shared/ui/servo/servo_label_rows_test.h"
 #include "../../shared/ui/servo/servo_screen_test.h"
 
 /** @brief The hub list's SERVO LABEL heading: the profile's 14 rows

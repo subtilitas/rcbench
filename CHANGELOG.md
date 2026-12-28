@@ -26,6 +26,16 @@ history is in git.
 - PLANE's list of the bench's ports writes every servo's name whole: `QUERRUDER RECHTS AUSSEN` was cut at 20 cells. With
   a name over 20 cells in the list every name is written in 8 x 16 beside its port, and the reason a port gives no pulse
   keeps the line under it.
+- Developers: the connection to the nodes and the label printer's client are modules of their own below the screens,
+  `shared/node_link` and `shared/label`; the files of `shared/ui/node_link` and `shared/ui/label` that draw or word
+  something lie with their screens. `tools/check_layers.py` fails on an include of `shared/ui` from the two modules
+  ([Building](docs/Building.md#layers)).
+- Developers: `tools/prefixes.txt` names the words the files of each folder begin with and the header behind each short
+  form such as `nsp_`; `tools/check_prefixes.py --check` fails in CI on a name beside it.
+- Developers: the modelled servo and the synchronisation search, which no firmware calls, moved from `shared/servo` to
+  `test/host`. `tools/module_sources.py --check` fails on a C file of `shared/` that no source under `firmware/` reaches.
+- Developers: the compiler names a screen without a `case` in the router; SERVO NODE's own screen takes its drawing keys
+  from `gfx_key_bytes()`.
 - Developers: every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT` to 1000 and `GIT_HTTP_LOW_SPEED_TIME` to 60:
   a fetch that receives under 1000 bytes/s for 60s fails and `actions/checkout` runs it again, up to 3 attempts. A fetch
   that stood without data held a job to its 10min limit twice.

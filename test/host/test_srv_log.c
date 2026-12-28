@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The servo node's log (shared/ui/node_link/srv_log.c): when RSRVnnn.CSV
+ * @brief The servo node's log (shared/node_link/srv_log.c): when RSRVnnn.CSV
  *        runs, its header and rows, its gaps, the logger's word, and LOGS
  *        reading the file back (shared/logfile).
  *
@@ -20,7 +20,7 @@
 #include "log_name.h"
 #include "log_preset.h"
 #include "srv_log.h"
-#include "../../shared/ui/node_link/srv_log_test.h"
+#include "../../shared/node_link/srv_log_test.h"
 
 #include <stdio.h>
 #include <string.h>

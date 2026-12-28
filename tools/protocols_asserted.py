@@ -37,7 +37,7 @@ ASSERTED = {
         "shared/plane/plane.c": (
             "PLANE_ADDR_SIZE == BLEU_ADDR_TEXT_MAX",
         ),
-        "shared/ui/label/prn_index_build.c": (
+        "shared/label/prn_index_build.c": (
             "PRN_INDEX_MAX < BLEU_MATCH_NONE",
         ),
         "firmware/panel/main/panel_ble.c": (
@@ -62,7 +62,7 @@ ASSERTED = {
             "BLEU_FOUND_MAX <= IMU_FOUND_MAX",
             "WIT_CMD_LEN <= BLEU_WRITE_MAX",
         ),
-        "shared/ui/wireless/node_cfg_link.c": (
+        "shared/node_link/node_cfg_link.c": (
             "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
@@ -71,7 +71,7 @@ ASSERTED = {
             "DK_LEN_INFO <= BLEU_PARAM_MAX",
             "DK_PKT_MAX <= BLEU_WRITE_MAX",
         ),
-        "shared/ui/wireless/rnode_ctl.c": (
+        "shared/node_link/rnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
@@ -102,7 +102,7 @@ ASSERTED = {
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
             "ANG_BLE_OWNER < BLEU_OWNER_MAX",
         ),
-        "shared/ui/node_link/srv_node.c": (
+        "shared/node_link/srv_node.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
             "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
@@ -111,16 +111,16 @@ ASSERTED = {
             "RCNODE_SRV_PW_LEN <= BLEU_EVT_DATA",
         ),
         # The servo node's long packets come in events of BLEU_EVT_DATA.
-        "shared/ui/node_link/srv_win.c": (
+        "shared/node_link/srv_win.c": (
             "SRV_WIN_SLICE == BLEU_EVT_DATA",
         ),
         # A SRV_TUN is one long write.
-        "shared/ui/node_link/srv_tun.c": (
+        "shared/node_link/srv_tun.c": (
             "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
         ),
         # The printer's central: its owner in a token, a command in one
         # long write, an address in the view's printer field.
-        "shared/ui/label/print_ctl.c": (
+        "shared/label/print_ctl.c": (
             "PRINT_BLE_OWNER < BLEU_OWNER_MAX",
             "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
@@ -292,7 +292,7 @@ ASSERTED = {
         # The panel's central keeps INFO whole, takes a packet in one event
         # and writes a control in one write: the rcnode central every role
         # runs on, and the power node's handler on it.
-        "shared/ui/wireless/rnode_ctl.c": (
+        "shared/node_link/rnode_ctl.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
@@ -303,13 +303,13 @@ ASSERTED = {
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # A node's own settings come in one event and go in one write.
-        "shared/ui/wireless/node_cfg_link.c": (
+        "shared/node_link/node_cfg_link.c": (
             "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The panel's motor run on the servo node: its BENCH subscription
         # is one of the node's slots and the whole BENCH page fits it.
-        "shared/ui/node_link/srv_thr.c": (
+        "shared/node_link/srv_thr.c": (
             "SRV_THR_SLOT < RCNODE_SUB_SLOTS",
             "LINK_BN_COUNT <= RCNODE_SUB_COUNT_MAX",
             "SRV_THR_SENSE_SLOT < RCNODE_SUB_SLOTS"
@@ -335,7 +335,7 @@ ASSERTED = {
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The servo node's client alike, with its 26-byte frame.
-        "shared/ui/node_link/srv_node.c": (
+        "shared/node_link/srv_node.c": (
             "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
             "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
             "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
@@ -344,19 +344,19 @@ ASSERTED = {
         ),
         # The panel joins the servo node's long packets from its events: a
         # short packet is one event, a long one's length fits a byte.
-        "shared/ui/node_link/srv_win.c": (
+        "shared/node_link/srv_win.c": (
             "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
             "RCNODE_PKT_LONG <= 255u",
         ),
         # A SRV_TUN is one long write, and the panel waits for a tunnel
         # answer as long as the node waits for one frame's.
-        "shared/ui/node_link/srv_tun.c": (
+        "shared/node_link/srv_tun.c": (
             "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
             "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
         ),
         # The bench's one state reads the servo node's frame events, ports
         # and rail packet STATE as they are.
-        "shared/ui/node_link/srv_pair.c": (
+        "shared/ui/servo_node/srv_pair.c": (
             "PAIR_EV_STOP == RCNODE_SEV_STOP"
             " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
             " && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
@@ -480,10 +480,10 @@ ASSERTED = {
         # The printer's central writes a command in one long write; a
         # file's edges are the bitmap's and its longest line fits the
         # bitmap's.
-        "shared/ui/label/print_ctl.c": (
+        "shared/label/print_ctl.c": (
             "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
         ),
-        "shared/ui/label/print_spec.c": (
+        "shared/label/print_spec.c": (
             "(int)LABEL_EDGE_TOP == (int)PRN_EDGE_TOP "
             "&& (int)LABEL_EDGE_BOTTOM == (int)PRN_EDGE_BOTTOM "
             "&& (int)LABEL_EDGE_LEFT == (int)PRN_EDGE_LEFT "

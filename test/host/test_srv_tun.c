@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The panel's end of the servo node's page tunnel
- *         (shared/ui/node_link/srv_tun.c): writes of up to 18 frames, answers
+ *         (shared/node_link/srv_tun.c): writes of up to 18 frames, answers
  *         by tag, the 1000ms limits, BUSY, DROPPED, CLOSED, a NACK, a STOP and
  *         the link's end.
  *
@@ -12,8 +12,8 @@
 #include "bleuart.h"
 #include "srv_tun.h"
 #include "srv_win.h"
-#include "../../shared/ui/node_link/srv_tun_test.h"
-#include "../../shared/ui/node_link/srv_win_test.h"
+#include "../../shared/node_link/srv_tun_test.h"
+#include "../../shared/node_link/srv_win_test.h"
 
 #include <stdint.h>
 #include <string.h>

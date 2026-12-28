@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The panel's joiner of a long STREAM notification
- *         (shared/ui/node_link/srv_win.c) on RCNODE_T_SRV_PAGE (rcnode_sub.h),
+ *         (shared/node_link/srv_win.c) on RCNODE_T_SRV_PAGE (rcnode_sub.h),
  *         14 + 2n bytes: its length taken from the register count in byte 10,
  *         at n = 0, at the most one slice holds (13, 40 bytes), one past it
  *         (14, 42 bytes), at the most (32, 78 bytes), and with a corrupt count:
@@ -19,7 +19,7 @@
 #include "rcnode_sub.h"
 #include "rcnode_tun.h"
 #include "srv_win.h"
-#include "../../shared/ui/node_link/srv_win_test.h"
+#include "../../shared/node_link/srv_win_test.h"
 
 #include <stdint.h>
 #include <string.h>

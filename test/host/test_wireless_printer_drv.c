@@ -24,8 +24,8 @@
 #include "prn_fixture.h"
 #include "prn_index.h"
 #include "wireless_printer.h"
-#include "../../shared/ui/label/print_ctl_test.h"
-#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/label/print_ctl_test.h"
+#include "../../shared/ui/wireless/wireless_printer_test.h"
 
 /** @brief Fail the case and return when @p c is false. */
 #define REQUIRE(c)                                                         \

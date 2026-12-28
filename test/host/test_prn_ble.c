@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief A printer file's Bluetooth LE side (shared/ui/label/prn_ble.c): the
+ * @brief A printer file's Bluetooth LE side (shared/label/prn_ble.c): the
  *        profile a parsed file asks for, and the scan over several files.
  *
  * Under test: the T50M Pro file of record gives the Supvan profile the

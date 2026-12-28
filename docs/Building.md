@@ -18,7 +18,9 @@ rcbench/
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
     theme/                the look all displays share: dark and light palette, brightness and contrast · the panel's geometry and common sizes
-    ui/                   the panel's screens and controls, one folder each: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · node_link · servo_node · label · plane
+    ui/                   the panel's screens and controls, one folder each: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · servo_node · plane
+    label/                the label printer without its screens: bitmap, layout with the QR code, the printer files' index, the Bluetooth LE client and its job
+    node_link/            the panel's connection to the nodes: the client every node kind shares, the servo node's controller, its page tunnel and the IOmcu behind it
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -29,7 +31,7 @@ rcbench/
     outputs/              channels · driver table · the ARMED state, slew and staleness
     rsn9/                 the servo node(9x)'s servo rail: the board's interface (rsn9_rail.h), TPS55285, HUSB238 and INA3221 drivers and the start, test and stop machine
     safety/               heartbeat generator (panel) and monitor (IOmcu) · IOmcu reset cause · IOmcu loop watchdog
-    servo/                limit and synchronisation searches · servo model
+    servo/                limit search · sweep · automatic test · RUDDER AUTO
     can/                  bit timing for both controllers · MCP2515 registers · echo self-test · transmit queue
     esc/                  ESC programming profiles, their JSON reader and registry
     sense/                sensors on the I2C bus and their schedule: INA228 and INA3221 current monitors · AS5600 angle · QMI8658 and ADXL345 acceleration · TMP1075 temperature · TCA9554 port expander
@@ -135,11 +137,12 @@ This table is written from the list with `tools/check_layers.py --update`:
 <!-- layers:start -->
 | Level | Holds | Modules |
 | --- | --- | --- |
-| code 10 | The images: one firmware each | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
-| code 9 | Parts of the firmware that build on other parts of it | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
-| code 8 | Drivers and glue on an SDK (software development kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
-| code 7 | Pins of the panel's board; the touch injector's rules | `firmware/panel/components/board` · `testbench/touch-injector/core` |
-| code 6 | The panel's screens; the LA's files | `shared/ui` · `shared/la_sr` |
+| code 11 | The images: one firmware each | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 10 | Parts of the firmware that build on other parts of it | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 9 | Drivers and glue on an SDK (software development kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 8 | Pins of the panel's board; the touch injector's rules | `firmware/panel/components/board` · `testbench/touch-injector/core` |
+| code 7 | The panel's screens; the LA's files | `shared/ui` · `shared/la_sr` |
+| code 6 | The panel's radio clients: the nodes, the label printer | `shared/label` · `shared/node_link` |
 | code 5 | Services on the bench's model | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
 | code 4 | Outputs, updates, a plane's set-up; the rules every node shares | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
 | code 3 | The bench's model, sensors, safety and card files; the small screens | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
@@ -234,7 +237,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | yes | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | yes | | yes |
 
 ## Toolchains
 

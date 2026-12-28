@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srv_rig.h"
-#include "../../shared/ui/node_link/srv_node_test.h"
+#include "../../shared/node_link/srv_node_test.h"
 
 /* A node with the stream, linked, INFO read, a frame of SAFE; bonded as
  * @p bonded says. */

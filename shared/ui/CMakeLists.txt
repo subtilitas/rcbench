@@ -41,16 +41,14 @@ set(SRCS
     outputs/ui_pinlist.c
     outputs/port_name.c
     outputs/port_ref.c
-    node_link/port_ref_node.c
-    node_link/servo_node_target.c
-    node_link/servo_node_drive.c
-    node_link/servo_node_link.c
-    node_link/servo_node_line.c
-    node_link/servo_node_ready.c
-    node_link/servo_node_run.c
-    node_link/servo_node_prep.c
+    servo_node/servo_node_target.c
+    servo_node/servo_node_drive.c
+    servo_node/servo_node_line.c
+    servo_node/servo_node_ready.c
+    servo_node/servo_node_run.c
+    servo_node/servo_node_prep.c
     servo_run/servo_run_node.c
-    node_link/servo_node_runs.c
+    servo_node/servo_node_runs.c
     frame/ui_board.c
     update/carrier_rev.c
     frame/ui_router.c
@@ -132,7 +130,7 @@ set(SRCS
     servo/servo_lists.c
     logs/run_info.c
     servo/servo_pick.c
-    label/servo_label_rows.c
+    servo/servo_label_rows.c
     servo_run/servo_run_supply.c
     servo_run/servo_angle_pick.c
     servo_run/servo_angle_node.c
@@ -238,13 +236,13 @@ set(SRCS
     setup/sensors_rows.c
     outputs/outputs_screen.c
     outputs/outputs_grid_draw.c
-    node_link/outputs_node.c
-    node_link/outputs_node_draw.c
+    outputs/outputs_node.c
+    outputs/outputs_node_draw.c
     outputs/outputs_view.c
     outputs/outputs_port.c
     outputs/outputs_port_entry.c
     outputs/port_view.c
-    node_link/port_mail.c
+    outputs/port_mail.c
     outputs/picker_screen.c
     outputs/picker_geometry.c
     outputs/picker_draw.c
@@ -284,9 +282,7 @@ set(SRCS
     wireless/imu_sensor.c
     wireless/imu_view.c
     wireless/dial_ctl.c
-    wireless/rnode_ctl.c
     wireless/pnode_ctl.c
-    wireless/node_cfg_link.c
     wireless/pnode_meter.c
     wireless/dial_stream.c
     wireless/dial_panel.c
@@ -295,21 +291,8 @@ set(SRCS
     frame/ui_focus_screens.c
     wireless/bal_ctl.c
     wireless/ang_node.c
-    node_link/srv_node.c
-    node_link/srv_node_chan.c
-    node_link/srv_node_go.c
-    node_link/srv_node_view.c
-    node_link/srv_win.c
-    node_link/srv_win_log.c
-    node_link/srv_tun.c
-    node_link/srv_thr.c
-    node_link/node_motor.c
-    node_link/rio.c
-    node_link/rio_bind.c
-    node_link/rio_prog.c
-    node_link/rio_pulse.c
-    node_link/prog_node.c
-    node_link/rio_esc.c
+    motor/node_motor.c
+    servo_node/prog_node.c
     prog_esc/esc_wire_node.c
     servo_node/srvn_req.c
     servo_node/srvn_model.c
@@ -328,17 +311,15 @@ set(SRCS
     servo_node/srvn_bus_tab.c
     servo_node/srvn_bus_draw.c
     servo_node/help_srvn.c
-    node_link/srv_log.c
     wireless/nb_core.c
     wireless/node_balance.c
     wireless/wireless_bal.c
     wireless/wireless_ang.c
     wireless/wireless_srv.c
-    node_link/srv_pair.c
-    node_link/srv_bond.c
-    node_link/srv_accept.c
-    label/wireless_printer.c
-    label/wireless_printer_drv.c
+    servo_node/srv_pair.c
+    servo_node/srv_accept.c
+    wireless/wireless_printer.c
+    wireless/wireless_printer_drv.c
     motor/motor_balance.c
     motor/mbal_guide.c
     files/files_draw.c
@@ -347,14 +328,6 @@ set(SRCS
     files/text_view.c
     files/text_view_draw.c
     files/text_view_keys.c
-    label/label_bitmap.c
-    label/label_layout.c
-    label/print_ctl.c
-    label/print_req.c
-    label/prn_ble.c
-    label/prn_index.c
-    label/prn_index_build.c
-    label/print_spec.c
     # PLANE, in a folder of its own.
     plane/plane_art.c
     plane/plane_batch_card.c
@@ -391,17 +364,17 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS ${PUBLIC_DIRS}
                            PRIV_INCLUDE_DIRS ${PRIVATE_DIRS}
                            REQUIRES base gfx theme touch bench logfile settings rxbus sbus link outputs servo can esc
-                                    text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
-                                    safety plane
-                           PRIV_REQUIRES mstime qrcodegen escwire hitec kst openyge pdmini)
+                                    text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd scanner
+                                    safety plane label node_link
+                           PRIV_REQUIRES mstime escwire hitec kst openyge pdmini)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
     add_library(rcbench_ui STATIC ${SRCS})
     target_include_directories(rcbench_ui PUBLIC ${PUBLIC_DIRS})
     target_include_directories(rcbench_ui PRIVATE ${PRIVATE_DIRS})
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
-    target_link_libraries(rcbench_ui PUBLIC rcbench_base rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
-                          rcbench_safety rcbench_plane
-                          PRIVATE rcbench_mstime rcbench_qrcodegen rcbench_escwire
+    target_link_libraries(rcbench_ui PUBLIC rcbench_base rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_scanner
+                          rcbench_safety rcbench_plane rcbench_label rcbench_node_link
+                          PRIVATE rcbench_mstime rcbench_escwire
                                   rcbench_hitec rcbench_kst rcbench_openyge rcbench_pdmini)
 endif()

@@ -24,35 +24,35 @@ import module_sources
 
 # What no screen calls, and why.
 EXCLUDED = {
-    "shared/ui/node_link/rio_prog.c":
+    "shared/node_link/rio_prog.c":
         "the node programmers' half, the rio task's; no screen draws it",
-    "shared/ui/node_link/rio_pulse.c":
+    "shared/node_link/rio_pulse.c":
         "a run's pulse on the node, the rio task's; no screen draws it",
-    "shared/ui/label/label_bitmap.c":
+    "shared/label/label_bitmap.c":
         "the printed label's canvas, the blec task's; no screen draws it",
-    "shared/ui/label/label_layout.c":
+    "shared/label/label_layout.c":
         "the printed label's layout, the blec task's; no screen draws it",
-    "shared/ui/label/print_ctl.c":
+    "shared/label/print_ctl.c":
         "the label printer's central and job, the blec task's; no screen "
         "draws it",
-    "shared/ui/label/prn_ble.c":
+    "shared/label/prn_ble.c":
         "a printer file's profile and scan match, the blec task's; no "
         "screen draws it",
-    "shared/ui/label/print_spec.c":
+    "shared/label/print_spec.c":
         "the label printer's geometry and built-in files, the blec "
         "task's; no screen draws it",
-    "shared/ui/label/prn_index_build.c":
+    "shared/label/prn_index_build.c":
         "the printer files' index filled from the card and the scan's "
         "match, the logger and blec tasks'; the screens read the copy",
     "shared/ui/frame/ui_alert_slot.c":
         "the control task posts to it; no screen calls it",
-    "shared/ui/node_link/port_mail.c":
+    "shared/ui/outputs/port_mail.c":
         "the control task fills it; the screens read port_view.c",
     "shared/ui/wireless/pnode_ctl.c":
         "the power node's central, the blec task's; WIRELESS reads its view",
     "shared/ui/wireless/pnode_meter.c":
         "the power node's readings, the blec and control tasks'; no screen",
-    "shared/ui/node_link/rio_esc.c":
+    "shared/node_link/rio_esc.c":
         "the ESC programmers' node half, the rio task's; the screens read "
         "its judgment through esc_wire_node.c",
     "shared/files/fm_logname.c":
@@ -92,6 +92,8 @@ SOURCES = [
     *_module("shared/base"),
     *_module("shared/theme"),
     *_module("shared/ui"),
+    *_module("shared/label"),
+    *_module("shared/node_link"),
     "shared/bench/kst_prog.c",
     "shared/bench/kst_prog_card.c",
     "shared/bench/kst_prog_file.c",
@@ -272,6 +274,8 @@ INCLUDES = [
     "shared/theme/include",
     *module_sources.header_dirs("shared/ui/include"),
     *module_sources.private_dirs("shared/ui"),
+    "shared/label/include",
+    "shared/node_link/include",
     "shared/plane/include",
     "shared/text/include",
     *module_sources.header_dirs("shared/bench/include"),
