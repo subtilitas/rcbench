@@ -73,9 +73,9 @@ error: the supply stays on.
 
 | Bind | Line |
 | --- | --- |
-| The position lags more than 150 counts behind a command standing still or moving outward on 2 passes in a row | `Servo blocked at 6000, moved back to 6167: free the horn.` |
-| The PD mini's current stays at 80% of the session's current limit or above for 400ms, 800mA of the default 1000mA | `800mA or more for 0.4s, moved back to 6167: free the horn, or stay inside this value.` |
-| The AS5600 angle moves less than half of a commanded change of 3° or more | `The AS5600 angle does not follow, moved back to 6167: check the magnet and the horn.` |
+| The position lags more than 150 counts behind a command standing still or moving outward on 2 passes in a row | `Servo blocked at 6000, moved back to 6167. Press STOP before you touch the horn.` |
+| The PD mini's current stays at 80% of the session's current limit or above for 400ms, 800mA of the default 1000mA | `800mA or more for 0.4s, moved back to 6167. Press STOP before you touch the horn.` |
+| The AS5600 angle moves less than half of a commanded change of 3° or more | `The AS5600 angle does not follow, moved back to 6167. Press STOP before you touch the horn.` |
 
 ![A horn held at a block](img/servo-hitec-move-blocked.png)
 

@@ -114,8 +114,8 @@ every way out of the screen does.
 
 Both are kept with the SERVO settings, SERVO TESTER as OUTPUTS, PORT 1,
 PORT 2, PORT 3 or PORT 4. The PORT button names the active
-target: `GPIO 13 PROG PORT 1` in the warning
-colour, or `GPIO 4 SERVO PWM` for the pins bound as SERVO PWM. A port whose
+target: `GPIO 13 PROG PORT 1`, in the warning
+colour only while the port's pulse is off, or `GPIO 4 SERVO PWM` for the pins bound as SERVO PWM. A port whose
 FUNCTION is NONE is no target: its entry locks **PORT n** and says
 `THE SERVO TESTER REQUIRES FUNCTION SERVO PWM`. A stored value 1, the
 PROG PORT of a single-port panel, reads as PORT 1.
@@ -265,7 +265,7 @@ every other SERVO screen opens KST again until **LEAVE**.
 | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, on the press | the port has no pin, or a slot of OUTPUTS holds it; **CONNECT** is grey and the READY card's PORT row red with `PORT WITHOUT A PIN` |
 | `The IOmcu does not have this port: tap PORT and pick another one.` | the IOmcu has fewer ports than the one asked for |
 | `Programming voltage or current exceeds the SUPPLY limits.` and `Lower the value under MORE, or raise the limit. Nothing was applied.` | PROGRAMMING VOLTAGE is above the SUPPLY screen's voltage limit, or CURRENT LIMIT above its current limit; nothing is sent |
-| `Tap DISARM first. The port cannot be taken over while ARMED.` | the bench is ARMED or asked to arm; the IOmcu refuses the same on its own with `Port busy. Try again.` |
+| `Tap DISARM first. The port cannot be taken over while ARMED.` | the bench is ARMED or asked to arm; the IOmcu refuses the same on its own with `The port is in use: end the other output, programmer or update, or unplug a BEC's plus wire.` |
 | `The supply cannot give this voltage or current: lower the value under MORE.` | the voltage is above 8.4V, the current limit outside 50 to 3000mA, or the voltage the session runs at less than 0.7V under the input voltage of the PD mini; the supply is not changed |
 | `The supply is below 4.8V, too low to program: set 4.8V or more.` | the programming voltage, or the voltage of an output that is on, is under 4.8V; the supply is not changed. With an output that is on and set under 4.8V the panel sends nothing to the IOmcu |
 | `The supply did not switch within 3000ms. Check the supply.` | the PD mini did not read as asked; the port is back in PWM, and an output this **CONNECT** switched on is off again |
@@ -456,7 +456,7 @@ output voltage takes to fall after an off command is not measured.
 ![The voltage keypad](img/servo-kst-voltage.png)
 ![The wait keypad](img/servo-kst-wait.png)
 
-A voltage above 6.0V needs **HV SERVO** in the AUTOMATIC TEST card's settings on TEST;
+A voltage above 6.0V needs **HV SERVO** on TEST's OPTIONS list;
 without it the keypad ends at 6.0V. With it, a value above 6.0V opens the
 warning page of the SERVO screen's high-voltage setting, and **HOLD 2s TO
 APPLY** takes it after 2s. Switching **HV SERVO** off sets a programming
@@ -1160,7 +1160,7 @@ its page names each value the tabs hide that the restore changes.
 | `Backup of the first settings read in this session.` | every register that differs, by the IOmcu from the image it holds itself; without the limit checks, and the page says so. A register that differs and that no write of the session changed ends the restore before its first write | nothing |
 | `Settings before the interrupted write.` | the editable fields, as a write with every limit check | the locked fields, register 00 and the pairing value |
 | `Settings before the limit run.` | with a [label](Servo.md#labelled-servos-filing) only: LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as this servo had them before its first failed [limit run](#the-limit-run), as a write with every limit check | every other field |
-| `Values before a failed run (4).` | the same four fields, and NEUTRAL where FINE CENTER wrote it, of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
+| `Values before a failed run (4).` | the same four fields of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
 
 A restore from the panel's image is an ordinary write: the IOmcu
 accepts an unchecked restore only of the backup it holds itself, and that
@@ -1585,7 +1585,7 @@ line. [The link page](LinkKST.md) lists the codes.
   applied.
 - The error code the card's file system gives for a write-protected card
   is not known. A code other than read-only file system, access denied
-  and operation not permitted shows `Card write error.` in place of
+  and operation not permitted shows `The card did not take the file, nothing written to the servo. Insert it again.` in place of
   `Not saved: take off the card's write protection. If it stays, check BENCH/KST/CONF on a computer.`
 - The proposed names end at `KST999`. With that name taken the next free
   number is proposed, and the highest number is then not the latest file.
@@ -1690,7 +1690,7 @@ switch for all 16 pairs of reported and requested values. Cases include
 a port without a pin, a target change waiting for an idle bench, an IOmcu
 restart and a port held by a programmer. `test_settings_screen`
 runs a held setting against every call that changes one, and `test_servo_target` the
-two rows of the DUT tab. `test_kst_card` runs the card's side
+two controls of the PROG PORT entry of OUTPUTS. `test_kst_card` runs the card's side
 of the files on a card held in memory. `test_kst_prog` and `test_kst_prog_card` run the model and
 `test_kst_panel` and its siblings the overlay, both against the IOmcu's port, a supply
 model and the servo model through the link's dispatcher: the supply's
