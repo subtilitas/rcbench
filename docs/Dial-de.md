@@ -675,7 +675,7 @@ Eine Bindung, die der Controller ablehnt, weil zuerst eine Suche startete
 oder sich die Liste darunter änderte, zeigt dieselben Texte, und die
 Konsole schreibt `dial: bind of n refused`. Ein gebundenes Dial schreibt
 `dial: bound <Adresse> <Name>`.
-Ein Tippen auf DIAL SUCHEN oder AKTUALISIEREN, während eine Suche läuft,
+Ein Tippen auf Dial suchen oder AKTUALISIEREN, während eine Suche läuft,
 startet keine; das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`.
 
 BINDUNG LÖSEN auf SEARCH, 2s gehalten, vergisst das gebundene Dial: Die

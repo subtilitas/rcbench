@@ -2566,7 +2566,7 @@ read-back, arms and starts the run in one hold
 ([Servo: AUTO end points](Servo.md#auto-end-points),
 [Servo: Running it](Servo.md#running-it)). Nothing of the output card
 takes a press on either screen. A tap on RANGE, PULSE MIN to PULSE MAX,
-opens the servo profile with PULSE MIN in view. USER LOGS has no row on
+opens the servo profile with PULSE MIN in view. User logs has no row on
 either card, which is full: their OPTIONS lists hold it, beside DUT
 NAME.
 
@@ -2574,7 +2574,7 @@ TEST shows a READY card in the same place: eight rows from y 96, PORT,
 METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
 404. ANGLE names the angle source, refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
-opens TEST's OPTIONS list on its RANGE row. LOG reads USER LOGS: `ON`,
+opens TEST's OPTIONS list on its RANGE row. LOG reads User logs: `ON`,
 or `OFF` behind a dash, where a run writes no file. A tap switches it and saves
 it; under a run or its start steps the tap is refused with `LOG: The run
 keeps its setting. Switch it after the run.`, and the row reads the state

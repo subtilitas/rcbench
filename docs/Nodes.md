@@ -792,7 +792,7 @@ fourth client, owner 3
   attempt of each other client, 5000ms each. A scan while ARMED is
   refused, and a scan that
   runs is stopped at the switch to ARMED.
-- **Refusals.** A tap on SCAN FOR NODE or SCAN AGAIN while a scan runs
+- **Refusals.** A tap on Scan for node or SCAN AGAIN while a scan runs
   reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` and asks for none. BIND
   while a scan runs, or after the list changed under the question, binds
   nothing and reads the texts below. The frame

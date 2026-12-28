@@ -479,7 +479,7 @@ zu welcher führt, ist nicht verfolgt:
 |---|---|
 | Panel-Seite | **GPIO28**, IO28 des 12-poligen Headers P3 des 7-Zoll-ESP32-P4-Boards (`PANEL_HEARTBEAT_PIN` in `board_pins.h`). |
 | IOmcu-Seite | **GPIO 3** |
-| Dazwischen | das retriggerbare Monoflop, wo eines bestückt ist. Nur die Träger des Servo Moduls, Board 3 und 4, haben es, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille auf SAFE. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
+| Dazwischen | das retriggerbare Monoflop, wo eines bestückt ist. Nur die Trägerplatinen des Servo Moduls, Board 3 und 4, haben es, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille auf SAFE. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
 
 Ohne diesen Draht verweigert der IOmcu jedes Schalten auf ARMED, und das ist die
 Verriegelung, die arbeitet — kein Fehler.
