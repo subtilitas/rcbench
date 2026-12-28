@@ -123,8 +123,8 @@ def all_checkouts():
 
 
 def patterns_of(with_):
-    """Read the patterns of a checkout; a quoted backslash n is a newline."""
-    return with_.get("sparse-checkout", "").replace("\\n", "\n").strip()
+    """Read the patterns of a checkout."""
+    return with_.get("sparse-checkout", "").strip()
 
 
 def is_model_free(with_):

@@ -27,6 +27,71 @@ KEY = re.compile(r"""(?P<key>'[^']*'|"[^"]*"|[\w./-]+):"""
 BLOCK = re.compile(r"[|>][+-]?$")
 
 
+#: What a backslash and one character stand for in a double-quoted scalar.
+ESCAPES = {
+    "0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n",
+    "v": "\v", "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"',
+    "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0", "L": "\u2028",
+    "P": "\u2029",
+}
+#: The escapes that take hexadecimal digits, and how many.
+HEX_ESCAPES = {"x": 2, "u": 4, "U": 8}
+
+
+def unquote(text: str, line: int = 0) -> str:
+    """Read a quoted scalar the way YAML does.
+
+    Args:
+        text: The scalar from its opening quote on, a comment after the
+            closing quote allowed.
+        line: The line number of its first line, for the error.
+
+    Returns:
+        The text between the quotes.  In single quotes only a doubled quote
+        is an escape.  In double quotes the escapes of YAML 1.2 are decoded:
+        a backslash with 0 a b t n v f r e space " / backslash N _ L P, and
+        x, u and U with 2, 4 and 8 hexadecimal digits.
+
+    Raises:
+        ValueError: The scalar has no closing quote, text follows it other
+            than a comment, or a backslash starts an escape YAML lacks.
+    """
+    quote, out, at = text[0], [], 1
+    while at < len(text):
+        char = text[at]
+        if char == quote:
+            if quote == "'" and text[at + 1:at + 2] == "'":
+                out.append("'")
+                at += 2
+                continue
+            rest = text[at + 1:]
+            if rest.strip() and not re.match(r"\s+#", rest):
+                raise ValueError(f"line {line}: text after the closing "
+                                 f"quote: {rest.strip()!r}")
+            return "".join(out)
+        if char == "\\" and quote == '"':
+            at += 1
+            kind = text[at:at + 1]
+            if kind in HEX_ESCAPES:
+                digits = text[at + 1:at + 1 + HEX_ESCAPES[kind]]
+                if len(digits) != HEX_ESCAPES[kind] or not re.fullmatch(
+                        "[0-9a-fA-F]+", digits):
+                    raise ValueError(f"line {line}: \\{kind} needs "
+                                     f"{HEX_ESCAPES[kind]} hexadecimal digits")
+                out.append(chr(int(digits, 16)))
+                at += 1 + len(digits)
+                continue
+            if kind not in ESCAPES:
+                raise ValueError(f"line {line}: \\{kind} is not an escape "
+                                 "of a double-quoted scalar")
+            out.append(ESCAPES[kind])
+            at += 1
+            continue
+        out.append(char)
+        at += 1
+    raise ValueError(f"line {line}: the quoted scalar has no closing quote")
+
+
 class Reader:
     """The lines of a YAML text and the place of the next one."""
 
@@ -95,10 +160,10 @@ class Reader:
                 break
             parts.append(line.strip())
             self.at += 1
-        text = re.sub(r"\s+#.*$", "", " ".join(parts))
-        if text[:1] in "'\"" and text[-1:] == text[:1] and len(text) > 1:
-            text = text[1:-1]
-        return text
+        text = " ".join(parts)
+        if text[:1] in "'\"":
+            return unquote(text, self.at - len(parts) + 1)
+        return re.sub(r"\s+#.*$", "", text)
 
     def block(self, indent: int, folded: bool) -> str:
         """The block text below a key at @p indent, without its indent."""
@@ -155,6 +220,25 @@ class Step:
 def load(name: str, folder: pathlib.Path = WORKFLOWS) -> dict:
     """Read the workflow file @p name."""
     return parse((folder / name).read_text(encoding="utf-8"))
+
+
+def test_packages(folder: pathlib.Path = WORKFLOWS) -> list[str]:
+    """The Python packages CI installs for the tests of test/tools.
+
+    Returns:
+        `name==version` of each package of the step "Install pytest and the
+        modules the cases import" in ci.yml.  A local run that installs the
+        same set skips no case for a missing module.
+
+    Raises:
+        ValueError: The step or its pip command is not there.
+    """
+    steps = [s for s in script_steps(load("ci.yml", folder))
+             if s.name == "Install pytest and the modules the cases import"]
+    words = steps[0].script.split() if steps else []
+    if "--quiet" not in words:
+        raise ValueError("ci.yml: no pip install step for the tool tests")
+    return words[words.index("--quiet") + 1:]
 
 
 def script_steps(workflow: dict) -> list[Step]:

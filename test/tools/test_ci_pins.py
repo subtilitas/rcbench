@@ -378,7 +378,7 @@ def test_an_action_has_one_version():
 
 
 #: The patterns of a checkout without the STEP models, as ci.yml spells them.
-WITHOUT_MODELS = "/*\\n!/hardware/**/*.step"
+WITHOUT_MODELS = "/*\n!/hardware/**/*.step"
 
 
 def sparse_jobs():
@@ -425,3 +425,17 @@ def test_a_job_with_a_sparse_checkout_reads_no_history():
         text = "\n".join(step.get("run", "") for step in steps)
         assert "merge-base" not in text and "--base" not in text, (
             f"{workflow} {name}")
+
+
+def test_the_tool_tests_get_the_packages_of_the_cases(tmp_path):
+    """pre_ci.sh installs this list locally: a missing module skips a case."""
+    packages = rc_ci.test_packages()
+    names = {p.split("==")[0] for p in packages}
+    assert {"pytest", "pyyaml", "pillow", "markdown-it-py",
+            "opencv-python-headless", "pyserial"} <= names
+    assert all(re.fullmatch(r"[\w.-]+==[\d.]+", p) for p in packages)
+    (tmp_path / "ci.yml").write_text(
+        "jobs:\n  tools:\n    steps:\n      - name: x\n"
+        "        run: echo\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no pip install step"):
+        rc_ci.test_packages(tmp_path)
