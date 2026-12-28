@@ -31,6 +31,7 @@
 #include "bui_scenes.h"
 #include "dial_text.h"
 #include "node_bui_int.h"
+#include "render_versions.h"
 
 /** @brief The frame drawn into. */
 static gfx_color_t s_fb[360 * 360];
@@ -268,7 +269,8 @@ TEST_CASE(the_boot_screen_is_the_display_nodes_splash)
                                             : "POWER NODE") == 0;
                 name = name || strcmp(t, de ? "LEISTUNG-3A10"
                                             : "POWER-3A10") == 0;
-                fw = fw || (strstr(t, "0.24.0") != NULL
+                fw = fw || (strstr(t, ex_version(EX_VER_RUNNING).text)
+                                != NULL
                             && strstr(t, "FIRMWARE") != NULL);
                 credit = credit || strcmp(t, "JuWi made") == 0;
             }

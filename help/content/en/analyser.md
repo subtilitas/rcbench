@@ -60,6 +60,7 @@ PASS-THROUGH sends receiver channels to the servo PWM outputs you choose on the 
 2. Tap CH 1 to CH 16 in its list. REVERSE turns the direction round, REMOVE takes the channel away.
 
 ![The list of an output](view:analyser-map-list)
+![No output on SERVO PWM](view:analyser-map-none)
 
 The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM: tap OPEN OUTPUTS.`, tap OPEN OUTPUTS and bind the servo's output there first.
 

@@ -8,8 +8,8 @@
  * LOGS, ESC and KST folders, USER/LOGS with a test's CSV and report and a
  * limit run's report, and in the root a note, a CSV, a JSON file, a
  * picture and a hidden file.  The text viewer's views and logs-report put
- * text in the files they open: the report as servo_report.c writes it in
- * the language rendered, a limit run's report, a servo file as
+ * text in the files they open: the reports as servo_report.c and
+ * servo_limrun_report.c write them in the language rendered, a servo file as
  * kst_file_format() writes it, and an ESC profile.
  *
  * SPDX-License-Identifier: MIT
@@ -26,6 +26,8 @@
 #include "fm_ops.h"
 #include "kst_file.h"
 #include "kst_sim.h"
+#include "render_versions.h"
+#include "servo_limrun.h"
 #include "servo_test.h"
 #include "settings.h"
 #include "ui_layout.h"
@@ -151,34 +153,6 @@ static void type(const char *text)
     }
 }
 
-/* LIMIT006.TXT as a limit run writes it, in English. */
-static const char k_limit_report[] =
-    "RCBENCH SERVO LIMIT REPORT\n"
-    "Result:         PASS\n"
-    "Device:         KST X20-830\n"
-    "Firmware:       rcbench 0.22.0\n"
-    "Mode:           search only, nothing written to the servo\n"
-    "Output:         S1, 333Hz\n"
-    "Pulse range:    center 1500us, 900-2100us\n"
-    "Searched:       from 1500us out to 900us and 2100us\n"
-    "Current:        INA3221, 50ms windows, shunt 100.0m\xCE\xA9\n"
-    "Search rule:    10us steps, settle 120ms, mean of 80ms; bound above "
-    "2.0 x free and +0.15A\n"
-    "Protections:    a sample at 4.0A, above 2.5A for 300ms, no window "
-    "for 500ms, 60s a search\n"
-    "Duration:       38.4s\n"
-    "\n"
-    "ENDS (the search before programming)\n"
-    "Low end:        bound at 960us, endpoint 970us; free 0.112A, bound "
-    "0.391A\n"
-    "High end:       free to 2100us; free 0.108A\n"
-    "AS5600:         not fitted, no angles\n"
-    "\n"
-    "PROGRAMMING (LEFT ANGLE and RIGHT ANGLE, unit not known)\n"
-    "Not run: search only.\n"
-    "\n"
-    "Bench: the ends found are not applied to PULSE MIN and PULSE MAX.\n";
-
 /* YGE-135.JSON: the head of an ESC profile. */
 static const char k_profile[] =
     "{\n"
@@ -214,7 +188,7 @@ static servo_test_mean_t mean_of(float a, uint32_t n)
 
 /**
  * @brief ATEST005.TXT as servo_report.c writes it in the language
- *        rendered: an MG90S on the PD mini at 4.8V, 6.0V and 7.4V, 12
+ *        rendered: a KST X20-830 on the PD mini at 4.8V, 6.0V and 7.4V, 12
  *        moves a step, its idle current over the limit at 7.4V.
  * @param out  takes the report
  * @param n    bytes at @p out
@@ -230,6 +204,7 @@ static size_t servo_report(char *out, size_t n)
     static const float volts[3] = { 4.8f, 6.0f, 7.4f };
     static const float idle[3] = { 0.012f, 0.018f, 0.121f };
     g->step_count = 3u;
+    g->hv = true;               /* its step at 7.4V */
     g->i_limit = 2.0f;
     g->center_us = 1500u;
     g->end_lo_us = 1000u;
@@ -243,7 +218,7 @@ static size_t servo_report(char *out, size_t n)
     g->travel_max_ms = 400u;
     g->stall_a = 1.20f;
     g->report = true;
-    snprintf(g->dut, sizeof(g->dut), "%s", "MG90S");
+    snprintf(g->dut, sizeof(g->dut), "%s", "KST X20-830");
     snprintf(g->type, sizeof(g->type), "%s", "STANDARD PWM");
     g->min_us = 1000u;
     g->max_us = 2000u;
@@ -251,7 +226,8 @@ static size_t servo_report(char *out, size_t n)
     g->travel_deg = 45u;
     g->range_pct = 100u;
     servo_test_meter_pdmini(&g->meter);
-    snprintf(g->firmware, sizeof(g->firmware), "%s", "0.23.0");
+    snprintf(g->firmware, sizeof(g->firmware), "%.15s",
+             ex_version(EX_VER_RUNNING).text);
     r.step_count = 3u;
     for (unsigned k = 0u; k < 3u; ++k) {
         g->steps_v[k] = volts[k];
@@ -294,6 +270,58 @@ static size_t servo_report(char *out, size_t n)
     return used;
 }
 
+/**
+ * @brief LIMIT006.TXT as servo_limrun_report.c writes it in the language
+ *        rendered: SEARCH ONLY on a KST X20-830 at 333Hz on GPIO 2, the low
+ *        end found, the high side free.
+ * @param out  takes the report
+ * @param n    bytes at @p out
+ * @return its bytes
+ */
+static size_t limit_report(char *out, size_t n)
+{
+    static servo_limrun_t r;
+    servo_limrun_init(&r);
+    const ui_language_t *lt = ui_text_table(ui_text_language());
+    servo_limrun_cfg_t *g = &r.cfg;
+    g->text = (lt != NULL) ? lt->servo : NULL;
+    g->center_us = 1500u;
+    g->min_us = 900u;
+    g->max_us = 2100u;
+    g->frame_hz = 333u;
+    g->shunt_dmohm = 1000u;
+    snprintf(g->dut, sizeof(g->dut), "%s", "KST X20-830");
+    snprintf(g->output, sizeof(g->output), "%s", "GPIO 2 SERVO PWM");
+    snprintf(g->meter, sizeof(g->meter), "%s", "INA3221 0x40 CH1");
+    snprintf(g->firmware, sizeof(g->firmware), "%.15s",
+             ex_version(EX_VER_RUNNING).text);
+    r.state = SERVO_LIMRUN_DONE;
+    r.verdict = SERVO_LIMRUN_FOUND;
+    r.searched = true;
+    r.ctr_us = 1500u;
+    r.end_us[SERVO_LIMRUN_LO] = 900u;
+    r.end_us[SERVO_LIMRUN_HI] = 2100u;
+    r.end_ms = 38400u;
+    r.first[SERVO_LIMRUN_LO] = (servo_limrun_side_t){
+        .done = true, .bound = true, .limit_us = 970u, .bind_us = 960u,
+        .free_us = 970u, .baseline_a = 0.112f, .knee_a = 0.391f };
+    r.first[SERVO_LIMRUN_HI] = (servo_limrun_side_t){
+        .done = true, .limit_us = 2100u, .free_us = 2100u,
+        .baseline_a = 0.108f };
+    r.rows_n = 114u;
+    size_t used = 0u;
+    char line[SERVO_TEST_LINE_MAX];
+    for (unsigned k = 0u; servo_limrun_report_line(&r, k, line, sizeof(line));
+         ++k) {
+        const int w = snprintf(out + used, n - used, "%s\n", line);
+        if (w < 0 || (size_t)w >= n - used) {
+            break;
+        }
+        used += (size_t)w;
+    }
+    return used;
+}
+
 /** @brief Put @p text at @p path on the card. */
 static void put(const char *path, const char *text, size_t len)
 {
@@ -322,16 +350,17 @@ static void card(bool texts)
         static char report[8192];
         put("USER/LOGS/ATEST005.TXT", report,
             servo_report(report, sizeof(report)));
-        put("USER/LOGS/LIMIT006.TXT", k_limit_report,
-            sizeof(k_limit_report) - 1u);
+        static char limit[4096];
+        put("USER/LOGS/LIMIT006.TXT", limit,
+            limit_report(limit, sizeof(limit)));
         static char kst[KST_FILE_MAX];
         const kst_image_t img = sim_bench_image();
-        put("BENCH/KST/CONF/MG90S.TXT", kst,
+        put("BENCH/KST/CONF/X10.TXT", kst,
             kst_file_format(&img, KST_TYPE_V6, kst, sizeof(kst)));
         put("BENCH/ESC/CONF/YGE-135.JSON", k_profile, sizeof(k_profile) - 1u);
     } else {
         fk_file(c, "BENCH/ESC/CONF/YGE-135.JSON", NULL, 2140u);
-        fk_file(c, "BENCH/KST/CONF/MG90S.TXT", NULL, 1873u);
+        fk_file(c, "BENCH/KST/CONF/X10.TXT", NULL, 1873u);
         fk_file(c, "USER/LOGS/ATEST005.TXT", NULL, 2210u);
         fk_file(c, "USER/LOGS/LIMIT006.TXT", NULL, 1873u);
     }
@@ -340,8 +369,8 @@ static void card(bool texts)
     fk_file(c, "WIRING.JPG", NULL, 3355443u);
     fk_file(c, "SETUP.JSON", NULL, 914u);
     fk_file(c, ".DS_Store", NULL, 6148u);
-    /* Every entry's time as stat() answers: 2024-05-17 12:34:56. */
-    c->mtime = 1715949296;
+    /* Every entry's time as stat() answers: 2026-12-17 20:03:00. */
+    c->mtime = 1797537780;
 }
 
 /** @brief Whether @p view is @p name. */
@@ -421,7 +450,7 @@ static void pose_viewer(const char *view)
         enter_dir(0, "BENCH");
         enter_dir(0, is(view, "files-view-kst") ? "KST" : "ESC");
         enter_dir(0, "CONF");
-        pick(0, is(view, "files-view-kst") ? "MG90S.TXT" : "YGE-135.JSON");
+        pick(0, is(view, "files-view-kst") ? "X10.TXT" : "YGE-135.JSON");
     } else if (is(view, "files-view-binary")) {
         pick(0, "DATA.TXT");
     } else if (is(view, "files-view-mixed")) {
@@ -516,7 +545,7 @@ static void pose_editor(const char *view)
 {
     const bool de = ui_text_language() == UI_LANG_DE;
     if (is(view, "files-edit-kst")) {
-        edit_file("BENCH/KST/CONF", "MG90S.TXT");
+        edit_file("BENCH/KST/CONF", "X10.TXT");
         ftap(FS_SPOT_TV_TEXT_X + 90 * 10, FS_SPOT_TV_TEXT_Y + 5);
         ed_type(de ? "\n# Ersatzservo, Ruder links" : "\n# spare servo, left aileron");
         ed_key(UI_TK_DONE);

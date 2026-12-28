@@ -32,7 +32,7 @@ After the hold completes, the update takes exclusive control of the panel. The l
 | Step | Shown while |
 |---|---|
 | `Preparing firmware.` | the panel hashes the image, 8KiB a step |
-| `Sending firmware.` | the blocks go out, 64 bytes each, counted as `Block 1497 of 2994, 50%` |
+| `Sending firmware.` | the blocks go out, 64 bytes each, counted as `Block 2709 of 5418, 50%` |
 | `IOmcu is checking the firmware.` | the IOmcu hashes the slot it wrote |
 | `IOmcu is starting the new firmware.` | it restarts into the new slot, on trial |
 | `Keeping the new firmware.` | the panel reads the new image's identity and keeps it |
@@ -45,7 +45,7 @@ When the update ends, the panel returns to [Updates](updates.md). The alert band
 
 | Alert | Meaning |
 |---|---|
-| `IOmcu updated to 0.22.0.` | the new image runs and is kept |
+| `IOmcu updated to 0.24.1.` | the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step |
 | `IOmcu update stopped: arrived damaged, try again. Previous firmware is running.` | the slot's SHA-256 is not the image's |

@@ -44,6 +44,7 @@ ANGLES sets how far the surfaces turn. Left and right share one set. TOLERANCE i
 ## 4. Choose the run
 
 ![The choice of the run](view:plane-batch-runs)
+![LIMIT RUN chosen, with SEARCH ONLY](view:plane-batch-runs-limit)
 
 BATCH is one run for every servo.
 
@@ -73,6 +74,8 @@ The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, o
 At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once. A run that fails after it wrote leaves other values in the servo: RESTORE on SERVO > KST or SERVO > HITEC gives the old ones back.
 
 On a servo node paired with this panel, APP MODE on, the hold here is the only one; look at the plane first. Without port switches on the node every servo plugged in gets the voltage. STOP on the node ends the run and sets STOP here too. With APP MODE off or older firmware, hold 2s on the node too: ACCEPT THIS PANEL once, ARM FOR ONE RUN after each hold here.
+
+![SEARCH ONLY: both ends of this servo bind](view:plane-batch-search-binds)
 
 ![Plug the next servo in](view:plane-batch-plug)
 

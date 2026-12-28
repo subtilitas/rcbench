@@ -60,6 +60,7 @@ DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem R
 2. Tippe in seiner Liste K 1 bis K 16 an. UMKEHREN dreht die Richtung um, ENTFERNEN nimmt den Kanal weg.
 
 ![Die Liste eines Ausgangs](view:analyser-map-list)
+![Kein Ausgang auf SERVO PWM](view:analyser-map-none)
 
 Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
 

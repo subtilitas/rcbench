@@ -558,6 +558,9 @@ static void pose_step(const char *what)
                   0u);
         plane_row_t *r = &plane_ctl_batch()->row[b->key];
         r->throws = false;
+        /* A KST servo whose values were read; -free has one that did not
+         * answer. */
+        r->ident = (servo_ident_t){ .known = binds || end, .family = 0u };
         if (binds || end) {
             r->bound = 4u;
             r->bind_us[0] = 1120u;
@@ -626,6 +629,12 @@ static void pose_step(const char *what)
         }
     }
     st.armed_roles = st.armed ? UI_ARMED_SERVO : 0u;
+    /* What feeds the servo that moves: the PD mini, or the node's rail. */
+    if (st.armed || st.node == UI_NODE_ARMED) {
+        st.supply[st.armed ? BAND_SUPPLY_MAIN : BAND_SUPPLY_NODE] =
+            (band_supply_t){ .state = (uint8_t)BAND_SUPPLY_ON,
+                             .mv = 5000u, .has_mv = true };
+    }
     ui_router_set_status(&st);
 }
 

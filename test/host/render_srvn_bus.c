@@ -25,6 +25,7 @@
 #include "link_pages_outputs.h"
 #include "link_pages_power.h"
 #include "link_pages_prog.h"
+#include "link_version.h"
 #include "rio.h"
 #include "settings.h"
 #include "srvn_bus.h"
@@ -97,7 +98,7 @@ void render_srvn_bus_pose(const char *view)
     v.f.arm = RCNODE_SRV_SAFE;
     v.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED | RCNODE_SF_RAIL;
     v.f.board = 4u;
-    v.f.minor = 47u;
+    v.f.minor = LINK_PROTOCOL_MINOR;
     v.f.fitted = 0x01FFu;
     v.f.port_on = 0x0004u;
     v.f.rail_mv = 5010u;

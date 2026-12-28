@@ -20,6 +20,7 @@
 #include "openyge_map.h"
 #include "openyge_session.h"
 #include "port_view.h"
+#include "render_esc_wire.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"
 #include "ui_layout.h"
@@ -106,6 +107,7 @@ static void feed_state(uint8_t state, uint8_t line, uint16_t t_ms)
     s_f.rd.gpio = 13u;
     s_f.rd.line = line;
     s_f.rd.t_ms = t_ms;
+    render_prog_supply((s_f.rd.flags & LINK_YP_F_SUPPLY) != 0u);
     feed();
 }
 
@@ -284,6 +286,7 @@ static void view_up(const char *view)
     v.pin[3] = 16u;
     port_view_set(&v);
     supply_screen_put(7.4f, 1.0f);
+    render_prog_supply(false);
     feed_free();
     yge_pages.open();
     feed();

@@ -43,6 +43,7 @@ Frames, die verändert zurückkamen oder verloren gingen, und ein stiller Test m
 ## Ein Link, der abbricht
 
 ![Das Panel ist vom Bus getrennt](view:busfault-lost)
+![Der Controller ist am Bus, und nichts antwortet](view:busfault-lost-running)
 
 Ist eine bestehende Verbindung seit 4s unterbrochen, öffnet sich dieselbe Seite. Die Überschrift beschreibt dann den Zustand des CAN-Controllers im Panel:
 

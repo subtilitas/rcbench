@@ -550,12 +550,12 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
-   zeigt `Dial: 0.23.18. Release: 0.24.1-rc8.` und `2s HALTEN ZUM DIAL-UPDATE`.
+   zeigt `Dial: 0.24.0. Release: 0.24.1.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
    Version und den SHA-256 des Images.
 3. Das Dial prüft die Art, die Größe gegen seinen Slot von 3.145.728 Bytes
-   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
+   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.24.0 AUF
    v0.24.1`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
    Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, ein Release

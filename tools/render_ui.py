@@ -321,7 +321,7 @@ SCREENS = {
     # The hub's KST and HITEC tiles: live with the port's pin; grey with
     # PORT IN USE while another page holds the port; grey with their
     # reason with no IOmcu answering.
-    "servo-hub-nocap": ("servo-hub-nocap.png", "servo", "sim"),
+    "servo-hub-nocap": ("servo-hub-nocap.png", "servo", "dark"),
     "servo-hub-busy": ("servo-hub-busy.png", "servo", "dark"),
     # The programmer for Hitec servos over the left card, against the
     # simulated D485HW and HS-5645MG on PROG PORT 1: the SERIES list and
@@ -1334,6 +1334,63 @@ SCREENS = {
     # bench.
     "servo-rudder-auto-graph-rbmod": ("servo-rudder-auto-graph-rbmod.png",
                                       "servo", "dark"),
+    # The panel's supply model, the PD mini disabled, and the plot of a run
+    # with an IOmcu answering.
+    "supply-model": ("supply-model.png", "supply", "dark"),
+    "motor-plot": ("motor-plot.png", "motor", "dark"),
+    # The band's boxes for the node, a second supply and one that does not
+    # answer; PLANE's other types and its LIMIT RUN; a node's step on
+    # UPDATES; MAPPING's other states; SUPPLY's trips.
+    "plane-motor": (
+        "plane-motor.png", "plane", "dark"),
+    "plane-aero": (
+        "plane-aero.png", "plane", "dark"),
+    "plane-delta": (
+        "plane-delta.png", "plane", "dark"),
+    "plane-heli": (
+        "plane-heli.png", "plane", "dark"),
+    "plane-table": (
+        "plane-table.png", "plane", "dark"),
+    "plane-batch-runs-limit": (
+        "plane-batch-runs-limit.png", "plane", "dark"),
+    "plane-batch-limit-ready": (
+        "plane-batch-limit-ready.png", "plane", "dark"),
+    "plane-batch-limit-running": (
+        "plane-batch-limit-running.png", "plane", "dark"),
+    "plane-batch-search-binds": (
+        "plane-batch-search-binds.png", "plane", "dark"),
+    "plane-sum-limit-binds": (
+        "plane-sum-limit-binds.png", "plane", "dark"),
+    "band-node": (
+        "band-node.png", "overview", "dark"),
+    "band-node-confirm": (
+        "band-node-confirm.png", "overview", "dark"),
+    "band-node-lost": (
+        "band-node-lost.png", "overview", "dark"),
+    "band-supply-two": (
+        "band-supply-two.png", "overview", "dark"),
+    "band-supply-lost": (
+        "band-supply-lost.png", "overview", "dark"),
+    "band-armed-servo": (
+        "band-armed-servo.png", "overview", "dark"),
+    "updates-wiz-node": (
+        "updates-wiz-node.png", "updates", "dark"),
+    "updates-wiz-node-ask": (
+        "updates-wiz-node-ask.png", "updates", "dark"),
+    "updates-wiz-dev-send": (
+        "updates-wiz-dev-send.png", "updates", "dark"),
+    "analyser-map-full": (
+        "analyser-map-full.png", "analyser", "dark"),
+    "analyser-map-none": (
+        "analyser-map-none.png", "analyser", "dark"),
+    "analyser-map-unread": (
+        "analyser-map-unread.png", "analyser", "dark"),
+    "supply-trip-i": (
+        "supply-trip-i.png", "supply", "dark"),
+    "supply-trip-v": (
+        "supply-trip-v.png", "supply", "dark"),
+    "busfault-lost-running": (
+        "busfault-lost-running.png", "busfault", "dark"),
 }
 INCLUDES = ui_sources.INCLUDES
 
@@ -1415,6 +1472,8 @@ MIN_SHAPE = 8
 # network and shut by the gate, and the reminder's hold shut.  The same
 # shape as SCREENS, with no committed file.
 FIT_ONLY = {
+    # MAPPING with the widest channel in every row.
+    "analyser-map-full-wide": (None, "analyser", "dark"),
     # PLANE's guide, its other types and states.
     "help-plane": (None, "plane", "dark"),
     "help-plane-type": (None, "plane", "dark"),
@@ -1444,7 +1503,6 @@ FIT_ONLY = {
     "plane-sum-rauto-fail-line": (None, "plane", "dark"),
     "plane-sum-rauto-restore": (None, "plane", "dark"),
     "plane-sum-rauto-list": (None, "plane", "dark"),
-    "plane-sum-limit": (None, "plane", "dark"),
     "plane-sum-limit-fail": (None, "plane", "dark"),
     "plane-sum-limit-fail-one": (None, "plane", "dark"),
     "plane-sum-limit-fail-line": (None, "plane", "dark"),
@@ -1458,7 +1516,7 @@ FIT_ONLY = {
     "plane-sum-rauto-format-1-one": (None, "plane", "dark"),
     "plane-sum-rauto-since-one": (None, "plane", "dark"),
     "plane-sum-limit-free": (None, "plane", "dark"),
-    "plane-sum-limit-binds": (None, "plane", "dark"),
+    "plane-sum-limit": (None, "plane", "dark"),
     "plane-sum-limit-skipped": (None, "plane", "dark"),
     "plane-sum-limit-unread": (None, "plane", "dark"),
     "plane-sum-test-rail": (None, "plane", "dark"),
@@ -1468,7 +1526,6 @@ FIT_ONLY = {
     "plane-sum-node-test": (None, "plane", "dark"),
     "plane-sum-node-test-one": (None, "plane", "dark"),
     "plane-batch-plane": (None, "plane", "dark"),
-    "plane-batch-runs-limit": (None, "plane", "dark"),
     "plane-batch-runs-carrier": (None, "plane", "dark"),
     "plane-batch-center-carrier": (None, "plane", "dark"),
     "plane-batch-again": (None, "plane", "dark"),
@@ -1549,7 +1606,6 @@ FIT_ONLY = {
     "plane-batch-pass-plugged": (None, "plane", "dark"),
     "plane-batch-pass-last": (None, "plane", "dark"),
     "plane-batch-search-free": (None, "plane", "dark"),
-    "plane-batch-search-binds": (None, "plane", "dark"),
     "plane-batch-search-end": (None, "plane", "dark"),
     "plane-batch-limit-center": (None, "plane", "dark"),
     "plane-batch-limit-only": (None, "plane", "dark"),
@@ -1594,8 +1650,6 @@ FIT_ONLY = {
     "plane-batch-ready-steep": (None, "plane", "dark"),
     "plane-batch-ready-vtail": (None, "plane", "dark"),
     "plane-batch-limit-centering": (None, "plane", "dark"),
-    "plane-batch-limit-ready": (None, "plane", "dark"),
-    "plane-batch-limit-running": (None, "plane", "dark"),
     "plane-batch-limit-search-free": (None, "plane", "dark"),
     "plane-batch-limit-end": (None, "plane", "dark"),
     "plane-batch-end-pass": (None, "plane", "dark"),
@@ -1603,15 +1657,10 @@ FIT_ONLY = {
     "plane-ask-delta": (None, "plane", "dark"),
     "plane-ask-heli": (None, "plane", "dark"),
     "plane-ask-table": (None, "plane", "dark"),
-    "plane-aero": (None, "plane", "dark"),
-    "plane-delta": (None, "plane", "dark"),
-    "plane-heli": (None, "plane", "dark"),
-    "plane-motor": (None, "plane", "dark"),
     "plane-rbmod": (None, "plane", "dark"),
     "plane-rbmod-port": (None, "plane", "dark"),
     "plane-full": (None, "plane", "dark"),
     "plane-full-name": (None, "plane", "dark"),
-    "plane-table": (None, "plane", "dark"),
     "plane-new-name": (None, "plane", "dark"),
     "plane-new-target": (None, "plane", "dark"),
     "plane-new-saving": (None, "plane", "dark"),
@@ -1828,7 +1877,6 @@ FIT_ONLY = {
     "updates-rbmod-newer":   (None, "updates", "dark"),
     "iomcu-carrier-wait":    (None, "iomcu", "dark"),
     "iomcu-carrier-offered": (None, "iomcu", "dark"),
-    "band-armed-servo": (None, "overview", "dark"),
     "band-armed-all":   (None, "overview", "dark"),
     "band-armed-sim":   (None, "overview", "sim"),
     "band-clock":       (None, "overview", "dark"),
@@ -1836,14 +1884,9 @@ FIT_ONLY = {
     "band-safe-move":   (None, "overview", "dark"),
     # The arm chip with the servo node: ARMED MOTOR + NODE, ARMED NODE,
     # CONFIRM ON NODE and NODE LOST, each with its box.
-    "band-supply-two":   (None, "overview", "dark"),
     "band-supply-held":  (None, "overview", "dark"),
     "band-supply-node":  (None, "overview", "dark"),
-    "band-supply-lost":  (None, "overview", "dark"),
-    "band-node":         (None, "overview", "dark"),
     "band-node-only":    (None, "overview", "dark"),
-    "band-node-confirm": (None, "overview", "dark"),
-    "band-node-lost":    (None, "overview", "dark"),
     # SAFE with the node's rail on, and with a port on alone.
     "band-node-rail":    (None, "overview", "dark"),
     "band-node-port":    (None, "overview", "dark"),
@@ -1929,12 +1972,9 @@ FIT_ONLY = {
     "updates-usb-silent":  (None, "updates", "dark"),
     "updates-usb-angle":   (None, "updates", "dark"),
     # UPDATES' steps: every tag and every line of the card.
-    "updates-wiz-node":       (None, "updates", "dark"),
-    "updates-wiz-node-ask":   (None, "updates", "dark"),
     "updates-wiz-dnode":      (None, "updates", "dark"),
     "updates-wiz-ws185":      (None, "updates", "dark"),
     "updates-wiz-ws169":      (None, "updates", "dark"),
-    "updates-wiz-dev-send":   (None, "updates", "dark"),
     "updates-wiz-dev-download": (None, "updates", "dark"),
     "updates-wiz-dev-card":   (None, "updates", "dark"),
     "updates-wiz-dev-ram":    (None, "updates", "dark"),
@@ -1977,13 +2017,10 @@ FIT_ONLY = {
     "busfault-dropped": (None, "busfault", "dark"),
     "busfault-lost-rejoin":  (None, "busfault", "dark"),
     "busfault-lost-stopped": (None, "busfault", "dark"),
-    "busfault-lost-running": (None, "busfault", "dark"),
     "busfault-lost-unknown": (None, "busfault", "dark"),
     # RECONNECT offered over the start-up test's verdict.
     "busfault-back-test": (None, "busfault", "dark"),
     # SUPPLY's MODE card after either trip, its line under the label.
-    "supply-trip-i":    (None, "supply", "dark"),
-    "supply-trip-v":    (None, "supply", "dark"),
     # SUPPLY's LIVE and SETTINGS with the output switched off, and RUDDER
     # with AUTO's box while SAFE: the views SERVO's and SUPPLY's guides
     # open over (render_help_base()).
@@ -2065,9 +2102,6 @@ FIT_ONLY = {
     # The MAPPING tab with 8 outputs at their widest on an ARMED bench, with
     # none, without a binding from the IOmcu, with pages that describe none,
     # and with ARM held for 1s.
-    "analyser-map-full": (None, "analyser", "dark"),
-    "analyser-map-none": (None, "analyser", "dark"),
-    "analyser-map-unread": (None, "analyser", "dark"),
     "analyser-map-odd": (None, "analyser", "dark"),
     "analyser-map-arming": (None, "analyser", "dark"),
     # RECEIVER's servo supply alone in its row, on.
