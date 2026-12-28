@@ -720,14 +720,14 @@ TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
     };
     psens_gate_t g = { 0 };
     rcnode_pwr_win_t w = full;
-    psens_gate_win(&g, true, &w);
+    psens_gate_win(&g, true, true, &w);
     CHECK(memcmp(&w, &full, sizeof w) == 0);
     /* One sample without them, the rest with: that window's values go. */
-    psens_gate_win(&g, false, NULL);
+    psens_gate_win(&g, false, true, NULL);
     for (int k = 0; k < 17; ++k) {
-        psens_gate_win(&g, true, NULL);
+        psens_gate_win(&g, true, true, NULL);
     }
-    psens_gate_win(&g, true, &w);
+    psens_gate_win(&g, true, true, &w);
     CHECK_EQ(w.flags, RCNODE_WF_RUN);
     CHECK_EQ(w.n, 0u);
     CHECK_EQ(w.i_mean, 0);
@@ -739,14 +739,29 @@ TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
     CHECK(rcnode_enc_pwr_win(&w, b, sizeof b) != 0u);
     /* The next window holds known samples alone. */
     w = full;
-    psens_gate_win(&g, true, &w);
+    psens_gate_win(&g, true, true, &w);
     CHECK_EQ(w.n, 18u);
     /* The sample that closes a window is the next one's: known at the close
      * says nothing for the window it opens. */
-    psens_gate_win(&g, false, &w);
+    psens_gate_win(&g, false, true, &w);
     CHECK_EQ(w.n, 18u);
-    psens_gate_win(&g, true, &w);
+    psens_gate_win(&g, true, true, &w);
     CHECK_EQ(w.n, 0u);
+
+    /* The address names itself on each window that holds such a sample. */
+    psens_gate_win(&g, true, false, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN);
+    for (int k = 0; k < 2; ++k) {
+        w = full;
+        psens_gate_win(&g, true, k == 0, k == 0 ? NULL : &w);
+    }
+    CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
+    CHECK_EQ(w.n, 0u);
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
+    w = full;
+    psens_gate_win(&g, true, true, &w);
+    CHECK_EQ(w.flags, full.flags);
 
     rcnode_pwr_acc_t a = { .flags = RCNODE_AF_ONLINE | RCNODE_AF_CHARGE_OK
                                     | RCNODE_AF_ENERGY_OK,

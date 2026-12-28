@@ -622,7 +622,8 @@ verlorene INA228-ADRESSE hat kein solches Zeichen und liest sich als AUTO. Bis d
 geschrieben ist, sendet das Leistungsmodul keinen Messwert:
 
 - die Fenster tragen kein Sample, keinen Strom, keine Spannung und kein
-  `RCNODE_WF_ONLINE`; das Paket der Akkumulatoren trägt kein Flag;
+  `RCNODE_WF_ONLINE`, dazu `RCNODE_WF_NO_ADDR`, solange die Adresse nicht
+  lesbar ist; das Paket der Akkumulatoren trägt kein Flag;
 - STATUS trägt den Sensorzustand `RCNODE_SENSOR_UNPROBED` (1) ohne
   `RCNODE_ST_SENSOR`; ein Akku ab 5V setzt weiter `RCNODE_ST_PACK` und hält
   das Modul wach und in seiner Rolle;

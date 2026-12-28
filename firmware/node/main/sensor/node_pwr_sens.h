@@ -222,7 +222,8 @@ uint8_t psens_shut_down(sense_bus_t *bus, uint8_t online_addr, uint8_t kept);
 /** @brief Whether a window holds a sample from before the shunt and the
  *         address were known.  Zeroed: none does. */
 typedef struct {
-    bool doubt;  /**< the window being filled does */
+    bool doubt;   /**< the window being filled does */
+    bool no_addr; /**< ...from before the address was */
 } psens_gate_t;
 
 /**
@@ -230,12 +231,16 @@ typedef struct {
  *        whose shunt or address was not known loses its values.  It is then
  *        the window of a part that does not answer: no RCNODE_WF_ONLINE,
  *        n 0, no current and no voltage, which every panel shows as no
- *        reading and refuses a switch to ARMED on.  RCNODE_WF_RUN stays.
+ *        reading and refuses a switch to ARMED on.  RCNODE_WF_RUN stays;
+ *        RCNODE_WF_NO_ADDR names the address as the reason, the shunt has
+ *        CONFIG's 0.
  * @param g      The gate.
- * @param known  Both were known before this sample was taken.
+ * @param shunt  The shunt was known before this sample was taken.
+ * @param addr   The address setting was.
  * @param w      The window that this sample closed; NULL for none.
  */
-void psens_gate_win(psens_gate_t *g, bool known, rcnode_pwr_win_t *w);
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+                    rcnode_pwr_win_t *w);
 
 /**
  * @brief The accumulators' packet without a known shunt and address: no flag,
@@ -249,9 +254,7 @@ void psens_gate_acc(bool known, rcnode_pwr_acc_t *a);
  * @brief The part's state in STATUS.
  * @param known The shunt and the address are known.
  * @param st    The driver's state.
- * @return The rcnode_sensor_t: RCNODE_SENSOR_UNPROBED while one is not known,
- *         which a panel that takes windows without a reading names as the
- *         reason.
+ * @return The rcnode_sensor_t: RCNODE_SENSOR_UNPROBED while one is not known.
  */
 uint8_t psens_status(bool known, sense_state_t st);
 

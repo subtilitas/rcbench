@@ -34,6 +34,8 @@ void pnode_meter_link(pnode_meter_t *m)
     if (m != NULL) {
         m->have_seq = false;
         m->cal_ok = false;
+        m->no_shunt = false;
+        m->no_addr = false;
         m->r.unread = false;
         /* Within a run the node may have started again since the RUN
          * write: its next RUN packet says. */
@@ -104,6 +106,8 @@ static void take_win(pnode_meter_t *m, const rcnode_pwr_win_t *w,
     ++m->windows;
     m->have_any = true;
     m->any_ms = now_ms;
+    m->no_addr = (w->flags & RCNODE_WF_NO_ADDR) != 0u;
+    m->r.unread = m->no_shunt || m->no_addr;
     if ((w->flags & RCNODE_WF_ONLINE) == 0u || w->n == 0u) {
         return;
     }
@@ -223,6 +227,14 @@ static void take_run(pnode_meter_t *m, const rcnode_pwr_run_t *x)
     }
 }
 
+void pnode_meter_config(pnode_meter_t *m, const rcnode_config_t *g)
+{
+    if (m != NULL && g != NULL) {
+        m->no_shunt = (g->flags & RCNODE_CF_SHUNT) != 0u && g->shunt_uohm == 0u;
+        m->r.unread = m->no_shunt || m->no_addr;
+    }
+}
+
 uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
                            uint32_t now_ms)
 {
@@ -250,9 +262,6 @@ uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
     case RCNODE_T_STATUS:
         m->status = p.u.status;
         m->have_status = true;
-        /* "Set up, not probed" past the node's first 20ms: it does not know
-         * which part, or which shunt (psens_status()). */
-        m->r.unread = p.u.status.sensor == (uint8_t)RCNODE_SENSOR_UNPROBED;
         break;
     default:
         break;

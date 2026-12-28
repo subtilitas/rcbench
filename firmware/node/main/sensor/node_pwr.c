@@ -113,8 +113,8 @@ static uint8_t  s_diag_of;              /**< RCNODE_AF_*_OF since the last packe
 
 static atomic_int  s_run_tag = -1;      /**< a RUN tag to take, 1 to 255; -1 none */
 static atomic_bool s_online;            /**< the part is online */
-static atomic_bool s_known;             /**< the shunt and the address setting
-                                             were read or written */
+static atomic_uint s_unread;            /**< nst_unread(): the shunt or the
+                                             address setting is not known */
 static psens_gate_t s_gate;             /**< keeps the values back until then */
 static atomic_bool s_pack;              /**< the last window's mean is 5.0V or more */
 static atomic_uint s_resets;            /**< set-ups after the first */
@@ -341,7 +341,7 @@ static void slow_step(uint64_t t_us)
     s_acc.flags |= s_diag_of;
     s_diag_of = 0u;
 
-    psens_gate_acc(atomic_load(&s_known), &s_acc);
+    psens_gate_acc(atomic_load(&s_unread) == 0u, &s_acc);
     uint8_t b[RCNODE_PKT_MAX];
     s_acc.hdr.seq    = node_ble_stream_seq();
     s_acc.hdr.t_node = (uint32_t)t_us;
@@ -448,8 +448,8 @@ static void pwr_task(void *arg)
         const int tag = atomic_exchange(&s_run_tag, -1);
 
         /* Before the step: it takes the shunt and the address posted before
-         * they count as known (node_pwr_set_known()). */
-        const bool known = atomic_load(&s_known);
+         * they count as known (node_pwr_set_unread()). */
+        const unsigned no = atomic_load(&s_unread);
         rcnode_sample_t s;
         sample_step(now_ms, &s);
         s_wflags = (uint8_t)((s_wflags & RCNODE_WF_RUN)
@@ -461,7 +461,8 @@ static void pwr_task(void *arg)
              * settings are. */
             atomic_store(&s_pack, (w.flags & RCNODE_WF_PACK) != 0u);
         }
-        psens_gate_win(&s_gate, known, closed ? &w : NULL);
+        psens_gate_win(&s_gate, (no & NST_CH_SHUNT) == 0u,
+                       (no & NST_CH_I228) == 0u, closed ? &w : NULL);
         /* The closed window first, then the marker: the window is from
          * before the RUN write. */
         rcnode_run_step(&s_run, closed ? &w : NULL, tag);
@@ -530,7 +531,7 @@ static void pwr_start(void)
     (void)psens_set_range(&s_sns, node_set_range());
     (void)psens_set_addr(&s_sns, v.i228);
     s_rtc_fixed = s_sns.fixed;
-    atomic_store(&s_known, nst_unread(&v) == 0u);
+    atomic_store(&s_unread, nst_unread(&v));
     atomic_store(&s_shunt, s_sns.shunt_uohm | ((unsigned)s_sns.range << 16));
     ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, range %u, ADCRANGE %u, full scale "
              "%umA", (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.range,
@@ -580,9 +581,9 @@ void node_pwr_set_addr(uint8_t setting)
     atomic_store(&s_addr_req, (int)setting);
 }
 
-void node_pwr_set_known(bool known)
+void node_pwr_set_unread(unsigned no)
 {
-    atomic_store(&s_known, known);
+    atomic_store(&s_unread, no);
 }
 
 /**
@@ -665,7 +666,7 @@ static void pwr_control(const rcnode_ctl_t *c)
  */
 static void pwr_status(rcnode_status_t *s)
 {
-    const bool known = atomic_load(&s_known);
+    const bool known = atomic_load(&s_unread) == 0u;
     s->sensor = psens_status(known, psens_state(&s_sns));
     s->errors = s_sbus.errors;
     s->resets = (uint16_t)atomic_load(&s_resets);
@@ -718,7 +719,7 @@ static void pwr_line(char *buf, size_t n)
              w - s_prev, atomic_load(&s_last_n), v / 500, (v % 500) / 5,
              i_ua < 0 ? "-" : "", (i_ma < 0 ? -i_ma : i_ma) / 1000,
              (i_ma < 0 ? -i_ma : i_ma) % 1000,
-             !atomic_load(&s_known)   ? "with a setting not readable"
+             atomic_load(&s_unread) != 0u ? "with a setting not readable"
              : atomic_load(&s_online) ? "online" : "not answering", at,
              shunt, (unsigned)rcnode_adcrange_for((uint8_t)(word >> 16), shunt),
              (unsigned)s_acc.epoch);

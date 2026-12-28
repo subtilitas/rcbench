@@ -180,7 +180,7 @@ static void apply(unsigned ch)
         node_pwr_set_addr(v.i228);
     }
     if (node_role->role == RCNODE_ROLE_POWER) {
-        node_pwr_set_known(nst_unread(&v) == 0u);   /* after the two above */
+        node_pwr_set_unread(nst_unread(&v));   /* after the two above */
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_RANGE) != 0u) {
         node_pwr_set_range(node_set_range());

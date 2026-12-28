@@ -553,12 +553,12 @@ void node_pwr_set_shunt(uint16_t uohm);
 void node_pwr_set_addr(uint8_t setting);
 
 /**
- * @brief Whether the shunt and the address setting are known (nst_unread()).
- *        While they are not, `pwr` measures and sends no value.  Called after
- *        the setter of what became known.
- * @param known Both are.
+ * @brief Which of the shunt and the address setting is not known.  While one is
+ *        not, `pwr` measures and sends no value.  Called after the setter of
+ *        what became known.
+ * @param no nst_unread()'s NST_CH_*, 0 for both known.
  */
-void node_pwr_set_known(bool known);
+void node_pwr_set_unread(unsigned no);
 
 /**
  * @brief A new range choice for `pwr`: the part set up again at its next

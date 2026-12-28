@@ -259,6 +259,9 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
     }
     if (ncl_packet(&c->nc, e->data, e->len, now_ms)) {
         range_check(c);
+        if (ncl_have(&c->nc)) {
+            pnode_meter_config(&c->m, &c->nc.cfg);
+        }
         return;
     }
     if (!c->info_ok) {

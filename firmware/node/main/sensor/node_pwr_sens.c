@@ -281,11 +281,13 @@ sense_state_t psens_state(const psens_t *s)
     return s->bound ? ina228_state(&s->ina) : s->state;
 }
 
-void psens_gate_win(psens_gate_t *g, bool known, rcnode_pwr_win_t *w)
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+                    rcnode_pwr_win_t *w)
 {
     if (w != NULL) {
         if (g->doubt) {
-            w->flags &= RCNODE_WF_RUN;
+            w->flags = (uint8_t)((w->flags & RCNODE_WF_RUN)
+                                 | (g->no_addr ? RCNODE_WF_NO_ADDR : 0u));
             w->n = 0u;
             w->i_mean = 0;
             w->i_max = RCNODE_I_NONE;
@@ -293,9 +295,11 @@ void psens_gate_win(psens_gate_t *g, bool known, rcnode_pwr_win_t *w)
             w->v_min = RCNODE_V_NONE;
         }
         g->doubt = false;
+        g->no_addr = false;
     }
     /* The sample that closed a window is the next one's first. */
-    g->doubt = g->doubt || !known;
+    g->doubt = g->doubt || !shunt || !addr;
+    g->no_addr = g->no_addr || !addr;
 }
 
 void psens_gate_acc(bool known, rcnode_pwr_acc_t *a)

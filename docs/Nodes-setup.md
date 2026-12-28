@@ -583,11 +583,11 @@ ADDRESS that NVS does not give back, or that is out of range, has no default
 for that reason; the default stands only where none was ever stored. NVS drops a
 damaged record and answers that there is none: a missing shunt beside a stored
 agreed shunt counts as not readable. A lost INA228 ADDRESS has no such sign and
-reads as AUTO. Until it
-is written the power node sends no value:
+reads as AUTO. Until it is written the power node sends no value:
 
 - the windows carry no sample, no current and no voltage, and no
-  `RCNODE_WF_ONLINE`; the accumulators' packet carries no flag;
+  `RCNODE_WF_ONLINE`, and `RCNODE_WF_NO_ADDR` while the address is the one not
+  read; the accumulators' packet carries no flag;
 - STATUS carries the sensor state `RCNODE_SENSOR_UNPROBED` (1) without
   `RCNODE_ST_SENSOR`; a pack at 5V or more still sets `RCNODE_ST_PACK` and
   holds the node awake and in its role;
