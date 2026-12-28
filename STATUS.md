@@ -80,7 +80,7 @@ longest time between two feeds sums to 108,250us (`loop_watch.h`,
 
 **Outputs.** Every output is a channel (0 to 1000 of its own travel) with a
 role (throttle or surface) rendered by a driver from a table (PWM (pulse-width
-modulation), PPM, DShot, bidirectional DShot). The switch to ARMED, clamping, slew and the
+modulation), PPM, DShot, bidirectional DShot, S.BUS). The switch to ARMED, clamping, slew and the
 silence timeout are implemented once, in `shared/outputs/`, and used by both
 processors. The role is what a screen's command looks for: the MOTOR & ESC
 throttle commands every channel bound as a throttle, so an ESC on a bound pin
@@ -392,11 +392,12 @@ JavaScript highlighter to `text_hl_line()` under node, and `test_wa_edit` with
 panel's and runs its save (If-Match, 412, the limits), OVERWRITE's 2s hold and refusals, and
 its unsaved question under node; `check_wa_write.py` runs `write.js` under node over a
 stand-in for the document and the panel: a write sent again after the access code, its late
-answer, REPLACE's ETag from `/api/info`; the editor's text box, its overlay, OVERWRITE's
-pointer events and fill, and the browser's leave question are not run by any test.
+answer, REPLACE's ETag from `/api/info`. `test/web/files.spec.ts` runs the page in Chromium, the
+editor's text box and the hold on OVERWRITE among it; the browser's leave question is not run
+by any test.
 
-The page is 64,045 bytes in English on an empty card; its load time on a panel is not
-measured, and it is not run in a browser by any test. Not measured: the range, the time of
+The page is 67,601 bytes in English and 68,185 in German on an empty card; its load time on a
+panel is not measured. Not measured: the range, the time of
 an erase and a write, what the glass shows during an erase, the free internal heap with the
 radio and the display up, a scan and the C6's firmware version.
 [Wi-Fi](docs/Screens.md#wi-fi), [migration](docs/FirstRun.md#1-flash-both-boards).
@@ -817,7 +818,7 @@ whose name has a German letter is read on the Wi-Fi page and not written there.
 
 `plane_batch.h` is the batch as steps, without a screen, a card or a run: center, look,
 plug in, lay on the side, ready, running, result, end. `shared/ui/plane/plane_batch_*.c`
-ties it to `servo_run.h` and the card, for the bench's PROG PORTs and a servo node's S1 to S9. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 1, at most 6144
+ties it to `servo_run.h` and the card, for the bench's PROG PORTs and a servo node's S1 to S9. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 3 (formats 1 and 2 are read as well), at most 6144
 bytes. `test_plane_batch_run` works whole batches by the screen's own holds and taps on a
 simulated rbmod carrier with a servo behind each position.
 `test_plane_batch_fault_rauto` and `test_plane_batch_fault_limit` strike each phase of
@@ -855,7 +856,7 @@ raise and no ARM after it without a new hold; `test_plane_batch_node_off` does s
 
 `shared/ui/include/servo_run/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN, TEST and
 CENTER for a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
-it; no caller without a SERVO screen exists yet.
+it, and so do the batches of PLANE (`shared/ui/plane/plane_batch_run.c`).
 
 - A configuration names the run, the port (PROG PORT 1 to 4, OUTPUTS for LIMIT RUN and TEST,
   or S1 to S9 of a servo node), the servo's id and programmer, RUDDER AUTO's throws, reserve,
@@ -1227,7 +1228,7 @@ XL2515's 2-frame buffer: a 20ms deaf window at every 125us, a frame lost at each
 positions, the timeouts across the 2^32ms wrap. Whether one frame per exchange ends the `NO
 LINK` a tester's bench shows on 0.14.0 with an INA3221 enabled is not known; why a frame is
 lost there is not known. Reserved pins are shown and refused. PICK A PIN has the same
-protocol list, the count `N OF 8 SLOTS IN USE` with the refusal reason, a PAD column, and
+protocol list, the count `N OF 16 SLOTS IN USE` with the refusal reason, a PAD column, and
 shows the programming port's pin (GPIO 13 by default) held under `PROG PORT`. A held key
 names its holder in a tag of at most 5 cells under its number: `ESC`, `SERVO`, `PPM`, `PORT`
 or `PORT1` to `PORT4`, `BUS`, `PD`, `TAP` (`test_picker_screen`, `test_picker_screen_hold`,
@@ -1261,10 +1262,10 @@ boot whose core 1 does not register for the lock-out within 100ms switches the s
 window opens and `flash_safe_execute()` is not called, set-ups run from RAM until a restart,
 STATUS fault bit 6 is set and the console says so every 3s.
 
-The offsets are the 4MB module's rather than the 16MB board file's. The record is version 8,
-308 bytes: the bindings, the supply's wiring, the current monitors' set-up, the phase tap,
+The offsets are the 4MB module's rather than the 16MB board file's. The record is version 9,
+436 bytes: the bindings of 16 slots and channels, the supply's wiring, the current monitors' set-up, the phase tap,
 the programming ports and the INA3221 map. Version 3 to 7 records load from the one-page
-slots, with what they lack off, until the first version 8 save, and the sector holding the
+slots and version 8 records from the two-page ones, with what they lack off, until the first version 9 save, and the sector holding the
 newest of them is kept until then; that decode is `shared/outputs/out_store_rec.c`,
 host-tested in `test_outstore`. A record of any other version reads as unwritten, so the
 first boot on such a store starts from the defaults (no driver and no pin in any slot), and
@@ -1524,7 +1525,7 @@ time, the same reading as the WitMotion path for the same angles, an angle wrapp
 180° first and a frame with an angle that is not finite dropped (`test_imu_angles`). No
 firmware of this repository calls it. With
 ANGLE SOURCE IMU the servo test reads its angle in AS5600 counts; RUDDER, AUTO, the LIMIT
-RUN and MEASURED take its degrees as read. The link has not run against NimBLE's answers or the sensor. `protocols/hc05`
+RUN and MEASURED take its degrees as read. The link has run with one BWT901CL on a panel ([The Bluetooth IMU](docs/IMU.md)). `protocols/hc05`
 and its suites stay in the host suite; no firmware builds them.
 
 ### QR scanner (GM861)
@@ -1649,8 +1650,7 @@ the patterns measured on the device (`test_dk518_enc`), the still touch as the
 screen button and the update's answer (`test_dk518_input`), the watch over the
 touch controller (`test_dk518_watch`), the cell with LOW
 and EMPTY (`test_dial_batt`), and the panel's choice of its image
-(`test_devimg_board`). Built, not run on the
-device: the M5Stack Dial's
+(`test_devimg_board`). Built: the M5Stack Dial's
 firmware (`firmware/dial`, ESP-IDF v6.1 for the ESP32-S3; CI's `dial.yml`)
 with the power latch, the encoder on PCNT, the buttons, the FT3267 touch
 glass, the click per detent, the GC9A01 display with the faces and its
@@ -1693,9 +1693,7 @@ SCAN AGAIN and its bind question; SERVO's SETTINGS list, with no focus
 while a row's keyboard is open; no focus while the Dial is off or the bench ARMED; a
 ring move writes two rings and leaves the screen as drawn; a list of 70
 rows keeps RESET and SAVE; a dimmed panel woken by the Dial), with the
-`overview-focus` frame-cost mode. The programmers' screens take no focus
-yet. The battery's reading pin is unknown; the encoder's direction is not
-measured.
+`overview-focus` frame-cost mode. The programmers' screens take no focus. The M5Stack Dial's battery reading pin is unknown.
 
 ### The power node on the panel
 
@@ -1784,8 +1782,8 @@ SETUP screens and the panel rows are rendered (`render_node.py`,
 
 Built and host-tested, not run on a board: the power node on the LCDWIKI
 ES3C28P 2.8" ESP32-S3 display board ([docs/Nodes.md](docs/Nodes.md), "The
-display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 775,200 bytes,
-49.3% of a slot). The screen's logic and drawing (`node_view.c`,
+display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 817,568 bytes at
+0.24.1-rc8, 52.0% of a slot). The screen's logic and drawing (`node_view.c`,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
 of single windows and their resets; the RESET button's tap and no hold; the
@@ -1815,8 +1813,8 @@ the owed update dropped on another address and an unbind
 (`test_pnode_ctl`).
 
 The display node's LED strip light core is built and host-tested
-(`shared/ledstrip/`, `test_ledstrip`, `test_ledstrip_cap`); no driver sends
-it yet. It covers 28 WS2812B LEDs at 160 LED/m. A mode turns its input into
+(`shared/ledstrip/`, `test_ledstrip`, `test_ledstrip_cap`); `node_strip.c` sends
+it (below). It covers 28 WS2812B LEDs at 160 LED/m. A mode turns its input into
 a share of 0 to 255. TEMPERATURE runs from 24C to 70C on the hottest sensor
 and is dark without one. The ramp is a 768B table written by
 `tools/gen_ledstrip_ramp.py`. The top bar chip takes the ramp colour before brightness.
@@ -1872,7 +1870,7 @@ restart; the hold; the current axis at each ladder step of 50, 100, 200,
 
 Built and host-tested: the servo role on the ES3C28P for the servo
 node ([docs/Nodes.md](docs/Nodes.md), "The servo node"; `firmware/node`,
-`sdkconfig.servo`, 478,960 bytes, 30.5% of a slot). Its safety decisions
+`sdkconfig.servo`, 778,368 bytes at 0.24.1-rc8, 49.5% of a slot). Its safety decisions
 (`node_srv_policy.c`, `test_node_srv_policy`: the KEEPALIVE age at 299ms
 and 300ms, the THROTTLE age at 149ms and 150ms, the Core2350B lost at
 999ms and 1000ms, the RUN pulse at 2,999ms and 3,000ms and once a silence,
@@ -1896,7 +1894,8 @@ operation's stamp and the queue, with the queue full, and over 200,000 random
 rounds of posts and pumps.
 The UART link, the heartbeat on IO21 and the RUN pulse on IO14 build for
 the ES3C28P; the link host and the framing under them are the suites of
-`link_host.c` and `link_uart.c`. The panel has no client for it.
+`link_host.c` and `link_uart.c`. The panel's client is
+`shared/ui/node_link/srv_node.c` (`test_srv_node`).
 The node's screen ([The servo node's screen](docs/Nodes-servo.md)) is
 pure C under the host suite: `test_node_srv_view` (the graph and tile
 geometry for 0 to 9 active outputs, active by the IOmcu's rule from its
@@ -1960,8 +1959,8 @@ all-off frame before the latch is released.
 
 ### The angle node
 
-Host-tested, in no firmware image: the angle maths of the ANGLE role for
-the Waveshare ESP32-S3-Touch-LCD-1.85 and its QMI8658 IMU (inertial
+Built and host-tested, in the images of the 1.85 and the 1.69 node: the angle maths of the ANGLE role for
+the QMI8658 IMU of these boards (inertial
 measurement unit), accelerometer only. The QMI8658's register codec and
 FIFO parse (`shared/sense/qmi8658.c`, `test_qmi8658`: the addresses of
 the datasheet's Table 22, CTRL2, CTRL5 and FIFO_CTRL field by field, the
@@ -2091,9 +2090,10 @@ reconnects and reads the node's version from its first STATUS
 `bal_ctl_hold()`, `bal_ctl_target()`, `test_bal_ctl`). Built, not run on
 a device: the device side on NimBLE with ESP-IDF's OTA (over-the-air)
 calls and the rollback mark (`firmware/devota`) in the Dial's image and
-both node roles', and the panel's side
+those of the nodes but the servo node, and the panel's side
 (`firmware/panel/main/panel_devupd.c`, the hooks in `panel_dial.c`,
-`panel_pnode.c` and `panel_bal.c`) with the three images embedded. The
+`panel_pnode.c` and `panel_bal.c`) with the images downloaded from the release
+or read from the card. The
 rate and a rollback are not measured.
 
 ### Phase tap (ESC tones)
@@ -2248,7 +2248,8 @@ the shared bus's waits.
 
 ### Other receiver buses
 
-Not started.
+iBUS and SRXL2: the IOmcu receives their bytes and RECEIVER shows them; the panel has no
+decoder for them.
 
 ### Servo limit search
 
@@ -2313,7 +2314,8 @@ YGE_DATA (protocol 4.42, [docs/LinkYge.md](docs/LinkYge.md), `shared/outputs/yge
 The panel's half (`shared/bench/yge_link.c`, `yge_prog.c`, `yge_prog_file.c`, over `page_req.c`
 and `prog_slot.c`, which the ESC wire's half uses too) follows the page
 on every panel: CLOSE at the first read after a restart, ARM refused and the band's SAFE chip
-while a pin is held, the page's errors followed to all outputs off; no screen yet.
+while a pin is held, the page's errors followed to all outputs off. The screens are YGE under MOTOR & ESC > PROGRAM
+([YGE ESC programming](docs/YgeProgramming.md)).
 `protocols/openyge/` holds the frame codec, the
 status decoder, the parameter cache, the field map of
 [docs/OpenYGE.md](docs/OpenYGE.md#53-parameter-table) section 5.3, the guard every outgoing
@@ -2545,8 +2547,8 @@ nothing written) is host-tested against the same model with a horn held at a blo
 
 ### Servo label
 
-The label of a servo id for a Supvan T50M Pro label printer is built and host-tested; the
-debug console prints it, no screen does yet. `shared/ui/label/label_bitmap.c` holds the printer's column-major bitmap,
+The label of a servo id for a Supvan T50M Pro label printer is built and host-tested; SERVO
+LABEL's PRINT row and the debug console print it. `shared/ui/label/label_bitmap.c` holds the printer's column-major bitmap,
 48 bytes a column, least significant bit first; reading (0, 0) on a 40x30mm roll is column 0,
 head row 351, and (319, 223) is column 223, head row 32 (`test_label_bitmap`).
 `shared/ui/label/label_layout.c` places the QR (Quick Response) code from the vendored qrcodegen
@@ -2760,13 +2762,13 @@ slots.
 `stack_check.py --iomcu` holds each IOmcu core's deepest chain, one interrupt and 256 bytes
 to the core's stack: core 0 reaches 1748 of 4096 with 528 for an interrupt. `stack_check.py`
 holds each panel task's deepest chain on the ESP32-P4, decoded from its RISC-V code, and
-1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py --check` holds 40
+1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py --check` holds 38
 modes to ceilings of L2 fills under the P4's caches; the bench frame has no ceiling while
 the PSRAM bandwidth is not measured, and `test_frame_cost.py` measures five modes twice,
 from paths of different lengths, and fails on one fill of difference.
 
-No tool holds the internal RAM; the panel prints it, and every stack's high-water mark, on
-its console. `check_docs.py` holds the protocol version, the heartbeat and link timings, the
+`psram_bss.py` holds the panel image's static internal RAM to 240,000 bytes. The panel prints
+the RAM free at run time, and every stack's high-water mark, on its console. `check_docs.py` holds the protocol version, the heartbeat and link timings, the
 heartbeat and CAN pins, the coverage floors, the stack margin, the servo test's constants
 and the ESP-IDF and pico-sdk tags the pages state to the headers, the tools and `ci.yml`.
 `check_sanitizers.py` holds every compile command of the sanitizer build to
@@ -4045,17 +4047,6 @@ card nor named on the screen.
 
 **Next evidence or work:** a BFL decoder, and the suffix back in `CARD_SUFFIXES` and in the viewer's empty-card line.
 
-### An unbound output slot is invisible from the panel
-
-The IOmcu leaves a slot the silicon cannot serve unbound: a reserved pin, a pin the package
-does not have, a PWM (pulse-width modulation) compare register another bound pin already
-holds, or no free PIO (programmable input/output) block. The OUTPUTS page reads back what
-was asked for and carries no register saying whether a slot is bound, so the outputs screen
-draws an unbound slot exactly as it draws a driving one and the refusal reaches the operator
-as a lead that does not move.
-
-**Next evidence or work:** a bound bit per slot on the OUTPUTS page, and the outputs screen drawing the difference.
-
 ### IOmcu board file
 
 The build uses `pimoroni_pico_plus2_rp2350` (RP2350B, 16MB flash); the bring-up module is a
@@ -4064,8 +4055,8 @@ Waveshare RP2350-CAN (RP2350A, 4MB flash).
 **Next evidence or work:** a board header for the module, or a `-DPICO_BOARD` in CI. The IO board carries two RP2354B
 (the RP2350B die with 2MB of flash in the package), a main and a measurement IOmcu (owner,
 2026-09-30); the draft pin map uses 44 and 32 of their 48 GPIO (general-purpose
-input/output) each ([Pins](hardware/docs/Pins.md)). The tree builds one IOmcu image; the
-measurement IOmcu's image is not written. With 2MB, `firmware/iomcu/partitions.json` needs a
+input/output) each ([Pins](hardware/docs/Pins.md)). The tree builds an image for each
+of its 4 IOmcu boards; the IO board's two are not written. With 2MB, `firmware/iomcu/partitions.json` needs a
 2MB layout: two slots of about 1012KiB, the store and the unused last 8KiB; the image guard
 in `firmware/iomcu/CMakeLists.txt` takes the slot size from that file: [IO (input/output)
 board research](hardware/docs/Research.md#consequence-of-the-rp2354bs-2mb-flash).
@@ -4086,13 +4077,12 @@ been read on a bench ([Receivers on hardware](#receivers-on-hardware)).
 
 **Next evidence or work:** the latency from the frame to the pulse.
 
-### Bus servo outputs: S.BUS frames only
+### Bus servo outputs: S.BUS only
 
 Step 5 of the servo tester (#223): Feetech SCS/STS and Dynamixel 2.0 serial
 servos, S.BUS and S.BUS2 output, and JETI EX Bus channel output, each from its
-published specification. The S.BUS frame encoder is built and host-tested
-(`protocols/sbus`); no pin driver sends its bytes and no output uses it. The
-rest is not started. A "ditec" bus servo on the owner's list is unconfirmed,
+published specification. S.BUS output is built and host-tested
+([S.BUS output](docs/Link.md#sbus-output)). The rest is not started. A "ditec" bus servo on the owner's list is unconfirmed,
 possibly Hitec; a Hitec bus is taken up only if one is specified. S.BUS2
 telemetry slots and configuration over EX Bus stay not planned.
 
@@ -4274,8 +4264,8 @@ read from the connected ESC when it reports one and from `SET_MOTOR_KV` when it 
 nothing calls `motor_screen_set_esc_kv()` yet, so it is whatever the operator entered, and
 zero draws the field empty.
 
-**Next evidence or work:** an ESC parameter set on the link. The OpenYGE cache is built and unconnected; BLHeli_32's
-parameters are not published.
+**Next evidence or work:** an ESC that reports its kV. No setting the bench reads over the link
+carries one; BLHeli_32's parameters are not published.
 
 ### The heartbeat has no hardware backstop
 
@@ -4378,7 +4368,7 @@ ESC's supply line.
 
 ### The German interface
 
-The tables, the fonts and the fit check are built and tested on the host, and the 436 German
+The tables, the fonts and the fit check are built and tested on the host, and the 872 German
 screenshots are rendered by the panel's code. An alert already on the band, and the title of
 a keypad or choice already open, keep the language they were raised in until replaced.
 
@@ -4414,8 +4404,9 @@ is added.
   (`CONFIG_LCD_DSI_ISR_CACHE_SAFE`). An underrun is logged by ESP-IDF's DPI
   (Display Pixel Interface) driver and not recovered. Whether a settings
   save or a second core's PSRAM traffic causes one is not measured.
-- The link is CAN only. There is no RS485 transceiver, direction circuit or
-  turnaround in the design.
+- The link is CAN on the RP2350-CAN module and the rbmod carrier, and a UART (universal
+  asynchronous receiver-transmitter) at 1Mbaud inside a servo node. There is no RS485
+  transceiver, direction circuit or turnaround in the design.
 - Every stop latches; nothing switches back to ARMED on its own. On the IOmcu a start,
   200ms of link silence, a distrusted heartbeat and a refused ARM set an arm
   latch that only a CLEAR releases. On the panel a STOP, an ARM = 1 sent while ARMED that
@@ -4464,7 +4455,7 @@ is added.
 
 Every protocol is implemented from its published specification or, where
 none is published, from captures of the wire on hardware the project owns
-(the programming protocol of KST and Chaservo servos). Nearly every
+(the programming protocols of KST and Chaservo servos and of Hitec's classic servos). Nearly every
 open implementation of these protocols is GPL (GNU General Public License) or
 AGPL (GNU Affero General Public License) against this repository's MIT
 (Massachusetts Institute of Technology) licence; the permissive exceptions
