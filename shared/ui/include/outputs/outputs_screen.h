@@ -129,17 +129,6 @@ typedef void (*outputs_apply_fn)(const outbind_t *b);
 void outputs_screen_set_apply(outputs_apply_fn fn);
 
 /**
- * @brief What became of the last write of the binding: the text under LAST
- *        WRITE in both views of OUTPUTS.
- */
-typedef enum {
-    OUTPUTS_IDLE = 0,   /**< nothing written yet, or a write not sent     */
-    OUTPUTS_OK,         /**< the IOmcu took it                      */
-    OUTPUTS_NO_LINK,    /**< nothing answered                             */
-    OUTPUTS_REFUSED,    /**< it answered and would not have it            */
-} outputs_result_t;
-
-/**
  * @brief Tells the screen what became of the last write.
  *
  * @param r the result

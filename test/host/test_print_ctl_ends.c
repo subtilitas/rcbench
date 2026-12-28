@@ -22,6 +22,7 @@
 #include "print_rig.h"
 #include "prn_dual.h"
 #include "ui_text.h"
+#include "wireless_printer.h"
 
 /** @brief The rig, too big for a stack frame. */
 static pr_rig_t s_r;

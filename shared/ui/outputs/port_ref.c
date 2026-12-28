@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "out_bind.h"
 #include "port_name.h"
 #include "ui_pinlist.h"
 #include "ui_text.h"
@@ -86,20 +85,6 @@ unsigned port_ref_target_node(int target)
             && r.kind == (uint8_t)PORT_KIND_NODE_S)
                ? r.index
                : 0u;
-}
-
-uint8_t port_ref_node_gpio(uint8_t board, unsigned k)
-{
-    if ((board != (uint8_t)OUTBIND_BOARD_RSN
-         && board != (uint8_t)OUTBIND_BOARD_RSN9)
-        || k < 1u || k > PORT_REF_NODE_PORTS) {
-        return PORT_REF_NO_GPIO;
-    }
-    const outbind_roles_t *roles = outbind_roles(board);
-    if (roles == NULL || k > OUTBIND_FIXED_OUTS) {
-        return PORT_REF_NO_GPIO;
-    }
-    return roles->out[k - 1u];
 }
 
 /**

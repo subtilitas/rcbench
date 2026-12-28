@@ -20,6 +20,7 @@
 #include "greatest.h"
 #include "lzlit_dec.h"
 #include "print_rig.h"
+#include "wireless_printer.h"
 #include "../../shared/ui/label/print_ctl_test.h"
 
 /** @brief The rig, too big for a stack frame. */

@@ -41,6 +41,7 @@ set(SRCS
     outputs/ui_pinlist.c
     outputs/port_name.c
     outputs/port_ref.c
+    node_link/port_ref_node.c
     node_link/servo_node_target.c
     node_link/servo_node_drive.c
     node_link/servo_node_link.c

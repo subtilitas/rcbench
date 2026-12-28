@@ -47,7 +47,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
-#include "imu_ble.h"
+#include "imu_radio.h"
 #include "node_cfg_link.h"
 #include "rcnode.h"
 #include "rnode_view.h"
