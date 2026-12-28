@@ -312,7 +312,7 @@ Guition JC3636K518C (K518)".
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-k518-merged-0.24.1-rc8.bin
+     write-flash 0x0 rcbench-dial-k518-merged-0.24.2-rc1.bin
    ```
 
 4. Der K518 startet neu und zeigt `OHNE PANEL` und seinen Namen,
@@ -413,7 +413,7 @@ SHA-256-Summen in `SHA256SUMS`.
 
    ```bash
    python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
-     write-flash 0x0 rcbench-dial-merged-0.24.1-rc8.bin
+     write-flash 0x0 rcbench-dial-merged-0.24.2-rc1.bin
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.

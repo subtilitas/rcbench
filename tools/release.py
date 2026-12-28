@@ -85,6 +85,9 @@ MOVING = ("place", "measured")
 # the docs: the image's bytes, the bytes left and their share, and the slot's.
 RELEASE_BUILD = "firmware/panel/build-release"
 BUILD_IT = "./rc build iomcu iomcu-rbmod panel-release"
+#: The reason of the measured rows that `size` writes; it leaves the sizes of
+#: the other images, which name the release they were measured at.
+PANEL_SIZE = "the panel image's size"
 NUMBER = r"\d{1,3}(?:[ ,.]\d{3})+"
 FIGURES = re.compile(rf"(\s+)({NUMBER})(\D+)({NUMBER})(\s+\()(\d+[.,]\d)"
                      rf"(%\)\D+)({NUMBER})")
@@ -450,7 +453,8 @@ def size(root: Path, build: Path) -> None:
     share = f"{100 * (slot - image) / slot:.1f}"
     texts, _ = scan(root, table(root))
     for t in texts:
-        rows = {row for _, _, row in t.kept if row.kind == "measured"}
+        rows = {row for _, _, row in t.kept
+                if row.kind == "measured" and row.reason == PANEL_SIZE}
         text = t.text
         for row in rows:
             m = row.pattern().search(text)

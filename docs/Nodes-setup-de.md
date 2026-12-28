@@ -53,7 +53,7 @@ einem Bildschirm eines Moduls steht.
 Nach dem Einschalten zeigt das Anzeigemodul 10s lang den Startbildschirm
 (`NS_SPLASH_MS`, 10.000ms): den Produktnamen `rcbench`, die Rolle
 `LEISTUNGSMODUL`, den eigenen Namen des Moduls, wenn es einen hat, die
-Firmware (`FIRMWARE 0.24.1-rc8`) und `JuWi made`. Ein Balken unten wird über
+Firmware (`FIRMWARE 0.24.2-rc1`) und `JuWi made`. Ein Balken unten wird über
 die 10s kürzer. Nach den 10s zeigt das Modul das Messbild.
 
 Der Startbildschirm trägt eine SETUP-Taste von 200 × 52px. Ein Tippen
