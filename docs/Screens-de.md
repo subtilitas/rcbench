@@ -6674,18 +6674,23 @@ sind 48px hoch oder höher.
 | Frage zu einem Image | eine Karte von 1008 x 484px: Titel und Versionen in 20 x 36, die Sätze in 12 x 24, umbrochen bei 80 Zeichen; ABBRECHEN und 2s HALTEN ZUM INSTALLIEREN 460 x 72px |
 | Tastatur | 1008 x 484px, Tasten von 93 x 71px ([Tastatur](#tastenfeld-tastatur-und-die-gemeinsamen-bedienelemente)) |
 
-Das WLAN startet nur, wenn der Prüfstand SAFE, der Netzteilausgang aus und
-kein Aufzeichnungslauf offen ist. Andernfalls sind die Starttasten grau.
+Das WLAN startet nur, wenn der Prüfstand SAFE ist, der Netzteilausgang und
+PROG 5V aus sind, kein Aufzeichnungslauf offen ist und kein Update des IOmcu
+oder des C6-Funks läuft. Andernfalls sind die Starttasten grau.
 Die Karte nennt die fehlende Bedingung:
 
 ![Der Funk darf nicht starten](img/de/wifi-blocked.png)
 
 Das WLAN schaltet sich beim Wechsel auf ARMED, bei STOP, beim Einschalten
-des Netzteilausgangs, beim Beginn eines Aufzeichnungslaufs, nach 10min ohne
+des Netzteilausgangs oder von PROG 5V, beim Beginn eines Aufzeichnungslaufs,
+beim Start eines Updates des IOmcu oder des C6-Funks, nach 10min ohne
 Anfrage oder nach 16 falschen Zugangscodes aus. Die Karte nennt den Grund: `WLAN ausgeschaltet: Prüfstand ARMED.`, `WLAN ausgeschaltet: STOP.`,
 `WLAN ausgeschaltet: Netzteilausgang ein.`, `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.`,
 `WLAN nach 10min ohne Anfrage ausgeschaltet.`,
-`WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.` oder `WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` Ein
+`WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.`,
+`WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.`,
+`WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` oder
+`WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` Ein
 STOP oder ein Schalten auf ARMED verwirft auch ein hochgeladenes Image, das
 am Panel wartet. Solange der Funk läuft, laufen der Link zum IOmcu und
 der Heartbeat wie auf jedem anderen Bildschirm.
@@ -6865,10 +6870,12 @@ Aktuelle Einschränkungen:
 - Die Seite ist einfaches HTTP (Hypertext Transfer Protocol). Im Heimnetz
   gehen der Zugangscode und jede Datei unverschlüsselt durchs Netz. Der
   Bildschirm sagt es, solange das Panel verbunden ist.
-- Ein hochgeladenes Image wird gegen seinen eigenen SHA-256 geprüft, nicht
-  gegen eine Signatur. Jedes Image, das als `rcbench-panel` für den ESP32-P4
-  gebaut ist, wird nach 2s Halten installiert, und im Heimnetz kann ein
-  Gerät zwischen Browser und Panel das Image unterwegs austauschen. Das
+- Ein hochgeladenes Image ohne gültige Release-Signatur lässt sich ebenfalls
+  installieren. Die Rückfrage nennt die fehlende oder falsche Signatur
+  ([Die Release-Signatur](#die-release-signatur)); jedes Image, das als
+  `rcbench-panel` für den ESP32-P4 gebaut ist, wird nach 2s Halten
+  installiert, und im Heimnetz kann ein Gerät zwischen Browser und Panel
+  das Image unterwegs austauschen. Das
   IOmcu-Image, das ein Panel-Image mitbringt, kommt mit und wird dem
   IOmcu beim nächsten Link-up angeboten.
 - Ein Gerät, das den Verkehr im Heimnetz mitliest, kann einen eigenen
@@ -6882,7 +6889,7 @@ Aktuelle Einschränkungen:
 - Die Seite kommt langsam an. In einem Heimnetz brauchte die Seite, 18,9kB
   mit ihrer Kartenliste, 4,54s, etwa 4,2kB/s, gegen 688-757kB/s eines
   Downloads. Die Ursache ist nicht gemessen. Die Seite mit der
-  Dateiverwaltung hat 64.045 Bytes auf Englisch mit leerer Karte und keine
+  Dateiverwaltung hat 67.601 Bytes auf Englisch mit leerer Karte und keine
   Kartenliste; ihre Zeit ist nicht gemessen.
 
 ### Der Zugangscode
@@ -7136,7 +7143,7 @@ Zeilen sind gefärbt, wie der [Textbetrachter](#der-textbetrachter) des
 Panels sie färbt, mit denselben Regeln, denselben Urteilswörtern auf
 Englisch und Deutsch und den Paletten des Panels: der hellen, oder der
 dunklen, wenn der Browser ein dunkles Schema verlangt. Eine Bezeichnung
-(`Result:`, `name =`) ist TEXT_DIM: #46586c in der hellen Palette,
+(`Result:`, `name =`) ist TEXT_DIM: #203444 in der hellen Palette,
 #84acca in der dunklen, wie das Panel es in jedem Theme zeichnet. Die
 ganze Seite folgt demselben Schema: Hintergrund, Text, Linien, Spalten,
 Boxen und der Kopf des Betrachters nehmen die Theme-Farben des Panels,
@@ -7453,7 +7460,8 @@ startet neu.
 Der Splash zeigt die neue Version, und das Band sagt
 `Panel-Firmware 0.22.1 installiert.`. Schlägt das Schreiben fehl, bleibt der bisherige Build als Startbuild
 ausgewählt. Die Zeile unter `Schreiben fehlgeschlagen.` nennt in der Warnfarbe
-den Grund, den die Konsolenzeile nennt: zum Beispiel `WLAN ging nicht in 20s aus: Starte das Panel neu.`, `Die Steuerung des Panels hielt nicht in 1500ms an: Versuche es neu.` oder `Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.`. SCHLIESSEN führt zum Menü zurück; nach einem Download von GitHub
+den Grund, den die Konsolenzeile nennt: zum Beispiel `WLAN ging nicht in 20s aus: Starte das Panel neu.`, `Die Steuerung des Panels hielt nicht in 1500ms an: Versuche es neu.` oder `Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.`. SCHLIESSEN führt zu dem
+Bildschirm zurück, der WI-FI geöffnet hat; nach einem Download von GitHub
 führt es dorthin, wo der Download begann.
 
 ![Das Schreiben schlug fehl](img/de/panel-update-failed.png)
@@ -7499,7 +7507,7 @@ Vor dem Neustart speichert die Installation die geschriebene Version im NVS
 Schlüssel `restart_note`, mit einem Magic Word und einem FNV-1a-Hash
 (Fowler-Noll-Vo). Er bleibt bei Neustart, Panic und Stromausfall erhalten. Der nächste Start
 liest ihn; hat der Bootloader den geschriebenen Slot als ungültig markiert,
-ist dieser Start der Build davor, und das Band zeigt die Zeile `ist nicht gestartet`. Der
+ist dieser Start der Build davor, und das Band zeigt die Zeile `startete nicht`. Der
 Eintrag wird nach jedem Start gelöscht außer nach einem Versuchsstart, der
 zurückgeht, also erscheint die Zeile einmal. Bei falscher Größe, falschem Magic Word oder abweichendem Hash wird der
 Eintrag wie eine fehlende Notiz behandelt. Der erste Start nach
@@ -7574,9 +7582,10 @@ Zeile in der Schrift 10 x 20px.
 ![Setup](img/de/setup.png)
 
 - PANEL, SENSORS, WIRELESS und SD CARD enthalten die Einstellungen für den
-  gesamten Prüfstand. Jede Kachel nennt die Zahl der Einstellungen in ihrer
-  Liste; SENSORS nennt stattdessen die verfügbaren Gruppen,
-  `STROM, WINKEL, PHASENABGRIFF`, und WIRELESS `IMU, DIAL, MODULE, DRUCKER`. Ein Tippen öffnet die Liste der Kategorie. Die Einstellungen von Akku,
+  gesamten Prüfstand. Die Zeile einer Kachel nennt, was dahinter steht:
+  `DESIGN, SPRACHE, DREHKNOPF` auf PANEL, `STROM, WINKEL, PHASENABGRIFF` auf
+  SENSORS, `IMU, DIAL, MODULE, DRUCKER` auf WIRELESS und
+  `LOGS, BROWSER-SCHREIBEN, BACKUP` auf SD CARD. Ein Tippen öffnet die Liste der Kategorie. Die Einstellungen von Akku,
   Motor und Gasausgang stehen unter MOTOR & ESC > OPTIONEN
   ([MOTOR & ESC, Optionen](#motor--esc-optionen)).
 - Vier eigene Bildschirme: OUTPUTS ([Outputs](#outputs)), WI-FI ([WLAN](#wlan)),
@@ -8032,8 +8041,8 @@ Horn über ein Drittel seines Wegs von -Weg bis +Weg.
 ### PANEL: der Fokus des M5Stack Dial
 
 Ein verbundenes M5Stack Dial navigiert das Menü, SETUP, die Kacheln von
-SERVO und seine SETTINGS-Liste, die Platinenansicht von OUTPUTS, die
-Auswahllisten und die Warnung beim Verlassen, solange der Prüfstand SAFE
+SERVO und seine SETTINGS-Liste, die Platinenansicht von OUTPUTS, PLANE,
+SUCHE von WIRELESS, die Auswahllisten und die Warnung beim Verlassen, solange der Prüfstand SAFE
 ist ([Navigation und SET](Dial-de.md#navigation-und-set)). Ein 2px-Rahmen
 in der Akzentfarbe markiert den Eintrag im Fokus; eine Rastung bewegt ihn
 einen Eintrag weiter und läuft an beiden Enden um. PRESS tippt den Eintrag,
@@ -8058,7 +8067,7 @@ und einen 56px breiten Scrollbalken bei x 960. Von oben:
 | LIZENZEN | Firmware und Software unter der MIT License, die Hardware-Entwürfe in `hardware/` unter CC BY-NC-SA 4.0 (`hardware/LICENSE`), das Repository `github.com/subtilitas/rcbench` |
 | MARKEN | der Hinweis zur beschreibenden Nennung aus `NOTICE`: KST, CHASERVO, Hitec und jeder andere Name gehören ihren Inhabern und beschreiben nur die Kompatibilität |
 | FREMDKOMPONENTEN: PANEL-FIRMWARE | 18 Komponenten: Name und Version, SPDX-Kennung, Copyright-Zeilen |
-| FREMDKOMPONENTEN: IOMCU-FIRMWARE | 7 Komponenten; das Panel-Image enthält das IOmcu-Image |
+| FREMDKOMPONENTEN: IOMCU-FIRMWARE | 8 Komponenten; das Panel-Image enthält das IOmcu-Image |
 | DESIGN- UND PROTOKOLLREFERENZEN | die LZMA-Spezifikation und heeen/supvan-cups; keine der Firmwares enthält Code daraus |
 | LIZENZTEXTE UND HINWEISE | Copyright-Zeilen und Lizenztext jeder Komponente, die Apache License 2.0 einmal am Ende |
 
@@ -8714,8 +8723,8 @@ schließt sich.
 ### WIRELESS: die IMU und das Dial
 
 WIRELESS enthält die Bluetooth-LE-Geräte des Panels in einer geteilten
-Ansicht wie SENSORS: links 6 Einträge, IMU, DIAL, AUSWUCHTMODUL,
-DRUCKER, WINKELMODUL und LEISTUNGSMODUL, jeder mit Namen und Zustand,
+Ansicht wie SENSORS: links 7 Einträge, IMU, DIAL, AUSWUCHTMODUL,
+DRUCKER, WINKELMODUL, SERVO MODUL und LEISTUNGSMODUL, jeder mit Namen und Zustand,
 rechts die Zeilen des gewählten Eintrags. Das erste IMU EIN, Dial EIN,
 Leistungsmodul EIN, Auswuchtmodul EIN, Winkelmodul EIN oder
 Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
@@ -8724,11 +8733,11 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 | --- | --- | --- |
 | IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit LETZTER FEHLER |
 | DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 7 bei EIN |
-| AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
+| AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 7 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
-| SERVO MODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servo Modul](#wireless-das-servo-modul)) | 1 bei AUS; 12 bei EIN |
-| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 5 bei EIN |
+| SERVO MODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servo Modul](#wireless-das-servo-modul)) | 1 bei AUS; 15 bei EIN, 16, solange ein Koppeln seine Zahl zeigt |
+| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 11 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
 
@@ -8769,10 +8778,13 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Modulakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zellspannung aus dem letzten STATUS des Moduls, alle 1000ms gesendet; `SCHWACH` unter 3.5V, `KEINE ZELLE` an USB allein |
+| INA228 am Modul | `0x45, 200uΩ 204A`, `NICHT GEFUNDEN` | | Adresse, Shunt und Vollausschlag des Bausteins, den das Modul liest |
 | INA228-Adresse | `AUTO`, `0x40` bis `0x4F`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | `<` und `>` schalten sie; jeder Schritt schreibt I228 bei SAFE zum Modul |
+| Modul-Shunt | 50 bis 10000uΩ | 200uΩ | der Shunt des INA228 am Modul, abgeglichen mit dem eigenen Wert des Moduls ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Messbereich am Modul | `AUTO`, `FINE`, `COARSE`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | der Messbereich des INA228, FINE 40.96mV oder COARSE 163.84mV; `<` und `>` schalten ihn bei SAFE ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)) |
 
-LEISTUNGSMODUL ZURÜCKSETZEN setzt Leistungsmodul auf AUS und
-INA228-Quelle auf WIRED zurück; das gebundene Modul bleibt. Die
+LEISTUNGSMODUL ZURÜCKSETZEN setzt Leistungsmodul auf AUS, INA228-Quelle auf
+WIRED und Modul-Shunt auf 200uΩ zurück; das gebundene Modul bleibt. Die
 Signalstärke eines verbundenen Moduls wird nicht angezeigt: sein STATUS
 trägt keine, und die dBm der Trefferliste stammen aus der Suche.
 
@@ -8913,6 +8925,10 @@ Port-EIN ab
 | Servo Modul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG 300ms nach dem letzten KEEPALIVE |
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Modulen, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein zeigt |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Bond | `KEIN BOND`, `PRÜFT`, `BONDED`, `WEG: NEU KOPPELN`; während des Koppelns `KOPPELT`, die Zahl zum Vergleich mit ihren Sekunden, `WARTET AUF MODUL`, `FEHLGESCHLAGEN` | | die verschlüsselte, geprüfte Verbindung zum Modul; nur Anzeige |
+| Modul koppeln | `2s HALTEN: KOPPELN`; `Gleiche Zahl` mit `2s HALTEN: GLEICH`, solange die Zahl zu sehen ist | | 2s Halten koppelt innerhalb der 30s, die KOPPELN am Modul öffnet ([Das Servo Modul](Nodes-servo-de.md)). Gesperrt, mit dem Grund in der Hilfezeile, ohne Verbindung, während eines Koppelns und solange das Modul ARMED ist oder seine Schiene oder ein Port ein ist |
+| Nicht die gleiche Zahl | | | nur, solange die Zahl zu sehen ist: Tippen lehnt das Koppeln ab |
+| Bond löschen | `2s HALTEN: LÖSCHEN` | | 2s Halten löscht den Schlüssel des Panels; gesperrt wie Modul koppeln |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (das Servo Modul(9x)) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
@@ -8920,7 +8936,7 @@ Port-EIN ab
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
+| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort auf ARMED, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
 | SAFE Modul | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
@@ -8933,8 +8949,9 @@ des Moduls auf seinem eigenen Bildschirm.
 
 ![Dasselbe Modul bei SAFE, gezogen bis ARM MODUL und SAFE MODUL](img/de/setup-wireless-srv-arm.png)
 
-Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES SERVO MODULS, GESTOPPT: DRÜCKE STOP, HALTE IHN 2s, DANN ARM` oder `KEIN ARM
-DES SERVO MODULS: KEIN AKTUELLER ZUSTAND VOM MODUL`. Ein Modul, das
+Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES SERVO MODULS, GESTOPPT: DRÜCKE STOP, HALTE IHN 2s, DANN ARM` ,
+`KEIN ARM DES SERVO MODULS: ES SENDET NICHTS. SCHALTE ES EIN UND WARTE AUF DIE VERBINDUNG` oder
+`KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL`. Ein Modul, das
 verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
 Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
 Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
@@ -9067,8 +9084,8 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 
 ![SEARCH beim Leistungsmodul, zwei Module gefunden](img/de/setup-wireless-search.png)
 
-SEARCH findet und bindet die IMU, das Dial, das Leistungsmodul, das
-Auswuchtmodul oder den Etikettendrucker. Sensor suchen, Dial suchen,
+SEARCH findet und bindet die IMU, das Dial, Leistungs-, Auswucht-, Winkel-
+und Servo Modul und den Etikettendrucker. Sensor suchen, Dial suchen,
 Modul suchen und Drucker suchen öffnen es und fordern eine Suche von 10s
 an; Gebundener Sensor, Gebundenes Dial, Gebundenes Modul und Gebundener
 Drucker öffnen es mit der Liste der letzten Suche, ohne Suche. Eine Suche, die die Zeile ablehnt
@@ -9148,14 +9165,20 @@ verdeckt BINDUNG LÖSEN, solange sie offen ist. BINDUNG LÖSEN gehört nicht
 zu den Fokuselementen des Dial: Nichts, was das Dial sendet, schließt ein
 Halten ab.
 
-ARMED lehnt BINDUNG LÖSEN nicht ab. Was das Gerät nutzt, trifft das Lösen
-wie eine verlorene Verbindung:
+ARMED lehnt BINDUNG LÖSEN nur beim Servo Modul ab, ebenso eine
+eingeschaltete Versorgung, eine Programmierung, die einen Port hält, und ein
+Modul bei ARMED oder mit Schiene oder Port ein: Der Prüfstand muss ruhen,
+während der Schlüssel des Moduls gelöscht wird. Zum Prüfstand zeigt das Band
+`KEIN KOPPELN, LÖSCHEN, LÖSEN: DISARM, SCHALTE NETZTEILE AUS, VERLASSE PROGRAMMIERUNGEN`.
+Bei den übrigen trifft das Lösen, was das Gerät nutzt, wie eine verlorene
+Verbindung:
 
 | Gerät | Während ein Lauf es nutzt |
 | --- | --- |
 | Dial | ein Dial in UP oder DEGRADED ist sofort verloren; bei ARMED ist das ein Fehler: SAFE, jeder Ausgang aus |
 | Leistungsmodul | die Messwerte enden; ein Lauf, der auf das Modul zählt (INA228-QUELLE NODE, ein Lauf, der BENCH liest), überbrückt den Ausfall bis 300ms und endet dann als Fehler, jeder Ausgang aus; ein ARM auf NODE wird abgelehnt, solange kein Messwert kommt |
 | Auswuchtmodul | die Messwerte veralten; das Modul treibt keinen Ausgang, sonst geschieht nichts |
+| Winkelmodul | ein Lauf, der seinen Winkel liest, überbrückt den Ausfall bis 300ms und endet dann |
 | Drucker | abgelehnt, während eine Anfrage läuft; der Drucker treibt keinen Ausgang |
 
 ![SEARCH während einer Suche nach dem Dial](img/de/setup-wireless-search-scan.png)

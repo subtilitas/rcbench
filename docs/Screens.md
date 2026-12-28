@@ -6140,19 +6140,24 @@ alert covers no control. Rows, buttons and keys are 48px or taller.
 | Question about an image | a card of 1008 x 484px: the title and the versions in 20 x 36, the sentences in 12 x 24, wrapped at 80 characters; CANCEL and HOLD 2s TO INSTALL 460 x 72px |
 | Keyboard | 1008 x 484px, keys of 93 x 71px ([Keyboard](#keypad-keyboard-and-the-shared-controls)) |
 
-The radio starts only with the bench SAFE, the supply output off and no log
-run open. Otherwise its start buttons are grey, and the card names the unmet
+The radio starts only with the bench SAFE, the supply output and PROG 5V off,
+no log run open and no update of the IOmcu or the C6 radio under way.
+Otherwise its start buttons are grey, and the card names the unmet
 condition:
 
 ![The radio may not start](img/wifi-blocked.png)
 
-It goes off by itself on a switch to ARMED, on STOP, on the supply output
-coming on, on a log run opening, after 10min without a request and after 16
+It goes off by itself on a switch to ARMED, on STOP, on the supply output or
+PROG 5V coming on, on a log run opening, at the start of an update of the
+IOmcu or the C6 radio, after 10min without a request and after 16
 wrong access codes. The card then gives the reason in one line:
 `Wi-Fi switched off: bench ARMED.`, `Wi-Fi switched off: STOP.`,
 `Wi-Fi switched off: supply output on.`, `Wi-Fi switched off: a recording session started.`,
 `Wi-Fi switched off after 10min without a request.`,
-`Wi-Fi is off after 16 wrong access codes. Switch it on again.`, or `Wi-Fi could not start. Try again, or restart the panel.` A STOP
+`Wi-Fi is off after 16 wrong access codes. Switch it on again.`,
+`Wi-Fi switched off: the IOmcu or C6 radio update.`,
+`Wi-Fi could not start. Try again, or restart the panel.` or
+`Wi-Fi could not start, too little memory is free. Restart the panel.` A STOP
 or a switch to ARMED also drops an uploaded image that waits on the panel.
 While the radio is up, the link to the IOmcu and the heartbeat run as
 on every other screen.
@@ -6321,10 +6326,12 @@ Current limitations:
 - The page is plain HTTP (hypertext transfer protocol). On a home network
   the access code and every file cross the network unencrypted. The screen
   says so while joined.
-- An uploaded image is checked against its own SHA-256, not against a
-  signature. Any image built as `rcbench-panel` for the ESP32-P4 installs
-  after the 2s hold, and on a home network a device between the browser
-  and the panel can replace the image on its way. The IOmcu image a
+- An uploaded image without a valid release signature installs too. The
+  question names the missing or wrong signature
+  ([The release signature](#the-release-signature)); any image built as
+  `rcbench-panel` for the ESP32-P4 installs after the 2s hold, and on a
+  home network a device between the browser and the panel can replace the
+  image on its way. The IOmcu image a
   panel image carries comes with it and is offered to the IOmcu at the
   next link-up.
 - A device that reads the traffic on a home network can send a write of
@@ -6337,7 +6344,7 @@ Current limitations:
 - The page is slow to arrive. On a home network the page, 18.9kB with its
   card listing, took 4.54s, about 4.2kB/s, against a download's
   688-757kB/s. The cause is not measured. The page with the file manager
-  is 64,045 bytes in English on an empty card and has no card listing;
+  is 67,601 bytes in English on an empty card and has no card listing;
   its time is not measured.
 
 ### The access code
@@ -6566,7 +6573,7 @@ a file with more than one kind, and CLOSE (or Escape). Its lines are
 coloured as the panel's [text viewer](#the-text-viewer) colours them, with
 the same rules, the same verdict words in English and German, and the
 panel's palettes: the light one, or the dark one when the browser asks for
-a dark scheme. A label (`Result:`, `name =`) is TEXT_DIM: #46586c in the
+a dark scheme. A label (`Result:`, `name =`) is TEXT_DIM: #203444 in the
 light palette, #84acca in the dark one, as the panel draws it in each
 theme. The whole page follows the same scheme: its background, text,
 lines, panes, boxes and the viewer's header take the panel's theme
@@ -6860,8 +6867,8 @@ The splash shows the new version, and the band says
 `Panel firmware 0.22.1 installed.`. If writing fails, the installed build remains the startup build. The
 line under `Writing failed.` names the reason the console line names, in the
 warning colour: for example `Wi-Fi did not switch off within 20s: restart the panel.`, `The panel's control did not stop within 1500ms: try again.` or `The panel's flash did not take the firmware: try again.`. CLOSE
-returns to the menu or, after a GitHub download, to the screen that started
-the download.
+returns to the screen that opened WI-FI or, after a GitHub download, to the
+screen that started the download.
 
 ![The write failed](img/panel-update-failed.png)
 
@@ -6904,7 +6911,7 @@ Before the restart, the install keeps the version it wrote in NVS
 `restart_note`, with a magic word and an FNV-1a (Fowler-Noll-Vo) hash. A
 restart, a panic and a power cut keep it. The next start reads it; with the
 written slot marked invalid by the bootloader, that start is the build
-before, and the band says the `failed to start` line. The entry is erased after every
+before, and the band says the `did not start` line. The entry is erased after every
 start but a trial that goes back, so the line shows once. An entry of
 another size, magic or hash reads as no note. The first start after an
 install from 0.23.2 or older finds no entry, as a panel that never
@@ -6972,8 +6979,9 @@ over its name in the 12 x 24px face, and a line in the 10 x 20px face.
 ![Setup](img/setup.png)
 
 - Four categories: PANEL, SENSORS, WIRELESS and SD CARD, the bench-wide
-  settings. A tile names the number of settings its list shows; SENSORS'
-  says what it holds, `CURRENT, ANGLE, PHASE TAP`, and WIRELESS' `IMU, DIAL, NODES, PRINTER`.
+  settings. A tile's line says what is behind it: `THEME, LANGUAGE, KNOB` on
+  PANEL, `CURRENT, ANGLE, PHASE TAP` on SENSORS, `IMU, DIAL, NODES, PRINTER` on
+  WIRELESS and `LOGS, BROWSER WRITES, BACKUP` on SD CARD.
   A tap opens the category's list.
   The pack, motor and throttle-output settings are on
   MOTOR & ESC > OPTIONS
@@ -7393,8 +7401,8 @@ across a third of its travel from -travel to +travel.
 ### PANEL: the M5Stack Dial's focus
 
 A linked M5Stack Dial navigates the menu, SETUP, SERVO's tiles and its
-SETTINGS list, OUTPUTS' board view, the choice lists and the leave warning
-while the bench is SAFE ([Navigation and SET](Dial.md#navigation-and-set)).
+SETTINGS list, OUTPUTS' board view, PLANE, WIRELESS' SEARCH, the choice
+lists and the leave warning while the bench is SAFE ([Navigation and SET](Dial.md#navigation-and-set)).
 A 2px ring in the accent colour marks the focused item; a detent moves it
 one item and wraps at either end. PRESS taps the item, HOLD does what the
 home tag does. A number the keypad takes is set by turning on its keypad:
@@ -7417,7 +7425,7 @@ x 960. From the top:
 | LICENCES | firmware and software under the MIT License, the hardware designs in `hardware/` under CC BY-NC-SA 4.0 (`hardware/LICENSE`), the repository `github.com/subtilitas/rcbench` |
 | TRADEMARKS | the referential-use notice of `NOTICE`: KST, CHASERVO and Hitec and every other name are their owners' and describe compatibility only |
 | THIRD-PARTY COMPONENTS: PANEL FIRMWARE | 18 components: name and version, SPDX identifier, copyright lines |
-| THIRD-PARTY COMPONENTS: IOMCU FIRMWARE | 7 components; the panel image carries the IOmcu image |
+| THIRD-PARTY COMPONENTS: IOMCU FIRMWARE | 8 components; the panel image carries the IOmcu image |
 | DESIGN AND PROTOCOL REFERENCES | the LZMA specification and heeen/supvan-cups; neither firmware holds code of theirs |
 | LICENCE TEXTS AND NOTICES | each component's copyright lines and licence text, the Apache License 2.0 once at the end |
 
@@ -8037,8 +8045,8 @@ open choice list closes.
 ### WIRELESS: the IMU and the Dial
 
 WIRELESS holds the panel's Bluetooth LE devices in a split view of
-SENSORS' kind: 6 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
-ANGLE NODE and POWER NODE, each with its name and its state, and the
+SENSORS' kind: 7 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
+ANGLE NODE, SERVO NODE and POWER NODE, each with its name and its state, and the
 selected entry's rows on the right. The first IMU ON, Dial ON, Power node
 ON, Balance node ON, Angle node ON or Servo node ON starts Bluetooth LE
 until the panel restarts.
@@ -8047,11 +8055,11 @@ until the panel restarts.
 | --- | --- | --- |
 | IMU | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO SENSOR BOUND`, `SCANNING`, `CONNECTING`, `BOUND`, `CONNECTED 50Hz`, `NO FRAMES` ([The Bluetooth IMU](#the-bluetooth-imu)) | 2 while off: IMU and ANGLE SOURCE; 20 while on, 21 with LAST ERROR |
 | DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 7 while on |
-| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
+| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 7 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
-| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
-| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 15 while on, 16 while a pairing shows its number |
+| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 11 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
 
@@ -8092,10 +8100,13 @@ ESC's voltage, current, power and totals.
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | a tap opens the name keyboard; OK writes NAME to the node while SAFE ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
 | Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs; a tap lists the roles its image runs while SAFE, a pick writes ROLE and the node restarts in it and moves to that role's entry ([The role](Nodes-setup.md#the-role)) |
 | Node battery | `3.92V`, `LOW 3.41V`, `NO CELL`, `READ FAILED`, `NOT LINKED` | | the cell voltage of the node's last STATUS, sent every 1000ms; `LOW` under 3.5V, `NO CELL` on USB alone |
+| Node INA228 | `0x45, 200uΩ 204A`, `NOT FOUND` | | the address, the shunt and the full scale of the part the node reads |
 | INA228 address | `AUTO`, `0x40` to `0x4F`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | `<` and `>` step it; each step writes I228 to the node while SAFE |
+| Node shunt | 50 to 10000uΩ | 200uΩ | the shunt of the node's INA228, kept in step with the node's own value ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
+| Node range | `AUTO`, `FINE`, `COARSE`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | the INA228's range, FINE 40.96mV or COARSE 163.84mV; `<` and `>` step it while SAFE ([The INA228 range](Nodes-setup.md#the-ina228-range)) |
 
-RESET POWER NODE sets Power node back to OFF and INA228 source to WIRED;
-the bound node stays. The signal strength of a linked node is not shown:
+RESET POWER NODE sets Power node back to OFF, INA228 source to WIRED and
+Node shunt to 200uΩ; the bound node stays. The signal strength of a linked node is not shown:
 its STATUS carries none, and the found list's dBm are the scan's.
 
 With INA228 source on NODE:
@@ -8223,6 +8234,10 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Servo node | ON, OFF | OFF | the link to the bound node; OFF ends it, and the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Bond | `NOT BONDED`, `CHECKING`, `BONDED`, `LOST: PAIR AGAIN`; during a pairing `PAIRING`, the number to compare and its seconds, `WAITING FOR NODE`, `PAIRING FAILED` | | the encrypted, authenticated link to the node; read only |
+| Pair node | `HOLD 2s: PAIR`; `Same number` with `HOLD 2s: SAME` while the number shows | | a 2s hold pairs within the 30s window the node's PAIR opens ([Bonding](Nodes-servo.md#bonding)). Locked with the reason in the help line without a link, while a pairing runs and while the node is ARMED or has its rail or a port on |
+| Not the same number | | | only while the number shows: a tap refuses the pairing |
+| Forget bond | `HOLD 2s: FORGET` | | a 2s hold deletes the panel's key; locked as Pair node |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the servo node(9x)) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
@@ -8230,7 +8245,7 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
 | Ports on | `S1 S3`, `NONE` | | the ports POWER reads on, S1 to S9 |
 | Faults | `NONE`, `0x0004` | | the IOmcu's STATUS FAULTS |
-| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE. HOLD ARM, THEN 2s ON THE NODE` when the card closes without its hold; locked with `NOTHING FROM THE NODE YET: SWITCH IT ON` without a frame in the last 500ms and with `STOPPED: PRESS STOP, THEN HOLD IT 2s` while the panel's STOP stands |
+| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. On a bonded link with the node's APP MODE on the node arms at once, without its card. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE. HOLD ARM, THEN 2s ON THE NODE` when the card closes without its hold; locked with `NOTHING FROM THE NODE YET: SWITCH IT ON` without a frame in the last 500ms and with `STOPPED: PRESS STOP, THEN HOLD IT 2s` while the panel's STOP stands |
 | Safe node | | | a tap writes SAFE: ARM 0 at once, no latch |
 
 Every live row reads `--` without a frame in the last 500ms. The entry's
@@ -8243,8 +8258,8 @@ screen.
 
 ![The same node SAFE, dragged to ARM NODE and SAFE NODE](img/setup-wireless-srv-arm.png)
 
-An ARM refused on the panel says why on the band: `NO SERVO NODE ARM, STOPPED: PRESS STOP, THEN HOLD IT 2s, THEN ARM`, or `NO SERVO NODE ARM: NO
-CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
+An ARM refused on the panel says why on the band: `NO SERVO NODE ARM, STOPPED: PRESS STOP, THEN HOLD IT 2s, THEN ARM`, `NO SERVO NODE ARM: NOTHING RECEIVED FROM IT. SWITCH IT ON AND WAIT FOR ITS LINK` or
+`NO SERVO NODE ARM WITHOUT A BOND: PAIR THE SERVO NODE FIRST`. A node lost while it showed an output live
 (ARMED or a switch to it, the rail on or starting, a port on) is an error
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
@@ -8370,8 +8385,8 @@ puts its text on the band:
 
 ![SEARCH on the power node, two nodes found](img/setup-wireless-search.png)
 
-SEARCH finds and binds the IMU, the Dial, the power node, the balance
-node or the label printer. Scan for sensor, SCAN FOR DIAL, SCAN FOR NODE
+SEARCH finds and binds the IMU, the Dial, the power, balance, angle and
+servo nodes and the label printer. Scan for sensor, SCAN FOR DIAL, SCAN FOR NODE
 and Scan for printer open it and ask for a scan of 10s; Bound sensor,
 BOUND DIAL, BOUND NODE and Bound printer open it on the last scan's list
 without one. A
@@ -8444,14 +8459,19 @@ without an unbind. The bind question covers UNBIND while it is open.
 UNBIND is not among the Dial's focus items: nothing the Dial sends
 completes a hold.
 
-ARMED does not refuse UNBIND. What uses the device meets the unbind as
-it meets a lost link:
+ARMED refuses UNBIND of the servo node alone, as does a supply that is on, a
+programmer that holds a port, or the node ARMED or with its rail or a port on:
+the bench has to stand still while the node's key goes. On the bench's side
+the band reads
+`NO PAIR, FORGET OR UNBIND NOW: DISARM, SWITCH SUPPLIES OFF, LEAVE PROGRAMMERS`.
+For the others, what uses the device meets the unbind as it meets a lost link:
 
 | Device | While a run uses it |
 | --- | --- |
 | Dial | a Dial UP or DEGRADED is lost at once; while ARMED that is an error: SAFE, every output off |
 | Power node | the readings stop; a run that counts on the node (INA228 SOURCE NODE, a run that reads BENCH) rides the dropout up to 300ms, then ends as an error, every output off; an arm on NODE is refused while no reading comes |
 | Balance node | the readings go stale; the node drives no output, so nothing else happens |
+| Angle node | a run that reads its angle rides the dropout up to 300ms, then ends |
 | Printer | refused while a request runs; the printer drives no output |
 
 ![SEARCH during a scan for the Dial](img/setup-wireless-search-scan.png)
