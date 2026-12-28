@@ -109,6 +109,7 @@ docs/Link-de.md: word: SUPPLY ON
 # The page MOTOR & ESC, its tab LIVE and the state ARMED in a row.
 docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
 docs/Screens-de.md: word: MOTOR & ESC LIVE
+docs/Screens-setup-de.md: word: MOTOR & ESC LIVE
 docs/Screens-bench-de.md: word: MOTOR & ESC ARM
 
 # Names of parts, terminals and plugs, printed so on them.
@@ -137,8 +138,8 @@ docs/Nodes-servo-de.md: word: READ ALL
 
 # The hold buttons of UPDATES, "2s HALTEN ZUM %s-UPDATE" and "2s HALTEN: %s NEU
 # INSTALLIEREN", with a node's name in them; the "2s" is no word in capitals.
-docs/Screens-setup-de.md: word: HALTEN ZUM *MODUL-UPDATE
-docs/Screens-setup-de.md: word: *MODUL NEU INSTALLIEREN
+docs/Screens-de.md: word: HALTEN ZUM *MODUL-UPDATE
+docs/Screens-de.md: word: *MODUL NEU INSTALLIEREN
 help/content/de/updates.md: word: HALTEN ZUM *MODUL-UPDATE
 help/content/de/updates.md: word: *MODUL NEU INSTALLIEREN
 
