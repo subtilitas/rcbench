@@ -550,7 +550,11 @@ static void event(const touch_event_t *evt)
  */
 static void tick(float dt_s)
 {
+    static uint8_t gate_seen;
     upd_remind_drop_if_gone();
+    if (supply_refusal_gate_moved(&gate_seen)) {
+        touched();             /* a gate's line names another supply */
+    }
     if (upd_list_shown() && upd_busy(&u.v)) {
         upd_list_close();      /* a job started under it: the card shows */
         touched();

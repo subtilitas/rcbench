@@ -957,7 +957,7 @@ Endwerte kommen aus dem SCALE-Paket des Panels:
 | ESC-Temperatur | TEMP | 120°C |
 | Soll-Winkel | ACCENT | -`travel` bis +`travel`: die Mitte ist ein halber Ring |
 | gemessener Winkel | MEASURED | -`travel` bis +`travel` |
-| Puls | LILAC | `us_min` bis `us_max` |
+| Puls | ACCENT | `us_min` bis `us_max` |
 | Spannung, Strom, Leistung der Schiene | VOLT, CURR, POWER | SCALE `rail_mv`, `rail_ca`, ihr Produkt |
 
 Ein Endwert von 0 oder kein SCALE seit dem Verbinden lässt seinen Ring bei

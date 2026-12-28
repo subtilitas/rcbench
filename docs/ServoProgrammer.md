@@ -327,8 +327,8 @@ a PD mini, the note again.
 **ABORT**, **STOP**, an arm or a change of **SERVO TESTER** in the 1000ms
 off ends **CONNECT** there: no entry follows, and the output stays off.
 **ABORT** says `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`,
-on the carrier's ports `The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`, on
-a servo node's port `The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`;
+on the carrier's ports `The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.`, on
+a servo node's port `The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.`;
 **STOP** says its own line. **OUTPUT OFF**, **PROG 5V OFF** or a servo node's
 **OFF** at any time of **CONNECT** ends it the same way: `The supply was
 switched off after CONNECT and stays off. Connect again.` A link lost in the

@@ -263,7 +263,7 @@ Tippen auf die Zeile nennen den ganzen Text
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
 | PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST ARM` genannt: der Puls des Ports braucht PROG 5V und kommt nur bei SAFE ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
-| ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Ein Pfeil: `START SCHALTET ARMED` |
+| ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Ein Pfeil: `START SCHALTET ARMED`; ein Strich und `--`, solange ein anderer Grund das Halten sperrt |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
 | PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-1 des rbmod-Carriers, solange J2-4 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |

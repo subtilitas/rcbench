@@ -36,7 +36,7 @@ Das Funkmodul schaltet in folgenden Fällen selbstständig aus; die Karte nennt 
 |---|---|
 | `WLAN ausgeschaltet: Prüfstand ARMED.` | ein Schalten auf ARMED |
 | `WLAN ausgeschaltet: STOP.` | STOP |
-| `WLAN ausgeschaltet: Netzteilausgang ein.` | der Netzteilausgang oder PROG 5V wurde eingeschaltet |
+| `WLAN ausgeschaltet: Eine Versorgung ging an.` | der Netzteilausgang oder PROG 5V wurde eingeschaltet |
 | `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.` | ein Lauf begann aufzuzeichnen |
 | `WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.` | ein Update des IOmcu oder des C6-Funks begann |
 | `WLAN nach 10min ohne Anfrage ausgeschaltet.` | 10min keine Anfrage |

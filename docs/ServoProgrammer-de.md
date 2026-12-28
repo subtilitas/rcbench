@@ -362,9 +362,9 @@ den 1000ms aus beendet **VERBINDEN** dort: kein Einstieg folgt, und der
 Ausgang bleibt aus. **ABBRECHEN** sagt
 `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`,
 an den Ports des Carriers
-`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`, am Port eines
+`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.`, am Port eines
 Servo Moduls
-`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`;
+`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`;
 **STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
 **AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
 `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.`

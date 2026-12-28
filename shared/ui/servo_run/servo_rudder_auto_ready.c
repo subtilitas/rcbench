@@ -462,9 +462,11 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_RAUTO, i, &g);
     const char *mine = g.why;
-    if (g.port_bad && (waits_on_port(i) || (i == RAR_METER && g.no_node))) {
-        /* Without a PROG PORT the row means nothing yet; its text stays
-         * for a tap. */
+    if (g.waits
+        || (g.port_bad
+            && (waits_on_port(i) || (i == RAR_METER && g.no_node)))) {
+        /* Without a PROG PORT the row means nothing yet, and ARM waits on
+         * any reason that refuses the hold; the text stays for a tap. */
         r->st  = (uint8_t)RDY_IDLE;
         r->why = mine;
         snprintf(r->value, sizeof(r->value), "--");

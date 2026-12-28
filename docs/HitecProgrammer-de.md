@@ -1039,7 +1039,7 @@ Schalten den ausgelösten Failsafe des IOmcu auf.
 | `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
 | `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE: das Modul schreibt CLEAR nur bei einem ARM |
-| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |
 | `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | OPEN fand keine freie Leitung |

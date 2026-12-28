@@ -237,7 +237,7 @@ cells; the alert band and a tap on the row name the whole line
 | Row | Line | Tag | Condition |
 | --- | --- | --- | --- |
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | `PROG 5V OFF` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. Named before `ARM FIRST`: the port's pulse needs the PROG 5V and comes on only while SAFE ([Carrier](Carrier.md#the-programming-port)). An arrow: the hold switches it on |
-| ARM | `ARM FIRST` | the line | the bench is SAFE. An arrow: `START ARMS` |
+| ARM | `ARM FIRST` | the line | the bench is SAFE. An arrow: `START ARMS`; a dash and `--` while another reason refuses the hold |
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
 | PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | `PWM SLICE IN USE` | PORT on J1-1 of the rbmod carrier while J2-4 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |

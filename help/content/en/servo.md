@@ -224,7 +224,7 @@ The run reads only the INA3221 channel that watches the tester's target. While o
 | Row | Line | Condition |
 |---|---|---|
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. An arrow: the hold switches it on |
-| ARM | `ARM FIRST` | the bench is SAFE. An arrow: the hold arms |
+| ARM | `ARM FIRST` | the bench is SAFE. An arrow: the hold arms; a dash while another reason refuses the hold |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | PORT is the bench's outputs, and no output is bound as SERVO PWM, or the binding is not read yet |
 | PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | PORT is J1-1 of the rbmod carrier, and J2-4 carries a PWM output. Choose another port, or unbind J2-4 on OUTPUTS |
 | PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS` | a board wired by hand: the port has no pin, or another function. Set it on OUTPUTS |

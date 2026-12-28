@@ -89,10 +89,10 @@ Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
 | --- | --- |
 | dass jedes Ruder seinen Ausschlag erreicht | RUDER AUTO, mit dem Winkelmodul |
 | wissen, ob eine Anlenkung gegen einen Anschlag drückt, und nichts ändern | LIMIT RUN, NUR SUCHEN |
-| Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SEARCH+PROG |
+| Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SUCHEN+PROG |
 | Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
 
-RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
+RUDER AUTO und SUCHEN+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
 schreiben nichts.
 
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
@@ -336,7 +336,7 @@ Eine Art Lauf gilt für die ganze Serie:
 | Lauf | Was er tut | Wer mitmacht |
 | --- | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
-| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SEARCH+PROG: KST, Chaservo und Hitec |
+| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SUCHEN+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SUCHEN+PROG: KST, Chaservo und Hitec |
 | AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servo Modul mit den Pulsen STANDARD |
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
@@ -508,7 +508,7 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
   letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
   Die nächsten Serien behalten die Antwort.
-- LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
+- LIMIT RUN mit SUCHEN+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
   ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
   Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird nur geschrieben, wenn ein früherer
   fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite begrenzt.
@@ -720,9 +720,9 @@ Datei des früheren Laufs bleibt.
 Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
 behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 
-- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
+- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SUCHEN+PROG, der
   ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
-  Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
+  Werte in der Zeile, ebenso ein SUCHEN+PROG, das beide Enden frei findet;
 - ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 

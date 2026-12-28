@@ -148,6 +148,8 @@ static struct {
     bool         installing;    /**< INSTALL went: leaving keeps the image */
     bool         q_cancelled;   /**< the home tag answered the question */
     ui_cache_t   drawn;         /**< the picture                        */
+    uint8_t      gate_seen;     /**< the supplies the gate's line names
+                                     (supply_refusal_gate_moved())      */
 } s;  /**< the screen's state: the view, the keyboard, the press */
 
 /** @brief Marks the whole screen to be drawn again. */
@@ -706,6 +708,9 @@ static void event(const touch_event_t *evt)
 static void tick(float dt_s)
 {
     drop_hold_if_gone();
+    if (supply_refusal_gate_moved(&s.gate_seen)) {
+        touched();             /* the gate's line names another supply */
+    }
     if (s.hold.down || s.hold.flash_ms > 0) {
         touched();             /* the fill follows the hold */
     }

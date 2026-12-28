@@ -901,7 +901,7 @@ come from the panel's SCALE packet:
 | ESC temperature | TEMP | 120°C |
 | commanded angle | ACCENT | -`travel` to +`travel`: the center is half a ring |
 | measured angle | MEASURED | -`travel` to +`travel` |
-| pulse | LILAC | `us_min` to `us_max` |
+| pulse | ACCENT | `us_min` to `us_max` |
 | rail voltage, current, power | VOLT, CURR, POWER | SCALE `rail_mv`, `rail_ca`, their product |
 
 A full scale of 0, or no SCALE since the connect, leaves its ring at the

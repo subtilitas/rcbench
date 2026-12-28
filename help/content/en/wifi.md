@@ -36,7 +36,7 @@ The radio switches off under the conditions below. The card displays the reason.
 |---|---|
 | `Wi-Fi switched off: bench ARMED.` | a switch to ARMED |
 | `Wi-Fi switched off: STOP.` | STOP |
-| `Wi-Fi switched off: supply output on.` | the supply output or PROG 5V came on |
+| `Wi-Fi switched off: a supply came on.` | the supply output or PROG 5V came on |
 | `Wi-Fi switched off: a recording session started.` | a run started recording |
 | `Wi-Fi switched off: the IOmcu or C6 radio update.` | an update of the IOmcu or the C6 radio began |
 | `Wi-Fi switched off after 10min without a request.` | no request for 10min |

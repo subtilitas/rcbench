@@ -603,6 +603,12 @@ TEST_CASE(a_tap_on_a_red_steps_row_opens_the_list_unless_it_is_refused)
     CHECK(test_ready_row(TRR_STEPS, &r));
     CHECK_EQ(r.st, (uint8_t)RDY_BAD);
     CHECK(r.fix);
+    /* ARM waits on the red row behind a dash: START arms nothing. */
+    rdy_row_t arm;
+    CHECK(test_ready_row(TRR_ARM, &arm));
+    CHECK_EQ(arm.st, (uint8_t)RDY_IDLE);
+    CHECK_STR_EQ(arm.value, "--");
+    CHECK(arm.why == test_hold_blocked(NULL));
 
     /* A finger on the hold: nothing opens. */
     ev(START_X, START_Y, TOUCH_EVENT_DOWN, 1);

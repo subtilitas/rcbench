@@ -69,6 +69,32 @@ bool supply_refusal_no_beat(void)
            != 0u;
 }
 
+/** @brief A gate line names the supply output. */
+#define NAMES_OUT 1u
+/** @brief A gate line names PROG 5V. */
+#define NAMES_P5 2u
+
+/** @brief What the gate lines name now.
+ *  @return NAMES_OUT, NAMES_P5 or both: what is on, else what the board
+ *          has */
+static uint8_t gate_names(void)
+{
+    const uint8_t on =
+        (uint8_t)((supply_screen_output_live() ? NAMES_OUT : 0u)
+                  | (prog5v_box_stops() ? NAMES_P5 : 0u));
+    return on != 0u ? on
+           : prog5v_box_shown() ? (uint8_t)(NAMES_OUT | NAMES_P5)
+                                : (uint8_t)NAMES_OUT;
+}
+
+bool supply_refusal_gate_moved(uint8_t *seen)
+{
+    const uint8_t now = gate_names();
+    const bool moved = *seen != now;
+    *seen = now;
+    return moved;
+}
+
 const char *supply_refusal_gate(supply_gate_t line)
 {
     static char s_line[SUPPLY_GATE_COUNT][96];
@@ -80,13 +106,10 @@ const char *supply_refusal_gate(supply_gate_t line)
     if ((unsigned)line >= (unsigned)SUPPLY_GATE_COUNT) {
         return "";
     }
-    bool out = supply_screen_output_live();
-    bool p5 = prog5v_box_stops();
-    if (!out && !p5) {
-        out = true;
-        p5 = prog5v_box_shown();
-    }
+    const uint8_t names = gate_names();
     snprintf(s_line[line], sizeof(s_line[line]), ui_tr(k_text[line]),
-             out && p5 ? TR(GATE_BOTH) : p5 ? "PROG 5V" : TR(GATE_OUTPUT));
+             names == (NAMES_OUT | NAMES_P5) ? TR(GATE_BOTH)
+             : names == NAMES_P5             ? "PROG 5V"
+                                             : TR(GATE_OUTPUT));
     return s_line[line];
 }

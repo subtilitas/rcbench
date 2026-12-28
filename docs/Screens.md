@@ -3081,7 +3081,7 @@ The READY card names what the hold needs, one row each:
 | PD MINI | the output and SUPPLY's SET A, the run's current limit: `ON 2.00A` | `ON AT START 2.00A`: the PD mini off, the run's steps switch it on | no supply answering; the PD mini off with the INA3221 reading 3.0V or more on the rail: `RAIL LIVE WITH THE PD MINI OFF: FED FROM ELSEWHERE` |
 | STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V, behind a triangle: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
 | RANGE | the two ends in us | - | RANGE and TRAVEL place both ends at PULSE CENTER |
-| ARM | ARMED | SAFE: the hold arms | a limit run or RUDDER AUTO runs; a report still being written |
+| ARM | ARMED | SAFE: the hold arms; `--` behind a dash while another reason refuses the hold | a limit run or RUDDER AUTO runs; a report still being written |
 
 A row has a cross whenever one of its texts refuses the hold, and the hold is
 then grey. A tap on PORT opens the port list; a tap on STEPS opens the
@@ -6157,7 +6157,7 @@ PROG 5V coming on, on a log run opening, at the start of an update of the
 IOmcu or the C6 radio, after 10min without a request and after 16
 wrong access codes. The card then gives the reason in one line:
 `Wi-Fi switched off: bench ARMED.`, `Wi-Fi switched off: STOP.`,
-`Wi-Fi switched off: supply output on.`, `Wi-Fi switched off: a recording session started.`,
+`Wi-Fi switched off: a supply came on.`, `Wi-Fi switched off: a recording session started.`,
 `Wi-Fi switched off after 10min without a request.`,
 `Wi-Fi is off after 16 wrong access codes. Switch it on again.`,
 `Wi-Fi switched off: the IOmcu or C6 radio update.`,
@@ -9104,7 +9104,7 @@ a band, and again when the opening waits for something else:
 
 | The opening waits for | Alert |
 | --- | --- |
-| SAFE, the supply output and PROG 5V off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
+| SAFE, the supply output and PROG 5V off | `IOmcu runs a different build. UPDATES opens once SAFE with every supply off.` |
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
 
@@ -9460,7 +9460,7 @@ and again when the reason changes:
 
 | Band | Condition |
 | --- | --- |
-| `Update run: UPDATES opens once SAFE with the supply off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on |
+| `Update run: UPDATES opens once SAFE with every supply off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on |
 | `Update run: UPDATES opens once the panel's Wi-Fi is off.` | a check, a download or the WI-FI screen has the radio on |
 | `Update run: UPDATES opens after the panel firmware install.` | a panel download or install runs |
 
@@ -9590,7 +9590,7 @@ the radio is off:
 | `GitHub's request limit is reached: HTTP 403.` and `GitHub allows 60 API requests an hour per address.` | `TESTING`: GitHub answered 403 or 429, its limit for requests without an account. |
 | `This firmware is no release, so no update is offered: load a release by hand.` and `Latest release on GitHub: 0.22.1.` | The running build's version does not parse. No release is offered. |
 | `GitHub sent an answer the panel cannot use: try again later.` | The `Location` (`STABLE`) or the API's answer (`TESTING`) is missing or out of form; a second line says which (tables below). |
-| `Wi-Fi switched off: bench ARMED.`, `...: supply output on.`, `...: a recording session started.`, `...: STOP.` | The check ended for that. |
+| `Wi-Fi switched off: bench ARMED.`, `...: a supply came on.`, `...: a recording session started.`, `...: STOP.` | The check ended for that. |
 | `Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.` | WI-FI opened. The line clears once WI-FI's session has ended and the radio is off. |
 | `Stopped, the IOmcu update has started: wait for its end, then try again.` | The IOmcu's update began. |
 | `Cancelled.` | CANCEL. |
@@ -9769,7 +9769,7 @@ alert band, as the C6 radio's and the devices' grey holds do:
 | `No update over CAN. Install firmware once via USB.` | The IOmcu has no update pages or no partition table. |
 | `This panel has no IOmcu firmware for this board: install a panel release.` | The IOmcu reports a board (IDENTITY register 5) this panel build carries no image for. No update is offered: another board's image would put its pin map on this one. |
 | `IOmcu runs the build included on this panel.` | The digests are equal: there is nothing to send. |
-| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on. |
+| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on. The line names what is on: `the supply output`, `PROG 5V` or `the supply output and PROG 5V`. |
 | `Waiting for the panel's Wi-Fi to switch off.` | A check, a download or the WI-FI screen has the radio on, or it is still switching off. |
 | `Waiting: panel firmware installation is running.` | A panel install is under way. |
 | `Outputs stay off. ARMED is blocked until the update ends.` | The hold starts the update. For an older image the line reads `The firmware on this panel is older.` in the warning colour; for the same version number `Same version number, but a different build.` |
@@ -9920,7 +9920,7 @@ grey, and a tap on it shows the first reason on the alert band:
 | `The C6 radio did not answer. Restart the panel.` | The link to the C6 failed since the panel started; the C6 is held in reset. |
 | `NOT ENOUGH INTERNAL RAM for the C6 radio's link. Restart the panel.` | The link's start failed with under 4,096 bytes of DMA-capable internal RAM in one block; the row reads `C6 radio: NOT ENOUGH INTERNAL RAM.` and UPDATES' step 3 `NO INTERNAL RAM`. |
 | `The C6 update requires SAFE.` | ARMED, or an arm waiting. |
-| `The C6 update requires the supply output off.` | The supply output or PROG 5V is on or switching on. |
+| `The C6 update requires the supply output off.` | The supply output or PROG 5V is on or switching on; the line names which. |
 | `The C6 update waits: a run is being recorded. End it first.` | A log run is open. |
 | `The C6 update waits: a board drawing is being downloaded or saved.` | A board drawing is being fetched or kept. |
 | `The C6 update waits for the IOmcu update to finish.` | The IOmcu's update runs. |

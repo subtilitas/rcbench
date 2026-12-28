@@ -485,9 +485,10 @@ bool lim_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_LIMIT, i, &g);
     const char *mine = g.why;
-    if (g.port_bad && i != LRR_PORT && i != LRR_ARM) {
-        /* Without an output to drive the row means nothing yet; its text
-         * stays for a tap. */
+    if (g.waits || (g.port_bad && i != LRR_PORT && i != LRR_ARM)) {
+        /* Without an output to drive the row means nothing yet, and ARM
+         * waits on any reason that refuses the hold; the text stays for a
+         * tap. */
         r->st  = (uint8_t)RDY_IDLE;
         r->why = mine;
         snprintf(r->value, sizeof(r->value), "--");

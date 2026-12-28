@@ -85,6 +85,14 @@ typedef enum {
  */
 const char *supply_refusal_gate(supply_gate_t line);
 
+/**
+ * @brief Whether the lines name another supply than at the last call for
+ *        @p seen: a screen that shows one asks every frame and draws again.
+ * @param seen What the screen last saw, the caller's own; 0 at first.
+ * @return true once for each change.
+ */
+bool supply_refusal_gate_moved(uint8_t *seen);
+
 #ifdef __cplusplus
 }
 #endif

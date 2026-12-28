@@ -60,7 +60,7 @@ ARMED, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, 
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre Phase, zum Beispiel `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`, und UPDATE ABBRECHEN steht in der Fußleiste.
 
-Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, bei SAFE, Netzteilausgang und PROG 5V aus, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
+Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, bei SAFE, Netzteilausgang und PROG 5V aus, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet bei SAFE, alle Versorgungen aus.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
 
 Nach einem Neustart in einem Update-Lauf wartet ein Schritt, dessen IOmcu oder Gerät noch nicht verbunden ist, mit SCHRITT ÜBERSPRINGEN und geht weiter, sobald es sich verbindet.
 
@@ -95,7 +95,7 @@ Eine Änderung gilt sofort. SPEICHERN in der Leiste der Liste behält sie, wie u
 Die Karte zeigt laufende Version und gespeichertes Heimnetz. Suche und Download benötigen:
 
 - Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
-- Einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
+- Einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE, Netzteilausgang aus.`.
 - Kein laufendes IOmcu-Update und keine laufende Panel-Installation.
 
 Während des Downloads darf außerdem keine Platinenzeichnung geladen oder gespeichert werden.
@@ -213,7 +213,7 @@ Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu m
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | der IOmcu hat keine Update-Pages oder keine Partitionstabelle |
 | `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | der IOmcu meldet ein Board, für das dieser Panel-Build kein Image trägt; kein Update wird angeboten |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | es gibt nichts zu senden |
-| `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an |
+| `Das Update benötigt SAFE, Netzteilausgang aus.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an |
 | `Wartet, bis das WLAN des Panels aus ist.` | eine Suche, ein Download oder [WLAN](wifi.md) hat den Funk an |
 | `Wartet: Die Installation der Panel-Firmware läuft.` | eine Panel-Installation ist im Gang |
 

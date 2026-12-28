@@ -388,9 +388,13 @@ TEST_CASE(the_rows_the_hold_does_read_amber_only_while_safe)
     CHECK(!rauto_seq_fixes(TR(SV_LIM_PWM_OFF_ARMED)));
     CHECK(!rauto_seq_fixes(NULL));
     rdy_row_t r;
+    /* Another row refuses the hold: ARM waits on it behind a dash, and
+     * ARMED it reads ARMED (START ARMS alone: test_servo_rauto_seq). */
+    CHECK(rauto_hold_blocked(NULL) != NULL);
     CHECK(rauto_ready_row(RAR_ARM, &r));
-    CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
-    CHECK_STR_EQ(r.value, TR(RDY_SEQ_ARM));
+    CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
+    CHECK_STR_EQ(r.value, "--");
+    CHECK(r.why == rauto_hold_blocked(NULL));
     CHECK_STR_EQ(r.label, "ARM");
     servo_screen_set_armed(true);
     CHECK(rauto_seq_fixes(ui_servo_str(SERVO_STR_START_NOT_ARMED)));

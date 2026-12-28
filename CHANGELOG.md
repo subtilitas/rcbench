@@ -109,7 +109,7 @@ history is in git.
 - LIVE's CURRENT on a programming port of the rbmod carrier shows the PROG 5V's current, as the line under the card does.
   It showed the PD mini's, which does not feed that port.
 - The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as
-  past 6.0V.
+  past 6.0V. On TEST, LIMIT RUN and RUDDER AUTO it has the dash while anything refuses the hold; it said `START ARMS`.
 - PROG 5V ON is grey while the input is too low for it. It was green and took no hold.
 - A press on the PROG 5V box of SUPPLY while its state is not read says so. It named a programmer that holds the port.
 - SAVE is amber while it waits for a SAFE bench (`WHEN IDLE`); it was grey.

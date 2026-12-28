@@ -474,7 +474,12 @@ bool test_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_TEST, i, &g);
     const char *mine = g.why;
-    if (g.amber) {
+    if (g.waits) {
+        /* ARM waits on the reason that refuses the hold. */
+        r->st  = (uint8_t)RDY_IDLE;
+        r->why = mine;
+        snprintf(r->value, sizeof(r->value), "--");
+    } else if (g.amber) {
         r->st  = (uint8_t)RDY_SEQ;
         r->why = mine;
         svs_row_amber_value(r->value, sizeof(r->value), i == TRR_ARM, false);
