@@ -766,13 +766,26 @@ TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
     rcnode_pwr_acc_t a = { .flags = RCNODE_AF_ONLINE | RCNODE_AF_CHARGE_OK
                                     | RCNODE_AF_ENERGY_OK,
                            .charge = 7u, .energy = 9u, .epoch = 3u };
-    psens_gate_acc(true, &a);
+    psens_gate_win(&g, true, true, NULL);
+    psens_gate_acc(&g, &a);
     CHECK_EQ(a.charge, 7u);
-    psens_gate_acc(false, &a);
+    /* The part's settings are those of the last sample: the shunt or the
+     * address known before the next one changes nothing yet. */
+    const rcnode_pwr_acc_t was = a;
+    psens_gate_win(&g, true, false, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.flags, 0u);
+    a = was;
+    psens_gate_win(&g, false, true, NULL);
+    psens_gate_acc(&g, &a);
     CHECK_EQ(a.flags, 0u);
     CHECK_EQ(a.charge, 0u);
     CHECK_EQ(a.energy, 0u);
     CHECK_EQ(a.epoch, 3u);
+    a = was;
+    psens_gate_win(&g, true, true, NULL);
+    psens_gate_acc(&g, &a);
+    CHECK_EQ(a.charge, 7u);
 
     static const uint8_t k_word[] = {
         [SENSE_PART_UNPROBED] = RCNODE_SENSOR_UNPROBED,

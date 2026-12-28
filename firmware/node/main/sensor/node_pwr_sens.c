@@ -298,13 +298,14 @@ void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
         g->no_addr = false;
     }
     /* The sample that closed a window is the next one's first. */
-    g->doubt = g->doubt || !shunt || !addr;
+    g->held = !shunt || !addr;
+    g->doubt = g->doubt || g->held;
     g->no_addr = g->no_addr || !addr;
 }
 
-void psens_gate_acc(bool known, rcnode_pwr_acc_t *a)
+void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a)
 {
-    if (!known) {
+    if (g->held) {
         a->flags = 0u;
         a->charge = 0u;
         a->energy = 0u;

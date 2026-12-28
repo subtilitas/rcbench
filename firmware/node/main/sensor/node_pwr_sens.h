@@ -224,6 +224,7 @@ uint8_t psens_shut_down(sense_bus_t *bus, uint8_t online_addr, uint8_t kept);
 typedef struct {
     bool doubt;   /**< the window being filled does */
     bool no_addr; /**< ...from before the address was */
+    bool held;    /**< the last sample was taken without one of the two */
 } psens_gate_t;
 
 /**
@@ -243,12 +244,14 @@ void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
                     rcnode_pwr_win_t *w);
 
 /**
- * @brief The accumulators' packet without a known shunt and address: no flag,
- *        no charge and no energy.
- * @param known Both are known: the packet stays.
- * @param a     The packet.
+ * @brief The accumulators' packet of a part that works without a known shunt
+ *        and address: no flag, no charge and no energy.  The last sample
+ *        decides, as the part has the settings it was taken with: one written
+ *        since then is not in force yet.
+ * @param g The gate, after the sample's psens_gate_win().
+ * @param a The packet; it stays when both were known.
  */
-void psens_gate_acc(bool known, rcnode_pwr_acc_t *a);
+void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a);
 
 /**
  * @brief The part's state in STATUS.
