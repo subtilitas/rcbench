@@ -24,7 +24,7 @@ used for any of them.
 | Two 120Ω terminators | one at each end of the CAN pair. Two in parallel are the 60Ω the pair should measure |
 | Level translation | for any line that leaves the 3.3V island: a translator that senses the target's rail, not a divider chosen once |
 | A camera and a mount | rigid enough that it does not move between sessions; the calibration is only valid while it does not |
-| The monostable | required by `docs/Safety.md`, on no board, **and not buildable from this guide**, which gives no part. What it has to do is below. The IO board's design record selects its parts ([hardware STATUS](../hardware/STATUS.md#decided), rows Safety gate and Monostable isolation) |
+| The monostable | required by `docs/Safety.md`, on the carriers of the servo node only (boards 3 and 4), **and not buildable from this guide**, which gives no part. What it has to do is below. The IO board's design record selects its parts ([hardware STATUS](../hardware/STATUS.md#decided), rows Safety gate and Monostable isolation) |
 
 ---
 

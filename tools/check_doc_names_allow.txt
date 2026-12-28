@@ -111,6 +111,8 @@ docs/Link-de.md: word: SUPPLY ON
 
 # The page MOTOR & ESC, its tab LIVE and the state ARMED in a row.
 docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
+docs/Screens-de.md: word: MOTOR & ESC LIVE
+docs/Screens-de.md: word: MOTOR & ESC ARM
 
 # Names of parts, terminals and plugs, printed so on them.
 *: word: USB-C PD
@@ -122,3 +124,68 @@ docs/Dial-de.md: word: PORT.B G1
 
 # AUTOMATISCHER TEST in another case of the German sentence.
 *: word: AUTOMATISCHE* TEST*
+
+# The names of codes and flags the servo node sends (rcnode.h, link_pages):
+# RCNODE_ARMWHY_*, RCNODE_SPY_*, RCNODE_SOY_* and FLAGS of the PASS page.  They
+# are no text of the node's screen, which is German.
+docs/Nodes-servo-de.md: word: NO PANEL
+docs/Nodes-servo-de.md: word: NO IOMCU
+docs/Nodes-servo-de.md: word: NO PD MINI
+docs/Nodes-servo-de.md: word: PD MINI NOT SET
+docs/Nodes-servo-de.md: word: ON UNDER WAY
+docs/Nodes-servo-de.md: word: NO CAPTURE
+
+# An operation of the KST and HITEC pages in the list of a suite's cases.
+docs/Nodes-servo-de.md: word: READ ALL
+
+# The hold buttons of UPDATES, "2s HALTEN ZUM %s-UPDATE" and "2s HALTEN: %s NEU
+# INSTALLIEREN", with a node's name in them; the "2s" is no word in capitals.
+docs/Screens-de.md: word: HALTEN ZUM *MODUL-UPDATE
+docs/Screens-de.md: word: *MODUL NEU INSTALLIEREN
+help/content/de/updates.md: word: HALTEN ZUM *MODUL-UPDATE
+help/content/de/updates.md: word: *MODUL NEU INSTALLIEREN
+
+# Names in Windows' device manager and in the disk utility of macOS.
+docs/FirstRun-de.md: word: COM & LPT
+docs/Screens-de.md: word: Master Boot Record
+help/content/de/logs.md: word: Master Boot Record
+
+# Lines of the panel's console, which is English, with a level letter or a
+# value of theirs.
+docs/Screens-de.md: word: I storage: *
+docs/Screens-de.md: word: W storage: *
+docs/Screens-de.md: word: PPA error after <n> us
+
+# The form of a line in the list of unsaved changes, not its words.
+docs/Nodes-round-de.md: word: Name: gespeichert > jetzt
+docs/Screens-de.md: word: Name: gespeichert -> jetzt
+help/content/de/setup.md: word: Name: gespeichert -> jetzt
+
+# Lines of a run's report and an alert, cut short in the page and with the
+# values or N and M in the place of the numbers; the register's name in them is
+# English in both languages.
+docs/Screens-de.md: word: INA228 und INA3221 nutzen beide 0x40.
+docs/Servo-de.md: word: LEFT END (*): * vorher, * nachher*
+docs/Servo-de.md: word: LEFT ANGLE: * vorher, * nachher (Rohwert)
+docs/Servo-de.md: word: AS5600-Aussetzer: N, längster Mms. ...
+docs/Servo-de.md: word: NODE-Lücken: N, längste Mms. ...
+docs/Servo-de.md: word: Kein Magnet: AS5600 meldete N-mal keinen Magneten. ...
+docs/Servo-de.md: word: Feld: N Messwert(e) bei zu schwachem Magnetfeld, *
+docs/Servo-de.md: word: AS5600 an der Welle des Ruderhorns, Mittenwert N
+docs/Servo-de.md: word: NICHT MESSBAR - bei 25 von 46 gezählten Bewegungen *
+docs/Servo-de.md: word: Reserve: 10% ab NEUTRAL 1640.0us: *
+help/content/de/servo.md: word: AS5600-Aussetzer: 1, längster 120ms. ...
+
+# One message the screen shows on two lines, each a text of its own.
+help/content/de/servo-settings.md: word: Die Pulsrate wird mit der nächsten Position an den IOmcu gesendet.
+
+# The page's id, which is the screen's name in the code.
+help/content/de/plane.md: word: PLANE
+
+# A value in a CSV column, the same in both languages.
+help/content/de/servo.md: word: BOUND
+
+# The sensor's save command, and the Dial's message to the panel
+# (DK_K_EVENT, protocols/dialknob).
+help/content/de/setup-wireless.md: word: SAVE
+help/content/de/setup-wireless.md: word: EVENT

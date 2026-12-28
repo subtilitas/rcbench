@@ -337,7 +337,7 @@ Der Hinweis nennt zuerst nur die ID, dann ersetzt ihn die Antwort:
 
 Der Name eines Laufs ist der Wert `dut` der Zelle `info` in seiner ersten
 Datenzeile. Die Suche liest den Ordner einmal und von jeder Art die höchste
-Nummer (LIMIT RUN, RUDER AUTO, AUTOMATIC TEST, SERVO-Lauf): bis zu 4
+Nummer (LIMIT RUN, RUDER AUTO, AUTOMATISCHER TEST, SERVO-Lauf): bis zu 4
 Lesevorgänge von 2.048 Byte. Die Nummern zählen je Art, und ein
 FAT-Zeitstempel (File Allocation Table) ist keine Reihenfolge: Eine Datei,
 geschrieben bevor die Uhr gestellt ist, trägt 1980. Eine Art, deren Lauf
@@ -592,7 +592,7 @@ erscheinen beide Hilfeseiten auch bei ARMED.
 | ESC STICK, Hersteller oder Modelle | ZURÜCK und die erste Zeile (2); SUCHE, `^` und `v` und die Anzahl unter den Zeilen (3) |
 | ESC STICK, ein Profil | ZURÜCK, der erste Punkt und der Hinweis unter der Karte (3); `-` und `+` des ersten Punkts, `^` und `v` der Seitenspalte, MANUELLER EINGRIFF NÖTIG bei einem Profil mit Handgriffen, START und OPTIONEN (4 oder 5) |
 | OPTIONEN von ESC STICK | wie eine Optionsliste |
-| IMU | SENSOREN SUCHEN, NULLPUNKT und NULLPUNKT LÖSCHEN (3); die Zeilen des Sensors, X Y Z, die Zeile RATE, 2s HALTEN: KALIBRIEREN und OPTIONEN (5) |
+| IMU | Sensor suchen, Nullpunkt und Nullpunkt löschen (3); die Zeilen des Sensors, X Y Z, die Zeile RATE, 2s HALTEN: KALIBRIEREN und OPTIONEN (5) |
 
 ![Die Hilfe von ESC STICK auf Seite 1 bei einem Profil](img/de/help-motor-stick.png)
 
@@ -2312,8 +2312,8 @@ Leerlaufpuls muss mindestens 100us unter Vollgaspuls liegen
 (`LINK_CC_THROTTLE_GAP_US`). Die Eingabebereiche überlappen: 800 bis 1600us
 und 1400 bis 2400us. Verletzt ein Wert den Abstand, bleibt das Tastenfeld
 offen und der bisherige Wert erhalten. Anstelle des Bereichs erscheint
-in der Warnfarbe `Leerlaufpuls höchstens 1900us (100us unter Vollgaspuls)`
-oder `Vollgaspuls mindestens 1100us (100us über Leerlaufpuls)`.
+in der Warnfarbe `Leerlaufpuls höchstens 1900us (100us unter Vollpuls)`
+oder `Vollpuls mindestens 1100us (100us über Leerlaufpuls)`.
 
 Das Panel prüft denselben Abstand vor dem Senden des Paars an den IOmcu.
 Dessen eigene Schreibprüfung begrenzt jeden Puls auf 400 bis 2500us,
@@ -2612,8 +2612,8 @@ Reihenfolge der Nutzung.
 
 Jede Kachel zeigt ihren Namen und eine Zeile von höchstens 31 Zeichen in
 10 x 20. Die Zeile von TEST nennt die Stufen, die der nächste Lauf von
-TEST fährt, wie die Karte BEREIT von TEST: `4.8-6.0V, BROWN-OUT` mit HV
-SERVO aus, `4.8-8.4V, BROWN-OUT` mit HV SERVO an, `KEINE STUFE GEWÄHLT`
+TEST fährt, wie die Karte BEREIT von TEST: `4.8-6.0V, BROWN-OUT` mit
+HV-SERVO aus, `4.8-8.4V, BROWN-OUT` mit HV-SERVO an, `KEINE STUFE GEWÄHLT`
 ohne Stufe und ohne BROWN-OUT. Die Kacheln KST und HITEC sind grau, solange der IOmcu die
 Fähigkeit ihres Ports nicht meldet oder eine andere Sitzung den Port hält;
 ein Tippen auf eine graue Kachel nennt den Grund im Alarmband und öffnet
@@ -3720,7 +3720,7 @@ DREHRICHTUNG: zwei Tasten mit 126 x 48px, ENDE LINKS und ENDE RECHTS. Ein
 Tippen startet die Suche auf dieser Seite, die Taste wird in der
 Warnfarbe gezeichnet, und ein zweites Tippen beendet sie. Der Hinweis
 zeigt
-`ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, höchstens 40s. Tippe erneut zum Anhalten.`
+`ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, max. 40s. Erneut tippen hält an.`
 Ein gefundener Anschlag setzt diese Endlage im Entwurf:
 `Anschlag bei 4840. ENDE LINKS in den Änderungen auf 4915 gesetzt.`
 
@@ -4092,7 +4092,7 @@ der Zeit vor der Modulzeile ebenso. Am Carrier ist ein anderer GPIO als 0, 13, 1
 und 15 kein Programmierport des Prüfstands: Die Zeile lautet
 `GPIO 18 des Servo Moduls`.
 
-PORT n bei SENSOREN MISST ist am Carrier J1-n; AUSGANG n dort und OUT n bei
+PORT n in einer Zeile „misst“ von SENSORS ist am Carrier J1-n; AUSGANG n dort und OUT n bei
 ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.
 
 Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
@@ -4402,8 +4402,8 @@ Abschaltungen, Spitzen und Summen verwenden keinen Messwert. Nach
 3000ms (`SUPPLY_LINK_BLIND_MS`) schaltet der Ausgang mit
 `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` ab.
 
-Bei häufigen Sollwertänderungen, etwa Ziehen mit ausgeschaltetem REGLER
-UND STUFEN und ungefähr einem Wert alle 50ms, priorisiert der Treiber
+Bei häufigen Sollwertänderungen, etwa Ziehen mit Rückfrage Regler AUS
+und ungefähr einem Wert alle 50ms, priorisiert der Treiber
 überfällige Abfragen. Eine 400ms verspätete Abfrage (`PDMINI_POLL_LATE_MS`)
 kommt vor dem nächsten Sollwertschreiben. Solche Abfragen werden einzeln
 mit einer anderen Transaktion dazwischen eingeplant. Zustandsabfragen und
@@ -4545,8 +4545,8 @@ Druck annehmen.
 | ÜBERSTROM | 0 bis 5A | AUS | Ausgang aus, wenn der Strom ABSCHALTZEIT lang darüber lag |
 | ÜBERSPANNUNG | 0 bis 21V | AUS | Ausgang aus, wenn die Spannung ABSCHALTZEIT lang darüber lag |
 | ABSCHALTZEIT | 0 bis 5000ms | 100ms | wie lange ein Messwert über einer Abschaltschwelle liegt, bevor sie auslöst |
-| REGLER UND STUFEN | EIN, AUS | EIN | fragen, bevor der Regler einen eingeschalteten Ausgang ändert |
-| TASTENFELD | EIN, AUS | EIN | fragen, bevor das Tastenfeld einen eingeschalteten Ausgang ändert |
+| Rückfrage Regler | EIN, AUS | EIN | fragen, bevor der Regler einen eingeschalteten Ausgang ändert |
+| Rückfrage Tastenfeld | EIN, AUS | EIN | fragen, bevor das Tastenfeld einen eingeschalteten Ausgang ändert |
 
 Sinkt eine Grenze unter einen Sollwert, werden dieser und sein Startwert
 sofort gesenkt. Eingaben werden in der sichereren Richtung gerundet:
@@ -4968,13 +4968,13 @@ Importansicht:
 ![Ein LIMIT RUN in der Grafik: current und angle über dem Puls](img/de/logs-limit-graph.png)
 ![Die Suche eines RUDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
 ![Die Schritte eines RUDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
-![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
+![Ein AUTOMATISCHER TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
 ![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s mit CARD danach, der STOP, der ihn beendete](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
 ![Vier LIMIT RUNs eines Servos im Vergleich: trocken, gefettet, belastet und an einem anderen Messgerät](img/de/logs-compare-limit.png)
 ![MEHR > VERGLEICH: das Feld mit 4 Zeilen, die Dateiliste von Zeile 3 offen](img/de/logs-compare-pick.png)
 ![TABELLE eines LIMIT RUN: die Bedingungen und die Kennzahlen](img/de/logs-compare-table-limit.png)
-![TABELLE eines AUTOMATIC TEST: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
+![TABELLE eines AUTOMATISCHEN TESTS: eine Überschrift und die Kennzahlen je Schritt](img/de/logs-compare-table-atest.png)
 ![TABELLE eines SERVO-Laufs: die Kennzahlen des Sweeps über dem gemeinsamen Bereich](img/de/logs-compare-table-servo.png)
 ![TABELLE eines SERVO-Laufs von 4.200 Zeilen: seine Kennzahlen aus den Zeilen 1-4096](img/de/logs-table-cut.png)
 ![Ein LIMIT RUN von 2.100 Zeilen nach Zeilennummer: keine XY-Grafik über 2.048 Zeilen](img/de/logs-limit-cut.png)
@@ -5067,7 +5067,7 @@ nach den Spaltennamen ihrer Kopfzeile, dann nach ihrem Namen
 (`MOTOR042_kv1200.CSV`), ein Name in Kleinbuchstaben und die Dateien ab
 Firmware 0.21.0 werden ebenso erkannt. Eine erkannte Datei öffnet die
 Grafik mit den Spalten ihrer Art, jede, soweit die Datei sie als Zahlen
-enthält. Fehlt einer Zeitart (AUTOMATIC TEST, SUPPLY, MOTOR, SERVO) eine,
+enthält. Fehlt einer Zeitart (AUTOMATISCHER TEST, SUPPLY, MOTOR, SERVO) eine,
 nimmt sie die erste Zahlenspalte, deren Name auf ein Leerzeichen und
 diesen Namen endet: ein Lauf mit leeren Zellen in `current` und
 `voltage` zeichnet `ch1 current` und `ch1 voltage` von INA3221-Kanal 1.
@@ -5077,7 +5077,7 @@ Jede andere fehlende Spalte entfällt, und keine andere rückt nach:
 | --- | --- | --- | --- |
 | LIMIT RUN | `search`, `side`, `pulse`, `state` | `LIMITnnn` | `pulse`, `current`, `angle` |
 | RUDER AUTO | `step`, `side`, `write`, `within` | `RUDDRnnn` | `pulse`, `current`, `measured` |
-| AUTOMATIC TEST | `test`, `phase`, `command` | `ATESTnnn` | `command`, `current`, `voltage`, `angle` |
+| AUTOMATISCHER TEST | `test`, `phase`, `command` | `ATESTnnn` | `command`, `current`, `voltage`, `angle` |
 | SUPPLY-Lauf | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `rpm` und `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO-Lauf | `pulse`, `angle`, `source` | `SERVOnnn`, `BENCHnnn` | `pulse`, `angle`, `current`, `voltage` |
@@ -5141,7 +5141,7 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
   sie zeigt die ganze Datei. MEHR > SPALTEN führt zur Importansicht,
   deren GRAFIK die gewählten Spalten nach Zeilennummer zeichnet.
 
-Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in
+Ein AUTOMATISCHER TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in
 der Grafik über ihrer Zeit (`shared/ui/logs/log_graph_time.c`). Die Kopfzeile
 nennt nach Dauer und Rate die Art
 (`ATEST012.CSV   1734 ZEILEN   186.20s   9Hz   AUTOMATISCHER TEST`); die
@@ -5165,14 +5165,14 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
 - Bis zu zwei Streifen von 6px stehen unter den Linien, jeder in einer
   Zeile von 18px mit seiner Beschriftung in 8 x 16 am linken Ende; die
   Linien nehmen die Höhe der Grafik weniger 18px je Streifen. PHASE
-  (AUTOMATIC TEST) färbt jeden Namen von `phase` in der Reihenfolge seines
+  (AUTOMATISCHER TEST) färbt jeden Namen von `phase` in der Reihenfolge seines
   Auftretens, und seine Beschriftung nennt die Phase am Cursor
-  (`PHASE MOVE`); CC (AUTOMATIC TEST, SUPPLY) zeigt die Zeilen mit `mode`
+  (`PHASE MOVE`); CC (AUTOMATISCHER TEST, SUPPLY) zeigt die Zeilen mit `mode`
   CC in der Warnfarbe; MODELL (SERVO, MOTOR, SUPPLY) die Zeilen mit
   `source` `model`. Ein Streifen erscheint nur, wo eine Zeile ihn setzt.
   In einer Pixelspalte nimmt der Streifen den Code ihrer ersten Zeile,
   hält ihn über Spalten ohne Zeile und endet an einer Lücke.
-- Ein Schritt des AUTOMATIC TEST beginnt mit einer Linie über die Grafik
+- Ein Schritt des AUTOMATISCHEN TESTS beginnt mit einer Linie über die Grafik
   und seiner Nummer auf einem Schild. Eine Folge von Zeilen mit einer
   Zelle, die mit `>` beginnt (eine Drehzahl über der Grenze ihres
   Registers, `>65535`), ist ein Balken von 4px am oberen Rand in der
@@ -5295,7 +5295,7 @@ einer XY-Grafik.
 
 #### GRAFIK | TABELLE: die Kennzahlen eines Laufs
 
-Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen am rechten
+Ein LIMIT RUN, ein AUTOMATISCHER TEST und ein SERVO-Lauf zeigen am rechten
 Ende der Kopfzeile zwei Reiter, GRAFIK und TABELLE, je 115 x 20px in 8 x 16, die Reihe von Body-x 779 bis 1013. Ein
 Druck irgendwo in den 28px der Kopfzeile über einem Reiter wählt ihn.
 TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
@@ -5359,7 +5359,7 @@ TABELLE ersetzt Chips und Grafik durch die Kennzahlen des Laufs
 | GESCHWINDIGKEIT | ATEST | das `travel angle (ms)` einer Bewegung, auf 60° ihres gedrehten Winkels umgerechnet, s/60°, ab einer Drehung von 1° |
 | BEWEGUNGEN OHNE ZEIT | ATEST | die Bewegungen des Schritts ohne `travel (ms)` |
 
-Ein AUTOMATIC TEST zeigt je Schritt eine Überschrift (`STEP-TEST 4.80V`,
+Ein AUTOMATISCHER TEST zeigt je Schritt eine Überschrift (`STEP-TEST 4.80V`,
 darunter die Schrittnummer jeder Datei) und seine Kennzahlen. Dateien
 werden nach Test und Sollspannung innerhalb 50mV, verglichen in ganzen Millivolt,
 zugeordnet, nicht nach
@@ -8075,7 +8075,7 @@ Horn über ein Drittel seines Wegs von -Weg bis +Weg.
 ### PANEL: der Fokus des M5Stack Dial
 
 Ein verbundenes M5Stack Dial navigiert das Menü, SETUP, die Kacheln von
-SERVO und seine Liste OPTIONEN, die Platinenansicht von OUTPUTS, PLANE,
+SERVO und seine Liste OPTIONEN, die Platinenansicht von OUTPUTS, MODELL,
 SUCHE von WIRELESS, die Auswahllisten und die Warnung beim Verlassen, solange der Prüfstand SAFE
 ist ([Navigation und SET](Dial-de.md#navigation-und-set)). Ein 2px-Rahmen
 in der Akzentfarbe markiert den Eintrag im Fokus; eine Rastung bewegt ihn
@@ -8714,7 +8714,7 @@ Der IMU-Eintrag von SETUP > WIRELESS enthält alles: Suche und Bindung,
 die aktuellen Werte, NULLPUNKT, NULLPUNKT LÖSCHEN, den 2s-Hold der
 Kalibrierung und die Einstellungen. Bei ausgeschalteter IMU zeigt der
 Eintrag IMU und WINKELQUELLE; eingeschaltet 18 Zeilen mehr, 19 mit
-LETZTER FEHLER:
+Letzter Fehler:
 
 | Zeile | Wert | Was sie tut |
 | --- | --- | --- |
@@ -8744,7 +8744,7 @@ weiter. Eine Änderung der Verbindung, der Suche, der Bindung oder der
 Kalibrierung zeichnet die Liste neu, ebenso ein Messwert, der kommt
 oder geht, und ein gesetzter oder gelöschter Nullpunkt, die NULLPUNKT
 und NULLPUNKT LÖSCHEN sperren oder freigeben. Die Füllung des Holds von
-KALIBRIEREN zeichnet nur seinen Knopf neu. LETZTER FEHLER verschiebt die
+KALIBRIEREN zeichnet nur seinen Knopf neu. Letzter Fehler verschiebt die
 Zeilen darunter: Ein Druck, der beim Kommen oder Gehen auf einer Zeile
 der Liste liegt, endet, ohne zu wirken, und eine offene Auswahlliste
 schließt sich.
@@ -8764,7 +8764,7 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
-| IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit LETZTER FEHLER |
+| IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit Letzter Fehler |
 | DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 7 bei EIN |
 | AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 7 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
@@ -9278,7 +9278,7 @@ eigenen Flash. Ein vollständiges Flashen des Panels löscht das NVS und mit
 ihm die Bindungen von Dial, Modulen und IMU. Die Sicherung legt eine Kopie
 auf die Karte.
 
-![SD CARD am Ende der Liste: EINSTELLUNGEN SICHERN geschrieben](img/de/setup-card-backup.png)
+![SD CARD am Ende der Liste: Einstellungen sichern geschrieben](img/de/setup-card-backup.png)
 
 | Zeile | Antippen | Wert | Nimmt kein Antippen |
 | --- | --- | --- | --- |

@@ -1507,7 +1507,7 @@ board's ESP32-C6, NimBLE on the P4 (`firmware/panel/main/panel_ble.c`). The BLE 
 the sensor's ISSC Transparent UART service (`protocols/bleuart`): the advertising data parser
 and the scan list (`test_bleuart_adv`), connect, discovery, subscribe, the 6DAA read, the
 write path, the retries and every timeout (`test_bleuart`, `test_bleuart_link` against
-`test/host/ble_sim.h` and the owner's capture of the sensor's notifications). The reading
+`test/host/ble_sim.h` and the project's capture of the sensor's notifications). The reading
 (`shared/bench/imu.c`, `test_imu`), the sensor's side: its commands, the calibration and the
 gaps (`shared/ui/wireless/imu_sensor.c`, `test_imu_sensor` without a radio), the BLE link
 (`shared/ui/wireless/imu_ble.c`), the controller that joins the two (`shared/ui/wireless/imu_ctl.c`,
@@ -1826,7 +1826,7 @@ from the bytes turns a frame above 800,000µA all off. Full white comes out
 at 28 x (112, 112, 112), 796,683µA. The suite runs every uniform colour
 (2^24), 10^6 random frames, every byte sum from 0 to 21,420, strips of 1 to
 400 LEDs and every mode through the cap. The channel and idle currents are
-the owner's figures; the strip's real draw is not measured.
+the project's figures; the strip's real draw is not measured.
 
 The graph screen (SETUP page 2, SCREEN GRAPH; `node_gview.c`,
 `test_node_gview`: the cards' formats at their limits, Wh and Ah without a
@@ -2371,7 +2371,7 @@ supply can reproduce the simulated ESC's current, but RUN refuses a simulated su
 ### Measurement front end
 
 Parts chosen, nothing fitted: the INA228 as motor monitor and three TPS55285 servo
-converters with a fourth as the adjustable supply (owner, 2026-09-30); 7 INA3221 port
+converters with a fourth as the adjustable supply (project, 2026-09-30); 7 INA3221 port
 monitors, both motor shunts and the BQ25713 pack charger from round 1 of the component
 research: [hardware](hardware/STATUS.md).
 
@@ -2423,7 +2423,7 @@ Behaviour per converter:
   regulates on the RP2354B reading of VOUT_PRE (1% divider). This is not a fault.
 - A host start with MODE.DISCHG still 1 ends the discharge at once.
 - A start with the output above the new target is taken at once, and OE never falls
-  back to 0 on its own for it (owner decision 2026-12-05, as a TPS55285): the soft
+  back to 0 on its own for it (project decision 2026-12-05, as a TPS55285): the soft
   start ramps down from the measured output. With FPWM 1 the boost leg returns the
   charge to VIN within the -1.0A clamp (12V to 5V without load on the plant); with
   FPWM 0, or more than that clamp takes, a braking stop follows and the discharge's
@@ -2432,8 +2432,8 @@ Behaviour per converter:
   until the VLIM level read back covers the target again, TRIP_Vk does not count
   (TRIP_Ik does), CLAMPk is no over-voltage event, and no start is sent.
 - Faults latch both converters (D4) and clear both OE bits; a DAC read-back latch
-  stops both too (owner decision 2026-12-05). Three failed read-backs in a row take
-  about 11ms at 100kHz (3.6ms per write and read-back; accepted by the owner), and
+  stops both too (project decision 2026-12-05). Three failed read-backs in a row take
+  about 11ms at 100kHz (3.6ms per write and read-back; accepted by the project), and
   they block the core 0 main loop for that long while the I2C interrupts and the 1ms
   heartbeat watch run on; a host OE = 1 releases the
   latch once no cause is present. A braking overvoltage and a clamp event (CLAMPk) stop
@@ -4053,7 +4053,7 @@ The build uses `pimoroni_pico_plus2_rp2350` (RP2350B, 16MB flash); the bring-up 
 Waveshare RP2350-CAN (RP2350A, 4MB flash).
 
 **Next evidence or work:** a board header for the module, or a `-DPICO_BOARD` in CI. The IO board carries two RP2354B
-(the RP2350B die with 2MB of flash in the package), a main and a measurement IOmcu (owner,
+(the RP2350B die with 2MB of flash in the package), a main and a measurement IOmcu (project,
 2026-09-30); the draft pin map uses 44 and 32 of their 48 GPIO (general-purpose
 input/output) each ([Pins](hardware/docs/Pins.md)). The tree builds an image for each
 of its 4 IOmcu boards; the IO board's two are not written. With 2MB, `firmware/iomcu/partitions.json` needs a
@@ -4082,7 +4082,7 @@ been read on a bench ([Receivers on hardware](#receivers-on-hardware)).
 Step 5 of the servo tester (#223): Feetech SCS/STS and Dynamixel 2.0 serial
 servos, S.BUS and S.BUS2 output, and JETI EX Bus channel output, each from its
 published specification. S.BUS output is built and host-tested
-([S.BUS output](docs/Link.md#sbus-output)). The rest is not started. A "ditec" bus servo on the owner's list is unconfirmed,
+([S.BUS output](docs/Link.md#sbus-output)). The rest is not started. A "ditec" bus servo on the project's list is unconfirmed,
 possibly Hitec; a Hitec bus is taken up only if one is specified. S.BUS2
 telemetry slots and configuration over EX Bus stay not planned.
 
@@ -4092,8 +4092,8 @@ telemetry slots and configuration over EX Bus stay not planned.
 
 Round 1 of [the component research](hardware/docs/Research.md) ran from 2026-09-28 to
 2026-09-30 and selected 49 parts. The motor monitor is the INA228 and the servo supply three
-TPS55285, which the owner keeps although round 1 refutes one at 4.0A continuous from the
-pack floor (owner, 2026-09-30). The 20 output ports take a channel each of 7 INA3221. Round
+TPS55285, which the project keeps although round 1 refutes one at 4.0A continuous from the
+pack floor (project, 2026-09-30). The 20 output ports take a channel each of 7 INA3221. Round
 2 selects the parts round 1 left open and is planned in the research page. No schematic
 exists. [The IO board specification](hardware/docs/IOBoard.md) is a draft.
 
@@ -4394,7 +4394,7 @@ is added.
   the 3.3V rail comes up after the 5V rail on a module build.
 - The panel's CAN pins, GPIO21 and GPIO22, are CAN's alone. The console is
   UART0 with USB-Serial-JTAG as secondary.
-- The motor monitor is the INA228 (owner, 2026-09-30). The latest recorded stock check is
+- The motor monitor is the INA228 (project, 2026-09-30). The latest recorded stock check is
   2026-09-01: JLCPCB held 29 with a presale count of -477, and Digi-Key held 0. The INA238 takes the same footprint, and DEVICE_ID (register
   0x3F: 0x2281 or 0x2381) says which is fitted.
 - The monostable window is 150ms.

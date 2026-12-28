@@ -550,7 +550,7 @@ show while ARMED.
 | ESC STICK, makers or models | BACK and the first row (2); SEARCH, `^` and `v`, and the count under the rows (3) |
 | ESC STICK, a profile | BACK, the first item and the note under the card (3); the first item's `-` and `+`, the side column's `^` and `v`, MANUAL INTERVENTION REQUIRED where the profile has manual steps, RUN and OPTIONS (4 or 5) |
 | ESC STICK's OPTIONS | as a settings list |
-| IMU | SCAN FOR SENSORS, ZERO and CLEAR ZERO (3); the sensor's lines, X Y Z, the RATE line, HOLD 2s: CALIBRATE and OPTIONS (5) |
+| IMU | Scan for sensor, Zero and Clear zero (3); the sensor's lines, X Y Z, the RATE line, HOLD 2s: CALIBRATE and OPTIONS (5) |
 
 ![ESC STICK's guide at page 1 on a profile](img/help-motor-stick.png)
 
@@ -2578,7 +2578,7 @@ read-back, arms and starts the run in one hold
 ([Servo: AUTO end points](Servo.md#auto-end-points),
 [Servo: Running it](Servo.md#running-it)). Nothing of the output card
 takes a press on either screen. A tap on RANGE, PULSE MIN to PULSE MAX,
-opens the servo profile with PULSE MIN in view. USER LOGS has no row on
+opens the servo profile with PULSE MIN in view. User logs has no row on
 either card, which is full: their OPTIONS lists hold it, beside DUT
 NAME.
 
@@ -2586,7 +2586,7 @@ TEST shows a READY card in the same place: eight rows from y 96, PORT,
 METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
 404. ANGLE names the angle source, refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
-opens TEST's OPTIONS list on its RANGE row. LOG reads USER LOGS: `ON`,
+opens TEST's OPTIONS list on its RANGE row. LOG reads User logs: `ON`,
 or `OFF` behind a dash, where a run writes no file. A tap switches it and saves
 it; under a run or its start steps the tap is refused with `LOG: The run
 keeps its setting. Switch it after the run.`, and the row reads the state
@@ -3784,7 +3784,7 @@ name `GPIO 13`; a KST record without its node line does the same. On the carrier
 GPIO other than 0, 13, 14 and 15 is no programming port of the bench: the line
 reads `GPIO 18 of the servo node`.
 
-PORT n of SENSORS WATCHES is J1-n on the carrier; OUT n there and on MAPPING is
+PORT n in a "watches" row of SENSORS is J1-n on the carrier; OUT n there and on MAPPING is
 the n-th bound output, not J2-n.
 
 A node port
@@ -4079,7 +4079,7 @@ and power show dashes; trips, peaks and totals use no reading. After
 `No values from the supply, its output is off. Check its wires, then switch it on.`
 
 The driver prioritises overdue readings during frequent set-point changes,
-for example a slider drag with SLIDER AND STEPS off producing a value
+for example a slider drag with Confirm slider OFF producing a value
 about every 50ms. A reading 400ms overdue (`PDMINI_POLL_LATE_MS`) precedes
 the next set-point write. Such reads are scheduled one at a time with
 another transaction between them. State reads and input-voltage reads
@@ -4207,8 +4207,8 @@ settings, and the PD mini's 4 while their rows take a press.
 | CURRENT TRIP | 0 to 5A | OFF | output off once the current has been over it for TRIP TIME |
 | VOLTAGE TRIP | 0 to 21V | OFF | output off once the voltage has been over it for TRIP TIME |
 | TRIP TIME | 0 to 5000ms | 100ms | how long a reading is over a trip before it fires |
-| SLIDER AND STEPS | ON, OFF | ON | ask before the slider changes a live output |
-| KEYPAD | ON, OFF | ON | ask before the keypad changes a live output |
+| Confirm slider | ON, OFF | ON | ask before the slider changes a live output |
+| Confirm keypad | ON, OFF | ON | ask before the keypad changes a live output |
 
 Lowering a cap below a set point immediately lowers that set point and
 its startup value. Entered values are rounded in the safer direction:
@@ -8035,7 +8035,7 @@ LE through the board's ESP32-C6 ([The Bluetooth IMU](IMU.md)); the first
 IMU ON starts Bluetooth LE. SETUP > WIRELESS' IMU entry holds all of it:
 the scan and the bind, the live values, ZERO, CLEAR ZERO, the
 calibration's 2s hold and the settings. With the IMU off the entry shows
-IMU and ANGLE SOURCE; on, 18 rows more, 19 while LAST ERROR shows:
+IMU and ANGLE SOURCE; on, 18 rows more, 19 while Last error shows:
 
 | Row | Value | What it does |
 | --- | --- | --- |
@@ -8063,7 +8063,7 @@ age on Frames counts on 10 times a second between readings. A change of
 the link, the scan, the bind or the calibration repaints the list, and
 so does a reading that comes or goes and a zero taken or cleared, which
 lock or free ZERO and CLEAR ZERO. The fill of CALIBRATE's hold repaints
-its button alone. LAST ERROR moves the rows under it: a press held on
+its button alone. Last error moves the rows under it: a press held on
 any row of the list when it comes or goes ends without acting, and an
 open choice list closes.
 
@@ -8415,9 +8415,9 @@ puts its text on the band:
 ![SEARCH on the power node, two nodes found](img/setup-wireless-search.png)
 
 SEARCH finds and binds the IMU, the Dial, the power, balance, angle and
-servo nodes and the label printer. Scan for sensor, SCAN FOR DIAL, SCAN FOR NODE
+servo nodes and the label printer. Scan for sensor, Scan for Dial, Scan for node
 and Scan for printer open it and ask for a scan of 10s; Bound sensor,
-BOUND DIAL, BOUND NODE and Bound printer open it on the last scan's list
+Bound Dial, Bound node and Bound printer open it on the last scan's list
 without one. A
 scan the row refuses (ARMED, a scan running, Bluetooth not ready) says
 why on the band, and SEARCH opens on the last list. The home
@@ -8428,7 +8428,7 @@ tag returns to SETUP > WIRELESS on the device's entry.
 | State line | x 16, y 12 | `SCANNING: 7s LEFT` while a scan runs, counted down from 10s; `FOUND n: TAP ONE TO BIND IT`; `NONE FOUND`; `STOPPED BY ARM`; `NO SCAN YET: TAP SCAN AGAIN` |
 | Found list | rows of 640 x 48px at a 52px pitch from x 16, y 44 | the devices the last scan found, strongest first, up to 8: the name, else the address, and the RSSI, `rcbench-pwr-3456  -58dBm`; the bound one lit in the accent colour. The controller empties the list when a scan starts and fills it when the scan ends |
 | Card | x 680, 328px wide, y 12 to 154 | the device's kind, its link state as on the left list, `BOUND` and the bound device's name, else its address, else `NONE`; under a name its address with its type in the 8 x 16px face at y 138 |
-| SCAN AGAIN | 328 x 56px at x 680, y 156 | a new scan of 10s with the rules of SCAN FOR DIAL and SCAN FOR NODE; grey while a scan runs, where a tap reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` |
+| SCAN AGAIN | 328 x 56px at x 680, y 156 | a new scan of 10s with the rules of Scan for Dial and Scan for node; grey while a scan runs, where a tap reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` |
 | UNBIND | 328 x 56px at x 680, y 228 | `HOLD 2s: UNBIND`, a 2s hold that forgets the bound device (below); released before 2000ms the band reads `Hold 2s to unbind the device.`; grey while nothing is bound, where a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND` |
 | Hidden count | x 680, y 300, the 10 x 20px face | the IMU's only: the devices the last scan heard and did not list, `4 OTHER DEVICES HIDDEN`; none while a scan runs or with none |
 
@@ -8561,7 +8561,7 @@ The panel keeps its settings in NVS (non-volatile storage) on its own flash.
 A full flash of the panel erases NVS, and the bindings of the Dial, the
 nodes and the IMU with it. The settings backup keeps a copy on the card.
 
-![SD CARD at the end of its list: SAVE SETTINGS written](img/setup-card-backup.png)
+![SD CARD at the end of its list: Save settings written](img/setup-card-backup.png)
 
 | Row | Tap | Value | Takes no tap |
 | --- | --- | --- | --- |

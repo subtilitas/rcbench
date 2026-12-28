@@ -201,7 +201,7 @@ Der IOmcu speichert Pin und Funktion jedes Ports zusammen mit den Ausgangszuordn
 | `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | PORT-PWM auf einem Port, der nicht das Ziel des Testers ist |
 | `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN` | der rbmod-Carrier, PORT-PWM ein und PROG 5V aus: der Puls wartet auf PROG 5V, das ARM auf SERVO einschaltet |
 
-Das Öffnen eines Port-Eintrags schreibt nichts und zeigt keinen LETZTEN SCHREIBVORGANG. Die beiden Tester-Einstellungen bleiben im Panel gespeichert und werden bei ruhendem Prüfstand an den IOmcu gesendet. Bei mehreren Ports heißen die Einträge `PROG-PORT 1` bis `PROG-PORT 4`.
+Das Öffnen eines Port-Eintrags schreibt nichts und zeigt LETZTER SCHREIBVORGANG nicht. Die beiden Tester-Einstellungen bleiben im Panel gespeichert und werden bei ruhendem Prüfstand an den IOmcu gesendet. Bei mehreren Ports heißen die Einträge `PROG-PORT 1` bis `PROG-PORT 4`.
 
 Pins anderer Ports, Protokolle und Schnittstellen bleiben grau, mit ihrem Tag. Mit KEINE kann ein Port jeden freien Pin verwenden. Bis zum Auslesen der IOmcu-Ports sind alle Pin-Tasten grau.
 

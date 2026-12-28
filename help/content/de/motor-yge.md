@@ -21,7 +21,7 @@ YGE erlaubt nur Akkus als Versorgung des ESC. Mit `BY HAND` schließt du den Akk
 
 ## Einstellungen
 
-Die Tabs sind IDENTITÄT, MODE & BEC, SCHUTZ, START, GOVERNOR & RPM, STICK und RAW. Ein Feld mit dem Namen in der Warnfarbe ist ein CHECK-Feld: Sein neuer Wert steht vor dem Schreiben über der Fußleiste. Abgeblendete Zeilen sind nur lesbar. Tippe auf eine Auswahl, um ihre Liste zu öffnen, oder auf eine Zahl für das Tastenfeld. Ein Wert außerhalb der schreibbaren Menge wird abgelehnt. Änderungen bleiben auf dem Panel, bis du sie schreibst.
+Die Tabs sind IDENTITÄT, MODE & BEC, SCHUTZ, START, GOVERNOR & RPM, STICK und RAW. Ein Feld mit dem Namen in der Warnfarbe ist zu prüfen: Sein neuer Wert steht mit `PRÜFE` vor dem Schreiben über der Fußleiste. Abgeblendete Zeilen sind nur lesbar. Tippe auf eine Auswahl, um ihre Liste zu öffnen, oder auf eine Zahl für das Tastenfeld. Ein Wert außerhalb der schreibbaren Menge wird abgelehnt. Änderungen bleiben auf dem Panel, bis du sie schreibst.
 
 `NEU AUSLESEN` liest die Tabelle erneut. Mit ungeschriebenen Änderungen fragt es zuerst: 2s halten liest, `ABBRECHEN` behält die Änderungen.
 

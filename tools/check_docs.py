@@ -810,16 +810,16 @@ def module_dirs() -> dict[str, pathlib.Path]:
 
 
 def check_shared_modules(problems: list[str]) -> None:
-    """Building.md's tree lists every module once.
+    """The tree of Building.md and of Building-de.md lists every module once.
 
-    Building.md's tree lists every module under shared/ and protocols/,
-    and no module name is in both.
+    Each lists every module under shared/ and protocols/, and no module name
+    is in both.
 
     They are the directories three build systems read, so an undocumented
     module is one a build can miss.
     """
-    doc = DOCS / "Building.md"
-    text = read(doc)
+    trees = {name: read(DOCS / name)
+             for name in ("Building.md", "Building-de.md")}
     seen: dict[str, str] = {}
     for root in MODULE_ROOTS:
         base = REPO / root
@@ -831,9 +831,10 @@ def check_shared_modules(problems: list[str]) -> None:
                                 f"{module}/ share a name; the builds name a "
                                 "module by its folder")
             seen.setdefault(module, root)
-            if not re.search(rf"^\s+{re.escape(module)}/", text, re.M):
-                problems.append(f"{doc.name}: the tree omits "
-                                f"{root}/{module}/")
+            problems += [f"{name}: the tree omits {root}/{module}/"
+                         for name, text in trees.items()
+                         if not re.search(rf"^\s+{re.escape(module)}/", text,
+                                          re.M)]
 
 
 # --- the compile table -------------------------------------------------------

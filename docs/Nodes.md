@@ -774,12 +774,12 @@ starts Bluetooth LE until the panel restarts. The balance node is the
 fourth client, owner 3
 ([Balancing](Balance.md#measuring-with-the-balance-node)).
 
-- **Search and bind.** SCAN FOR NODE opens SEARCH
+- **Search and bind.** Scan for node opens SEARCH
   ([Screens](Screens.md#wireless-search)) and scans 10s for the devices
   whose advertising names the node service and the power role in its
   manufacturer data (`rcnode_adv_match()`, the name only where no
   manufacturer data came). A balance node is not listed, named or not.
-  BOUND NODE opens SEARCH on the last scan's list without a scan. SEARCH
+  Bound node opens SEARCH on the last scan's list without a scan. SEARCH
   shows the seconds the scan has left, then up to 8 nodes with their
   RSSI, the bound one lit, or why it lists none. A tap on a node asks
   `BIND POWER NODE?`; BIND binds it by its address, kept in SETUP
@@ -792,7 +792,7 @@ fourth client, owner 3
   attempt of each other client, 5000ms each. A scan while ARMED is
   refused, and a scan that
   runs is stopped at the switch to ARMED.
-- **Refusals.** A tap on SCAN FOR NODE or SCAN AGAIN while a scan runs
+- **Refusals.** A tap on Scan for node or SCAN AGAIN while a scan runs
   reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` and asks for none. BIND
   while a scan runs, or after the list changed under the question, binds
   nothing and reads the texts below. The frame

@@ -623,9 +623,9 @@ von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 
 SETUP > WIRELESS > DIAL enthält die Zeilen des Dial
 ([Bildschirme](Screens-de.md#wireless-die-imu-und-das-dial)): Dial EIN oder AUS
-(ab Werk AUS), DIAL SUCHEN, GEBUNDENES DIAL, DIAL-MODELL, DIAL-AKKU und die
+(ab Werk AUS), Dial suchen, Gebundenes Dial, Dial-Modell, Dial-Akku und die
 Schritte einer Rastung, 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°,
-2° oder 5° Hornwinkel (ab Werk 1°). DIAL-MODELL nennt das Board, das das
+2° oder 5° Hornwinkel (ab Werk 1°). Dial-Modell nennt das Board, das das
 INFO des verbundenen Dials nennt, `M5STACK DIAL` (Hardware 1) oder
 `GUITION K518` (Hardware 2). DIAL-AKKU liest den STATUS des Dials, nach
 INFO und alle 5.000ms, solange es verbunden ist, bei LOW oder EMPTY alle
@@ -647,7 +647,7 @@ Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 
 ### Suchen und Binden
 
-DIAL SUCHEN öffnet SEARCH ([Bildschirme](Screens-de.md#wireless-search))
+Dial suchen öffnet SEARCH ([Bildschirme](Screens-de.md#wireless-search))
 und sucht 10.000ms nach bis zu 8 Geräten, die den dialknob-Dienst senden,
 das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
 Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche
@@ -655,8 +655,8 @@ abgelehnt, und das Band zeigt
 `KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE
 läuft, zeigt es `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet
 in jedem Fall, mit der letzten Liste. Eine bei SAFE gestartete Suche endet
-beim Schalten auf ARMED, und SEARCH und DIAL SUCHEN zeigen
-`DURCH ARM BEENDET`. GEBUNDENES DIAL öffnet SEARCH mit der Liste der
+beim Schalten auf ARMED, und SEARCH und Dial suchen zeigen
+`DURCH ARM BEENDET`. Gebundenes Dial öffnet SEARCH mit der Liste der
 letzten Suche, ohne Suche, oder mit dem Grund, warum es keins listet:
 `NOCH KEINE SUCHE: AKTUALISIEREN ANTIPPEN`, `KEINS GEFUNDEN`.
 AKTUALISIEREN auf SEARCH startet eine neue Suche mit denselben
@@ -675,7 +675,7 @@ Eine Bindung, die der Controller ablehnt, weil zuerst eine Suche startete
 oder sich die Liste darunter änderte, zeigt dieselben Texte, und die
 Konsole schreibt `dial: bind of n refused`. Ein gebundenes Dial schreibt
 `dial: bound <Adresse> <Name>`.
-Ein Tippen auf DIAL SUCHEN oder AKTUALISIEREN, während eine Suche läuft,
+Ein Tippen auf Dial suchen oder AKTUALISIEREN, während eine Suche läuft,
 startet keine; das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`.
 
 BINDUNG LÖSEN auf SEARCH, 2s gehalten, vergisst das gebundene Dial: Die
