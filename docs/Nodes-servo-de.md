@@ -1745,7 +1745,11 @@ Schiene und Ports aus: Ein Schreiben in den Flash hält das Modul an. Es
 schreibt den geltenden Modus und schaltet ihn nie um. Ein gespeicherter
 Modus, der beim Start nicht lesbar ist, gibt `AUS` in Rot und
 `APP MODE NICHT LESBAR: AUS BIS ZUM EINSCHALTEN HIER`. Mit APP MODE aus liest ein
-ungebundenes Central nur und schaltet nur aus.
+ungebundenes Central nur und schaltet nur aus. Ein zweiter Eintrag hält fest,
+dass ein Modus gespeichert wurde: Ein beschädigter, den das NVS (nichtflüchtiger
+Speicher) verwirft, gilt damit als nicht lesbar. Ist das ganze NVS gelöscht
+oder die Flash-Seite mit beiden verloren, ist APP MODE an wie bei einem neuen
+Modul.
 
 Jeder Servo-Frame (RCNODE_T_SRV) trägt beides für den Link, auf dem er
 geht: Flag 0x0200 (`RCNODE_SF_BONDED`), solange das Modul den Link als

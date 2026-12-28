@@ -1629,7 +1629,10 @@ time, 1h at most, and only while it is SAFE with the rail and the ports off:
 a flash write stalls the node. It writes the mode in force and never switches
 it. A stored mode that cannot be read at the start gives
 `OFF` in red and `APP MODE NOT READABLE: OFF UNTIL SWITCHED ON HERE`. With APP
-MODE off an unbonded central reads and switches off only.
+MODE off an unbonded central reads and switches off only. A second record marks
+that a mode was stored, so a damaged one, which NVS (non-volatile storage) drops,
+counts as not readable; with all of NVS erased, or the flash page of both lost,
+APP MODE is ON as on a new node.
 
 Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
 flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,

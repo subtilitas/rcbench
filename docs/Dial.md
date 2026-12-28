@@ -422,6 +422,11 @@ The face reads `BOUND PANEL NOT READABLE`, `HOLD BUTTON 10s` (on the K518
 or `forget` ends it, and any central may bind the Dial then. NVS that refuses
 the erase as well closes the Dial again at its next start.
 
+NVS drops a damaged record and answers that none is stored. The Dial therefore
+keeps a second record beside the address, a mark that a panel was bound: a mark
+without an address reads as not readable. An erase of all of NVS, or the loss
+of the flash page that holds both, leaves the Dial open to anyone.
+
 ![The bound panel cannot be read](img/dial-bond-unread.png)
 ![The same on the K518](img/dial-k518-bond-unread.png)
 

@@ -201,7 +201,9 @@ in `?`, NODE AXIS in MOUNT reads `NOT READABLE`, and the frames carry
 `RCNODE_ANF_UNCAL` as they do without a calibration: a panel shows
 `NOT CALIBRATED`, and RUDDER AUTO does not start. A calibration does not end it;
 X or Y chosen in MOUNT and saved, or NODE AXIS set over the link, does. SAVE
-without a choice leaves the axis as it is.
+without a choice leaves the axis as it is. A second record marks that an axis was
+stored, so a damaged one, which NVS drops, is found; with all of NVS erased, or
+the flash page of both lost, the axis is X as on a new node.
 
 `REMOTE CALIBRATION` stands first, in the accent colour, while a central
 runs CALIBRATE over the link

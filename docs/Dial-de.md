@@ -447,6 +447,12 @@ gebunden, auch das eigene Panel nicht. Das Face zeigt `PANEL NICHT LESBAR`,
 jedes Central das Dial binden. Nimmt das NVS auch das Löschen nicht an,
 schließt sich das Dial beim nächsten Start wieder.
 
+Das NVS verwirft einen beschädigten Eintrag und meldet, dass keiner
+gespeichert ist. Das Dial hält deshalb neben der Adresse einen zweiten
+Eintrag, ein Zeichen, dass ein Panel gebunden wurde: Das Zeichen ohne Adresse
+gilt als nicht lesbar. Wird das ganze NVS gelöscht oder geht die Flash-Seite
+mit beiden verloren, steht das Dial jedem offen.
+
 ![Das gebundene Panel ist nicht lesbar](img/de/dial-bond-unread.png)
 ![Dasselbe auf dem K518](img/de/dial-k518-bond-unread.png)
 

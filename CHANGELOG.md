@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Dial, servo node and angle node: a damaged record of the bound panel, of APP MODE or of NODE AXIS is told from one never
+  stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
+  stored. Settings stored by an earlier version stay valid and get their mark at the first start.
 - Power node: a shunt or an INA228 address that cannot be read stops the values. The node measured with 200µΩ and AUTO
   then, so a node with a 500µΩ shunt showed 2.5 times the current. The node and the panel name the setting, a run on the
   node's readings does not start, and the panel sends its shunt by itself ([A shunt or address that cannot be

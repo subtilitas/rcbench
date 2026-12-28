@@ -216,7 +216,10 @@ tragen `RCNODE_ANF_UNCAL` wie ohne Kalibrierung: Ein Panel zeigt
 `NICHT KALIBRIERT`, und RUDER AUTO startet nicht. Eine Kalibrierung beendet
 das nicht, sondern X oder Y, in MONTAGE gewählt und gespeichert, oder eine
 MODULACHSE über die Verbindung. SPEICHERN ohne eine Wahl lässt die Achse, wie
-sie ist.
+sie ist. Ein zweiter Eintrag hält fest, dass eine Achse gespeichert wurde: So
+fällt eine beschädigte auf, die das NVS verwirft. Ist das ganze NVS gelöscht
+oder die Flash-Seite mit beiden verloren, ist die Achse X wie bei einem neuen
+Modul.
 
 `FERNKALIBRIERUNG` steht als erste Zeile in der Akzentfarbe, solange eine
 Zentrale über die Verbindung kalibriert

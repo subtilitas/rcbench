@@ -11,44 +11,13 @@
 #include "greatest.h"
 
 #include "node_ang_policy.h"
-
-/** @brief The axis' store: what a read answers. */
-static struct {
-    ncore_read_t got;
-    uint8_t      v;
-    bool         takes;
-    unsigned     writes;
-} g_axis;
-
-/** @brief A read; the byte comes with an error too: not to be used. */
-static ncore_read_t axis_get(void *ctx, const ncore_rec_t *r, void *buf,
-                             size_t n)
-{
-    (void)ctx;
-    (void)n;
-    CHECK_STR_EQ(r->ns, "ang");
-    CHECK_STR_EQ(r->key, "axis");
-    *(uint8_t *)buf = g_axis.v;
-    return g_axis.got;
-}
-
-/** @brief A write. */
-static bool axis_set(void *ctx, const ncore_rec_t *r, const void *buf,
-                     size_t n)
-{
-    (void)ctx;
-    (void)r;
-    (void)n;
-    ++g_axis.writes;
-    g_axis.v = *(const uint8_t *)buf;
-    return g_axis.takes;
-}
+#include "store_fake.h"
 
 /* A node whose axis cannot be read may turn about Y: X serves, and no frame
  * passes as calibrated until somebody chooses. */
 TEST_CASE(an_axis_that_cannot_be_read_marks_every_frame)
 {
-    const ncore_store_t s = { axis_get, axis_set, NULL, NULL };
+    const ncore_store_t s = k_sf;
     static const struct {
         ncore_read_t got;
         uint8_t      v;
@@ -64,8 +33,9 @@ TEST_CASE(an_axis_that_cannot_be_read_marks_every_frame)
         { NCORE_READ_ERROR, 1u, NANG_AXIS_UNREAD, HINGE_AXIS_X, false },
     };
     for (size_t i = 0; i < sizeof k_case / sizeof k_case[0]; ++i) {
-        g_axis.got = k_case[i].got;
-        g_axis.v = k_case[i].v;
+        sf_reset();
+        sf("ang", "axis")->got = k_case[i].got;
+        sf("ang", "axis")->v[0] = k_case[i].v;
         const uint8_t a = nang_axis_load(&s);
         CHECK_EQ(a, k_case[i].axis);
         CHECK_EQ(nang_axis_used(a), k_case[i].used);
@@ -74,14 +44,24 @@ TEST_CASE(an_axis_that_cannot_be_read_marks_every_frame)
     }
     CHECK_EQ(nang_axis_load(NULL), NANG_AXIS_UNREAD);
     /* A save of the other settings writes no axis nobody chose. */
-    g_axis.writes = 0u;
-    g_axis.takes = false;
+    sf_reset();
     CHECK(nang_axis_save(&s, NANG_AXIS_UNREAD));
-    CHECK_EQ(g_axis.writes, 0u);
+    CHECK_EQ(g_sf.changes, 0u);
+    g_sf.power = 0u;
     CHECK(!nang_axis_save(&s, HINGE_AXIS_Y));
-    g_axis.takes = true;
+    g_sf.power = 9u;
     CHECK(nang_axis_save(&s, HINGE_AXIS_Y));
-    CHECK_EQ(g_axis.v, HINGE_AXIS_Y);
+    CHECK_EQ(nang_axis_load(&s), HINGE_AXIS_Y);
+    /* NVS drops a damaged record: the mark says that there was one. */
+    sf("ang", "axis")->got = NCORE_READ_NONE;
+    CHECK_EQ(nang_axis_load(&s), NANG_AXIS_UNREAD);
+    /* Stored before there was a mark: valid, and marked. */
+    sf_reset();
+    sf("ang", "axis")->got = NCORE_READ_OK;
+    sf("ang", "axis")->v[0] = HINGE_AXIS_Y;
+    CHECK_EQ(nang_axis_load(&s), HINGE_AXIS_Y);
+    sf("ang", "axis")->got = NCORE_READ_NONE;
+    CHECK_EQ(nang_axis_load(&s), NANG_AXIS_UNREAD);
 }
 
 int main(void)
