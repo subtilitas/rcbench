@@ -19,8 +19,10 @@ Two warnings Doxygen gives are counted and not listed: "parameters of member
 X are not documented" and "return type of member X is not documented" for a
 `static` function in a `.c` file.  tools/doc_gaps.py counts them by file with
 the blocks without `@brief` and the enumerators without a text, which Doxygen
-reports nowhere, and holds the counts to tools/doc_gaps_baseline.txt, which
-only falls.
+reports nowhere, and the three limits of tools/doc_forms.py: a `@brief` of
+more than 40 words, a `@param` that names only a type and a trailing field
+comment said more than 3 times in a file.  It holds the counts to
+tools/doc_gaps_baseline.txt, which only falls.
 
     tools/doc_check.py --check                 fail on a warning that
                                                tools/doc_check_baseline.txt
@@ -30,6 +32,8 @@ only falls.
     tools/doc_check.py --check --base REF      also fail on the warnings of
                                                new and changed code since
                                                the merge base with REF (below)
+    tools/doc_check.py --update --take KIND    also take every gap of a kind
+                                               new to tools/doc_gaps.py
     tools/doc_check.py --update                rewrite the baseline with the
                                                warnings of the tree, and
                                                lower the counts of the gaps
@@ -413,6 +417,12 @@ def find_gaps(log_text: str, root: pathlib.Path
         text = (root / rel).read_text(encoding="utf-8", errors="replace")
         gaps += [doc_gaps.Gap(rel, first, "brief")
                  for first, _ in bare_blocks(text)]
+        gaps += [doc_gaps.Gap(rel, line, "long_brief", name)
+                 for line, name in doc_forms.long_briefs(text)]
+        gaps += [doc_gaps.Gap(rel, line, "type_param", name)
+                 for line, name in doc_forms.type_params(text)]
+        gaps += [doc_gaps.Gap(rel, line, "same_field", name)
+                 for line, name in doc_forms.same_fields(text)]
     more, idle = doc_gaps.enumerator_gaps(root, files,
                                           doc_gaps.read_names(root))
     return gaps + more, idle
@@ -830,6 +840,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--update", nargs="*", metavar="FILE",
                       help="rewrite the baseline and lower the counts of "
                       "the gaps; those of the files named may rise")
+    parser.add_argument("--take", action="append", default=[],
+                        metavar="KIND", choices=doc_gaps.KINDS,
+                        help="with --update: take every gap of this kind, "
+                        "its first baseline (a kind new to the limits)")
     parser.add_argument("--base",
                         help="also fail on warnings on changed lines or "
                              "anywhere in files added since the merge base "
@@ -877,7 +891,8 @@ def main(argv: list[str] | None = None) -> int:
         write_baseline(baseline_path, warnings)
         print(f"doc_check: {len(warnings)} warning(s) written to "
               f"{baseline_path.relative_to(root)}")
-        total = doc_gaps.write_baseline(root, gaps, args.update)
+        total = doc_gaps.write_baseline(root, gaps, args.update,
+                                        args.take)
         print(f"doc_check: {total} gap(s) in {doc_gaps.BASELINE_PATH}")
         return 0
 

@@ -96,3 +96,41 @@ def test_doc_check_lists_them(tmp_path, monkeypatch):
 def test_the_tree():
     """Every @file of this repository stands alone."""
     assert df.main(["--check"]) == 0
+
+
+def test_a_brief_of_more_than_the_limit_is_long():
+    """BRIEF_WORDS words pass; one more fails; the brief ends at a command."""
+    ok = " ".join(["word"] * df.BRIEF_WORDS)
+    text = (f"/**\n * @brief {ok}\n */\n"
+            f"/**\n * @brief {ok} more\n * @param x The pin.\n */\n"
+            f"/**\n * @brief {ok}\n *\n * {ok} {ok}\n */\n"
+            f"/** @brief {ok} more */\n")
+    assert df.long_briefs(text) == [(5, "word word word word"),
+                                    (13, "word word word word")]
+
+
+@pytest.mark.parametrize("said, only", [
+    ("The bytes.", True), ("the value", True), ("uint8_t", True),
+    ("the iomcu_state_t", True), ("A pointer to an int.", True),
+    ("The bytes of the frame.", False), ("The clock, in ms.", False),
+    ("", False),
+])
+def test_a_param_text_that_names_only_a_type(said, only):
+    """A type's name or "the value" says what the type says."""
+    assert df.type_only(said) is only
+
+
+def test_the_params_that_say_only_their_type():
+    """The line and the parameter of each."""
+    text = ("/**\n * @param buf The bytes.\n * @param len How many bytes the"
+            " frame holds.\n * @param s the value\n */\n")
+    assert df.type_params(text) == [(2, "buf"), (4, "s")]
+
+
+def test_a_field_comment_stands_three_times_and_no_more():
+    """Each copy past FIELD_REPEATS counts; case and the full stop do not."""
+    text = "".join(f"int a{i}; /**< Not named. */\n" for i in range(3))
+    assert df.same_fields(text) == []
+    text += "int b; /**< not named */\nint c; /**< Other. */\n"
+    text += "int d; /**<\n * Not   named\n */\n"
+    assert df.same_fields(text) == [(4, "not named"), (6, "not named")]

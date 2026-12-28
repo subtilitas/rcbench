@@ -23,7 +23,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 PAGES = (REPO / ".github" / "workflows" / "pages.yml").read_text(
     encoding="utf-8")
 
-# The paths of merged pull requests #345, #239 and #233: their only full-run
+# The paths of three merged pull requests: their only full-run
 # inputs are files directly in a FULL_PATHS folder.
 PR_345 = """
 .github/workflows/ci.yml CHANGELOG.md NOTICE README-de.md README.md
