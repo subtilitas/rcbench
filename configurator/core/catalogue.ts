@@ -1863,8 +1863,8 @@ const checks: Check[] = [
   {
     id: 'same-release', kind: 'note',
     text: t(
-      'Both boards run the same release. With different protocol versions the panel shows "Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES."',
-      'Beide Platinen laufen mit demselben Release. Bei verschiedenen Protokollversionen zeigt das Panel „Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.“',
+      `Both boards run the same release. With different protocol versions the panel shows "${EN.ALERT_MISMATCH}"`,
+      `Beide Platinen laufen mit demselben Release. Bei verschiedenen Protokollversionen zeigt das Panel „${DE.ALERT_MISMATCH}“`,
     ),
     when: null, src: repo('docs/Link.md', 168, 'Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.'),
   },

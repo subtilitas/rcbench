@@ -7,6 +7,7 @@
  * Written by tools/gen_panel_words.py.
  */
 export const EN = {
+  ALERT_MISMATCH: 'Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.',
   ANODE_ENTRY: 'ANGLE NODE',
   DIAL_N_CALIBRATE: 'CALIBRATE',
   DIAL_N_FACE_LEFT_UP: 'LEFT EDGE UP',
@@ -63,6 +64,7 @@ export const EN = {
  * Written by tools/gen_panel_words.py.
  */
 export const DE = {
+  ALERT_MISMATCH: 'Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.',
   ANODE_ENTRY: 'WINKELMODUL',
   DIAL_N_CALIBRATE: 'KALIBRIEREN',
   DIAL_N_FACE_LEFT_UP: 'LINKE KANTE OBEN',
