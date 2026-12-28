@@ -61,4 +61,3 @@ typedef struct {
     gfx_rect_t box;      /**< the supply box, which clears its area
                               whether the board has it or not             */
 } analyser_raw_layout_t;
-

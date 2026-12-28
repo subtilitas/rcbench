@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_power.h"
 #include "srvn_rig.h"
 
 #include "servo_screen.h"
