@@ -917,3 +917,32 @@ def test_the_tracked_folders_have_no_dot_folder():
     """.github is not a folder of the table."""
     assert ".github" not in cd.top_folders()
     assert "tools" in cd.top_folders()
+
+
+def test_the_cells_of_a_table_are_read_by_their_unescaped_bars():
+    """A cell inside a fenced block and an escaped bar are no cell, no bar."""
+    text = ("| a | b \\| c |\n| --- | --- |\n```\n| x | y |\n```\n"
+            "text | not a row\n| d |\n")
+    assert cd.table_cells(text) == [(1, "a"), (1, "b \\| c"), (2, "---"),
+                                    (2, "---"), (7, "d")]
+
+
+def test_a_table_cell_over_the_limit_fails_with_its_line(tmp_path):
+    """The limit holds for the pages named; the limit itself passes."""
+    page = tmp_path / "docs" / "L.md"
+    page.parent.mkdir()
+    page.write_text("| a | b |\n| --- | --- |\n"
+                    f"| 0x01 | {'x' * 600} |\n| 0x02 | {'x' * 601} |\n"
+                    "ordinary text " + "y" * 900 + "\n", encoding="utf-8")
+    problems = []
+    cd.check_table_cells(problems, ("docs/L.md",), 600, tmp_path)
+    assert problems == ["docs/L.md:4: a table cell of 601 characters, over "
+                        "600: put the rest under the table"]
+
+
+def test_the_link_pages_keep_their_cells_short():
+    """The pages and the limit of the tree."""
+    assert cd.CELL_PAGES == ("docs/Link.md", "docs/Link-de.md")
+    problems = []
+    cd.check_table_cells(problems)
+    assert problems == []
