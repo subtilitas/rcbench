@@ -1,8 +1,9 @@
 /**
  * @file
  * @brief SERVO NODE's state, layout and the functions its files share:
- *        srvn_screen.c (state, touches, the screen's table), srvn_draw.c
- *        (the frame, the footer and the source list), srvn_tabs.c
+ *        srvn_screen.c (state, touches, the screen's table), srvn_gate.c
+ *        (what is an OFF, a hold or refused), srvn_draw.c (the frame, the
+ *        footer and the source list), srvn_tabs.c
  *        (CHANNELS, PASS, POWER and the channel view), srvn_graph_tab.c
  *        (GRAPH and the traces), srvn_log_tab.c (LOG) and srvn_bus_tab.c
  *        with srvn_bus_draw.c (BUS).
@@ -204,6 +205,38 @@ bool sn_is_hold(srvn_part_t p, int k);
  * @return SRVN_WHY_OK when it takes one.
  */
 srvn_why_t sn_why(srvn_part_t p, int k);
+
+/**
+ * @brief Whether the rail is on or on its way.
+ * @return true for ON and STARTING.
+ */
+bool sn_rail_up(void);
+
+/**
+ * @brief The port a part names: k on POWER, the channel view's own.
+ * @param p The part.  @param k Its index.  @return 0 to 8, or -1.
+ */
+int sn_port_of(srvn_part_t p, int k);
+
+/**
+ * @brief What counts while no frame comes, from the last frame of this
+ *        link: the ports that may have a switch, all nine when the frame
+ *        named none (the node had no word of its IOmcu), and whether leaving
+ *        owes a SAFE.  Forgotten with the link.
+ * @param v The new view.
+ */
+void sn_remember(const srv_view_t *v);
+
+/**
+ * @brief Whether leaving the screen sends SAFE: the node is ARMED, asks, or
+ *        an ARM went out from this screen without a SAFE after it.  While it
+ *        is linked and sends no frame its last one counts, and with none on
+ *        this link a SAFE is owed.  A last frame that read SAFE owes none:
+ *        the node arms only on an ARM of this link, and a SAFE takes the
+ *        panel's own bench to SAFE too (srv_pair.h).
+ * @return true when a SAFE goes out.
+ */
+bool sn_leave_owes_safe(void);
 
 /**
  * @brief Whether the press is on part @p p at @p k.
