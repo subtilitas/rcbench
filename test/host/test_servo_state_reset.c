@@ -27,6 +27,9 @@
  * - a_lost_touch_drops_every_start_hold
  * - a_leave_forgets_a_paused_sweep
  * - a_finger_that_leaves_drops_its_hold
+ * - a_finger_that_moves_on_its_hold_keeps_it
+ * - a_touch_lost_on_arm_of_an_armed_bench_asks_safe
+ * - a_bench_disarmed_under_the_finger_ends_arms_hold
  * - a_hold_of_arm_ends_as_a_run_takes_the_bench
  * - a_tap_on_rudder_autos_grey_hold_says_why
  * - a_meter_that_dropped_out_ends_a_run_with_its_reason
@@ -469,6 +472,56 @@ TEST_CASE(a_finger_that_leaves_drops_its_hold)
     slide_off();
 }
 
+TEST_CASE(a_finger_that_moves_on_its_hold_keeps_it)
+{
+    test_held();
+    touch(test_start_rect(), TOUCH_EVENT_MOVE);
+    CHECK(test_hold_is_down() && test_hold_begun());
+    lim_held();
+    touch(svs_arm_rect(), TOUCH_EVENT_MOVE);
+    CHECK(lim_hold_is_down() && lim_hold_begun());
+    arm_held();
+    touch(svs_arm_rect(), TOUCH_EVENT_MOVE);
+    CHECK(svs_arm_down() && svs_arm_hold()->held_s > 0.5f);
+}
+
+/** @brief The commands waiting.  @param kind which
+ *  @return how many of them are @p kind */
+static int posted(servo_cmd_kind_t kind)
+{
+    servo_cmd_t c;
+    int n = 0;
+    while (servo_screen_take(&c)) {
+        n += c.kind == kind ? 1 : 0;
+    }
+    return n;
+}
+
+TEST_CASE(a_touch_lost_on_arm_of_an_armed_bench_asks_safe)
+{
+    arm_held();
+    servo_screen_set_armed(true);       /* armed by another hand */
+    CHECK(svs_arm_down());
+    (void)posted(SERVO_CMD_DISARM);
+    scr->cancel();
+    CHECK_EQ(posted(SERVO_CMD_DISARM), 1);
+    none_held();
+}
+
+TEST_CASE(a_bench_disarmed_under_the_finger_ends_arms_hold)
+{
+    arm_held();
+    servo_screen_set_armed(true);
+    CHECK(svs_arm_down());
+    servo_screen_set_armed(false);
+    CHECK(!svs_arm_down());
+    none_held();
+    for (int i = 0; i < 150; ++i) {
+        scr->tick(0.02f);
+    }
+    CHECK_EQ(posted(SERVO_CMD_ARM), 0);
+}
+
 TEST_CASE(a_hold_of_arm_ends_as_a_run_takes_the_bench)
 {
     arm_held();
@@ -554,6 +607,9 @@ int main(void)
     RUN(a_lost_touch_drops_every_start_hold);
     RUN(a_leave_forgets_a_paused_sweep);
     RUN(a_finger_that_leaves_drops_its_hold);
+    RUN(a_finger_that_moves_on_its_hold_keeps_it);
+    RUN(a_touch_lost_on_arm_of_an_armed_bench_asks_safe);
+    RUN(a_bench_disarmed_under_the_finger_ends_arms_hold);
     RUN(a_hold_of_arm_ends_as_a_run_takes_the_bench);
     RUN(a_tap_on_rudder_autos_grey_hold_says_why);
     RUN(a_meter_that_dropped_out_ends_a_run_with_its_reason);
