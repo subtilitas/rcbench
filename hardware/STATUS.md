@@ -35,7 +35,7 @@ heights come from models, datasheets or estimates for the part class, as listed 
 emergency stop button, its nut and anti-rotation shim; dimensions not on the seller's
 drawing are estimated.
 It holds a STEP model of the panel board, the Waveshare
-ESP32-P4-WIFI6-Touch-LCD-7B, of 1497 solids: the stack, the board's outline
+ESP32-P4-WIFI6-Touch-LCD-7B, of 3693 solids: the stack, the board's outline
 and its parts are measured in Waveshare's STEP file of the board, which is not
 in the repository; the 7 wire sockets, the shield can over the ESP32-P4 and the
 coin-cell holder are placed from Waveshare's photo of the rear, good to 0.3mm,
