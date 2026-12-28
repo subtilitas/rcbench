@@ -19,6 +19,7 @@
  * - a_pd_mini_off_is_switched_on_by_the_hold
  * - a_tap_on_the_hold_during_the_sequence_ends_it_all_off
  * - a_finger_that_leaves_arm_start_starts_nothing
+ * - a_stop_a_leave_and_a_lost_touch_drop_autos_hold
  * - a_finger_on_arm_start_locks_port_target_and_pwm
  * - settings_edited_after_entry_are_the_ones_the_run_takes
  * - a_second_finger_opens_nothing_under_arm_start
@@ -231,6 +232,32 @@ TEST_CASE(a_finger_that_leaves_arm_start_starts_nothing)
     CHECK_EQ(ra.arms, 0u);
     ra.p5_task = false;
     carrier_done();
+}
+
+/* A hold of 1s that a STOP, the screen's leave or a lost touch meets is
+ * gone: its finger still down switches nothing on. */
+TEST_CASE(a_stop_a_leave_and_a_lost_touch_drop_autos_hold)
+{
+    for (int how = 0; how < 3; ++how) {
+        carrier_safe_off(600u);
+        ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
+        ra_ms(1000u);
+        CHECK(servo_screen_arm_held());
+        if (how == 0) {
+            servo_screen_cancel_arm();
+        } else if (how == 1) {
+            scr->leave();
+        } else {
+            scr->cancel();
+        }
+        CHECK(!servo_screen_arm_held());
+        ra_ms(2500u);
+        CHECK(!svs_seq_busy() && !prog5v_box_on());
+        CHECK_EQ(ra.arms, 0u);
+        ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
+        ra.p5_task = false;
+        carrier_done();
+    }
 }
 
 /* A second finger while ARM + START is held, and while its sequence runs:
@@ -987,6 +1014,7 @@ int main(void)
     RUN(a_pd_mini_off_is_switched_on_by_the_hold);
     RUN(a_tap_on_the_hold_during_the_sequence_ends_it_all_off);
     RUN(a_finger_that_leaves_arm_start_starts_nothing);
+    RUN(a_stop_a_leave_and_a_lost_touch_drop_autos_hold);
     RUN(a_finger_on_arm_start_locks_port_target_and_pwm);
     RUN(settings_edited_after_entry_are_the_ones_the_run_takes);
     RUN(a_second_finger_opens_nothing_under_arm_start);
