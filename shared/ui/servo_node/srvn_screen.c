@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief SERVO NODE: the state, the parts, the gates, the touches, the
- *        requests and the screen's table (srvn_screen.h).
+ * @brief SERVO NODE: the state, the parts, the touches, the requests and
+ *        the screen's table (srvn_screen.h).  The gates are srvn_gate.c's.
  *
  * One press at a time takes a tap or a 2s hold.  An OFF is taken on its
  * DOWN whatever else is held (sn_is_off()): it records no press, so a
@@ -168,29 +168,7 @@ static srvn_part_t part_at(int x, int y, int *k)
     return SRVN_P_NONE;
 }
 
-/* ------------------------------------------------------------ the gates */
-
-/**
- * @brief Whether the rail is on or on its way.
- * @return true for ON and STARTING.
- */
-static bool rail_up(void)
-{
-    const srvn_rail_t r = srvn_rail(&sn.view);
-    return r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING;
-}
-
-/**
- * @brief The port a part names: k on POWER, the channel view's own.
- * @param p The part.  @param k Its index.  @return 0 to 8, or -1.
- */
-static int port_of(srvn_part_t p, int k)
-{
-    if (p == SRVN_P_PORT) {
-        return k;
-    }
-    return p == SRVN_P_CH_PORT ? sn.chan : -1;
-}
+/* -------------------------------------------------------------- the log */
 
 /**
  * @brief What the node's log follows now.
@@ -212,25 +190,6 @@ static srv_log_in_t log_in(const srv_view_t *v)
     return in;
 }
 
-/**
- * @brief Why START LOG is refused now.
- * @return SRVN_WHY_OK when it is taken.
- */
-static srvn_why_t log_why(void)
-{
-    const srv_view_t *v = &sn.view;
-    if (!srvn_up(v)) {
-        return srvn_src_why(v) != SRVN_WHY_OK ? srvn_src_why(v) : SRVN_WHY_NO_NODE;
-    }
-    if (v->win_st != (uint8_t)SRV_WINS_ON) {
-        return SRVN_WHY_NO_STREAM;
-    }
-    if (srvn_screen_test_busy()) {
-        return SRVN_WHY_TEST;
-    }
-    return settings_get_bool(SET_LOG_USER) ? SRVN_WHY_OK : SRVN_WHY_USER_LOGS;
-}
-
 /** @brief GRAPH on LOG: the last log with a file, open in LOGS. */
 static void open_last(void)
 {
@@ -245,143 +204,6 @@ static void open_last(void)
     }
     ui_router_goto(SCREEN_LOGS);
     log_viewer_back_leaves();
-}
-
-/**
- * @brief Whether a part is an OFF while the node is linked and sends no
- *        frame: what the last frame of the link showed on, or, with no frame
- *        yet or an ON on its way, everything that may be on.
- * @param p The part.  @param k Its index.
- * @return true for an OFF.
- */
-static bool quiet_off(srvn_part_t p, int k)
-{
-    const bool may = !sn.seen.known || sn.seen.on_open || sn.view.on_open;
-    switch (p) {
-    case SRVN_P_RAIL:    return may || sn.seen.rail;
-    case SRVN_P_ARM:     return !sn.seen.known || sn.seen.arm || sn.arm_asked;
-    case SRVN_P_ALL_OFF: return true;
-    case SRVN_P_PORT:
-    case SRVN_P_CH_PORT: {
-        const int port = port_of(p, k);
-        if (port < 0) {
-            return false;
-        }
-        const uint16_t bit = (uint16_t)(1u << port);
-        return (sn.seen.port_on & bit) != 0u
-               || (may && (!sn.seen.known || (sn.seen.fitted & bit) != 0u));
-    }
-    default:
-        return false;
-    }
-}
-
-bool sn_is_off(srvn_part_t p, int k)
-{
-    if (p >= SRVN_P_T_FIRST) {
-        return sn_ext_is_off(p, k);   /* STOP TEST, LEAVE with or without a node */
-    }
-    if (p == SRVN_P_LOG_RUN) {
-        return sn.log.on;   /* STOP LOG on the press, with or without a node */
-    }
-    if (!srvn_up(&sn.view)) {
-        return srvn_takes_off(&sn.view) && quiet_off(p, k);
-    }
-    switch (p) {
-    case SRVN_P_RAIL:    return rail_up();
-    case SRVN_P_ARM:     return srvn_armed(&sn.view) || srvn_asking(&sn.view);
-    case SRVN_P_ALL_OFF: return true;
-    case SRVN_P_PORT:
-    case SRVN_P_CH_PORT: {
-        const int port = port_of(p, k);
-        return port >= 0 && (sn.view.f.port_on & (1u << port)) != 0u;
-    }
-    default:
-        return false;
-    }
-}
-
-bool sn_is_hold(srvn_part_t p, int k)
-{
-    switch (p) {
-    case SRVN_P_RAIL:
-    case SRVN_P_ARM:
-    case SRVN_P_PORT:
-    case SRVN_P_CH_PORT:
-        return !sn_is_off(p, k);
-    case SRVN_P_ACTIVE_ON:
-        return true;
-    case SRVN_P_MV_SET:
-        return sn.mv_raise;
-    default:
-        return p >= SRVN_P_T_FIRST && sn_ext_is_hold(p, k);
-    }
-}
-
-srvn_why_t sn_why(srvn_part_t p, int k)
-{
-    const srv_view_t *v = &sn.view;
-    if (sn_is_off(p, k)) {
-        return SRVN_WHY_OK;
-    }
-    switch (p) {
-    case SRVN_P_RAIL:
-    case SRVN_P_MV_SET:
-        return srvn_on_why(v);
-    case SRVN_P_ALL_OFF:
-        return srvn_off_why(v);
-    case SRVN_P_ARM:
-        return srvn_arm_why(v);
-    case SRVN_P_PORT:
-    case SRVN_P_CH_PORT:
-        return srvn_port_why(v, (unsigned)port_of(p, k));
-    case SRVN_P_ACTIVE_ON: {
-        const srvn_why_t why = srvn_on_why(v);
-        return why != SRVN_WHY_OK ? why
-               : srvn_active_off(v) == 0u ? SRVN_WHY_NONE_ACTIVE : SRVN_WHY_OK;
-    }
-    case SRVN_P_SRC:
-    case SRVN_P_CH_SRC:
-        return srvn_src_why(v);
-    case SRVN_P_LIST:
-        /* OFF always; PASS and BENCH, its last row for every channel. */
-        return k == (int)RCNODE_SSRC_OFF ? srvn_src_why(v)
-               : srvn_src_on_why(v, k == SRVN_LIST_ROWS - 1 || sn.list < 0
-                                        ? (uint16_t)RCNODE_SPT_PORTS
-                                        : (uint16_t)(1u << sn.list));
-    case SRVN_P_ALL_PASS:
-    case SRVN_P_ALL_BENCH:
-        return srvn_src_on_why(v, RCNODE_SPT_PORTS);
-    case SRVN_P_LOG_RUN:
-        return log_why();
-    case SRVN_P_LOG_GRAPH:
-        return sn.last.name[0] != '\0' ? SRVN_WHY_OK : SRVN_WHY_NO_LOG;
-    case SRVN_P_RESET_COUNTS:
-    case SRVN_P_G_PEAKS:
-    case SRVN_P_CH_PEAKS: {
-        const srvn_why_t why = srvn_src_why(v);
-        return why == SRVN_WHY_ARMED ? SRVN_WHY_OK : why;
-    }
-    case SRVN_P_MV_DOWN:
-    case SRVN_P_MV_UP: {
-        const srvn_why_t why = srvn_src_why(v);
-        if (why != SRVN_WHY_OK && why != SRVN_WHY_ARMED) {
-            return why;
-        }
-        if (srvn_set_mv(v) == 0u) {
-            return SRVN_WHY_NO_SET;
-        }
-        if (p == SRVN_P_MV_DOWN) {
-            return sn.mv <= RCNODE_SMV_MIN ? SRVN_WHY_RANGE : SRVN_WHY_OK;
-        }
-        if (sn.mv >= RCNODE_SMV_MAX) {
-            return SRVN_WHY_RANGE;
-        }
-        return rail_up() ? SRVN_WHY_OK : srvn_on_why(v);
-    }
-    default:
-        return p >= SRVN_P_T_FIRST ? sn_ext_why(p, k) : SRVN_WHY_OK;
-    }
 }
 
 bool sn_pressed(srvn_part_t p, int k)
@@ -558,7 +380,7 @@ static void mv_step(bool up)
         sn.mv = (uint16_t)(sn.mv < RCNODE_SMV_MIN + SRVN_MV_STEP
                                ? RCNODE_SMV_MIN : sn.mv - SRVN_MV_STEP);
     }
-    if (sn.mv > set && rail_up()) {
+    if (sn.mv > set && sn_rail_up()) {
         sn.mv_raise = true;
         return;
     }
@@ -598,7 +420,7 @@ static void act_off(srvn_part_t p, int k)
         break;
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT:
-        ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << port_of(p, k)));
+        ask(SRVN_REQ_PORT, 0u, (uint16_t)(1u << sn_port_of(p, k)));
         break;
     default:
         sn_ext_off(p, k);
@@ -628,7 +450,7 @@ static void act_hold(srvn_part_t p, int k)
         break;
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT:
-        ask_held(SRVN_REQ_PORT, (uint16_t)(1u << port_of(p, k)));
+        ask_held(SRVN_REQ_PORT, (uint16_t)(1u << sn_port_of(p, k)));
         break;
     case SRVN_P_ACTIVE_ON:
         ask_held(SRVN_REQ_PORT, srvn_active_off(&sn.view));
@@ -857,8 +679,8 @@ static void on_rest(const touch_event_t *evt)
     }
     if (why != SRVN_WHY_OK) {
         char text[96];
-        ui_action_refused(srvn_why_text(why, (unsigned)(port_of(p, k) >= 0
-                                                            ? port_of(p, k) : 0),
+        ui_action_refused(srvn_why_text(why, (unsigned)(sn_port_of(p, k) >= 0
+                                                            ? sn_port_of(p, k) : 0),
                                         &sn.view, text, sizeof(text)));
         return;
     }
@@ -930,26 +752,6 @@ static void cancel(void)
 }
 
 /* ------------------------------------------------------------- the view */
-
-/**
- * @brief What the OFFs stand for while no frame comes: the last frame of
- *        this link, forgotten with the link.
- * @param v The new view.
- */
-static void remember(const srv_view_t *v)
-{
-    if (srvn_up(v)) {
-        const srvn_rail_t r = srvn_rail(v);
-        sn.seen.known = true;
-        sn.seen.rail = r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING;
-        sn.seen.arm = srvn_armed(v) || srvn_asking(v);
-        sn.seen.on_open = v->on_open;
-        sn.seen.port_on = (uint16_t)(v->f.port_on & RCNODE_SPT_PORTS);
-        sn.seen.fitted = v->f.fitted;
-    } else if (!srvn_takes_off(v)) {
-        memset(&sn.seen, 0, sizeof(sn.seen));
-    }
-}
 
 /**
  * @brief The packets the view's ring holds that are new: into the traces,
@@ -1114,7 +916,7 @@ void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms)
     } else {
         memset(&next, 0, sizeof(next));
     }
-    remember(&next);
+    sn_remember(&next);
     next.win_age_ms = 0u;    /* moves every call; freshness is win_fresh */
     if (!srvn_up(&next)) {
         sn.seq_known = false;
@@ -1191,10 +993,8 @@ static void enter(void)
     srvn_screen_invalidate();
 }
 
-/** @brief Left: the node to SAFE when it is ARMED, asks, or an ARM went
- *         out from this screen without a SAFE after it; while it is linked
- *         and sends no frame, as its last one showed it.  The rail and the
- *         ports stay as they are. */
+/** @brief Left: the node to SAFE when sn_leave_owes_safe() says so.  The
+ *         rail and the ports stay as they are. */
 static void leave(void)
 {
     sn_ext_leave();
@@ -1207,7 +1007,7 @@ static void leave(void)
     sn.mv_raise = false;
     /* An ARM handed out may not show in the view yet: SAFE follows it, and
      * one still queued is dropped (ask()). */
-    if (sn.seen.arm || sn.arm_asked) {
+    if (sn_leave_owes_safe()) {
         ask(SRVN_REQ_SAFE, 0u, 0u);
     }
 }

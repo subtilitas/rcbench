@@ -3322,7 +3322,8 @@ ein Erhöhen des Sollwerts. Nach dem Auslösen schaltet nichts ohne neues
 Halten ein. Das Verlassen von SERVO MODUL schaltet das
 Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
 diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat, auch
-wenn kein Frame kommt und der letzte es so zeigte; Schiene und
+wenn kein Frame kommt und der letzte es so zeigte oder auf dieser Verbindung
+noch keiner kam; Schiene und
 Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
 
 Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
@@ -3333,10 +3334,11 @@ ein Tippen zeigt
 STOP des Panels zeigen sie `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, ohne Frame der
 letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 
-Ist das Modul verbunden und kam 500ms lang kein Frame, bleibt jedes AUS:
-SCHIENE AUS, das PORT AUS eines Ports und DISARM für das, was im letzten
-Frame ein war, für alles, wenn auf dieser Verbindung noch kein Frame kam oder
-ein EIN unterwegs ist, und ALLE PORTS AUS immer. Ein Druck sendet das AUS. Ohne
+Ist das Modul verbunden und kam 500ms lang kein Frame, ist nicht bekannt, was
+ein ist: Das Display des Moduls oder seine App kann es eingeschaltet haben.
+Jedes AUS ist dann da, gleich was der letzte Frame zeigte: SCHIENE AUS, DISARM,
+ALLE PORTS AUS und das PORT AUS jedes Ports mit Schalter, aller 9, wenn kein
+Frame dieser Verbindung sie nannte. Ein Druck sendet das AUS. Ohne
 Verbindung lässt sich nichts senden: ALLE PORTS AUS ist grau, und ein Tippen sagt
 `KEIN LINK ZUM MODUL`.
 

@@ -1425,6 +1425,7 @@ rcbench_suite(srv_node_pw)
 # SERVO NODE: its model, its screen and its layout (srvn_*.c).
 rcbench_suite(srvn_model)
 rcbench_suite(srvn_screen)
+rcbench_suite(srvn_off)
 # Its drawing, every tab and state, on the node render_srvn.c poses.
 rcbench_suite(srvn_draw)
 foreach(suite srvn_draw help_srvn)
