@@ -65,8 +65,8 @@ passen.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
-  IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN und RUDDER
-  von SERVO; RUDDER AUTO heißt RUDER AUTO,
+  IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST und LIMIT RUN
+  von SERVO; RUDDER heißt RUDER, RUDDER AUTO heißt RUDER AUTO und
   SERVO NODE heißt SERVO MODUL. Der Lauf selbst
   heißt im deutschen Fließtext Endlagenlauf. Die Titel der Busfehler-Seite sind übersetzt: CAN BUS FAULT
   heißt CAN-BUS-FEHLER und LINK LOST heißt VERBINDUNG VERLOREN. Eine Kachel, ein Tab des Streifens von LOGS und das Band des
@@ -160,7 +160,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | power, feed | Versorgung | was ein Servo, ein ESC oder eine Platine versorgt, gleich aus welcher Quelle | Stromversorgung, Stromversorgungen |
 | rail | Schiene | die geschaltete Servospannung der IOmcu-Platine oder eines Moduls | Rail, Rails, Rail-…, …-Rail |
 | port | Port | ein Anschluss für ein Servo oder einen ESC | |
-| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
+| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 4 Anschlüsse des IOmcu zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
 | node | Modul (das) | ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
 | servo node | Servo Modul | das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“ | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel | rsn9… |
@@ -451,7 +451,7 @@ Windows laufen die Befehle in Git Bash mit `python`.
 - `TR(ID)` zeichnet ihn. Name und Hilfetext einer Einstellung sind ein
   Eintrag `UI_SETTING_LABEL` und ein Eintrag `UI_SETTING_HELP` für ihre
   ID `SET_`; eine Optionsliste ist ein Block `UI_OPTIONS`, den
-  `ENUM_OPTS(name)` in `shared/settings/settings.c` an seine Einstellung
+  `ENUM_OPTS(name)` in `shared/settings/settings_schema.c` an seine Einstellung
   bindet.
 - Zahl und Einheit stehen in beiden Sprachen ohne Leerzeichen: `40s`,
   `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. Ein Wort nach einer Zahl behält

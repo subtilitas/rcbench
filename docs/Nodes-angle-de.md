@@ -25,7 +25,7 @@ Das Panel wendet nur das Modul-Vorzeichen an.
 | Messwerte | der FIFO des QMI8658, nur ganze 6-Byte-Messwerte: das Zählregister zählt Wörter zu 2 Byte; eine Zahl, die keine ganzen Messwerte ergibt, setzt den FIFO zurück; `ang raw` auf der Konsole des Moduls gibt die nächsten 20 Stapel aus ([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelmoduls-ang-raw)) |
 | Rauschen | 0,034° rms bei q 1,00g, 0,069° bei 0,50g (gerechnet aus dem Datenblatt, nicht gemessen) |
 | eine bewegte Fläche | der Winkel ist falsch, solange sie sich bewegt (r x α und r x ω² addieren sich zu g), und richtig, sobald sie steht; die Größe ist nicht gemessen |
-| Aufwärmen | der Winkel driftet, während sich die Platine nach dem Einschalten erwärmt: 0.5° in den ersten 3min am Modul des Eigentümers (etwa 9mg Offset); ZERO wartet, bis sich die Chiptemperatur um 0.2°C/min oder weniger ändert, höchstens 10min ([Das Aufwärmen](#das-aufwärmen)) |
+| Aufwärmen | der Winkel driftet, während sich die Platine nach dem Einschalten erwärmt: 0.5° in den ersten 3min an einem Modul (etwa 9mg Offset); NULLPUNKT wartet, bis sich die Chiptemperatur um 0.2°C/min oder weniger ändert, höchstens 10min ([Das Aufwärmen](#das-aufwärmen)) |
 
 SETUP > WIRELESS > WINKELMODUL bindet es, zeigt seine Winkel, seine
 Zelle und seine Kalibrierung und nimmt seinen NULLPUNKT
@@ -226,7 +226,7 @@ Grenzen:
 
 ## Einstellungen und KALIBRIEREN von einer Zentrale
 
-Eine Zentrale, zuerst die Android-App, setzt NODE AXIS, ARC SCALE und die
+Eine Zentrale, zuerst die Android-App, setzt MODULACHSE, BOGENSKALA und die
 eigene LÄNGE des Moduls und führt das KALIBRIEREN mit 6 Lagen über die
 Verbindung aus. Sie nutzt dazu die Operationen AXIS (0x0F), ARC (0x10),
 OWNLEN (0x11) und CAL (0x12) und den Bericht `RCNODE_T_ANG_SET` (0x41,
@@ -285,7 +285,7 @@ Aufwärmen (`nang_warm_add()` in `firmware/node/main/sensor/node_ang_policy.c`):
 | WARMING | vom Einschalten, bis ein volles Fenster von 120s seit dem ersten Wert, mit 60 Werten oder mehr darin, 0.2°C/min oder weniger zeigt, steigend oder fallend |
 | STABLE | 0.2°C/min oder weniger; erst über 0.3°C/min wieder WARMING |
 | keine Temperatur | UNKNOWN: zählt wie WARMING |
-| Obergrenze | WARMING oder UNKNOWN sperrt ZERO höchstens 10min (600s) am Stück; danach nimmt das Modul ZERO wieder an, und STABLE folgt, sobald die Rate auf 0.2°C/min fällt |
+| Obergrenze | WARMING oder UNKNOWN sperrt NULLPUNKT höchstens 10min (600s) am Stück; danach nimmt das Modul NULLPUNKT wieder an, und STABLE folgt, sobald die Rate auf 0.2°C/min fällt |
 | auf der Verbindung | `RCNODE_ANF_WARMING` (0x0040) in den Flags des Frames bei WARMING oder UNKNOWN, die Rate in Byte 18 in Schritten von 0.1°C/min |
 
 Bei 120s zeigt ein einzelner Sprung von 0.25°C im Fenster höchstens
@@ -302,17 +302,17 @@ Während sich das Modul aufwärmt:
 
 - zeigt sein Bildschirm `AUFWÄRMEN +0.4°C/min` in Bernstein
   ([Die ANGLE-Startseite](Nodes-round-de.md#die-angle-startseite));
-- lehnt es seinen eigenen ZERO (Bildschirm, `ang zero` an der Konsole) mit
+- lehnt es seinen eigenen NULLPUNKT (Bildschirm, `ang zero` an der Konsole) mit
   `NULLEN NACH AUFWÄRMEN` ab; das `RCNODE_OP_ZERO` des Panels lehnt es
   ebenso ab und protokolliert es;
-- ist ZERO am Panel mit `MODUL WÄRMT AUF` gesperrt, unter SETUP >
-  WIRELESS > WINKELMODUL und in der ZERO-Zeile von LIVE mit ANGLE SOURCE
+- ist NULLPUNKT am Panel mit `MODUL WÄRMT AUF` gesperrt, unter SETUP >
+  WIRELESS > WINKELMODUL und in der Zeile NULLPUNKT von LIVE mit WINKELQUELLE
   NODE; ein vorher geschuldetes ZERO-Schreiben wartet auf einen Frame der
   aktuellen Verbindung ohne das Flag und geht erneut, wenn die Frames des
   Moduls neu `RCNODE_ANF_ZERO_REFUSED` (0x0080) tragen: das Modul nahm
   dieses Schreiben an und lehnte es nach der Bestätigung ab;
-- werden Läufe mit ANGLE SOURCE NODE nicht abgelehnt: die READY-Zeile
-  ANGLE zeigt `MODUL WÄRMT AUF` in Bernstein, das Band den ganzen Text.
+- werden Läufe mit WINKELQUELLE NODE nicht abgelehnt: die Zeile WINKEL
+  der Karte BEREIT zeigt `MODUL WÄRMT AUF` in Bernstein, das Band den ganzen Text.
   Aufwärmen ist kein Fehler, also schaltet kein Ausgang ab.
 
 Die `ang`-Zeile der Konsole nennt den Zustand (`unknown`, `WARMING`,

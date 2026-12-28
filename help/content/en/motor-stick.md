@@ -29,7 +29,7 @@ A run counts from the phase tap when the tap's capture runs at RUN, and from the
 
 The list has two levels.
 
-- **Makers**: alphabetical, each with how many of its models run, `10 OF 82 CAN RUN`. A maker none of whose models runs is drawn dark. A tap opens its models.
+- **Makers**: alphabetical, each with how many of its models run, `40 OF 82 CAN RUN`. A maker none of whose models runs is drawn dark. A tap opens its models.
 - **Models**: by current, then voltage, then name. A row shows the model, its current and voltage, its family, and what its profile is or why it does not run. BACK returns to the makers.
 
 ![Kontronik's models, tagged MANUAL](view:motor-stick-hand-list)

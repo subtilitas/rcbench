@@ -84,6 +84,7 @@ other tabs ask none.
 | SERVO LIVE, SWEEP, RUDDER | drive a node port; a sweep 1.00Hz at most | [Servo](Servo.md#live-sweep-and-rudder-on-a-node-port) |
 | SERVO LIMIT RUN, RUDDER AUTO | run on a node port: the port's windows of the channel stream are the meter, the node's stall rule 1.00A for 400ms, one 2s hold on the panel for the whole run, and one on the RUN card where the ARM row says so; travel time not judged | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO TEST | its `HOLD 2s: ARM + START` on a node target starts SERVO NODE > TEST on that port | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
+| SERVO > PLANE | a plane set up on S1 to S9, and its batch: one test after the other on the node's ports | [Planes, A plane on a servo node](Planes.md#a-plane-on-a-servo-node) |
 | SERVO > KST, SERVO > HITEC | sessions on a node port; classic Hitec from a node IOmcu of link protocol 4.47 on | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
 | MOTOR & ESC > PROGRAM, ESC wire and YGE | program an ESC (electronic speed controller) on a node port | [Nodes-servo](Nodes-servo.md#esc-programming-on-the-nodes-ports) |
 | OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 to a protocol or a programming port | [Screens, Outputs](Screens.md#two-boards-the-servo-node) |

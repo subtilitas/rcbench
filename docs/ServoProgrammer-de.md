@@ -126,8 +126,8 @@ und beendet einen Sweep oder einen Test, wie jeder Weg aus dem Bildschirm.
 
 Beide Werte werden mit den SERVO-Einstellungen gespeichert, SERVO-TESTER als
 OUTPUTS, PORT 1, PORT 2, PORT 3 oder PORT 4. Die Taste PORT nennt das
-aktive Ziel: `GPIO 13 PROG-PORT 1` in der Warnfarbe
-oder `GPIO 4 SERVO PWM` für die als SERVO PWM gebundenen Pins. Ein Port mit
+aktive Ziel: `GPIO 13 PROG-PORT 1`, in der Warnfarbe nur, solange der Puls
+des Ports aus ist, oder `GPIO 4 SERVO PWM` für die als SERVO PWM gebundenen Pins. Ein Port mit
 FUNKTION KEINE ist kein Ziel: sein Eintrag sperrt **PORT n** und sagt
 `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM`. Ein gespeicherter Wert
 1, der PROG-PORT eines Panels mit einem Port, gilt als PORT 1. **SERVO-TESTER**
@@ -296,7 +296,7 @@ wieder KST.
 | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
-| `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Port belegt. Versuche es erneut.` ab |
+| `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` ab |
 | `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
 | `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
@@ -375,7 +375,7 @@ mit ausgeschaltetem Ausgang.
 
 ![Ein Zyklus, durch ABBRECHEN beendet](img/de/servo-kst-cycle-cut.png)
 
-Die Ausschaltzeit von 1000ms beruht auf der Schätzung des Eigentümers von
+Die Ausschaltzeit von 1000ms ist das obere Ende einer Schätzung von
 500ms bis 1000ms. Gemessen wurden nur Ausschaltzeiten von 4s und mehr.
 
 ### Der Signalpegel
@@ -507,8 +507,8 @@ Abfallen braucht, ist nicht gemessen.
 ![Die Tastatur für die Spannung](img/de/servo-kst-voltage.png)
 ![Die Tastatur für das Warten](img/de/servo-kst-wait.png)
 
-Eine Spannung über 6,0V braucht **HV-SERVO** in den Optionen der Karte
-AUTOMATISCHER TEST auf TEST; ohne es endet die Tastatur bei 6,0V. Mit ihm öffnet ein Wert
+Eine Spannung über 6,0V braucht **HV-SERVO** in der Liste OPTIONEN
+von TEST; ohne es endet die Tastatur bei 6,0V. Mit ihm öffnet ein Wert
 über 6,0V die Warnseite der Hochspannungs-Einstellung des
 SERVO-Bildschirms, und **2s HALTEN ZUM ÜBERNEHMEN** übernimmt ihn.
 Das Ausschalten von **HV-SERVO** setzt eine Programmierspannung über 6,0V
@@ -1013,7 +1013,7 @@ zuerst. Über die Liste ist jede Servodatei auf der Karte erreichbar. Bei mehr a
 ersten. Das Panel fragt die Karte für jede Seite und wartet höchstens 5s
 darauf.
 
-![Die zweite Seite von 7 Dateien](img/de/servo-kst-files-next.png)
+![Die erste Seite von 7 Dateien](img/de/servo-kst-files-next.png)
 ![5 Dateien, zwei je Zeile](img/de/servo-kst-files-five.png)
 ![Eine Karte ohne Servodateien](img/de/servo-kst-files-none.png)
 
@@ -1275,7 +1275,7 @@ die Reiter verbergen und den das Zurückspielen ändert.
 | `Backup der zuerst in dieser Sitzung ausgelesenen Werte.` | jedes abweichende Register, vom IOmcu aus dem Abbild, das er selbst hält; ohne die Limit-Prüfungen, und die Seite sagt es. Ein abweichendes Register, das kein Schreiben der Sitzung geändert hat, beendet das Zurückspielen vor seinem ersten Schreiben | nichts |
 | `Werte vor dem unterbrochenen Schreibvorgang.` | die änderbaren Felder, als Schreiben mit jeder Limit-Prüfung | die gesperrten Felder, Register 00 und der Pairing-Wert |
 | `Werte vor dem Endlagenlauf.` | nur mit [Label](Servo-de.md#gelabelte-servos-ablage): LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie dieses Servo sie vor seinem ersten fehlgeschlagenen [Endlagenlauf](#der-endlagenlauf) hatte, als Schreiben mit jeder Limit-Prüfung | jedes andere Feld |
-| `Werte vor einem Fehllauf (4).` | dieselben vier Felder und NEUTRAL, wo FINE CENTER es geschrieben hat, des Eintrags, der in der Liste gewählt wird ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)) | jedes andere Feld |
+| `Werte vor einem Fehllauf (4).` | dieselben vier Felder des Eintrags, der in der Liste gewählt wird ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)) | jedes andere Feld |
 
 Ein Zurückspielen aus dem Abbild des Panels ist ein gewöhnliches
 Schreiben: der IOmcu nimmt ein ungeprüftes Zurückspielen nur für das
@@ -1757,7 +1757,7 @@ Codes.
 - Der Fehlercode, den das Dateisystem der Karte bei einer
   schreibgeschützten Karte liefert, ist nicht bekannt. Ein anderer Code
   als schreibgeschütztes Dateisystem, Zugriff verweigert und Operation
-  nicht erlaubt zeigt `Schreibfehler auf der Karte.` statt
+  nicht erlaubt zeigt `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.` statt
   `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.`
 - Die Vorgabenamen enden bei `KST999`. Ist dieser Name vergeben, wird die
   nächste freie Nummer vorgeschlagen, und die höchste Nummer ist dann nicht
@@ -1876,8 +1876,8 @@ einen Port ohne Pin, einen Zielwechsel, der auf einen ruhenden Prüfstand
 wartet, einen Neustart des IOmcu und einen von der Servoprogrammierung
 belegten Port.
 `test_settings_screen` prüft gesperrte Einstellungen gegen jeden Aufruf,
-der sie ändern könnte. `test_servo_target` prüft die beiden Zeilen des
-Reiters PRÜFLING.
+der sie ändern könnte. `test_servo_target` prüft die beiden
+Bedienelemente des Eintrags PROG-PORT von OUTPUTS.
 `test_kst_card` prüft die Dateiverwaltung mit einer Karte im Arbeitsspeicher.
 `test_kst_prog` und `test_kst_prog_card` prüfen das Modell;
 `test_kst_panel` und die zugehörigen Tests prüfen die Oberfläche. Beide

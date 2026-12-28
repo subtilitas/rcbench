@@ -299,7 +299,7 @@ Skala und schließt die Liste. Die Zeile BUS der Zustandskarte nennt die Skala
 hinter dem Bus (`S.BUS FUTABA`). Die Einstellung heißt `sbus_in_scale` (0
 FUTABA, 1 FRSKY, 2 RADIOLINK) und bleibt nach einem Neustart. Jede Spur von
 KANÄLE zeigt den Zählwert, den der Empfänger gesendet hat, in der Schrift
-6 x 12 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
+8 x 16 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
 prüfen lässt.
 
 Eine Änderung der Skala gilt ab dem nächsten Frame. Ab Link 4.56 erreicht die

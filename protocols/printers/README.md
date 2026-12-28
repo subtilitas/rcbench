@@ -43,7 +43,7 @@ to say which printer a file describes.
 |---|---|---|
 | `id` | `a-z 0-9 -`, 1 to 23 | the file's name without `.prn` |
 | `name` | 1 to 23 printable, rest of line | shown on the panel |
-| `version` | 1 to 65,535 | a card file of the same id with a higher version wins (slice F4) |
+| `version` | 1 to 65,535 | a card file of the same id with a higher version wins |
 | `licence`, `source` | SPDX id; URL, up to 3 lines | |
 | `match oui`, `name`, `iname`, `svc` | `AA:BB:CC`; name prefix; same, any case; UUID | up to 4 each, `svc` up to 2; every kind used must hit; score oui 4, name 2, svc 1 |
 | `service` | UUID, 16-bit or 128-bit | |

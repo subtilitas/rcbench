@@ -23,7 +23,7 @@ Operation und übergibt einen Entwurf.
 
 | Ziel | Genommen, wenn |
 |---|---|
-| Ausgangs-Slot 0 bis 7 | sein Treiber gesetzt ist, er gebunden ist und sein erster Kanal die Throttle-Rolle hat (DShot, bidirektionales DShot, PPM oder Servo-PWM) |
+| Ausgangs-Slot 0 bis 15 (das Panel bindet 0 bis 7) | sein Treiber gesetzt ist, er gebunden ist und sein erster Kanal die Throttle-Rolle hat (DShot, bidirektionales DShot, PPM oder Servo-PWM) |
 | Programmierport 0 bis 3 | sein FUNC DShot ist und der IOmcu seinen Pin hält |
 
 Jeder andere Slot oder Port wird mit `NO_PIN` abgelehnt. Nur der

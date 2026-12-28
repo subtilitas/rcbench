@@ -2,7 +2,7 @@
 
 <sub>**English** · [Deutsch](YgeProgramming-de.md)</sub>
 
-Under MOTOR & ESC > PROGRAM, the row `YGE ESCs` has `OPENYGE` on its right and sits in the group `TELEMETRY WIRE`. It opens a session that reads and writes the parameter table of a YGE electronic speed controller (ESC) over its telemetry wire, on the pin of a programming port. The row stays dimmed until the IOmcu reports `LINK_CAP_YGE` (bit 9). The link pages are described in [Programming for YGE ESCs](LinkYge.md), the wire and the table in [OpenYGE](OpenYGE.md).
+Under MOTOR & ESC > PROGRAM, the row `YGE ESCs` has `OPENYGE` on its right. It opens a session that reads and writes the parameter table of a YGE electronic speed controller (ESC) over its telemetry wire, on the pin of a programming port. The row stays dimmed until the IOmcu reports `LINK_CAP_YGE` (bit 9). The link pages are described in [Programming for YGE ESCs](LinkYge.md), the wire and the table in [OpenYGE](OpenYGE.md).
 
 YGE is a name or trademark of its owner. It is used here only to say which ESCs this works with.
 
@@ -127,7 +127,7 @@ The IOmcu reads the table again before the write and refuses it with nothing sen
 
 ## Leave
 
-`LEAVE` with no edits is a tap: LEAVE when the ESC answers, then CLOSE. The pin goes back to its port and the PD mini goes off. With edits not written, `LEAVE` and `BACK` open a page that lists each edit as `BEC VOLTAGE: 7.4V -> 8.0V`. `HOLD 2s: LEAVE WITHOUT WRITING` leaves, `STAY` keeps the draft. With `BY HAND`, disconnect the ESC's battery yourself.
+`LEAVE` with no edits is a tap: LEAVE when the ESC answers, then CLOSE. The pin goes back to its port and the PD mini goes off. With edits not written, `LEAVE` and `BACK` open a page that lists each edit as `BEC VOLTAGE: 7.4V -> 8.0V`. `HOLD 2s TO LEAVE WITHOUT WRITING` leaves, `STAY` keeps the draft. With `BY HAND`, disconnect the ESC's battery yourself.
 
 ![Leave page](img/motor-yge-leave.png)
 
@@ -137,7 +137,7 @@ The IOmcu reads the table again before the write and refuses it with nothing sen
 
 `ABORT` acts on the press, also with another finger down. STOP, a stop edge, an error, the heartbeat lost or the link silent for 200ms park the line and switch the PD mini and PROG_SUPPLY off at once, also in a write; every output goes off. A stop the page latched offers `CLEAR STOP` and `PIN BACK`; the panel's own stop offers `PIN BACK` only. After `CLEAR STOP` the pin stays held with no session: `PIN BACK` returns it. A link that goes closes every list, keypad and page.
 
-A pin held by another writer, such as the bench console's `yge`, shows its port; `RELEASE PIN` opens a page and `HOLD 2s TO RELEASE` closes that session. A port that did not take its pin back shows `PIN NOT BACK`: the bank does not arm until a CLOSE returns it. `TRY PIN AGAIN` sends that CLOSE.
+A pin held by another writer, such as the bench console's `yge`, shows its port; `RELEASE PIN` opens a page and `HOLD 2s TO RELEASE` closes that session. A port that did not take its pin back shows `PIN NOT RETURNED TO OUTPUT`: the bank does not arm until a CLOSE returns it. `TRY PIN AGAIN` sends that CLOSE.
 
 ![Stopped](img/motor-yge-stopped.png)
 

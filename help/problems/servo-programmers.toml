@@ -10,7 +10,7 @@ texts = ["HP_NO_PAGE", "HP_HELD_KST", "HP_STOP_LATCHED", "HP_UNSAFE", "HP_SESSIO
 title = "CONNECT on the Hitec programmer ends with a line, or a read ends"
 see = "a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended."
 why = "the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before."
-do = "find the line in the table and do what it says. Then tap CONNECT or READ ALL again."
+do = "find the line in the table and do what it says. Then CONNECT or tap READ ALL again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold."
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`This IOmcu cannot program a Hitec servo yet: update it.`", "The IOmcu firmware is older than 0.21.1. The second line reads `Update the IOmcu to version 0.21.1 or later.`"],
@@ -35,7 +35,7 @@ more = "[Hitec programmer: Messages](HitecProgrammer.md#messages); [Hitec progra
 title = "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet"
 see = "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete."
 why = "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
-do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`", "Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"],
@@ -233,7 +233,7 @@ texts = ["KP_R_NO_PIN", "KP_R_PORT", "KP_R_BUSY", "KP_M_NEED_DISARM", "KP_M_SUPP
 title = "CONNECT on the servo programmer ends with a line about the port or the supply"
 see = "the line under CONNECT on the KST page names the port, the voltage, the current or the PD mini, and no session starts."
 why = "the IOmcu or the panel refuses CONNECT before the session starts. The port has no pin, does not exist or is in use, the bench is ARMED, or the supply cannot give the programming voltage and current that the session sets on the PD mini."
-do = "find the line in the table and do what it says. Then tap CONNECT again."
+do = "find the line in the table and do what it says. Then CONNECT again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold."
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`This PROG PORT has no pin: give it one on OUTPUTS.`", "The IOmcu has no pin for this port, or a slot of OUTPUTS holds it. Give the port a pin on OUTPUTS."],
@@ -253,7 +253,7 @@ more = "[Servo programmer: The port](ServoProgrammer.md#the-port)"
 title = "VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung"
 see = "die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung."
 why = "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt."
-do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der IOmcu hat für diesen Port keinen Pin, oder ein Slot von OUTPUTS belegt ihn. Gib dem Port auf OUTPUTS einen Pin."],
@@ -628,8 +628,8 @@ do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`LEAVE was interrupted before its wait ended: check the servo before you use it.`", "ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it."],
   ["`The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`", "The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY."],
-  ["`The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.`", "The same on a port that runs from PROG 5V. Hold CONNECT 2s to switch it on again."],
-  ["`The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.`", "The same on a servo node's port. Hold CONNECT 2s again."],
+  ["`The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.`", "The same on a port that runs from PROG 5V. Hold CONNECT for 2s to switch it on again."],
+  ["`The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.`", "The same on a servo node's port. Hold CONNECT for 2s again."],
   ["`WAIT BEFORE PWM did not act: update the IOmcu to use it.`", "The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."],
   ["`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`", "The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"],
 ]
@@ -645,7 +645,7 @@ do_table = [
   ["`VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.`", "ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz."],
   ["`Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`", "Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein."],
   ["`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.`", "Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten."],
-  ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`", "Dasselbe an einem Port des Servo Moduls. Halte erneut VERBINDEN 2s."],
+  ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`", "Dasselbe an einem Port des Servo Moduls. Halte VERBINDEN erneut 2s."],
   ["`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`", "Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."],
   ["`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`", "Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"],
 ]

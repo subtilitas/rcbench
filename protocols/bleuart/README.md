@@ -10,7 +10,7 @@ commands to the peer and reconnects after a drop. The core is a state
 machine fed events and a millisecond clock. It hands its caller actions
 for the host stack and the peer's stream bytes for a parser. A profile
 (`bleu_profile_t`) names another service, its characteristics by role and
-the connection parameters. A hub (`bleuart_hub.h`) runs up to 5 machines
+the connection parameters. A hub (`bleuart_hub.h`) runs up to 8 machines
 on one host stack.
 
 The module has no pin driver and no radio code: the caller runs the BLE
@@ -162,7 +162,7 @@ after six tries, which leaves the slot to the hub's other clients.
 
 | Step | Action | Timeout | Fails as |
 |---|---|---|---|
-| connect | `BLEU_ACT_CONNECT` with the profile's parameters in `cp`; the ISSC profile's: interval 30 to 50ms (`BLEU_ITVL_MIN` 24, `BLEU_ITVL_MAX` 40 x 1.25ms), latency 0, supervision timeout 4000ms (`BLEU_SUPERVISION` 400 x 10ms), connect scan 30ms in every 60ms (`BLEU_CONN_SCAN_WINDOW` 0x30, `BLEU_CONN_SCAN_ITVL` 0x60 x 0.625ms); chosen as a phone's central asks them, not measured | 5000ms (`BLEU_CONNECT_MS`), then `BLEU_ACT_CANCEL` | `BLEU_ERR_CONNECT`, retry |
+| connect | `BLEU_ACT_CONNECT` with the profile's parameters in `cp`; the ISSC profile's: interval 30 to 50ms (`BLEU_ITVL_MIN` 24, `BLEU_ITVL_MAX` 40 x 1.25ms), latency 0, supervision timeout 4000ms (`BLEU_SUPERVISION` 400 x 10ms), connect scan 30ms in every 60ms (`BLEU_CONN_SCAN_WINDOW` 0x30, `BLEU_CONN_SCAN_ITVL` 0x60 x 0.625ms); chosen as a phone's central asks them; they connected on one panel (station, 2026-11-05) | 5000ms (`BLEU_CONNECT_MS`), then `BLEU_ACT_CANCEL` | `BLEU_ERR_CONNECT`, retry |
 | the service | `BLEU_ACT_DISC_SVC` with the profile's service UUID in `data[0..15]` | 5000ms (`BLEU_GATT_MS`) | none found: `BLEU_ERR_NOT_PEER` (`BLEU_ERR_NOT_WIT` is the same value), disconnect, no retry |
 | its characteristics | `BLEU_ACT_DISC_CHRS` in the service's range | 5000ms | the STREAM (1E4D) without NOTIFY, or a required CMD (8841) without WRITE or WRITE NO RESPONSE: `BLEU_ERR_NOT_PEER` |
 | the STREAM's CCCD | `BLEU_ACT_DISC_DSCS` from the STREAM's value handle to the next declaration or the service's end | 5000ms | no 0x2902 there: `BLEU_ERR_NOT_PEER` |
@@ -456,14 +456,16 @@ Under ESP-IDF the folder is a component: add it to
 ## Measured and not measured
 
 The host suite runs the machine against the scripted peer in
-`test/host/ble_sim.h` and the owner's capture of the sensor's
-notifications (`test/host/ble_capture.h`, nRF Connect, 2026-11-05). This
-code has not run against NimBLE or the sensor.
+`test/host/ble_sim.h` and a capture of the sensor's notifications
+(`test/host/ble_capture.h`, nRF Connect, 2026-11-05). On NimBLE the link
+has run with one BWT901CL on one panel (station, 2026-11-05 and
+2026-11-06): the ISSC profile's connect parameters connected on the first
+try, the MTU came to 64 at a connection interval of 20ms, and the link
+carried about 570 frames/s ([The Bluetooth IMU](../../docs/IMU.md#limits)).
 
 Not measured: the sensor's advertising interval and its connect and
 discovery times; whether the module sends more than one notification per
-connection event; whether writes on 8841 reach the sensor; whether the
-module answers an MTU above 23; the layout of 6DAA's value; whether a
+connection event; whether writes on 8841 reach the sensor; the layout of 6DAA's value; whether a
 NimBLE cancel always reports the connect's end; the time a disconnect
 takes to report; the hub with more than one client on NimBLE; how often
 NimBLE answers a long write without response with `BLE_HS_ENOMEM`, and

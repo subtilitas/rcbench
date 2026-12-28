@@ -78,6 +78,8 @@ IOmcu writes no flash while the port is out of PWM.
 
 The port's servo is supplied by the PD mini of SUPPLY (0x2A). Bit 10 of
 register 0 reads 1 while a PD mini answers; the port then switches it.
+On the rbmod carrier the port cycles the fixed 5V of PROG_SUPPLY (0x39)
+instead ([Boards with soldered pins](Link.md#boards-with-soldered-pins)).
 
 ENTER takes the programming voltage and current limit from write registers
 26 and 27. With a PD mini answering, ENTER is refused with SUPPLY_RANGE

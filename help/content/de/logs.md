@@ -8,7 +8,7 @@ order: 50
 
 LOGS listet CSV-Aufzeichnungen (Comma-Separated Values) und Berichte auf der SD-Karte (Secure Digital) des Panels. Die Seite zeigt eine Importvorschau, zeichnet bis zu 4 CSV-Spalten und öffnet Berichte im [Textbetrachter von Files](files.md#der-textbetrachter). Öffne sie über die Kachel LOGS im [Menü](overview.md).
 
-Drei Reiter oben links wählen den Ordner: STAMM für das Stammverzeichnis, USER für den Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`) und BENCH für den Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`). WI-FI unten links öffnet [WLAN](wifi.md). FILES daneben öffnet [Files](files.md) zum Kopieren, Verschieben, Umbenennen und Löschen.
+Vier Reiter oben links wählen den Ordner: STAMM für das Stammverzeichnis, USER für den Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`), BENCH für den Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`) und MODELLE für die Modelle des Bildschirms MODELL und ihre Serien. WI-FI unten links öffnet [WLAN](wifi.md). FILES im Streifen über den Reitern öffnet [Files](files.md) zum Kopieren, Verschieben, Umbenennen und Löschen.
 
 Das Home-Feld führt wie ZURÜCK jeweils eine Ebene zurück: von der Grafik dorthin, woher sie kam (nach ÖFFNEN zur Dateiliste, nach GRAFIK zur Importansicht, nach GRAFIK einer Ergebniskarte zu dieser Karte), von der Importansicht zur Dateiliste und zum Menü. Über der Liste von MEHR schließt es die Liste. In der Rückfrage zu LÖSCHEN wirkt es wie ABBRECHEN.
 
@@ -37,8 +37,9 @@ Die Kopfzeile zeigt rechts neben den Reitern den gewählten Ordner, etwa `BENCH/
 | Reiter | Ordner | Inhalt |
 |---|---|---|
 | STAMM | Stammverzeichnis | Läufe von Firmware 0.21.0 und älter |
-| USER | Ordner Testaufzeichnungen, Vorgabe `USER/LOGS` | Dateien des AUTOMATISCHEN TESTS und von LIMIT RUN |
-| BENCH | Ordner Auto-Aufzeichnungen, Vorgabe `BENCH/LOGS` | automatische Aufzeichnungen bei ARMED und Netzteilläufen |
+| USER | Ordner Testaufzeichnungen, Vorgabe `USER/LOGS` | Dateien des AUTOMATISCHEN TESTS, von LIMIT RUN und RUDER AUTO und die manuellen Aufzeichnungen des SERVO MODULS |
+| BENCH | Ordner Auto-Aufzeichnungen, Vorgabe `BENCH/LOGS` | automatische Aufzeichnungen bei ARMED und Netzteilläufen und jeder ARMED-Zeit des Servo Moduls |
+| MODELLE | `Planes` | je Modell ein Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein und zeigt seine Serien, die neueste oben; ÖFFNEN auf `batch_NNN.csv` zeigt die Übersicht dieser Serie, ÖFFNEN auf `plane.csv` das Modell, beides auf dem Bildschirm MODELL und nur, solange der Prüfstand SAFE ist. HOCH verlässt den Ordner |
 
 LOGS öffnet den Reiter der zuletzt vom Panel geschriebenen Datei. Nach dem Start gilt BENCH, bis eine Datei geschrieben wurde. Ohne neue Datei seit dem letzten Besuch bleibt der zuvor gewählte Reiter erhalten. Ein Tipp auf einen Reiter liest seinen Ordner ab der ersten Seite.
 
@@ -85,10 +86,11 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung; sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung; sein Bericht ist `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von SERVO MODUL, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO MODUL, eine Zeile je Fenster; sein Bericht ist `NTESTnnn.TXT` |
 | Stammverzeichnis | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | Läufe von Firmware 0.21.0 und älter; im Stammverzeichnis ist `SERVOnnn` ein Servotest |
 | Stammverzeichnis | `SERVOnnn.TXT` allein | ein Endlagenlauf von Firmware 0.21.0 und älter |
 
-Die letzte Spalte jeder CSV des Prüfstands außer `RSRVnnn.CSV`, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
+Die letzte Spalte jeder CSV des Prüfstands außer `RSRVnnn.CSV` und `NTESTnnn.CSV`, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
 
 Der Name richtet sich nach der Seite, deren ARM den Prüfstand aktiviert hat. Das gilt auch bei IOmcu-Versionen vor 0.18.0, die bei jedem Schalten auf ARMED die Gasausgänge mit aktivieren.
 
@@ -142,13 +144,13 @@ Berichte lassen sich auch über [WLAN](wifi.md) herunterladen.
 |---|---|---|
 | LIMIT RUN | `LIMITnnn.CSV` | `pulse`, `current`, `angle` |
 | RUDER AUTO | `RUDDRnnn.CSV` | `pulse`, `current`, `measured` |
-| AUTOMATIC TEST | `ATESTnnn.CSV` | `command`, `current`, `voltage`, `angle` |
+| AUTOMATISCHER TEST | `ATESTnnn.CSV` | `command`, `current`, `voltage`, `angle` |
 | SUPPLY-Lauf | `SUPPLnnn.CSV` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `MOTORnnn.CSV`, `ESCnnn.CSV` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO-Lauf | `SERVOnnn.CSV`, `BENCHnnn.CSV` | `pulse`, `angle`, `current`, `voltage` |
 | Log von SERVO MODUL | `RSRVnnn.CSV` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
-Fehlt einem AUTOMATIC TEST, einem SUPPLY-, MOTOR- oder SERVO-Lauf eine Spalte, nimmt er die erste Zahlenspalte, deren Name auf diesen Namen endet: ein Lauf mit leeren Zellen in `current` und `voltage` zeichnet `ch1 current` und `ch1 voltage` von INA3221-Kanal 1. Jede andere Spalte, die der Datei fehlt, entfällt. Eine LIMIT-RUN- oder RUDDER-AUTO-Datei öffnet in [der Grafik](#die-grafik-eines-limit-run-oder-ruder-auto) über ihrem Puls, die anderen Arten in [der Grafik über ihrer Zeit](#ein-lauf-über-seiner-zeit). Jede andere CSV und ein Laufname über Spalten keiner Art öffnen die Importansicht.
+Fehlt einem AUTOMATISCHEN TEST, einem SUPPLY-, MOTOR- oder SERVO-Lauf eine Spalte, nimmt er die erste Zahlenspalte, deren Name auf diesen Namen endet: ein Lauf mit leeren Zellen in `current` und `voltage` zeichnet `ch1 current` und `ch1 voltage` von INA3221-Kanal 1. Jede andere Spalte, die der Datei fehlt, entfällt. Eine LIMIT-RUN- oder RUDER-AUTO-Datei öffnet in [der Grafik](#die-grafik-eines-limit-run-oder-ruder-auto) über ihrem Puls, die anderen Arten in [der Grafik über ihrer Zeit](#ein-lauf-über-seiner-zeit). Jede andere CSV und ein Laufname über Spalten keiner Art öffnen die Importansicht.
 
 ## Die Importansicht
 
@@ -194,13 +196,13 @@ Eine Laufdatei des Prüfstands steht über ihrer Zeit, wie der nächste Abschnit
 
 ## Ein Lauf über seiner Zeit
 
-![Ein AUTOMATIC TEST: seine Schritte und seine Phasen, das Halten eingeschlossen](view:logs-atest-graph)
+![Ein AUTOMATISCHER TEST: seine Schritte und seine Phasen, das Halten eingeschlossen](view:logs-atest-graph)
 
-Ein AUTOMATIC TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in der Grafik mit jeder Zeile bei ihrer Zeit. Die Kopfzeile nennt nach Dauer und Rate die Art: `ATEST012.CSV   1734 ZEILEN   186.20s   9Hz   AUTOMATISCHER TEST`.
+Ein AUTOMATISCHER TEST, ein SUPPLY-, ein MOTOR- und ein SERVO-Lauf öffnen in der Grafik mit jeder Zeile bei ihrer Zeit. Die Kopfzeile nennt nach Dauer und Rate die Art: `ATEST012.CSV   1734 ZEILEN   186.20s   9Hz   AUTOMATISCHER TEST`.
 
-- Ein Zeitschritt länger als 3 mittlere Zeilenabstände (Median) und länger als 0.5s ist eine Lücke: die Linien brechen ab, die Lücke ist schraffiert, mit `ZEILEN FEHLEN`, wo es hineinpasst. Der AUTOMATIC TEST schreibt eine Zeile je Messwert, auch beim Halten; ein Halten ist darum keine Lücke.
+- Ein Zeitschritt länger als 3 mittlere Zeilenabstände (Median) und länger als 0.5s ist eine Lücke: die Linien brechen ab, die Lücke ist schraffiert, mit `ZEILEN FEHLEN`, wo es hineinpasst. Der AUTOMATISCHE TEST schreibt eine Zeile je Messwert, auch beim Halten; ein Halten ist darum keine Lücke.
 - Eine Datei, deren Zeitspalte zurückspringt, steht nach Zeilennummer und zeigt keine Dauer.
-- Jeder Schritt eines AUTOMATIC TEST beginnt mit einer Linie und seiner Nummer auf einem Schild.
+- Jeder Schritt eines AUTOMATISCHEN TESTS beginnt mit einer Linie und seiner Nummer auf einem Schild.
 - Ein Balken am oberen Rand zeigt Zeilen über ihrem Bereich (`>65535` rpm, Schild `>`) in der Warnfarbe und begrenzte Messfenster (`clipped` über 0, Schild `BEGRENZT`) in der Gefahrenfarbe.
 - Die Spalte `event` eines SERVO-, MOTOR- oder SUPPLY-Laufs markiert, was dem Lauf geschah: eine Linie mit dem Wort auf einem Schild. `STOP` und `ERROR` mit seiner Stelle (`ERROR TRIP`) beenden den Lauf in der Gefahrenfarbe; `SAFE`, `OFF` und `END` beenden ihn gedämpft; `CARD` in der Warnfarbe steht auf der ersten Zeile nach Zeilen, für die die Karte zu langsam war. Eine Datei von Firmware 0.23.18 oder älter hat keine Ereignisse.
 - Tippe auf einen Chip, um seine Reihe hervorzuheben, erneut, um sie auszublenden, ein drittes Mal, um sie zurückzuholen. Zwei Finger zoomen und verschieben in der Zeit: die Zeit zwischen den Fingern bleibt unter ihnen. Ein Finger und `<`, `>` wirken wie in der Grafik oben.
@@ -211,8 +213,8 @@ Bis zu zwei Streifen von 6px stehen unter den Linien, jeder mit seiner Beschrift
 
 | Streifen | Läufe | Gefärbt, wo |
 |---|---|---|
-| PHASE | AUTOMATIC TEST | jede `phase` in ihrer Farbe; die Beschriftung nennt die Phase am Cursor, `PHASE MOVE` |
-| CC | AUTOMATIC TEST, SUPPLY | `mode` CC ist |
+| PHASE | AUTOMATISCHER TEST | jede `phase` in ihrer Farbe; die Beschriftung nennt die Phase am Cursor, `PHASE MOVE` |
+| CC | AUTOMATISCHER TEST, SUPPLY | `mode` CC ist |
 | MODELL | SERVO, MOTOR, SUPPLY | `source` `model` ist: die Zeile stammt aus dem Modell des Panels |
 
 Ein Streifen erscheint nur, wo eine Zeile ihn setzt.
@@ -269,7 +271,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 ![Das Feld VERGLEICH mit der offenen Liste einer Zeile](view:logs-compare-pick)
 
-- Das Feld hat 4 Zeilen: Nummer und Linie der Datei, Name und Datum, der Name des Servos (DUT NAME) und die Notiz des Laufs (RUN NOTE). Zeile 1 ist die offene Datei.
+- Das Feld hat 4 Zeilen: Nummer und Linie der Datei, Name und Datum, der Name des Servos (Name des Prüflings) und die Notiz des Laufs (Notiz zum Lauf). Zeile 1 ist die offene Datei.
 - Tippe auf Zeile 2, 3 oder 4 für eine Liste der Dateien dieser Art im Ordner, neueste zuerst, und KEINE. Am Computer oder in FILES umbenannte Dateien, etwa `MYTEST.CSV`, folgen den nummerierten; eine umbenannte Datei einer anderen Art wird beim Laden abgelehnt. NEUERE DATEIEN und ÄLTERE DATEIEN blättern durch die Seiten des Ordners von 48 Einträgen. Ziehe die Liste, um sie zu verschieben.
 - Eine Datei einer anderen Art, eine Datei mit einer Spalte in anderen Einheiten (mA gegen A), eine XY-Datei mit mehr als 2.048 Zeilen und eine Datei, die nicht in den Speicher passt, werden abgelehnt; das Feld nennt den Grund, und die anderen Dateien bleiben.
 - `ANDERS ALS 1:` nennt, was eine Datei nicht mit Datei 1 teilt: ein anderes MESSGERÄT, eine andere WINKELQUELLE, eine SOLLSPANNUNG mehr als 100mV daneben. Eine Datei ohne Zelle `info`, von Firmware 0.23.17 und älter, nennt nichts.
@@ -293,7 +295,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 ![TABELLE eines LIMIT RUN](view:logs-compare-table-limit)
 
-Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art. Neben einem Vergleich hält die Tabelle seine Dateien, jede in der Spalte ihrer Zeile.
+Ein LIMIT RUN, ein AUTOMATISCHER TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art. Neben einem Vergleich hält die Tabelle seine Dateien, jede in der Spalte ihrer Zeile.
 
 - Ziehe die Tabelle, um sie zeilenweise zu rollen; `<`, `>` und eine Drehung des Drehknopfs oder des Dial rollen 14 Zeilen. Die Zeile unter der Tabelle zeigt `ZEILEN 1-14 VON 21`. `-`, `+`, ALLES und A|B sind grau.
 - Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.
@@ -304,11 +306,11 @@ Ein LIMIT RUN, ein AUTOMATIC TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE a
 |---|---|
 | LIMIT RUN | freier Strom je Seite, mittlerer und Spitzenstrom, Stromrauschen, Anschlagpuls und Endpunkt je Seite, Steigung gesamt und je Seite, Mittenversatz, größte und RMS-Abweichung von der Geraden in Grad und in % ihres Hubs, mittlere Spannung |
 | SERVO-Lauf | Sweep-Periode, mittlerer und Spitzenstrom steigend und fallend, Stromrauschen, Spitze nach Umkehr, Steigung, Mittenversatz, Abweichungen, mittlere und größte Hysterese, mittlere Spannung |
-| AUTOMATIC TEST | je Schritt: Ruhestrom und Ruherauschen, Strom und Spitze in Bewegung, Haltestrom, mittlere und längste Stellzeit, Stellzeit aus dem Winkel, Geschwindigkeit in s/60°, Bewegungen ohne Zeit |
+| AUTOMATISCHER TEST | je Schritt: Ruhestrom und Ruherauschen, Strom und Spitze in Bewegung, Haltestrom, mittlere und längste Stellzeit, Stellzeit aus dem Winkel, Geschwindigkeit in s/60°, Bewegungen ohne Zeit |
 
-![TABELLE eines AUTOMATIC TEST](view:logs-compare-table-atest)
+![TABELLE eines AUTOMATISCHEN TESTS](view:logs-compare-table-atest)
 
-Die Tabelle eines AUTOMATIC TEST hat je Schritt eine Überschrift, `STEP-TEST 4.80V`, mit der Schrittnummer jeder Datei. Schritte zweier Dateien werden nach Test und Sollspannung zugeordnet, nicht nach ihrer Nummer.
+Die Tabelle eines AUTOMATISCHEN TESTS hat je Schritt eine Überschrift, `STEP-TEST 4.80V`, mit der Schrittnummer jeder Datei. Schritte zweier Dateien werden nach Test und Sollspannung zugeordnet, nicht nach ihrer Nummer.
 
 Die Streuung dieser Kennzahlen über drei Läufe eines unberührten Servos ist nicht bekannt. Bis sie es ist, ist ein Unterschied in der Tabelle ein Unterschied zweier Läufe.
 

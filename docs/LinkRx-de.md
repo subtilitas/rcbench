@@ -19,7 +19,7 @@ Der IOmcu kennt die Leitung (Baudrate, 8N1 oder 8E2, einen invertierten Eingang,
 einen Ruhe-Pull) und nichts von den Frames darauf, außer wo er sie selbst decodiert
 ([RX_PASS](#bus-empfänger-auf-den-pwm-ausgängen-rx_pass) und
 [decodierte Frames](#decodierte-frames-rx_frame-und-rx_fraw-ab-459)). Er sendet Bytes mit der Zeit,
-zu der jedes ankam. Die Frames findet das Panel: S.BUS mit `protocols/sbus`. Ein Bus ist kein UART:
+zu der jedes ankam. Die Frames findet das Panel: S.BUS, SUMD, CRSF, EX Bus und PPM, je mit seinem Decoder unter `protocols/` (`shared/rxbus/`). Ein Bus ist kein UART:
 Bus 7, ab 4.57, ist das PPM-Summensignal (Pulse-Position-Modulation), das die
 Leitung als Flanken des Pins trägt ([Der PPM-Bus](#der-ppm-bus-bus-7-ab-457)).
 
@@ -71,7 +71,7 @@ Das Panel sendet Bus 7 nur an einen IOmcu ab 4.57 (`rx_link_has_ppm()`: die Empf
 | EX Bus, 250000 (6) | 250000 | 8 Bits, keine Parität, 1 Stoppbit | | Pull-up |
 | PPM (7, ab 4.57) | keine | die Flanken des Pins, je 2 Bytes | | Pull-up |
 
-Das Panel dekodiert nur S.BUS. SRXL2 wird ohne seinen Handshake empfangen, ein
+Das Panel dekodiert S.BUS, SUMD, CRSF, EX Bus mit beiden Raten und PPM. Von iBUS und SRXL2 zeigt es nur die Bytes. SRXL2 wird ohne seinen Handshake empfangen, ein
 Empfänger, der auf den Handshake wartet, sendet also nichts. Der Pull-up an einer
 nicht invertierten Leitung in einen unversorgten Empfänger lässt einen Strom
 fließen, der nicht gemessen ist.
@@ -675,7 +675,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   und ARMED (ein ARM schreibt die Grenzen des Servoprofils, bevor es wirkt),
   und alle 500ms. Steht in einem Paar die höhere Grenze zuerst, nimmt das Panel
   es wie der IOmcu, von der niedrigeren zur höheren. Eine Page ist eine Lesung
-  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1.55ms. Ein Puls steht nur im Zustand `LIVE` bei
+  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1,55ms. Ein Puls steht nur im Zustand `LIVE` bei
   ARMED von RECEIVER aus; was die Liste sonst zeigt, steht in
   [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen).
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des

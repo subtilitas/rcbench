@@ -2,7 +2,7 @@
 
 <sub>[English](YgeProgramming.md) · **Deutsch**</sub>
 
-Unter MOTOR & ESC > PROGRAMMIEREN trägt die Zeile `YGE-ESCs` rechts `OPENYGE` und steht in der Gruppe `TELEMETRIEKABEL`. Sie öffnet eine Sitzung, die die Parametertabelle eines YGE-ESC (Electronic Speed Controller, Motorsteller) über sein Telemetriekabel liest und schreibt, auf dem Pin eines Programmier-Ports. Die Zeile bleibt gedimmt, bis der IOmcu `LINK_CAP_YGE` (Bit 9) meldet. Die Link-Seiten beschreibt [Programmierung für YGE-ESCs](LinkYge-de.md), Leitung und Tabelle [OpenYGE](OpenYGE-de.md).
+Unter MOTOR & ESC > PROGRAMMIEREN trägt die Zeile `YGE-ESCs` rechts `OPENYGE`. Sie öffnet eine Sitzung, die die Parametertabelle eines YGE-ESC (Electronic Speed Controller, Motorsteller) über sein Telemetriekabel liest und schreibt, auf dem Pin eines Programmier-Ports. Die Zeile bleibt gedimmt, bis der IOmcu `LINK_CAP_YGE` (Bit 9) meldet. Die Link-Seiten beschreibt [Programmierung für YGE-ESCs](LinkYge-de.md), Leitung und Tabelle [OpenYGE](OpenYGE-de.md).
 
 YGE ist ein Name oder eine Marke seines Inhabers. Er steht hier nur, um zu sagen, mit welchen ESCs dies arbeitet.
 
@@ -107,7 +107,7 @@ Die Fußleiste trägt `NEU AUSLESEN`, `DATEIEN`, `n WERTE SCHREIBEN` und `VERLAS
 
 `n WERTE SCHREIBEN` ist ein 2s-Halten, grün mit Übergang zu Bernstein, ohne Bestätigungsseite. Loslassen bei 1999ms sendet nichts. Bei 2000ms speichert das erste Schreiben der Sitzung zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für Typcode 5712, und sendet das WRITE, wenn die Karte geantwortet hat. Ohne Karte, mit einer Karte, die weder FAT32 noch exFAT ist, oder wenn das Speichern scheitert, geht das WRITE, und die alten Werte bleiben nur im RAM; die Meldung sagt es. Antwortet die Karte 10s nicht, geht kein WRITE. Spätere Schreibvorgänge derselben Sitzung speichern kein Backup.
 
-Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf.
+Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendeten Frame ab, wenn sie von dem Lesen abweicht, aus dem der Entwurf stammt. Nach dem Schreiben liest er die ganze Tabelle zurück und vergleicht sie mit dem Entwurf: `Geschrieben und erneut ausgelesen.`
 
 `NEU AUSLESEN` liest ohne Änderungen sofort. Mit ungeschriebenen Änderungen öffnet es eine Seite, die sie auflistet; `2s HALTEN ZUM AUSLESEN` liest, `ABBRECHEN` behält den Entwurf.
 
@@ -121,7 +121,7 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 ## Dateien
 
-`DATEIEN` listet `YGE001` bis `YGE999` aus `BENCH/YGE/CONF`, die neueste zuerst. Ein Tipp auf eine Datei lädt ihre Werte in den Entwurf und nennt ihre Zahl. Eine Datei eines anderen ESC-Typs oder mit einem Wert außerhalb der schreibbaren Menge wird mit dem Grund abgelehnt; der Entwurf bleibt. Ein Ordner ohne Datei meldet `Keine YGE-Dateien in BENCH/YGE/CONF.`
+`DATEIEN` listet `YGE001` bis `YGE999` aus `BENCH/YGE/CONF`, die neueste zuerst. Ein Tipp auf eine Datei lädt ihre Werte in den Entwurf und nennt ihre Zahl: `2 Werte aus der Datei in den Entwurf geladen. SCHREIBEN sendet sie.` Eine Datei eines anderen ESC-Typs oder mit einem Wert außerhalb der schreibbaren Menge wird mit dem Grund abgelehnt; der Entwurf bleibt. Ein Ordner ohne Datei meldet `Keine YGE-Dateien in BENCH/YGE/CONF.`
 
 ![Dateiliste](img/de/motor-yge-files.png)
 
@@ -137,7 +137,7 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 `ABBRECHEN` wirkt beim Drücken, auch mit einem anderen Finger auf dem Display. STOP, eine Stoppflanke, ein Fehler, ein verlorener Heartbeat oder ein 200ms stiller Link parken die Leitung und schalten den PD mini und PROG_SUPPLY sofort ab, auch während eines Schreibvorgangs; jeder Ausgang geht aus. Ein von der Seite gesetzter Stopp bietet `STOP LÖSEN` und `PIN ZURÜCK`; der eigene Stopp des Panels bietet nur `PIN ZURÜCK`. Nach `STOP LÖSEN` bleibt der Pin ohne Sitzung gehalten: `PIN ZURÜCK` gibt ihn zurück. Ein verlorener Link schließt jede Liste, jedes Tastenfeld und jede Seite.
 
-Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN` schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt `PIN NICHT ZURÜCK`: Die Bank schaltet nicht auf ARMED, bis ein CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
+Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN` schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt `PIN NICHT AN AUSGANG ZURÜCKGEGEBEN`: Die Bank schaltet nicht auf ARMED, bis ein CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
 
 ![Gestoppt](img/de/motor-yge-stopped.png)
 

@@ -2,9 +2,8 @@
 
 <sub>[English](Building.md) · **Deutsch**</sub>
 
-Drei Builds verwenden denselben Quellbaum: die Host-Testsuite, die Panel-Firmware
-(ESP-IDF, Espressif Internet-of-Things Development Framework) und die
-IOmcu-Firmware (pico-sdk).
+Ein Quellbaum enthält alle Builds: die Host-Testsuite, die Firmware von Panel, Dial und Modulen (ESP-IDF,
+Espressif Internet-of-Things Development Framework) und die von IOmcu und rpbb-Wandler (pico-sdk).
 
 ## Der Baum
 
@@ -25,14 +24,14 @@ rcbench/
     link/                 Page-Protokoll · CAN-Framing · Watchdogs · Diagnose
     artwork/              Cache des Panels für Platinenzeichnungen
     bench/                bench_state · Telemetriesimulator · Log-Writer · Drehknopf-Decoder
-    rxbus/                Empfängerbusse hinter einer Schnittstelle: die Decoder für S.BUS und SUMD mit Zeichenzeit und Stille-Timeout · die Decoder-Menge; Panel und IOmcu nutzen sie beide
+    rxbus/                Empfängerbusse hinter einer Schnittstelle: die Decoder für S.BUS, SUMD, CRSF, EX Bus und PPM mit Zeichenzeit und Stille-Timeout · die Decoder-Menge; Panel und IOmcu nutzen sie beide
     outputs/              Kanäle · Treibertabelle · Arming, Slew und Staleness
     rsn9/                 die Servoschiene des Servo Modul(9x): die Schnittstelle des Boards (rsn9_rail.h), Treiber für TPS55285, HUSB238 und INA3221 und die Zustandsmaschine für Start, Test und Stopp
     safety/               Heartbeat-Generator (Panel) und -Monitor (IOmcu) · Reset-Ursache des IOmcu · Schleifen-Watchdog des IOmcu
     servo/                Endlagen- und Abgleichsuche · Servomodell
     can/                  Bit Timing für beide Controller · MCP2515-Register · Echo-Selbsttest · Sendewarteschlange
     esc/                  ESC-Programmierprofile, ihr JSON-Leser und die Registry
-    sense/                Treiber für die Strommonitore INA228 und INA3221
+    sense/                Sensoren am I2C-Bus und ihr Zeitplan: Strommonitore INA228 und INA3221 · Winkel AS5600 · Beschleunigung QMI8658 und ADXL345 · Temperatur TMP1075 · Port-Expander TCA9554
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
@@ -52,7 +51,7 @@ rcbench/
     dshot/                DShot-Frames · GCR-Dekodierung · eRPM · PIO-Treiber, einfach und bidirektional
     ppm/                  PPM-Frame-Layout · PIO- und DMA-Treiber
     ppmin/                PPM-Summensignal-Decoder: 4 bis 16 Kanäle aus zeitgestempelten Flanken; kein Pin-Treiber
-    sbus/                 S.BUS-Decoder und -Encoder; kein Pin-Treiber
+    sbus/                 S.BUS-Decoder und -Encoder · rp2350: sbus_tx.pio · out_sbus
     sumd/                 SUMD-Decoder (Graupner HoTT) und -Encoder; kein Pin-Treiber
     crsf/                 CRSF-Decoder (Crossfire) und -Encoder: RC-Kanäle und Linkstatistik; kein Pin-Treiber
     exbus/                JETI-EX-Bus-Paketdecoder und -encoder, nur lesend; kein Pin-Treiber
@@ -75,6 +74,7 @@ rcbench/
     prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes · Target-Registermodell: Bus-Ereignisse hinein, Registerabbild und Änderungsflags heraus · I2C-Adapter für die Ereignisse eines I2C-Target-Blocks; Pin-Treiber auf den beiden I2C-Blöcken des RP2350 (rpbb-Firmware); Host-Suite
     mcp4728/              MCP4728-DAC mit 4 Kanälen, 12 Bit, über I2C: Multi-Write-Bytes, Auslesen der Register, Code-Umrechnung · PIO-I2C-Controller (RP2350) für seinen Bus (rpbb-Firmware); Host-Suite
+    supvan/               Druckprotokoll der Supvan-Etikettendrucker der T50-Serie: Frames, Status, Materialdatensatz, Druckpuffer, Datenframes, Job-Maschine, LZMA-Encoder nur mit Literalen; kein Pin-Treiber; Panel und Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)
@@ -91,6 +91,7 @@ rcbench/
   flasher/                Webseite: schreibt Firmware über Web Serial und WebUSB
   viewer/                 Webseite: zeigt Log-Dateien als Grafik
   inlay/                  Webseite: entwirft die Einlage einer Transportbox
+    web/shared/             was die Webseiten teilen: Farben, Seitenrahmen, Navigation, Sprache
   help/                   die Webhilfe: content/ auf Englisch und Deutsch, site/ ihr Seitenrahmen
   privacy/                eine Seite mit Datenschutzerklärung
   contributions/          Webseite: Modelle von Nutzern; models.json listet sie auf
@@ -369,12 +370,12 @@ geht so an P3 und an den Header H8:
   sind das andere freie Paar. Header H8 ist UART0, die Konsole: seine
   UART-Pins (1, 3 und 4) bleiben frei; sein GND-Pin führt die Masse des
   Scanners.
-- Mit SETUP, SENSORS, Scanner OFF ist UART1 nicht installiert und IO4 und
-  IO5 sind Eingänge ohne Pull. ON installiert UART1 mit dem Pull-down an
-  IO5: Ein Pin ohne Modul liest low (NOT CONNECTED), ein Modul, das high
+- Mit SETUP, SENSORS, Scanner AUS ist UART1 nicht installiert und IO4 und
+  IO5 sind Eingänge ohne Pull. EIN installiert UART1 mit dem Pull-down an
+  IO5: Ein Pin ohne Modul liest low (NICHT VERBUNDEN), ein Modul, das high
   ruht, wird erkannt. Der Task `scan` (Kern 0, Priorität 2, alle 20ms)
   findet die Baudrate des Moduls, setzt die Zonen, die der Bench braucht,
-  und speichert sie im Modul (`shared/scanner/gm861.h`).
+  und speichert sie im Modul (`shared/scanner/include/gm861.h`).
 - Die Last auf der 3V3-Schiene bei eingeschaltetem Licht des Moduls ist
   nicht gemessen.
 
@@ -410,7 +411,7 @@ Support Package 3.0.1 und seine Demo-Firmware (Commit 9fcd49a8 vom
 
 | Teil | Was es ist | Nutzung im Panel |
 | --- | --- | --- |
-| Y3 | Quarz 32.768kHz, 2,0 x 1,2mm, 22pF nach GND auf jeder Seite, 10MΩ parallel, an GPIO0 (XTAL_32K_N) und GPIO1 (XTAL_32K_P) | genutzt: Der RTC-Timer zählt ihn (`CONFIG_RTC_CLK_SRC_EXT_CRYS` in `firmware/panel/sdkconfig.defaults`); ein Quarz, der nicht anschwingt, lässt ihn auf dem internen RC-Oszillator |
+| Y3 | Quarz 32,768kHz, 2,0 x 1,2mm, 22pF nach GND auf jeder Seite, 10MΩ parallel, an GPIO0 (XTAL_32K_N) und GPIO1 (XTAL_32K_P) | genutzt: Der RTC-Timer zählt ihn (`CONFIG_RTC_CLK_SRC_EXT_CRYS` in `firmware/panel/sdkconfig.defaults`); ein Quarz, der nicht anschwingt, lässt ihn auf dem internen RC-Oszillator |
 | BAT1 | Knopfzellenhalter CR1220, "RTC BAT", an VDD_BAT des ESP32-P4 (Pin 102); 3V3 lädt ihn über D1 (B5819WS) ohne Vorwiderstand; C41 1uF | nicht genutzt. Waveshare: nur wiederaufladbare Zellen mit 3 bis 3,3V. Ob eine Platine mit Zelle kommt, ist nicht bekannt |
 
 Der ESP32-P4 kann seinen RTC-Timer an VDD_BAT weiterlaufen lassen, aber nur
@@ -429,7 +430,7 @@ Was das Panel stattdessen tut
   zwei seiner Speicherregister, die nur ein Einschalten zurücksetzt
   (`CONFIG_LIBC_TIME_SYSCALL_USE_RTC_HRT`, die Vorgabe).
 - Die Uhr ist so gut wie der langsame Takt des RTC-Timers. Mit dem Quarz Y3
-  (32.768kHz) beträgt die Abweichung höchstens etwa 30ppm, gemessen über
+  (32,768kHz) beträgt die Abweichung höchstens etwa 30ppm, gemessen über
   65min. Auf dem internen RC-Oszillator, der Rückfallebene, ist sie kein
   fester Wert: 584ppm über 2h04min in einem Lauf, unter 15ppm über 1h51min
   in einem anderen. Die Abweichung summiert sich nur über einen
@@ -455,7 +456,7 @@ Was das Panel stattdessen tut
 
 ### Der langsame RTC-Takt
 
-Der RTC-Timer zählt den Quarz Y3 mit 32.768kHz an GPIO0 und GPIO1. Keine
+Der RTC-Timer zählt den Quarz Y3 mit 32,768kHz an GPIO0 und GPIO1. Keine
 andere Funktion der Panel-Firmware nutzt diese beiden Pins. ESP-IDF v6.1
 startet den Quarz und fällt auf den internen RC-Oszillator (136kHz
 nominal) zurück, wenn er nicht anschwingt:
@@ -470,7 +471,7 @@ nominal) zurück, wenn er nicht anschwingt:
 2. Der Start der Anwendung zählt 3000 Takte des Quarzes gegen den
    Hauptquarz mit 40MHz (`CONFIG_RTC_CLK_CAL_CYCLES=3000`), etwa 92ms.
    Eine Zählung, die in die Zeitgrenze läuft oder mehr als 0,05% von
-   32.768kHz abweicht, gibt 0 zurück
+   32,768kHz abweicht, gibt 0 zurück
    (`components/esp_hw_support/port/esp32p4/rtc_time.c`, Zeilen 177 bis
    195).
 3. Eine Zählung mit 0 wird wiederholt, 4 Versuche insgesamt. Nach dem
@@ -496,7 +497,7 @@ Geschätzte Startzeiten, aus den Taktzahlen im Quelltext berechnet, nicht gemess
 | Langsamer Takt | Zählungen beim Start | Zeit |
 | --- | --- | --- |
 | Interner RC, `CONFIG_RTC_CLK_SRC_INT_RC` | 1024 Takte bei 136kHz | etwa 8ms |
-| Quarz, der den ersten Versuch besteht | 3000 Takte bei 32.768kHz, zweimal | etwa 183ms |
+| Quarz, der den ersten Versuch besteht | 3000 Takte bei 32,768kHz, zweimal | etwa 183ms |
 | Quarz ohne Takt | 4 Versuche bis zur Zeitgrenze, dann 3000 Takte des RC | etwa 1,25s, wenn die Zeitgrenze von 3000 x 4096 Zählschritten in Takten zu 40MHz zählt; die Quellen von ESP-IDF nennen die Einheit nicht |
 
 Ein Update vom Panel aus schreibt einen Anwendungsplatz und lässt den
@@ -582,7 +583,7 @@ cmake --build test/host/build --target wa_page_dump
 . $IDF_PATH/export.sh
 idf.py -C firmware/panel set-target esp32p4
 idf.py -C firmware/panel build
-idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor    # COMx on Windows
+idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor    # COMx unter Windows
 
 # Panel mit den Farbbalken des DSI-Hosts für 3s beim Start, für einen
 # ersten Blick auf eine Platine
@@ -722,9 +723,9 @@ ein Release trägt sie als `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`
 `PICO_BOARD` steht standardmäßig auf `pimoroni_pico_plus2_rp2350`. Das für die
 Inbetriebnahme verwendete Modul ist ein Waveshare RP2350-CAN (RP2350A, 4MB
 Flash), für das das SDK (Software Development Kit) keine Board-Datei hat; der
-Standardwert erzeugt ein darauf lauffähiges Image. Überschreibe ihn bei Bedarf mit `-DPICO_BOARD=`. Die
-endgültige Platine braucht einen RP2350B: der geplante Pinbedarf liegt bei 27
-bis 32 GPIO (General-Purpose Input/Output).
+Standardwert erzeugt ein darauf lauffähiges Image. Überschreibe ihn bei Bedarf mit `-DPICO_BOARD=`. Das
+IO-Board braucht den RP2350B: der Entwurf seiner Pinbelegung nutzt 44 und 32 von 48 GPIO
+(General-Purpose Input/Output) auf seinen zwei IOmcu ([Pins](../hardware/docs/Pins.md)).
 
 `tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
@@ -757,7 +758,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_same_text.py` | hält den Einrichtungstext, den die Pin-Treiber von `kst`, `hitec`, `escwire` und `openyge` teilen, auf einem Wortlaut, weil kein Modul Code eines anderen nimmt: `--check` vergleicht die Blöcke zwischen den Marken `/* same text: NAME */` und `/* end of same text: NAME */` Wort für Wort, ohne Kommentare und mit dem Präfix des Moduls als einem Namen, und schlägt fehl bei einem Unterschied, einem fehlenden Block und einem Block, den `BLOCKS` im Werkzeug nicht nennt |
 | `tools/pio_budget.py` | liest die Länge jedes PIO-Programms (programmable input/output) aus den `.pio`-Dateien unter `protocols/`, wie pioasm 2.3.0 sie zählt, lädt die Programme jedes Boards in ein Modell der 3 PIO-Blöcke des RP2350 mit je 4 State Machines und 32 Instruktionswörtern und seiner 16 DMA-Kanäle (direct memory access), platziert wie pico-sdk 2.3.0 sie platziert, und gibt je Block die belegten und freien Wörter und die belegten State Machines aus, dazu die belegten DMA-Kanäle, für jede Kombination in der Tabelle eines Boards: Boards 1 und 2 in der Boot-Reihenfolge der Firmware und jeder Modus des Logic Analysers (LA) allein in ihrem LA-Image, Board 3, das Servo Modul, mit MIRROR und CAPTURE aus `protocols/passthru` fest in PIO0; für Board 3 läuft außerdem jede Reihenfolge von bis zu 9 Slots mit einfachem DShot, bidirektionalem DShot und PPM (pulse-position modulation) mit jeder Programmier-Session, und die Ereignisrate des Capture-Rings wird am Flash-Fenster von 42ms gemessen; es endet mit 1, wenn eine Kombination, die eine Tabelle erlaubt, nicht passt oder eine, die sie ablehnt, passt; `--check` gibt nur die Fehler aus |
 | `tools/security_parsers.py` | listet die Module unter `shared/` und `protocols/`, deren öffentliche Header eine Funktion `parse`, `decode`, `unpack`, `_rx`, `_feed`, `_write`, `_read`, `_done` oder `_utf8_next` deklarieren, dazu die im Werkzeug erzwungenen Module, die Eingaben von außen unter anderen Namen annehmen, je mit Begründung (`shared/settings`, `shared/touch`); `--check` schlägt fehl, wenn die Parser-Tabelle in `SECURITY.md` und diese Liste abweichen oder ein erzwungener Eintrag ein Modul nennt, das es nicht gibt oder das die Namensregel schon findet; ein Modul ausgenommen wird nur durch einen Eintrag mit Begründung im Werkzeug |
-| `tools/check_docs.py` | hält die Seiten am Quellbaum: Links und Anker führen irgendwohin, jedes Bild wird benutzt, die Sidebar ist vollständig, jede Seite hat ein deutsches Gegenstück, jede Suite, die `STATUS.md` nennt, baut CMake, die Liste der Suiten in `test/host/CMakeLists.txt` hat einen Namen je Zeile und ist sortiert, eine Zahl als „mehr als N“ (Suiten, Screenshots, Ansichten, Texte) liegt unter der des Baums (`--figures` gibt sie aus), jede Ansicht hat einen Screenshot in beiden Sprachen, die Tabelle der roten Leuchte auf den Seiten zur Stick-Programmierung stimmt mit `esc_stick_reason_is_fault()` überein, der Baum oben nennt jedes Modul unter `shared/` und `protocols/`, `README.md` und `README-de.md` haben eine Tabellenzeile für jeden Ordner der obersten Ebene, den git verfolgt, die C-Quellen von `shared/`, `protocols/`, `firmware/` und `test/` und die Skripte von `tools/` und `test/tools/` tragen eine SPDX-Zeile (SPDX: Software Package Data Exchange), die Protokollversion, die Zeiten von Heartbeat und Link, die Pins von Heartbeat und CAN, die Coverage-Untergrenzen und die Stack-Marge, die eine Seite nennt, sind die Konstanten in den Headern und Werkzeugen (`FACTS` im Werkzeug führt jeden Satz), eine Tabellenzeile, die eine C-Konstante nennt, gibt deren Wert an, [Performance](Performance-de.md) hat die Obergrenzen aus `CEILINGS` in `tools/frame_cost.py`, das ein Schritt von `ci.yml` mit `--check` ausführt, die Pinzahlen in `hardware/docs/Pins.md` stimmen mit `pinmap.json` überein, eine deutsche Seite von `docs/`, `README-de.md` oder der Webhilfe zitiert in Backticks das Deutsch, das der Bildschirm zeigt: Texte und Formate der Oberfläche, Namen, Hilfetexte, Optionen und Kategorien der Einstellungen und die Wörter des Servotests |
+| `tools/check_docs.py` | hält die Seiten am Quellbaum: Links und Anker führen irgendwohin, jedes Bild wird benutzt, die Sidebar ist vollständig, jede Seite hat ein deutsches Gegenstück, jede Suite, die `STATUS.md` nennt, baut CMake, die Liste der Suiten in `test/host/CMakeLists.txt` hat einen Namen je Zeile und ist sortiert, eine Zahl als „mehr als N“ (Suiten, Screenshots, Ansichten, Texte) liegt unter der des Baums (`--figures` gibt sie aus), jede Ansicht hat einen Screenshot in beiden Sprachen, die Tabelle der roten Leuchte auf den Seiten zur Stick-Programmierung stimmt mit `esc_stick_reason_is_fault()` überein, der Baum oben nennt jedes Modul unter `shared/` und `protocols/`, `README.md` und `README-de.md` haben eine Tabellenzeile für jeden Ordner der obersten Ebene, den git verfolgt, die C-Quellen von `shared/`, `protocols/`, `firmware/` und `test/` und die Skripte von `tools/` und `test/tools/` tragen eine SPDX-Zeile (SPDX: Software Package Data Exchange), die Protokollversion, die Zeiten von Heartbeat und Link, die Pins von Heartbeat und CAN, die Coverage-Untergrenzen und die Stack-Marge, die eine Seite nennt, sind die Konstanten in den Headern und Werkzeugen (`FACTS` im Werkzeug führt jeden Satz), eine Tabellenzeile, die eine C-Konstante nennt, gibt deren Wert an, [Performance](Performance-de.md) hat die Obergrenzen aus `CEILINGS` in `tools/frame_cost.py`, das ein Schritt von `ci.yml` mit `--check` ausführt, die Pinzahlen in `hardware/docs/Pins.md` stimmen mit `hardware/docs/ioboard-pinmap-draft.json` überein, eine deutsche Seite von `docs/`, `README-de.md` oder der Webhilfe zitiert in Backticks das Deutsch, das der Bildschirm zeigt: Texte und Formate der Oberfläche, Namen, Hilfetexte, Optionen und Kategorien der Einstellungen und die Wörter des Servotests |
 | `tools/wiki_links.py` | schreibt die Links einer Kopie von `docs/` für das Wiki um, das Seiten über ihren Titel adressiert: `Page.md` wird zu `Page`, ein Ziel oberhalb von `docs/` zu einer Repository-URL (`blob`, `tree`, `raw` für ein Bild); vergleicht jede Seite über markdown-it-py 3.0.0 mit ihrer Umschreibung und endet bei jeder anderen Abweichung mit 1, mit Seite und Zeile; `--stamp` schreibt danach unter jeden Titel die Zeile mit der Version des Baums, gelesen aus `rcbench_version.h`, das `tools/release.py bump` setzt; `--check` ändert nichts; `--verify` schlägt bei einer umgeschriebenen Seite fehl, deren Links ein Wiki nicht öffnen kann |
 | `tools/printer_files.py` (mit `printer_spec.py`, `printer_steps.py`) | liest Etikettendrucker-Dateien wie `prn_parse()` (`protocols/printers/README.md`); `--check DATEI...` schlägt fehl bei einer Datei, die der Leser abweist, mit ihrem Code E01 bis E30 und ihrer Zeile, und bei einer Datei ohne `licence MIT`, die Zeile `# SPDX-License-Identifier: MIT` oder eine `source`; CI führt es auf `protocols/printers/*.prn` aus; `--dump DATEI...` gibt je Datei eine Zeile mit dem aus, was der Leser übernommen hat, die `test/host/prn_parity.py` an 3.000 veränderten Dateien mit `prn_parse_dump` vergleicht |
 | `tools/check_formats.py` | kompiliert `shared/` mit jedem Aufruf von `TR()` und jedem Wort des Berichts durch sein englisches Literal ersetzt, unter `-Wformat=2 -Wformat-nonliteral -Wformat-signedness`, und schlägt bei jeder Warnung fehl: jedes englische Format gegen die Argumente seines Aufrufs ([Sprache](Language-de.md)) |
@@ -788,7 +789,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/pinmap_check.py` | prüft die vorläufige Pinbelegung des IO-Boards, `hardware/docs/ioboard-pinmap-draft.json`, gegen die Pinfunktionen in `io_bank0.h` des pico-sdk; braucht einen Checkout des pico-sdk |
 | `tools/gen_board_drawing.py`, `tools/gen_esc_profiles.py` | erzeugen die eingecheckten Tabellen der Platinenzeichnungen und der ESC-Profile aus ihren JSON-Quellen (die Platinenzeichnung aus `configurator/drawings/panel.json` des Konfigurators); `--check` schlägt fehl, wenn die eingecheckten Tabellen abweichen |
 | `tools/check_prose.py` | hält die Markdown-Seiten an die Schreibregeln, jede ein Regelname in der Ausgabe (`dash`, `marketing`, `narrator-en`, `history-en`, `exclamation`, `emoji`, `stale-esp32s3`, `stale-simulation`, `stale-coprocessor`, `stale-usable` und die deutschen `narrator-de`, `history-de` und `thousands-de`); liest die READMEs, `STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md` und die Seiten unter `docs/`, `help/content/`, `testbench/` und `hardware/`; jede Ausnahme ist ein Eintrag in `tools/check_prose_allow.txt` mit Begründung; `--check` schlägt bei einem Treffer und bei einem Eintrag fehl, der nichts trifft; `--long` listet zusätzlich Sätze mit mehr als 40 Wörtern |
-| `tools/check_sdkconfig.py` | vergleicht eine ESP-IDF-`sdkconfig` mit der `sdkconfig.defaults`, aus der sie entsteht, standardmäßig `firmware/panel/sdkconfig`, oder mit der Liste, die ein Build in `SDKCONFIG_DEFAULTS` nennt (`--defaults`, einmal je Datei; `node.yml` prüft so die fünf Node-Builds), und schlägt fehl bei einer Einstellung der Defaults, die sie mit anderem Wert oder gar nicht enthält; eine lokale `sdkconfig` hat im Build Vorrang vor den Defaults, ein lokaler Build mit einer alten ist also nicht der Build von CI |
+| `tools/check_sdkconfig.py` | vergleicht eine ESP-IDF-`sdkconfig` mit der `sdkconfig.defaults`, aus der sie entsteht, standardmäßig `firmware/panel/sdkconfig`, oder mit der Liste, die ein Build in `SDKCONFIG_DEFAULTS` nennt (`--defaults`, einmal je Datei; `node.yml` prüft so die sechs Node-Builds), und schlägt fehl bei einer Einstellung der Defaults, die sie mit anderem Wert oder gar nicht enthält; eine lokale `sdkconfig` hat im Build Vorrang vor den Defaults, ein lokaler Build mit einer alten ist also nicht der Build von CI |
 | `tools/check_wifi_secrets.py` | schlägt fehl, wenn die Namen von HOTSPOT-PASSWORT oder WEB-CODE in einer Quelle von `firmware/panel/` oder `shared/` vorkommen, die nicht auf der Liste des Werkzeugs steht, und bei einem Log- oder Konsolenaufruf, dessen Argumente einen davon nennen |
 | `tools/gen_cats.py` | erzeugt die Katzenzeichnungen der Panel-Seiten als lauflängenkodierte Tabellen; `--check` schlägt fehl, wenn die eingecheckten Dateien abweichen, `--preview DIR` schreibt jede Pose als PNG; braucht Pillow 12.3.0, die Version, die CI festlegt |
 | `tools/gen_scanner_codes.py` | schreibt `shared/scanner/scanner_codes.c`, den Einstellcode "Serial Output" des QR-Scanners als Matrix von 21 x 21 Modulen, und prüft ihn als QR-Code: Finder- und Timing-Muster, das dunkle Modul, die Formatbits, die Reed-Solomon-Prüfung; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht oder eine Prüfung fehlschlägt, `--from-png IMAGE` gibt die Matrix eines Bildes aus (braucht Pillow) |
@@ -825,6 +826,20 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/contributions_site.py` | baut die Seite mit den Modellen von Nutzern aus `contributions/models.json` (Titel, von wem, Original, Lizenz, Dateien, Bilder, Texte in beiden Sprachen) nach `build/contributions/`; eine fehlende Datei, Sprache, Urheberangabe oder Liste der Änderungen hält es an; `--check` schreibt nichts |
 | `tools/problems.py` | schreibt `docs/Problems.md`, `docs/Problems-de.md`, die Hilfeseiten `help/content/en/problems.md` und `help/content/de/problems.md` und `help/problems.json` aus dem Ordner `help/problems/`, der jedes Problem einmal auf Englisch und Deutsch enthält; `--check` schlägt fehl, wenn eine Datei abweicht, wenn eine Text-ID eines Problems nicht in den Texttabellen steht oder sein Text den Wortlaut nicht zitiert, wenn Englisch und Deutsch in der Zahl der Schritte oder der Form einer Tabelle abweichen und wenn ein Verweis ins Leere führt; `--coverage` listet die Warnungen, Bus-Fehler-Texte und Ablehnungen der Texttabelle, die kein Problem nennt |
 | `tools/pages_changes.py` | entscheidet, ob der Lauf eines Pull Requests in `pages.yml` überhaupt Web-Arbeit hat und ob ein Lauf ein vollständiger ist, mit den Tests und Browser-Tests des Configurators, oder nur die Seite des Configurators, die Hilfe und die API-Referenz baut: vollständig, wenn ein geänderter Pfad unter `configurator/`, `flasher/`, `viewer/`, `help/` oder `docs/img/` liegt oder `pages.yml`, `rcbench_version.h`, `ui_screen.h`, `tools/help_site.py`, `tools/render_ui.py`, `tools/flash_manifest.py` oder dessen Test oder eine Datei ist, die die Tests des Configurators lesen (`FULL_PATHS` im Werkzeug), und solange das Release in `configurator/package.json` keinen Tag hat; alle Jobs außer den Tests des Configurators, wenn er eine Datei ändert, die ein anderer Web-Teil liest, etwa eine Partitionstabelle oder `test/host/fixtures/` (`PART_PATHS`), das `Doxyfile` oder `tools/install_doxygen.sh`; sonst ohne Web-Arbeit. `test/tools/test_pages_reads.py` sammelt, was die Web-Tests und -Prüfungen außerhalb ihres Ordners lesen, und schlägt bei einer Datei fehl, die in keiner Liste steht; ein Push zählt seine Änderungen ab dem neuesten erfolgreichen Push-Lauf von `pages.yml` auf `main` und ist vollständig, wenn es keinen gibt |
+| `tools/check_doc_names.py` | hält die Namen, die die Markdown-Seiten zitieren, am Quellbaum: Ein zitierter Pfad oder Dateiname existiert, und eine Zeilennummer dahinter liegt in der Datei, bei „`Name` in `Datei`“ enthält die Datei den Namen, ein mit seiner Datei zitierter Titel oder Kommentar steht dort, und auf einer deutschen Seite sind zwei oder mehr Wörter in Großbuchstaben und zitierte Meldungen das Deutsch der Oberfläche; jede Ausnahme ist eine Zeile in `tools/check_doc_names_allow.txt` mit Begründung; `--check` schlägt bei einem Treffer und bei einer Ausnahme fehl, die nichts trifft |
+| `tools/check_holds.py` | hält jedes 2s-Halten des Panels in den C-Quellen von `shared/ui/` an sein Aufblitzen und seine Farbe: Ein begonnenes Halten wird je Frame weitergeschaltet und mit einem der Zeichenaufrufe des Haltens gezeichnet |
+| `tools/check_privacy_page.py` | hält `privacy/index.html` an das, was eine statische Datenschutzseite enthalten darf: kein Skript, Verweis, Bild, Frame oder Formular außer den genannten, kein Platzhalter, beide Sprachabschnitte und der Sprachwechsel |
+| `tools/gen_dial_rings.py` | schreibt `shared/dial/dial_rings.c`, die Deckungstabellen der 6 Ringe des Dial; `--check` schlägt bei einer Abweichung fehl |
+| `tools/gen_ledstrip_ramp.py` | schreibt `shared/ledstrip/ledstrip_ramp.c`, die 256 Farben des Lichtstreifens am Anzeigemodul, 768B; `--check` schlägt bei einer Abweichung fehl |
+| `tools/gen_licenses.py` | hält die Liste der fremden Komponenten in den Images von Panel und IOmcu und schreibt daraus `shared/ui/setup/about_gen.c` und die Tabellen von [Lizenzen](Licenses-de.md); `--check` schlägt bei einer Abweichung fehl |
+| `tools/gen_printer_builtin.py` | schreibt `protocols/prnengine/prn_builtin_gen.c`, die Druckerdateien in der Firmware, aus `protocols/printers/`; `--check` schlägt fehl, wenn die Tabelle abweicht oder eine Datei abgelehnt wird |
+| `tools/gen_sign_vectors.py` | schreibt `test/host/sign_vectors.h`: 48 Signaturen von Wegwerfschlüsseln aus `openssl` für den Host-Test der Signaturprüfung; `--check` prüft den eingecheckten Header mit `openssl` |
+| `tools/gen_supvan_fixtures.py`, `tools/lzlit.py` | schreiben die erzeugten Fixtures der Host-Tests des Supvan-Etikettendruckers; `lzlit.py` ist der Referenz-Encoder, von dem `protocols/supvan/lzlit.c` ein Port ist; `gen_supvan_fixtures.py --check` schlägt bei einer Abweichung fehl |
+| `tools/printer_bundle.py` | das Format des Bündels der Druckerdateien eines Release, `rcbench-printers-vX.Y.Z.txt`; `tools/printer_files.py --bundle` schreibt eines damit und `--check-bundle` prüft eines |
+| `tools/protocols_asserted.py` | die Tabelle der Grenzen, die ein Modul unter `protocols/` mit dem Projekt teilt; `tools/check_protocols.py` hält die `_Static_assert` der Aufrufer daran |
+| `tools/render_dial.py`, `tools/render_node.py`, `tools/render_rnode.py` | rendern die Bildschirme des Dial, des Anzeigemoduls und des Servo Moduls sowie der beiden Touch-Module auf dem Host als PNG, auf Englisch und Deutsch; `--check` schlägt fehl, wenn ein eingechecktes Bild abweicht |
+| `tools/render_diff.py` | listet die Ansichten, deren Bild sich zwischen einem Basis-Commit (`origin/main`) und dem Arbeitsstand unterscheidet, in beiden Sprachen; `--check` endet bei einem Unterschied mit 1, `--keep DIR` behält die Bilder |
+| `tools/sign_images.sh` | signiert die Firmware-Images und das Bündel der Druckerdateien eines Release mit dem Schlüssel in `SIGNING_KEY` (`sign DIR`) und prüft sie gegen einen öffentlichen Schlüssel (`verify PUBKEY DIR`) |
 | `test/tools/` | pytest-Fälle für die Werkzeuge oben und für den Mock-Server des Dateimanagers: `python3 -m pytest test/tools` |
 | `test/host/wa_page_dump.c`, `test/host/wa_mock_server.py`, `test/web/` | der Browser-Test des Dateimanagers der Wi-Fi-Seite, unten |
 | `.clang-tidy`, `.cppcheck-suppress`, `ruff.toml` | Konfiguration für statische Analyse und Lint; jeder Befund ist ein Fehler. `ruff.toml` wählt die Docstring-Regeln (D) und für `tools/` die pydoclint-Regeln DOC201, DOC402 und DOC501 aus; keiner Datei sind die D-Regeln erlassen |
@@ -851,20 +866,20 @@ kein Netz.
 | --- | --- |
 | `test/host/wa_page_dump.c` | ein Host-Programm, das CMake-Target `wa_page_dump`: schreibt die Seite, die `wa_page_main()` baut, auf Englisch und Deutsch, mit den Hervorhebungswörtern und -farben des Panels, dazu die Berichte des Servotests, wie das Panel sie schreibt, mit den Spans, die `text_hl_line()` jeder ihrer Zeilen gibt |
 | `test/host/wa_mock_server.py` | liefert die geschriebene Seite Byte für Byte und beantwortet `/api/status`, `/api/list`, `/api/info`, `/api/file`, `PUT /api/file`, `/api/mkdir`, `/api/rename`, `/api/delete` und `/card/PATH` aus einer Karte im Speicher, mit dem JSON, den Headern, Statuscodes und Ablehnungen von `wa_api.c`, `If-Match` und `If-None-Match` mit 412 und 409 und dem Request-Guard von `wa_guard.c` (Host 421, Origin und `X-Rcbench-Upload` 403, Body-Grenzen von 1MiB für ein PUT und 1.024B für ein Formular 413). Eine Anfrage nach der anderen. Die Reason-Wörter und ihre Status liest er aus `wa_api.c`, die Sätze aus `ui_text.def`. Nur die Python-Standardbibliothek |
-| `test/web/` | Playwright 1.64.0, die Version des Configurators, ein Worker, Chromium: `files.spec.ts` führt 19 Tests auf Englisch und auf Deutsch aus |
+| `test/web/` | Playwright 1.64.0, die Version des Configurators, ein Worker, Chromium: `files.spec.ts` führt 22 Tests auf Englisch und auf Deutsch aus |
 | `test/tools/test_wa_mock_server.py` | pytest-Fälle des Vertrags des Mocks: der Guard, die Statuscodes, die PUT-Prüfungen, das Blättern, die Regeln für Rename, Move und Delete |
 
-Die 19 Tests: Die Seite öffnet auf dem Wurzelordner der Karte und dem User-
+Die 22 Tests: Die Seite öffnet auf dem Wurzelordner der Karte und dem User-
 Log-Ordner; ein Ordner mit 49 Einträgen blättert als 48 und 1; ein Bericht
 wird angezeigt und jede Zeile trägt die Klassen von `text_hl_line()`; eine
 Änderung wird mit `If-Match` gespeichert; ein Speichern über eine geänderte
-Datei bekommt 412 und die Frage nach den ungespeicherten Änderungen, STAY
-behält die Änderung und READ AGAIN verwirft sie; das 2s-Halten von OVERWRITE
+Datei bekommt 412 und die Frage nach den ungespeicherten Änderungen, BLEIBEN
+behält die Änderung und NEU LESEN verwirft sie; das 2s-Halten von ÜBERSCHREIBEN
 speichert mit dem ETag der Ablehnung; Upload, Upload über einen vorhandenen
 Namen mit der Frage, neuer Ordner, Rename, Move und Delete (auch abgebrochen,
 ein Lauf mit Label samt seinem Bericht ohne Label,
-und ein Ordner, der eine Datei enthält); DOWNLOAD und INFO; die
-Schreib-Buttons bei ARMED, bei Browser writes OFF und bei HOLD. Jeder Test
+und ein Ordner, der eine Datei enthält); HERUNTERLADEN und INFO; die
+Schreib-Buttons bei ARMED, bei Schreiben per Browser AUS und bei HALTEN. Jeder Test
 schlägt außerdem bei einem nicht abgefangenen Skriptfehler der Seite fehl.
 
 ```bash
@@ -877,10 +892,10 @@ WA_PAGE_DUMP=../host/build/wa_page_dump npm run e2e
 ```
 
 Der Test braucht Node.js 24. `E2E_PORT` nennt einen anderen Port als 4180. Der
-Test macht 38 Läufe; 36 davon dauern 29s auf dem Entwicklungsrechner; die Zeit des Jobs auf dem
+Test macht 44 Läufe; 36 davon dauern 29s auf dem Entwicklungsrechner; die Zeit des Jobs auf dem
 CI-Runner ist nicht gemessen.
 
-Was der Mock nicht tut: den Zugangscode (Browser writes CODE), das ZIP der
+Was der Mock nicht tut: den Zugangscode (Schreiben per Browser ZUGANGSCODE), das ZIP der
 Karte, das Firmware-Update, `PANEL_BUSY`, eine volle Karte und das Halten auf
 WI-FI am Panel. Seine Prüfungen von Host und Origin nehmen den eigenen Port
 des Mocks, wo das Panel nur Port 80 nimmt. Das Verhalten der Seite mit den
@@ -907,7 +922,7 @@ Dienst.
 | `rpbb.yml` | von `ci.yml` aufgerufen | die Firmware des rpbb-Wandlers mit pico-sdk 2.3.0 für den RP2354B, mit jeder Funktion seiner GPIO-Map zur Compile-Zeit gegen `io_bank0.h` des SDK geprüft; kein Release enthält sie; Artefakt `rpbb` |
 | `c6.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des C6-Funks und seine Prüfungen (`tools/c6_image.py`); Artefakt `c6` |
 | `release.yml` | Tag `v*`, manuell für einen Tag | nimmt das Ergebnis der CI-Läufe des getaggten Commits, wartet auf einen, der noch läuft (`tools/ci_gate.py`), und baut, wenn einer bestanden hat, die Images mit `iomcu.yml`, `panel.yml`, `c6.yml`, `node.yml` und `dial.yml`, das des Panels mit den IOmcu-Images, packt sie mit Prüfsummen und erstellt ein Release, ein Pre-Release bei einem Release Candidate oder ungerader Minor-Nummer ([Releases](#releases)), und startet dann `pages.yml` auf `main`, damit der Web-Flasher das Release anbietet; daneben, ohne das Release aufzuhalten, läuft die Prüfung der Konfigurator-Daten (`configurator/core/tools/check-annotate.sh --warn-only`) und zeigt jede Warnung, etwa einen Release-Tag neuer als die Daten des Konfigurators, als Annotation und in der Zusammenfassung des Laufs |
-| `pages.yml` | das Label `ci` an einem Pull Request, gleich was er ändert; ein Push auf `main`, der `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berührt (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; Katalogprüfung, Typprüfung, Tests, Größenbudget, Bau der Einzeldatei und Browser-Tests des Inlay-Creators, und in einem eigenen Job die STEP-Dateien, die er schreibt, gelesen von Open CASCADE (`tools/inlay_step_check.py`); die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die Seite mit den Modellen von Nutzern (`tools/contributions_site.py`); die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/`, dem Log-Viewer unter `logs/`, dem Inlay-Creator unter `inlay/` und den Modellen von Nutzern unter `contributions/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test. Ein Pull Request, der keinen dieser Pfade berührt, startet keinen Job außer `Web apps`. Dieser Check meldet sich bei jedem Lauf: Er besteht, wenn jeder benötigte Job erfolgreich war oder keiner benötigt wird, und schlägt fehl, wenn ein benötigter Job fehlschlug, abgebrochen oder übersprungen wurde |
+| `pages.yml` | das Label `ci` an einem Pull Request, gleich was er ändert; ein Push auf `main`, der `configurator/`, `flasher/`, `viewer/`, `inlay/`, `web/shared/`, `privacy/`, `contributions/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berührt (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; Katalogprüfung, Typprüfung, Tests, Größenbudget, Bau der Einzeldatei und Browser-Tests des Inlay-Creators, und in einem eigenen Job die STEP-Dateien, die er schreibt, gelesen von Open CASCADE (`tools/inlay_step_check.py`); die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die Seite mit den Modellen von Nutzern (`tools/contributions_site.py`); die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/`, dem Log-Viewer unter `logs/`, dem Inlay-Creator unter `inlay/` und den Modellen von Nutzern unter `contributions/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test. Ein Pull Request, der keinen dieser Pfade berührt, startet keinen Job außer `Web apps`. Dieser Check meldet sich bei jedem Lauf: Er besteht, wenn jeder benötigte Job erfolgreich war oder keiner benötigt wird, und schlägt fehl, wenn ein benötigter Job fehlschlug, abgebrochen oder übersprungen wurde |
 
 Jeder Job läuft auf Ubuntu 26.04 (`runs-on: ubuntu-26.04`), nicht auf
 `ubuntu-latest`. Die Host-Suite läuft in parallelen Jobs: `Host suite,

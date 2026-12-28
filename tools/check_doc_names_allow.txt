@@ -1,0 +1,124 @@
+# The deliberate exceptions of tools/check_doc_names.py: a reason in comment
+# lines, then one `page: kind: name` line per exception; page and name take
+# `*` for any text.  A blank line ends a reason.  A name that is gone from
+# the tree is corrected in the page and not listed here.
+#
+# SPDX-License-Identifier: MIT
+
+# Tools of Python packages: Espressif's esptool and ESP-IDF's idf.py.
+*: path: esptool.py
+*: path: idf.py
+flasher/README.md: path: gen_esp32part.py
+
+# Sources of ESP-IDF, esp_hosted and NimBLE, named with their folder in it.
+docs/Building*.md: path: components/*
+docs/Building*.md: path: clk.c
+docs/C6*.md: path: components/*
+docs/C6*.md: path: slave_control.c
+docs/C6*.md: path: slave/main/slave_control.c
+docs/C6*.md: path: dummy_src.c
+docs/C6*.md: path: esp_hosted_api.c
+docs/C6*.md: path: transport_drv.c
+docs/C6*.md: path: port_esp_hosted_host_*.c
+docs/C6*.md: path: sdio_drv.c
+docs/C6*.md: path: vhci_drv.c
+docs/C6*.md: path: ble_hs_pvcy.c
+docs/C6*.md: path: docs/implemented_rpcs.md
+CONTRIBUTING.md: path: app_startup.c
+shared/vibe/README.md: path: components/*
+shared/vibe/README.md: path: adc_hal.c
+
+# Sources of the pico-sdk and of picotool.
+docs/Bringup*.md: path: boot/bootrom_constants.h
+flasher/README.md: path: boot/*
+flasher/README.md: path: nsboot_usb_client.c
+flasher/README.md: path: picoboot_connection.c
+flasher/README.md: path: main.cpp
+flasher/README.md: path: bintool/metadata.h
+hardware/docs/*: path: *pico2.h*
+hardware/docs/*: path: *olimex_rp2350_xl.h*
+hardware/docs/*: path: platform_defs.h*
+hardware/docs/*: path: src/rp2_common/hardware_pio/pio.c*
+protocols/i2c_txq/README.md: path: i2c.c
+
+# Sources of other projects: AM32, Betaflight and supvan-cups.
+docs/DShot*.md: path: Src/*
+docs/OpenYGE*.md: path: src/main/sensors/esc_sensor.c
+protocols/supvan/README.md: path: docs/PROTOCOL.md
+
+# What a build writes; git ignores it.
+docs/Building*.md: path: firmware/panel/build*
+docs/Building*.md: path: firmware/panel/sdkconfig
+docs/Building*.md: path: coverage.md
+docs/C6*.md: path: firmware/panel/managed_components/
+docs/FirstRun*.md: path: firmware/iomcu/build-trace/rcbench-iomcu.uf2
+
+# A placeholder for any page, header or brand.
+docs/Building*.md: path: *X*.md
+docs/Building*.md: path: Page.md
+docs/Building*.md: path: x.h
+docs/Building*.md: path: BRAND_panel.c
+docs/Link*.md: path: x.*
+help/site/FORMAT.md: path: index.md
+
+# The two files the texts stood in before tools/merge_texts.py; the pages
+# say how a branch that still has them is merged.
+docs/Building*.md: path: ui_text_de.c
+docs/Language*.md: path: shared/ui/include/ui_text.def
+docs/Language*.md: path: shared/ui/ui_text_de.c
+
+# The header tools/check_link_pages.py forbids.
+docs/Building*.md: path: link_pages.h
+docs/Link*.md: path: link_pages.h
+
+# An example of a file that is not in the tree, which
+# tools/check_comment_refs.py finds.
+CONTRIBUTING.md: path: shared/outputs/prog_port.h
+
+# The @brief of a suite, which tools/gen_status_suites.py copies: three leave
+# out the folder include/, one names the output of check_eq_float.c.in.
+STATUS.md: path: shared/fwupdate/fw_slots.h
+STATUS.md: path: shared/fwupdate/fw_trial.h
+STATUS.md: path: shared/servo/servo_orig.h
+STATUS.md: path: check_eq_float.c
+
+# The table leaves out the folder of the brand's page below include/.
+docs/Screens*.md: path: include/<brand>_panel.h
+
+# The page of pull request #167, on its branch, and the scripts of the
+# component research, which are kept outside the repository.
+hardware/docs/Research.md: path: hardware/docs/Monostable.md
+hardware/docs/Research.md: path: vendors.py
+hardware/docs/Research.md: path: session.py
+
+# The folder round 2 of the component research writes; it has not run.
+hardware/STATUS.md: path: hardware/research/round2/
+hardware/docs/Research.md: path: hardware/research/round2/*
+
+# The glossary's English column.
+docs/Language-de.md: word: NO LINK
+docs/Language-de.md: word: NOT READ
+docs/Language-de.md: word: MANUAL INTERVENTION REQUIRED
+docs/Language-de.md: word: UI_TEXT(ID, cells, "English", "Deutsch")
+
+# A log line of esp_hosted, and one of the console with its level letter.
+docs/C6-de.md: word: Version mismatch: Host *
+docs/Performance-de.md: word: W (…) rcbench: *
+
+# A job of ci.yml with its shard, and the bit of the POWER page.
+docs/Building-de.md: word: Host suite under sanitizers (1/3)
+docs/Link-de.md: word: SUPPLY ON
+
+# The page MOTOR & ESC, its tab LIVE and the state ARMED in a row.
+docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
+
+# Names of parts, terminals and plugs, printed so on them.
+*: word: USB-C PD
+docs/Nodes*.md: word: GERUI CD42
+docs/Nodes*.md: word: RGB-LED WS2812
+docs/Nodes-de.md: word: ADXL *
+docs/Nodes-de.md: word: ES3C28P USB-C *
+docs/Dial-de.md: word: PORT.B G1
+
+# AUTOMATISCHER TEST in another case of the German sentence.
+*: word: AUTOMATISCHE* TEST*

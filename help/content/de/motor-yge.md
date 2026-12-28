@@ -27,7 +27,7 @@ Die Tabs sind IDENTITÄT, MODE & BEC, SCHUTZ, START, GOVERNOR & RPM, STICK und R
 
 ## Schreiben
 
-`n WERTE SCHREIBEN` ist ein rotes 2s-Halten. Es ist grau, solange nichts geändert ist. Das erste Schreiben einer Sitzung speichert zuerst ein Backup `YGE001-<Typ>` in `BENCH/YGE/CONF`. Ohne Karte geht das Schreiben, und die alten Werte bleiben nur im RAM. Nach dem Schreiben wird die Tabelle zurückgelesen und verglichen.
+`n WERTE SCHREIBEN` ist ein 2s-Halten. Es ist grau, solange nichts geändert ist. Das erste Schreiben einer Sitzung speichert zuerst ein Backup `YGE001-<Typ>` in `BENCH/YGE/CONF`. Ohne Karte geht das Schreiben, und die alten Werte bleiben nur im RAM. Nach dem Schreiben wird die Tabelle zurückgelesen und verglichen.
 
 ## Dateien
 

@@ -776,8 +776,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   these does not hold, and it can end a session by itself. The programmer reads
   the servo register by register: a read that fails on every try, an ABORT or a
   STOP ends the step, and the values on the panel stay what they were before.
-- **What to do:** find the line in the table and do what it says. Then tap
-  CONNECT or READ ALL again.
+- **What to do:** find the line in the table and do what it says. Then CONNECT
+  or tap READ ALL again. Where CONNECT switches a supply on, its key reads HOLD
+  2s: CONNECT and takes a 2s hold.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
@@ -905,8 +906,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   The port has no pin, does not exist or is in use, the bench is ARMED, or the
   supply cannot give the programming voltage and current that the session sets
   on the PD mini.
-- **What to do:** find the line in the table and do what it says. Then tap
-  CONNECT again.
+- **What to do:** find the line in the table and do what it says. Then CONNECT
+  again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and
+  takes a 2s hold.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
@@ -1163,8 +1165,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | --- | --- |
 | `LEAVE was interrupted before its wait ended: check the servo before you use it.` | ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it. |
 | `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.` | The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY. |
-| `The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.` | The same on a port that runs from PROG 5V. Hold CONNECT 2s to switch it on again. |
-| `The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.` | The same on a servo node's port. Hold CONNECT 2s again. |
+| `The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.` | The same on a port that runs from PROG 5V. Hold CONNECT for 2s to switch it on again. |
+| `The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.` | The same on a servo node's port. Hold CONNECT for 2s again. |
 | `WAIT BEFORE PWM did not act: update the IOmcu to use it.` | The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait. |
 | `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` | The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.` |
 
@@ -1292,8 +1294,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   refuses it when the target does not exist, has no pin, or is in use, or when
   the IOmcu cannot trust its heartbeat. The panel refuses voltage and current
   limits that the supply cannot give.
-- **What to do:** find the line in the table and do what it says. Then tap
-  CONNECT again.
+- **What to do:** find the line in the table and do what it says. Then hold
+  CONNECT for 2s again.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
@@ -1380,7 +1382,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The IOmcu did not take the command: tap PIN BACK, then CONNECT.` | The IOmcu did not take the command. |
 | `The IOmcu did not answer: check the CAN cable, then try again.` | The IOmcu did not answer. |
 | `The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.` | The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back. |
-| `The session holds the pin. First: tap PIN BACK.` | A second step needs the pin back first. |
+| `The session holds the pin. First: PIN BACK.` | A second step needs the pin back first. |
 | `No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).` | ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK. |
 | `ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM. |
 | `ESC wire: NODE S3 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | The same for a port of a servo node. |
@@ -1453,7 +1455,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | Panel text | Meaning and what to do |
 | --- | --- |
 | `The throttle pin is not read yet. Check the link to the IOmcu.` | The panel has not read the binding of the throttle pin from the IOmcu. |
-| `Supply is simulated. RUN needs a PD mini.` | The PD mini is disabled on SETUP, so the panel's supply model takes its place and switches nothing. |
+| `Supply is simulated. RUN needs a PD mini.` | The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing. |
 | `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.` | RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN. |
 | `Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.` | A run with manual steps waits until the supply's OFF is confirmed. |
 | `The bench cannot run this profile (reason): do it by hand.` | The engine does not run this profile. The brackets name the reason. Do the steps by hand. |

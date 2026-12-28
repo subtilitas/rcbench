@@ -689,9 +689,10 @@ channels; a failed open claims nothing and leaves the pin as it was.
 
 The IOmcu image of this repository compiles the driver under its `-Werror`
 and holds `hitec_line.pio` to `test/host/fixtures/hitec_line_words.txt`.
-The HITEC page and this module take 12,452 bytes of `rcbench-iomcu.bin`
-(203,580 bytes against 191,128 without them, arm-none-eabi-gcc 14.2,
-pico-sdk 2.3.0).
+In a build of `rcbench-iomcu.bin` with 203,580 bytes the HITEC page and
+this module take 12,452 of them (191,128 bytes without them,
+arm-none-eabi-gcc 14.2, pico-sdk 2.3.0); their share of a later image is
+not measured.
 
 ### Clock
 

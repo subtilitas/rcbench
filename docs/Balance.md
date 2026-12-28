@@ -28,7 +28,7 @@ nothing typed, the home tag and a tab close it and change nothing.
 
 ![The blade count's keypad](img/balance-keypad.png)
 
-Without a linked balance node the readings (vibration 0.42g, angle 265°,
+With Balance node OFF or no node bound the readings (vibration 0.42g, angle 265°,
 mass to add 0.35g) are fixed values and not a measurement. A SIMULATED mark
 and the words "Not measured." stand under them, in the same pill the menu
 uses. Only the BALANCE pane carries the mark. With a node linked the pane
@@ -83,7 +83,9 @@ The blade count and the rotor type are not saved: the panel starts with
 ## Sensor selection
 
 Without an index pulse there is no phase reference and balancing uses the
-four-run method: a baseline run, then a trial mass at 0°, 120° and 240°. The
+four-run method: a baseline run, then a trial mass at 0°, 120° and 240°. With two
+blades three runs do ([Three runs without an
+index](#three-runs-without-an-index)). The
 method does not measure phase, so a constant sensor delay does not affect it.
 It needs bandwidth: at 10,000rpm (revolutions per minute) the fundamental is
 167Hz, which an IMU (inertial measurement unit) streaming fused orientation at
@@ -211,8 +213,8 @@ held to it once the baseline is done, and a baseline taken again fails
 each trial more than 5% from its rpm. Its key shows why; press it again.
 
 **The runs belong to one node and one rotor.** CLEAR empties every run,
-and so does each of these changes, with ADD and WHERE: the other method
-(2 RUNS or 4 RUNS), BLADES, PROPELLER or EDF, Balance node OFF or ON, a
+and so does each of these changes, with ADD and WHERE: another method
+(2 RUNS, 3 RUNS or 4 RUNS), BLADES, PROPELLER or EDF, Balance node OFF or ON, a
 node bound with another address, and a restart of the node. The panel
 finds a node restart at each link-up: the node's clock in INFO lies more
 than 2s from where the last report's clock and the panel's time since then

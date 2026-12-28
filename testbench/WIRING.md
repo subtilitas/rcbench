@@ -477,8 +477,8 @@ retriggerable monostable, and the monostable gates the IOmcu's output enable and
 path; GPIO 3 sees the line as well so the firmware can judge it. `docs/Safety.md`
 sets this out and `docs/FirstRun.md` step 3 routes the wire through it.
 
-**The circuit does not exist yet.** `docs/Safety.md` requires it and says it
-is on no board. This guide gives no part, timing network, trigger polarity or
+**The bring-up bench has no such circuit.** `docs/Safety.md` requires it; only
+the servo node's carriers, boards 3 and 4, carry it. This guide gives no part, timing network, trigger polarity or
 gates, so it cannot be followed to build it, and an assembler improvising one
 may produce something that stays enabled after the edges stop, which is the
 failure it exists to prevent. Parts: [Control](../hardware/docs/Control.md).
