@@ -523,12 +523,12 @@ it are done, its card holds the same hold
 ([Screens, The steps](Screens.md#the-steps)).
 
 1. The Dial is bound and linked, and the bench is SAFE. The row shows
-   `Dial: 0.23.18. Release: 0.24.1-rc8.` and `HOLD 2s TO UPDATE THE DIAL`.
+   `Dial: 0.24.0. Release: 0.24.1.` and `HOLD 2s TO UPDATE THE DIAL`.
 2. The 2s hold ends the Dial's knob link. The panel connects to the Dial's
    update service and sends BEGIN: kind DIAL, size, version and the
    image's SHA-256.
 3. The Dial checks the kind, the size against its slot of 3,145,728 bytes
-   and the version. It then shows `UPDATE`, `v0.23.18 TO v0.24.1`, `PRESS
+   and the version. It then shows `UPDATE`, `v0.24.0 TO v0.24.1`, `PRESS
    TO ACCEPT`, the seconds left and `HOLD TO REFUSE` for 30s. Nothing is
    erased before the answer. The versions are MAJOR.MINOR.PATCH: BLE OTA
    carries no rc, so a release candidate reads as its final release.

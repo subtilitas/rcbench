@@ -29,6 +29,7 @@
 #include "dial_face.h"
 #include "dial_models.h"
 #include "dk518_face.h"
+#include "render_versions.h"
 
 /** @brief The frame, the K518's size: the M5Stack Dial's faces take its
  *         first 240 x 240 pixels. */
@@ -139,7 +140,8 @@ int main(int argc, char **argv)
         return 1;
     }
     if (strcmp(argv[2], "k518-boot") == 0 && argc == 4) {
-        const dk518_boot_t b = { .name = "DIAL-3A10", .version = "0.23.18" };
+        const ex_version_t v = ex_version(EX_VER_RUNNING);
+        const dk518_boot_t b = { .name = "DIAL-3A10", .version = v.text };
         gfx_canvas_init(&c, s_fb, DK518_SIZE, DK518_SIZE, 0);
         return dk518_boot_draw(&c, &b) ? write_ppm(argv[1], DK518_SIZE) : 1;
     }

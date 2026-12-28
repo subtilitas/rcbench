@@ -43,6 +43,7 @@ Frames that came back altered or went missing, and a silent test with an IOmcu t
 ## A link that stops
 
 ![The panel is off the bus](view:busfault-lost)
+![The controller is on the bus and nothing answers](view:busfault-lost-running)
 
 After an established link has been lost for 4s, the same screen opens. Its heading describes the state of the panel's CAN controller:
 

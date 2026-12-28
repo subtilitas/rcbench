@@ -179,6 +179,14 @@ zu flashen.
 
 ![Der Kasten von ARMED MOTOR](img/de/band-armed.png)
 
+![Der Kasten von ARMED SERVO](img/de/band-armed-servo.png)
+
+![ARMED MOTOR + MODUL: Prüfstand und Servo Modul sind ARMED](img/de/band-node.png)
+
+![AM MODUL HALTEN: Die Karte des Moduls wartet auf das Halten](img/de/band-node-confirm.png)
+
+![MODUL VERLOREN: ein STOP durch einen Fehler des Servo Moduls](img/de/band-node-lost.png)
+
 ### HWSTOP
 
 ![HWSTOP an der Stelle von FEHLER und sein Kasten](img/de/band-hwstop.png)
@@ -220,6 +228,10 @@ zeigen keinen Chip.
 ### Versorgungs-Chip
 
 ![Der Versorgungs-Chip und seine Hilfe](img/de/band-supply.png)
+
+![Zwei Ausgänge an: der von SUPPLY und die 5V der Programmierports](img/de/band-supply-two.png)
+
+![Ein Ausgang, der nicht antwortet](img/de/band-supply-lost.png)
 
 Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
 jedem Bildschirm links vom Arm-Chip: ein Blitz und `7.4V EIN` in Rot in
@@ -1268,7 +1280,7 @@ OUTPUTS haben keine Fußleiste.
 
 | Feld | Inhalt |
 | --- | --- |
-| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
+| links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 19 RX GPIO 18`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
 | Mitte | die eine 2s-Haltetaste der Seite: ARM / DISARM, AUSGANG EIN / AUS ([Halte-Tasten](#halte-tasten)) |
 | rechts | OPTIONEN, eine neutrale Taste mit dem Schieberegler-Symbol von SETUP |
 
@@ -1353,7 +1365,7 @@ und öffnet dann das Menü. Tippe, um die Wartezeit zu überspringen.
 
 ## Motor & ESC
 
-![Motor und ESC](img/de/motor.png)
+![Motor und ESC](img/de/motor-plot.png)
 
 MOTOR & ESC hat oben zwei Aufgaben: LIVE und PROGRAMMIEREN. Jede
 Registerkarte ist 150 x 40px groß und beginnt bei y 8 des Inhalts; die
@@ -4236,15 +4248,17 @@ Input/Output) auf zwei Pins, über die SUPPLY-Link-Page (Protokoll 4.3).
 Das Panel schreibt die Page und liest sie alle 100ms.
 
 Ist der PD mini in der Optionsliste aktiviert, zeigt die
-Kopfzeile Modul und UART-Pins, etwa `PD MINI TX GPIO 12 RX GPIO 13`, aus
+Kopfzeile Modul und UART-Pins, etwa `PD MINI TX GPIO 19 RX GPIO 18`, aus
 den Einstellungen PD mini TX und PD mini RX. Ein fehlender Pin oder beide
 Signale auf demselben GPIO ergeben `PD MINI OHNE PINS`. Bei deaktiviertem
 Modul verwendet das Panel sein Netzteilmodell. Die Kopfzeile zeigt
 `SIMULIERT: SCHALTE IN PD MINI EIN`; die Menükachel trägt SIMULIERT.
 
+![SUPPLY mit abgeschaltetem PD mini: das Modell des Panels](img/de/supply-model.png)
+
 Die Fußleiste zeigt `[SUPPLY] [AUSGANG EIN / AUS] [OPTIONEN]`
 ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
-Die Zeile unter SUPPLY nennt die Quelle: `PD MINI TX GPIO 12 RX GPIO 13`,
+Die Zeile unter SUPPLY nennt die Quelle: `PD MINI TX GPIO 19 RX GPIO 18`,
 `PD MINI OHNE PINS` oder `SIMULIERT`, in der Warnfarbe ohne Pins oder
 solange der PD mini nicht antwortet. OPTIONEN öffnet die 9 Einstellungen
 des Netzteils und die Anschlüsse des PD mini als eine Liste
@@ -4565,6 +4579,10 @@ Schwelle. In CC hält das Netzteil seine Strombegrenzung. ÜBERSTROM bei
 oder über STROMBEGRENZUNG kann daher nicht auslösen. Setze die Schwelle
 darunter, um eine zu lange zu viel Strom ziehende Last abzuschalten.
 
+![Eine Abschaltung wegen Überstrom: 2.62A bei einer Schwelle von 2.50A](img/de/supply-trip-i.png)
+
+![Eine Abschaltung wegen Überspannung: 6.72V bei einer Schwelle von 6.50V](img/de/supply-trip-v.png)
+
 Nach einem Neustart ist der Ausgang aus, welche Startwerte auch gelten.
 
 Bei aktivem PD mini endet die Liste mit PD MINI ZURÜCKSETZEN. Es sendet
@@ -4648,7 +4666,7 @@ PD mini Baud entspricht der UART-Baudrate des Moduls: 9600, 19200 (ab Werk),
 Vorgabe und probiert alle 7 Raten, eine pro Sekunde. Die Kopfzeile zeigt
 die aktive Rate nach ONLINE, etwa `ONLINE 38400`, bei AUTO und fester Wahl.
 
-![GPIO 9 von RX für PD mini TX abgelehnt](img/de/supply-pdmini-why.png)
+![GPIO 18 von RX für PD mini TX abgelehnt](img/de/supply-pdmini-why.png)
 
 #### Die Zeilen des PD mini
 
@@ -4808,6 +4826,12 @@ und wenn ihr Ausgang anders belegt wird.
 | kein Ausgang als SERVO PWM belegt | `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.` und die Taste `OUTPUTS ÖFFNEN`, 240 x 48px: ein Tipp öffnet OUTPUTS auf SERVO PWM, und das Home-Feld dort führt zurück zu RECEIVER |
 | gelesene Pages, die keine Belegung beschreiben | `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU` und `OUTPUTS ÖFFNEN` |
 | keine Belegung gelesen | `Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.` |
+
+![Acht Ausgänge zugeordnet, der Prüfstand ARMED](img/de/analyser-map-full.png)
+
+![Kein Ausgang auf SERVO PWM](img/de/analyser-map-none.png)
+
+![Keine Belegung vom IOmcu gelesen](img/de/analyser-map-unread.png)
 
 ![Die Liste von GPIO 1 offen](img/de/analyser-map-list.png)
 
@@ -4994,7 +5018,7 @@ Feld und seine Liste, die Kopfzeile von TABELLE und die Zeilen des
 KST-Programmierers kürzen einen Dateinamen genauso: `limit run_000.csv` ist
 in 12 Zeichen `lim..000.csv`. Die 160px breite Datumsspalte zeigt die auf der Karte
 gespeicherte Änderungszeit wie INFO in [Files](#files), in der `Zeitzone`
-unter SETUP > PANEL: `2026-10-26 09:41`. Ohne Zeitstempel oder bei 1980,
+unter SETUP > PANEL: `2026-12-21 09:41`. Ohne Zeitstempel oder bei 1980,
 dem Datum einer ungestellten Uhr, bleibt sie leer
 ([PANEL: Zeitzone und Uhr](#panel-zeitzone-und-uhr)). Die Größe belegt
 100px am Zeilenende. Dateityp und Laufdauer erscheinen nicht.
@@ -6580,7 +6604,7 @@ Für einen Ordner zeigt er Einträge, Gesamtgröße der direkt enthaltenen
 Dateien, ausgeblendete Einträge, Änderungszeit und Regel.
 
 Die Zeit stammt von der Karte und erscheint in der Zeitzone unter
-SETUP > PANEL, etwa `2024-05-17 12:34`. Ein Zeitstempel aus dem Jahr 1980
+SETUP > PANEL, etwa `2026-12-17 20:03`. Ein Zeitstempel aus dem Jahr 1980
 erscheint als `nicht bekannt`: FAT (File Allocation Table) verwendet
 dieses Jahr bei nicht gestellter Uhr, und das Panel gibt es nicht als
 bekanntes Datum aus ([PANEL: Zeitzone und Uhr](#panel-zeitzone-und-uhr)).
@@ -7468,7 +7492,7 @@ startet neu.
 ![Geschrieben und geprüft](img/de/panel-update-done.png)
 
 Der Splash zeigt die neue Version, und das Band sagt
-`Panel-Firmware 0.22.1 installiert.`. Schlägt das Schreiben fehl, bleibt der bisherige Build als Startbuild
+`Panel-Firmware 0.24.2 installiert.`. Schlägt das Schreiben fehl, bleibt der bisherige Build als Startbuild
 ausgewählt. Die Zeile unter `Schreiben fehlgeschlagen.` nennt in der Warnfarbe
 den Grund, den die Konsolenzeile nennt: zum Beispiel `WLAN ging nicht in 20s aus: Starte das Panel neu.`, `Die Steuerung des Panels hielt nicht in 1500ms an: Versuche es neu.` oder `Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.`. SCHLIESSEN führt zu dem
 Bildschirm zurück, der WI-FI geöffnet hat; nach einem Download von GitHub
@@ -7496,20 +7520,20 @@ Schalten auf ARMED wartet, nicht bei eingeschaltetem Netzteilausgang oder PROG 5
 solange eine Platinenzeichnung abgerufen oder gespeichert wird. Die Konsole
 sagt, wie es ausging:
 
-    I (…) rcbench: 0.22.1 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
-    I (…) rcbench: 0.22.1 kept: every task runs and a frame is on the display, 4210ms after the start
-    W (…) rcbench: 0.22.1 kept at the 30s bound with the screen loop running; not seen: logger task
+    I (…) rcbench: 0.24.2 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
+    I (…) rcbench: 0.24.2 kept: every task runs and a frame is on the display, 4210ms after the start
+    W (…) rcbench: 0.24.2 kept at the 30s bound with the screen loop running; not seen: logger task
 
 Die 4210ms sind ein Beispiel; die Zeit ist nicht gemessen. Wird der Start vorher
 durch einen Panic, einen Watchdog-Reset, einen Neustart oder einen
 Stromausfall unterbrochen, startet der vorherige Build, der dann
-`Panel-Firmware 0.22.1 startete nicht, 0.22.0 läuft wieder. Versuche das Update erneut.` im Band
+`Panel-Firmware 0.24.2 startete nicht, 0.24.1 läuft wieder. Versuche das Update erneut.` im Band
 zeigt. Ein gescheiterter Versuchsstart wird nicht bestätigt. Schlägt das Markieren
 als ungültig fehl, startet das Panel mit unbestätigtem Versuch neu; der
 Bootloader kehrt trotzdem zum vorherigen Build zurück. Scheitert die
 Bestätigung eines erfolgreichen Starts, weil otadata nicht geschrieben
 werden kann, zeigt das Band
-`Panel-Firmware 0.22.1 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`;
+`Panel-Firmware 0.24.2 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`;
 der Build läuft bis dahin.
 
 Vor dem Neustart speichert die Installation die geschriebene Version im NVS
@@ -9397,8 +9421,8 @@ Zeile je Einstellung:
 
 ```
 rcbench settings, format 1
-Panel: 0.23.15
-Written: 2026-11-21 14:05:33 UTC
+Panel: 0.24.1
+Written: 2026-12-28 14:05:33 UTC
 # Not in this file: the Wi-Fi home network and its password,
 # HOTSPOT PASSWORD and ACCESS CODE.
 # One line a setting: <key> = <value>.  A setting without a line loads
@@ -9677,6 +9701,7 @@ Derselbe Bildschirm erscheint, wenn eine zuvor bestehende Verbindung seit
 CAN-Controllers im Panel.
 
 ![Das Panel ist vom Bus](img/de/busfault-lost.png)
+![Der Controller ist am Bus, und nichts antwortet](img/de/busfault-lost-running.png)
 
 | Überschrift | Bedeutung |
 | --- | --- |
@@ -9948,7 +9973,7 @@ Breite ab y 180, die Blockzahl und drei Hinweise in der Schrift 12 x 24px,
 | Schritt | Gezeigt, während |
 | --- | --- |
 | `Firmware wird vorbereitet.` | das Panel das Image hasht, 8KiB je Schritt |
-| `Firmware wird gesendet.` | die Blöcke hinausgehen, je 64 Byte; der Balken und `Block 1497 von 2994, 50%` zählen sie |
+| `Firmware wird gesendet.` | die Blöcke hinausgehen, je 64 Byte; der Balken und `Block 2709 von 5418, 50%` zählen sie |
 | `IOmcu prüft die Firmware.` | der IOmcu den geschriebenen Slot hasht |
 | `IOmcu startet die neue Firmware.` | er in den neuen Slot neu startet, auf Probe |
 | `Neue Firmware wird dauerhaft übernommen.` | das Panel die Identität des neuen Images liest und BUY schreibt |
@@ -9959,7 +9984,7 @@ Zeile eines Fehlschlags bis zum nächsten Versuch oder zum nächsten Start:
 
 | Alarm | Bedeutung |
 | --- | --- |
-| `IOmcu auf 0.22.0 aktualisiert.` | grün: das neue Image läuft und bleibt |
+| `IOmcu auf 0.24.1 aktualisiert.` | grün: das neue Image läuft und bleibt |
 | `IOmcu-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | 4s lang hat nichts geantwortet |
 | `IOmcu-Update abgebrochen: abgelehnt, Fehler 6. Vorherige Firmware läuft.` | der IOmcu hat einen Schritt abgelehnt; die Fehlernummern stehen in [Link](Link-de.md#die-pages) |
 | `IOmcu-Update abgebrochen: kam beschädigt an, versuche es neu. Vorherige Firmware läuft.` | der SHA-256 des Slots ist nicht der des Images |
@@ -10161,6 +10186,7 @@ kommt herein. Es kehrt mit dem Zustand nicht zurück.
 
 ![Der Schritt des C6-Funks](img/de/updates-step-c6.png)
 ![Der Schritt des Dial](img/de/updates-step-dial.png)
+![Der Schritt des Leistungsmoduls](img/de/updates-wiz-node.png)
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre
 Phase wie die Zeile auf EINZELNE UPDATES: `DIAL-UPDATE: VERBINDET`,
@@ -10170,6 +10196,8 @@ oder `Halte BOOT am Modul 1s zum Annehmen.` UPDATE ABBRECHEN steht in der
 Fußleiste.
 
 ![Das Dial fragt nach seinem Druck](img/de/updates-step-dial-ask.png)
+![Das Leistungsmodul fragt nach seiner BOOT-Taste](img/de/updates-wiz-node-ask.png)
+![Das Dial nimmt das Image an: 42%](img/de/updates-wiz-dev-send.png)
 ![Der Schritt des Dial wartet in einem Lauf nach einem Neustart](img/de/updates-step-waiting.png)
 
 SCHRITT ÜBERSPRINGEN setzt das Bit des Schritts in einer Maske im RAM
@@ -10384,15 +10412,15 @@ verschwindet ihr Ergebnis nach Ende der WI-FI-Sitzung und Abschalten des WLANs:
 
 | Karte | Bedeutung |
 | --- | --- |
-| `Version 0.22.1 ist verfügbar.` | Das neueste Release ist neuer als der laufende Build. Der Schritt PANEL wird mit dem Halten des Downloads aktuell. |
-| `Aktuell. Panel-Version: 0.22.0.` und `Neuestes Release auf GitHub: 0.22.0.` | Das neueste Release ist die laufende Version oder älter. |
+| `Version 0.24.2 ist verfügbar.` | Das neueste Release ist neuer als der laufende Build. Der Schritt PANEL wird mit dem Halten des Downloads aktuell. |
+| `Aktuell. Panel-Version: 0.24.1.` und `Neuestes Release auf GitHub: 0.24.1.` | Das neueste Release ist die laufende Version oder älter. |
 | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` und `Neuestes Release auf GitHub: 0.23.0.` | Nur auf einem Panel mit der Linie 0.22: Das neueste Release ist neuer als der laufende Build und liegt hinter der Release-Linie. Es wird nicht angeboten, und die Erinnerung beim Start öffnet sich dafür nicht. |
 | `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | Das Verbinden scheiterte, wie auf WI-FI. |
 | `Keine Antwort in 30s. Prüfe die Internetverbindung, versuche es neu.` | Die 30s sind abgelaufen. |
 | `Keine Verbindung zu GitHub. Prüfe die Internetverbindung.` | Namensauflösung, Verbindung oder Zertifikatsprüfung scheiterten. |
 | `GitHub lehnte die Anfrage ab (HTTP 404): Versuche es später.` | Eine andere Antwort als ein Redirect (`STABLE`) oder als 200 (`TESTING`). |
 | `GitHub-Anfragelimit erreicht: HTTP 403.` und `GitHub erlaubt 60 API-Anfragen pro Stunde und Adresse.` | `TESTING`: GitHub antwortete mit 403 oder 429, seinem Limit für Anfragen ohne Konto. |
-| `Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.` und `Neuestes Release auf GitHub: 0.22.1.` | Die Version des laufenden Builds ist nicht lesbar. Kein Release wird angeboten. |
+| `Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.` und `Neuestes Release auf GitHub: 0.24.1.` | Die Version des laufenden Builds ist nicht lesbar. Kein Release wird angeboten. |
 | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` | Der `Location`-Header (`STABLE`) oder die Antwort der API (`TESTING`) fehlt oder ist ungültig; eine zweite Zeile sagt, was (Tabellen unten). |
 | `WLAN ausgeschaltet: Prüfstand ARMED.`, `...: Eine Versorgung ging an.`, `...: Aufzeichnungslauf gestartet.`, `...: STOP.` | Die Suche endete deshalb. |
 | `Abgebrochen, WI-FI nutzt das WLAN: Tippe dort auf WLAN AUS.` | WI-FI wurde geöffnet. Die Zeile verschwindet, sobald die Sitzung von WI-FI geendet hat und das Funkteil aus ist. |
@@ -10549,8 +10577,8 @@ auf der Seite.
 ### Der IOmcu
 
 Auf EINZELNE UPDATES zeigt die linke Spalte den IOmcu-Abschnitt: die laufende Version
-(`Läuft: 0.21.2`), die Version des enthaltenen Images
-(`Auf diesem Panel: 0.22.0`), eine Statuszeile und
+(`Läuft: 0.24.0`), die Version des enthaltenen Images
+(`Auf diesem Panel: 0.24.1`), eine Statuszeile und
 `2s HALTEN ZUM IOMCU-UPDATE`. Das Halten startet dasselbe Update mit
 derselben Fortschrittsanzeige wie Schritt 2 auf UPDATES
 ([IOmcu-Update](#iomcu-update)), auch wenn das Angebot zuvor abgelehnt
@@ -10809,7 +10837,7 @@ Halten der anderen Zeilen grau.
 ### Das Dial
 
 Die Zeile DIAL-FIRMWARE zeigt die Firmware des M5Stack Dial:
-`Dial: 0.21.0. Release: 0.22.0.`, die Version, die INFO des verbundenen
+`Dial: 0.24.0. Release: 0.24.1.`, die Version, die INFO des verbundenen
 Dial genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Daneben `2s HALTEN ZUM
 DIAL-UPDATE`, oder `2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN`, solange
@@ -10845,7 +10873,7 @@ Das Alarmband sagt, wie ein Update endete:
 
 | Alarm | Bedeutung |
 | --- | --- |
-| `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.` | Grün. Das Dial hat das Image angenommen, geprüft und installiert und startet neu; sein Knopf-Link verbindet sich wieder aus den Werten von SETUP. |
+| `Dial auf 0.24.1 aktualisiert. Verbindet sich von selbst neu.` | Grün. Das Dial hat das Image angenommen, geprüft und installiert und startet neu; sein Knopf-Link verbindet sich wieder aus den Werten von SETUP. |
 | `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` | Das Update endete ohne Installation. |
 | `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` | Der Link brach nach END ab, oder DONE kam nicht in 15s, und kein Dial hat innerhalb von 60s seine Version gemeldet. |
 

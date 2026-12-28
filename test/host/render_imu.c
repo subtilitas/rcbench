@@ -49,6 +49,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_version.h"
 #include "devimg.h"
 #include "imu_view.h"
 #include "sensors_rows.h"
@@ -341,7 +342,7 @@ static void pose_srv(bool live)
     s.f.panel = RCNODE_SRV_LINKED;
     s.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
     s.f.board = 4u;
-    s.f.minor = 47u;
+    s.f.minor = LINK_PROTOCOL_MINOR;
     s.f.fitted = 0x01FFu;
     s.f.vin_mv = 14950u;
     s.bond = SRVB_BONDED;
@@ -356,6 +357,14 @@ static void pose_srv(bool live)
     settings_set(SET_SNODE_EN, 1.0f);
     wireless_pane_set_srv(&s);
     settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
+    if (live) {
+        /* The band's word for a node that drives, and its rail's chip. */
+        ui_bench_status_t st = *ui_router_status();
+        st.node = UI_NODE_ARMED;
+        st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .mv = 6000u, .has_mv = true };
+        ui_router_set_status(&st);
+    }
 }
 
 /**

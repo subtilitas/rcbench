@@ -878,6 +878,7 @@ static void hpd_readings(int n)
     for (int i = 0; i < n; ++i) {
         servo_screen_supply(&st);
     }
+    supply_screen_push(&st);        /* the band's chip reads SUPPLY's */
 }
 
 /**
@@ -1061,6 +1062,7 @@ static void hitec_view_steps(const char *view)
         press_stop();
         prun(200u);
         hwait(HITEC_PROG_HELD);
+        g_hw.v.on = false;          /* a STOP switches the PD mini off */
         return;
     }
     if (strcmp(v, "-leave") == 0 || strcmp(v, "-classic-leave") == 0

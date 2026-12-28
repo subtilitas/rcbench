@@ -3,10 +3,11 @@
  * @brief The settings backup's views for tools/render_ui.py (render_sbk.h).
  *
  * The card is a folder in memory (sbk_card_rig.h) holding four files a
- * panel wrote: AUTO1.TXT to AUTO3.TXT on 21, 20 and 18 November 2026 by
- * 0.23.15, 0.23.15 and 0.23.12, and SETTINGS.TXT of 2026-11-17 by 0.23.12,
- * edited by hand: three values a load refuses.  The driver's
- * requests run on it between frames, as the logger task runs them.
+ * panel wrote: AUTO1.TXT and AUTO2.TXT on 28 and 27 December 2026 by the
+ * running example version of render_versions.h, AUTO3.TXT and SETTINGS.TXT
+ * on 16 and 15 December by the older one, the last edited by hand: three
+ * values a load refuses.  The driver's requests run on it between frames,
+ * as the logger task runs them.
  *
  * setup-card-backup: SD CARD scrolled to its end, SAVE SETTINGS just
  * written.  setup-backup: BACKUP from LOAD SETTINGS, AUTO1.TXT chosen.
@@ -21,6 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "render_versions.h"
 #include "sbk_card_rig.h"
 #include "sbk_ctl.h"
 #include "sbk_screen.h"
@@ -149,6 +151,8 @@ static void put(const char *name, const char *version, const char *written,
  *         language @p lang. */
 static void fill_card(int lang)
 {
+    const ex_version_t running = ex_version(EX_VER_RUNNING);
+    const ex_version_t older = ex_version(EX_VER_OLDER);
     fake_fresh();
     s_have = false;
     settings_set_store(&k_mem);
@@ -157,16 +161,16 @@ static void fill_card(int lang)
     settings_set(SET_OUT_RAMP, 60.0f);
     settings_set_text(SET_TEXT_DUT_NAME, "WING L");
     (void)settings_save();
-    put("SETTINGS.TXT", "0.23.12", "2026-11-17 19:42:10 UTC", true);
+    put("SETTINGS.TXT", older.text, "2026-12-15 19:42:10 UTC", true);
     settings_set_text(SET_TEXT_DIAL_NAME, "DIAL-3A10");
     (void)settings_save();
-    put("AUTO3.TXT", "0.23.12", "2026-11-18 08:15:02 UTC", false);
+    put("AUTO3.TXT", older.text, "2026-12-16 08:15:02 UTC", false);
     settings_set(SET_DIM_AFTER, 5.0f);
     (void)settings_save();
-    put("AUTO2.TXT", "0.23.15", "2026-11-20 21:03:47 UTC", false);
+    put("AUTO2.TXT", running.text, "2026-12-27 21:03:47 UTC", false);
     settings_set(SET_PACK_CELLS, 4.0f);
     (void)settings_save();
-    put("AUTO1.TXT", "0.23.15", "2026-11-21 14:05:33 UTC", false);
+    put("AUTO1.TXT", running.text, "2026-12-28 14:05:33 UTC", false);
 }
 
 /** @brief SD CARD's list dragged to its end. */

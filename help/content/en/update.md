@@ -30,13 +30,13 @@ A build with `RCBENCH_SIGN_ENFORCE=1` writes nothing after the first hold. It sh
 
 ![Written and checked: the panel restarts](view:panel-update-done)
 
-After writing, the panel reads back and checks the slot, selects it for startup and restarts. The splash shows the new version, and the band reports `Panel firmware 0.22.1 installed.`.
+After writing, the panel reads back and checks the slot, selects it for startup and restarts. The splash shows the new version, and the band reports `Panel firmware 0.24.2 installed.`.
 
 The first startup of a new build is a trial. If touch is unavailable, the panel immediately restores the previous build because STOP cannot be operated. With display and touch working, the build is kept once the card has been tried, settings are loaded, the control and logger tasks are running, and a complete frame is displayed. No card counts as a completed card check. The panel does not wait for the IOmcu.
 
 After 30s, the build is kept once the screen is running, even if other components are missing. Keeping the build waits while the bench is ARMED or the supply output is on.
 
-A fault, watchdog reset, restart or power cut before the build is kept restores the previous build. The band then reports `Panel firmware 0.22.1 did not start, 0.22.0 runs again. Try the update again.`. If keeping a working build fails, it reports `Panel firmware 0.22.1 was not kept: the next restart brings back the version before. Install it again on UPDATES.`. Before restarting, the installer records the installed version in NVS (non-volatile storage). This lets the `failed to start` message survive a restart, fault or power cut during the trial and appear once.
+A fault, watchdog reset, restart or power cut before the build is kept restores the previous build. The band then reports `Panel firmware 0.24.2 did not start, 0.24.1 runs again. Try the update again.`. If keeping a working build fails, it reports `Panel firmware 0.24.2 was not kept: the next restart brings back the version before. Install it again on UPDATES.`. Before restarting, the installer records the installed version in NVS (non-volatile storage). This lets the `failed to start` message survive a restart, fault or power cut during the trial and appear once.
 
 ## The write failed
 

@@ -215,6 +215,12 @@ eingesteckte Karte wird sofort gelesen.
 | HELIKOPTER | Taumelscheibenservos 3 oder 4, Extra-Servos 0 bis 4; der Heckrotor hat ein Servo |
 | SERVOS OHNE MODELL | wie viele, 1 bis 4 |
 
+![Ein Motormodell mit allen Rudern, die es haben kann](img/de/plane-motor.png)
+![Ein Kunstflugmodell](img/de/plane-aero.png)
+![Ein Delta](img/de/plane-delta.png)
+![Ein Helikopter](img/de/plane-heli.png)
+![Servos auf dem Tisch](img/de/plane-table.png)
+
 - **Der Name** ist der Ordner des Modells auf der Karte: höchstens 23 Zeichen, ohne
   die Zeichen, die ein Dateiname auf der Karte nicht annimmt. Ä, Ö, Ü und ß zählen
   2. Solange er fehlt, ist ANLEGEN grau. Ein Name, den es auf der Karte schon gibt,
@@ -338,6 +344,8 @@ Eine Art Lauf gilt für die ganze Serie:
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
 | LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SUCHEN+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SUCHEN+PROG: KST, Chaservo und Hitec |
 | AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servo Modul mit den Pulsen STANDARD |
+
+![LIMIT RUN gewählt, mit NUR SUCHEN](img/de/plane-batch-runs-limit.png)
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
 eingestellt ist:
@@ -538,6 +546,10 @@ und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein sp�
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
+![LIMIT RUN vor GO](img/de/plane-batch-limit-ready.png)
+![Die Suche läuft](img/de/plane-batch-limit-running.png)
+![NUR SUCHEN: Beide Enden dieses Servos blockieren](img/de/plane-batch-search-binds.png)
+
 Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht ausgelesen: Prüfe Kabel und Strom.`, und in der ÜBERSICHT steht SERVOWERTE mit
 `NICHT AUSGELESEN`. In `batch_NNN.csv` sind seine Zellen `family` und `model` leer. Die
 gefundenen Enden gelten trotzdem.
@@ -685,6 +697,8 @@ nicht bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
 | RUDER AUTO | die Ausschläge nach oben und unten, Seitenruder links und rechts, in ° | der Ausschläge |
 | LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |
 | AUTOMATISCHER TEST | Stellzeit, Haltestrom und höchster Strom | jedes der drei Werte |
+
+![Eine Serie LIMIT RUN: Ein Ende blockiert](img/de/plane-sum-limit-binds.png)
 
 Ein Wert wird bewertet: Ein Ausschlag ist rot, wenn er um mehr als die TOLERANZ seiner
 [Gruppe](#ausschläge-je-gruppe) vom Sollwinkel abweicht. Es gilt die Toleranz, mit der der

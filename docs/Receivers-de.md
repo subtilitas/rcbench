@@ -256,7 +256,7 @@ Bytezahl und des Decoders entfallen.
 
 ![ROHDATEN mit einem 72-Byte-Frame und dem Feld PROG 5V](img/de/analyser-raw-long-rbmod.png)
 
-![ROHDATEN ohne Frame, mit 16 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
+![ROHDATEN ohne Frame, mit 4 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
 
 ## S.BUS
 

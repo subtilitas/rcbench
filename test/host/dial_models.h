@@ -17,6 +17,7 @@
 
 #include "dial_face.h"
 #include "dialknob.h"
+#include "render_versions.h"
 
 /** @brief The faces with a fixed model, in the committed images' order. */
 typedef enum {
@@ -262,8 +263,10 @@ static inline void dial_model(dial_model_t *m, int id, uint8_t lang)
         m->view.upd = id == DM_UPDATE_ASK ? DIAL_UPD_ASK : DIAL_UPD_SEND;
         m->view.upd_secs = 27u;
         m->view.upd_pct = 42u;
-        m->view.upd_from[1] = 24u;
-        m->view.upd_to[1] = 25u;
+        for (int k = 0; k < 3; ++k) {
+            m->view.upd_from[k] = (uint16_t)ex_version(EX_VER_OLDER).n[k];
+            m->view.upd_to[k] = (uint16_t)ex_version(EX_VER_RUNNING).n[k];
+        }
         break;
     case DM_OFF_WARN:
     case DM_OFF_ASK:

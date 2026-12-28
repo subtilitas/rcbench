@@ -32,7 +32,7 @@ Nach vollständigem Halten übernimmt das Update das Panel. Die Verbindung wird 
 | Schritt | Vorgang |
 |---|---|
 | `Firmware wird vorbereitet.` | Das Panel berechnet die Prüfsumme des Images, 8KiB je Schritt. |
-| `Firmware wird gesendet.` | Das Panel sendet Blöcke von je 64 Bytes und zeigt den Fortschritt, etwa `Block 1497 von 2994, 50%`. |
+| `Firmware wird gesendet.` | Das Panel sendet Blöcke von je 64 Bytes und zeigt den Fortschritt, etwa `Block 2709 von 5418, 50%`. |
 | `IOmcu prüft die Firmware.` | Der IOmcu berechnet die Prüfsumme des beschriebenen Slots. |
 | `IOmcu startet die neue Firmware.` | Der IOmcu startet den neuen Slot auf Probe. |
 | `Neue Firmware wird dauerhaft übernommen.` | Das Panel liest die Identität des neuen Images aus und übernimmt es dauerhaft. |
@@ -45,7 +45,7 @@ Nach dem Update kehrt das Panel zu [Updates](updates.md) zurück. Das Alarmband 
 
 | Alarm | Bedeutung |
 |---|---|
-| `IOmcu auf 0.22.0 aktualisiert.` | Das neue Image läuft und ist dauerhaft übernommen. |
+| `IOmcu auf 0.24.1 aktualisiert.` | Das neue Image läuft und ist dauerhaft übernommen. |
 | `IOmcu-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | Seit 4s kam keine Antwort. |
 | `IOmcu-Update abgebrochen: abgelehnt, Fehler 6. Vorherige Firmware läuft.` | Der IOmcu hat einen Schritt abgelehnt. |
 | `IOmcu-Update abgebrochen: kam beschädigt an, versuche es neu. Vorherige Firmware läuft.` | Die SHA-256-Prüfsumme des Slots stimmt nicht mit der des Images überein. |
