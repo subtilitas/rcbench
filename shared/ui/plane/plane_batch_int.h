@@ -400,9 +400,9 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n);
  *  @param ink   Receives it.
  *  @return false for one without a result. */
 bool pl_state_ink(uint8_t state, gfx_color_t *ink);
-/** @brief A result's sign right of and above its dot's center, px each: clear
- *         of the port's text at every size of the dot. */
-#define PLANE_DOT_SIGN 18
+/** @brief A result's sign right of and above its dot's center, px each: its
+ *         ground ends 2px or more before the port's text, J1-4 the widest. */
+#define PLANE_DOT_SIGN 21
 /** @brief A result's sign as on the READY card, so it reads without its
  *         colour: a check, a cross on a disc, a triangle, else a dash.
  *  @param c   The canvas.

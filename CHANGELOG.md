@@ -156,6 +156,9 @@ history is in git.
 - SERVO NODE > POWER, guide open: a tap over ALL PORTS OFF while every output is off is the guide's alone. It closed the
   guide and sent an OFF. With an output on, or an ON on its way, the press switches off as before.
 - SERVO NODE > TEST's guide names the key as it reads: STOP TEST while a run goes, not HOLD 2s: ARM + START.
+- PLANE: the sign of a finished servo stands clear of its port's name. It touched the last digit of J1-1 to J1-4.
+- PLANE's list of a servo node's ports writes every name whole, in two lines where one is too short: `QUERRUDER RECHTS`
+  was cut to `QUERRUD..RECHTS`.
 
 ## 0.24.1-rc8 - 2026-12-28
 

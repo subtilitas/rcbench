@@ -63,6 +63,14 @@
 #define PL_POP_LINES 6    /**< rows of a list's column at most            */
 #define PL_POP_TURN_W 80  /**< PREV's and NEXT's width there, px          */
 #define PL_POP_CLOSE_W 104 /**< CANCEL's, px                              */
+#define PL_POP_CELLS 15   /**< the cells of 8px of a name in one of two
+                               columns: 122px                             */
+#define PL_POP_NAME_DX 30 /**< from a port, S9 in 10 x 20, to the first line
+                               of its name beside it, px                  */
+#define PL_POP_BESIDE 11  /**< the cells of 8px beside the port           */
+_Static_assert(PL_POP_NAME_DX + 8 * PL_POP_BESIDE <= (PL_POP_W - 20) / 2 - 18
+                   && 8 * PL_POP_CELLS <= (PL_POP_W - 20) / 2 - 18,
+               "a name's lines end inside one of the list's two columns");
 
 _Static_assert(PL_ROWS == (int)PLANE_LIST_PAGE, "the driver reads a page");
 _Static_assert(PL_ROW_H >= UI_TAP_MIN, "a plane's row is a tap target");
@@ -303,6 +311,19 @@ const char *pl_port_refusal(unsigned port);
  *  @param taken Receives whether another position has it.
  *  @return The text. */
 const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken);
+/**
+ * @brief The name of a port's servo in a list of two columns, in one line or
+ *        two: whole for every name of a plane's places, "QUERRUDER RECHTS
+ *        AUSSEN" the longest.
+ * @param who    The name.
+ * @param beside Whether its first words stand beside the port, up to
+ *               PL_POP_BESIDE cells; not for a first word that is longer.
+ * @param top    Receives the line beside the port, "" for none.
+ * @param low    Receives the line under it, cut to PL_POP_CELLS cells.
+ * @param n      Bytes at each, 40 or more.
+ * @return 2 with the first words beside the port, 1 with all under it.
+ */
+int pl_pop_lines(const char *who, bool beside, char *top, char *low, size_t n);
 /** @brief A button of the screen: @p id's, grey when @p on is false, the
  *         primary colour when @p go.
  *  @param c The canvas of the body.

@@ -101,6 +101,81 @@ static void guide_fits(void)
     check_pages(plane_screen(), "plane");
 }
 
+/* A dot's port as drawn, J1-4 in 10 x 20 the widest: every lit pixel stands
+ * 2px or more off the ground of the result's sign. */
+TEST_CASE(a_results_sign_stands_clear_of_the_port)
+{
+    enum { S = 64, M = S / 2 };
+    static const struct { const char *text; const gfx_font_t *face; } k[] = {
+        { "J1-4", UI_FONT_BAND }, { "J1-1", UI_FONT_BAND },
+        { "S9", UI_FONT_BODY },   { "P4", UI_FONT_BODY },
+    };
+    const int far = READY_SIGN_R + 3 + 2;
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        gfx_color_t fb[S * S];
+        gfx_canvas_t c;
+        unsigned lit = 0u;
+        gfx_canvas_init(&c, fb, S, S, S);
+        gfx_clear(&c, GFX_BLACK);
+        CHECK(gfx_text_width(k[i].face, k[i].text, 1) <= 2 * PLANE_ART_DOT);
+        gfx_text_in(&c, gfx_rect_make(M - PLANE_ART_DOT, M - 12,
+                                      2 * PLANE_ART_DOT, 24),
+                    k[i].text, k[i].face, GFX_WHITE, 1, GFX_ALIGN_CENTER);
+        for (int p = 0; p < S * S; ++p) {
+            if (fb[p] == GFX_BLACK) {
+                continue;
+            }
+            ++lit;
+            const int dx = p % S - (M + PLANE_DOT_SIGN);
+            const int dy = p / S - (M - PLANE_DOT_SIGN);
+            if (dx * dx + dy * dy < far * far) {
+                T_FAIL("%s: a pixel %d, %d from the sign", k[i].text, dx, dy);
+                return;
+            }
+        }
+        CHECK(lit > 20u);
+    }
+}
+
+/* Every name a place of a plane can have stands whole in a node's list of
+ * ports, in English and German. */
+TEST_CASE(the_ports_of_a_node_name_their_servos_whole)
+{
+    static const ui_text_id_t k_kind[] = {
+        TX_PL_K_AILERON, TX_PL_K_FLAP, TX_PL_K_AIRBRAKE, TX_PL_K_ELEVON,
+        TX_PL_K_VTAIL, TX_PL_K_ELEVATOR, TX_PL_K_RUDDER,
+    };
+    static const ui_text_id_t k_side[] = { TX_PL_LEFT, TX_PL_RIGHT };
+    static const ui_text_id_t k_which[] = { TX_PL_OUTER, TX_PL_INNER };
+    char top[40], low[40], name[64], got[96];
+    for (int de = 0; de < 2; ++de) {
+        ui_text_set_language(de != 0 ? UI_LANG_DE : UI_LANG_EN);
+        for (size_t i = 0u; i < 4u * sizeof(k_kind) / sizeof(k_kind[0]); ++i) {
+            const char *side = ui_tr(k_side[i % 2u]);
+            const char *kind = ui_tr(k_kind[i / 4u]);
+            (void)snprintf(name, sizeof(name), "%s %s%s%s", kind, side,
+                           i % 4u < 2u ? "" : " ",
+                           i % 4u < 2u ? "" : ui_tr(k_which[(i / 2u) % 2u]));
+            CHECK_EQ(pl_pop_lines(name, true, top, low, sizeof(top)), 2);
+            CHECK(gfx_text_cells(top) <= PL_POP_BESIDE);
+            CHECK(gfx_text_cells(low) <= PL_POP_CELLS);
+            (void)snprintf(got, sizeof(got), "%s %s", top, low);
+            CHECK_STR_EQ(got, name);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* One line under the port where every name of the list fits it, and
+     * where a first word has no room beside the port. */
+    CHECK_EQ(pl_pop_lines("AILERON LEFT", false, top, low, sizeof(top)), 1);
+    CHECK_STR_EQ(top, "");
+    CHECK_STR_EQ(low, "AILERON LEFT");
+    CHECK_EQ(pl_pop_lines("TAUMELSCHEIBE 1", true, top, low, sizeof(top)), 1);
+    CHECK_STR_EQ(low, "TAUMELSCHEIBE 1");
+    CHECK_EQ(pl_pop_lines("FLAP 1", true, top, low, sizeof(top)), 2);
+    CHECK_STR_EQ(top, "FLAP 1");
+    CHECK_STR_EQ(low, "");
+}
+
 TEST_CASE(the_hubs_wide_tile_opens_it_and_the_home_tag_returns)
 {
     pcard_fresh();
@@ -953,6 +1028,8 @@ TEST_CASE(the_dial_has_every_control_with_a_label)
 
 int main(void)
 {
+    RUN(a_results_sign_stands_clear_of_the_port);
+    RUN(the_ports_of_a_node_name_their_servos_whole);
     RUN(the_hubs_wide_tile_opens_it_and_the_home_tag_returns);
     RUN(a_new_plane_is_named_counted_and_saved_by_create);
     RUN(a_servo_is_typed_selected_and_taken_off);
