@@ -3569,9 +3569,7 @@ target stays the node port, never the local outputs. LIVE, SWEEP,
 RUDDER, LIMIT RUN and RUDDER AUTO drive a node port; TEST's hold starts
 SERVO NODE > TEST on that port
 ([TEST, LIMIT RUN and RUDDER AUTO on a node port](#test-limit-run-and-rudder-auto-on-a-node-port)).
-The other function screens drive local ports only and refuse ARM on a
-node target with
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`.
+KST and HITEC run their sessions on the node port and have no ARM.
 [Screens](Screens.md#servo) has the list, the refusals and the port
 names.
 
@@ -3827,7 +3825,7 @@ S3`, or `NO CHANNEL STREAM`); RAIL (LIMIT RUN) and SUPPLY (`NODE RAIL`) the
 rail and the port's switch; PWM reads `--`.
 
 What ends a run on a node port, each with SAFE, the port OFF and the rail
-OFF asked at once (the owner rule: an error switches every output off),
+OFF asked at once (an error switches every output off),
 and the report's `ABORTED` line naming the reason:
 
 | End | Report reason | Error |

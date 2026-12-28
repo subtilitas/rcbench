@@ -148,7 +148,7 @@ A servo whose registers do not fit the known layout is shown and never written: 
 
 ![Edited values on TUNE](view:servo-kst-tune)
 
-Edits remain in a draft on the panel until WRITE. Changed values have an `*` and accent fill. Tap a number for a keypad constrained by the hard limits, STRETCH for a choice list, or a switch to toggle it. TUNE, PULSE and FAILSAFE end with the hint the HITEC programmer shares: `Tap a value to edit it. * marks a change. WRITE n VALUES writes the changes.`
+Edits remain in a draft on the panel until WRITE. Changed values have a cyan `*`. Tap a number for a keypad constrained by the hard limits, STRETCH for a choice list, or a switch to toggle it. TUNE, PULSE and FAILSAFE end with the hint the HITEC programmer shares: `Tap a value to edit it. * marks a change. WRITE n VALUES writes the changes.`
 
 ![The keypad with the range the limits accept](view:servo-kst-keypad)
 ![The STRETCH list](view:servo-kst-stretch)

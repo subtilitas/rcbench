@@ -337,8 +337,7 @@ switched off after CONNECT and stays off. Connect again.` A link lost in the
 
 ![A cycle stopped by ABORT](img/servo-kst-cycle-cut.png)
 
-The 1000ms off time is the upper end of the owner's estimate of 500ms
-to 1000ms. Only off times of 4s or more have been measured.
+The 1000ms off time is the upper end of an estimate of 500ms to 1000ms. Only off times of 4s or more have been measured.
 
 ### The signal level
 
@@ -925,7 +924,7 @@ the title counts them, `FILES 1 TO 5 OF 7`, and `Show more files.` turns
 the page, back to the first after the last. The panel asks the card for
 each page and waits at most 5s for it.
 
-![The second page of 7 files](img/servo-kst-files-next.png)
+![The first page of 7 files](img/servo-kst-files-next.png)
 ![5 files, two to a line](img/servo-kst-files-five.png)
 ![A card without servo files](img/servo-kst-files-none.png)
 

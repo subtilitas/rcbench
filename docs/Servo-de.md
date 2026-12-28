@@ -1963,19 +1963,76 @@ Die Aufzeichnungsansicht erkennt die Spalten an den Namen in der Kopfzeile.
 Der Bericht steht in der Sprache, die beim Start seines Laufs gilt; jedes
 seiner Wörter ist ein Eintrag in `shared/text/include/ui_text.def`, mit
 Englisch und Deutsch ([Sprache der Oberfläche](Language-de.md)).
-Die CSV ist in jeder Sprache englisch. Ein englischer Bericht aus der
-Wiedergabe eines Laufs eines MG90S am Prüfstand mit dem PD mini steht auf
-der [englischen Seite](Servo.md#files); auf Deutsch lauten seine Stufen:
+Die CSV ist in jeder Sprache englisch.
+
+Der Bericht der Wiedergabe eines Laufs eines MG90S-Mikroservos am Prüfstand
+mit dem PD mini (`test/host/fixtures/servo-mg90s.csv`), mit Stellzeit max
+auf 800ms:
 
 ```
+RCBENCH SERVOTEST-BERICHT
 Ergebnis:        BESTANDEN
-...
+Prüfling:        MG90S
+Firmware:        rcbench 0.24.1-rc8
+Aufzeichnung:    .CSV mit derselben Dateinummer; eine Zeile je Netzteilmesswert
+Netzteil:        PD mini
+Strom:           PD mini
+Spannung:        PD mini
+Messwerte:       9.1/s vom Netzteil erfasst, 9.1/s im Test angekommen
+Übersprungen:    0 vom Netzteil erfasste Messwerte erreichten den Test nicht
+Auflösung:       ein Messwert alle 109ms; die gemessene Stellzeit kann um bis zu dieses Intervall zu lang sein
+Verzögerung:     etwa 300ms von einer Stromänderung bis zum Messwert, der sie zeigt
+Wiederholung:    mehrere aufeinanderfolgende Messwerte können denselben Wert enthalten
+Stellzeiten:     Obergrenzen; nicht mit der eingestellten Grenze verglichen
+Konstantstrom:   0 Messwerte des Netzteils, längste Folge 0ms
+Dauer:           184.0s
+CSV-Zeilen:      1684 geschrieben, 0 wegen voller Warteschlange verloren
+
+AKTIVE EINSTELLUNGEN
+Typ:             STANDARD PWM, Mitte 1500us, 1000-2000us, Trimmung +0us, Umkehren AUS
+Pulsrate:        50Hz
+Kann zerstören:  keine aktiv
+HV-Servo:        AUS, keine Stufe über 6.0V
+Endlagen:        1100us und 1900us (BEREICH 80% von WEG +/-90°)
+Stufen:          4.80V 6.00V
+Brown-out:       ab 5.00V abwärts in Schritten von 0.20V bis 3.00V
+Strombegrenzung: 2.00A
+Zeiten:          Einschwingzeit 500ms, Ruhezeit 1000ms, Haltezeit 200ms (Haltestrom über 600ms gemessen)
+Länge:           60s je Stufe
+Grenzen:         Ruhestrom AUS, Haltestrom AUS, Stellzeit 800ms, Blockieren 1.50A
+
 ERGEBNISSE JE STUFE (Ströme in mA, Zeiten in ms)
  Soll   Ist     V                             Halten Halten
     V     V   min   Ruhe  Schw. Beweg. Spitze  unten   oben Stell. Längste  Anz. Spät Unerk.
  4.80  4.80  4.80      4     20     37     65      1      1    861     989    41    0      0
  6.00  6.00  5.99      1     20     40     77      1      1    892     978    41    0      0
+Schw.: Bewegungsschwelle = max(0.020A, 3 x Ruherauschen), bezogen auf den Strom vor dem Befehl.
+Ankunft: Der Strom muss zuerst um Schw. über dem Haltestrom der Endlage liegen. Danach gilt der erste Messwert innerhalb 0.05A des Haltestroms.
+Spät: erkannte Bewegungen, die ihr Ziel nicht innerhalb von 3300ms erreichten.
+Unerk.: Bewegungen ohne erkannten Bewegungsbeginn; keine Stellzeit gemessen, nicht als spät gezählt.
+
+BROWN-OUT
+Bewegung erkannt bei jeder Stufe bis 3.00V; tiefer nicht gemessen.
+Bewegung erkannt: Ein Strommesswert weicht um mehr als Schw. (0.023A bei 3.00V) vom Wert vor der Bewegung ab.
+
+VERGLEICH MIT GRENZEN
+Ruhestrom        Höchstwert 0.004A, Grenze AUS: nicht geprüft
+Haltestrom       Höchstwert 0.001A, Grenze AUS: nicht geprüft
+Stellzeit        längste 989ms, Grenze 800ms: Obergrenze, nicht gegen die Grenze geprüft
+Blockierschwelle Höchstwert 0.077A, Grenze 1.50A: BESTANDEN
+Verspätet        0 Bewegungen: BESTANDEN
+Unerkannt        0 Bewegungen: BESTANDEN
+Brown-out-Start  Bewegung erkannt bei 5.00V: BESTANDEN
+
+NICHT GEMESSEN
+Position: Die Lage des Ruderhorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Netzteilstrom.
+Stromspitzen zwischen zwei Messwerten: das Netzteil meldet einen Wert je Messung.
+Übertragungszeit des Befehls vom Panel zum Pin; in jeder Stellzeit enthalten.
 ```
+
+Jede Bewegung ist an der Schwelle von 0,020A erkannt und kommt an. Der
+Brown-out-Teil spielt bei jeder Spannung die Antwort bei 5,00V ab und sagt
+nichts über dieses Servo unter 5,00V.
 
 Dieselbe Wiedergabe eines 1102HB, das 0,015 bis 0,029A hält und in
 Bewegung bis 0,039 bis 0,044A zieht, lautet `NICHT MESSBAR - bei 25 von 46
@@ -3809,9 +3866,7 @@ bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP, RUDDER,
 LIMIT RUN und RUDER AUTO treiben einen Modulport; das Halten von TEST
 startet SERVO MODUL > TEST an diesem Port
 ([TEST, LIMIT RUN und RUDER AUTO an einem Modulport](#test-limit-run-und-ruder-auto-an-einem-modulport)).
-Die anderen Funktionsbildschirme treiben nur lokale Ports und lehnen ARM
-bei einem Modulziel ab mit
-`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVO MODUL`.
+KST und HITEC führen ihre Sitzungen am Modulport und haben kein ARM.
 [Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
 
@@ -4084,7 +4139,7 @@ Ein Ablauf ARM + START, der vor dem Lauf scheitert (sein ARM nicht in
 Port AUS und Schiene AUS und schaltet keine lokale Versorgung.
 
 Was einen Lauf an einem Modulport beendet, jedes mit SAFE, Port AUS und
-Schiene AUS sofort angefordert (Regel des Eigentümers: ein Fehler
+Schiene AUS sofort angefordert (ein Fehler
 schaltet alle Ausgänge ab), und die Zeile `ABGEBROCHEN` des Berichts mit dem
 Grund:
 

@@ -375,7 +375,7 @@ mit ausgeschaltetem Ausgang.
 
 ![Ein Zyklus, durch ABBRECHEN beendet](img/de/servo-kst-cycle-cut.png)
 
-Die Ausschaltzeit von 1000ms beruht auf der Schätzung des Eigentümers von
+Die Ausschaltzeit von 1000ms ist das obere Ende einer Schätzung von
 500ms bis 1000ms. Gemessen wurden nur Ausschaltzeiten von 4s und mehr.
 
 ### Der Signalpegel
@@ -1013,7 +1013,7 @@ zuerst. Über die Liste ist jede Servodatei auf der Karte erreichbar. Bei mehr a
 ersten. Das Panel fragt die Karte für jede Seite und wartet höchstens 5s
 darauf.
 
-![Die zweite Seite von 7 Dateien](img/de/servo-kst-files-next.png)
+![Die erste Seite von 7 Dateien](img/de/servo-kst-files-next.png)
 ![5 Dateien, zwei je Zeile](img/de/servo-kst-files-five.png)
 ![Eine Karte ohne Servodateien](img/de/servo-kst-files-none.png)
 

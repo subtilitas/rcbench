@@ -148,7 +148,7 @@ Passt die Registerbelegung nicht zum bekannten Layout, bleibt das Servo schreibg
 
 ![Geänderte Werte auf ABSTIMMEN](view:servo-kst-tune)
 
-Änderungen bleiben bis zum Schreiben im Entwurf auf dem Panel. Ein `*` und die Akzentfarbe markieren geänderte Werte. Tippe auf eine Zahl für das Tastenfeld innerhalb der harten Grenzen, auf STRETCH für die Auswahlliste oder auf einen Schalter zum Umschalten. ABSTIMMEN, PULS und FAILSAFE enden mit dem Hinweis, den die HITEC-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert Änderungen. n WERTE SCHREIBEN schreibt sie.`
+Änderungen bleiben bis zum Schreiben im Entwurf auf dem Panel. Ein `*` in Cyan markiert geänderte Werte. Tippe auf eine Zahl für das Tastenfeld innerhalb der harten Grenzen, auf STRETCH für die Auswahlliste oder auf einen Schalter zum Umschalten. ABSTIMMEN, PULS und FAILSAFE enden mit dem Hinweis, den die HITEC-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert Änderungen. n WERTE SCHREIBEN schreibt sie.`
 
 ![Das Tastenfeld mit dem Bereich, den die Grenzen annehmen](view:servo-kst-keypad)
 ![Die Liste von STRETCH](view:servo-kst-stretch)
