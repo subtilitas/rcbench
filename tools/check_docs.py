@@ -897,6 +897,8 @@ def compile_table(text: str) -> dict[str, tuple[bool, bool, bool]]:
 def check_compile_table(problems: list[str]) -> None:
     """The `Who compiles what` table matches the three build files.
 
+    STATUS.md, docs/Building.md and docs/Building-de.md carry it.
+
     Derived from firmware/panel/main/CMakeLists.txt (REQUIRES, closed over
     each module's REQUIRES), firmware/iomcu/CMakeLists.txt and
     test/host/CMakeLists.txt (add_subdirectory), not copied from the page.
@@ -908,7 +910,8 @@ def check_compile_table(problems: list[str]) -> None:
     for mod in shared_modules():
         truth[mod] = (mod in panel, mod in iomcu, mod in host)
 
-    for doc in (REPO / "STATUS.md", DOCS / "Building.md"):
+    for doc in (REPO / "STATUS.md", DOCS / "Building.md",
+                DOCS / "Building-de.md"):
         table = compile_table(read(doc))
         if not table:
             problems.append(f"{doc.name}: no `Module | panel | iomcu | host` "

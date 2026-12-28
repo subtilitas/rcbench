@@ -363,6 +363,42 @@ def test_a_tree_without_protocols_is_read(tree, monkeypatch):
         "Building-de.md: the tree omits shared/gfx/"]
 
 
+def compile_tables(tree, monkeypatch, german_cell):
+    """The problems the compile table check finds for one module.
+
+    Args:
+        tree: The temporary repository.
+        monkeypatch: Replaces the build file readers.
+        german_cell: The panel cell of Building-de.md; the build files and
+            the other two pages say panel, no IOmcu, host.
+    """
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    monkeypatch.setattr(cd, "shared_modules", lambda: ["gfx"])
+    monkeypatch.setattr(cd, "panel_modules", lambda: {"gfx"})
+    monkeypatch.setattr(cd, "modules_built_by",
+                        lambda cmake: set() if "iomcu" in str(cmake)
+                        else {"gfx"})
+    (tree / "docs").mkdir(exist_ok=True)
+    for path, yes in ((tree / "STATUS.md", "yes"),
+                      (tree / "docs" / "Building.md", "yes"),
+                      (tree / "docs" / "Building-de.md", german_cell)):
+        path.write_text("| Module | panel | iomcu | host |\n"
+                        f"| `gfx` | {yes} | no | {yes} |\n",
+                        encoding="utf-8")
+    problems = []
+    cd.check_compile_table(problems)
+    return problems
+
+
+def test_the_german_compile_table_is_held_to_the_build_files(tree,
+                                                             monkeypatch):
+    """The German compile table is held to the build files."""
+    assert compile_tables(tree, monkeypatch, "ja") == []
+    assert compile_tables(tree, monkeypatch, "nein") == [
+        "Building-de.md: says `gfx` is compiled by none; the build files "
+        "say panel, host"]
+
+
 def suite_tree(tree, status, names="gfx\n    kst_reg\n    kst_wire"):
     """The problems the suite check finds for a STATUS.md of @p status."""
     host = tree / "test" / "host"
