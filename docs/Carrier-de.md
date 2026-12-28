@@ -88,8 +88,8 @@ nutzt, steckt an die Position in der ersten Spalte:
 | 4 | J1 15, J2 1 | PROGP03 | PROGP04 | PWM04 | PWM04 |
 
 In 0.24.0 ist J1 Position 1 der PROG-PORT 4 und J2 Position 1 der Ausgang 3.
-Die Servoschienen folgen in beiden den Positionen: SERVO RAIL B speist J2
-Position 1 und 2, SERVO RAIL A Position 3 und 4.
+Die Servoschienen folgen in beiden den Positionen: SCHIENE B speist J2
+Position 1 und 2, SCHIENE A Position 3 und 4.
 
 Die Reihenfolge der Positionen folgt dem Layout. Jeder Name trägt seine
 Position: PROGP0n ist J1 Position n und PWM0n ist J2 Position n. Das Panel
@@ -283,7 +283,7 @@ die PWM-Pulsrate nicht; PULSRATE der Seite SERVO gilt nur für PWM-Ausgänge.
 
 Wie viele Servos eine Schiene trägt, bestimmen die Strombegrenzung des PD mini
 und der Strom jedes Servos; es wird hier nicht berechnet. Eine Schiene zeigt
-ihren Strom auf SERVO RAIL A oder B ([Der Strommonitor](#der-strommonitor)).
+ihren Strom auf SCHIENE A oder B ([Der Strommonitor](#der-strommonitor)).
 Der Anschluss des S.BUS-Signaldrahts eines Servos an einen 3,3V-Logikpin über
 den 120Ω-Widerstand ist mit keinem Servo gemessen; der Eingangspegel der
 S.BUS-Servos und die Länge einer Daisy-Chain, die sie annehmen, sind nicht

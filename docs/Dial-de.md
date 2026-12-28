@@ -308,7 +308,7 @@ Guition JC3636K518C (K518)".
      write-flash 0x0 rcbench-dial-k518-merged-0.24.1-rc8.bin
    ```
 
-4. Der K518 startet neu und zeigt `NICHT GEBUNDEN` und seinen Namen,
+4. Der K518 startet neu und zeigt `OHNE PANEL` und seinen Namen,
    `DIAL-` und die letzten 4 Hex-Ziffern seiner Adresse.
 
 Das zusammengeführte Image schreibt die Partitionstabelle, also wird der
@@ -410,7 +410,7 @@ SHA-256-Summen in `SHA256SUMS`.
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
-4. Das Dial startet neu und zeigt `NICHT GEBUNDEN` und seinen Namen, `DIAL-`
+4. Das Dial startet neu und zeigt `OHNE PANEL` und seinen Namen, `DIAL-`
    und die letzten 4 Hex-Ziffern seiner Adresse.
 
 Das zusammengeführte Image schreibt die Partitionstabelle, also wird der
