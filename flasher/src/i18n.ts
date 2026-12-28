@@ -142,8 +142,8 @@ const S = {
     `Weiter: Das K518 behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes K518 zeigt ${FRESH.DIAL_NOT_BOUND}: Binde es am Panel: SETUP > WIRELESS > DIAL.`,
   ],
   'nx_node-srv': [
-    'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B and no power-node screen.',
-    'Weiter: Das Servo Modul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsmodul-Bildschirm.',
+    'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B (board 3) or to the RP2354B of the servo node(9x) (board 4), and no power-node screen. Bind it on the panel: SETUP > WIRELESS > SERVO NODE.',
+    'Weiter: Das Servo Modul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B (Board 3) oder zum RP2354B des Servo Modul(9x) (Board 4) und keinen Leistungsmodul-Bildschirm. Binde es am Panel: SETUP > WIRELESS > SERVO MODUL.',
   ],
   'nx_node-ws185': [
     `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.ANODE_ENTRY} (angle role) or ${EN.PNODE_ENTRY} (power role).`,
