@@ -190,8 +190,8 @@ The button is grey and locked while ARMED or ARM is asked, during a sweep, autom
 | `GPIO 4 SERVO PWM`, `GPIO 2 GPIO 4 SERVO PWM` | the GPIOs (general-purpose inputs/outputs) bound as SERVO PWM; more than fit read `+2` |
 | `J2-1,2,4 SERVO PWM` | the same on the rbmod carrier: J2 positions 1, 2 and 4 |
 | `J1-1 PROG PORT`, `J1-1 PROG PORT PWM OFF` | J1 position 1 of the rbmod carrier, with its pulse and without it |
-| `GPIO 13 PROG PORT 1` | programming port 1 and its pin, in the warning colour |
-| `GPIO 13 PORT 1 PWM OFF` | the port is the target and renders no pulse |
+| `GPIO 13 PROG PORT 1` | programming port 1 and its pin |
+| `GPIO 13 PORT 1 PWM OFF` | the port is the target and renders no pulse, in the warning colour |
 | `NO SERVO PWM PIN` | no pin is bound as SERVO PWM |
 | `PINS NOT READ` | no binding has been read |
 | `UNKNOWN` | the IOmcu's programming-port page is not read |

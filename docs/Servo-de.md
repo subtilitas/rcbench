@@ -275,8 +275,8 @@ Tippen auf die Zeile nennen den ganzen Text
 | SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
 | PROGRAMMER | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS: DISARM` | PORT auf PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
-| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SAFE. Gelb: das Halten schaltet es ein und speichert es |
-| PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `WARTET AUF SAFE` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Ein Puls kommt nur bei SAFE, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Gelb bei SAFE: die Rückmeldung wartet auf ihn |
+| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SAFE. Ein Pfeil: das Halten schaltet es ein und speichert es |
+| PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `WARTET AUF SAFE` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Ein Puls kommt nur bei SAFE, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Ein Pfeil bei SAFE: die Rückmeldung wartet auf ihn |
 | BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | `MITTE AUSSERHALB` | PULS MITTE liegt nicht zwischen PULS MIN und PULS MAX |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | `5.0V NICHT ERLAUBT` | ein PD mini speist das Servo, und der erlaubte Sollwertbereich von SUPPLY, eingeengt durch seine AUSGANGSGRENZEN, lässt 5,0V aus. Ein Tippen auf die Zeile öffnet die Einstellungen von SUPPLY bei AUSGANGSGRENZEN |
 
@@ -299,7 +299,7 @@ und die erste Zustandszeile nennt sie.
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
 | PROGRAMMER | `EINE PROGRAMMIERUNG HÄLT DEN PORT: VERLASSE SIE ERST` | `NICHT IM PWM-MODUS` | der Programmierer hält den Port, oder der Port ist nicht für einen Lauf bereit |
-| PD MINI | `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` | `PD MINI: AUSGANG AUS` | ein PD mini antwortet mit ausgeschaltetem Ausgang auf einer anderweitig gespeisten Schiene: die Lesesitzung schaltete ihn neben dem Netzteil ein, das die Schiene speist. Auf einer Schiene unter 3,0V steht er bei SAFE gelb, und das Halten schaltet das PD mini ein |
+| PD MINI | `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` | `PD MINI: AUSGANG AUS` | ein PD mini antwortet mit ausgeschaltetem Ausgang auf einer anderweitig gespeisten Schiene: die Lesesitzung schaltete ihn neben dem Netzteil ein, das die Schiene speist. Auf einer Schiene unter 3,0V zeigt er bei SAFE einen Pfeil, und das Halten schaltet das PD mini ein |
 | SCHIENE | `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN` | `UNTER 4.8V` | kein PD mini antwortet, und die Servoschiene liegt im letzten Fenster des INA3221 unter 4,8V oder ist nicht gelesen |
 
 Ein KST- oder Chaservo-Servo übernimmt geschriebene Werte nach einem
@@ -807,7 +807,7 @@ Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
 | --- | --- |
 | `SERVO OHNE VERSORGUNG` | was das Servo speist, liest AUS |
 | `SERVOVERSORGUNG WIRD ABGESCHALTET` | eine Versorgung, die der Prüfstand schaltet, liest noch EIN, in den ersten 2000ms nach dem Ende |
-| `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
+| `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in Rot mit einem Blitz | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
 | `SERVOVERSORGUNG UNBEKANNT, EVTL. AN: PRÜFE SENSORS`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servo Modul, das keine Daten sendet |
 
 Ein PD mini und PROG 5V sind aus, wo ihr Ausgang AUS liest und der INA3221
@@ -1145,10 +1145,10 @@ Jede Stufe durchläuft diese Phasen:
 | Phase | Das Servo | Endet |
 | --- | --- | --- |
 | SETZEN | auf PULS MITTE; die Spannung wird verlangt; die erste Stufe schaltet den Ausgang ein | wenn das Netzteil den Sollwert auf 0,05V genau zurückliest, spätestens nach 3000ms |
-| EINSCHWINGEN | auf PULS MITTE | nach EINSCHWINGZEIT des Laufs |
+| EINSCHWINGEN | auf PULS MITTE | nach Einschwingzeit des Laufs |
 | RUHE | auf PULS MITTE: der Ruhestrom ist der Mittelwert der Messwerte, das Ruherauschen ihre Standardabweichung | nach 1000ms |
 | BEWEGEN | ein Sprung auf ein Ende, ohne Rampe: TEMPO gilt nicht | bei der Ankunft oder nach 3000ms plus der Verzögerung des Strommessers (3300ms am PD mini): verspätet mit erkannter Bewegung, unerkannt ohne |
-| HOLD | an diesem Ende: der Haltestrom ist der Mittelwert der Messwerte | nach HALTEZEIT, mindestens 600ms |
+| HOLD | an diesem Ende: der Haltestrom ist der Mittelwert der Messwerte | nach Haltezeit, mindestens 600ms |
 
 Die beiden Enden sind die von SWEEP: BEREICH des Wegs zu beiden Seiten von
 PULS MITTE, ohne Trim. Mit den Vorgaben (BEREICH 80%, WEG +/-90 Grad,
@@ -1156,16 +1156,14 @@ PULS MIN 1000us, MAX 2000us) sind das 1100 und 1900us. KURVE und TEMPO
 gelten nur für SWEEP.
 
 Auch nach einem vollständig abgeschlossenen Lauf wird der Ausgang
-ausgeschaltet und das Servo zur Mitte freigegeben. Der Prüfstand bleibt
-ARMED. Die angezeigte Sollposition ist dann wie nach FREIGEBEN die
-Ruhelage: bei STANDARD PWM 1500us, unabhängig von TRIMMUNG. Die nächste
-Ziehbewegung oder Drehknopfbewegung beginnt dort.
+ausgeschaltet, und der Prüfstand schaltet auf SAFE. Die Hornanzeige und
+SOLL-PULSBREITE behalten die zuletzt vom Lauf angeforderte Stellung.
 
 Die ersten beiden Bewegungen jeder Stufe gehen von der Mitte zum unteren
 und dann zum oberen Ende. Sie messen den Haltestrom an beiden Enden und
 zählen nicht zum Ergebnis. Danach folgen Bewegungen von Ende zu Ende:
-entweder die unter BEWEGUNGEN gewählte Anzahl oder so lange wie TESTZEIT
-vorgibt, abhängig von TESTDAUER NACH. Je Stufe werden höchstens
+entweder die unter Bewegungen gewählte Anzahl oder so lange wie Testzeit
+vorgibt, abhängig von Länge nach. Je Stufe werden höchstens
 1000 Bewegungen gezählt.
 
 - **Schwelle:** je Stufe der größere Wert aus 0,020A
@@ -1228,11 +1226,11 @@ Bewegung wird erkannt, jede läuft nach 3000ms aus und zählt als verspätet,
 und der Lauf lautet NICHT BESTANDEN.
 
 **Einschränkung: die Bewegung zur Mitte kann in RUHE reichen.** Mit
-EINSCHWINGZEIT 500ms tragen die Messwerte in RUHE noch das Ende der Bewegung
+Einschwingzeit 500ms tragen die Messwerte in RUHE noch das Ende der Bewegung
 der Stufe zur Mitte: beim 1102HB bei 5,00V 0,025A, fallend auf 0,003A,
 aus der Verzögerung des PD mini von 0,3s und der Bewegung selbst. Das hebt
 den Ruhemittelwert und das Rauschen und damit die Schwelle: dort 0,026A
-statt 0,020A. Eine längere EINSCHWINGZEIT vermeidet diese Überlagerung.
+statt 0,020A. Eine längere Einschwingzeit vermeidet diese Überlagerung.
 
 **Brown-out.** Nach den Stufen, mit BROWN-OUT an: ab 5,00V
 (`SERVO_TEST_BROWNOUT_START_V`) oder der geltenden Spannungsgrenze, wenn
@@ -1325,14 +1323,14 @@ lasen ihn alle 102 bis 106ms. Vom Befehl bis zum ersten Messwert 0,02A
 oft über mehrere Messwerte. Jede am PD mini abgelesene Stellzeit ist darum
 eine Obergrenze: beim MG90S 771 bis 989ms für ein Servo mit etwa 0,1s je
 60 Grad. Der Bericht sagt das in seinen Zeilen `Verzögerung`,
-`Wiederholung` und `Stellzeiten`, und STELLZEIT kann einen Lauf am PD mini
+`Wiederholung` und `Stellzeiten`, und Stellzeit max kann einen Lauf am PD mini
 nicht scheitern lassen: ihre Zeile nennt die längste Stellzeit und lautet
 `Obergrenze, nicht gegen die Grenze geprüft`. Was den Strom misst, wird dem
 Lauf beschrieben (`servo_test_meter_t`: ein Name, die Verzögerung, ob sich
 Messwerte wiederholen, ob Stellzeiten eine Obergrenze sind); ein schnellerer
-Stromsensor setzt seine eigenen Werte und lässt STELLZEIT prüfen. Ein Lauf
+Stromsensor setzt seine eigenen Werte und lässt Stellzeit max prüfen. Ein Lauf
 am Netzteilmodell des Panels nennt keine eigene Verzögerung und prüft
-STELLZEIT wie der PD mini: gar nicht.
+Stellzeit max wie der PD mini: gar nicht.
 
 Am INA3221 ist ein Messwert ein Fenster, gezählt an der Nummer des Fensters:
 springt sie zwischen zwei Fenstern, die der Lauf bekam, um mehr als eins,
@@ -1359,7 +1357,7 @@ Messgerät der Servo-Schiene, wie das Panel es beim Start des Laufs nennt
 | RUHE und HOLD | die Messwerte, die in der Phase genommen wurden | die Fenster, die ganz in der Phase liegen; eines, das vor ihr begann, gehört zu keiner. Am modellierten Prüfstand der Host-Suite liegen in den 1000ms von RUHE 19 bis 20 Fenster und in 600ms Halten 11 bis 12 |
 | BEWEGEN | die Messwerte ab dem Befehl | die Fenster ab dem, das beim Befehl offen ist |
 | Stellzeit | bis zum Messwert, der die Ankunft zeigt: um bis zu einen Messwert und etwa 300ms Verzögerung zu lang | bis zum Fenster, das die Ankunft zeigt: um bis zu zwei Fenster und den Poll, der sie liest, zu lang, 145ms |
-| STELLZEIT | berichtet, nicht geprüft | berichtet, nicht geprüft |
+| Stellzeit max | berichtet, nicht geprüft | berichtet, nicht geprüft |
 | Eine Bewegung ist verspätet nach | 3300ms | 3050ms |
 | Spannung und Strom des Netzteils | jede Zahl und jede Zeile | nicht verwendet und nicht aufgezeichnet |
 | Zustand des Netzteils: antwortet, Ausgang, Abschaltung, zurückgelesener Sollwert, Modus | gelesen | gelesen |
@@ -1384,7 +1382,7 @@ PWM-Frame misst, verwendet der Lauf nicht.
   seine Einstellung nicht`, `er antwortet nicht`, `kein Fenster mit Strommesswert in den letzten 200ms`, `er hat sich zurückgesetzt`, `er arbeitet seit weniger
   als 1s` oder `das Netzteil ist vom Panel simuliert`.
 - **Strom mit Vorzeichen.** Ein negativer Strom ist ein Messwert.
-  RUHESTROM, HALTESTROM, Blockierschwelle und die Spitze nehmen seinen Betrag,
+  Ruhestrom max, Haltestrom max, Blockierschwelle und die Spitze nehmen seinen Betrag,
   CSV und Bericht behalten das Vorzeichen. Ein Lauf, dessen Ruhestrom in
   einer Stufe unter -0,020A liegt (`SERVO_TEST_NEG_IDLE_A`), hat die
   Berichtszeile `Strom in Ruhe negativ: Richtung des Shunts`.
@@ -1407,14 +1405,14 @@ PWM-Frame misst, verwendet der Lauf nicht.
 
 | Regel | Bedingung | Wirkung |
 | --- | --- | --- |
-| Blockierschwelle | ein Messwert nach EINSCHWINGZEIT in einer Spannungsstufe, dessen Betrag über Blockierschwelle liegt | NICHT BESTANDEN |
+| Blockierschwelle | ein Messwert nach Einschwingzeit in einer Spannungsstufe, dessen Betrag über Blockierschwelle liegt | NICHT BESTANDEN |
 | 1s über Blockierschwelle | Messwerte über Blockierschwelle über 1000ms (`SERVO_TEST_STALL_ABORT_MS`) ohne einen bei oder unter dem Wert, in jeder Phase und im Brown-out-Lauf | der Lauf endet, `1s über Blockierschwelle` |
 | 1s Konstantstrom | das Netzteil meldet in jedem Messwert Konstantstrom (CC, constant current), 1000ms (`SERVO_TEST_CC_ABORT_MS`) ab dem ersten | der Lauf endet, `1s im Konstantstrom`, gleich wie Blockierschwelle steht |
 | Konstantstrom unter 1s | | nichts endet und nichts fällt durch; die Berichtszeile `Konstantstrom` nennt die Zahl solcher Messwerte und die längste Folge vom ersten bis zum letzten |
 | Blockierschwelle bei oder über der Strombegrenzung | beim Start des Laufs | der Lauf startet. Die Karte AUTOMATISCHER TEST und der Bericht sagen `Blockierschwelle 3.00A: muss unter Strombegrenzung 2.00A` |
 | Blockierschwelle bei oder über dem Bereich des INA3221 | beim Start des Laufs mit dem INA3221 als Messgerät | der Lauf startet. Die Karte AUTOMATISCHER TEST und der Bericht sagen `Blockierschwelle 2.00A: muss unter INA3221-Bereich 1.638A` |
 
-- Jeder Vergleich eines Stroms mit RUHESTROM, HALTESTROM und Blockierschwelle
+- Jeder Vergleich eines Stroms mit Ruhestrom max, Haltestrom max und Blockierschwelle
   geschieht in ganzen mA, im Urteil wie im Bericht: ein Messwert von 0,050A
   gegen eine Grenze von 0,05A besteht, 0,051A nicht.
 - Am PD mini zählen die 1000ms ab dem ersten Messwert über Blockierschwelle:
@@ -1780,9 +1778,8 @@ wie die Abbruchtabelle sie nennt.
 ### Was einen Lauf beendet
 
 Jeder Abbruch schaltet den Ausgang aus und schreibt trotzdem einen
-Bericht mit ABGEBROCHEN und dem Grund. Bleibt der Prüfstand ARMED,
-wird die Steuerung des Servos freigegeben und die Sollposition kehrt
-zur Ruhelage zurück. Der
+Bericht mit ABGEBROCHEN und dem Grund. Jedes Ende schaltet den Prüfstand
+auf SAFE. Der
 Grund steht auch in der zweiten Zeile des Ergebniskastens auf LIVE und in
 der letzten Zeile der Karte AUTOMATISCHER TEST (`ZULETZT: ABGEBROCHEN -
 STOP`), die dann den Grund statt der Dateien nennt.
@@ -1799,23 +1796,17 @@ stummes Messgerät, behält ihre eigenen Wörter. Die Kennzahl des Grundes
 ([Kennzahlen](#kennzahlen-der-gründe)) bleibt die dessen, was der Lauf sah,
 102 bei verlorenem Link. Firmware 0.24.0 und älter nennt keinen Ort.
 
-Ein
-Fehler schaltet den Prüfstand statt der Freigabe auf SAFE: ein Netzteil, das
+Diese
+Enden sind Fehler: ein Netzteil, das
 nicht antwortet oder abgeschaltet hat, kein neuer Messwert, ein Ausgang, der
 nicht anging, ein nicht bestätigter Sollwert, eine Stufe über der Grenze,
 Blockierschwelle, Konstantstrom, jeder Grund des INA3221 und beide Gründe
 jeder Winkelquelle, des AS5600, der IMU und des Moduls
-([Sicherheit, Fehler](Safety-de.md#fehler)). Auf SAFE schalten auch DISARM,
-STOP und das Verlassen der Seite. Bei manuellen Eingriffen bleibt der Prüfstand ARMED und die Sollposition
-kehrt zur Ruhelage zurück: Berühren der Bedienelemente, Ändern der
-Einstellungen und AUSGANG AUS. Dasselbe gilt bei verlorenen
-Touch-Ereignissen. Eine vom Lauf angeforderte, aber vom Panel noch nicht gesendete Stufe, wenn der Prüfstand auf SAFE schaltet oder
-stoppt, wird nicht gesendet. Nach einem Lauf, den DISARM, STOP oder das
-Verlassen der Seite beendet hat, bleiben die Hornanzeige und SOLL-PULSBREITE auf der zuletzt vom Lauf
-angeforderten Stellung; nach einem Ende, das den
-Prüfstand in ARMED lässt, zeigen sie die Ruhelage, in die die Freigabe die Pins
-stellt, 1500us bei STANDARD PWM, gleich welcher TRIMMUNG, und der nächste Drag
-oder die nächste Knopfdrehung beginnt dort. Nach dem Lauf werden die vorherigen Sollwerte von SUPPLY
+([Sicherheit, Fehler](Safety-de.md#fehler)). Auf SAFE schalten auch
+STOP, das Verlassen der Seite, das Berühren der Bedienelemente, das Ändern
+der Einstellungen, AUSGANG AUS und verlorene Touch-Ereignisse. Eine vom Lauf angeforderte, aber vom Panel noch nicht gesendete Stufe, wenn der Prüfstand auf SAFE schaltet oder
+stoppt, wird nicht gesendet. Nach dem Lauf bleiben die Hornanzeige und SOLL-PULSBREITE auf der zuletzt vom Lauf
+angeforderten Stellung. Nach dem Lauf werden die vorherigen Sollwerte von SUPPLY
 wiederhergestellt, unabhängig von der geöffneten Seite. Das geschieht
 erst, wenn der Ausschaltbefehl des Laufs gesendet wurde, eine spätere
 Messung den Ausgang als ausgeschaltet bestätigt, kein Einschaltbefehl
@@ -1871,11 +1862,11 @@ Die Spannungsstufen erhalten das Urteil NICHT BESTANDEN, wenn eine der
 folgenden Bedingungen erfüllt ist. Der Brown-out-Lauf wird berichtet,
 aber nicht gegen diese Grenzen bewertet:
 
-- der höchste Ruhestrom liegt über RUHESTROM;
-- der höchste Haltestrom liegt über HALTESTROM;
-- die längste Stellzeit liegt über STELLZEIT, wo der Strommesser
+- der höchste Ruhestrom liegt über Ruhestrom max;
+- der höchste Haltestrom liegt über Haltestrom max;
+- die längste Stellzeit liegt über Stellzeit max, wo der Strommesser
   Stellzeiten misst (nicht der PD mini und nicht die Fenster des INA3221);
-- ein Messwert nach EINSCHWINGZEIT liegt über Blockierschwelle;
+- ein Messwert nach Einschwingzeit liegt über Blockierschwelle;
 - eine gezählte Bewegung war verspätet: Bewegung erkannt, keine Ankunft
   binnen des Fensters, 3000ms plus der Verzögerung des Strommessers.
 
@@ -2275,7 +2266,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
 
 ### Ablauf
 
-![RUDER AUTO auf dem rbmod-Carrier, SAFE: PROG 5V, PORT-PWM und ARM gelb, das Halten angeboten](img/de/servo-rudder-auto-rbmod.png)
+![RUDER AUTO auf dem rbmod-Carrier, SAFE: PROG 5V, PORT-PWM und ARM mit Pfeil, das Halten angeboten](img/de/servo-rudder-auto-rbmod.png)
 
 - Die linke Karte hält die Anzeige, Soll bei 1000us und bei 2000us,
   RESERVE und TOLERANZ, NULLPUNKT und MAX LÖSCHEN, die Seitenansicht und
@@ -2531,7 +2522,7 @@ Eine Zeile mit einem Text, der das Halten sperrt, ist rot, auch wenn ein
 anderer ihrer Texte einer ist, den das Halten erledigt: ein Bericht, der
 noch geschrieben wird, steht rot auf ARM, nicht `START SCHALTET ARMED`.
 
-Gelb bei SAFE, vom Halten erledigt: `PROG 5V AUS: START SCHALTET ES
+Ein Pfeil bei SAFE, vom Halten erledigt: `PROG 5V AUS: START SCHALTET ES
 EIN` (PROG 5V), `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` (PD MINI, nur
 solange der INA3221 die Schiene unter 3.0V misst: eine Schiene, die bei
 ausgeschaltetem Ausgang mehr misst, wird anderweitig versorgt, und die Zeile
@@ -3003,7 +2994,7 @@ Amplitude in Grad (BEREICH des Wegs zu beiden Seiten von PULS MITTE):
 TEMPO unter 100% erlaubt 3,6 Grad/s je Prozent: 36 Grad/s bei 10%,
 356,4 Grad/s bei 99%. Bei 100% wird der Befehl nicht verlangsamt, und
 nichts wird begrenzt. Ein Rechteck ist bei jedem TEMPO unter 100%
-begrenzt. HALTEZEIT beeinflusst diese Grenze nicht: Sie verlängert die Pausen an
+begrenzt. Haltezeit beeinflusst diese Grenze nicht: Sie verlängert die Pausen an
 den Enden, nicht die Bewegung dazwischen. Die Zeile folgt den Einstellungen, vor dem Druck auf SWEEP und
 während er läuft. `sweep_slew_limited()` in `shared/servo/servo_sweep.c`
 entscheidet das, in den Befehlseinheiten, in denen der IOmcu die Rampe
@@ -3151,7 +3142,7 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   Zelle `info` trägt den Schlüssel `id`, und jeder Bericht hat unter dem
   Prüfling die Zeile `Servo-ID:`.
 - Eine Art, die 999 enthält, nimmt keinen weiteren Lauf: der Lauf geht
-  ohne Aufzeichnung weiter, und das Band meldet `Dieses Servo hat 999 Dateien, LIMIT RUN 999 ist die letzte: Lauf fehlt. Lösche welche in FILES.` Die 3 anderen Arten dieses Servos
+  ohne Aufzeichnung weiter, und das Band meldet `999 ist für LIMIT RUN belegt: Lauf nicht aufgezeichnet. Lösche die Datei in FILES.` Die 3 anderen Arten dieses Servos
   zählen weiter.
 - USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
@@ -3494,7 +3485,7 @@ offenen Liste; unter dem Feld der Liste gehört ein Druck der Liste.
 `2s HALTEN: ARM + START` startet einen Lauf. Er wird mit dem ersten Grund im Band
 abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, das Modul
 nicht SAFE, kein Kanal gewählt,
-`S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: IN OUTPUTS BINDEN`,
+`S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: ORDNE IN OUTPUTS EINEN ZU`,
 `S4: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER`, keine Stufe, der Sollwert nicht
 gelesen, ein manuelles Log auf LOG läuft, oder die Dateien des letzten
 Laufs gehen noch auf die Karte. Der Lauf bindet keinen Slot: das macht
@@ -4037,10 +4028,11 @@ einen Lauf einrichten:
    MODUL`, dann das 2s-Halten der RUN-Karte am Modul.
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
-RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo ohne
-Programmierer für KST oder Hitec D läuft an einem Modulport weder mit LIMIT
-RUN noch mit RUDER AUTO, wie RUDER AUTO an einem lokalen Port: der Lauf
-endet nach seinem ersten CONNECT, ohne ein Ende zu suchen.
+RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo, das
+kein Programmierer liest, läuft im LIMIT RUN mit NUR SUCHEN und SERVOPULSE
+auf BEHALTEN: die Suche geht dann von PULS MITTE bis PULS MIN und PULS MAX,
+wie an einem lokalen Port. SUCHEN + PROGRAMMIEREN und RUDER AUTO enden nach
+dem ersten CONNECT, ohne ein Ende zu suchen.
 
 START braucht, nach Kanalstrom und Seiten des Moduls wie bei LIVE:
 
@@ -4138,8 +4130,8 @@ Grenzen an einem Modulport:
 CENTER für eine andere Seite des Panels: eine Konfiguration, eine Liste
 dessen, was den Start zurückhält, 2s Halten, der Zustand, STOP und ein
 Ergebnis. Die Läufe, ihr Schutz und ihre Dateien sind die der SERVO-Seiten;
-die Einstellungen der SERVO-Seiten stehen nach einem Lauf unverändert. Noch
-nutzt es keine Seite des Panels.
+die Einstellungen der SERVO-Seiten stehen nach einem Lauf unverändert. Die
+Serien von [MODELL](Planes-de.md) laufen darauf.
 
 - CENTER bringt den Servo eines Ports auf PULS MITTE und hält ihn dort, bis der
   Strom 500ms lang innerhalb von 100mA bleibt, frühestens 1000ms nach dem letzten
@@ -4281,7 +4273,7 @@ Namen sind die von `servo_run_code_t`.
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 40% des Weges seiner Seite, vom Menschen gelassen |
 | 323 | `SERVO_RUN_C_ROOM` | RUDER AUTO in der Serie eines Modells: das gelesene Servo dreht das Ruder zu nahe an die Senkrechte für das Winkelmodul; nichts geschrieben |
-| 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: das neue NEUTRAL liegt außerhalb von 1360 bis 1640us; nichts geschrieben |
+| 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: das neue NEUTRAL liegt außerhalb von 1360 bis 1640us; nichts geschrieben. FINE CENTER ist in jedem Image gesperrt (`SERVO_FINE_KST_SIGN`, [Modelle](Planes-de.md)), deshalb endet kein Lauf damit |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |
