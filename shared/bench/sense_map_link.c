@@ -385,6 +385,13 @@ void sense_map_link_done(sense_map_link_t *s, int result,
     }
     const sense_map_link_op_kind_t op = s->pending;
     s->pending = SENSE_MAP_LINK_OP_NONE;
+    if (result == SENSE_MAP_LINK_NO_ANSWER && op == SENSE_MAP_LINK_OP_WRITE) {
+        /* Taken or not, the page alone can say: read again before the map
+         * asked is compared with it, and SENSE with it, its mirror. */
+        s->known  = false;
+        s->reread = true;
+        return;
+    }
     if (result == SENSE_MAP_LINK_NO_ANSWER || op == SENSE_MAP_LINK_OP_NONE) {
         return;                         /* owed still: asked again */
     }

@@ -31,6 +31,9 @@ static uint16_t minor;
 static unsigned writes, reads;
 static bool     refuse;           /* the page refuses every write */
 static bool     drop;             /* the next reply is lost */
+static unsigned taken;            /* of the next write only so many registers
+                                     are taken, 0 all */
+static int      taken_said = SENSE_LIMIT_LINK_NO_ANSWER; /* and the answer */
 
 static int far_exchange(const sense_limit_link_op_t *op, uint16_t *regs)
 {
@@ -44,6 +47,13 @@ static int far_exchange(const sense_limit_link_op_t *op, uint16_t *regs)
         ++writes;
         if (refuse) {
             return LINK_NACK_BAD_VALUE;
+        }
+        if (taken != 0u) {
+            /* The link's frames of 4: the first ones in the page. */
+            const uint8_t n = (uint8_t)taken;
+            taken = 0u;
+            CHECK_EQ(sense_limit_write(&pg, op->off, n, op->regs), 0u);
+            return taken_said;
         }
         const uint8_t nack = sense_limit_write(&pg, op->off, op->n, op->regs);
         return (nack == 0u) ? SENSE_LIMIT_LINK_ACK : (int)nack;
@@ -513,6 +523,37 @@ TEST_CASE(twelve_channels_over_each_get_their_turn)
     CHECK_EQ(told, 0x0FFFu);
 }
 
+/* The limits go in frames of 4: an answer lost, or a frame refused, after
+ * the page took the first ones, and the limits back at what was held.  The
+ * page is read, and put back. */
+TEST_CASE(a_write_taken_in_part_is_settled_by_the_page)
+{
+    static const struct { unsigned n; int said; } k[] = {
+        { 4u, SENSE_LIMIT_LINK_NO_ANSWER },
+        { 8u, SENSE_LIMIT_LINK_NO_ANSWER },
+        { 12u, SENSE_LIMIT_LINK_NO_ANSWER },
+        { 4u, LINK_NACK_BAD_VALUE },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        fresh(27u, 1000u);
+        want_one(0, 500u);
+        polls(20);
+        CHECK_EQ(pg.limit[LINK_SL_LIMIT_0], 500u);
+        want_one(0, 900u);
+        taken = k[i].n;
+        taken_said = k[i].said;
+        for (unsigned p = 0u; p < 40u && taken != 0u; ++p) {
+            poll_once();
+        }
+        CHECK_EQ(taken, 0u);
+        CHECK_EQ(pg.limit[LINK_SL_LIMIT_0], 900u);
+        want_one(0, 500u);
+        polls(40);
+        CHECK_EQ(pg.limit[LINK_SL_LIMIT_0], 500u);
+        CHECK_EQ(sense_limit_link_status(&ll), SENSE_LIMIT_ST_HELD);
+    }
+}
+
 int main(void)
 {
     RUN(nothing_goes_to_an_iomcu_older_than_4_27);
@@ -527,5 +568,6 @@ int main(void)
     RUN(a_bit_is_told_with_the_limit_it_passed);
     RUN(a_trip_keeps_the_limit_it_was_judged_by);
     RUN(twelve_channels_over_each_get_their_turn);
+    RUN(a_write_taken_in_part_is_settled_by_the_page);
     return test_summary("sense_limit_link");
 }

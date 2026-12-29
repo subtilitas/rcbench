@@ -36,7 +36,8 @@
  * each change in flash.  A frame the page refuses is not written again
  * until the set-up changes -- except a bus frame whose SDA and SCL are one
  * I2C block's pair, refused for pins something else holds, which is
- * offered again every SENSE_LINK_BUS_RETRY_MS and said once.  Two set-ups are not written at all, and said
+ * offered again every SENSE_LINK_BUS_RETRY_MS and said once.  A frame not
+ * answered may have been taken: the page is read again first.  Two set-ups are not written at all, and said
  * once per edit: a part enabled with SDA or SCL unset, and both parts
  * enabled on one address; neither part is enabled on the page then.
  *

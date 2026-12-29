@@ -20,7 +20,8 @@
  *      ENABLE and FAST leaves a channel it cannot stay on;
  *   3. a frame the page refuses ends the write, and nothing goes again until
  *      the map asked changes; it says so once (SENSE_MAP_LINK_EV_REFUSED).
- *      The frames taken before it stand on the page and count as held;
+ *      The frames taken before it stand on the page and count as held.  A
+ *      frame not answered may have been taken: the page is read again;
  *   4. after a write is taken the caller reads SENSE's set-up again
  *      (sense_link_reread()): SENSE's ENABLE bit 1 and registers 8 to 10
  *      mirror the map from then on.

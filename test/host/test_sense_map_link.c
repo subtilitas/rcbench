@@ -682,7 +682,11 @@ TEST_CASE(an_unanswered_exchange_is_asked_again)
     CHECK(sense_map_link_next(&ml, now, true, &op));
     CHECK_EQ(op.kind, SENSE_MAP_LINK_OP_WRITE);
     sense_map_link_done(&ml, SENSE_MAP_LINK_NO_ANSWER, NULL, now);
-    CHECK(!sense_map_link_take_reread(&ml));
+    /* The page may have taken it: read again, SENSE with it. */
+    CHECK(sense_map_link_take_reread(&ml));
+    CHECK(sense_map_link_next(&ml, now, true, &op));
+    CHECK_EQ(op.kind, SENSE_MAP_LINK_OP_READ);
+    sense_map_link_done(&ml, fm_exchange(&op, regs), regs, now);
     CHECK(sense_map_link_next(&ml, now, true, &op));
     CHECK_EQ(op.kind, SENSE_MAP_LINK_OP_WRITE);
     /* A done with nothing pending moves nothing. */
