@@ -185,16 +185,39 @@ side. Measure from the connector to the pad on the module.
 | J5 pin 2, pin 3 | 22, 21 | direct |
 | J9 pin 1 | 29 | 4.7kΩ |
 
-Before the carrier is screwed into the case, look at the hole between J1
-and J2, 75mm from the left and 23mm from the upper edge. On the bottom side the
-VCC_PROGPORT track starts 2.0mm from its center. With the screw fitted,
-measure from the screw to the + pins of J1 and to GND: both must be open. An
-insulating washer keeps the threaded insert off the track. The
-[case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
-has holes of 2.5mm in place of the inserts. Cut the M3 threads with an M3
-tap. An M3 screw with 3 sharp-edged grooves ground along it cuts them too. In
-PLA (polylactic acid) cut very slowly, and cool with isopropanol or spirit where
-needed.
+### Screws for the case
+
+The table is for the bench case
+[`rcbench_case_body`](../hardware/mechanical/README.md#cases-and-printed-parts-modelscasing).
+An insert is a brass thread that you melt into the plastic with the soldering
+iron.
+
+| Part | Screw | Length | Count | Insert |
+| --- | --- | --- | --- | --- |
+| Carrier, on its 6 posts | M3, pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
+| XT60 socket, from outside | M3, countersunk | 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
+| Panel, from the back | M2.5, countersunk | 16mm | 4 | none: the thread is in the panel |
+| PD mini, from the back | M2, countersunk, head at most 3.6mm | 4mm | 4 | none: the thread is in the PD mini |
+| USB-C socket | M3, countersunk | 6mm | 2 | none: the thread is in the socket |
+
+Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
+case under it. An M2.5 × 20mm screw hits the panel.
+
+The insulating washers keep metal off a track. On the underside of the
+carrier the 5V track of the programming ports (VCC_PROGPORT) starts 2.0mm from
+the center of the hole between J1 and J2, 75mm from the left and 23mm from the
+upper edge. The metal insert below would reach under it. All 6 posts get a
+washer, so the carrier lies flat.
+
+Look at that hole before you screw the carrier in. With the screw fitted,
+measure from the screw to the + pins of J1 and to GND: both must be open.
+
+The [case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
+takes the same screws, without inserts and without washers: its 8 holes for the
+carrier and the XT60 socket are 2.5mm wide, and you cut the M3 threads into
+the plastic. Use an M3 tap. An M3 screw with 3 sharp-edged grooves ground along
+it cuts them too. In PLA (polylactic acid) cut very slowly, and cool with
+isopropanol or spirit where needed.
 
 ## The first image
 
