@@ -36,6 +36,7 @@
 #include "prog5v_lost.h"
 #include "sense_link.h"
 #include "sense_map_link.h"
+#include "sense_pass.h"
 #include "sense_win_link.h"
 #include "settings.h"
 #include "sensors_rows.h"
@@ -307,37 +308,7 @@ void sense_map_service(bool idle)
     mirror = s_map_mirror;
     taskEXIT_CRITICAL(&s_sense_mux);
     sense_map_link_want(&s_sense_map, &w, now_ms());
-    for (int k = 0; k < 2; ++k) {
-        sense_map_link_op_t op;
-        /* Pins the bus gets back are SENSE's to write first. */
-        const bool go = idle && !sense_map_link_waits_for_pins(&s_sense_map,
-                                                               &s_sense_link);
-        if (!sense_map_link_next(&s_sense_map, now_ms(), go, &op)) {
-            break;
-        }
-        link_msg_t reply = { 0 };
-        const bool answered =
-            op.write ? write_regs(&s_host, op.page, op.off, op.n, op.regs,
-                                  &reply)
-                     : read_regs(&s_host, op.page, op.off, op.n, &reply);
-        int result = SENSE_MAP_LINK_NO_ANSWER;
-        if (answered) {
-            result = (reply.op == LINK_OP_NACK) ? (int)reply.regs[0]
-                                                : SENSE_MAP_LINK_ACK;
-        }
-        sense_map_link_done(&s_sense_map, result,
-                            (answered && reply.op == LINK_OP_DATA)
-                                ? reply.regs : NULL,
-                            now_ms());
-        if (result == SENSE_MAP_LINK_NO_ANSWER) {
-            break;
-        }
-    }
-    sense_link_set_map(&s_sense_link, sense_map_link_page(&s_sense_map));
-    sense_link_set_map_held(&s_sense_link, sense_map_link_held(&s_sense_map));
-    if (sense_map_link_take_reread(&s_sense_map)) {
-        sense_link_reread(&s_sense_link);
-    }
+    sense_map_pass(&s_sense_map, &s_sense_link, idle, &s_host, &k_port);
     map_alerts();
     publish_held();
     atomic_store(&s_sense_parts,
