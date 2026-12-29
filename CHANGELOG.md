@@ -58,6 +58,9 @@ history is in git.
   `test/host`. `tools/module_sources.py --check` fails on a C file of `shared/` that no source under `firmware/` reaches.
 - Developers: the compiler names a screen without a `case` in the router; SERVO NODE's own screen takes its drawing keys
   from `gfx_key_bytes()`.
+- Developers: `tools/frame_cost.py --check` measures a mode above its ceiling again in three builds with other addresses
+  of code and data and takes the least figure. The same drawing gave 2,899 to 3,004 fills for `servo`, whose ceiling is
+  3,000.
 
 ## 0.24.2-rc1 - 2026-12-29
 

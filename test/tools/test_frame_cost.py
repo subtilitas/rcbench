@@ -317,8 +317,14 @@ def documented():
     return fc.doc_rows(text[text.index(fc.DOC_START):text.index(fc.DOC_END)])
 
 
-def check(monkeypatch, fills):
+def check(monkeypatch, fills, padded=None):
     """main() with --check, every mode measuring what @p fills gives.
+
+    Args:
+        monkeypatch: pytest's.
+        fills: {mode: fills} of the first build.
+        padded: {pad: {mode: fills}} of the builds with other addresses, as
+            the first where it names none.
 
     Returns:
         The exit code and the modes measured, in order.
@@ -327,15 +333,22 @@ def check(monkeypatch, fills):
 
     def fake_misses(exe, frames, mode, ll):
         seen.append(mode)
-        return 500 + (frames - 1) * fills[mode]
+        return 500 + (frames - 1) * (padded or {}).get(exe, {}).get(
+            mode, fills[mode])
 
     builds = []
-    monkeypatch.setattr(fc, "build", lambda tmp: builds.append(tmp))
+
+    def fake_build(_tmp, pad=0):
+        builds.append(pad)
+        return pad
+
+    monkeypatch.setattr(fc, "build", fake_build)
     monkeypatch.setattr(fc, "misses", fake_misses)
     monkeypatch.setattr(fc.shutil, "which", lambda tool: tool)
     monkeypatch.setattr(sys, "argv", ["frame_cost.py", "--check"])
     code = fc.main()
-    assert len(builds) == 1
+    above = any(fills[m] > c for modes, c in fc.CEILINGS for m in modes)
+    assert builds == [0, *(fc.PADS if above else ())]
     return code, seen
 
 
@@ -354,6 +367,24 @@ def test_check_fails_on_each_mode_over_its_ceiling(monkeypatch, capsys, mode,
     assert check(monkeypatch, {**documented(), mode: ceiling + 1})[0] == 1
     assert (f"FAIL: {mode}: {ceiling + 1:,} cache-line fills per frame "
             f"exceeds the {ceiling:,} ceiling") in capsys.readouterr().err
+
+
+def test_a_mode_over_its_ceiling_at_some_addresses_alone_passes(monkeypatch,
+                                                                capsys):
+    """The least of the builds counts; only the mode over is run again."""
+    fills = {**documented(), "servo": 3004}
+    code, seen = check(monkeypatch, fills, {fc.PADS[1]: {"servo": 2931}})
+    assert code == 0
+    assert seen[2 * len(fc.MODES):] == ["servo"] * 2 * len(fc.PADS)
+    assert "servo: 2,931 fills with 20,000 bytes" in capsys.readouterr().out
+
+
+def test_a_mode_over_its_ceiling_at_every_address_fails(monkeypatch, capsys):
+    """More drawing raises every build, and the least is named."""
+    fills = {**documented(), "servo": 3300}
+    padded = {p: {"servo": 3200 + i} for i, p in enumerate(fc.PADS)}
+    assert check(monkeypatch, fills, padded)[0] == 1
+    assert "FAIL: servo: 3,200 cache-line fills" in capsys.readouterr().err
 
 
 def test_check_reports_the_ceiling_and_the_docs_together(monkeypatch,

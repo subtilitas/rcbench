@@ -261,7 +261,9 @@ Ruhe bei 300.000.
 CI hält jeden Modus unten an eine Obergrenze von
 Fills je Frame. Eine Obergrenze liegt 13 bis 29% über der größten Zahl ihrer
 Modi in der Tabelle oben, und ein Modus unter 700 Fills wird bei 1.000
-gehalten. Eine Obergrenze erkennt zusätzlichen Zeichenaufwand
+gehalten. Die Fills wandern mit den Adressen von Code und Daten. Ein Modus über
+seiner Obergrenze wird deshalb in drei Builds mit anderen Adressen noch einmal
+gemessen, und die kleinste Zahl zählt. Eine Obergrenze erkennt zusätzlichen Zeichenaufwand
 im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpasst:
 
 | Modi | Obergrenze (Fills) | Fängt |

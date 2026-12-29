@@ -244,7 +244,9 @@ position to SAFE plus six layers of the grip's box, a swept or dragged horn to
 
 CI holds each mode below to a ceiling of fills per
 frame. A ceiling sits 13 to 29% above the largest figure of its modes in the
-table above, and a mode under 700 fills is held at 1,000. A ceiling detects
+table above, and a mode under 700 fills is held at 1,000. The fills move with
+the addresses of code and data, so a mode above its ceiling is measured again in
+three builds with other addresses, and the least figure counts. A ceiling detects
 increased drawing work in the model; it does not detect a missed display deadline:
 
 | Modes | Ceiling (fills) | Catches |
