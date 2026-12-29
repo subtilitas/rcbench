@@ -33,6 +33,7 @@
  * - unbind_with_nothing_bound_is_grey_and_refused
  * - an_unbind_hold_ends_when_the_device_goes_or_the_finger_slides_off
  * - the_dial_row_keeps_the_rssi_and_its_unit_whole
+ * - the_dial_row_tells_two_nodes_apart_at_every_rssi
  * - the_focus_list_gives_the_dial_the_row_it_fits
  *
  * The tester's finding behind UNBIND: a bound Dial, power node or balance
@@ -907,10 +908,60 @@ TEST_CASE(the_dial_row_keeps_the_rssi_and_its_unit_whole)
     snprintf(d.name, sizeof d.name, "DIAL-3A10");
     d.rssi = -58;
     char line[64];
-    CHECK_STR_EQ(wl_search_dial_line(&d, line, sizeof line), "DIAL-3A1 -58dBm");
+    CHECK_STR_EQ(wl_search_dial_line(&d, line, sizeof line), "DIA-3A10 -58dBm");
     d.rssi = -7;
     CHECK_STR_EQ(wl_search_dial_line(&d, line, sizeof line), "DIAL-3A10 -7dBm");
     CHECK_STR_EQ(wl_search_dev_line(&d, line, sizeof line), "DIAL-3A10  -7dBm");
+}
+
+/** @brief The Dial's row of a device by that name.
+ *  @param name The name it advertises.
+ *  @param rssi dBm.
+ *  @param file The printer file that matches, "" for none.
+ *  @param out  Takes the row, 64 bytes. */
+static void dial_row(const char *name, int rssi, const char *file, char *out)
+{
+    wls_dev_t d;
+    memset(&d, 0, sizeof d);
+    snprintf(d.name, sizeof d.name, "%s", name);
+    snprintf(d.file, sizeof d.file, "%s", file);
+    d.rssi = (int8_t)rssi;
+    (void)wl_search_dial_line(&d, out, 64);
+}
+
+/* Two nodes of a kind differ in the last 4 digits of their names alone. */
+TEST_CASE(the_dial_row_tells_two_nodes_apart_at_every_rssi)
+{
+    static const char *const pairs[][2] = {
+        {"rcbench-pwr-3401", "rcbench-pwr-3456"},
+        {"DIAL-3A10", "DIAL-3A1F"},
+        {"rcbench-bal-00F0", "rcbench-bal-00F1"},
+    };
+    for (size_t i = 0; i < sizeof pairs / sizeof pairs[0]; ++i) {
+        for (int rssi = -127; rssi <= 0; ++rssi) {
+            char a[64];
+            char b[64];
+            dial_row(pairs[i][0], rssi, "", a);
+            dial_row(pairs[i][1], rssi, "", b);
+            CHECK(strcmp(a, b) != 0);
+            CHECK(strlen(a) <= 15u);
+        }
+    }
+    char row[64];
+    dial_row("rcbench-pwr-3401", -58, "", row);
+    CHECK_STR_EQ(row, "pwr-3401 -58dBm");
+    dial_row("rcbench-pwr-3401", -100, "", row);
+    CHECK_STR_EQ(row, "pw-3401 -100dBm");
+    dial_row("rcbench-pwr-3401", 127, "", row);
+    CHECK_STR_EQ(row, "pwr-3401");
+    dial_row("rcbench-", -58, "", row);
+    CHECK_STR_EQ(row, "rcbench- -58dBm");
+    /* A name without 4 digits at its end is cut at the end. */
+    dial_row("My long-named node", -58, "", row);
+    CHECK_STR_EQ(row, "My long- -58dBm");
+    /* A file gives way to the name. */
+    dial_row("B1-1234", -58, "niimbot-b1", row);
+    CHECK_STR_EQ(row, "B1-1234 -58dBm");
 }
 
 /* The Dial gets that row from the screen's focus list, not cut again. */
@@ -953,6 +1004,7 @@ int main(void)
     RUN(unbind_with_nothing_bound_is_grey_and_refused);
     RUN(an_unbind_hold_ends_when_the_device_goes_or_the_finger_slides_off);
     RUN(the_dial_row_keeps_the_rssi_and_its_unit_whole);
+    RUN(the_dial_row_tells_two_nodes_apart_at_every_rssi);
     RUN(the_focus_list_gives_the_dial_the_row_it_fits);
     return test_summary("wl_search");
 }

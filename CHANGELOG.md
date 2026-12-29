@@ -11,9 +11,9 @@ history is in git.
 - Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
   be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
   is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.
-- Dial: a found device's row in SEARCH fits the Dial's 15 bytes with its RSSI whole: `DIAL-3A1 -58dBm`, not
-  `DIAL-3A10  -58d`. The name, and a printer file after it, give way; the figure and its unit are never cut. The panel's
-  row is as it was.
+- Dial: a found device's row in SEARCH fits the Dial's 15 bytes with its RSSI whole: `pwr-3401 -58dBm`, not
+  `rcbench-pwr-340`. `rcbench-` is left out, a printer file and the word before the last 4 characters give way, and the
+  figure and its unit are never cut. The panel's row is as it was.
 - Developers: `tools/check_file_comments.py` fails on a comment or docstring of C, C++ and Python that holds the number
   of a pull request or an issue, `previously`, `formerly`, `we`, `our` or a `used to` that tells what a thing did before.
   A few comments are reworded.
