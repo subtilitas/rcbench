@@ -11,6 +11,9 @@ history is in git.
   show them are drawn again. Ruderhorn names the horn glued to a control surface
   ([Language](docs/Language-de.md)). `tools/check_texts.py --check` fails on Ruderhorn, its compounds and Ruderhörner in a
   text or a page.
+- Documentation: [Build the carrier](docs/BuildCarrier.md) says how the M3 threads are cut in the 2.5mm holes of the case
+  adapted by dschmibee: with an M3 tap, or with an M3 screw that has 3 sharp-edged grooves ground along it; in PLA cut very
+  slowly and cool with isopropanol or spirit where needed. The page said an M3 screw cuts them.
 
 ## 0.24.2-rc2 - 2026-12-29
 
