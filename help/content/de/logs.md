@@ -183,16 +183,43 @@ Die Kopfzeile nennt Datei, Zeilenzahl, Dauer und Abtastrate. Jede Spalte hat ein
 - Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor: eine Zeile je Raste des Dial, 64 Zeilen je Umdrehung des Drehknopfs.
 - `+` halbiert die Ansicht um den Cursor, `-` verdoppelt sie; gehalten wiederholen sie. ALLES zeigt den ganzen Lauf.
 - Zoome mit zwei Fingern: auseinanderziehen zum Vergrößern, zusammenziehen zum Verkleinern. Bewege beide Finger zum Verschieben. Die Ansicht reicht von mindestens 8 Messpunkten bis zum gesamten Lauf.
-- A|B setzt einen zweiten Cursor B auf die Zeile des Cursors; Finger, `<`, `>`, Drehknopf und Dial bewegen dann B. Jedes weitere Tippen gibt sie dem anderen Cursor; ein Balken unter A oder B auf der Taste zeigt, welchem. Mit zwei Cursorn lautet die Zeile unter der Grafik `A 15.950s  |  B 14.450s  |  B-A -1.500s`, und jeder Chip zeigt MIN, MAX und MITTEL seiner Reihe über die Zeilen von A bis B. Eine vergrößerte Ansicht ergibt dieselben Werte wie der ganze Lauf.
+- CURSOR setzt einen zweiten Cursor und misst zwischen den beiden ([zwei Cursor](#zwei-cursor)).
 - Ist Ein Finger schiebt unter SETUP, PANEL eingeschaltet, verschiebt ein Finger eine vergrößerte Ansicht seitwärts, sobald er sich mehr als 10px bewegt.
 - ZURÜCK führt zur Dateiliste, oder zur Importansicht, wenn deren GRAFIK die Grafik geöffnet hat.
 - MEHR öffnet eine Liste mit SPALTEN, das zur Importansicht führt, um andere Spalten zu wählen. Auf einem SERVO-Lauf kommen X-ACHSE: ZEIT und X-ACHSE: PULS darüber hinzu ([ein SERVO-Lauf über seinem Puls](#ein-servo-lauf-über-seinem-puls)). Auf der Grafik eines Laufs steht VERGLEICH ganz oben. Ein Druck neben die Liste schließt sie.
 
-![Zwei Cursor auf einem vergrößerten MOTOR-Lauf](view:logs-plot-cursors)
-
 ![Die Liste von MEHR](view:logs-plot-more)
 
 Eine Laufdatei des Prüfstands steht über ihrer Zeit, wie der nächste Abschnitt zeigt. Eine Datei, die GRAFIK der Importansicht öffnet, verteilt ihre Zeilen gleichmäßig nach Zeilennummer: ihre Beschriftung stammt aus der Zeitspalte, eine Datenlücke erscheint daher als Sprung in den Zeitangaben.
+
+## Zwei Cursor
+
+![Die Cursor A und B auf einem MOTOR-Lauf: die Werte an beiden und B-A](view:logs-plot-cursors)
+
+Setze den Cursor an den Anfang der Messung und tippe auf CURSOR. Cursor B erscheint ein Viertel der Grafik daneben, der erste Cursor ist A, und jeder Chip wird zu einer Karte mit seinem Wert an A, an B und der Differenz `B-A`. Ein zweites Tippen auf CURSOR entfernt B.
+
+- Ziehe einen Cursor an seiner Linie: ein Finger innerhalb von 24px nimmt ihn. Ein genommener Cursor bleibt auf seiner Zeile, bis der Finger 6px gegangen ist; ein Tippen auf einen Cursor wählt ihn also nur. Von zweien in Reichweite wird der nähere genommen.
+- Den zuletzt berührten Cursor bewegen `<`, `>`, der Drehknopf, der Dial und ein Tippen an anderer Stelle der Grafik. Er hat eine durchgezogene Linie und das gefüllte Schild `<B>`, der andere eine gestrichelte Linie und ein umrandetes Schild.
+- Zwei Finger, `-`, `+` und ALLES ändern die Ansicht und lassen beide Cursor auf ihren Zeilen. Ein Cursor außerhalb der Ansicht hat sein Schild am Rand der Grafik, `<A` oder `B>`: tippe darauf, um dorthin zu gehen. Ein Cursor, der an den Rand gezogen wird, schiebt die Ansicht weiter.
+- Die Zeile unter der Grafik zeigt beide Zeiten, ihren Abstand und dessen Frequenz: `A 5.300s  |  B 9.300s  |  B-A 4.000s  |  0.25Hz`. Ohne Zeitspalte zählt sie Zeilen.
+- `---` steht, wo eine Zeile für die Reihe keine Zahl enthält.
+
+![Dieselben Cursor mit ANALYSE](view:logs-plot-analysis)
+
+ANALYSE zeigt auf den Karten die Zahlen von A bis B, beide Zeilen eingeschlossen. Tippe erneut für die Werte.
+
+| Zahl | Bedeutung |
+|---|---|
+| MIN, MAX, MITTEL | der kleinste, der größte und der mittlere Wert |
+| S-S | Spitze-Spitze: MAX weniger MIN |
+| ANSTIEG | `B-A` je Sekunde |
+| mAh | die Ladung eines Stroms |
+| Wh, MITTEL W | seine Energie und mittlere Leistung, wo seine eigene Spannung auch gezeichnet ist: `current` mit `voltage`, `ch1 current` mit `ch1 voltage`, `s1 current` mit `s1 voltage` |
+| `LÜCKEN` | zwischen den Cursorn fehlen Zeilen oder Zellen: Ladung und Energie lassen die Lücke aus |
+
+- Ein negativer Strom nimmt von Ladung und Energie.
+- Ohne Zeitspalte und in einer Grafik über dem Puls gibt es keinen Anstieg, keine Ladung und keine Energie.
+- Die Tabelle und ein Vergleich haben keinen zweiten Cursor: CURSOR ist dort grau und nennt den Grund.
 
 ## Ein Lauf über seiner Zeit
 
@@ -251,7 +278,7 @@ Die Datei eines LIMIT RUN und eines RUDER AUTO öffnet in der Grafik: jede Zeile
 - Der kleinste und der größte Puls stehen auf der ersten und der letzten Spalte der Grafik.
 - Tippe auf einen Chip: seine Reihe wird 2px dick, Ober- und Unterende ihrer Skala stehen am linken Rand der Grafik. Erneutes Tippen blendet die Reihe aus, ein drittes holt sie zurück.
 - Ein Finger setzt den Cursor auf den nächsten Punkt; `<` und `>` gehen zum nächsten gezeichneten Punkt. Jeder Chip zeigt seinen Wert am Cursor; die Zeile unter der Grafik lautet `pulse 1040us   Zeile 112 von 116`.
-- Zwei Finger, `-`, `+` und ALLES zoomen die Grafik nicht: sie zeigt die ganze Datei. A|B wirkt wie in der Grafik oben, über die gezeichneten Punkte, und der Abstand steht in der Einheit der x-Spalte: `A 1040us  |  B 1280us  |  B-A 240us`.
+- Zwei Finger, `-`, `+` und ALLES zoomen die Grafik nicht: sie zeigt die ganze Datei. CURSOR wirkt wie in der Grafik oben, über die gezeichneten Punkte, und der Abstand steht in der Einheit der x-Spalte: `A 1040us  |  B 1480us  |  B-A 440us`. ANALYSE nimmt jeden gezeichneten Punkt zwischen den zwei Linien, in allen Suchen.
 
 ![Zwei Cursor auf einem LIMIT RUN](view:logs-limit-cursors)
 
@@ -297,7 +324,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 Ein LIMIT RUN, ein AUTOMATISCHER TEST und ein SERVO-Lauf zeigen GRAFIK und TABELLE am rechten Ende der Kopfzeile. TABELLE zeigt die Kennzahlen des Laufs, eine Spalte je Datei: die Bedingungen, die die Datei nennt (NAME, NOTIZ, DATUM, FIRMWARE, SERVO, MESSGERÄT, WINKELQUELLE), dann die Kennzahlen ihrer Art. Neben einem Vergleich hält die Tabelle seine Dateien, jede in der Spalte ihrer Zeile.
 
-- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<`, `>` und eine Drehung des Drehknopfs oder des Dial rollen 14 Zeilen. Die Zeile unter der Tabelle zeigt `ZEILEN 1-14 VON 21`. `-`, `+`, ALLES und A|B sind grau.
+- Ziehe die Tabelle, um sie zeilenweise zu rollen; `<`, `>` und eine Drehung des Drehknopfs oder des Dial rollen 14 Zeilen. Die Zeile unter der Tabelle zeigt `ZEILEN 1-14 VON 21`. `-`, `+`, ALLES, CURSOR und ANALYSE sind grau.
 - Mit mehr als einer Datei zeigen die Spalten 2 bis 4 den Wert und seinen Unterschied zu Datei 1: einen Strom oder eine Steigung in %, `0.182A  -31%`; jede andere Kennzahl in ihrer Einheit, `212ms  -48ms`. Eine Kennzahl, die eine Datei nicht liefert, lautet `--`.
 - Die Tabelle sagt nichts über besser oder schlechter. Ein anderes MESSGERÄT oder eine andere WINKELQUELLE als bei Datei 1 steht in der Warnfarbe.
 - Kennzahlen von LIMIT und SERVO nehmen die Pulse, die jede Datei abdeckt, genannt unter der Tabelle: `GEMEINSAMER BEREICH 960-2060us`.

@@ -1,10 +1,11 @@
 /**
  * @file
- * @brief The figures LOGS measures between its two cursors A and B: a
- *        series' value at each and their difference, the time between them
- *        and its reciprocal, the minimum, maximum, mean and peak to peak
- *        over the rows between, the slope, and a current's charge, energy
- *        and mean power.
+ * @brief The figures LOGS measures between its two cursors A and B.
+ *
+ * They are a series' value at each and their difference, the time between
+ * them and its reciprocal, the minimum, maximum, mean and peak to peak over
+ * the rows between, the slope, and a current's charge, energy and mean
+ * power.
  *
  * A row holds a number where its cell read as one (log_data_t.have).  An
  * empty or unreadable cell holds the value before it for the trace; no
@@ -200,10 +201,12 @@ bool log_meas_time(const log_data_t *d, int a, int b, double *dt,
                    double *hz);
 
 /**
- * @brief A figure measured in text, in the decimals its size needs: none
- *        from 100 on, 1 from 10, 2 from 0.1, one more for each further
- *        power of ten, 6 at most, by the size it reads as: 9.996 is `10.0`.
- *        The browser log viewer writes the same.
+ * @brief A figure measured in text, in the decimals its size needs.
+ *
+ * None from 100 on, 1 from 10, 2 from 0.1, one more for each further power
+ * of ten, 6 at most, by the size it reads as: 9.996 is `10.0`.  The browser
+ * log viewer writes the same.
+ *
  * @param out   Takes the text.
  * @param n     Bytes at @p out.
  * @param v     The figure; one that is not finite writes `---`.

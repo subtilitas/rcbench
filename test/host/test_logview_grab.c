@@ -1,12 +1,14 @@
 /**
  * @file
  * @brief LOGS' two cursors under a finger (log_grab.c) and their cards
- *        (log_cards.c): which cursor a press takes, at 24px and at 25px and
- *        between two in reach; the 6px it waits; cursors that pass each
- *        other; a second finger that zooms; a drag at the plot's edge; the
- *        tags of cursors off the plot; CURSOR on a file of one row and of
- *        two; ANALYSIS over 60,000 rows; cells without a number; the cards
- *        as touch targets; an XY graph; a new file and the other language.
+ *        (log_cards.c).
+ *
+ * The cases: which cursor a press takes, at 24px and at 25px and
+ * between two in reach; the 6px it waits; cursors that pass each
+ * other; a second finger that zooms; a drag at the plot's edge; the
+ * tags of cursors off the plot; CURSOR on a file of one row and of
+ * two; ANALYSIS over 60,000 rows; cells without a number; the cards
+ * as touch targets; an XY graph; a new file and the other language.
  *
  * The failures under test: a press meant for one cursor that throws the
  * other; a cursor that jumps to the finger that takes it; a zoom that moves

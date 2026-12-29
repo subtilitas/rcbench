@@ -424,10 +424,12 @@ gfx_rect_t lv_button_rect(int i);
 int lv_button_at(int x, int y);
 
 /**
- * @brief Whether footer button @p i takes a press now: < > with data,
- *        CURSOR with two rows to stand on, ANALYSIS with two cursors, - and
- *        FIT on a zoomed window, + above the narrowest; - + FIT never on an
- *        XY graph.
+ * @brief Whether footer button @p i takes a press now.
+ *
+ * < > with data, CURSOR with two rows to stand on, ANALYSIS with two
+ * cursors, - and FIT on a zoomed window, + above the narrowest; - + FIT
+ * never on an XY graph.
+ *
  * @param i  A PV_B_ button.
  * @return true while it does.
  */
@@ -517,9 +519,12 @@ void lv_draw_readout(gfx_canvas_t *c);
 
 /**
  * @brief Both cursors' tags at the traces' foot and the line of the one at
- *        rest, with two cursors.  The cursor moved is a filled tag `<A>`, the
- *        other an outlined `A` and a dashed line.  A cursor off the plot has
- *        its tag at the edge it lies beyond, `<A` or `A>` (lv_tag_rect()).
+ *        rest, with two cursors.
+ *
+ * The cursor moved is a filled tag `<A>`, the other an outlined `A` and a
+ * dashed line.  A cursor off the plot has its tag at the edge it lies
+ * beyond, `<A` or `A>` (lv_tag_rect()).
+ *
  * @param c       The canvas.
  * @param plot_h  The traces' height, px.
  */
@@ -596,9 +601,11 @@ int lv_traces_h(void);
 
 /**
  * @brief A finger comes down on the plot: with two cursors it takes the one
- *        whose line or edge tag is in reach, the nearer of two, on a tie the
- *        one moved; that one is the cursor moved from then on and stays on
- *        its row until the finger slides.
+ *        whose line or edge tag is in reach.
+ *
+ * Of two in reach the nearer, on a tie the one moved.  It is the cursor
+ * moved from then on and stays on its row until the finger slides.
+ *
  * @param e  The DOWN.
  * @return true when a cursor is taken; false where the press puts the cursor
  *         moved under the finger.

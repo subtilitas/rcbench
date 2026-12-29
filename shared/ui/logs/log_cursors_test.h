@@ -47,10 +47,12 @@ bool log_viewer_meas(int k, log_meas_t *out);
 bool log_viewer_figures(void);
 
 /**
- * @brief The line under the plot, right-aligned in the label row: with
- *        one cursor its x and row (`pulse 1500us   row 27 of 52`,
- *        `t = 1.200s   sample 13/40`), with two both, their distance and
- *        its frequency (`A 1.200s  |  B 2.000s  |  B-A 0.800s  |  1.25Hz`).
+ * @brief The line under the plot, right-aligned in the label row.
+ *
+ * With one cursor its x and row (`pulse 1500us   row 27 of 52`,
+ * `t = 1.200s   sample 13/40`), with two both, their distance and its
+ * frequency (`A 1.200s  |  B 2.000s  |  B-A 0.800s  |  1.25Hz`).
+ *
  * @param out  Takes the line.
  * @param n    Bytes at @p out.
  */

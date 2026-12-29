@@ -15,9 +15,10 @@
 
 /**
  * @brief The sources whose current and voltage the firmware writes as a
- *        pair: `<source>current` and `<source>voltage`.  `#` stands for one
- *        or more digits, `@` for one hexadecimal digit.  `esc current` is
- *        not here: no file holds the ESC's own voltage beside it.
+ *        pair: `<source>current` and `<source>voltage`.
+ *
+ * `#` stands for one or more digits, `@` for one hexadecimal digit.
+ * `esc current` is not here: no file holds the ESC's own voltage beside it.
  */
 static const char *const k_sources[] = {
     "",                  /* the run's meter: MOTOR, SERVO, SUPPL, ATEST, LIMIT */

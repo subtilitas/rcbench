@@ -3694,8 +3694,8 @@ Die Importansicht zeigt ERKANNT (400px) neben der Spaltenliste (600px,
 7 Zeilen bei 48px Abstand), darunter vier Tasten von 246 x 52px.
 Die Grafik ist 992 x 316px groß, mit vier Datenreihen-Chips von 240 x 44px
 darüber. Darunter stehen die Zeitmarken mit der Cursorzeile rechtsbündig,
-dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und A|B (96 x 52px,
-8px Abstand) und rechts MEHR (140 x 52px). MEHR öffnet
+dann ZURÜCK (140 x 52px), `<`, `>`, `-`, `+`, ALLES und CURSOR (96 x 52px,
+8px Abstand), ANALYSE (88 x 52px) und rechts MEHR (140 x 52px). MEHR öffnet
 darüber eine Auswahlliste von 300px Breite, 8px über der Fußleiste, mit
 Zeilen von 56px, die nach oben wachsen. SPALTEN bleibt MEHR am nächsten
 und öffnet die Spaltenliste der Importansicht. Auf einem SERVO-Lauf
@@ -3847,7 +3847,7 @@ Chips gehören den vier Reihen, mit ihrem Wert am Cursor.
   mindestens 8 Zeilen. Eine Datei ohne Zeitspalte zoomt nach Zeilen wie
   die Kurve nach Zeilen. `<` und `>` gehen eine Zeile weiter; über einen
   Rand hinaus wandert der Bereich, bis diese Zeile am Rand steht. Der
-  Cursor bleibt auf einer Zeile, die die Grafik zeichnet. Ein Tippen auf einen Chip hebt seine Reihe hervor,
+  Cursor allein bleibt auf einer Zeile, die die Grafik zeichnet. Ein Tippen auf einen Chip hebt seine Reihe hervor,
   blendet sie aus und holt sie zurück wie in der Grafik oben.
 
 Ein SERVO-Lauf wird über seiner Zeit oder über seinem Puls gezeichnet:
@@ -3885,11 +3885,14 @@ von INA3221-Kanal 1, wie über der Zeit.
   bei 19 Zeilen je Sekunde); ein längerer SERVO-Lauf und einer von
   Firmware 0.21.0 zeigen nur SPALTEN.
 
-![Ein MOTOR-Lauf, mit + vergrößert, Cursor B 30 Zeilen vor A](img/de/logs-plot-cursors.png)
+![Ein MOTOR-Lauf mit den Cursorn A und B: die Werte an beiden und B-A](img/de/logs-plot-cursors.png)
+![Dasselbe Paar mit ANALYSE](img/de/logs-plot-analysis.png)
 ![Zwei Cursor auf einem LIMIT RUN](img/de/logs-limit-cursors.png)
+![Ihre Zahlen: keine Zeitachse](img/de/logs-limit-analysis.png)
 
 Die Tasten der Grafik und ihre zwei Cursor (`shared/ui/logs/log_graph_events.c`,
-`shared/ui/logs/log_cursors.c`, `shared/logfile/log_span.c`) wirken in jeder
+`log_cursors.c`, `log_grab.c`, `log_cards.c`, `shared/logfile/log_span.c`,
+`log_meas.c`) wirken in jeder
 Grafik: einem Lauf über seiner Zeit, einer Datei nach Zeilennummer und
 einer XY-Grafik.
 
@@ -3899,7 +3902,8 @@ einer XY-Grafik.
 | `-` | doppeltes Fenster um den Cursor, bis zum ganzen Lauf | wiederholt |
 | `+` | halbes Fenster um den Cursor, bis 8 Zeilen | wiederholt |
 | ALLES | der ganze Lauf | keine Wiederholung |
-| A\|B | das erste Tippen setzt Cursor B auf die Zeile des Cursors und bewegt von da an B; jedes weitere Tippen bewegt den anderen Cursor | keine Wiederholung |
+| CURSOR | B SETZEN: setzt Cursor B ein Viertel der Grafik rechts vom Cursor, der von da an A ist, oder links davon, wo rechts kein Platz ist; B WEG: entfernt B | keine Wiederholung |
+| ANALYSE | ZEIGEN: die Chips wechseln von den Werten an A und B zu den Zahlen dazwischen; SCHLIESSEN: zurück | keine Wiederholung |
 
 - Ein Tippen wirkt beim Loslassen; ein Druck, der mehr als 8px gleitet,
   wirkt nicht. Eine gehaltene Taste wiederholt im Tastentakt des
@@ -3912,36 +3916,107 @@ einer XY-Grafik.
   hält mindestens 8 Zeilen; eine Datei nach Zeilennummer zoomt in Zeilen.
   `-` und ALLES sind grau, solange der ganze Lauf zu sehen ist, `+` bei
   8 Zeilen, alle drei in einer XY-Grafik.
-- Eine Drehung des Drehknopfs oder des Dial bewegt den Cursor, den A|B
-  ihnen gibt: eine Zeile je Raste des Dial, eine Zeile je 256 der 16384
+- CURSOR und ANALYSE nennen in ihrer zweiten Zeile, was ein Tippen
+  bewirkt. Eine graue Taste nennt den Grund: `NUR GRAFIK` über der Tabelle,
+  `NUR 1 DATEI` im Vergleich, `EINE ZEILE` bei einer Datei mit einer Zeile,
+  `NUR MIT B` auf ANALYSE bei einem Cursor.
+- Mit zwei Cursorn nimmt ein Druck innerhalb von 24px um die Linie eines
+  Cursors, also 48px breit, diesen Cursor: von zweien in Reichweite den
+  näheren, bei gleichem Abstand den zuletzt bewegten. Ihn bewegen von da an
+  der Finger, `<`, `>`, der Drehknopf und der Dial. Er bleibt auf seiner
+  Zeile, bis der Finger 6px gegangen ist, und folgt dann in dem Abstand, in
+  dem er genommen wurde. Ein Druck an anderer Stelle der Grafik setzt den
+  bewegten Cursor dorthin. Die zwei dürfen aneinander vorbei und behalten
+  ihre Namen. Ein Druck außerhalb der Grafik nimmt keinen.
+- Ein zweiter Finger beginnt einen Zoom, und der erste galt keinem Cursor:
+  beide Cursor und der bewegte sind wie davor; ein Cursor, der schon mehr
+  als 10px gezogen ist, bleibt, wo das Ziehen ihn ließ. Ein Zoom bewegt
+  keinen von zwei Cursorn, also bleiben ihre Zahlen.
+- Ein Cursor, der bis auf 12px an den Rand der Grafik gezogen wird,
+  schiebt ein vergrößertes Fenster weiter, im Tastentakt um je ein
+  Vierundsechzigstel der Zeilen des Fensters, bis zum Ende des Laufs.
+- Ein Cursor außerhalb einer vergrößerten Grafik hat sein Schild an dem
+  Rand, hinter dem er liegt, `<A` oder `B>`. Ein Druck auf die 48 x 48px am
+  Fuß dieses Rands nimmt ihn und holt das Fenster zu ihm. Liegen beide
+  hinter einem Rand, steht der ruhende über dem bewegten.
+- Ist Ein Finger schiebt eingeschaltet, zieht ein Finger, der einen Cursor
+  nimmt, diesen Cursor; von anderer Stelle verschiebt er das Fenster.
+- Eine Drehung des Drehknopfs oder des Dial bewegt den zuletzt bewegten
+  Cursor: eine Zeile je Raste des Dial, eine Zeile je 256 der 16384
   Schritte einer Umdrehung des Drehknopfs (64 Zeilen je Umdrehung), der
   Rest bleibt für die nächste Drehung. Der Cursor geht erst alle Zeilen
   der Drehung, dann folgt das Fenster einmal. Bei offener Liste von MEHR und
   außerhalb der Grafik bewegt eine Drehung nichts. LOGS treibt keinen
   Ausgang.
-- Mit zwei Cursorn nennt die Zeile unter der Grafik beide und ihren
-  Abstand, B weniger A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` bei einem
-  Lauf mit Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer
-  XY-Grafik, `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei
-  ohne Zeitspalte. Die x-Beschriftungen, die die Zeile berühren würden,
-  entfallen. Der ruhende Cursor ist eine gestrichelte
-  Linie, der bewegte eine durchgezogene. Die Linien beider
-  Cursor haben die Textfarbe, die keine Ereignislinie hat, und liegen über
-  den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar; ein Schild A und ein
-  Schild B stehen am Fuß der Linien, der bewegte Cursor in der
-  Akzentfarbe, und ein Balken von 3px unter A oder B auf der Taste A|B
-  zeigt es ebenso.
-- Jeder Chip zeigt den Mittelwert seiner Reihe neben ihrem Namen und
-  Minimum und Maximum darunter (`MITTEL 8.4A`, `MIN 8.4A  MAX 8.4A`), über
-  die Zeilen von A bis B, beide eingeschlossen, in den Nachkommastellen
-  ihres Werts. Eine Zelle ohne Zahl entfällt; eine XY-Grafik nimmt nur
-  die Zeilen, die sie zeichnet. Die Werte kommen aus den geladenen
-  Zeilen, also ergeben ein vergrößertes Fenster und der ganze Lauf für
-  ein Cursorpaar dieselben Werte. Eine neue Datei oder der andere Reiter
-  von RUDER AUTO beginnt mit einem Cursor.
+- Mit zwei Cursorn nennt die Zeile unter der Grafik beide, ihren Abstand,
+  B weniger A, und dessen Kehrwert als Frequenz:
+  `A 5.300s  |  B 9.300s  |  B-A 4.000s  |  0.25Hz` bei einem Lauf mit
+  Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer XY-Grafik,
+  `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei ohne
+  Zeitspalte. Zwei Cursor bei einer Zeit haben keine Frequenz. Die
+  x-Beschriftungen, die die Zeile berühren würden, entfallen.
+- Der bewegte Cursor ist eine durchgezogene Linie mit dem gefüllten Schild
+  `<A>`, der andere eine gestrichelte Linie mit einem umrandeten `A`. Beide
+  Linien haben die Textfarbe, die keine Ereignislinie hat, und liegen über
+  den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar.
+- Mit zwei Cursorn sind die Chips Karten von 240 x 92px, und die Grafik ist
+  268px statt 316px hoch. Eine Karte zeigt den Wert ihrer Reihe an A, an B
+  und `B-A` in 10 x 20, in den Nachkommastellen ihres Werts. `B-A` ist aus
+  der Differenz gerundet, nicht aus den zwei gezeigten Werten. Ein Tippen
+  irgendwo auf die Karte hebt ihre Reihe hervor und blendet sie aus.
+- Eine Zelle ohne Zahl, leer oder unlesbar, zeigt am Cursor `---` und hat
+  kein `B-A`; die Linie hält den Wert davor. Ein Lauf öffnet mit dem Cursor
+  auf der letzten Zeile, die eine Zahl enthält, nicht auf seiner Zeile
+  `END`.
+- Eine neue Datei oder der andere Reiter von RUDER AUTO beginnt mit einem
+  Cursor und den Werten.
+
+ANALYSE zeigt auf den Karten die Zahlen von A bis B, beide Zeilen
+eingeschlossen, in 8 x 16 (`shared/logfile/log_meas.c`):
+
+| Zahl | Von | Definition |
+| --- | --- | --- |
+| MIN, MAX | jeder Reihe | die kleinste und die größte Zahl |
+| MITTEL | jeder Reihe | die Summe der Zahlen durch ihre Anzahl: eine Zeile wiegt 1, gleich wie lang ihr Zeitschritt ist |
+| S-S | jeder Reihe | Spitze-Spitze, MAX weniger MIN |
+| ANSTIEG | jeder Reihe, über der Zeit | `B-A` durch die Zeit von A bis B, in der Einheit der Reihe je Sekunde |
+| Ladung, mAh | einem Strom | die Trapeze des Stroms über der Zeit |
+| Energie, Wh | einem Strom mit seiner Spannung | die Trapeze von Spannung mal Strom |
+| MITTEL, W | einem Strom mit seiner Spannung | die Energie durch die Zeit, die ihre Trapeze abdecken |
+
+- Ein Strom zählt mit seinem Vorzeichen: ein Lauf, der bremst, nimmt von
+  seiner Ladung und seiner Energie.
+- Eine Lücke fügt Ladung und Energie nichts hinzu, und die Karte sagt dann
+  `LÜCKEN` in der Warnfarbe. Eine Lücke ist eine Zeit, zu der keine Zeile
+  eine Zahl enthält, und ein Zeitschritt über der Schwelle oben. Zeilen
+  einer Zeit sind ein Zeitpunkt: eine Abfrage, die zwei INA3221-Fenster
+  las, schreibt zwei Zeilen einer Zeit, die Zellen des Messgeräts nur in
+  der zweiten, und das ist keine Lücke.
+- Ein Strom ist eine Spalte in A, mA oder uA, die nicht `limit`, `free`,
+  `threshold` oder ein `max` heißt.
+- Die Energie nimmt die Spannung der eigenen Quelle des Stroms, nach den
+  Namen, die die Firmware schreibt: `current` mit `voltage`, `ina current`
+  mit `ina voltage`, `ch1 current` mit `ch1 voltage`, ebenso `out 3`,
+  `port 1`, `supply`, `rail a`, `prog 5v`, `node s3` und `s3`. Beide müssen
+  unter den bis zu 4 gezeichneten Spalten sein. `esc current` und jeder
+  andere Name zeigt `Wh: SPANNUNG FEHLT`. Die Spannung eines
+  INA3221-Kanals ist die niedrigste seines Fensters, seine Energie also
+  eine untere Grenze.
+- Eine XY-Grafik und eine Datei ohne Zeitspalte zeigen `KEINE ZEITACHSE`
+  statt Anstieg, Ladung und Energie. In einer XY-Grafik liegen die Zeilen
+  dazwischen, die zwischen den zwei Linien stehen: jede gezeichnete Zeile,
+  deren x von dem von A bis zu dem von B liegt, in jeder Suche und
+  Richtung.
+- Die Zahlen kommen aus den geladenen Zeilen, also ergeben ein vergrößertes
+  Fenster und der ganze Lauf für ein Cursorpaar dieselben Zahlen. Bei mehr
+  als 8.192 Zeilen zwischen den Cursorn werden sie beim Loslassen
+  berechnet; bis dahin zeigt die Karte `...`.
+
+Fußzeile und Kopfzeile:
+
 - Die Zellen, die sich nicht als Zahl lesen (`3 ZELLEN UNLESBAR`), stehen
   rechtsbündig in der Kopfzeile in der Warnfarbe.
-- Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES und A|B grau; `<`,
+- Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES, CURSOR und ANALYSE grau; `<`,
   `>`, eine Raste des Dial und 256 Schritte des Drehknopfs rollen die
   Tabelle je um 14 Zeilen.
 
@@ -4129,7 +4204,7 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
   der gedämpften Textfarbe, abgesetzt von der weißen Linie der Datei 1.
   Ein zweiter Finger bewegt nichts; zwei Finger zoomen keinen Vergleich.
 - Ein Vergleich hat einen Cursor und den ganzen x-Bereich: `-`, `+`,
-  ALLES und A|B sind gedimmt und nehmen keinen Druck an. Ein zuvor gesetzter
+  ALLES, CURSOR und ANALYSE sind gedimmt und nehmen keinen Druck an. Ein zuvor gesetzter
   Cursor B bleibt verborgen und kehrt zurück, wenn der Vergleich endet.
 - Der Vergleich zeichnet nur die Linien jeder Datei: Marken, Streifen und
   EVENT-Linien einer Datei zeigt ihre eigene Grafik, nicht ein Vergleich.

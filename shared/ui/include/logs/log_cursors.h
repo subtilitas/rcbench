@@ -1,10 +1,11 @@
 /**
  * @file
  * @brief LOGS' plot keys and two cursors, for the panel's knob and the
- *        Dial, the host tests and the renderer: where cursors A and B
- *        stand, the figures of each series at them and between them, the
- *        line under the plot that names them, and a turn of the knob or the
- *        Dial.
+ *        Dial, the host tests and the renderer.
+ *
+ * It names where cursors A and B stand, the figures of each series at them
+ * and between them, the line under the plot, and a turn of the knob or the
+ * Dial.
  *
  * The plot's footer holds `<`, `>`, `-`, `+`, FIT, CURSOR and ANALYSIS
  * between BACK and MORE.  `<` and `>` move the cursor a row (on an XY graph

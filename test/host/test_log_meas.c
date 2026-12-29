@@ -1,12 +1,14 @@
 /**
  * @file
- * @brief The figures between LOGS' two cursors (log_meas.h): values at A
- *        and at B, the difference, minimum, maximum, mean and peak to
- *        peak against a direct sum over 65,535 rows in either order; the
- *        slope; charge, energy and mean power against figures worked out by
- *        hand; the cells the reader fills in, rows of one time, steps in
- *        time at the threshold and past it; which voltage belongs to which
- *        current; the texts of the figures.
+ * @brief The figures between LOGS' two cursors (log_meas.h).
+ *
+ * The cases: values at A
+ * and at B, the difference, minimum, maximum, mean and peak to
+ * peak against a direct sum over 65,535 rows in either order; the
+ * slope; charge, energy and mean power against figures worked out by
+ * hand; the cells the reader fills in, rows of one time, steps in
+ * time at the threshold and past it; which voltage belongs to which
+ * current; the texts of the figures.
  *
  * The failures under test: a filled-in cell read as a measurement; a mean
  * that drifts over 65,535 rows; a charge that bridges a gap, or loses an

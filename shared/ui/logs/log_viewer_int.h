@@ -287,10 +287,12 @@
 /** @brief A pixel column with no number in it: drawn as nothing. */
 #define PV_EMPTY   (-1)
 /**
- * @brief The plot's footer, 52px tall: BACK (140px), then six keys of
- *        96px 8px apart, < > - + FIT CURSOR (log_graph_events.c), ANALYSIS
- *        (88px) and MORE (140px) at the right end.  The cursors' line stands in the label
- *        row under the plot, right-aligned (log_cursors.c).
+ * @brief The plot's footer, 52px tall: BACK, < > - + FIT CURSOR, ANALYSIS
+ *        and MORE.
+ *
+ * BACK and MORE take 140px, the six keys between 96px each, 8px apart
+ * (log_graph_events.c), ANALYSIS 88px.  The cursors' line stands in the
+ * label row under the plot, right-aligned (log_cursors.c).
  */
 #define PV_BACK    gfx_rect_make(LV_L, FOOT_Y, 140, FOOT_H)
 /** @brief The footer's key @p i, 0 for < to 5 for CURSOR. */

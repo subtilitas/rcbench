@@ -1,9 +1,10 @@
 /**
  * @file
- * @brief LOGS' cursors under a finger: which one a press takes, where a
- *        cursor dragged stands, what a zoom's second finger puts back, the
- *        window that follows at the plot's edge, the CURSOR key and the
- *        room the cards leave the plot.  See log_cursors.h.
+ * @brief LOGS' cursors under a finger, and the CURSOR key.
+ *
+ * Which cursor a press takes, where one dragged stands, what a zoom's second
+ * finger puts back, the window that follows at the plot's edge, and the
+ * room the cards leave the plot.  See log_cursors.h.
  *
  * SPDX-License-Identifier: MIT
  */
