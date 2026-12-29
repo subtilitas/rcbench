@@ -31,6 +31,12 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
 WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
 
+Zum Gehäuse des Prüfstands gehört auch eine USB-C-Verlängerung, von der Buchse
+in seiner Wand zum USB-C-Eingang von M6. Nimm eine, die zu USB 3.1 oder 3.2
+kompatibel ist. Mit einer anderen Verlängerung arbeiteten USB-C-PD-Ladegeräte
+an einem Prüfstand nicht: Sie leitete nicht alle Signale weiter. PD handelt die
+Spannung über die Leitung CC (Configuration Channel) des Kabels aus.
+
 ### Stecker
 
 | Bezeichnung | Teil | Anzahl |
@@ -205,6 +211,10 @@ den Kunststoff einschmilzt.
 | PD mini, von hinten | M2, Senkkopf, Kopf höchstens 3,6mm | 4mm | 4 | keiner: Das Gewinde ist im PD mini |
 | USB-C-Buchse | M3, Senkkopf | 6mm | 2 | keiner: Das Gewinde ist in der Buchse |
 
+Die Buchse ist das Ende der USB-C-Verlängerung. Stecke das Ladegerät vor dem
+endgültigen Einbau in die Buchse und miss 15V an M6, wie unter
+[Erstes Einschalten](#erstes-einschalten).
+
 Nimm keine längeren Schrauben. Eine Schraube M3 × 8mm im Carrier stößt auf den
 Gehäuseboden darunter. Eine Schraube M2,5 × 20mm stößt an das Panel.
 
@@ -286,7 +296,7 @@ Mitte und GND unten.
 | `KEIN IOMCU` am Panel | keine Versorgung, kein Image, oder die CAN-Leitungen erreichen M1 nicht | Lies die USB-Konsole von M1. Keine Zeilen: Image erneut laden. `requests served` bei 0: CANH, CANL und GND prüfen. `CAN did not answer on SPI`: Der CAN-Controller auf dem Modul antwortet nicht ([Den Link in Betrieb nehmen](Bringup-de.md#iomcu)) |
 | `ARM abgelehnt: IOmcu ohne Heartbeat` | die Leitung von J3 Pin 1 zu IO28 ist offen oder ein STOP-Taster darin | Leitung und Taster prüfen |
 | Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` mit JA beantworten, oder `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
-| `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)) |
+| `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)). Stecke die Quelle direkt in M6: Kommen die 15V dann, nimm eine Verlängerung, die zu USB 3.1 oder 3.2 kompatibel ist |
 | Der PD mini bleibt offline | PD mini steht ab Werk auf AUS, oder TX und RX sind vertauscht | EIN, Baud AUTO, SPEICHERN; J6 Pin 2 und Pin 3 prüfen |
 | `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.` | die Lötbrücke A0 von M5 ist offen | A0 nach GND schließen |
 | Etwa 225kΩ zwischen VCC PD und VIN3+ | so vorgesehen: Kanal 3 misst den Ausgang von M7 | keine; miss VIN3+ gegen OUT+ von M7 |

@@ -30,6 +30,12 @@ order the board. A rev 1 (V1) board also needs the
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
 Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
 
+The bench case also needs a USB-C extension, from the socket in its wall to the
+USB-C input of M6. Take one that is compatible with USB 3.1 or 3.2. With another
+extension USB-C PD supplies did not work on a bench: it did not forward all
+signals. PD agrees on the voltage over the cable's CC (Configuration Channel)
+line.
+
 ### Connectors
 
 | Reference | Part | Quantity |
@@ -200,6 +206,10 @@ iron.
 | PD mini, from the back | M2, countersunk, head at most 3.6mm | 4mm | 4 | none: the thread is in the PD mini |
 | USB-C socket | M3, countersunk | 6mm | 2 | none: the thread is in the socket |
 
+The socket is the end of the USB-C extension. Before you close it in, plug the
+charger into the socket and measure 15V at M6, as under
+[First power](#first-power).
+
 Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
 case under it. An M2.5 × 20mm screw hits the panel.
 
@@ -279,7 +289,7 @@ GND at the bottom.
 | `NO IOMCU` on the panel | no supply, no image, or the CAN wires do not reach M1 | Read the USB console of M1. No lines: load the image again. `requests served` at 0: check CANH, CANL and GND. `CAN did not answer on SPI`: the CAN controller on the module does not answer ([Bringing up the link](Bringup.md#iomcu)) |
 | `ARM refused: IOmcu gets no heartbeat` | the wire from J3 pin 1 to IO28 is open, or a stop button in it | Check the wire and the button |
 | No LAYOUT tile, pins can be edited, PD mini TX and RX read -1 | the image for a module wired by hand runs | Answer YES to `IS THE MODULE ON THE RBMOD CARRIER?`, or load `rcbench-iomcu-rbmod-install.uf2` ([The generic image on the carrier](Carrier.md#the-generic-image-on-the-carrier)) |
-| `INPUT 5.1V: NEEDS 15V`, or a servo on J1 does not answer CONNECT | the carrier gets 5V | DIP switch of M6 to 15V, a source that offers 15V ([The input supply](Carrier.md#the-input-supply)) |
+| `INPUT 5.1V: NEEDS 15V`, or a servo on J1 does not answer CONNECT | the carrier gets 5V | DIP switch of M6 to 15V, a source that offers 15V ([The input supply](Carrier.md#the-input-supply)). Plug the source directly into M6: if the 15V come then, take an extension compatible with USB 3.1 or 3.2 |
 | The PD mini stays offline | PD mini is OFF by default, or TX and RX are swapped | Switch it ON, baud AUTO, SAVE; check J6 pins 2 and 3 |
 | `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.` | solder bridge A0 of M5 is open | Close A0 to GND |
 | About 225kΩ between VCC PD and VIN3+ | as designed: channel 3 measures the output of M7 | none; measure VIN3+ against OUT+ of M7 |

@@ -120,15 +120,16 @@ Problem 8
 
 Problem 9
 
-**What you see:** this line in the alert band, or a servo on J1 that does not answer CONNECT.
+**What you see:** this line in the alert band, or a servo on J1 that does not answer CONNECT. A USB-C PD (Power Delivery) supply gives no 15V on the bench.
 
-**Why:** the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V.
+**Why:** the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V. A cause seen on a bench is the USB-C extension inside the case, which did not forward all signals. PD agrees on the voltage over the CC (Configuration Channel) line of the cable.
 
 **What to do:**
 
 1. Disconnect the bench from its supply.
 2. Set the DIP switch of the USB-C trigger to 15V.
 3. Use a USB-C PD charger of at least 45W that offers 15V at 3A.
+4. Plug the charger directly into the USB-C trigger M6, without the extension of the case. If the 15V come then, replace the extension by one that is compatible with USB 3.1 or 3.2.
 
 **Limit:** the line needs a PD mini that is switched on in the settings and answers. Without one there is no warning from the input.
 

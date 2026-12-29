@@ -411,7 +411,7 @@ const parts: Part[] = [
     slot: { column: 'L', order: 8 },
     pins: [pin('USB', same('USB-C'), guide('wires'))],
     buy: [
-      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner.')),
+      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the bench case, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
     ],
     src: guide('also-needed'),
   },

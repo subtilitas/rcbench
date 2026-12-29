@@ -15,6 +15,9 @@ history is in git.
   [First run on hardware](docs/FirstRun.md); wiring by hand is the option for tinkerers.
 - Documentation: [Build the carrier](docs/BuildCarrier.md#screws-for-the-case) lists the screws, inserts and washers of the
   bench case with length and count, and says why longer screws do not fit and what the insulating washers are for.
+- Documentation and bench configurator: the USB-C extension inside the bench case has to be compatible with USB 3.1 or 3.2.
+  With an extension that did not forward all signals, USB-C PD supplies did not work on a bench.
+  [Problems](docs/Problems.md) names the check: the charger directly in the USB-C trigger, without the extension.
 - Documentation: [The words of the bench](docs/Glossary.md) explains 27 words for beginners, with pictures.
 - German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and
   the documents; 118 uses of Ruderhorn, Ruderhornwinkel and Ruderhörner in 21 files change, and the 12 screenshots that

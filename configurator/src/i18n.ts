@@ -44,8 +44,8 @@ const S = {
     'Dabei sind: das Panel (der Bildschirm), der IOmcu (der zweite kleine Rechner, eine Platine mit dem Namen RP2350-CAN), 2 USB-C-Kabel, ein USB-C-Ladegerät mit mindestens 3A, Schaltdraht und ein Multimeter.',
   ],
   baseOut: [
-    'Not in it: a case, screws and the carrier. You also bring the servo, the speed controller (ESC), the motor and the battery yourself.',
-    'Nicht dabei sind: Gehäuse, Schrauben und der Carrier. Auch Servo, Motorregler (ESC), Motor und Akku bringst du selbst mit.',
+    'Not in it: a case, screws and the carrier. The case also needs a USB-C extension that is compatible with USB 3.1 or 3.2. You also bring the servo, the speed controller (ESC), the motor and the battery yourself.',
+    'Nicht dabei sind: Gehäuse, Schrauben und der Carrier. Das Gehäuse braucht auch eine USB-C-Verlängerung, die zu USB 3.1 oder 3.2 kompatibel ist. Auch Servo, Motorregler (ESC), Motor und Akku bringst du selbst mit.',
   ],
   baseMore: [
     'Tick a function further down, and its parts come in by themselves.',
