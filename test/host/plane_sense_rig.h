@@ -109,7 +109,7 @@ static void bs_want(void)
 /** @brief sense_map_service().  @param idle The bench is SAFE. */
 static void bs_map_poll(bool idle)
 {
-    for (int k = 0; k < 2; ++k) {
+    for (int k = 0; k < 11; ++k) {
         sense_map_link_op_t op;
         const bool may = idle && !sense_map_link_waits_for_pins(&bs.ml, &bs.sl);
         if (!sense_map_link_next(&bs.ml, g_rig.ms, may, &op)) {
@@ -121,11 +121,12 @@ static void bs_map_poll(bool idle)
             const uint8_t nack = sense_map_write(&bs.page, op.off, op.n,
                                                  op.regs, &bs.out, 0u);
             res = nack != 0u ? (int)nack : res;
-            bs.setups += nack == 0u ? 1u : 0u;
         } else {
             sense_map_read(&bs.page, op.off, op.n, regs);
         }
         sense_map_link_done(&bs.ml, res, op.write ? NULL : regs, g_rig.ms);
+        /* A map's last frame is taken. */
+        bs.setups += op.write && sense_map_link_held(&bs.ml) ? 1u : 0u;
     }
     sense_link_set_map(&bs.sl, sense_map_link_page(&bs.ml));
     sense_link_set_map_held(&bs.sl, sense_map_link_held(&bs.ml));
