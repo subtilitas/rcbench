@@ -58,14 +58,18 @@ history is in git.
   `test/host`. `tools/module_sources.py --check` fails on a C file of `shared/` that no source under `firmware/` reaches.
 - Developers: the compiler names a screen without a `case` in the router; SERVO NODE's own screen takes its drawing keys
   from `gfx_key_bytes()`.
+
 ## 0.24.2-rc1 - 2026-12-29
+
 0.24.2-rc1 is a release candidate of 0.24.2, a testing release: GitHub
 publishes it as a pre-release and does not mark it as latest, and
 RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
 ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and every node
 report `0.24.2-rc1`. The Dial's Bluetooth LE status carries 0.24.2 alone,
 so a Dial on this release reports 0.24.2.
+
 Update together, in this order:
+
 - The panel, then every IOmcu with the image the panel offers. The link
   protocol stays 4.61.
 - The Dial and the K518, then the power, balance, display, 1.85 and 1.69
@@ -76,17 +80,16 @@ Update together, in this order:
   them.
 - The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
   `firmware/c6` is unchanged since that release.
+
 The panel image with its IOmcu images is 5,855,280 bytes, 2,271,184
 bytes (27.9%) under its slot of 8,126,464 (release build, measured on
 this tree). The assets are those of 0.24.1-rc8 under the new version.
+
 A bench on 0.24.0-rc1 to 0.24.1-rc8 set to RELEASES: TESTING is offered
 0.24.2-rc1. A bench on 0.23.18 or older is not: load it once by hand,
 `rcbench-panel-p4-v0.24.2-rc1.bin` and its `.sig` on the Wi-Fi page, or
 the web flasher over USB.
-- Developers: `tools/release.py bump` draws every picture of the panel, the Dials and the nodes. It drew two, and 44 of
-  the panel's show the version.
-- Developers: `tools/release.py size` writes the panel image's size alone. It stopped at the measured sizes of the other
-  images, which keep the release they were measured at.
+
 - SERVO > LIMIT RUN and TEST, and both in a batch of PLANE: a run starts without angles while the angle source, the
   AS5600, the IMU or the angle node, is switched on and does not answer. With a silent AS5600 the run ended after 320ms
   with `AS5600 not answering`, before the servo moved, and READY's ANGLE was green. ANGLE is amber then,
@@ -115,6 +118,10 @@ the web flasher over USB.
   (577MB): `ci.yml`, `pages.yml`, `mutation.yml` and the image workflows take `sparse-checkout` with `/*` and
   `!/hardware/**/*.step`. The median checkout of 59 jobs took 49s with the models in the tree and 23s before them. The jobs
   that read them keep the whole tree, each with its reason in `test/tools/test_ci_checkout.py`.
+- Developers: `tools/release.py bump` draws every picture of the panel, the Dials and the nodes. It drew two, and 44 of
+  the panel's show the version.
+- Developers: `tools/release.py size` writes the panel image's size alone. It stopped at the measured sizes of the other
+  images, which keep the release they were measured at.
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
   `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,
