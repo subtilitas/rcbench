@@ -683,6 +683,7 @@ foreach(suite
     log_info
     log_label
     log_marks
+    log_meas
     log_name
     log_numbers
     log_open
@@ -701,6 +702,7 @@ foreach(suite
     logview_cursors
     logview_cuts
     logview_delete
+    logview_grab
     logview_graph
     logview_layout
     logview_pages
@@ -2550,6 +2552,18 @@ add_test(NAME log_figures
 # copies them).
 set_tests_properties(log_figures PROPERTIES REQUIRED_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/reader-figures.json;${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cases")
+
+# The figures between LOGS' two cursors, as JSON: the browser log viewer's
+# (viewer/src/plot) are held to them by its unit tests.
+# `cursor_figures --write` with the same argument rewrites the file.
+add_executable(cursor_figures cursor_figures.c)
+target_link_libraries(cursor_figures PRIVATE ${UNDER_TEST})
+target_compile_options(cursor_figures PRIVATE ${STRICT})
+add_test(NAME cursor_figures
+    COMMAND cursor_figures --check viewer/test/cursor-figures.json
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+set_tests_properties(cursor_figures PROPERTIES REQUIRED_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cursor-figures.json")
 
 # Batches of a plane and what the panel reads out of them, as JSON: the
 # browser log viewer's SUMMARY (viewer/src/plane) is held to them by its unit

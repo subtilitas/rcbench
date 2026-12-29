@@ -404,9 +404,9 @@ TEST_CASE(the_table_speaks_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/* While TABLE shows, - + FIT A|B are grey and a press on them does
+/* While TABLE shows, - + FIT CURSOR are grey and a press on them does
  * nothing; a Dial detent scrolls a page as > does; the line under the
- * plot names the lines.  GRAPH again: the cursor and A|B work. */
+ * plot names the lines.  GRAPH again: the cursor and CURSOR work. */
 TEST_CASE(the_table_greys_the_zoom_keys_and_a_turn_scrolls_it)
 {
     char got[160];
@@ -431,7 +431,19 @@ TEST_CASE(the_table_greys_the_zoom_keys_and_a_turn_scrolls_it)
     tap(TAB_GRAPH_CX, TAB_CY);
     REQUIRE(!log_table_shown());
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    CHECK_EQ(log_viewer_cursor_b(), cur);
+    CHECK_EQ(log_viewer_cursor_a(), cur);
+    const int b = log_viewer_cursor_b();
+    CHECK(b >= 0 && b != cur);
+    draw();
+    /* TABLE over two cursors has the plot's whole height again; GRAPH has
+     * both where they were. */
+    tap(TAB_TABLE_CX, TAB_CY);
+    REQUIRE(log_table_shown());
+    CHECK(!log_viewer_key_enabled(LV_PV_ANA_CX, LV_FOOT_CY));
+    draw();
+    tap(TAB_GRAPH_CX, TAB_CY);
+    CHECK_EQ(log_viewer_cursor_a(), cur);
+    CHECK_EQ(log_viewer_cursor_b(), b);
     draw();
 }
 

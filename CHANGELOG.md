@@ -14,6 +14,36 @@ history is in git.
 - Documentation: [Build the carrier](docs/BuildCarrier.md) says how the M3 threads are cut in the 2.5mm holes of the case
   adapted by dschmibee: with an M3 tap, or with an M3 screw that has 3 sharp-edged grooves ground along it; in PLA cut very
   slowly and cool with isopropanol or spirit where needed. The page said an M3 screw cuts them.
+### Added
+
+- LOGS measures between two cursors. With cursor B set, each chip is a card
+  with its series' value at A, at B and `B-A`, and the line under the plot
+  adds the frequency to the distance. The key ANALYSIS turns the cards to
+  minimum, maximum, mean, peak to peak and slope, and for a current to its
+  charge in mAh, its energy in Wh and its mean power; a figure that leaves
+  a gap out says `GAPS`.
+- A finger within 24px of a cursor in LOGS takes it and drags it; at the
+  edge of a zoomed plot the window follows. A cursor off the plot has its
+  tag at the edge, and a press on the tag goes to it.
+- `cursor_figures`, a host test, holds `viewer/test/cursor-figures.json`,
+  the figures between two cursors of 16 files, for the browser log viewer.
+
+### Changed
+
+- LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the
+  cursor, or removes it, and says which. The cursor touched last is the one
+  `<`, `>`, the knob and the Dial move.
+- A zoom in LOGS moves neither of two cursors, and its first finger puts no
+  cursor under itself.
+- Between two cursors on a graph over the pulse, LOGS takes every row drawn
+  between the two lines, not the rows between in the file's order.
+
+### Fixed
+
+- An empty or unreadable cell in LOGS showed the value of the row before it
+  at the cursor and counted in MIN, MAX and MEAN. It shows `---` and does
+  not count. A run opens with its cursor on its last sample, not on the
+  `END` row, which holds no number.
 
 ## 0.24.2-rc2 - 2026-12-29
 

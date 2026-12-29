@@ -183,16 +183,43 @@ The header names the file, its rows, its duration and its sample rate. Each colu
 - A turn of the knob or the Dial moves the cursor: a row a Dial detent, 64 rows a turn of the knob.
 - `+` halves the view around the cursor, `-` doubles it; held, they repeat. FIT shows the whole run.
 - Two fingers zoom: spread to zoom in, pinch to zoom out, move both to pan. The narrowest view is 8 samples, the widest the whole run.
-- A|B sets a second cursor B on the cursor's row; the finger, `<`, `>`, the knob and the Dial then move B. Each further tap hands them to the other cursor; a bar under A or B on the key shows which. With two cursors the line under the plot reads `A 15.950s  |  B 14.450s  |  B-A -1.500s`, and each chip shows its series' MIN, MAX and MEAN over the rows from A to B. A zoomed view gives the same figures as the whole run.
+- CURSOR sets a second cursor and measures between the two ([two cursors](#two-cursors)).
 - With SETUP, PANEL, One finger pans on, a finger that moves more than 10px drags a zoomed view sideways.
 - BACK returns to the file list, or to the import view when its PLOT opened the plot.
 - MORE opens a list with COLUMNS, which goes to the import view to pick other columns. On a SERVO run the list adds X AXIS: TIME and X AXIS: PULSE above it ([a SERVO run over its pulse](#a-servo-run-over-its-pulse)). On a run's graph COMPARE stands on top. A press beside the list closes it.
 
-![Two cursors on a zoomed MOTOR run](view:logs-plot-cursors)
-
 ![MORE's list](view:logs-plot-more)
 
 A run file the bench wrote stands over its time, as the next section shows. A file opened by the import view's PLOT is spaced evenly by row number: its labels are the file's time column, so a gap in the rows is a jump in the labels.
+
+## Two cursors
+
+![Cursors A and B on a MOTOR run: the values at both and B-A](view:logs-plot-cursors)
+
+Put the cursor where the measurement starts and tap CURSOR. Cursor B appears a quarter of the plot beside it, the first cursor is A, and each chip becomes a card with its value at A, at B and the difference `B-A`. A second tap on CURSOR removes B.
+
+- Drag a cursor by its line: a finger within 24px of it takes it. A cursor taken stays on its row until the finger has gone 6px, so a tap on a cursor only chooses it. Between two in reach the nearer one is taken.
+- The cursor touched last is the one that `<`, `>`, the knob, the Dial and a tap elsewhere on the plot move. It has a solid line and the filled tag `<B>`; the other one a dashed line and an outlined tag.
+- Two fingers, `-`, `+` and FIT change the view and leave both cursors on their rows. A cursor outside the view has its tag at the plot's edge, `<A` or `B>`: tap the tag to go there. A cursor dragged to the edge moves the view on.
+- The line under the plot shows both times, their distance and its frequency: `A 5.300s  |  B 9.300s  |  B-A 4.000s  |  0.25Hz`. Without a time column it counts rows.
+- `---` stands where a row holds no number for the series.
+
+![The same cursors with ANALYSIS on](view:logs-plot-analysis)
+
+ANALYSIS turns the cards to the figures from A to B, both rows included. Tap it again for the values.
+
+| Figure | Meaning |
+|---|---|
+| MIN, MAX, MEAN | the smallest, the largest and the mean value |
+| P-P | peak to peak: MAX less MIN |
+| SLOPE | `B-A` for each second |
+| mAh | a current's charge |
+| Wh, MEAN W | its energy and mean power, where its own voltage is plotted too: `current` with `voltage`, `ch1 current` with `ch1 voltage`, `s1 current` with `s1 voltage` |
+| `GAPS` | rows or cells are missing between the cursors: charge and energy leave the gap out |
+
+- A negative current takes away from charge and energy.
+- Without a time column and on a graph over the pulse there is no slope, charge or energy.
+- The table and a comparison have no second cursor: CURSOR is grey there and names the reason.
 
 ## A run over its time
 
@@ -251,7 +278,7 @@ A LIMIT RUN's and a RUDDER AUTO's file open in the graph: each row placed over i
 - The lowest and the highest pulse stand on the plot's first and last column.
 - Tap a chip: its series is drawn 2px thick and its scale's top and foot show at the plot's left edge. Tap again to hide the series, a third time to bring it back.
 - One finger puts the cursor on the nearest point; `<` and `>` step to the next point drawn. Each chip shows its value at the cursor; the line under the plot reads `pulse 1040us   row 112 of 116`.
-- Two fingers, `-`, `+` and FIT do not zoom the graph: it shows the whole file. A|B works as on the plot, over the points drawn, and the distance is in the x column's unit: `A 1040us  |  B 1280us  |  B-A 240us`.
+- Two fingers, `-`, `+` and FIT do not zoom the graph: it shows the whole file. CURSOR works as on the plot, over the points drawn, and the distance is in the x column's unit: `A 1040us  |  B 1480us  |  B-A 440us`. ANALYSIS takes every point drawn between the two lines, in all searches.
 
 ![Two cursors on a LIMIT RUN](view:logs-limit-cursors)
 
@@ -297,7 +324,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 
 A LIMIT RUN, an AUTOMATIC TEST and a SERVO run show GRAPH and TABLE at the right end of the summary line. TABLE shows the run's figures, a column a file: the conditions the file names (NAME, NOTE, DATE, FIRMWARE, SERVO, METER, ANGLE SOURCE), then the figures of its kind. Beside a comparison the table holds its files, each in its row's column.
 
-- Drag the table to scroll it a line at a time; `<`, `>` and a turn of the knob or the Dial scroll 14 lines. The line under the table reads `LINES 1-14 OF 21`. `-`, `+`, FIT and A|B are grey.
+- Drag the table to scroll it a line at a time; `<`, `>` and a turn of the knob or the Dial scroll 14 lines. The line under the table reads `LINES 1-14 OF 21`. `-`, `+`, FIT, CURSOR and ANALYSIS are grey.
 - With more than one file, columns 2 to 4 show the value and its difference to file 1: a current or a gain in %, `0.182A  -31%`; any other figure in its unit, `212ms  -48ms`. A figure a file cannot give reads `--`.
 - The table says nothing about better or worse. A different METER or ANGLE SOURCE than file 1's is drawn in the warning colour.
 - LIMIT and SERVO figures use the pulses every file covers, named under the table: `MATCHED RANGE 960-2060us`.
