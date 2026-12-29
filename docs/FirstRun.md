@@ -16,11 +16,12 @@ Which image goes on which board:
 | IOmcu on the Waveshare RP2350-CAN | Install the IOmcu, "IOmcu on the Waveshare RP2350-CAN" | `rcbench-iomcu-install.uf2` |
 | IOmcu on the rbmod carrier | Install the IOmcu, "IOmcu on the rbmod carrier" | `rcbench-iomcu-rbmod-install.uf2` |
 
-1. **Parts.** Choose the functions in the
-   [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
-   list, wiring diagram and pin-to-pin table are for that set-up. The rbmod
-   carrier is not in its data: [Build the carrier](BuildCarrier.md) has its
-   parts, wires and meter readings.
+1. **Parts.** The rbmod carrier is the recommended way: fewer wires, fewer
+   mistakes. [Build the carrier](BuildCarrier.md) has its parts, wires and
+   meter readings. For wiring by hand, the option for tinkerers, the
+   [bench configurator](https://subtilitas.github.io/rcbench/) gives the parts
+   list, wiring diagram and pin-to-pin table of the functions you choose; the
+   carrier is not in its data. New words: [the words of RCbench](Glossary.md).
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of
@@ -38,8 +39,9 @@ Which image goes on which board:
    release files. Step 3 becomes `rcbench-panel-merged.bin` at 0x0, step 4 the
    install file of the table, each checked with `sha256sum`
    ([§1](#from-the-release-assets)).
-6. **Power both boards** as the configurator's wiring shows. The splash
-   shows `LINK  OK  CAN 1Mbit/s` and hands over to the menu
+6. **Power both boards** as [Build the carrier](BuildCarrier.md) or the
+   configurator's wiring shows. The splash shows
+   `LINK  OK  CAN 1Mbit/s` and hands over to the menu
    ([§2](#2-the-link-before-anything-else)). A bus-fault screen in its place
    names the verdict
    ([Bringing up the link](Bringup.md#the-bus-fault-screen)).

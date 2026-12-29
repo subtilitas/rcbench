@@ -25,6 +25,7 @@ import type { Pending, View } from './view/chooser.ts';
 import { haveTicks, listCsv, listText } from './view/buy.ts';
 import { result, resultError, summary } from './view/result.ts';
 import { haveAfterSim, simSaid } from './view/sim.ts';
+import { ways } from './view/ways.ts';
 import type { Mode, Notice } from './view/result.ts';
 import { install, sync } from './diagram/control.ts';
 
@@ -175,9 +176,13 @@ function render(focusId?: string): void {
   const bar = byId('bar');
   if (!choose || !res || !bar) return;
   bar.setAttribute('aria-label', t(lang, 'sections'));
+  const top = byId('ways');
+  if (top) top.innerHTML = ways(lang);
 
   const own = byId('own') as HTMLDetailsElement | null;
   const ownOpen = own ? own.open : false;
+  // The functions of the base setup whose text is open stay open.
+  const openBase = [...choose.querySelectorAll<HTMLElement>('details[data-b][open]')].map((d) => d.dataset.b);
   const chooseTop = choose.scrollTop;
   const before = byId('pan');
   // First drawing: the box opens on the wires between the panel and the IOmcu.
@@ -200,6 +205,7 @@ function render(focusId?: string): void {
   bar.innerHTML = `<a href="#choose" data-jump="choose">${t(lang, 'bChoose')}</a>`
     + `<a href="#result" data-jump="result"><span>${t(lang, 'bWiring')}${sub}</span></a>`;
 
+  for (const d of choose.querySelectorAll<HTMLDetailsElement>('details[data-b]')) d.open = openBase.includes(d.dataset.b);
   choose.scrollTop = chooseTop;
   const pan = byId('pan');
   if (pan && pan.clientWidth > 0) pan.scrollLeft = panLeft ?? Math.max(0, PAN_START - pan.clientWidth / 2);
@@ -430,6 +436,8 @@ document.addEventListener('click', (event) => {
     row.setAttribute('data-open', '');
     row.removeAttribute('data-shut');
     row.removeAttribute('data-nohover');
+    // A bubble that fits neither under nor over its row is scrolled into view, whole.
+    row.querySelector<HTMLElement>(':scope > .bubble')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 });
 

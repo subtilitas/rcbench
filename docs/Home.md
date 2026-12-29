@@ -14,15 +14,24 @@ microcontroller) handles measurements, outputs and every protocol with
 timing requirements. CAN (Controller Area Network) at 1Mbit/s connects the
 two.
 
+New here? [The words of RCbench](Glossary.md) explains the words you meet
+first; you need no knowledge of electronics for it.
+
 Three doors lead on: [Build](#build), [Use](#use) and [Develop](#develop). If
 something does not work: [Problems and solutions](Problems.md).
 
 ## Build
 
+There are two ways to build the bench. The recommended one is the rbmod
+carrier, a circuit board that you solder the modules onto: it has fewer
+wires, so fewer mistakes ([Build the carrier](BuildCarrier.md)). Wiring the
+boards by hand is the option for tinkerers; the bench configurator draws that
+way.
+
 | Task | Page |
 | --- | --- |
 | See the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) (web page) |
-| Choose and wire the bench components | [Bench configurator](https://subtilitas.github.io/rcbench/) (web page: parts list, shopping list with manufacturer pages and web search links, wiring diagram and pin-to-pin table for the selected setup) |
+| Choose the functions and wire the boards by hand | [Bench configurator](https://subtilitas.github.io/rcbench/) (web page: parts list, shopping list with manufacturer pages and web search links, wiring diagram and pin-to-pin table for the selected setup) |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](AmazonParts.md) (affiliate links, advertising) |
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
 | Go from the parts to the menu without an instrument | [Quick start](FirstRun.md#quick-start) |

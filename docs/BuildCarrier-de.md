@@ -31,6 +31,12 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
 WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
 
+Zum Gehäuse des Prüfstands gehört auch eine USB-C-Verlängerung, von der Buchse
+in seiner Wand zum USB-C-Eingang von M6. Nimm eine, die zu USB 3.1 oder 3.2
+kompatibel ist. Mit einer anderen Verlängerung arbeiteten USB-C-PD-Ladegeräte
+an einem Prüfstand nicht: Sie leitete nicht alle Signale weiter. PD handelt die
+Spannung über die Leitung CC (Configuration Channel) des Kabels aus.
+
 ### Stecker
 
 | Bezeichnung | Teil | Anzahl |
@@ -190,16 +196,53 @@ Seite gezählt ist. Miss vom Stecker zum Pad auf dem Modul.
 | J5 Pin 2, Pin 3 | 22, 21 | direkt |
 | J9 Pin 1 | 29 | 4,7kΩ |
 
-Sieh dir vor dem Einschrauben in das Gehäuse das Loch zwischen J1 und J2 an,
-75mm von der linken und 23mm von der oberen Kante. Auf der Unterseite beginnt
-die Leiterbahn VCC_PROGPORT 2,0mm neben seiner Mitte. Miss bei eingesetzter
-Schraube von der Schraube zu den +-Pins von J1 und zu GND: Beide müssen offen
-sein. Eine isolierende Scheibe hält den Gewindeeinsatz von der Leiterbahn fern.
+### Schrauben für das Gehäuse
+
+Die Tabelle gilt für das Gehäuse des Prüfstands,
+[`rcbench_case_body`](../hardware/mechanical/README.md#cases-and-printed-parts-modelscasing).
+Ein Gewindeeinsatz ist ein Gewinde aus Messing, das du mit dem Lötkolben in
+den Kunststoff einschmilzt.
+
+Das erste Bild zeigt das geöffnete Gehäuse mit jeder Platine beschriftet. Das
+zweite zeigt alle Teile des Prüfstands auseinandergezogen.
+
+![Das geöffnete Gehäuse des Prüfstands: das Panel umgeklappt, der Carrier mit USB-C-Platine, zwei Spannungswandlern, RP2350-CAN und INA3221, der PD mini, der STOP-Taster, die XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
+
+![Alle Teile des Prüfstands auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse, XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
+
+| Teil | Schraube | Länge | Anzahl | Gewindeeinsatz |
+| --- | --- | --- | --- | --- |
+| Carrier, auf seinen 6 Pfosten | M3, Linsenkopf | 6mm | 6 | 6 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm; auf jedem Pfosten unter dem Carrier eine isolierende M3-Scheibe, 7,0mm × 0,5mm |
+| XT60-Buchse, von außen | M3, Senkkopf | 8mm | 2 | 2 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm |
+| Panel, von hinten | M2,5, Senkkopf | 16mm | 4 | keiner: Das Gewinde ist im Panel |
+| PD mini, von hinten | M2, Senkkopf, Kopf höchstens 3,6mm | 4mm | 4 | keiner: Das Gewinde ist im PD mini |
+| USB-C-Buchse | M3, Senkkopf | 6mm | 2 | keiner: Das Gewinde ist in der Buchse |
+
+Die Buchse ist das Ende der USB-C-Verlängerung. Stecke das Ladegerät vor dem
+endgültigen Einbau in die Buchse und miss 15V an M6, wie unter
+[Erstes Einschalten](#erstes-einschalten).
+
+Nimm keine längeren Schrauben. Eine Schraube M3 × 8mm im Carrier stößt auf den
+Gehäuseboden darunter. Eine Schraube M2,5 × 20mm stößt an das Panel.
+
+Die isolierenden Scheiben halten Metall von einer Leiterbahn fern. Auf der
+Unterseite des Carriers beginnt die 5V-Leiterbahn der Programmierports
+(VCC_PROGPORT) 2,0mm neben der Mitte des Lochs zwischen J1 und J2, 75mm von der
+linken und 23mm von der oberen Kante. Der Gewindeeinsatz aus Metall darunter
+würde bis unter sie reichen. Alle 6 Pfosten bekommen eine Scheibe, damit der
+Carrier eben liegt.
+
+Sieh dir dieses Loch an, bevor du den Carrier einschraubst. Miss bei
+eingesetzter Schraube von der Schraube zu den +-Pins von J1 und zu GND: Beide
+müssen offen sein.
+
 Das [von dschmibee bearbeitete Gehäuse](https://subtilitas.github.io/rcbench/contributions/de/#rcbench-case-dschmibee)
-hat statt der Gewindeeinsätze Löcher von 2,5mm. Schneide die M3-Gewinde mit
-einem M3-Gewindeschneider. Eine M3-Schraube, in die 3 Nuten mit schneidenden
-Kanten längs geschliffen sind, schneidet sie auch. Schneide in PLA (Polylactid)
-sehr langsam und kühle bei Bedarf mit Isopropanol oder Spiritus.
+nimmt dieselben Schrauben, ohne Gewindeeinsätze und ohne Scheiben: Seine 8
+Löcher für den Carrier und die XT60-Buchse sind 2,5mm weit, und du schneidest
+die M3-Gewinde in den Kunststoff. Nimm einen M3-Gewindeschneider. Eine
+M3-Schraube, in die 3 Nuten mit schneidenden Kanten längs geschliffen sind,
+schneidet sie auch. Schneide in PLA (Polylactid) sehr langsam und kühle bei
+Bedarf mit Isopropanol oder Spiritus.
 
 ## Das erste Image
 
@@ -260,7 +303,7 @@ Mitte und GND unten.
 | `KEIN IOMCU` am Panel | keine Versorgung, kein Image, oder die CAN-Leitungen erreichen M1 nicht | Lies die USB-Konsole von M1. Keine Zeilen: Image erneut laden. `requests served` bei 0: CANH, CANL und GND prüfen. `CAN did not answer on SPI`: Der CAN-Controller auf dem Modul antwortet nicht ([Den Link in Betrieb nehmen](Bringup-de.md#iomcu)) |
 | `ARM abgelehnt: IOmcu ohne Heartbeat` | die Leitung von J3 Pin 1 zu IO28 ist offen oder ein STOP-Taster darin | Leitung und Taster prüfen |
 | Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` mit JA beantworten, oder `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
-| `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)) |
+| `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)). Stecke die Quelle direkt in M6: Kommen die 15V dann, nimm eine Verlängerung, die zu USB 3.1 oder 3.2 kompatibel ist |
 | Der PD mini bleibt offline | PD mini steht ab Werk auf AUS, oder TX und RX sind vertauscht | EIN, Baud AUTO, SPEICHERN; J6 Pin 2 und Pin 3 prüfen |
 | `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.` | die Lötbrücke A0 von M5 ist offen | A0 nach GND schließen |
 | Etwa 225kΩ zwischen VCC PD und VIN3+ | so vorgesehen: Kanal 3 misst den Ausgang von M7 | keine; miss VIN3+ gegen OUT+ von M7 |

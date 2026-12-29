@@ -8,7 +8,7 @@ README-de.md	link.de	4
 README-de.md	node.de	1
 configurator/core/catalogue.ts	node.de	4
 configurator/core/catalogue.ts	supply.de	1
-configurator/core/catalogue.ts	supply.en	5
+configurator/core/catalogue.ts	supply.en	4
 configurator/core/help.ts	node.de	1
 configurator/src/export/text.ts	link.de	1
 configurator/src/i18n.ts	link.de	7

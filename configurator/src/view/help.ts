@@ -1,21 +1,24 @@
 // The help bubble of a tick in the chooser: what the function or the part
-// does, then what it needs.
+// does, then what it needs, then the technical data of a function.
 //
-// "Does" is the help text of the core for a function and the role of the part
-// from the data file. "Needs" comes from the resolver: the setup with the item
+// "Does" is the plain text of the core for a function and the role of the part
+// from the data file. The technical data is the help text of the core. "Needs" comes from the resolver: the setup with the item
 // alone against the base setup, both in the variants of the page. Rule-added
 // parts that a part of the bench makes unneeded carry that part. A part also
 // names the wires of its supply. No list of parts is written twice.
 
 import type { Cond, FunctionId, Lang, OptionKey, PartId, ResolvedPart, Selection, Setup } from '../../contract.ts';
-import { FUNCTION_HELP, alwaysOn, resolve } from '../core.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, resolve } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import { endName, splitRef } from '../names.ts';
 import { variantShort } from './chooser.ts';
 import type { View } from './chooser.ts';
 
-/** A bubble in words: its first line says what the item does, the others what it needs. */
-export type Help = { id: string; does: string; needs: string[] };
+/**
+ * A bubble in words: its first line says what the item does, the others what it needs. `data` is the
+ * technical data of a function, the last line; null for a part, whose role holds it.
+ */
+export type Help = { id: string; does: string; needs: string[]; data: string | null };
 
 /** The id of the bubble of the function or the part `id`. */
 export const helpId = (kind: 'f' | 'p', id: string): string => `hb-${kind}-${id}`;
@@ -118,10 +121,14 @@ function supplyLines(view: View, setup: Setup, id: PartId): string[] {
 export function functionHelp(view: View, id: FunctionId): Help | null {
   const fn = view.catalogue.functions.find((f) => f.id === id);
   if (!fn || alwaysOn(view.catalogue, fn)) return null;
-  const text = FUNCTION_HELP[id];
+  const plain = FUNCTION_PLAIN[id];
   const setup = setupOf(view, { functions: [id], owned: [] });
-  if (!text || !setup) return null;
-  return { id: helpId('f', id), does: tx(view.lang, text), needs: needsLines(view, setup, null, { ...fn.forces }) };
+  if (!plain || !setup) return null;
+  const data = FUNCTION_HELP[id];
+  return {
+    id: helpId('f', id), does: tx(view.lang, plain), needs: needsLines(view, setup, null, { ...fn.forces }),
+    data: data ? t(view.lang, 'hData') + tx(view.lang, data) : null,
+  };
 }
 
 /** The bubble of a part under "Parts you own". Null for a part without a tick there and for an unknown id. */
@@ -131,12 +138,13 @@ export function partHelp(view: View, id: PartId): Help | null {
   const setup = setupOf(view, { functions: [], owned: [id] });
   if (!setup) return null;
   const does = part.role ? tx(view.lang, part.role) : tx(view.lang, part.name);
-  return { id: helpId('p', id), does, needs: [...needsLines(view, setup, id, {}), ...supplyLines(view, setup, id)] };
+  return { id: helpId('p', id), does, needs: [...needsLines(view, setup, id, {}), ...supplyLines(view, setup, id)], data: null };
 }
 
 /** The bubble as markup. Hidden until its tick has the keyboard focus, or its mark the pointer or a tap. */
 export function bubble(help: Help): string {
   return `<div class="bubble" id="${esc(help.id)}" role="tooltip">`
     + [help.does, ...help.needs].map((line) => `<p>${esc(line)}</p>`).join('')
+    + (help.data === null ? '' : `<p class="data">${esc(help.data)}</p>`)
     + '</div>';
 }

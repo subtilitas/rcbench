@@ -17,12 +17,12 @@ Welches Image auf welche Platine gehört:
 | IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
 | IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Carrier“ | `rcbench-iomcu-rbmod-install.uf2` |
 
-1. **Teile.** Wähle die Funktionen im
-   [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
-   Teileliste, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle gelten für
-   diesen Aufbau. Der rbmod-Carrier fehlt in seinen Daten:
-   [Den Carrier aufbauen](BuildCarrier-de.md) nennt seine Teile, Leitungen und
-   Messwerte.
+1. **Teile.** Empfohlen ist der rbmod-Carrier: weniger Drähte, weniger
+   Fehlerquellen. [Den Carrier aufbauen](BuildCarrier-de.md) nennt Teile,
+   Leitungen und Messwerte. Für den Weg von Hand, für Bastler, liefert der
+   [Bench configurator](https://subtilitas.github.io/rcbench/) Teileliste,
+   Verdrahtungszeichnung und Pin-zu-Pin-Tabelle zu den gewählten Funktionen;
+   der Carrier fehlt dort. Neue Wörter: [Begriffe](Glossary-de.md).
 2. **Der Link.** Drei Leitungen vom CAN-Stecker H11 des Panels zum
    CAN-Modul des IOmcu: CAN H, CAN L und GND, mit eingeschaltetem
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).
@@ -41,10 +41,11 @@ Welches Image auf welche Platine gehört:
    Release-Dateien. Schritt 3 ist dann `rcbench-panel-merged.bin` an 0x0,
    Schritt 4 die Install-Datei der Tabelle, beide mit `sha256sum` geprüft
    ([§1](#aus-den-release-assets)).
-6. **Schalte beide Platinen ein**, wie die Verdrahtung des Konfigurators es
-   zeigt. Der Startbildschirm zeigt `VERBINDUNG  OK  CAN 1Mbit/s` und
-   wechselt zum Menü ([§2](#2-der-link-vor-allem-anderen)). Erscheint statt
-   dessen ein Bus-Fehler-Bildschirm, nennt er den Befund
+6. **Schalte beide Platinen ein**, wie [Den Carrier aufbauen](BuildCarrier-de.md)
+   oder die Verdrahtung des Konfigurators es zeigt. Der Startbildschirm zeigt
+   `VERBINDUNG  OK  CAN 1Mbit/s` und wechselt zum Menü
+   ([§2](#2-der-link-vor-allem-anderen)). Erscheint statt dessen ein
+   Bus-Fehler-Bildschirm, nennt er den Befund
    ([Den Link in Betrieb nehmen](Bringup-de.md#der-bus-fehler-bildschirm)).
 7. **SETUP > OUTPUTS** zeigt die Pins des IOmcu: die Zeichnung der Platine,
    die er liefert, oder auf dem rbmod-Carrier das Raster

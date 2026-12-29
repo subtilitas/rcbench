@@ -19,6 +19,7 @@ Build
 
 Use
 
+- [The words of RCbench](Glossary.md)
 - [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
 - [Problems and solutions](Problems.md)
@@ -93,6 +94,7 @@ Aufbauen
 
 Benutzen
 
+- [Die Begriffe des RCbench](Glossary-de.md)
 - [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
 - [Probleme und Lösungen](Problems-de.md)

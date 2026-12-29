@@ -9,7 +9,7 @@ import { CATALOGUE } from './catalogue.ts';
 import {
   alwaysOn, baseParts, deselectEffect, groups, plainDrive, removalEffect, removalIsPlain, testObjects,
 } from './groups.ts';
-import { FUNCTION_HELP } from './help.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN } from './help.ts';
 import { DEFAULT_OPTIONS, PICTURES_MAX, resolve } from './resolve.ts';
 import {
   CELL_VOLTS, DEFAULT_SIM, HINT_SHARE, SIM_CELLS, SIM_OHMS, SIM_PART, SIM_WATTS, SIM_WIRINGS, ohmsText, sameSim, sig, simHeat,
@@ -17,7 +17,7 @@ import {
 } from './sim.ts';
 
 export {
-  CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, PICTURES_MAX, ROW_ID, resolve, alwaysOn, baseParts, brought, buyRows, deselectEffect,
+  CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PICTURES_MAX, ROW_ID, resolve, alwaysOn, baseParts, brought, buyRows, deselectEffect,
   groups, plainDrive, removalEffect, removalIsPlain, rowToken, testObjects,
   CELL_VOLTS, DEFAULT_SIM, HINT_SHARE, SIM_CELLS, SIM_OHMS, SIM_PART, SIM_WATTS, SIM_WIRINGS, ohmsText, sameSim, sig, simHeat,
   simName, simPart, validSim, voltsText, wattsText, withSim,

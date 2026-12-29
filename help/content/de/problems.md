@@ -120,15 +120,16 @@ Problem 8
 
 Problem 9
 
-**Was du siehst:** diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet.
+**Was du siehst:** diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet. Ein USB-C-PD-Ladegerät (Power Delivery) liefert am Prüfstand keine 15V.
 
-**Warum:** Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports hat dann zu wenig Eingangsspannung für seine 5V.
+**Warum:** Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports hat dann zu wenig Eingangsspannung für seine 5V. Eine Ursache, die an einem Prüfstand vorkam, ist die USB-C-Verlängerung im Gehäuse: Sie leitete nicht alle Signale weiter. PD handelt die Spannung über die Leitung CC (Configuration Channel) des Kabels aus.
 
 **Was du tust:**
 
 1. Trenne den Prüfstand von der Versorgung.
 2. Stelle den DIP-Schalter des USB-C-Triggers auf 15V.
 3. Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.
+4. Stecke das Ladegerät direkt in den USB-C-Trigger M6, ohne die Verlängerung des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung durch eine, die zu USB 3.1 oder 3.2 kompatibel ist.
 
 **Grenze:** Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.
 
