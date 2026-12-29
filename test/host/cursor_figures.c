@@ -379,7 +379,7 @@ static bool put_case(FILE *out, const case_t *c)
     if (log_csv_analyse(&src, &opts, &an) != LOG_OK) {
         return false;
     }
-    int picks[LOG_MAX_SERIES];
+    int picks[LOG_MAX_SERIES] = { 0 };
     int n = 0;
     for (; n < LOG_MAX_SERIES && c->cols[n] != NULL; ++n) {
         picks[n] = log_fields_find(&an, c->cols[n], true);

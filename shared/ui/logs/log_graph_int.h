@@ -596,7 +596,10 @@ void lv_cards_reset(void);
  */
 void lv_layout(void);
 
-/** @brief The traces' height, px: the plot's less a time graph's strips. */
+/**
+ * @brief The traces' height: the plot's less a time graph's strips.
+ * @return the height, px.
+ */
 int lv_traces_h(void);
 
 /**

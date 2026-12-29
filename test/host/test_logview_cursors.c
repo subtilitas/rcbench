@@ -434,6 +434,7 @@ TEST_CASE(the_figures_between_the_cursors_match_a_direct_sum)
     const int n = log_viewer_data()->n_fields;
     REQUIRE(n == 4);
     log_meas_t whole[4];
+    memset(whole, 0, sizeof(whole));
     for (int k = 0; k < n; ++k) {
         REQUIRE(log_viewer_meas(k, &whole[k]));
         const log_meas_t d = direct(k, 60, 199, false);
