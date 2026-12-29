@@ -3,12 +3,24 @@
 SPDX-License-Identifier: MIT
 """
 
+import pathlib
+import signal
 import subprocess
 import sys
+import time
 
 import pytest
 
 from lib import proc
+
+
+def ended(pid: int) -> bool:
+    """Whether a process is gone, or dead and not yet collected."""
+    try:
+        stat = pathlib.Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    return stat.rsplit(")", 1)[1].split()[0] == "Z"
 
 
 def test_a_failed_program_is_the_tools_own_error():
@@ -55,3 +67,32 @@ def test_a_program_past_its_limit_is_stopped_with_its_children(tmp_path):
     status, out = proc.run_limited(
         [sys.executable, "-c", "print('quick')"], tmp_path, 10)
     assert (status, out) == (0, "quick\n")
+
+
+def test_an_interrupt_takes_the_program_and_its_child(tmp_path):
+    """Neither goes on in a folder that the caller removes."""
+    code = ("import os, pathlib, subprocess, sys, time\n"
+            "child = subprocess.Popen([sys.executable, '-c', "
+            "'import time; time.sleep(60)'])\n"
+            "pathlib.Path('new').write_text(f'{os.getpid()} {child.pid}')\n"
+            "os.rename('new', 'pids')\ntime.sleep(60)")
+    pids = tmp_path / "pids"
+
+    def interrupt(_signum, _frame):
+        if pids.exists():
+            raise KeyboardInterrupt
+
+    old = signal.signal(signal.SIGALRM, interrupt)
+    signal.setitimer(signal.ITIMER_REAL, 0.05, 0.05)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            proc.run_limited([sys.executable, "-c", code], tmp_path, 50)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+    for pid in map(int, pids.read_text(encoding="ascii").split()):
+        for _ in range(100):
+            if ended(pid):
+                break
+            time.sleep(0.05)
+        assert ended(pid)

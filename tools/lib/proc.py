@@ -84,7 +84,8 @@ def run_limited(command: list[str], cwd: pathlib.Path, timeout: float
                 ) -> tuple[int | None, str]:
     """Run a command in its own process group, stopped at a time limit.
 
-    A stop takes the compiler or the test the command started along.
+    A stop takes the compiler or the test the command started along, and so
+    does an exception in the caller, such as Ctrl-C.
 
     Args:
         command: The program and its arguments.
@@ -105,3 +106,8 @@ def run_limited(command: list[str], cwd: pathlib.Path, timeout: float
         os.killpg(proc.pid, signal.SIGKILL)
         out, _ = proc.communicate()
         return None, out
+    except BaseException:
+        # Its own session gets no Ctrl-C of the caller's.
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+        raise
