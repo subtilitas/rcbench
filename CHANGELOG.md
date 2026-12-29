@@ -14,6 +14,13 @@ history is in git.
 - Documentation: [Build the carrier](docs/BuildCarrier.md) says how the M3 threads are cut in the 2.5mm holes of the case
   adapted by dschmibee: with an M3 tap, or with an M3 screw that has 3 sharp-edged grooves ground along it; in PLA cut very
   slowly and cool with isopropanol or spirit where needed. The page said an M3 screw cuts them.
+- Log viewer: a second cursor. CURSOR sets B and takes it away; mouse, finger and pen drag either one, MOVES and the
+  arrow keys move the one marked. The page gives each column's value at A, at B and the difference, the time between them
+  and its frequency, minimum, maximum, mean, P-P and slope over the rows between, and a current's charge in mAh and,
+  with the voltage of its source, the energy in Wh and the mean power. SAVE PNG holds both cursors and the figures.
+- Log viewer: in a comparison a file that has ended at the cursor, or has rows missing there, gives no value. It gave the
+  value of its nearest row, however far away.
+
 ### Added
 
 - LOGS measures between two cursors. With cursor B set, each chip is a card
@@ -44,12 +51,6 @@ history is in git.
   at the cursor and counted in MIN, MAX and MEAN. It shows `---` and does
   not count. A run opens with its cursor on its last sample, not on the
   `END` row, which holds no number.
-- Log viewer: a second cursor. CURSOR sets B and takes it away; mouse, finger and pen drag either one, MOVES and the
-  arrow keys move the one marked. The page gives each column's value at A, at B and the difference, the time between them
-  and its frequency, minimum, maximum, mean, P-P and slope over the rows between, and a current's charge in mAh and,
-  with the voltage of its source, the energy in Wh and the mean power. SAVE PNG holds both cursors and the figures.
-- Log viewer: in a comparison a file that has ended at the cursor, or has rows missing there, gives no value. It gave the
-  value of its nearest row, however far away.
 
 ## 0.24.2-rc2 - 2026-12-29
 
