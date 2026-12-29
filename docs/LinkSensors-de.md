@@ -36,7 +36,10 @@ Die Register 0 bis 25 werden im Flash des IOmcu gespeichert. Ein
 Schreibzugriff muss innerhalb dieses Bereichs bleiben; erreicht er
 Register 26, folgt READ_ONLY. Die vorgeschlagenen Werte werden in
 die Map eingefügt, danach wird die gesamte Map geprüft. Bei einer
-Ablehnung bleiben alle Register unverändert. BAD_VALUE folgt bei:
+Ablehnung bleiben alle Register unverändert. Ein CAN-Frame trägt 4
+Register, und jeder Frame ist ein solches Schreiben für sich: Wird ein
+Frame abgelehnt, bleiben die davor angenommenen in der Map. BAD_VALUE
+folgt bei:
 
 - `ENABLE` über 15;
 - `FAST` nicht 0xFF und über 11, auf einem nicht bestückten Bauteil oder auf
@@ -278,7 +281,7 @@ Record der Version 9 und startet wie mit einem leeren Speicher.
 
 | Panel | IOmcu | SENSE_MAP, SENSE_WIN_A, SENSE_WIN_B und SENSE_LIMIT |
 | --- | --- | --- |
-| 4.25 oder neuer | 4.27 oder neuer | bedient. Das Panel liest SENSE_MAP bei jedem Link-Aufbau ganz, schreibt die Register 0 bis 25 in einem Schreiben so, wie SETUP > SENSORS sie einstellt, und liest die Register 26 bis 30 alle 500ms, solange ein Baustein bestückt ist. Nach einem angenommenen Schreiben liest es SENSE und IDENTITY neu: Capability-Bit 3 kann sich schon mit `WATCH` allein ändern. SENSE_WIN_A liest es ganz, solange 0x40 oder 0x41 in der Map in Kraft bestückt ist, SENSE_WIN_B, solange 0x42 oder 0x43 es ist, jede in jedem Poll nach SERVO_WIN und höchstens alle 40ms, in ARMED wie in SAFE, für die Spalten des Lauf-Logs ([Screens](Screens-bench-de.md#tabelle-und-was-der-esc-meldet)). SENSE_LIMIT liest es bei jedem Link-Aufbau ganz, schreibt die Register 0 bis 11 in einem Schreiben 500ms nach der letzten Änderung einer Grenze, in jedem Zustand der Bank und nur, wo die Page abweicht, und liest die Register 12 und 13 alle 200ms, solange die Page eine Grenze hält, die nicht 0 ist ([Screens](Screens-setup-de.md#sensors-die-ina3221-bausteine)) |
+| 4.25 oder neuer | 4.27 oder neuer | bedient. Das Panel liest SENSE_MAP bei jedem Link-Aufbau ganz, schreibt von den Registern 0 bis 25 die abweichenden so, wie SETUP > SENSORS sie einstellt, in 1 bis 9 Frames mit `ENABLE` und `FAST` zuletzt, und liest die Register 26 bis 30 alle 500ms, solange ein Baustein bestückt ist. Nach einem angenommenen Schreiben liest es SENSE und IDENTITY neu: Capability-Bit 3 kann sich schon mit `WATCH` allein ändern. SENSE_WIN_A liest es ganz, solange 0x40 oder 0x41 in der Map in Kraft bestückt ist, SENSE_WIN_B, solange 0x42 oder 0x43 es ist, jede in jedem Poll nach SERVO_WIN und höchstens alle 40ms, in ARMED wie in SAFE, für die Spalten des Lauf-Logs ([Screens](Screens-bench-de.md#tabelle-und-was-der-esc-meldet)). SENSE_LIMIT liest es bei jedem Link-Aufbau ganz, schreibt die Register 0 bis 11 in einem Schreiben 500ms nach der letzten Änderung einer Grenze, in jedem Zustand der Bank und nur, wo die Page abweicht, und liest die Register 12 und 13 alle 200ms, solange die Page eine Grenze hält, die nicht 0 ist ([Screens](Screens-setup-de.md#sensors-die-ina3221-bausteine)) |
 | 4.33 oder neuer | 4.32 oder älter, auf dem rbmod-Carrier | SENSE_MAP lehnt die Map des Carriers ab: ihre `WATCH`-Werte 0x30 bis 0x32 stehen nicht in der Liste dieses IOmcu. SETUP > SENSORS markiert 0x40 mit `VOM IOMCU ABGELEHNT`, bis der IOmcu das Image des Panels fährt |
 | 4.25 oder neuer | 4.25 oder 4.26 | SENSE_MAP und SENSE_WIN wie oben; das Panel sendet nichts an SENSE_LIMIT, und SETUP > SENSORS markiert jede Grenze, die nicht AUS ist, als nicht geprüft |
 | 4.25 oder neuer | 4.24 oder älter | das Panel sendet an keine der vier Pages und richtet den einen INA3221 von SENSE auf einen bestückten Baustein ein ([Screens](Screens-setup-de.md#sensors-die-strommonitore)) |

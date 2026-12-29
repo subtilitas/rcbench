@@ -7,7 +7,8 @@
  *
  * Under test: nothing sent to an IOmcu older than 4.25, whose fitted parts
  * but the mirror part say OLD; the page read whole before anything is
- * written; the map written whole, once rested and only while idle; a
+ * written; the map written in frames of 4 registers at most, each one the
+ * page can take (test_sense_map_frames.c), once rested and only while idle; a
  * refusal not written again until the map changes; a dark map and a part
  * on the INA228's address never written; SENSE read again after a write
  * is taken; the parts' states and the events a read raises, each once,
@@ -198,7 +199,7 @@ TEST_CASE(an_iomcu_that_refuses_the_page_is_left_alone)
 
 /* -------------------------------------------------------------- the map */
 
-TEST_CASE(the_page_is_read_whole_then_the_map_written_whole)
+TEST_CASE(the_page_is_read_whole_then_the_map_written_in_frames)
 {
     map_fresh(25u, 0x01u);
     sense_map_link_op_t op;
@@ -209,15 +210,25 @@ TEST_CASE(the_page_is_read_whole_then_the_map_written_whole)
     CHECK_EQ(op.n, LINK_SM_COUNT);
     uint16_t regs[LINK_MAX_REGS];
     sense_map_link_done(&ml, fm_exchange(&op, regs), regs, now);
-    /* The first map is due at once: one write of 0 to 25. */
-    CHECK(sense_map_link_next(&ml, now, true, &op));
-    CHECK_EQ(op.kind, SENSE_MAP_LINK_OP_WRITE);
-    CHECK(op.write);
-    CHECK_EQ(op.off, 0u);
-    CHECK_EQ(op.n, LINK_SM_KEPT);
-    CHECK_EQ(op.regs[LINK_SM_ENABLE], 0x01u);
-    sense_map_link_done(&ml, fm_exchange(&op, regs), NULL, now);
+    /* The first map is due at once: a part's shunts a frame, the WATCH
+     * values that differ, then ENABLE and FAST on them. */
+    static const struct { uint8_t off, n; } k_frames[] = {
+        { LINK_SM_SHUNT_0, 3u }, { LINK_SM_SHUNT_0 + 3, 3u },
+        { LINK_SM_SHUNT_0 + 6, 3u }, { LINK_SM_SHUNT_0 + 9, 3u },
+        { LINK_SM_WATCH_0, 4u }, { LINK_SM_ENABLE, 2u },
+    };
+    for (size_t i = 0u; i < sizeof(k_frames) / sizeof(k_frames[0]); ++i) {
+        CHECK(sense_map_link_next(&ml, now, true, &op));
+        CHECK_EQ(op.kind, SENSE_MAP_LINK_OP_WRITE);
+        CHECK(op.write);
+        CHECK_EQ(op.off, k_frames[i].off);
+        CHECK_EQ(op.n, k_frames[i].n);
+        CHECK(!sense_map_link_held(&ml));
+        sense_map_link_done(&ml, fm_exchange(&op, regs), NULL, now);
+    }
+    CHECK(sense_map_link_held(&ml));
     CHECK_EQ(fm[LINK_SM_ENABLE], 0x01u);
+    CHECK_EQ(fm[LINK_SM_FAST], 0u);
     CHECK((fm[LINK_SM_FLAGS] & LINK_SM_IN_FORCE) != 0u);
     /* SENSE is read again, once. */
     CHECK(sense_map_link_take_reread(&ml));
@@ -261,7 +272,7 @@ TEST_CASE(a_map_waits_for_an_idle_bank_and_its_rest)
     map_polls(9);                               /* 450ms */
     CHECK_EQ(fm_writes, w0);
     map_polls(2);
-    CHECK_EQ(fm_writes, w0 + 1u);
+    CHECK_EQ(fm_writes, w0 + 2u);               /* 0x41's shunts, ENABLE */
     CHECK_EQ(fm[LINK_SM_SHUNT(4)], 500u);
 }
 
@@ -292,7 +303,7 @@ TEST_CASE(a_refused_map_is_said_once_and_asked_again_after_an_edit)
     w.regs[LINK_SM_SHUNT(1)] = 0u;
     sense_map_link_want(&ml, &w, now);
     map_polls(20);
-    CHECK_EQ(fm_writes, w0 + 1u);
+    CHECK_EQ(fm_writes, w0 + 6u);               /* the whole map */
     CHECK_EQ(sense_map_link_part(&ml, &sl, 0u, 0u, now), SENS_PART_SEARCHING);
 }
 
@@ -322,7 +333,7 @@ TEST_CASE(a_dark_part_is_said_and_no_map_is_written)
     w.dark = 0x02u;
     sense_map_link_want(&ml, &w, now);
     map_polls(20);
-    CHECK_EQ(fm_writes, w0 + 1u);
+    CHECK_EQ(fm_writes, w0 + 2u);               /* 0x42's shunts, ENABLE */
     CHECK_EQ(fm[LINK_SM_ENABLE], 0x05u);
 }
 
@@ -854,7 +865,7 @@ TEST_CASE(a_watch_only_change_reads_the_identity_again)
     sense_map_want_t w = map_of(0x01u);
     w.regs[LINK_SM_WATCH(0)] = LINK_SM_WATCH_PORT(1);
     sense_map_link_want(&ml, &w, now);
-    map_polls(20);                              /* the settle, then one write */
+    map_polls(20);                              /* the settle, then one frame */
     CHECK_EQ(fm_writes, w0 + 1u);
     CHECK_EQ(fm[LINK_SM_WATCH(0)], (uint16_t)LINK_SM_WATCH_PORT(1));
     CHECK(sense_map_link_take_reread(&ml));
@@ -1085,7 +1096,7 @@ int main(void)
 {
     RUN(nothing_goes_to_an_iomcu_older_than_4_25);
     RUN(an_iomcu_that_refuses_the_page_is_left_alone);
-    RUN(the_page_is_read_whole_then_the_map_written_whole);
+    RUN(the_page_is_read_whole_then_the_map_written_in_frames);
     RUN(nothing_is_written_that_the_page_holds_and_nothing_fitted_reads_little);
     RUN(a_map_waits_for_an_idle_bank_and_its_rest);
     RUN(a_refused_map_is_said_once_and_asked_again_after_an_edit);

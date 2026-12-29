@@ -12,12 +12,18 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_can.h"
 #include "link_page_ids.h"
 #include "link_pages_sense.h"
 
 /** @brief The ID and FLAGS registers a status read takes: 26 to 30. */
 #define STATUS_AT ((uint8_t)LINK_SM_ID_0)
 #define STATUS_N  ((uint8_t)(LINK_SM_FLAGS - LINK_SM_ID_0 + 1))  /**< the number of registers */
+
+_Static_assert(LINK_SM_WATCH_0 - LINK_SM_SHUNT_0 == 3u * LINK_SM_PARTS
+               && (LINK_SM_KEPT - LINK_SM_WATCH_0) % LINK_CAN_REGS_PER_FRAME
+                      == 0u,
+               "the shunts are a frame a part, the WATCH values whole frames");
 
 /** @brief The bit of each event, by its index in ev_parts. */
 static const uint8_t k_ev[4] = {
@@ -173,6 +179,61 @@ static bool fitted_any(const sense_map_link_t *s)
             | s->held[LINK_SM_ENABLE]) != 0u;
 }
 
+/**
+ * @brief Whether registers @p off to @p off + @p n - 1 of the map asked
+ *        differ from the held ones.
+ *
+ * @param s   The link state.
+ * @param off The first register.
+ * @param n   How many.
+ * @return true when they differ.
+ */
+static bool differs(const sense_map_link_t *s, unsigned off, unsigned n)
+{
+    return memcmp(&s->want[off], &s->held[off], n * sizeof(uint16_t)) != 0;
+}
+
+/**
+ * @brief The next frame towards the map asked into s->out, one the page can
+ *        take on the map it holds.
+ *
+ * The page judges the whole map at every frame, so ENABLE and FAST go last,
+ * on the shunts they need.  Before a shunt or a WATCH moves, a part the map
+ * asked does not fit leaves ENABLE, and FAST goes to none where its channel
+ * loses its part or its shunt.  A part's three shunts are one frame: between
+ * two, a fitted part could stand without a channel.
+ *
+ * @param s The link state, its map asked and held different.
+ */
+static void next_frame(sense_map_link_t *s)
+{
+    unsigned off = LINK_SM_ENABLE;
+    unsigned n = 2u;
+    memcpy(s->out, &s->want[LINK_SM_ENABLE], 2u * sizeof(uint16_t));
+    if (differs(s, LINK_SM_SHUNT_0, LINK_SM_KEPT - LINK_SM_SHUNT_0)) {
+        const uint16_t en = (uint16_t)(s->held[LINK_SM_ENABLE]
+                                       & s->want[LINK_SM_ENABLE]);
+        const uint16_t fast = s->held[LINK_SM_FAST];
+        const bool stays = fast < LINK_SM_CHANNELS
+                           && (en & (1u << (fast / 3u))) != 0u
+                           && s->want[LINK_SM_SHUNT(fast)] != 0u;
+        s->out[0] = en;
+        s->out[1] = stays ? fast : (uint16_t)LINK_SM_FAST_NONE;
+        if (memcmp(s->out, &s->held[LINK_SM_ENABLE], 2u * sizeof(uint16_t))
+            == 0) {
+            off = LINK_SM_SHUNT_0;
+            n = 3u;
+            while (off < LINK_SM_KEPT && !differs(s, off, n)) {
+                off += n;
+                n = (off < LINK_SM_WATCH_0) ? 3u : LINK_CAN_REGS_PER_FRAME;
+            }
+            memcpy(s->out, &s->want[off], n * sizeof(uint16_t));
+        }
+    }
+    s->out_off = (uint8_t)off;
+    s->out_n   = (uint8_t)n;
+}
+
 bool sense_map_link_next(sense_map_link_t *s, uint32_t now_ms, bool idle,
                          sense_map_link_op_t *op)
 {
@@ -198,9 +259,10 @@ bool sense_map_link_next(sense_map_link_t *s, uint32_t now_ms, bool idle,
         && (uint32_t)(now_ms - s->want_ms) >= SENSE_MAP_LINK_SETTLE_MS) {
         op->kind  = SENSE_MAP_LINK_OP_WRITE;
         op->write = true;
-        op->off   = 0u;
-        op->n     = (uint8_t)LINK_SM_KEPT;
-        op->regs  = s->want;
+        next_frame(s);
+        op->off   = s->out_off;
+        op->n     = s->out_n;
+        op->regs  = s->out;
         s->pending = op->kind;
         return true;
     }
@@ -328,7 +390,8 @@ void sense_map_link_done(sense_map_link_t *s, int result,
     }
     if (op == SENSE_MAP_LINK_OP_WRITE) {
         if (result == SENSE_MAP_LINK_ACK) {
-            memcpy(s->held, s->want, sizeof(s->held));
+            memcpy(&s->held[s->out_off], s->out,
+                   s->out_n * sizeof(uint16_t));
             s->reread = true;
             s->forced = true;
             forget_reads(s, now_ms);

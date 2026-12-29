@@ -972,6 +972,7 @@ foreach(suite
     sense_link
     sense_link_view
     sense_map
+    sense_map_frames
     sense_map_link
     sense_page
     sense_parts

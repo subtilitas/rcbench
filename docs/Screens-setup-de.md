@@ -910,11 +910,12 @@ wo das Panel keines gelesen hat. Bei anhaltender Überschreitung wird die Zeile 
 alle 200ms ausgegeben; das Band meldet denselben Kanal nur alle 30s.
 
 Das Panel schreibt die Zuordnung in die Page SENSE_MAP des IOmcu
-(Protokoll 4.25), in einem Schreiben von 26 Registern: die bestückten
+(Protokoll 4.25), die abweichenden Register in Frames von 2 bis 4: die bestückten
 Bausteine, den Kanal, der mit 1kHz gelesen wird, die zwölf Shunts und was
 jeder Kanal misst. Wie bei SENSE liest es die Page bei jedem Verbindungsaufbau zunächst aus.
 Es schreibt nur abweichende Werte, 500ms nach der letzten Änderung und nur
-bei einem Prüfstand in SAFE. Eine abgelehnte
+bei einem Prüfstand in SAFE. Der IOmcu prüft jeden Frame einzeln; für das
+Panel gilt ein Frame als übernommen, sobald der IOmcu ihn annimmt. Eine abgelehnte
 Zuordnung wird erst wieder geschrieben, wenn sie sich ändert. Solange ein
 Baustein bestückt ist, liest das Panel alle 500ms die IDs und Zustände der
 Bausteine. Bleibt die Antwort eines Bausteins aus oder meldet er eine andere Identität,

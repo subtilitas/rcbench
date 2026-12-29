@@ -11,8 +11,9 @@
 
 #include <stddef.h>
 
-/** @brief The most exchanges a SENSE_MAP pass asks for. */
-#define MAP_OPS 2
+/** @brief The most exchanges a SENSE_MAP pass asks for: the page's read, a
+ *         whole map in 9 frames and the status read. */
+#define MAP_OPS 11
 /** @brief The most exchanges a SENSE pass asks for. */
 #define SENSE_OPS 6
 

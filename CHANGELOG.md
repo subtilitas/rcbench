@@ -51,6 +51,18 @@ history is in git.
   at the cursor and counted in MIN, MAX and MEAN. It shows `---` and does
   not count. A run opens with its cursor on its last sample, not on the
   `END` row, which holds no number.
+- On the rbmod carrier, METER on LIMIT RUN and RUDDER AUTO could stay on
+  `NO WINDOWS YET` after a start of the panel with a programming port kept
+  as PORT, until PORT was changed and set back. TEST, LIVE and a PLANE
+  batch then had no INA3221 as the servo's meter either. With SETUP >
+  SENSORS set for the port by an earlier build, the meter could read CH1,
+  servo rail B, in place of the PROG 5V. The panel wrote its map of the
+  INA3221 before it had taken over the carrier's channels, the IOmcu
+  refused it halfway, and the panel took the page for unchanged. Every
+  register the IOmcu has taken now counts as held.
+- A map of the INA3221 channels that is valid as a whole is no longer
+  refused because of the order of its registers: a channel read at 1kHz
+  that gets its shunt in the same edit, for one.
 
 ## 0.24.2-rc2 - 2026-12-29
 

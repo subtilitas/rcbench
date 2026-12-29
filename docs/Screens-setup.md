@@ -843,12 +843,13 @@ last read of its page is not in it, so the figure can be under the limit.
 that stays over writes its line at every read of OVER, every 200ms, while
 the band says it once every 30s.
 
-The panel writes the map to the IOmcu's SENSE_MAP page (protocol 4.25) in
-one write of 26 registers: the parts fitted, the channel read at 1kHz,
+The panel writes the map to the IOmcu's SENSE_MAP page (protocol 4.25), the
+registers that differ in frames of 2 to 4: the parts fitted, the channel read at 1kHz,
 the twelve shunts and what each channel watches. As for SENSE it reads the
 page first at every link-up, writes 500ms after the last edit and only
-while the bench is SAFE, and writes nothing the page holds. A refused map is
-not written again until it changes. While a part is fitted the panel reads
+while the bench is SAFE, and writes nothing the page holds. The IOmcu judges
+each frame; the panel counts a frame as held once it is taken. A refused map
+is not written again until it changes. While a part is fitted the panel reads
 the parts' IDs and states every 500ms. A part that stops answering, or
 that answers as something else, is said on the band once, as the INA228;
 the part SENSE reports on (below) is said by SENSE's own reads.
