@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- Bench configurator: the 25 functions have short names in everyday words, in English and German, and each explains in 1 to 3
+  sentences what it is good for; the technical data stands below that text. The 12 functions of the base setup open on a tap.
+  The page says what the base setup is, what is in it and what is not.
+- Bench configurator: a card at the top names the two ways to a bench, the carrier (recommended) and wiring by hand, says that
+  the page draws the second, and links to the carrier's page and parts. The Osoyoo board is marked as a part of wiring by hand.
+- Documentation: the rbmod carrier is the recommended way in [Home](docs/Home.md), the README and
+  [First run on hardware](docs/FirstRun.md); wiring by hand is the option for tinkerers.
+- Documentation: [The words of the bench](docs/Glossary.md) explains 27 words for beginners, with pictures.
 - German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and
   the documents; 118 uses of Ruderhorn, Ruderhornwinkel and Ruderhörner in 21 files change, and the 12 screenshots that
   show them are drawn again. Ruderhorn names the horn glued to a control surface

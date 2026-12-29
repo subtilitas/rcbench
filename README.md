@@ -35,6 +35,9 @@ what works, what is limited and under which condition.
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |
 
+New to electronics? [The words of the bench](docs/Glossary.md) explains the
+words you meet first.
+
 If something does not work: [Problems and solutions](docs/Problems.md) lists
 what the panel shows, the cause and the steps to take.
 
@@ -44,13 +47,18 @@ Edit the files, not the wiki.
 
 ### Build
 
+The recommended way is the rbmod carrier, a circuit board that you solder the
+modules onto: it has fewer wires, so fewer mistakes
+([Build the carrier](docs/BuildCarrier.md)). Wiring the boards by hand is the
+option for tinkerers; the bench configurator draws that way.
+
 | Step | Page |
 | --- | --- |
-| Choose the parts and get the wiring | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
+| Choose the functions and get the parts for wiring by hand | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](docs/AmazonParts.md) (affiliate links, advertising) |
 | Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
 | Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start): flashes both boards with the web flasher; release files with `sha256sum` where no Chrome or Edge is at hand |
-| Use the carrier board for the IOmcu | [The rbmod carrier](docs/Carrier.md) |
+| Build the bench with the carrier (recommended) | [Build the carrier](docs/BuildCarrier.md); pins and limits: [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
 | Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |
 | Print the case | [Mechanical models](hardware/mechanical/README.md), or a variant from the [models from users](https://subtilitas.github.io/rcbench/contributions/) |

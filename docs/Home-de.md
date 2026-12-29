@@ -14,16 +14,26 @@ ESP32-C6. Der RP2350-IOmcu (Input/Output-Mikrocontroller) übernimmt Messungen,
 Ausgänge und alle Protokolle mit Zeitanforderungen. CAN (Controller Area
 Network) mit 1Mbit/s verbindet die beiden.
 
+Neu hier? [Die Begriffe des Prüfstands](Glossary-de.md) erklärt die Wörter,
+denen du zuerst begegnest; Vorkenntnisse in Elektronik brauchst du dafür
+nicht.
+
 Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 [Entwickeln](#entwickeln). Wenn etwas nicht funktioniert:
 [Probleme und Lösungen](Problems-de.md).
 
 ## Aufbauen
 
+Es gibt zwei Wege zum Prüfstand. Empfohlen ist der rbmod-Carrier, eine
+Trägerplatine, auf die du die Module lötest: Er hat weniger Drähte und damit
+weniger Fehlerquellen ([Den Carrier aufbauen](BuildCarrier-de.md)). Die
+Platinen von Hand zu verdrahten ist der Weg für Bastler; ihn zeichnet der
+Konfigurator.
+
 | Aufgabe | Seite |
 | --- | --- |
 | Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
-| Die Teile eines Prüfstands auswählen und verkabeln | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
+| Die Funktionen auswählen und die Platinen von Hand verdrahten | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |
 | Die Firmware eines Release im Browser auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) (Webseite, Chrome oder Edge auf einem Desktop-Computer) |
 | Ohne Messgerät von den Teilen bis zum Menü | [Schnellstart](FirstRun-de.md#schnellstart) |
