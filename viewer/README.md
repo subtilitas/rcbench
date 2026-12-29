@@ -314,7 +314,9 @@ The figures are the panel's (`shared/logfile/log_meas.c`, written again in
 - **Gaps.** A cell without a number, and a step in time that breaks the
   trace, add nothing to CHARGE and ENERGY. The figure then says GAPS.
 - **Sign.** A negative current counts negative.
-- **Which voltage.** By the names the firmware writes: `current` with
+- **Rows of one time** are one instant: a number in any of them is enough.
+- **Which voltage.** By the names the firmware writes (`k_sources` of
+  `log_meas.c`, generated into `src/gen/tables.ts`): `current` with
   `voltage`, `ch2 current` with `ch2 voltage`, `s4 current` with
   `s4 voltage`. The voltage need not be shown as a lane. Another name has a
   charge and no energy.
@@ -328,6 +330,9 @@ The figures are the panel's (`shared/logfile/log_meas.c`, written again in
   1,000,000 rows take 0.23s for each move of a cursor in Node.js 24 on the
   development machine; a browser's time is not measured. A zoom or a pan
   reads no row again.
+- **Held to the panel.** `test/host/cursor_figures.c` writes the C code's
+  figures of 16 files, each with its text, to `test/cursor-figures.json`;
+  `test/cursor-figures.test.ts` compares every figure exactly.
 - **360px width.** Each lane is a block of figures by threes, each under its
   word; the page does not scroll sideways.
 

@@ -175,6 +175,13 @@ test('the page names both cursors, the values and the sums', () => {
   assert.deepEqual(m.power!.lines[0]!.cells, ['0.56mAh', '0.0056Wh', '13.3W']);
 });
 
+test('a figure that left a gap out says so', () => {
+  const r = run('time (s);current (A);voltage (V)\n0;1;10\n0.5;1;\n1;2;10\n1.5;2;10\n');
+  const m = pairModel({ lang: 'de', scene: scene([r], 0, 3), timed: true, xText }, 0, 3);
+  // The voltage alone is missing: the charge is whole, the energy is not.
+  assert.deepEqual(m.power!.lines[0]!.cells, ['0.62mAh', '0.0028Wh LÜCKEN', '20.0W LÜCKEN']);
+});
+
 test('a file that has ended gives no value at the cursor', () => {
   const short = run('time (s);current (A)\n0;1\n0.5;2\n1;2\n');
   const m = pairModel({ lang: 'de', scene: scene([RUN, short], 0, 6), timed: true, xText }, 0, 6);
