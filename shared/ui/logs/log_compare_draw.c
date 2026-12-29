@@ -340,7 +340,7 @@ static void span_take(int x, int y)
 static bool gap_before(int f, int i)
 {
     const log_data_t *d = lc_data(f);
-    return lg_gap_in(d, lg_gap_ms(d), i);
+    return log_gap_before(d, log_gap_ms(d), i);
 }
 
 /**
@@ -521,7 +521,7 @@ static void draw_x_labels(gfx_canvas_t *c)
         ui_fmt(num, sizeof(num), lc.xlo + (lc.xhi - lc.xlo) * (float)i
                                               / PV_DIV_X, d);
         snprintf(t, sizeof(t), "%s%s", num,
-                 lg.time ? (lg_has_time(&s.data) ? "s" : "")
+                 lg.time ? (log_has_time(&s.data) ? "s" : "")
                          : s.data.field[0].unit);
         const int x = PV_X + (PV_W - 1) * i / PV_DIV_X;
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
@@ -624,7 +624,7 @@ void lc_render(gfx_canvas_t *c)
 void lc_cursor_text(char *line, size_t n)
 {
     const float x = lc_cursor_x();
-    if (lg.time && !lg_has_time(&s.data)) {
+    if (lg.time && !log_has_time(&s.data)) {
         /* No time column: the x is the row's number. */
         snprintf(line, n, TR(LOG_CMP_AT_ROW), s.cursor + 1);
         return;

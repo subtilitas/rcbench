@@ -23,8 +23,8 @@
 # splits a SERVO run's rows by their direction of travel and reads its
 # period.  log_fig.c, log_fig_read.c and log_fig_kinds.c compute the
 # figures LOGS' TABLE compares between up to 4 LIMIT, ATEST or SERVO files;
-# log_span.c holds the figures between its two cursors and the windows of
-# its zoom keys.
+# log_meas.c holds the figures between its two cursors, log_span.c the
+# windows of its zoom keys.
 #
 # A labelled servo files its runs in a folder of its own, Servos/<id>:
 # servo_id.c checks, builds and counts the ids, servo_name.c names the runs
@@ -43,6 +43,7 @@ set(SRCS
     log_fig_read.c
     log_fig_kinds.c
     log_span.c
+    log_meas.c
     log_sweep.c
     log_name.c
     log_open.c
@@ -67,9 +68,10 @@ else()
     add_library(rcbench_logfile STATIC ${SRCS})
     target_include_directories(rcbench_logfile PUBLIC include)
     target_link_libraries(rcbench_logfile PUBLIC m PRIVATE rcbench_clock)
-    # The figures are held to fixtures/log_fig.json: no fused multiply-add,
-    # which a compiler for x86-64-v3 uses by default and which moves the
+    # The figures are held to fixtures/log_fig.json and
+    # viewer/test/cursor-figures.json: no fused multiply-add, which a compiler for x86-64-v3 uses by default and which moves the
     # last digits of a sum of products.
     set_source_files_properties(log_fig.c log_fig_read.c log_fig_kinds.c
+                                log_meas.c
                                 PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()

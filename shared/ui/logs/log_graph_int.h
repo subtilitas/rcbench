@@ -18,7 +18,7 @@
  * A file whose preset is a time plot (ATEST, SERVO, MOTOR, SUPPL) is drawn
  * over its time: a row stands at its time in the window two fingers set,
  * not at its row number.  A step in time longer than the larger of 3
- * median row intervals and LG_GAP_MIN_S breaks the traces and is hatched.
+ * median row intervals and LOG_GAP_MIN_S breaks the traces and is hatched.
  * Under the traces stand the file's strips (log_marks.h), LG_STRIP_ROW px
  * each; over them ATEST's step lines and the OVER and CLIP spans.  The
  * chips are the series' own, from the first slot; a tap focuses and hides
@@ -43,6 +43,7 @@
 #include <stdint.h>
 
 #include "log_marks.h"
+#include "log_meas.h"
 #include "log_sweep.h"
 #include "log_viewer_int.h"
 
@@ -75,10 +76,6 @@
 #define LG_BAR_H     4
 /** @brief A hatch's pitch: one pixel in LG_HATCH along each diagonal. */
 #define LG_HATCH     8
-/** @brief The shortest step in time that is a gap, whatever the rate, s. */
-#define LG_GAP_MIN_S 0.5
-/** @brief A step in time is a gap past this many median row intervals. */
-#define LG_GAP_MEDIANS 3.0
 
 /** @brief lg_state_t.col: the column is in a gap, hatched. */
 #define LG_COL_GAP   0x01u
@@ -389,33 +386,6 @@ int lg_time_drawn(int row);
  *         otherwise.
  */
 bool lg_time_follow(void);
-
-/**
- * @brief Whether a build's rows stand at the times of a time column: the
- *        reader names one.  Without it the build's times are row numbers.
- * @param d  The build.
- * @return true with a time column.
- */
-bool lg_has_time(const log_data_t *d);
-
-/**
- * @brief A build's gap threshold: the larger of LG_GAP_MEDIANS median row
- *        intervals and LG_GAP_MIN_S, in whole milliseconds.
- * @param d  The build.
- * @return the threshold, ms.
- */
-long lg_gap_ms(const log_data_t *d);
-
-/**
- * @brief Whether the step in time from row @p i - 1 to row @p i of a build
- *        is longer than @p gap_ms, both in whole milliseconds.
- * @param d       The build.
- * @param gap_ms  The threshold (lg_gap_ms()).
- * @param i       The row.
- * @return true for a gap; false for the first row and without a time
- *         column (lg_has_time()).
- */
-bool lg_gap_in(const log_data_t *d, long gap_ms, int i);
 
 /**
  * @brief Whether the step in time from row @p i - 1 to row @p i is a gap.
