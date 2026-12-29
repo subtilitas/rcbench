@@ -16,11 +16,17 @@ history is in git.
 - Documentation: the rbmod carrier is the recommended way in [Home](docs/Home.md), the README and
   [First run on hardware](docs/FirstRun.md); wiring by hand is the option for tinkerers.
 - Documentation: [Build the carrier](docs/BuildCarrier.md#screws-for-the-case) lists the screws, inserts and washers of the
-  bench case with length and count, and says why longer screws do not fit and what the insulating washers are for.
+  bench case with length and count, and says why longer screws do not fit and what the insulating washers are for. Two pictures,
+  in English and German, show the case open with every board labelled and all its parts apart.
 - Documentation and bench configurator: the USB-C extension inside the bench case has to be compatible with USB 3.1 or 3.2.
   With an extension that did not forward all signals, USB-C PD supplies did not work on a bench.
   [Problems](docs/Problems.md) names the check: the charger directly in the USB-C trigger, without the extension.
-- Documentation: [The words of the bench](docs/Glossary.md) explains 27 words for beginners, with pictures.
+- Documentation: [The words of RCbench](docs/Glossary.md) explains 27 words for beginners, with pictures, among them the open
+  bench case with every board labelled.
+- Beginner texts: the bench configurator's chrome and function texts and the glossary, in English and German, say once that RCbench
+  is a test bench for the electronics in model aircraft (German: Prüfstand) and call it RCbench from then on. The technical
+  pages keep Prüfstand. The glossary and the configurator give the PD mini's range by its input: the output stays 0.7V below it,
+  so 20V need a charger that offers 20V on RCbench wired by hand, and the carrier's 15V input gives 1 to about 14V.
 - German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and
   the documents; 118 uses of Ruderhorn, Ruderhornwinkel and Ruderhörner in 21 files change, and the 12 screenshots that
   show them are drawn again. Ruderhorn names the horn glued to a control surface

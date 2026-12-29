@@ -35,7 +35,7 @@ what works, what is limited and under which condition.
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |
 
-New to electronics? [The words of the bench](docs/Glossary.md) explains the
+New to electronics? [The words of RCbench](docs/Glossary.md) explains the
 words you meet first.
 
 If something does not work: [Problems and solutions](docs/Problems.md) lists

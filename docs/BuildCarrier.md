@@ -198,6 +198,13 @@ The table is for the bench case
 An insert is a brass thread that you melt into the plastic with the soldering
 iron.
 
+The first picture shows the open case with every board labelled. The second
+shows all parts of the bench apart from each other.
+
+![The open bench case: the panel folded over, the carrier with the USB-C board, two voltage converters, the RP2350-CAN and the INA3221, the PD mini, the STOP button and the XT60 socket, each with a label](img/gehaeuse-offen.png)
+
+![All parts of the bench apart from each other: panel, boards, carrier, PD mini, STOP button, case and XT60 socket, each with a label](img/gehaeuse-teile.png)
+
 | Part | Screw | Length | Count | Insert |
 | --- | --- | --- | --- | --- |
 | Carrier, on its 6 posts | M3, pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |

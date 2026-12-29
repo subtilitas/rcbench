@@ -21,7 +21,7 @@ Which image goes on which board:
    meter readings. For wiring by hand, the option for tinkerers, the
    [bench configurator](https://subtilitas.github.io/rcbench/) gives the parts
    list, wiring diagram and pin-to-pin table of the functions you choose; the
-   carrier is not in its data. New words: [the words of the bench](Glossary.md).
+   carrier is not in its data. New words: [the words of RCbench](Glossary.md).
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of

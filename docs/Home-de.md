@@ -14,7 +14,7 @@ ESP32-C6. Der RP2350-IOmcu (Input/Output-Mikrocontroller) übernimmt Messungen,
 Ausgänge und alle Protokolle mit Zeitanforderungen. CAN (Controller Area
 Network) mit 1Mbit/s verbindet die beiden.
 
-Neu hier? [Die Begriffe des Prüfstands](Glossary-de.md) erklärt die Wörter,
+Neu hier? [Die Begriffe des RCbench](Glossary-de.md) erklärt die Wörter,
 denen du zuerst begegnest; Vorkenntnisse in Elektronik brauchst du dafür
 nicht.
 

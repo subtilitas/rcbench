@@ -14,7 +14,7 @@ microcontroller) handles measurements, outputs and every protocol with
 timing requirements. CAN (Controller Area Network) at 1Mbit/s connects the
 two.
 
-New here? [The words of the bench](Glossary.md) explains the words you meet
+New here? [The words of RCbench](Glossary.md) explains the words you meet
 first; you need no knowledge of electronics for it.
 
 Three doors lead on: [Build](#build), [Use](#use) and [Develop](#develop). If

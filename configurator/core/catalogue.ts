@@ -208,7 +208,7 @@ const parts: Part[] = [
         'The RP2350 board with the CAN controller XL2515 and a 3-pole CAN screw terminal. Not a Pico with a CAN add-on board.',
         'Die RP2350-Platine mit dem CAN-Controller XL2515 und einer 3-poligen CAN-Schraubklemme. Kein Pico mit CAN-Zusatzplatine.',
       ), { page: 'https://www.waveshare.com/rp2350-can.htm' }),
-      buy('Osoyoo', same('Breakout Board for Pico series'), t('Only for a bench wired by hand; the carrier does not need it. The board with a V Selector jumper and a DC jack. It has no microcontroller; the RP2350-CAN plugs into the Pico socket. The Nano and UNO versions are unsuitable.', 'Nur für den von Hand verdrahteten Prüfstand; der Carrier braucht sie nicht. Die Platine mit dem Jumper V Selector und einer DC-Buchse. Sie enthält keinen Mikrocontroller. Die RP2350-CAN wird in den Pico-Steckplatz eingesetzt. Die Varianten für Nano und UNO sind nicht geeignet.'), { id: 'osoyoo', page: 'https://osoyoo.com/2024/12/02/osoyoo-breakout-board-for-pico-series/', only: { connection: 'osoyoo' } }),
+      buy('Osoyoo', same('Breakout Board for Pico series'), t('Only for RCbench wired by hand; the carrier does not need it. The board with a V Selector jumper and a DC jack. It has no microcontroller; the RP2350-CAN plugs into the Pico socket. The Nano and UNO versions are unsuitable.', 'Nur für den von Hand verdrahteten RCbench; der Carrier braucht sie nicht. Die Platine mit dem Jumper V Selector und einer DC-Buchse. Sie enthält keinen Mikrocontroller. Die RP2350-CAN wird in den Pico-Steckplatz eingesetzt. Die Varianten für Nano und UNO sind nicht geeignet.'), { id: 'osoyoo', page: 'https://osoyoo.com/2024/12/02/osoyoo-breakout-board-for-pico-series/', only: { connection: 'osoyoo' } }),
     ],
     src: guide('parts'),
   },
@@ -411,7 +411,7 @@ const parts: Part[] = [
     slot: { column: 'L', order: 8 },
     pins: [pin('USB', same('USB-C'), guide('wires'))],
     buy: [
-      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the bench case, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
+      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the case of RCbench, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
     ],
     src: guide('also-needed'),
   },

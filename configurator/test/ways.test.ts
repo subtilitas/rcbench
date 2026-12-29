@@ -19,12 +19,25 @@ test('the carrier comes first and is recommended, and the page says that it draw
   for (const lang of LANGS) {
     const html = ways(lang);
     const col = lang === 'en' ? 0 : 1;
-    const at = (['waysCarrier', 'waysHand', 'waysNote', 'waysWords'] as const).map((key) => html.indexOf(STRINGS[key][col]));
+    const at = (['waysWhat', 'waysCarrier', 'waysHand', 'waysNote', 'waysWords'] as const).map((key) => html.indexOf(STRINGS[key][col]));
     assert.ok(at.every((x) => x > 0), at.join());
     assert.deepEqual([...at].sort((a, b) => a - b), at);
   }
   assert.match(STRINGS.waysCarrier[0], /recommended/);
   assert.match(STRINGS.waysCarrier[1], /empfohlen/);
+});
+
+test('the page defines RCbench once and then calls it RCbench, in both languages', () => {
+  // Only waysWhat names what RCbench is; no other chrome text says "Prüfstand" or "bench" for it.
+  for (const [key, [en, de]] of Object.entries(STRINGS)) {
+    if (key === 'waysWhat') {
+      assert.match(en, /^RCbench is a test bench for the electronics in model aircraft\.$/);
+      assert.match(de, /^RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen\.$/);
+      continue;
+    }
+    assert.doesNotMatch(en, /\bbench\b/i, key);
+    assert.doesNotMatch(de, /Prüfstand/, key);
+  }
 });
 
 test('each link of the card opens a page of docs/ in the language of the page, in a new tab', () => {
@@ -60,6 +73,6 @@ test('the Osoyoo board is offered with the words that it belongs to the way by h
     assert.ok(html.includes(STRINGS.vConnHint[lang === 'en' ? 0 : 1]));
   }
   const row = CATALOGUE.parts.find((p) => p.id === 'copro')!.buy!.find((b) => b.id === 'osoyoo')!;
-  assert.match(row.check.en, /^Only for a bench wired by hand/);
-  assert.match(row.check.de, /^Nur für den von Hand verdrahteten Prüfstand/);
+  assert.match(row.check.en, /^Only for RCbench wired by hand/);
+  assert.match(row.check.de, /^Nur für den von Hand verdrahteten RCbench/);
 });

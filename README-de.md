@@ -35,7 +35,7 @@ und unter welcher Bedingung.
 | den Prüfstand benutzen | [Benutzen](#benutzen) |
 | am Code arbeiten | [Entwickeln](#entwickeln) |
 
-Neu in der Elektronik? [Die Begriffe des Prüfstands](docs/Glossary-de.md)
+Neu in der Elektronik? [Die Begriffe des RCbench](docs/Glossary-de.md)
 erklärt die Wörter, denen du zuerst begegnest.
 
 Wenn etwas nicht funktioniert: [Probleme und Lösungen](docs/Problems-de.md)

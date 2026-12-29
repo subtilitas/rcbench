@@ -17,7 +17,7 @@ const S = {
   rel: [`For release ${RELEASE} of rcbench`, `Für Release ${RELEASE} von rcbench`],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   sections: ['Sections', 'Abschnitte'],
-  choose: ['What should the bench do?', 'Was soll der Prüfstand tun?'],
+  choose: ['What should RCbench do?', 'Was soll der RCbench tun?'],
   chooseHint: [
     'Tick what you want to do. The page adds the parts you need for it. The functions are sorted by these parts. The round mark next to a function explains it.',
     'Kreuze an, was du tun willst. Die Seite nimmt die Teile dazu, die du dafür brauchst. Die Funktionen sind nach diesen Teilen sortiert. Das runde Zeichen neben einer Funktion erklärt sie.',
@@ -36,8 +36,8 @@ const S = {
     'Damit kannst du immer Folgendes. Tippe auf eine Zeile, um mehr zu lesen:',
   ],
   baseWhat: [
-    'The base setup is the least the bench needs to run.',
-    'Der Grundaufbau ist das Wenigste, mit dem der Prüfstand läuft.',
+    'The base setup is the least RCbench needs to run.',
+    'Der Grundaufbau ist das Wenigste, mit dem der RCbench läuft.',
   ],
   baseIn: [
     'In it: the panel (the screen), the IOmcu (the second small computer, a board with the name RP2350-CAN), 2 USB-C cables, a USB-C charger of at least 3A, hook-up wire and a multimeter.',
@@ -51,7 +51,11 @@ const S = {
     'Tick a function further down, and its parts come in by themselves.',
     'Kreuzt du weiter unten eine Funktion an, kommen ihre Teile von allein dazu.',
   ],
-  ways: ['Two ways to your bench', 'Zwei Wege zu deinem Prüfstand'],
+  ways: ['Two ways to build it', 'Zwei Wege zum Aufbau'],
+  waysWhat: [
+    'RCbench is a test bench for the electronics in model aircraft.',
+    'RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen.',
+  ],
   waysCarrier: ['With the carrier (recommended).', 'Mit dem Carrier (empfohlen).'],
   waysCarrierText: [
     'The carrier is a circuit board that you solder the modules onto. You have fewer wires and make fewer mistakes.',
@@ -65,14 +69,14 @@ const S = {
     'Für Bastler: Du verbindest die Platinen mit einzelnen Drähten.',
   ],
   waysNote: [
-    'This page draws the bench wired by hand. Its parts list and its wiring do not hold for the carrier: take both from the pages of the carrier. What the functions do is the same on both ways.',
-    'Diese Seite zeichnet den Prüfstand von Hand verdrahtet. Ihre Teileliste und ihre Verdrahtung gelten nicht für den Carrier: Nimm beides von den Seiten des Carriers. Was die Funktionen tun, ist auf beiden Wegen gleich.',
+    'This page draws RCbench wired by hand. Its parts list and its wiring do not hold for the carrier: take both from the pages of the carrier. What the functions do is the same on both ways.',
+    'Diese Seite zeichnet den von Hand verdrahteten RCbench. Ihre Teileliste und ihre Verdrahtung gelten nicht für den Carrier: Nimm beides von den Seiten des Carriers. Was die Funktionen tun, ist auf beiden Wegen gleich.',
   ],
   waysWords: ['A word is new to you?', 'Ein Wort ist dir neu?'],
-  waysGlossary: ['Words of the bench explained', 'Begriffe des Prüfstands erklärt'],
+  waysGlossary: ['Words of RCbench explained', 'Begriffe des RCbench erklärt'],
   baseTick: [
-    'These functions need no further part of the bench. A tick adds the servo or the speed controller that you connect.',
-    'Diese Funktionen brauchen kein weiteres Teil des Prüfstands. Ein Haken nimmt das Servo oder den Motorregler dazu, den du anschließt.',
+    'These functions need no further part of RCbench. A tick adds the servo or the speed controller that you connect.',
+    'Diese Funktionen brauchen kein weiteres Teil des RCbench. Ein Haken nimmt das Servo oder den Motorregler dazu, den du anschließt.',
   ],
   withParts: ['With the parts and devices under test in this setup', 'Mit den Teilen und Prüflingen dieses Aufbaus'],
   adds: ['Adds: ', 'Kommt dazu: '],
@@ -89,7 +93,7 @@ const S = {
   stConn: ['Active: {x} is connected.', 'Aktiv: {x} ist angeschlossen.'],
   stObj: ['Connects: {x}.', 'Schließt an: {x}.'],
   stVar: ['Not active: needs {v}.', 'Nicht aktiv: braucht {v}.'],
-  hNone: ['Needs no further part of the bench.', 'Braucht kein weiteres Teil des Prüfstands.'],
+  hNone: ['Needs no further part of RCbench.', 'Braucht kein weiteres Teil des RCbench.'],
   hVar: ['Variant: {x}.', 'Variante: {x}.'],
   hData: ['Technical data: ', 'Technische Daten: '],
   hWithout: ['only without {x}', 'nur ohne {x}'],
@@ -167,8 +171,8 @@ const S = {
   vXt: ['INA228 module with XT90 plugs (print: BIFRC V1.1)', 'INA228-Modul mit XT90-Steckern (Aufdruck: BIFRC V1.1)'],
   vInaSrc: ['INA228 read by', 'INA228 gelesen von'],
   vInaSrcHint: [
-    'Recommended: B, the power node. It keeps the high current of the motor, 100A for example, away from the bench.',
-    'Empfohlen: B, das Leistungsmodul. Es hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern.',
+    'Recommended: B, the power node. It keeps the high current of the motor, 100A for example, away from RCbench.',
+    'Empfohlen: B, das Leistungsmodul. Es hält den hohen Strom des Motors, zum Beispiel 100A, vom RCbench fern.',
   ],
   vInaWired: ['A: the IOmcu, on its sensor bus', 'A: dem IOmcu am Sensorbus'],
   vInaNode: ['B: a power node over Bluetooth LE', 'B: einem Leistungsmodul über Bluetooth LE'],
@@ -186,8 +190,8 @@ const S = {
     'A: externe Versorgung: ein 2S-LiPo-Akku oder eine andere geeignete Spannungsquelle für das Servo',
   ],
   vSBench: [
-    'B: bench power for a small servo: the 5V pin or the V pin of the Osoyoo breakout board',
-    'B: Prüfstandsversorgung für ein kleines Servo: der 5V-Pin oder der V-Pin der Osoyoo-Breakout-Platine',
+    'B: power from RCbench for a small servo: the 5V pin or the V pin of the Osoyoo breakout board',
+    'B: Versorgung durch den RCbench für ein kleines Servo: der 5V-Pin oder der V-Pin der Osoyoo-Breakout-Platine',
   ],
   vStick: ['ESC STICK beeps counted from', 'Pieptöne der ESC-STICK-Programmierung gezählt von'],
   vStTap: ['A: the phase tap on GPIO 22', 'A: dem Phasenabgriff an GPIO 22'],
@@ -207,7 +211,7 @@ const S = {
   optLocked: ['Not available: {f} needs the other variant.', 'Nicht wählbar: {f} braucht die andere Variante.'],
   nir: ['Not in a release', 'Nicht in einem Release'],
   modelled: ['Modelled part: no product chosen', 'Modelliertes Teil: kein Produkt gewählt'],
-  result: ['Your bench', 'Dein Prüfstand'],
+  result: ['Your RCbench', 'Dein RCbench'],
   sum: ['{p} parts, {w} wires, {f} functions.', '{p} Teile, {w} Drähte, {f} Funktionen.'],
   sum1: ['{p} parts, {w} wires, 1 function.', '{p} Teile, {w} Drähte, 1 Funktion.'],
   copy: ['Copy link', 'Link kopieren'],
@@ -235,8 +239,8 @@ const S = {
     'Prüflinge anschließen und testen',
   ],
   testedHint: [
-    'These are the devices you test. The bench itself can run without them.',
-    'Diese Geräte prüfst du mit dem Prüfstand. Der Prüfstand selbst kann auch ohne sie laufen.',
+    'These are the devices you test. RCbench itself can run without them.',
+    'Diese Geräte prüfst du mit dem RCbench. Der RCbench selbst kann auch ohne sie laufen.',
   ],
   testedNone: [
     'No test device is included. Select a function that drives a servo or ESC to add one.',
@@ -294,8 +298,8 @@ const S = {
     'Zu jeder Spannungsquelle sind Vorteile, Nachteile und offene Fragen aufgeführt. „Im Aufbau“ kennzeichnet die Quellen, die in der gewählten Verdrahtung verwendet werden.',
   ],
   pwLogic: [
-    'Bench electronics',
-    'Prüfstandselektronik',
+    'RCbench electronics',
+    'RCbench-Elektronik',
   ],
   pwFor: ['For the test object: {x}', 'Für den Prüfling: {x}'],
   pwPro: ['Advantage', 'Vorteil'],
@@ -384,7 +388,7 @@ const S = {
   bWiring: ['Wiring', 'Verdrahtung'],
   bSub: ['{p} parts, {w} wires', '{p} Teile, {w} Drähte'],
   badV: [
-    'This link was made by another version of the page. The page shows the basic bench instead.',
+    'This link was made by another version of the page. The page shows the base setup instead.',
     'Dieser Link stammt von einer anderen Version der Seite. Die Seite zeigt stattdessen den Grundaufbau.',
   ],
   badId: [
@@ -403,7 +407,7 @@ const S = {
   footHelp: ['Panel help', 'Panel-Hilfe'],
   footFlash: ['Web flasher: write the firmware to the boards', 'Web-Flasher: Firmware auf die Boards schreiben'],
   footModels: ['Models from users: cases and parts to print', 'Modelle von Nutzern: Gehäuse und Teile zum Drucken'],
-  printHead: [`rcbench bench configurator, release ${RELEASE}`, `rcbench Prüfstand-Konfigurator, Release ${RELEASE}`],
+  printHead: [`rcbench configurator, release ${RELEASE}`, `rcbench-Konfigurator, Release ${RELEASE}`],
   copro: ['IOmcu', 'IOmcu'],
   coproSub: ['RP2350-CAN', 'RP2350-CAN'],
   coproSubOso: ['on Osoyoo breakout', 'auf Osoyoo-Breakout'],

@@ -29,7 +29,7 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Das Panel ist der Bildschirm, der IOmcu der zweite kleine Rechner. Bei jedem Start prüft das Panel, ob der IOmcu fehlerfrei antwortet.',
   ),
   interlock: t(
-    'The signal for a servo or a motor and the PD mini, the supply of the bench, come on only when you hold a key for 2s. A short press is enough to switch them off. If the IOmcu loses the connection to the panel, it switches its outputs off by itself.',
+    'The signal for a servo or a motor and the PD mini, the supply of RCbench, come on only when you hold a key for 2s. A short press is enough to switch them off. If the IOmcu loses the connection to the panel, it switches its outputs off by itself.',
     'Das Signal für Servo oder Motor und das Netzteil PD mini gehen erst an, wenn du eine Taste 2s lang hältst. Zum Ausschalten genügt ein kurzer Druck. Verliert der IOmcu die Verbindung zum Panel, schaltet er seine Ausgänge selbst ab.',
   ),
   stop: t(
@@ -41,12 +41,12 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Du legst am Panel fest, an welchem Anschluss ein Servo steckt und an welchem ein Motorregler. Der IOmcu merkt sich das auch ohne Strom.',
   ),
   signals: t(
-    'The bench speaks the two usual signals. PWM is for servos and speed controllers. DShot is a digital signal for speed controllers alone.',
-    'Der Prüfstand spricht die beiden üblichen Signale. PWM ist für Servos und Motorregler. DShot ist ein digitales Signal nur für Motorregler.',
+    'RCbench speaks the two usual signals. PWM is for servos and speed controllers. DShot is a digital signal for speed controllers alone.',
+    'RCbench spricht die beiden üblichen Signale. PWM ist für Servos und Motorregler. DShot ist ein digitales Signal nur für Motorregler.',
   ),
   sweep: t(
-    'The servo moves back and forth without your doing. For digital servos the bench can send the signal more often per second. Check in the data sheet first what your servo takes: too fast a signal can destroy it.',
-    'Das Servo fährt ohne dein Zutun hin und her. Für Digitalservos kann der Prüfstand das Signal öfter pro Sekunde senden. Sieh vorher im Datenblatt nach, was dein Servo verträgt: Ein zu schnelles Signal kann es zerstören.',
+    'The servo moves back and forth without your doing. For digital servos RCbench can send the signal more often per second. Check in the data sheet first what your servo takes: too fast a signal can destroy it.',
+    'Das Servo fährt ohne dein Zutun hin und her. Für Digitalservos kann der RCbench das Signal öfter pro Sekunde senden. Sieh vorher im Datenblatt nach, was dein Servo verträgt: Ein zu schnelles Signal kann es zerstören.',
   ),
   ppm: t(
     'Every servo usually has its own signal wire. PPM sends 8 channels one after the other over a single wire. It is for devices that understand PPM.',
@@ -65,8 +65,8 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Im Panel steckt ein Nachschlagewerk für 462 Motorregler. Es nennt die Einstellungen im Menü jedes Reglers. Die Angaben stammen aus den Anleitungen der Hersteller.',
   ),
   wifi: t(
-    'On a computer or a phone you open a page of the bench in the browser. There you send new firmware, the software of a device, to the panel and fetch files from the memory card. The very first time, the firmware goes to the panel over a USB cable.',
-    'Du öffnest am Computer oder Handy eine Seite des Prüfstands im Browser. Dort schickst du neue Firmware, die Software eines Geräts, an das Panel und holst Dateien von der Speicherkarte. Nur das allererste Mal kommt die Firmware über ein USB-Kabel auf das Panel.',
+    'On a computer or a phone you open a page of RCbench in the browser. There you send new firmware, the software of a device, to the panel and fetch files from the memory card. The very first time, the firmware goes to the panel over a USB cable.',
+    'Du öffnest am Computer oder Handy eine Seite des RCbench im Browser. Dort schickst du neue Firmware, die Software eines Geräts, an das Panel und holst Dateien von der Speicherkarte. Nur das allererste Mal kommt die Firmware über ein USB-Kabel auf das Panel.',
   ),
   canupdate: t(
     'The IOmcu has no Wi-Fi. The panel passes new firmware on to it over the wires between the two, and you replug nothing. The very first time, the firmware goes to the IOmcu over a USB cable.',
@@ -77,8 +77,8 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Du bewegst ein Servo mit dem Finger auf dem Bildschirm. Mitte, Weg und Drehrichtung stellst du dort auch ein. Das ändert das Signal, nicht das Servo selbst.',
   ),
   servotest: t(
-    'The bench moves the servo by itself and measures its current. From that it estimates how fast the servo is and below which voltage it stops moving.',
-    'Der Prüfstand bewegt das Servo selbst und misst dabei seinen Strom. Daraus schätzt er, wie schnell das Servo ist und unter welcher Spannung es stehen bleibt.',
+    'RCbench moves the servo by itself and measures its current. From that it estimates how fast the servo is and below which voltage it stops moving.',
+    'Der RCbench bewegt das Servo selbst und misst dabei seinen Strom. Daraus schätzt er, wie schnell das Servo ist und unter welcher Spannung es stehen bleibt.',
   ),
   servocur: t(
     'The add-on board INA3221 measures how much current the servo draws. You see from it whether the servo moves stiffly or is stuck. LIMIT RUN needs this measurement too: it finds how far a built-in servo can move.',
@@ -93,36 +93,36 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Du klemmst ein kleines Gerät an das Ruder deines Modells. Es misst, wie weit das Ruder ausschlägt, und funkt den Winkel an das Panel.',
   ),
   servoprog: t(
-    'The bench reads the settings stored in the servo and writes new ones into it, such as center and end points. The servo keeps them when you build it into a model.',
-    'Der Prüfstand liest die Einstellungen aus dem Servo und schreibt neue hinein, zum Beispiel Mitte und Endpunkte. Das Servo behält sie, wenn du es in ein Modell einbaust.',
+    'RCbench reads the settings stored in the servo and writes new ones into it, such as center and end points. The servo keeps them when you build it into a model.',
+    'Der RCbench liest die Einstellungen aus dem Servo und schreibt neue hinein, zum Beispiel Mitte und Endpunkte. Das Servo behält sie, wenn du es in ein Modell einbaust.',
   ),
   esc: t(
     'You work the throttle on the screen. The speed controller (ESC) sits between battery and motor and sets how fast the motor turns. Take the propeller off first.',
     'Du gibst am Bildschirm Gas. Der Motorregler (ESC) sitzt zwischen Akku und Motor und bestimmt, wie schnell der Motor dreht. Nimm vorher den Propeller ab.',
   ),
   escpow: t(
-    'The power node is the better way: it measures by radio and keeps the high current of the motor, 100A for example, away from the bench. The second way is the add-on board INA228 on the bench. The panel shows voltage, current and the energy used.',
-    'Besser misst du mit dem Leistungsmodul: Es funkt die Werte und hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern. Der zweite Weg ist die Erweiterungsplatine INA228 am Prüfstand. Das Panel zeigt Spannung, Strom und verbrauchte Energie.',
+    'The power node is the better way: it measures by radio and keeps the high current of the motor, 100A for example, away from RCbench. The second way is the add-on board INA228 on RCbench. The panel shows voltage, current and the energy used.',
+    'Besser misst du mit dem Leistungsmodul: Es funkt die Werte und hält den hohen Strom des Motors, zum Beispiel 100A, vom RCbench fern. Der zweite Weg ist die Erweiterungsplatine INA228 am RCbench. Das Panel zeigt Spannung, Strom und verbrauchte Energie.',
   ),
   stick: t(
-    'Many speed controllers are set with the throttle stick and beeps. The bench does this for you: it moves the throttle and counts the beeps. It can do so for some of the models.',
-    'Viele Motorregler stellst du mit Gasknüppel und Pieptönen ein. Das übernimmt der Prüfstand: Er bewegt das Gas und zählt die Pieptöne. Das geht bei einem Teil der Modelle.',
+    'Many speed controllers are set with the throttle stick and beeps. RCbench does this for you: it moves the throttle and counts the beeps. It can do so for some of the models.',
+    'Viele Motorregler stellst du mit Gasknüppel und Pieptönen ein. Das übernimmt der RCbench: Er bewegt das Gas und zählt die Pieptöne. Das geht bei einem Teil der Modelle.',
   ),
   tap: t(
-    'A small circuit you solder yourself lets the bench hear the beeps of the speed controller. 3 resistors take the place of the motor.',
-    'Mit einer kleinen Schaltung, die du selbst lötest, hört der Prüfstand die Pieptöne des Motorreglers mit. 3 Widerstände ersetzen dabei den Motor.',
+    'A small circuit you solder yourself lets RCbench hear the beeps of the speed controller. 3 resistors take the place of the motor.',
+    'Mit einer kleinen Schaltung, die du selbst lötest, hört der RCbench die Pieptöne des Motorreglers mit. 3 Widerstände ersetzen dabei den Motor.',
   ),
   supply: t(
-    'The PD mini is a small supply unit that the bench controls. You set voltage and current limit on the screen. How high the voltage goes depends on your USB-C charger.',
-    'Der PD mini ist ein kleines Netzteil, das der Prüfstand steuert. Du stellst Spannung und Stromgrenze am Bildschirm ein. Wie hoch die Spannung reicht, hängt von deinem USB-C-Ladegerät ab.',
+    'The PD mini is a small supply unit that RCbench controls. You set voltage and current limit on the screen. How high the voltage goes depends on your USB-C charger: up to 20V needs a charger that offers 20V on RCbench wired by hand, and on the carrier it is up to about 14V.',
+    'Der PD mini ist ein kleines Netzteil, das der RCbench steuert. Du stellst Spannung und Stromgrenze am Bildschirm ein. Wie hoch die Spannung reicht, hängt von deinem USB-C-Ladegerät ab: Bis 20V brauchst du beim von Hand verdrahteten RCbench ein Ladegerät, das 20V anbietet, und auf dem Carrier sind es bis etwa 14V.',
   ),
   logs: t(
-    'Stores what the bench measures on a microSD card. You look at it later on the panel or on a computer.',
-    'Speichert auf einer microSD-Karte, was der Prüfstand misst. Du siehst es dir später am Panel oder am Computer an.',
+    'Stores what RCbench measures on a microSD card. You look at it later on the panel or on a computer.',
+    'Speichert auf einer microSD-Karte, was der RCbench misst. Du siehst es dir später am Panel oder am Computer an.',
   ),
   estop: t(
-    'A real red button. It switches off all outputs of the bench and the PD mini. It does not disconnect a battery at the speed controller or a servo supply of your own: do that yourself.',
-    'Ein echter roter Knopf. Er schaltet alle Ausgänge des Prüfstands und den PD mini ab. Einen Akku am Motorregler und eine eigene Servoversorgung trennt er nicht: Das machst du selbst.',
+    'A real red button. It switches off all outputs of RCbench and the PD mini. It does not disconnect a battery at the speed controller or a servo supply of your own: do that yourself.',
+    'Ein echter roter Knopf. Er schaltet alle Ausgänge des RCbench und den PD mini ab. Einen Akku am Motorregler und eine eigene Servoversorgung trennt er nicht: Das machst du selbst.',
   ),
 });
 

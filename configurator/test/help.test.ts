@@ -165,8 +165,8 @@ test('the needs of a part are the parts it brings and the wires of its supply in
     'PD in: T-plug OUT, USB-C socket. USB-C cable, plugged into the socket OUT and into the USB-C socket of the PD mini. The current rating the cable needs is not stated. Output of the PD mini is at least 0.7V below the input voltage.',
   ]);
   assert.match(needs('pdmini', DEFAULT_OPTIONS, 'de')[1]!, /^PD-Eingang: T-Stecker OUT, USB-C-Buchse\. USB-C-Kabel, /);
-  assert.deepEqual(needs('sd'), ['Needs no further part of the bench.']);
-  assert.deepEqual(needs('ina3221'), ['Needs no further part of the bench.', 'Supply, 3.3V: IOmcu 3V3 (pad 36).']);
+  assert.deepEqual(needs('sd'), ['Needs no further part of RCbench.']);
+  assert.deepEqual(needs('ina3221'), ['Needs no further part of RCbench.', 'Supply, 3.3V: IOmcu 3V3 (pad 36).']);
   // The INA228 board decides the supply: 5V from VBUS for the MATEK board, 3.3V for the XT90 board.
   assert.equal(needs('ina228')[1], 'Supply, 5V: IOmcu VBUS (pad 40). The MATEK board needs 4 to 9V.');
   assert.match(needs('ina228', { ...DEFAULT_OPTIONS, ina228Board: 'xt90' })[1]!, /^Supply, 3\.3V: IOmcu 3V3 \(pad 36\)\. /);

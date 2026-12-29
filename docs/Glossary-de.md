@@ -1,17 +1,21 @@
-# Die Begriffe des Prüfstands
+# Die Begriffe des RCbench
 
 <sub>[English](Glossary.md) · **Deutsch**</sub>
 
-Diese Seite erklärt die Wörter, denen du beim Aufbauen und Benutzen des
-Prüfstands zuerst begegnest. Vorkenntnisse in Elektronik brauchst du dafür
-nicht. Welche Wörter die Texte des Projekts benutzen, englisch und deutsch
+RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen. Diese Seite
+erklärt die Wörter, denen du beim Aufbauen und Benutzen des RCbench zuerst
+begegnest. Vorkenntnisse in Elektronik brauchst du dafür nicht. Welche Wörter die Texte des Projekts benutzen, englisch und deutsch
 nebeneinander, steht in [Sprache der Oberfläche](Language-de.md#glossar).
 
 ## Die Teile
 
+Das Bild zeigt das geöffnete Gehäuse des RCbench mit jeder Platine beschriftet.
+
+![Das geöffnete Gehäuse des RCbench: das Panel umgeklappt, der Carrier mit seinen Platinen, der PD mini, der STOP-Taster und die XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
+
 ### Panel
 
-Das Panel ist der Touchscreen mit 7 Zoll, an dem du den Prüfstand bedienst.
+Das Panel ist der Touchscreen mit 7 Zoll, an dem du den RCbench bedienst.
 In ihm steckt ein kleiner Rechner.
 
 ![Das Menü auf dem Panel, die erste Seite seiner Hilfe ist offen](img/de/help-overview.png)
@@ -19,7 +23,7 @@ In ihm steckt ein kleiner Rechner.
 ### IOmcu
 
 Der IOmcu (Input/Output-Mikrocontroller) ist der zweite kleine Rechner, die
-Hände des Prüfstands. Er erzeugt die Signale für Servos und Motoren, liest
+Hände des RCbench. Er erzeugt die Signale für Servos und Motoren, liest
 die Sensoren und schaltet die Ausgänge ab, wenn das Panel ausfällt. Er ist
 eine Platine mit dem Namen RP2350-CAN.
 
@@ -28,7 +32,7 @@ eine Platine mit dem Namen RP2350-CAN.
 ### Carrier
 
 Der Carrier ist eine Trägerplatine, auf die du die Module lötest. Er ersetzt
-die meisten einzelnen Drähte und ist der empfohlene Weg zum Prüfstand: [Den
+die meisten einzelnen Drähte und ist der empfohlene Weg zum RCbench: [Den
 Carrier aufbauen](BuildCarrier-de.md).
 
 ![Der Carrier mit seinen Modulen von oben](../hardware/carrier/images/board-top.png)
@@ -45,17 +49,20 @@ Servohebel oder Servoarm. Der Hebel am Ruder ist ein anderes Teil.
 
 ### PD mini
 
-Der PD mini ist ein kleines Netzteil, das der Prüfstand selbst einstellt: 1
+Der PD mini ist ein kleines Netzteil, das der RCbench selbst einstellt: 1
 bis 20V und bis 3A. Seinen Strom bekommt er von einem USB-C-Ladegerät mit PD
 (Power Delivery). Damit fordert ein Gerät vom Ladegerät eine höhere Spannung
-an.
+an. Sein Ausgang bleibt 0,7V unter der Eingangsspannung. Beim von Hand
+verdrahteten RCbench reichen die 20V nur mit einem Ladegerät, das 20V
+anbietet. Auf dem Carrier speisen 15V den PD mini: Dort sind es 1 bis etwa
+14V.
 
 ![Der PD mini mit seinem Display und der grünen Schraubklemme](../configurator/public/pictures/02-pd-mini-thumb.webp)
 
 ### Modul
 
 Ein Modul ist ein kleines Gerät mit eigener Versorgung, das abseits des
-Prüfstands misst und seine Werte an das Panel funkt. Ein Winkelmodul zum
+RCbench misst und seine Werte an das Panel funkt. Ein Winkelmodul zum
 Beispiel klemmt am Ruder. Auf dem Panel steht für ein Modul auch NODE.
 
 ![Das 1.69-Modul in seinem Gehäuse mit Klammer](../hardware/mechanical/renders/casing/lcd169_case_assembled.png)
@@ -65,17 +72,17 @@ Beispiel klemmt am Ruder. Auf dem Panel steht für ein Modul auch NODE.
 ### INA228
 
 Die Erweiterungsplatine INA228 misst Spannung und Strom, wie ein Multimeter
-ohne Anzeige. Am Prüfstand misst sie, was der Motorregler zieht. Ihren Namen
+ohne Anzeige. Am RCbench misst sie, was der Motorregler zieht. Ihren Namen
 hat sie von dem Chip, der darauf sitzt. Für einen Motor ist das
 Leistungsmodul der bessere Weg: Es hat auch einen INA228, funkt die Werte
-und hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern.
+und hält den hohen Strom des Motors, zum Beispiel 100A, vom RCbench fern.
 
 ![Eine Platine mit INA228 und zwei gelben XT90-Steckern](../configurator/public/pictures/15-current-sensor-top-thumb.webp)
 
 ### INA3221
 
 Die Erweiterungsplatine INA3221 misst auch Spannung und Strom, aber auf 3
-Kanälen zugleich. Am Prüfstand misst sie die Servos. Auf dem Carrier ist sie
+Kanälen zugleich. Am RCbench misst sie die Servos. Auf dem Carrier ist sie
 schon dabei.
 
 ![Die INA3221-Platine mit ihren 3 Kanälen](../configurator/public/pictures/16-ina3221-front-thumb.webp)
@@ -103,14 +110,14 @@ fährt langsam nach außen und erkennt am Strom, wo das Servo blockiert.
 
 ### SAFE
 
-SAFE ist der Ruhezustand des Prüfstands: Kein Servo und kein Motor bekommt
+SAFE ist der Ruhezustand des RCbench: Kein Servo und kein Motor bekommt
 ein Signal. Das Panel zeigt das Wort oben an.
 
 ![Das Panel bei SAFE, mit der Erklärung des Wortes](img/de/band-safe.png)
 
 ### ARM und ARMED
 
-ARM ist die Taste, mit der du den Prüfstand einschaltest: Du hältst sie 2s.
+ARM ist die Taste, mit der du den RCbench einschaltest: Du hältst sie 2s.
 Danach ist er ARMED: Servo oder Motor können sich bewegen.
 
 ![Das Panel bei ARMED, mit der roten Taste DISARM](img/de/band-armed.png)
@@ -118,7 +125,7 @@ Danach ist er ARMED: Servo oder Motor können sich bewegen.
 ### STOP
 
 STOP ist die rote Taste oben rechts am Panel. Ein Druck schaltet sofort alle
-Ausgänge des Prüfstands ab. Ein Akku, der am Motorregler steckt, bleibt
+Ausgänge des RCbench ab. Ein Akku, der am Motorregler steckt, bleibt
 angeschlossen.
 
 ![Das Panel nach einem Druck auf STOP](img/de/band-stop.png)
@@ -152,7 +159,7 @@ Zahl, nicht als Länge eines Impulses.
 ### PPM
 
 PPM (Pulspositionsmodulation) schickt mehrere Kanäle nacheinander über eine
-einzige Leitung. Der Prüfstand sendet 8.
+einzige Leitung. Der RCbench sendet 8.
 
 ### I2C
 

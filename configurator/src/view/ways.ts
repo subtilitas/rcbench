@@ -1,5 +1,5 @@
-// The card at the top of the page: the 2 ways to a bench, the carrier first,
-// what this page draws, and the link to the beginner's glossary. Returns
+// The card at the top of the page: what RCbench is, the 2 ways to build it,
+// the carrier first, what this page draws, and the link to the beginner's glossary. Returns
 // markup; main.ts owns the document.
 
 import type { Lang } from '../../contract.ts';
@@ -14,7 +14,7 @@ export const CARRIER_URL = { en: `${WIKI}BuildCarrier`, de: `${WIKI}BuildCarrier
 /** The parts of the carrier on that page. */
 export const CARRIER_PARTS_URL = { en: `${CARRIER_URL.en}#parts`, de: `${CARRIER_URL.de}#teile` } as const;
 
-/** The words of the bench for beginners, in the language of the page. */
+/** The words of RCbench for beginners, in the language of the page. */
 export const GLOSSARY_URL = { en: `${WIKI}Glossary`, de: `${WIKI}Glossary-de` } as const;
 
 /** A link that leaves the page: a new tab, no opener, no referrer. Nothing loads before a click. */
@@ -24,7 +24,7 @@ const away = (id: string, href: string, text: string): string =>
 /** The markup of the card. */
 export function ways(lang: Lang): string {
   const s = (key: Key): string => esc(t(lang, key));
-  return `<h2 id="h-ways">${s('ways')}</h2><ul class="plain">`
+  return `<h2 id="h-ways">${s('ways')}</h2><p>${s('waysWhat')}</p><ul class="plain">`
     + `<li><b>${s('waysCarrier')}</b> ${s('waysCarrierText')} <span class="links">`
     + `${away('carrierlink', CARRIER_URL[lang], t(lang, 'waysBuild'))} ${away('carrierparts', CARRIER_PARTS_URL[lang], t(lang, 'waysParts'))}</span></li>`
     + `<li><b>${s('waysHand')}</b> ${s('waysHandText')}</li></ul>`

@@ -203,6 +203,13 @@ Die Tabelle gilt für das Gehäuse des Prüfstands,
 Ein Gewindeeinsatz ist ein Gewinde aus Messing, das du mit dem Lötkolben in
 den Kunststoff einschmilzt.
 
+Das erste Bild zeigt das geöffnete Gehäuse mit jeder Platine beschriftet. Das
+zweite zeigt alle Teile des Prüfstands auseinandergezogen.
+
+![Das geöffnete Gehäuse des Prüfstands: das Panel umgeklappt, der Carrier mit USB-C-Platine, zwei Spannungswandlern, RP2350-CAN und INA3221, der PD mini, der STOP-Taster und die XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
+
+![Alle Teile des Prüfstands auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse und XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
+
 | Teil | Schraube | Länge | Anzahl | Gewindeeinsatz |
 | --- | --- | --- | --- | --- |
 | Carrier, auf seinen 6 Pfosten | M3, Linsenkopf | 6mm | 6 | 6 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm; auf jedem Pfosten unter dem Carrier eine isolierende M3-Scheibe, 7,0mm × 0,5mm |
