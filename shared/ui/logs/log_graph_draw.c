@@ -116,8 +116,9 @@ static void tag(gfx_canvas_t *c, int x, int y, log_mark_kind_t kind)
 }
 
 /**
- * @brief The series' chips: name, scale, the value at the cursor; the
- *        focused chip framed in its colour, a hidden one faint.
+ * @brief The series' chips: name, scale, the value at the cursor, with two
+ *        cursors its card (log_cards.c); the focused chip framed in its
+ *        colour, a hidden one faint.
  * @param c the canvas
  */
 static void draw_chips(gfx_canvas_t *c)
@@ -132,28 +133,16 @@ static void draw_chips(gfx_canvas_t *c)
             ui_key_frame(c, chip, col);
         }
         lv_series_mark(c, ui_key_mark(chip), k, col);
-        char top[48];
-        if (lv_chip_lines(k, decimals_of(lg.lo[k], lg.hi[k]), top,
-                          sizeof(top), line, sizeof(line))) {
-            /* Two cursors: the mean beside the name, the minimum and the
-             * maximum under them (log_cursors.c). */
-            const int tw = gfx_text_width(LV_FONT_LABEL, top, 1);
-            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
-                                         chip.w - 28 - tw, 20),
-                        s.data.field[k].name, LV_FONT_LABEL,
-                        lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT, 1,
-                        GFX_ALIGN_LEFT);
-            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
-                                         chip.w - 20, 20),
-                        top, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
-            gfx_text(c, chip.x + 12, chip.y + 24, line, LV_FONT_FINE,
-                     UI_TEXT_FAINT, 1);
+        if (lv_two_cursors()) {
+            lv_draw_card(c, chip, k, decimals_of(lg.lo[k], lg.hi[k]), col,
+                         lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT);
             continue;
         }
         gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20, 20),
                     s.data.field[k].name, LV_FONT_LABEL,
                     lg.hidden[k] ? UI_TEXT_FAINT : UI_TEXT, 1, GFX_ALIGN_LEFT);
-        value_text(line, sizeof(line), k, s.data.value[k][ci]);
+        lv_value_at(line, sizeof(line), k, ci,
+                    decimals_of(lg.lo[k], lg.hi[k]));
         gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 22, chip.w - 20, 20),
                     line, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
         log_viewer_range_text(line, sizeof(line), lg.lo[k], lg.hi[k], "");
@@ -546,7 +535,7 @@ static void draw_cursor(gfx_canvas_t *c)
     const int x = lg.px[s.cursor];
     gfx_vline(c, x, PV_Y, PV_H, UI_TEXT);
     for (int k = 1; k < s.data.n_fields; ++k) {
-        if (!lg.hidden[k] && lg.py[k][s.cursor] != PV_EMPTY) {
+        if (!lg.hidden[k] && log_data_have(&s.data, k, s.cursor)) {
             gfx_fill_circle(c, x, lg.py[k][s.cursor], 4, series_col(k));
         }
     }
@@ -915,7 +904,8 @@ static void draw_time_cursor(gfx_canvas_t *c)
     }
     gfx_vline(c, PV_X + col, PV_Y, lg.plot_h, LV_CURSOR_COL);
     for (int k = 0; k < s.data.n_fields; ++k) {
-        if (lg.hidden[k] || lv_plot.span[k][col][0] == PV_EMPTY) {
+        if (lg.hidden[k] || lv_plot.span[k][col][0] == PV_EMPTY
+            || !log_data_have(&s.data, k, s.cursor)) {
             continue;
         }
         const int y = (lv_plot.span[k][col][0] + lv_plot.span[k][col][1]) / 2;

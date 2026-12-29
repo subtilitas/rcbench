@@ -782,9 +782,11 @@ SCREENS = {
                                 "motor", "dark"),
     "logs-import":("logs-import.png","logs",       "dark"),
     "logs-plot":  ("logs-plot.png",  "logs",       "dark"),
-    # The MOTOR run zoomed by +, with cursor B 30 rows before A: the
-    # chips' minimum, maximum and mean between them.
+    # The MOTOR run with cursor B a quarter of the plot past A: the cards'
+    # values at both and their difference.
     "logs-plot-cursors": ("logs-plot-cursors.png", "logs", "dark"),
+    # The same pair with ANALYSIS on.
+    "logs-plot-analysis": ("logs-plot-analysis.png", "logs", "dark"),
     # MORE's list on the plot: COLUMNS, to the import view.
     "logs-plot-more": ("logs-plot-more.png", "logs", "dark"),
     # A SERVO run opened: pulse, angle, current and voltage chosen.
@@ -797,6 +799,7 @@ SCREENS = {
     # search and its steps.
     "logs-limit-graph": ("logs-limit-graph.png", "logs", "dark"),
     "logs-limit-cursors": ("logs-limit-cursors.png", "logs", "dark"),
+    "logs-limit-analysis": ("logs-limit-analysis.png", "logs", "dark"),
     "logs-ruddr-search": ("logs-ruddr-search.png", "logs", "dark"),
     "logs-ruddr-steps": ("logs-ruddr-steps.png", "logs", "dark"),
     # The comparison: 4 LIMIT RUNs of one servo, dry, greased, loaded and

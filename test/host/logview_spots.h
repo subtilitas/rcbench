@@ -15,13 +15,13 @@
  *     x 952 to 1008, from y 138, 284px tall;
  *   - the footer y 440 to 492: RESCAN x 8, DELETE x 728, OPEN x 876,
  *     140px each, WI-FI x 156, 100px; the import's four buttons 246px from x 8, 8px apart; the plot's BACK x 8 (140px), < x 156, > x 260, - x 364, + x 468,
- *     FIT x 572 and A|B x 676 (96px), MORE x 876 (140px); MORE's list 300 x 64px right-aligned from y 368, its row
+ *     FIT x 572 and CURSOR x 676 (96px), ANALYSIS x 780 (88px), MORE x 876 (140px); MORE's list 300 x 64px right-aligned from y 368, its row
  *     COLUMNS x 720 to 1012, y 372 to 428; on a SERVO run the list is
  *     300 x 176px from y 256, X AXIS: PULSE y 316 to 372 and X AXIS: TIME
  *     y 260 to 316 above COLUMNS;
  *   - the import's column list from x 416, y 44: its rows at a pitch of
  *     48px under a 30px heading;
- *   - the plot x 16 to 1008, y 88 to 404;
+ *   - the plot x 16 to 1008, y 88 to 404, with two cursors y 136 to 404;
  *   - the DELETE question's CANCEL x 186 and DELETE x 538, 300 x 56px
  *     from y 304;
  *   - the TEXT view's rows in the list's panel from x 24, y 90: 15 rows of
@@ -108,7 +108,10 @@
 #define LV_PV_OUT_CX  412           /**< -. */
 #define LV_PV_IN_CX   516           /**< +. */
 #define LV_PV_FIT_CX  620           /**< FIT. */
-#define LV_PV_AB_CX   724           /**< A|B. */
+#define LV_PV_AB_CX   724           /**< CURSOR. */
+#define LV_PV_ANA_CX  824           /**< ANALYSIS. */
+/** @brief The plot's top row with two cursors, its chips 92px tall. */
+#define LV_PV_TOP2    136
 #define LV_PV_MORE_CX 946           /**< MORE. */
 #define LV_MORE_ROW_CX 866          /**< MORE's list, its row COLUMNS. */
 #define LV_MORE_ROW_CY 400          /**< And its row. */

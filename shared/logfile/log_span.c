@@ -1,7 +1,6 @@
 /**
  * @file
- * @brief The figures between LOGS' two cursors, the windows of its zoom
- *        keys and the rows of a knob's turn.  See log_span.h.
+ * @brief The windows of LOGS' zoom keys and the rows of a knob's turn.  See log_span.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,42 +9,6 @@
 
 #include <math.h>
 #include <stddef.h>
-
-bool log_span_stats(const float *v, int a, int b,
-                    bool (*use)(int row, void *ctx), void *ctx,
-                    log_span_t *out)
-{
-    if (out == NULL) {
-        return false;
-    }
-    *out = (log_span_t){ 0 };
-    if (v == NULL) {
-        return false;
-    }
-    if (a > b) {
-        const int t = a;
-        a = b;
-        b = t;
-    }
-    double sum = 0.0;
-    for (int i = (a < 0) ? 0 : a; i <= b; ++i) {
-        if ((use != NULL && !use(i, ctx)) || !isfinite(v[i])) {
-            continue;
-        }
-        if (out->n == 0 || v[i] < out->min) {
-            out->min = v[i];
-        }
-        if (out->n == 0 || v[i] > out->max) {
-            out->max = v[i];
-        }
-        sum += (double)v[i];
-        ++out->n;
-    }
-    if (out->n > 0) {
-        out->mean = (float)(sum / (double)out->n);
-    }
-    return out->n > 0;
-}
 
 bool log_zoom_rows(int count, int win0, int win_n, int at, int dir,
                    int min_n, int *out0, int *out_n)

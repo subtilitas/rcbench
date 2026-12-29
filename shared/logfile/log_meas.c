@@ -251,6 +251,25 @@ static bool taken(const log_meas_rows_t *rows, int i)
 }
 
 /**
+ * @brief Whether row @p i lies between two others: always in the file's
+ *        order, on an XY graph where its x does.
+ * @param rows  The rows; NULL is the file's order.
+ * @param i     The row.
+ * @param a     One of the two.
+ * @param b     The other.
+ * @return true for one between, both of the two included.
+ */
+static bool between(const log_meas_rows_t *rows, int i, int a, int b)
+{
+    if (rows == NULL || rows->x == NULL) {
+        return true;
+    }
+    const float *x = rows->x;
+    return (x[a] < x[b]) ? x[i] >= x[a] && x[i] <= x[b]
+                         : x[i] >= x[b] && x[i] <= x[a];
+}
+
+/**
  * @brief Whether an integral has a value at row @p i.
  * @param g  The integrand.
  * @param i  The row.
@@ -293,16 +312,18 @@ static double trapezoids(const integrand_t *g, int lo, int hi, double *sum,
     *sum = 0.0;
     *gaps = false;
     for (int i = lo; i <= hi; ++i) {
-        const double dt0 = (i > lo) ? (double)t[i] - (double)t[i - 1] : 1.0;
-        if (i > lo && log_gap_before(g->d, gap, i)) {
+        /* In float first: the panel's processor has no double unit, and a
+         * step 2ms under the threshold is no gap in either. */
+        if (i > lo && (t[i] - t[i - 1]) * 1000.0f > (float)(gap - 2)
+            && log_gap_before(g->d, gap, i)) {
             *gaps = true;
             prev = -1;
         }
-        if (dt0 > 0.0) {
+        if (i == lo || t[i] > t[i - 1]) {
             /* A new instant: a number in any of its rows is enough. */
             bool any = false;
             for (int j = i; j <= hi && !any
-                            && !((double)t[j] > (double)t[i]); ++j) {
+                            && !(t[j] > t[i]); ++j) {
                 any = holds(g, j);
             }
             if (!any) {
@@ -366,8 +387,8 @@ static void integrate(const log_data_t *d, int k, int lo, int hi,
     }
 }
 
-bool log_meas(const log_data_t *d, int k, int a, int b,
-              const log_meas_rows_t *rows, log_meas_t *out)
+bool log_meas_ends(const log_data_t *d, int k, int a, int b, bool timed,
+                   log_meas_t *out)
 {
     if (out == NULL) {
         return false;
@@ -386,26 +407,42 @@ bool log_meas(const log_data_t *d, int k, int a, int b,
     if (out->at_a && out->at_b) {
         out->diff = out->b - out->a;
         double dt = 0.0;
-        if ((rows == NULL || rows->timed)
-            && log_meas_time(d, a, b, &dt, NULL)) {
+        if (timed && log_meas_time(d, a, b, &dt, NULL)) {
             out->has_slope = true;
             out->slope = out->diff / dt;
         }
     }
+    return true;
+}
+
+bool log_meas(const log_data_t *d, int k, int a, int b,
+              const log_meas_rows_t *rows, log_meas_t *out)
+{
+    if (!log_meas_ends(d, k, a, b, rows == NULL || rows->timed, out)) {
+        return false;
+    }
+    const float *v = d->value[k];
     const int lo = (a < b) ? a : b;
     const int hi = (a < b) ? b : a;
     double sum = 0.0;
-    for (int i = lo; i <= hi; ++i) {
-        if (!taken(rows, i) || !log_data_have(d, k, i)) {
+    float least = 0.0f;
+    float most = 0.0f;
+    const bool whole = rows != NULL && rows->x != NULL;
+    const int first = whole ? 0 : lo;
+    const int last = whole ? d->count - 1 : hi;
+    for (int i = first; i <= last; ++i) {
+        if (!taken(rows, i) || !between(rows, i, a, b)
+            || !log_data_have(d, k, i)) {
             continue;
         }
-        const double x = (double)v[i];
-        out->min = (out->n == 0 || x < out->min) ? x : out->min;
-        out->max = (out->n == 0 || x > out->max) ? x : out->max;
-        sum += x;
+        least = (out->n == 0 || v[i] < least) ? v[i] : least;
+        most = (out->n == 0 || v[i] > most) ? v[i] : most;
+        sum += (double)v[i];
         ++out->n;
     }
     if (out->n > 0) {
+        out->min = (double)least;
+        out->max = (double)most;
         out->mean = sum / (double)out->n;
         out->pp = out->max - out->min;
     }

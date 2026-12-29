@@ -175,11 +175,24 @@ static void same_time(void)
         "0.051;5.000;0.0002\n");
 }
 
+/** @brief A LIMIT RUN's shape: the pulse down and up again from 1500us, so
+ *         rows between two pulses lie apart in the file. */
+static void there_and_back(void)
+{
+    add("row;pulse (us);current (A);angle (deg)\n");
+    for (int i = 0; i < 24; ++i) {
+        const int us = 1500 + ((i < 12) ? -20 * i : 20 * (i - 12));
+        add("%d;%d;%.3f;%.1f\n", i + 1, us, 0.17 + 0.004 * ((i * 5) % 9),
+            0.045 * (us - 1500));
+    }
+}
+
 /** @brief One case: a file, the columns loaded and the pairs measured. */
 typedef struct {
     const char *name;               /**< what it is                       */
     void (*make)(void);             /**< writes its CSV text              */
-    bool timed;                     /**< measured over time               */
+    bool timed;                     /**< measured over time; else over the
+                                         first column loaded              */
     const char *cols[LOG_MAX_SERIES];  /**< the columns, NULL ended       */
     int pairs[8][2];                /**< A's and B's rows; {-1, -1} ends  */
 } case_t;
@@ -227,8 +240,10 @@ static const case_t k_cases[] = {
       { "voltage", "current" }, { { 0, 3 }, { -1, -1 } } },
     { "two rows of one time", same_time, true, { "voltage", "current" },
       { { 1, 2 }, { 0, 3 }, { 0, 2 }, { -1, -1 } } },
-    { "an XY graph: no figure over time", supply, false,
-      { "voltage", "current" }, { { 0, 29 }, { 29, 3 }, { -1, -1 } } },
+    { "an XY graph: the rows between two pulses", there_and_back, false,
+      { "pulse", "current", "angle" },
+      { { 9, 3 }, { 3, 9 }, { 6, 17 }, { 4, 4 }, { 11, 23 },
+        { -1, -1 } } },
 };
 
 /**
@@ -397,7 +412,8 @@ static bool put_case(FILE *out, const case_t *c)
         fputc('"', out);
     }
     fputs("],\n  \"pairs\": [", out);
-    const log_meas_rows_t rows = { .timed = c->timed };
+    const log_meas_rows_t rows = { .timed = c->timed,
+                                   .x = c->timed ? NULL : d.value[0] };
     bool ok = true;
     for (int p = 0; ok && c->pairs[p][0] >= 0; ++p) {
         double dt = 0.0;

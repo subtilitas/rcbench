@@ -15,6 +15,8 @@
  * - Minimum, maximum, mean, peak to peak: over the numbers from the lower
  *   row to the higher, both included.  The mean is their sum over their
  *   count, a row a weight of 1.
+ * - On an XY graph the rows between are those between the cursors' lines:
+ *   every row of the file whose x lies from A's to B's, both included.
  * - Slope: the difference over tB less tA, the unit a second.  It needs both
  *   values, a time column and two different times.
  * - Charge: of a current (log_meas_current()), the trapezoids of current
@@ -98,6 +100,10 @@ typedef struct {
     bool (*use)(int row, void *ctx);  /**< whether a row is taken; NULL
                                            takes every row                */
     void *ctx;        /**< handed to use                                  */
+    const float *x;   /**< an XY graph's x column, a value a row: the rows
+                           between the cursors are those of the whole file
+                           whose x lies from A's to B's; NULL takes the
+                           rows from A to B in the file's order           */
 } log_meas_rows_t;
 
 /**
@@ -148,6 +154,20 @@ bool log_meas_current(const log_data_t *d, int k, double *factor);
  *         table, or no series loaded is that voltage.
  */
 int log_meas_voltage(const log_data_t *d, int k, double *factor);
+
+/**
+ * @brief Series @p k's values at rows @p a and @p b, their difference and
+ *        the slope, without a look at the rows between.
+ * @param d      The build.
+ * @param k      The series, 0 to n_fields - 1.
+ * @param a      Cursor A's row.
+ * @param b      Cursor B's row.
+ * @param timed  The picture runs over time: the slope is taken.
+ * @param out    Takes the figures, those over the rows between empty.
+ * @return as log_meas().
+ */
+bool log_meas_ends(const log_data_t *d, int k, int a, int b, bool timed,
+                   log_meas_t *out);
 
 /**
  * @brief Series @p k's figures between rows @p a and @p b.

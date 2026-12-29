@@ -8,9 +8,10 @@
  * dock on the left.  The import view: DETECTED, SEP and NUM with the dock
  * on the right; the columns, BACK and PLOT with the dock on the left.  The
  * plot: a series chip, the plot, BACK, the cursor's keys and - + with the
- * dock on the right; MORE, FIT and A|B with the dock on the left.  An XY
+ * dock on the right; MORE, FIT, CURSOR and ANALYSIS with the dock on the left.  An XY
  * file's graph (log_graph_int.h): a series chip, the plot, BACK and the
- * cursor's keys; MORE, A|B, the markers' legend and RUDDR's tabs.  A
+ * cursor's keys; MORE, CURSOR, ANALYSIS, the markers' legend and RUDDR's
+ * tabs.  A
  * comparison (log_compare_int.h): a file's chip, the plot, BACK and the
  * cursor's keys; MORE, QUANTITY and GRAPH | TABLE.  The COMPARE panel: the
  * reference's row and the rows to fill; DONE.  The DELETE question leaves no page.  LOGS drives no
@@ -175,7 +176,9 @@ static void plot_page(int i, ui_help_page_t *p)
         }
         if (!lt_shown()) {
             /* The table has no cursor. */
-            (void)ui_help_add(p, TR(LOG_KEY_AB), TX_HG_LOG_AB, PV_AB);
+            (void)ui_help_add(p, TR(LOG_KEY_CURSOR), TX_HG_LOG_AB, PV_AB);
+            (void)ui_help_add(p, TR(LOG_KEY_ANALYSIS), TX_HG_LOG_ANA,
+                              PV_ANA);
         }
         if (lg_on() && !lg.time
             && s.data.n_fields - 1 <= (lg.tabbed ? 2 : 3)) {

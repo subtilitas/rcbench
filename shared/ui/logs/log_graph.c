@@ -276,8 +276,9 @@ static void own_press(const touch_event_t *e)
     const int x = e->point.x;
     const int y = e->point.y;
     if (e->type == TOUCH_EVENT_MOVE) {
-        if (lg.press == LG_PRESS_PLOT) {
-            const int row = lg_row_at(x, y);
+        const int col = (lg.press == LG_PRESS_PLOT) ? lv_press_col(x) : -1;
+        if (col >= 0) {
+            const int row = lg_row_at(col, y);
             s.cursor = (row >= 0) ? row : s.cursor;
             log_viewer_invalidate();
         }
@@ -337,7 +338,7 @@ bool lg_event(const touch_event_t *e)
         lg.press_chip = k;
     } else if (!lg.time && gfx_rect_contains(PV_PANEL, x, y)) {
         lg.press = LG_PRESS_PLOT;
-        const int row = lg_row_at(x, y);
+        const int row = lv_press_begin(e) ? -1 : lg_row_at(x, y);
         s.cursor = (row >= 0) ? row : s.cursor;
     } else {
         return false;
