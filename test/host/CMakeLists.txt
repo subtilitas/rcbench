@@ -702,6 +702,7 @@ foreach(suite
     logview_cursors
     logview_cuts
     logview_delete
+    logview_grab
     logview_graph
     logview_layout
     logview_pages

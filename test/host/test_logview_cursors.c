@@ -3,17 +3,17 @@
  * @brief LOGS' plot keys and two cursors (log_cursors.h): `-`, `+` and FIT
  *        on a MOTOR run over its time and on a file plotted by row number,
  *        at both ends of the file and at 8 rows; the hold-repeat of `<`
- *        and its timing; a press that slides off a key; A|B setting B and
- *        swapping the cursor moved; the figures between the cursors
- *        against a direct sum, zoomed and whole; the line under the plot
- *        in English and German; the XY graph's grey zoom keys; and a turn
+ *        and its timing; a press that slides off a key; CURSOR setting B
+ *        and removing it; the figures between the cursors against a direct
+ *        sum, zoomed and whole; the line under the plot in English and
+ *        German; the XY graph's grey zoom keys; and a turn
  *        of the knob and the Dial, one window computation a turn; a
  *        cursor on an END row's event line.
  *
  * The failures under test: a zoom that loses the cursor's row or goes
  * under 8 rows; a key that steps on its press, steps again on the release
  * after repeating, or repeats after the finger left it; a repeat faster or
- * slower than the bench's key rate; B moved by a tap meant for A; figures
+ * slower than the bench's key rate; B set where A stands or off the plot; figures
  * that change with the window or take a row past a cursor; a knob that
  * moves the cursor off the plot or drops its remainder; a turn that
  * computes the window once a row; a cursor hidden by an event line of its
@@ -184,26 +184,32 @@ static void frames(int frames, float dt_s)
     }
 }
 
-/** @brief The figures of series @p k from row @p a to @p b, summed here. */
-static log_span_t direct(int k, int a, int b, bool drawn_only)
+/** @brief The figures of series @p k over the rows from @p a to @p b, or
+ *         of an XY graph's rows drawn whose x lies from @p a's to @p b's,
+ *         summed here. */
+static log_meas_t direct(int k, int a, int b, bool xy)
 {
     const log_data_t *d = log_viewer_data();
     const log_markset_t *mk = log_graph_marks();
-    log_span_t sp = { 0 };
+    const float *x = d->value[0];
+    log_meas_t m = { 0 };
     double sum = 0.0;
-    for (int i = (a < b ? a : b); i <= (a < b ? b : a); ++i) {
-        if (drawn_only && mk != NULL
-            && (mk->row[i] & LOG_ROW_TRACE) == LOG_TRACE_NONE) {
+    for (int i = 0; i < d->count; ++i) {
+        const bool in = xy ? (mk->row[i] & LOG_ROW_TRACE) != LOG_TRACE_NONE
+                                 && x[i] >= fminf(x[a], x[b])
+                                 && x[i] <= fmaxf(x[a], x[b])
+                           : i >= (a < b ? a : b) && i <= (a < b ? b : a);
+        if (!in) {
             continue;
         }
-        const float v = d->value[k][i];
-        sp.min = (sp.n == 0 || v < sp.min) ? v : sp.min;
-        sp.max = (sp.n == 0 || v > sp.max) ? v : sp.max;
-        sum += (double)v;
-        ++sp.n;
+        const double v = (double)d->value[k][i];
+        m.min = (m.n == 0 || v < m.min) ? v : m.min;
+        m.max = (m.n == 0 || v > m.max) ? v : m.max;
+        sum += v;
+        ++m.n;
     }
-    sp.mean = sp.n ? (float)(sum / sp.n) : 0.0f;
-    return sp;
+    m.mean = m.n ? sum / m.n : 0.0;
+    return m;
 }
 
 /* ------------------------------------------------------------- the cases */
@@ -364,43 +370,50 @@ TEST_CASE(a_press_that_slides_off_a_key_stops_its_repeat)
     CHECK_EQ(w0, 92);
 }
 
-/* A|B: B on A's row, moved from then on; a second tap moves A; the line
- * under the plot names both and their distance. */
-TEST_CASE(a_b_sets_cursor_b_and_swaps_the_cursor_moved)
+/* CURSOR: B a quarter of the plot from the cursor, which is A from then on;
+ * a second tap removes B and leaves A; the line under the plot names both,
+ * their distance and its frequency. */
+TEST_CASE(cursor_sets_b_where_it_is_seen_and_removes_it)
 {
     char got[160];
     REQUIRE(open_on("MOTOR060.CSV"));
     CHECK_EQ(log_viewer_cursor_b(), -1);
     log_viewer_readout(got, sizeof(got));
     CHECK_STR_EQ(got, "t = 19.900s   sample 200/200");
+    /* No room right of the run's end: B stands left of A. */
     tap(LV_PV_AB_CX, LV_FOOT_CY);
     CHECK_EQ(log_viewer_cursor_a(), 199);
-    CHECK_EQ(log_viewer_cursor_b(), 199);
+    CHECK_EQ(log_graph_row_px(199) - log_graph_row_px(log_viewer_cursor_b()),
+             249);
     CHECK(log_viewer_moves_b());
-    for (int i = 0; i < 8; ++i) {
-        tap(LV_PV_PREV_CX, LV_FOOT_CY);
-    }
+    CHECK_EQ(log_viewer_cursor_b(), 149);
+    tap(LV_PV_PREV_CX, LV_FOOT_CY);
+    tap(LV_PV_PREV_CX, LV_FOOT_CY);
     CHECK_EQ(log_viewer_cursor_a(), 199);
-    CHECK_EQ(log_viewer_cursor_b(), 191);
+    CHECK_EQ(log_viewer_cursor_b(), 147);
     log_viewer_readout(got, sizeof(got));
-    CHECK_STR_EQ(got, "A 19.900s  |  B 19.100s  |  B-A -0.800s");
+    CHECK_STR_EQ(got, "A 19.900s  |  B 14.700s  |  B-A -5.200s  |  0.19Hz");
     draw();
-    /* A|B again: A moves, B stays. */
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    CHECK(!log_viewer_moves_b());
+    CHECK_EQ(log_viewer_cursor(), 199);
+    CHECK_EQ(log_viewer_cursor_b(), -1);
+    log_viewer_readout(got, sizeof(got));
+    CHECK_STR_EQ(got, "t = 19.900s   sample 200/200");
+    /* From the run's start B stands right of A. */
     tap(PLOT_X0, LV_PV_CY);
-    CHECK_EQ(log_viewer_cursor_a(), 0);
-    CHECK_EQ(log_viewer_cursor_b(), 191);
-    log_viewer_readout(got, sizeof(got));
-    CHECK_STR_EQ(got, "A 0.000s  |  B 19.100s  |  B-A 19.100s");
-    /* And back to B. */
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    CHECK(log_viewer_moves_b());
-    tap(LV_PV_NEXT_CX, LV_FOOT_CY);
-    CHECK_EQ(log_viewer_cursor_b(), 192);
     CHECK_EQ(log_viewer_cursor_a(), 0);
+    CHECK_EQ(log_viewer_cursor_b(), 50);
+    log_viewer_readout(got, sizeof(got));
+    CHECK_STR_EQ(got, "A 0.000s  |  B 5.000s  |  B-A 5.000s  |  0.20Hz");
     draw();
-    /* Another file starts with A alone. */
+    /* On one row the two have no frequency. */
+    CHECK(log_viewer_turn(0, -50));
+    CHECK_EQ(log_viewer_cursor_b(), 0);
+    log_viewer_readout(got, sizeof(got));
+    CHECK_STR_EQ(got, "A 0.000s  |  B 0.000s  |  B-A 0.000s");
+    draw();
+    /* Another file starts with one cursor. */
     REQUIRE(open_on("MOTOR060.CSV"));
     CHECK_EQ(log_viewer_cursor_b(), -1);
     CHECK(!log_viewer_moves_b());
@@ -411,48 +424,50 @@ TEST_CASE(a_b_sets_cursor_b_and_swaps_the_cursor_moved)
 TEST_CASE(the_figures_between_the_cursors_match_a_direct_sum)
 {
     REQUIRE(open_on("MOTOR060.CSV"));
-    log_span_t sp;
-    CHECK(!log_viewer_span(0, &sp));
+    log_meas_t m;
+    CHECK(!log_viewer_meas(0, &m));
+    CHECK(!log_viewer_meas(0, NULL));
     tap(LV_PV_AB_CX, LV_FOOT_CY);
     /* B to row 60, A stays on 199. */
-    for (int i = 0; i < 139; ++i) {
-        tap(LV_PV_PREV_CX, LV_FOOT_CY);
-    }
+    CHECK(log_viewer_turn(0, 60 - log_viewer_cursor_b()));
     REQUIRE(log_viewer_cursor_b() == 60);
     const int n = log_viewer_data()->n_fields;
     REQUIRE(n == 4);
-    log_span_t whole[4];
+    log_meas_t whole[4];
     for (int k = 0; k < n; ++k) {
-        REQUIRE(log_viewer_span(k, &whole[k]));
-        const log_span_t d = direct(k, 60, 199, false);
+        REQUIRE(log_viewer_meas(k, &whole[k]));
+        const log_meas_t d = direct(k, 60, 199, false);
         CHECK_EQ(whole[k].n, 140);
         CHECK_FEQ(whole[k].min, d.min);
         CHECK_FEQ(whole[k].max, d.max);
-        CHECK_NEAR(whole[k].mean, d.mean, 1e-4f);
+        CHECK_FEQ(whole[k].mean, d.mean);
+        CHECK_FEQ(whole[k].diff, whole[k].b - whole[k].a);
     }
+    /* The current has the voltage's column beside it. */
+    CHECK_EQ((int)whole[2].no_energy, (int)LOG_MEAS_OK);
+    CHECK(whole[2].wh > 0.0);
     /* Zoomed: the same figures. */
     tap(LV_PV_IN_CX, LV_FOOT_CY);
     tap(LV_PV_IN_CX, LV_FOOT_CY);
     for (int k = 0; k < n; ++k) {
-        REQUIRE(log_viewer_span(k, &sp));
-        CHECK_EQ(sp.n, whole[k].n);
-        CHECK_FEQ(sp.mean, whole[k].mean);
-        CHECK_FEQ(sp.min, whole[k].min);
-        CHECK_FEQ(sp.max, whole[k].max);
+        REQUIRE(log_viewer_meas(k, &m));
+        CHECK_EQ(m.n, whole[k].n);
+        CHECK_FEQ(m.mean, whole[k].mean);
+        CHECK_FEQ(m.wh, whole[k].wh);
     }
     draw();
     /* B past A: the same rows the other way round. */
-    tap(LV_PV_FIT_CX, LV_FOOT_CY);
-    tap(PLOT_X1, LV_PV_CY);
-    tap(LV_PV_AB_CX, LV_FOOT_CY);
-    tap(PLOT_X0, LV_PV_CY);
-    REQUIRE(log_viewer_cursor_a() == 0);
+    CHECK(log_viewer_turn(0, 200));
     REQUIRE(log_viewer_cursor_b() == 199);
-    REQUIRE(log_viewer_span(2, &sp));
-    const log_span_t d = direct(2, 0, 199, false);
-    CHECK_EQ(sp.n, 200);
-    CHECK_NEAR(sp.mean, d.mean, 1e-4f);
+    REQUIRE(log_viewer_cursor_a() == 199);
+    CHECK(log_viewer_turn(0, -199));
+    REQUIRE(log_viewer_meas(2, &m));
+    const log_meas_t d = direct(2, 0, 199, false);
+    CHECK_EQ(m.n, 200);
+    CHECK_FEQ(m.mean, d.mean);
     draw();
+    CHECK(!log_viewer_meas(4, &m));
+    CHECK(!log_viewer_meas(-1, &m));
 }
 
 /* A file without a time column names rows; German too. */
@@ -461,8 +476,8 @@ TEST_CASE(the_line_names_rows_without_a_time_column_in_both_languages)
     char got[160];
     REQUIRE(open_on("DATA.CSV"));
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    tap(LV_PV_PREV_CX, LV_FOOT_CY);
-    tap(LV_PV_PREV_CX, LV_FOOT_CY);
+    CHECK_EQ(log_viewer_cursor_b(), 74);
+    CHECK(log_viewer_turn(0, 97 - 74));
     log_viewer_readout(got, sizeof(got));
     CHECK_STR_EQ(got, "A row 100  |  B row 98  |  B-A -2 rows");
     ui_text_set_language(UI_LANG_DE);
@@ -472,7 +487,7 @@ TEST_CASE(the_line_names_rows_without_a_time_column_in_both_languages)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/* An XY graph shows the whole file: - + FIT grey and inert; A|B and the
+/* An XY graph shows the whole file: - + FIT grey and inert; CURSOR and the
  * figures work over its pulse. */
 TEST_CASE(an_xy_graph_keeps_the_whole_file_and_takes_two_cursors)
 {
@@ -490,10 +505,11 @@ TEST_CASE(an_xy_graph_keeps_the_whole_file_and_takes_two_cursors)
     CHECK_EQ(wn, 11);
     const int a = log_viewer_cursor();
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    tap(LV_PV_PREV_CX, LV_FOOT_CY);
-    tap(LV_PV_PREV_CX, LV_FOOT_CY);
-    const int b = log_viewer_cursor_b();
     CHECK_EQ(log_viewer_cursor_a(), a);
+    /* 1400us at the plot's left, B a quarter on at 1430us. */
+    CHECK_EQ(log_viewer_cursor_b(), a - 3);
+    tap(LV_PV_NEXT_CX, LV_FOOT_CY);
+    const int b = log_viewer_cursor_b();
     CHECK_EQ(b, a - 2);
     const log_data_t *d = log_viewer_data();
     snprintf(got, sizeof(got), "%.0f %.0f", (double)d->value[0][a],
@@ -501,17 +517,19 @@ TEST_CASE(an_xy_graph_keeps_the_whole_file_and_takes_two_cursors)
     CHECK_STR_EQ(got, "1400 1420");
     log_viewer_readout(got, sizeof(got));
     CHECK_STR_EQ(got, "A 1400us  |  B 1420us  |  B-A 20us");
-    log_span_t sp;
-    REQUIRE(log_viewer_span(1, &sp));
-    const log_span_t dsp = direct(1, a, b, true);
-    CHECK_EQ(sp.n, dsp.n);
-    CHECK_NEAR(sp.mean, dsp.mean, 1e-5f);
-    CHECK_FEQ(sp.max, dsp.max);
+    log_meas_t m;
+    REQUIRE(log_viewer_meas(1, &m));
+    const log_meas_t want = direct(1, a, b, true);
+    CHECK_EQ(m.n, want.n);
+    CHECK_FEQ(m.mean, want.mean);
+    CHECK_FEQ(m.max, want.max);
+    CHECK(!m.has_slope);
+    CHECK_EQ((int)m.no_charge, (int)LOG_MEAS_NO_TIME);
     draw();
 }
 
 /* A Dial detent is a row; the knob a row each 256 steps, the rest kept;
- * the turn moves the cursor A|B hands it, and nothing off the plot. */
+ * with two cursors the turn moves B, just set; nothing off the plot. */
 TEST_CASE(a_turn_of_the_knob_or_the_dial_moves_the_cursor)
 {
     REQUIRE(open_on("DATA.CSV"));
@@ -527,10 +545,10 @@ TEST_CASE(a_turn_of_the_knob_or_the_dial_moves_the_cursor)
     CHECK(log_viewer_turn(0, 1000));
     CHECK_EQ(log_viewer_cursor(), 99);
     CHECK(!log_viewer_turn(0, 1));
-    /* B takes the turn after A|B; the window follows. */
+    /* B takes the turn after CURSOR; the window follows. */
     tap(LV_PV_IN_CX, LV_FOOT_CY);
     tap(LV_PV_AB_CX, LV_FOOT_CY);
-    CHECK(log_viewer_turn(0, -60));
+    CHECK(log_viewer_turn(0, 39 - log_viewer_cursor_b()));
     CHECK_EQ(log_viewer_cursor_b(), 39);
     CHECK_EQ(log_viewer_cursor_a(), 99);
     int w0 = 0;
@@ -577,13 +595,16 @@ TEST_CASE(a_turn_at_the_windows_edge_computes_the_window_once)
     CHECK_EQ(log_viewer_span_runs() - runs, 0u);
 }
 
-/* The cursor on the END row: its line differs from the END line alone,
- * so the event line does not hide it. */
+/* A run opens with its cursor on the last sample, not on the END row, which
+ * holds no number.  The cursor on the END row: its line differs from the
+ * END line alone, so the event line does not hide it. */
 TEST_CASE(the_cursor_on_an_event_row_stays_seen)
 {
     REQUIRE(open_on("MOTOR062.CSV"));
     REQUIRE(log_graph_time());
     const int end = log_viewer_data()->count - 1;
+    CHECK_EQ(log_viewer_cursor(), end - 1);
+    CHECK(log_viewer_turn(0, 1));
     REQUIRE(log_viewer_cursor() == end);
     const int x = log_graph_row_px(end);
     REQUIRE(x >= PLOT_X0 && x <= PLOT_X1);
@@ -609,7 +630,7 @@ int main(void)
     RUN(a_file_by_row_number_zooms_in_rows);
     RUN(a_held_key_repeats_at_the_benchs_key_rate);
     RUN(a_press_that_slides_off_a_key_stops_its_repeat);
-    RUN(a_b_sets_cursor_b_and_swaps_the_cursor_moved);
+    RUN(cursor_sets_b_where_it_is_seen_and_removes_it);
     RUN(the_figures_between_the_cursors_match_a_direct_sum);
     RUN(the_line_names_rows_without_a_time_column_in_both_languages);
     RUN(an_xy_graph_keeps_the_whole_file_and_takes_two_cursors);

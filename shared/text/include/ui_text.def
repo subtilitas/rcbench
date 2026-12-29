@@ -4175,7 +4175,7 @@ UI_TEXT(LOG_CUR_GRAPH, 0,
 UI_TEXT(LOG_CUR_ONE_FILE, 0,
     "1 FILE ONLY",
     "NUR 1 DATEI")
-UI_TEXT(LOG_CUR_ONE_ROW, 0,
+UI_TEXT(LOG_CUR_ONE_ROW, 11,
     "ONE ROW",
     "EINE ZEILE")
 UI_TEXT(LOG_KEY_ANALYSIS, 0,
@@ -4200,7 +4200,8 @@ UI_TEXT(LOG_CURSORS_ROWS, 70,
     "A row %d  |  B row %d  |  B-A %d rows",
     "A Zeile %d  |  B Zeile %d  |  B-A %d Zeilen")
 /* A series' card with two cursors (log_cards.c): the difference of its
- * values, and with ANALYSIS on its figures between the cursors. */
+ * values, and with ANALYSIS on its figures between the cursors, 27 cells of
+ * 8 x 16 a line. */
 UI_TEXT(LOG_CARD_DIFF, 0,
     "B-A",
     "B-A")
@@ -4219,7 +4220,7 @@ UI_TEXT(LOG_CARD_PP, 0,
 UI_TEXT(LOG_CARD_SLOPE, 0,
     "SLOPE",
     "ANSTIEG")
-UI_TEXT(LOG_CARD_GAPS, 0,
+UI_TEXT(LOG_CARD_GAPS, 6,
     "GAPS",
     "LÜCKEN")
 UI_TEXT(LOG_CARD_NO_TIME, 0,
@@ -4231,7 +4232,7 @@ UI_TEXT(LOG_CARD_NO_SLOPE, 0,
 UI_TEXT(LOG_CARD_NO_CHARGE, 0,
     "NO SLOPE, mAh, Wh",
     "KEIN ANSTIEG, mAh, Wh")
-UI_TEXT(LOG_CARD_NO_VOLT, 0,
+UI_TEXT(LOG_CARD_NO_VOLT, 27,
     "Wh: NO VOLTAGE",
     "Wh: SPANNUNG FEHLT")
 UI_TEXT(LOG_MK_CENTER, 0,

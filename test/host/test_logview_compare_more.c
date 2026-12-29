@@ -220,7 +220,7 @@ TEST_CASE(a_servos_folder_offers_its_kind_newest_first)
 }
 
 /* A comparison has one cursor on the reference's rows and the whole range:
- * - + FIT A|B take no press, the readout under the plot is the comparison's
+ * - + FIT CURSOR take no press, the readout under the plot is the comparison's
  * line, and the knob steps the cursor as < and > do. */
 TEST_CASE(a_comparison_has_one_cursor_the_knob_moves)
 {

@@ -51,7 +51,7 @@ static int decimals_of(float lo, float hi)
 static void value_text(char *out, size_t n, float v)
 {
     if (!isfinite(v) || lc.qty < 0) {
-        snprintf(out, n, "--");
+        snprintf(out, n, "---");
         return;
     }
     char num[16];
@@ -191,7 +191,7 @@ static void draw_chips(gfx_canvas_t *c)
         /* File 1's value ends short of the guide's badge (help_logs.c). */
         const int vw = chip.w - 110 - ((f == 0) ? LC_CHIP_FREE : 8);
         const int row = (f == 0) ? s.cursor : lc_row_near(f, cx);
-        value_text(line, sizeof(line), lc_value(f, row));
+        value_text(line, sizeof(line), lc_measured(f, row));
         cut_to(line, vw, LV_FONT_LABEL);
         gfx_text_in(c, gfx_rect_make(chip.x + 110, chip.y + 22, vw, 20),
                     line, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
@@ -573,7 +573,7 @@ static void draw_cursor(gfx_canvas_t *c)
             continue;
         }
         const int row = (f == 0) ? s.cursor : lc_row_near(f, cx);
-        const float v = lc_value(f, row);
+        const float v = lc_measured(f, row);
         if (isfinite(v)) {
             gfx_fill_circle(c, lc_x_px(lc_x(f, row)), lc_y_px(v), 4,
                             lc_color(f));

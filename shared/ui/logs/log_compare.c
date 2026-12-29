@@ -182,6 +182,14 @@ float lc_value(int f, int i)
     return (k >= 0 && k < d->n_fields) ? d->value[k][i] : NAN;
 }
 
+float lc_measured(int f, int i)
+{
+    const log_data_t *d = lc_data(f);
+    const int k = (lc.qty < 0 || lc.qty >= s.data.n_fields) ? -1
+                  : (f == 0) ? lc.qty : lc.slot[f].map[lc.qty];
+    return log_data_have(d, k, i) ? lc_value(f, i) : NAN;
+}
+
 int lc_row_near(int f, float x)
 {
     const log_data_t *d = lc_data(f);
@@ -781,7 +789,8 @@ float log_compare_value_at_cursor(int f)
     if (!lc_shown() || f < 0 || f >= LC_FILES || !lc.slot[f].used) {
         return NAN;
     }
-    return lc_value(f, (f == 0) ? s.cursor : lc_row_near(f, lc_cursor_x()));
+    return lc_measured(f,
+                       (f == 0) ? s.cursor : lc_row_near(f, lc_cursor_x()));
 }
 
 const char *log_compare_message(char *out, size_t n)

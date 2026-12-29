@@ -403,6 +403,15 @@ int lc_trace_of(int f, int i);
 float lc_value(int f, int i);
 
 /**
+ * @brief As lc_value(), of a cell that is a number only: the value at the
+ *        cursor.
+ * @param f  The file.
+ * @param i  The row.
+ * @return the value; NAN where the trace holds the value before it.
+ */
+float lc_measured(int f, int i);
+
+/**
  * @brief The row of file @p f whose x stands nearest @p x, of its rows
  *        drawn; the first in the file's order of equals.
  * @param f  The file.
