@@ -67,6 +67,12 @@ static const char k_holes[] = "time (s);voltage (V);current (A);rpm (rpm);"
                               "0.8;12.0;3.0;900;10\n0.9;;;;\n";
 static const char k_plain_rows[] = "a;b\n5;1\n3;2\n9;3\n4;4\n8;5\n7;6\n";
 
+static const char k_two_pulses[] =
+    "row;search;side;pulse (us);current (A);voltage (V);angle (deg);state;"
+    "free (A);threshold (A);end point (us);info\n"
+    "1;1;LOW;1500;0.050;6.00;0.00;FREE;0.050;0.200;;\n"
+    "2;1;LOW;1300;0.060;6.00;-8.00;FREE;0.050;0.200;;\n";
+
 static const struct {
     const char *name;
     const char *text;
@@ -74,6 +80,7 @@ static const struct {
     { "MOTOR070.CSV", g_motor },  { "MOTOR071.CSV", k_one },
     { "MOTOR072.CSV", k_two },    { "MOTOR073.CSV", k_holes },
     { "MOTOR074.CSV", g_long_run }, { "LIMIT075.CSV", g_limit },
+    { "LIMIT076.CSV", k_two_pulses },
     { "DATA.CSV", k_plain_rows },
 };
 
@@ -669,6 +676,24 @@ TEST_CASE(an_xy_graphs_cursors_are_taken_and_dragged)
     CHECK_EQ(log_viewer_cursor_b(), b);
 }
 
+/* Two pulses: a quarter of the plot on, the nearest row is A's own, so B
+ * goes to the next row drawn, on either side of A. */
+TEST_CASE(cursor_b_of_an_xy_graph_is_never_set_on_a)
+{
+    REQUIRE(open_on("LIMIT076.CSV"));
+    REQUIRE(log_graph_shown() && !log_graph_time());
+    for (int row = 0; row < 2; ++row) {
+        tap(row == 0 ? PLOT_X1 : PLOT_X0, PLOT_CY);
+        REQUIRE(log_viewer_cursor() == row);
+        tap(LV_PV_AB_CX, LV_FOOT_CY);
+        CHECK_EQ(log_viewer_cursor_a(), row);
+        CHECK_EQ(log_viewer_cursor_b(), 1 - row);
+        draw();
+        tap(LV_PV_AB_CX, LV_FOOT_CY);
+        CHECK_EQ(log_viewer_cursor(), row);
+    }
+}
+
 /* A plot by row number: taken and dragged the same, no figure over time. */
 TEST_CASE(a_plot_by_row_number_takes_its_cursors_too)
 {
@@ -732,6 +757,7 @@ int main(void)
     RUN(a_cell_without_a_number_shows_no_value);
     RUN(a_card_takes_a_tap_over_its_whole_height);
     RUN(an_xy_graphs_cursors_are_taken_and_dragged);
+    RUN(cursor_b_of_an_xy_graph_is_never_set_on_a);
     RUN(a_plot_by_row_number_takes_its_cursors_too);
     RUN(a_language_change_keeps_the_cursors_and_a_new_file_does_not);
     free(s_fb);

@@ -51,6 +51,23 @@ TEST_CASE(unreadable_cells_stay_shown_and_name_their_file)
     CHECK(warn > 100);
 }
 
+/* A cell of a compared file that does not read has no value at the cursor:
+ * its trace holds the value before it, its chip shows `---`. */
+TEST_CASE(a_compared_cell_without_a_number_shows_no_value)
+{
+    start("SUPPL010.CSV");
+    REQUIRE(choose(1, "SUPPL025.CSV"));
+    done();
+    (void)log_viewer_turn(0, 2 - log_viewer_cursor());
+    CHECK(fabsf(log_compare_value_at_cursor(1) - 0.7f) < 1e-4f);
+    CHECK(log_viewer_turn(0, 1));
+    CHECK(isfinite(log_compare_value_at_cursor(0)));
+    CHECK(isnan(log_compare_value_at_cursor(1)));
+    draw();
+    CHECK(log_viewer_turn(0, 1));
+    CHECK(fabsf(log_compare_value_at_cursor(1) - 0.7f) < 1e-4f);
+}
+
 /* TABLE beside a comparison: one column a file, each in its row's place;
  * a row left empty keeps its column empty.  GRAPH brings the comparison
  * back. */
@@ -378,6 +395,7 @@ int main(void)
     RUN(a_comparison_has_one_cursor_the_knob_moves);
     RUN(the_knob_scrolls_table_before_the_comparison);
     RUN(a_comparison_draws_no_event_lines);
+    RUN(a_compared_cell_without_a_number_shows_no_value);
     RUN(table_shows_the_compared_files_in_their_rows_columns);
     RUN(a_difference_stands_clear_of_the_next_files_value);
     RUN(unreadable_cells_stay_shown_and_name_their_file);
