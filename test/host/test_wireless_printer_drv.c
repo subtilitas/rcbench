@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "settings_rig.h"
+#include "band_status.h"
 #include "wl_bind_rig.h"
 
 #include "print_ctl.h"
@@ -24,8 +25,8 @@
 #include "prn_fixture.h"
 #include "prn_index.h"
 #include "wireless_printer.h"
-#include "../../shared/ui/label/print_ctl_test.h"
-#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/label/print_ctl_test.h"
+#include "../../shared/ui/wireless/wireless_printer_test.h"
 
 /** @brief Fail the case and return when @p c is false. */
 #define REQUIRE(c)                                                         \
@@ -120,15 +121,6 @@ static void fresh_index(void)
 {
     prn_index_clear(&s_x);
     (void)prn_index_add_builtins(&s_x, &s_scratch);
-}
-
-/** @brief The bench ARMED or SAFE, on the router's status. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /** @brief The requests the screen posted, dropped. */

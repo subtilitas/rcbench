@@ -6283,8 +6283,7 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             ui_setlist_scroll_to((ui_setlist_t *)servo_screen_list(), 15);
         } else if (strcmp(view, "servo-test-settings-end") == 0) {
             /* ... and to its RANGE heading, row 21, at the top: RANGE,
-             * OUTPUT and DUT down to REPORT, above the SERVO LABEL block
-             * the hub's servo-label-rows shows. */
+             * OUTPUT and DUT down to SERVO LABEL. */
             ui_setlist_scroll_to((ui_setlist_t *)servo_screen_list(), 21);
         } else if (strcmp(view, "servo-warning") == 0) {
             servo_list_tap(1, UI_SL_PART_VALUE);      /* TYPE */
@@ -6361,7 +6360,7 @@ static void pose_shown_views(const char *view)
 {
     /* An alert on the menu: the band across the bottom, with its x. */
     if (strcmp(view, "overview-alert") == 0) {
-        ui_router_set_alert(TR(ALERT_COPRO_DISARMED));
+        ui_router_set_alert(TR(ALERT_ARM_HEARTBEAT));
     }
     /* A tap on a hold button, released before 2s: its hint in the band. */
     if (strcmp(view, "hold-hint-arm") == 0) {

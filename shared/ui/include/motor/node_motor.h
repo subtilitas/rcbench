@@ -7,7 +7,7 @@
  *        while the run drives.  Pure C; the panel's control task calls it
  *        (firmware/panel/main/panel_node_motor.c).
  *
- * The rules (docs/Screens.md, "MOTOR & ESC on the servo node"):
+ * The rules (docs/Screens-bench.md, "MOTOR & ESC on the servo node"):
  *
  * - The node's throttle outputs come from the remote IOmcu's snapshot
  *   (rio.h) as the node itself reads them (node_srv_bind.h): an output of

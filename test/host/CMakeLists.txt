@@ -94,6 +94,8 @@ add_subdirectory("${SHARED}/theme"    theme)
 add_subdirectory("${SHARED}/touch"    touch)
 add_subdirectory("${SHARED}/text"     text)
 add_subdirectory("${SHARED}/ui"       ui)
+add_subdirectory("${SHARED}/label"    label)
+add_subdirectory("${SHARED}/node_link" node_link)
 add_subdirectory("${SHARED}/settings" settings)
 add_subdirectory("${SHARED}/logfile"  logfile)
 add_subdirectory("${SHARED}/files"    files)
@@ -167,12 +169,22 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../testbench/touch-injector/cor
 # builds without it.
 target_compile_definitions(rcbench_gfx PUBLIC GFX_WORK_COUNT)
 
+# The modelled servo (servo_sim.c) and the search that synchronises two servos
+# (servo_sync.c), which no image calls: on the host alone.
+add_library(rcbench_servo_model STATIC servo_sim.c servo_sync.c)
+target_include_directories(rcbench_servo_model PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(rcbench_servo_model PUBLIC m PRIVATE rcbench_mstime)
+
 set(UNDER_TEST
+    rcbench_servo_model
     rcbench_base
     rcbench_gfx
     rcbench_theme
     rcbench_touch
     rcbench_ui
+    rcbench_label
+    rcbench_node_link
     rcbench_settings
     rcbench_logfile
     rcbench_files
@@ -1183,6 +1195,7 @@ foreach(suite
     tps55285_i2c
     tps55285_target
     ui_press
+    ui_problem
     ui_wrap
     upd_c6
     upd_coproc

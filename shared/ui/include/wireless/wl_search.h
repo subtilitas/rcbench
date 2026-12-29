@@ -201,6 +201,23 @@ const char *wl_search_state_line(char *buf, size_t n);
 const char *wl_search_dev_line(const wls_dev_t *d, char *buf, size_t n);
 
 /**
+ * @brief A found device's row for the Dial, in its 15 bytes (DK_ITEM_MAX).
+ *
+ * The name, without "rcbench-", and the printer file after it give way to
+ * the RSSI with its unit, one space before it ("pwr-3401 -58dBm"); the RSSI
+ * is never cut.  Of a name that ends in "-" and 4 characters the word before
+ * them is cut ("DIA-3A10 -58dBm"), of another its end, at a character.  A
+ * device with no RSSI gives its words alone.
+ * wl_search_dev_line() is the panel's row.
+ *
+ * @param d   The device.
+ * @param buf Takes it, at most 15 bytes and the terminator.
+ * @param n   Bytes at @p buf.
+ * @return @p buf; "" with no buffer or no device.
+ */
+const char *wl_search_dial_line(const wls_dev_t *d, char *buf, size_t n);
+
+/**
  * @brief The Dial's focus items (ui_focus.h): the found devices and SCAN
  *        AGAIN, or the question's CANCEL and BIND.
  * @param out Receives them.

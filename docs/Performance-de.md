@@ -261,7 +261,9 @@ Ruhe bei 300.000.
 CI hält jeden Modus unten an eine Obergrenze von
 Fills je Frame. Eine Obergrenze liegt 13 bis 29% über der größten Zahl ihrer
 Modi in der Tabelle oben, und ein Modus unter 700 Fills wird bei 1.000
-gehalten. Eine Obergrenze erkennt zusätzlichen Zeichenaufwand
+gehalten. Die Fills wandern mit den Adressen von Code und Daten. Ein Modus über
+seiner Obergrenze wird deshalb in drei Builds mit anderen Adressen noch einmal
+gemessen, und die kleinste Zahl zählt. Eine Obergrenze erkennt zusätzlichen Zeichenaufwand
 im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpasst:
 
 | Modi | Obergrenze (Fills) | Fängt |
@@ -330,7 +332,7 @@ Zeilen je Frame aus:
 - alle 300 Frames, 5,0s bei 60,4fps und 9,9s bei 30,2fps, die Ratenzeile;
 - im Frame danach die Fensterzeile;
 - im Frame darauf die Zeile von `Dimmen nach`
-  ([PANEL: Dimmen nach](Screens-de.md#panel-dimmen-nach)), höchstens 101 Bytes;
+  ([PANEL: Dimmen nach](Screens-setup-de.md#panel-dimmen-nach)), höchstens 101 Bytes;
 - in den Frames dazwischen eine Zeile der Tiefststände, solange eine fällig
   ist: die Zeit des Stack-Scans, der interne Heap, dann ein Stack.
 
@@ -444,7 +446,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
 | `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und der Module aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
-| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.392 | 688 |
+| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/node_link/rio.c`, `panel_rio_prog.c`, `shared/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.392 | 688 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4.096 | 1.712 | 1.344 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5.120 | 2.032 | 2.048 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4.096 | 1.408 | 1.648 |
@@ -938,7 +940,7 @@ Bytes Code; `upd_dev.c` 566 Bytes .bss und 3.926 Bytes Code;
 `shared/devupd` 3.540 Bytes Code und `protocols/bleota` 446. Das
 Panel-Image bringt weder die Images dieser Geräte noch das des C6 mit: Ein
 Update lädt die Datei seines Geräts in den PSRAM
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)). Bei 0.23.16
 haben die vier Dateien 850.816 (Dial), 646.336 (Leistungsmodul), 642.768
 (Auswuchtmodul) und 1.283.616 (C6) Bytes. Der Release-Build des Panels
 bei 0.24.2-rc1 mit beiden IOmcu-Images hat 5.855.280 Bytes, 2.271.184
@@ -992,7 +994,7 @@ zwei Funkstarts, zwischen denen FILES und die Datei-API der Wi-Fi-Seite
 benutzt wurden: Stack, Puffer und der Task-Kontrollblock von 108 Bytes
 machen 23.148 Bytes davon aus, die übrigen 308 Bytes sind nicht
 zugeordnet. Die Datei-API belegt keinen internen RAM
-([Screens, Die Datei-API](Screens-de.md#die-datei-api)). Ihre
+([Screens, Die Datei-API](Screens-setup-de.md#die-datei-api)). Ihre
 Schreibzugriffe nehmen den Body in dasselbe PSRAM und teilen die Sperre
 des Karten-Tasks von FILES, einen FreeRTOS-Mutex, beim Start vom Heap
 genommen; seine Bytes sind nicht gemessen. Jeder Schreibzugriff schreibt

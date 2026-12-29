@@ -3,7 +3,9 @@
 # tools/problems.py writes from this file
 #   docs/Problems.md, docs/Problems-de.md   the wiki pages,
 #   help/content/en|de/problems.md          the page of the web help,
-#   help/problems.json                      the list for a program.
+#   help/problems.json                      the list for a program,
+#   shared/text/include/ui_problems.def     the panel's texts and the number
+#                                           of the problem each belongs to.
 # tools/problems.py --check fails when one of them differs, when a text ID
 # is not in the text tables, when the prose of a problem does not quote the
 # text it names word for word, when English and German differ in shape, and
@@ -14,6 +16,9 @@
 # A problem is one [[problem]] with an [problem.en] and a [problem.de];
 # its section is the name of its file.
 #   id         the name of the problem for ever; lower case words and hyphens
+#   number     the problem's number for ever, shown by the page and by the
+#              panel's error ("Problem 12"); a new problem takes the next
+#              free one, a removed one's is not used again
 #   where      keys of [where]: where a person meets it
 #   texts      IDs of the panel's text table (shared/text/include/ui_text.def,
 #              node_text.def) that the problem shows, or "path:key" of a text
@@ -43,8 +48,9 @@ intro = [
     Each entry starts with what the panel shows or what you see on the \
     bench, then gives the cause and the steps to take. The sections follow \
     the order in which a builder meets them. Texts in `code` are the \
-    panel's own. To find your problem, search the page for the text on the \
-    screen.""",
+    panel's own. An error on the panel ends with its number here, for \
+    example `Problem 12`: search the page for it. An error without a number \
+    is found by its text.""",
   """\
     The IOmcu (input/output microcontroller) is the RP2350-CAN module. The \
     rbmod carrier is the board that holds this module ([The rbmod \
@@ -64,8 +70,10 @@ intro = [
     Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am \
     Prüfstand siehst. Danach folgen die Ursache und die Schritte. Die \
     Abschnitte stehen in der Reihenfolge, in der man beim Aufbau auf sie \
-    trifft. Texte in `code` stehen so auf dem Panel. Suche auf der Seite \
-    nach dem Text auf dem Bildschirm, um dein Problem zu finden.""",
+    trifft. Texte in `code` stehen so auf dem Panel. Ein Fehler auf dem \
+    Panel endet mit seiner Nummer auf dieser Seite, zum Beispiel \
+    `Problem 12`: Suche auf der Seite danach. Einen Fehler ohne Nummer \
+    findest du über seinen Text.""",
   """\
     Der IOmcu (Input/Output-Mikrocontroller) ist das Modul RP2350-CAN. Der \
     rbmod-Carrier ist die Platine, die dieses Modul trägt ([Der \

@@ -23,6 +23,7 @@
 #include "prog_node.h"
 #include "prog_choice.h"
 #include "sprog.h"
+#include "ui_problem.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_theme.h"
@@ -43,8 +44,10 @@ typedef struct {
     char msg[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
     int  lines;                   /**< lines in msg                       */
     bool loop;                    /**< MOVE SERVO's lines are the notes   */
-    /** @brief The bottom line: msg's lines, one row each */
-    char bottom[HITEC_PANEL_MSG_LINES * HITEC_PANEL_LINE];
+    /** @brief The bottom line: msg's lines, one row each, and the number of
+     *         a warning's problem */
+    char bottom[HITEC_PANEL_MSG_LINES * HITEC_PANEL_LINE + UI_PROBLEM_WORD
+                + 3];
 } texts_t;
 
 /**
@@ -261,13 +264,16 @@ static void value_notes(void)
  * @brief The bottom line: the message's lines a note does not say
  *        already, in their order, one row each.  While MOVE SERVO's loop
  *        runs only a warning or a danger stands there: the row goes to the
- *        loop's lines, the port and the live position first.
+ *        loop's lines, the port and the live position first.  A warning ends
+ *        with its problem's number.
  */
 static void bottom_line(void)
 {
     const hitec_prog_msg_t *m = hitec_prog_message(&hp.prog);
     char lines[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
     const int n = hitec_panel_message_lines(m, lines);
+    const uint8_t level = msg_level(m->level);
+    unsigned number = 0u;
     size_t at = 0;
 
     s_txt.lines = 0;
@@ -281,6 +287,9 @@ static void bottom_line(void)
         if (said) {
             continue;
         }
+        if (number == 0u && level != SPROG_LV_TEXT) {
+            number = ui_problem_of_line(lines[i]);
+        }
         memcpy(s_txt.msg[s_txt.lines++], lines[i], sizeof(lines[i]));
         at += (size_t)snprintf(s_txt.bottom + at, sizeof(s_txt.bottom) - at,
                                "%s%s", at > 0u ? "\n" : "", lines[i]);
@@ -292,8 +301,9 @@ static void bottom_line(void)
         return;
     }
     if (s_txt.lines > 0) {
+        ui_problem_append(number, s_txt.bottom, sizeof(s_txt.bottom));
         hp.f.view.bottom = s_txt.bottom;
-        hp.f.view.bottom_level = msg_level(m->level);
+        hp.f.view.bottom_level = level;
     }
 }
 
@@ -494,6 +504,12 @@ const char *hitec_panel_note(int i)
     }
     i -= hp.f.view.notes;
     return i >= 0 && i < s_txt.lines ? s_txt.msg[i] : NULL;
+}
+
+const char *hitec_panel_shown_bottom(void)
+{
+    hpn_view();
+    return s_txt.bottom;
 }
 
 gfx_rect_t hitec_panel_notes_drawn(void)

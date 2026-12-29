@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count the gaps in the Doxygen comments that Doxygen does not report.
 
-tools/doc_check.py calls this module; it runs nothing by itself.  Four kinds
+tools/doc_check.py calls this module; it runs nothing by itself.  Seven kinds
 of gap, counted for each file:
 
 - `param`: a `static` function of a `.c` file with a parameter and no
@@ -11,7 +11,11 @@ of gap, counted for each file:
 - `brief`: a `/**` or `/*!` block without `@brief`, which Doxygen takes as
   detailed text;
 - `enumerator`: an enumerator with neither a block above it nor a trailing
-  `/**< */`.  Doxygen gives no warning for one.
+  `/**< */`.  Doxygen gives no warning for one;
+- `long_brief`, `type_param` and `same_field`: the limits of
+  tools/doc_forms.py, a `@brief` of more than 40 words, a `@param` that names
+  only a type, and a trailing field comment past the third copy of one text in
+  a file.
 
 tools/doc_gaps_baseline.txt holds the count of each file and kind.  It only
 falls: a count above it fails, a count below it is taken off by
@@ -35,7 +39,8 @@ from typing import NamedTuple
 
 BASELINE_PATH = "tools/doc_gaps_baseline.txt"
 NAMES_PATH = "tools/doc_gaps_names.txt"
-KINDS = ("param", "return", "brief", "enumerator")
+KINDS = ("param", "return", "brief", "enumerator", "long_brief", "type_param",
+         "same_field")
 BASELINE_HEAD = """\
 # Gaps in the Doxygen comments that Doxygen does not report, by file.
 # One count a line: the file, the kind (tools/doc_gaps.py) and the number,
@@ -234,13 +239,15 @@ def read_baseline(root: pathlib.Path) -> Counter[tuple[str, str]]:
 
 
 def write_baseline(root: pathlib.Path, gaps: list[Gap],
-                   named: list[str]) -> int:
+                   named: list[str], taken: list[str] | None = None) -> int:
     """Write the counts, each the lower of today's and the baseline's.
 
     Args:
         root: The repository root.
         gaps: The gaps of the tree.
         named: The files whose counts may rise.
+        taken: The kinds whose counts may rise: the first baseline of a kind
+            that is new to the limits.
 
     Returns:
         The sum of the counts written.
@@ -249,7 +256,8 @@ def write_baseline(root: pathlib.Path, gaps: list[Gap],
     path = root / BASELINE_PATH
     # The first baseline takes every gap.
     base = read_baseline(root) if path.is_file() else have
-    counts = {k: n if k[0] in named else min(n, base[k])
+    counts = {k: n if k[0] in named or k[1] in (taken or ())
+              else min(n, base[k])
               for k, n in have.items()}
     path.write_text(BASELINE_HEAD + "".join(
         f"{file}\t{kind}\t{n}\n"

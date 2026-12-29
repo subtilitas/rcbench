@@ -13,7 +13,7 @@
 #include "link_page_ids.h"
 #include "link_pages_outputs.h"
 #include "link_pages_prog.h"
-#include "port_ref.h"
+#include "port_ref_node.h"
 #include "rio_prog.h"
 
 void rio_pulse_init(rio_pulse_t *p)

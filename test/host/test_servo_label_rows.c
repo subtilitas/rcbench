@@ -1,14 +1,19 @@
 /**
  * @file
- * @brief The SERVO LABEL rows (servo_label_rows.c): the block on every
- *        SERVO list that carries DUT NAME; SERVO ID's choice list of NONE,
+ * @brief The SERVO LABEL list (servo_label_rows.c): one row opens it from
+ *        every SERVO list that carries DUT NAME, and the home tag goes back
+ *        there; SERVO ID's choice list of NONE,
  *        the card's ids and TYPE ID, and its picks; TYPE ID's keyboard,
  *        whose id runs as a scan does; NEW ID's value, request and locks;
  *        ID PREFIX's keyboard.  The bench is servo_bench_rig.h; the card's
  *        side is a fake of servo_label_io_t.
  *
  * Cases:
- * - the_block_is_on_every_list_with_dut_name
+ * - one_row_opens_the_list_from_every_list_with_dut_name
+ * - the_home_tag_goes_back_to_the_row_that_opened_it
+ * - an_unsaved_prefix_is_held_by_the_list_under_it
+ * - reset_sets_the_prefix_alone
+ * - the_bench_gone_live_closes_the_label_list
  * - servo_id_lists_none_the_ids_and_type_id
  * - a_pick_sets_the_servo_and_none_clears_it
  * - a_pick_during_a_run_is_refused
@@ -50,7 +55,7 @@
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
 #include "../../shared/ui/controls/ui_textkey_test.h"
-#include "../../shared/ui/label/servo_label_rows_test.h"
+#include "../../shared/ui/servo/servo_label_rows_test.h"
 #include "../../shared/ui/setup/scan_flow_test.h"
 
 /* ------------------------------------------------------- the card's side */
@@ -149,6 +154,7 @@ static void fresh_hub(void)
     ui_router_set_alert(NULL);
     settings_request_save();
     tap_settings();
+    sl_tap(HL_LABEL);
 }
 
 /** @brief The custom row @p i's value as the open list shows it. */
@@ -193,40 +199,147 @@ static void type(const char *text)
 /** @brief TYPE ID chosen on the hub's SERVO ID row: the last choice. */
 static void type_id_open(void)
 {
-    sl_choose(HL_SERVO_ID, servo_label_choices() - 1);
+    sl_choose(SVL_ROW_ID, servo_label_choices() - 1);
 }
 
 /* ------------------------------------------------------------ the cases */
 
-TEST_CASE(the_block_is_on_every_list_with_dut_name)
+/** @brief The lists with DUT NAME, and where each has SERVO LABEL. */
+static const struct {
+    servo_fn_t fn;
+    int        row;
+} k_lists[] = {
+    { SERVO_FN_HUB, HL_LABEL },     { SERVO_FN_LIVE, HL_LABEL },
+    { SERVO_FN_TEST, TL_LABEL },    { SERVO_FN_LIMRUN, LL_LABEL },
+    { SERVO_FN_RAUTO, RAL_LABEL },
+};
+#define N_LISTS ((int)(sizeof(k_lists) / sizeof(k_lists[0])))
+
+/** @brief List @p i opened by its screen's OPTIONS. */
+static const ui_setlist_t *open_list(int i)
 {
-    static const struct {
-        servo_fn_t fn;
-        int        head;
-    } lists[] = {
-        { SERVO_FN_HUB, HL_LABEL },     { SERVO_FN_LIVE, HL_LABEL },
-        { SERVO_FN_TEST, TL_LABEL },    { SERVO_FN_LIMRUN, LL_LABEL },
-        { SERVO_FN_RAUTO, RAL_LABEL },
-    };
+    settings_request_save();
+    go(k_lists[i].fn);
+    tap_settings();
+    return servo_screen_list();
+}
+
+/** @brief Whether the open list is the SERVO LABEL list, all five rows. */
+static bool label_shown(void)
+{
+    const ui_setlist_t *sl = servo_screen_list();
+    const ui_setlist_host_t *h = sl->host;
+    return sl->open && h->count() == SVL_ROWS
+           && h->row(SVL_ROW_PREFIX).kind == (uint8_t)UI_SL_TEXT
+           && h->row(SVL_ROW_PREFIX).text == (int8_t)SET_TEXT_SERVO_PREFIX
+           && h->row(SVL_ROW_ID).custom == &svl_id_row
+           && h->row(SVL_ROW_NEW).custom == &svl_new_row
+           && h->row(SVL_ROW_NAME).text == (int8_t)SET_TEXT_DUT_NAME
+           && h->row(SVL_ROW_PRINT).custom == &svl_print_row
+           && strcmp(h->name(), ui_tr(TX_SVL_LABEL)) == 0;
+}
+
+TEST_CASE(one_row_opens_the_list_from_every_list_with_dut_name)
+{
     fresh_hub();
-    (void)home_tag();
-    for (size_t i = 0; i < sizeof(lists) / sizeof(lists[0]); ++i) {
-        settings_request_save();
-        go(lists[i].fn);
-        tap_settings();
-        const ui_setlist_t *sl = servo_screen_list();
+    CHECK_STR_EQ(ui_setlist_text_label(SET_TEXT_SERVO_PREFIX), "ID prefix");
+    for (int i = 0; i < N_LISTS; ++i) {
+        (void)servo_active_clear(false);
+        const ui_setlist_t *sl = open_list(i);
         CHECK(sl->open);
-        const int h = lists[i].head;
-        CHECK_EQ(sl->host->row(h).kind, (uint8_t)UI_SL_HEADING);
-        CHECK_EQ(sl->host->row(h).heading, TX_SVL_LABEL);
-        CHECK_EQ(sl->host->row(h + 1).kind, (uint8_t)UI_SL_TEXT);
-        CHECK_EQ(sl->host->row(h + 1).text, (int8_t)SET_TEXT_SERVO_PREFIX);
-        CHECK(sl->host->row(h + 2).custom == &svl_id_row);
-        CHECK(sl->host->row(h + 3).custom == &svl_new_row);
-        CHECK_STR_EQ(ui_setlist_text_label(SET_TEXT_SERVO_PREFIX),
-                     "ID prefix");
-        CHECK(home_tag());
+        /* None of the five rows is on the list itself. */
+        for (int k = 0; k < sl->host->count(); ++k) {
+            const ui_setlist_row_t r = sl->host->row(k);
+            CHECK(r.custom != &svl_id_row && r.custom != &svl_new_row
+                  && r.custom != &svl_print_row);
+            CHECK(r.kind != (uint8_t)UI_SL_TEXT
+                  || r.text != (int8_t)SET_TEXT_SERVO_PREFIX);
+        }
+        /* The row names the active servo. */
+        const ui_setlist_custom_t *open = sl->host->row(k_lists[i].row).custom;
+        CHECK(open != NULL && open->label == TX_SVL_LABEL
+              && open->tap != NULL);
+        CHECK_STR_EQ(value_of(k_lists[i].row), "NONE");
+        CHECK(servo_active_set("KST-00007", SERVO_ACTIVE_PICK, false));
+        CHECK_STR_EQ(value_of(k_lists[i].row), "KST-00007");
+        /* One tap: every row on the pane, none to scroll to. */
+        sl_tap(k_lists[i].row);
+        CHECK(label_shown());
+        CHECK_EQ(sl->scroll_max, 0);
     }
+}
+
+TEST_CASE(the_home_tag_goes_back_to_the_row_that_opened_it)
+{
+    fresh_hub();
+    for (int i = 0; i < N_LISTS; ++i) {
+        const ui_setlist_t *sl = open_list(i);
+        const int rows = sl->host->count();
+        ui_setlist_scroll_to((ui_setlist_t *)sl, k_lists[i].row);
+        const int at = sl->scroll;
+        sl_tap(k_lists[i].row);
+        CHECK(label_shown());
+        /* A choice list closes first. */
+        sl_tap(SVL_ROW_ID);
+        CHECK(sl->choice_row >= 0);
+        CHECK(home_tag());
+        CHECK(label_shown());
+        CHECK(home_tag());
+        CHECK(sl->open);
+        CHECK_EQ(sl->host->count(), rows);
+        CHECK_EQ(sl->scroll, at);
+        CHECK(home_tag());
+        CHECK(!sl->open);
+    }
+    /* Opened again, a list starts with its own rows. */
+    (void)open_list(0);
+    CHECK_EQ(servo_screen_list()->host->count(), HL_ROWS);
+}
+
+TEST_CASE(an_unsaved_prefix_is_held_by_the_list_under_it)
+{
+    fresh_hub();
+    settings_cancel_save();
+    settings_set_text(SET_TEXT_DUT_NAME, "LEFT");
+    CHECK(home_tag());
+    const ui_setlist_t *sl = servo_screen_list();
+    CHECK(sl->open && !sl->warn);
+    CHECK_EQ(sl->host->count(), HL_ROWS);
+    CHECK(home_tag());
+    CHECK(sl->open && sl->warn);
+    settings_request_save();
+}
+
+TEST_CASE(reset_sets_the_prefix_alone)
+{
+    static const char *const ids[] = { "KST-00002" };
+    fresh_hub();
+    card_with(ids, 1);
+    CHECK(servo_active_set("KST-00002", SERVO_ACTIVE_PICK, false));
+    settings_set_text(SET_TEXT_DUT_NAME, "LEFT");
+    const float hz = settings_get(SET_SERVO_REPORT);
+    settings_set(SET_SERVO_REPORT, hz > 0.5f ? 0.0f : 1.0f);
+    servo_screen_list()->host->reset();
+    CHECK_STR_EQ(settings_text(SET_TEXT_SERVO_PREFIX), "SERVO");
+    CHECK_STR_EQ(settings_text(SET_TEXT_DUT_NAME), "LEFT");
+    CHECK_STR_EQ(active(), "KST-00002");
+    CHECK(settings_get(SET_SERVO_REPORT) != hz);
+    settings_set(SET_SERVO_REPORT, hz);
+}
+
+TEST_CASE(the_bench_gone_live_closes_the_label_list)
+{
+    fresh_hub();
+    const ui_setlist_t *sl = open_list(2);
+    sl_tap(k_lists[2].row);
+    CHECK(label_shown());
+    servo_screen_set_armed(true);
+    bench_frames(2u);
+    CHECK(!sl->open);
+    servo_screen_set_armed(false);
+    bench_frames(2u);
+    sl = open_list(2);
+    CHECK(sl->open && !label_shown());
 }
 
 TEST_CASE(servo_id_lists_none_the_ids_and_type_id)
@@ -241,7 +354,7 @@ TEST_CASE(servo_id_lists_none_the_ids_and_type_id)
     CHECK_STR_EQ(svl_id_row.choice(0), "NONE");
     CHECK_STR_EQ(svl_id_row.choice(1), "TYPE ID");
     CHECK_EQ(svl_id_row.chosen(), 0);
-    CHECK_STR_EQ(value_of(HL_SERVO_ID), "NONE");
+    CHECK_STR_EQ(value_of(SVL_ROW_ID), "NONE");
     /* One. */
     card_with(ids, 1);
     CHECK_EQ(servo_label_choices(), 3);
@@ -252,9 +365,9 @@ TEST_CASE(servo_id_lists_none_the_ids_and_type_id)
     CHECK_STR_EQ(svl_id_row.choice(1), "KST-00007");
     CHECK_STR_EQ(svl_id_row.choice(6), "KST-00002");
     CHECK_STR_EQ(svl_id_row.choice(7), "TYPE ID");
-    sl_tap(HL_SERVO_ID);
+    sl_tap(SVL_ROW_ID);
     const ui_setlist_t *sl = servo_screen_list();
-    CHECK_EQ(sl->choice_row, HL_SERVO_ID);
+    CHECK_EQ(sl->choice_row, SVL_ROW_ID);
     const gfx_rect_t pane = ui_setlist_pane(sl);
     for (int k = 0; k < 8; ++k) {
         const gfx_rect_t r = ui_setlist_choice_rect(sl, k);
@@ -270,12 +383,12 @@ TEST_CASE(a_pick_sets_the_servo_and_none_clears_it)
     static const char *const ids[] = { "KST-00002", "KST-00001" };
     fresh_hub();
     card_with(ids, 2);
-    sl_choose(HL_SERVO_ID, 2);
+    sl_choose(SVL_ROW_ID, 2);
     CHECK_STR_EQ(active(), "KST-00001");
     CHECK_EQ(servo_active_from(), SERVO_ACTIVE_PICK);
     CHECK_EQ(svl_id_row.chosen(), 2);
-    CHECK_STR_EQ(value_of(HL_SERVO_ID), "KST-00001");
-    sl_choose(HL_SERVO_ID, 0);
+    CHECK_STR_EQ(value_of(SVL_ROW_ID), "KST-00001");
+    sl_choose(SVL_ROW_ID, 0);
     CHECK_STR_EQ(active(), "");
     CHECK_EQ(servo_active_from(), SERVO_ACTIVE_NONE);
     /* An active id the list does not hold: none of the rows. */
@@ -292,7 +405,7 @@ TEST_CASE(a_pick_during_a_run_is_refused)
     servo_screen_set_armed(true);
     CHECK(servo_screen_run_active());
     CHECK_STR_EQ(svl_id_row.locked(), ui_tr(TX_SVL_RUN_ACTIVE));
-    sl_tap(HL_SERVO_ID);
+    sl_tap(SVL_ROW_ID);
     CHECK_EQ(servo_screen_list()->choice_row, -1);
     /* The pick hook asked anyway: refused, the servo kept. */
     svl_id_row.pick(2);
@@ -307,11 +420,11 @@ TEST_CASE(new_id_shows_the_next_id_and_asks_the_card)
 {
     static const char *const ids[] = { "B-0000Z" };
     fresh_hub();
-    CHECK_STR_EQ(value_of(HL_NEW_ID), "NEXT KST-00000");
+    CHECK_STR_EQ(value_of(SVL_ROW_NEW), "NEXT KST-00000");
     card_with(ids, 1);
-    CHECK_STR_EQ(value_of(HL_NEW_ID), "NEXT KST-00010");
+    CHECK_STR_EQ(value_of(SVL_ROW_NEW), "NEXT KST-00010");
     CHECK(svl_new_row.locked() == NULL);
-    sl_tap(HL_NEW_ID);
+    sl_tap(SVL_ROW_NEW);
     CHECK_EQ(g_card.asked, 1);
     CHECK_STR_EQ(g_card.prefix, "KST");
 }
@@ -323,8 +436,8 @@ TEST_CASE(new_id_is_locked_with_its_reason)
     /* No card. */
     g_card.card = false;
     CHECK_STR_EQ(svl_new_row.locked(), ui_tr(TX_SVL_NO_CARD));
-    CHECK_STR_EQ(value_of(HL_NEW_ID), "");
-    sl_tap(HL_NEW_ID);
+    CHECK_STR_EQ(value_of(SVL_ROW_NEW), "");
+    sl_tap(SVL_ROW_NEW);
     CHECK_EQ(g_card.asked, 0);
     /* No io at all reads as no card. */
     servo_label_set_io(NULL);
@@ -339,7 +452,7 @@ TEST_CASE(new_id_is_locked_with_its_reason)
     CHECK_STR_EQ(svl_new_row.locked(), ui_tr(TX_SVL_PREFIX_DOT));
     settings_set_text(SET_TEXT_SERVO_PREFIX, "K#T");
     CHECK_STR_EQ(svl_new_row.locked(), ui_tr(TX_SVL_PREFIX_BAD));
-    CHECK_STR_EQ(value_of(HL_NEW_ID), "");
+    CHECK_STR_EQ(value_of(SVL_ROW_NEW), "");
     /* A run. */
     settings_set_text(SET_TEXT_SERVO_PREFIX, "KST");
     servo_screen_set_armed(true);
@@ -354,7 +467,7 @@ TEST_CASE(the_prefix_keyboard_takes_17_characters_and_asks_a_save)
 {
     fresh_hub();
     settings_set_text(SET_TEXT_SERVO_PREFIX, "");
-    sl_tap(HL_PREFIX);
+    sl_tap(SVL_ROW_PREFIX);
     CHECK(keyboard()->open);
     CHECK(!keyboard()->folder);
     CHECK_EQ(keyboard()->max_len, 17);
@@ -366,7 +479,7 @@ TEST_CASE(the_prefix_keyboard_takes_17_characters_and_asks_a_save)
      * dropped, the ones inside kept. */
     CHECK_STR_EQ(settings_text(SET_TEXT_SERVO_PREFIX), "KST X10 HV WING");
     settings_set_text(SET_TEXT_SERVO_PREFIX, "");
-    sl_tap(HL_PREFIX);
+    sl_tap(SVL_ROW_PREFIX);
     type("KST X10 ");
     sl_text_key(UI_TK_OK);
     CHECK_STR_EQ(settings_text(SET_TEXT_SERVO_PREFIX), "KST X10");
@@ -587,7 +700,7 @@ TEST_CASE(the_late_new_id_answer_repaints_both_rows)
 {
     fresh_hub();
     bench_frames(40u);
-    sl_tap(HL_NEW_ID);
+    sl_tap(SVL_ROW_NEW);
     CHECK_EQ(g_card.asked, 1);
     bench_frames(40u);
     CHECK_STR_EQ(svl_new_row.locked(), ui_tr(TX_SVL_NEW_BUSY));
@@ -600,8 +713,8 @@ TEST_CASE(the_late_new_id_answer_repaints_both_rows)
     CHECK(servo_active_set("KST-00000", SERVO_ACTIVE_NEW, false));
     bench_frames(40u);
     CHECK(servo_label_repaints() > before);
-    CHECK_STR_EQ(value_of(HL_SERVO_ID), "KST-00000");
-    CHECK_STR_EQ(value_of(HL_NEW_ID), "NEXT KST-00001");
+    CHECK_STR_EQ(value_of(SVL_ROW_ID), "KST-00000");
+    CHECK_STR_EQ(value_of(SVL_ROW_NEW), "NEXT KST-00001");
     CHECK(svl_new_row.locked() == NULL);
 }
 
@@ -617,7 +730,7 @@ TEST_CASE(a_scan_with_the_list_open_repaints_servo_id)
     CHECK(scan_flow_typed("KST-0000S"));
     bench_frames(40u);
     CHECK(servo_label_repaints() > before);
-    CHECK_STR_EQ(value_of(HL_SERVO_ID), "KST-0000S");
+    CHECK_STR_EQ(value_of(SVL_ROW_ID), "KST-0000S");
 }
 
 /* The card's walk refreshes while SERVO ID's list is open: a new id on top
@@ -630,8 +743,8 @@ TEST_CASE(a_pick_takes_the_id_drawn_after_a_refresh)
                                        "KST-00002", "KST-00001" };
     fresh_hub();
     card_with(ids, 6);
-    sl_tap(HL_SERVO_ID);
-    CHECK_EQ(servo_screen_list()->choice_row, HL_SERVO_ID);
+    sl_tap(SVL_ROW_ID);
+    CHECK_EQ(servo_screen_list()->choice_row, SVL_ROW_ID);
     CHECK_STR_EQ(svl_id_row.choice(2), "KST-00005");
     servo_ids_visit(&g_card.ids, "KST-00007", true);
     bench_frames(40u);
@@ -640,7 +753,7 @@ TEST_CASE(a_pick_takes_the_id_drawn_after_a_refresh)
     tap(r.x + r.w / 2, r.y + r.h / 2);
     CHECK_STR_EQ(active(), "KST-00005");
     /* KST-00001 is drawn last; two more ids push it off the 6 newest. */
-    sl_tap(HL_SERVO_ID);
+    sl_tap(SVL_ROW_ID);
     CHECK_STR_EQ(svl_id_row.choice(6), "KST-00002");
     servo_ids_visit(&g_card.ids, "KST-00008", true);
     r = ui_setlist_choice_rect(servo_screen_list(), 6);
@@ -712,7 +825,11 @@ TEST_CASE(a_typed_id_takes_dut_name_from_the_late_answer)
 
 int main(void)
 {
-    RUN(the_block_is_on_every_list_with_dut_name);
+    RUN(one_row_opens_the_list_from_every_list_with_dut_name);
+    RUN(the_home_tag_goes_back_to_the_row_that_opened_it);
+    RUN(an_unsaved_prefix_is_held_by_the_list_under_it);
+    RUN(reset_sets_the_prefix_alone);
+    RUN(the_bench_gone_live_closes_the_label_list);
     RUN(servo_id_lists_none_the_ids_and_type_id);
     RUN(a_pick_sets_the_servo_and_none_clears_it);
     RUN(a_pick_during_a_run_is_refused);

@@ -25,7 +25,7 @@ stehen in [Die Sensormodule](Nodes-de.md).
 | die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/common/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/common/node_set.c` |
 | der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/screen/node_disp.c`, `firmware/node/main/sensor/node_pwr.c` |
-| die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/wireless/node_cfg_link.c` |
+| die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/node_link/node_cfg_link.c` |
 | die Abgleichregel des Shunts, in der Host-Suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
 ## Farben und Formen
@@ -537,7 +537,7 @@ Jedes Modul hält seinen NAME selbst; das Leistungsmodul auch INA228-
 ADRESSE und SHUNT. Ein Modul ohne Bildschirm (das Leistungsmodul auf dem
 C6-Zero und das Auswuchtmodul) bekommt sie vom Panel: SETUP > WIRELESS,
 LEISTUNGSMODUL oder AUSWUCHTMODUL
-([Bildschirme](Screens-de.md#wireless-das-leistungsmodul)).
+([Bildschirme](Screens-setup-de.md#wireless-das-leistungsmodul)).
 
 ![WIRELESS beim Eintrag LEISTUNGSMODUL](img/de/setup-wireless-pnode.png)
 

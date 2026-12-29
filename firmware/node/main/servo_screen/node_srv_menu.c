@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "node_srv_uiset.h"
@@ -173,37 +174,26 @@ const char *nsm_title(const nss_model_t *m)
 
 /* ------------------------------------------------------------------ hash */
 
-/** @brief FNV-1a.  @param h The hash so far.  @param p The bytes.
- *  @param n Their count.  @return The hash. */
-static uint32_t fnv(uint32_t h, const void *p, size_t n)
-{
-    const uint8_t *b = p;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
-    }
-    return h;
-}
-
 uint32_t nsm_sum(const nss_model_t *m)
 {
-    uint32_t h = 2166136261u;
-    h = fnv(h, &m->ui, sizeof m->ui);
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->lang_panel, 1u);
-    h = fnv(h, &m->link, 1u);
-    h = fnv(h, m->who, sizeof m->who);
-    h = fnv(h, &m->board, 1u);
-    h = fnv(h, &m->io_major, 1u);
-    h = fnv(h, &m->io_minor, 1u);
-    h = fnv(h, m->io_fw, sizeof m->io_fw);
-    h = fnv(h, &m->io_rc, sizeof m->io_rc);
-    h = fnv(h, &m->io_hb, 1u);
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_bytes(h, &m->ui, sizeof m->ui);
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->lang_panel, 1u);
+    h = gfx_key_bytes(h, &m->link, 1u);
+    h = gfx_key_bytes(h, m->who, sizeof m->who);
+    h = gfx_key_bytes(h, &m->board, 1u);
+    h = gfx_key_bytes(h, &m->io_major, 1u);
+    h = gfx_key_bytes(h, &m->io_minor, 1u);
+    h = gfx_key_bytes(h, m->io_fw, sizeof m->io_fw);
+    h = gfx_key_bytes(h, &m->io_rc, sizeof m->io_rc);
+    h = gfx_key_bytes(h, &m->io_hb, 1u);
     const bool ok = nsm_restart_ok(m);
-    h = fnv(h, &ok, sizeof ok);
+    h = gfx_key_bytes(h, &ok, sizeof ok);
     const uint16_t pm = m->hold_on == NSS_HOLD_PEAKS || m->hold_on == NSS_HOLD_RESTART
                         ? m->hold_pm : 0u;
-    h = fnv(h, &m->hold_on, 1u);
-    return fnv(h, &pm, sizeof pm);
+    h = gfx_key_bytes(h, &m->hold_on, 1u);
+    return gfx_key_bytes(h, &pm, sizeof pm);
 }
 
 /* ------------------------------------------------------------------ draw */

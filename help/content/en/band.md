@@ -172,6 +172,7 @@ OUTPUTS, SETUP, LOGS, FILES, WI-FI and UPDATES have a set of pages for each stat
 
 A fault the open screen does not show appears in a red band, 44px high, across the bottom of the screen. It covers what is beneath it; ARM and the controls that stop the bench end above it.
 
+- A number at its end, such as `(Problem 34)`, is its entry on [Problems and solutions](problems.md): search that page for it.
 - It clears 30s after it arrived. A new alert starts the 30s again. A notice, the hint of a [hold button](#hold-buttons), shows in amber for 4s and gives way to an alert.
 - Green for 4s says that what you asked for has worked, such as `ASW 28 SAVED` on [PLANE](plane.md). An alert and a notice show first. The end of an update that worked stays green for 30s.
 - A tap on the band, marked `x` at its right end, clears it earlier. The screen beneath receives neither that tap nor a second finger on the band.

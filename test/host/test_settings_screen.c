@@ -246,7 +246,7 @@ TEST_CASE(reset_button_restores_the_open_category)
 TEST_CASE(leaving_the_screen_no_longer_saves_on_its_own)
 {
     /*
-     * It used to. A save is a flash write, and on this board that stalls
+     * A save is a flash write, and on this board that stalls
      * both cores including the one that beats the safety line, so it does
      * not happen at a moment nobody chose.
      */

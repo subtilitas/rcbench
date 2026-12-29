@@ -258,7 +258,7 @@ the application, for 0x0, with 0xFF in every gap. Written whole, as
 Every image of a release has a detached signature, `<image>.sig`: ECDSA
 (elliptic curve digital signature algorithm) on curve P-256 over the
 SHA-256 of the whole file, in DER (distinguished encoding rules) form, 8 to
-72 bytes ([SECURITY.md](../SECURITY.md#release-signatures)). For a release
+72 bytes ([Release signatures](../docs/ReleaseSignatures.md)). For a release
 image the page downloads `fw/<tag>/<image>.sig` beside the image and
 verifies it with Web Crypto against the release public key it embeds
 (`src/release_key.ts`, a copy of

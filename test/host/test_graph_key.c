@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "band_status.h"
 
 #include "card_tree.h"
 #include "graph_key.h"
@@ -205,13 +206,12 @@ static const log_viewer_io_t k_io = {
 static gfx_color_t *g_fb;   /**< the panel's frame */
 static gfx_canvas_t g_cv;   /**< a canvas on it    */
 
-/** @brief The bench's ARMED bit, as the band and SERVO read it.
+/** @brief The bench ARMED or SAFE, on the router's status and on the servo
+ *         screen.
  *  @param armed ARMED */
-static void set_armed(bool armed)
+static void set_armed_servo(bool armed)
 {
-    ui_bench_status_t st = *ui_router_status();
-    st.armed = armed;
-    ui_router_set_status(&st);
+    set_armed_keeping(armed);
     servo_screen_set_armed(armed);
 }
 
@@ -238,7 +238,7 @@ static void start(void)
     }
     ui_router_tick(2.0f);
     ui_router_goto(SCREEN_OVERVIEW);
-    set_armed(false);
+    set_armed_servo(false);
 }
 
 /** @brief One touch event of contact @p id at body point (@p x, @p y).
@@ -443,7 +443,7 @@ TEST_CASE(limit_run_graph_in_each_state)
     CHECK(!lim_first_line(TR(GK_WRITING)));
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_LIVE);
 
-    set_armed(true);                                    /* ARMED */
+    set_armed_servo(true);                                    /* ARMED */
     frame();
     key = servo_screen_graph_rect();
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_ARMED);
@@ -451,7 +451,7 @@ TEST_CASE(limit_run_graph_in_each_state)
     frame();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_LIMRUN);
     CHECK(lim_first_line(TR(GK_ARMED)));
-    set_armed(false);
+    set_armed_servo(false);
     frame();
     CHECK(!lim_first_line(TR(GK_ARMED)));
 
@@ -572,12 +572,12 @@ TEST_CASE(rudder_auto_graph_in_each_state)
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_RAUTO);
     CHECK(ra_first_line(TR(GK_WRITING)));
     answer(PEEK_RAUTO, 4);
-    set_armed(true);                                    /* ARMED */
+    set_armed_servo(true);                                    /* ARMED */
     frame();
     tap_in(key);
     frame();
     CHECK(ra_first_line(TR(GK_ARMED)));
-    set_armed(false);
+    set_armed_servo(false);
     servo_state_file(PEEK_RAUTO)->off = true;           /* USER LOGS OFF */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
@@ -632,14 +632,14 @@ TEST_CASE(automatic_test_graph_in_each_state)
     tap_in(key);                                        /* WRITING */
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_TEST);
     answer(PEEK_TEST, 12);
-    set_armed(true);
+    set_armed_servo(true);
     frame();
     CHECK_EQ(graph_key_state(GRAPH_KEY_ATEST), GRAPH_KEY_ARMED);
     tap_in(key);
     frame();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_TEST);
     CHECK_STR_EQ(graph_key_note(GRAPH_KEY_ATEST), TR(GK_ARMED));
-    set_armed(false);
+    set_armed_servo(false);
     servo_state_file(PEEK_TEST)->off = true;            /* USER LOGS OFF */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
@@ -691,12 +691,12 @@ TEST_CASE(motor_graph_in_each_state)
     CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
     CHECK_STR_EQ(ui_router_alert(), TR(GK_WRITING));
     last_log(GRAPH_KEY_MOTOR, "MOTOR042.CSV", CARD_AUTO_LOGS, false);
-    set_armed(true);
+    set_armed_servo(true);
     frame();
     tap_in(key);                                        /* ARMED */
     CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
     CHECK_STR_EQ(ui_router_alert(), TR(GK_ARMED));
-    set_armed(false);
+    set_armed_servo(false);
     frame();
     /* Two fingers: RENAME LOG's press waits behind GRAPH's; a slid-off
      * release taps nothing. */
@@ -999,9 +999,9 @@ TEST_CASE(the_key_follows_its_run_and_forgets_a_stale_note)
         CHECK(graph_key_sig(c) != sig);
         last_log(c, "X001.CSV", CARD_USER_LOGS, false);
         CHECK(graph_key_note(c) == NULL);               /* reason over */
-        set_armed(true);
+        set_armed_servo(true);
         CHECK_EQ(graph_key_state(c), GRAPH_KEY_ARMED);
-        set_armed(false);
+        set_armed_servo(false);
         CHECK_EQ(graph_key_state(c), GRAPH_KEY_LIVE);
         graph_key_set(c, NULL);
         CHECK_EQ(graph_key_state(c), GRAPH_KEY_HIDDEN);

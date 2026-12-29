@@ -41,6 +41,7 @@ de = "Zwei"
 ONE = '''
 [[problem]]
 id = "no-answer"
+number = 7
 where = ["band"]
 texts = ["ALERT_NO_ANSWER"]
 from = "0.20.0"
@@ -66,6 +67,7 @@ more = "[Carrier](Carrier-de.md#stecker)"
 TWO = '''
 [[problem]]
 id = "wire"
+number = 2
 where = ["build"]
 
 [problem.en]
@@ -135,7 +137,7 @@ def test_the_pages_the_help_and_the_json_are_written(tree):
         "First paragraph. It is long enough to need a second line when it is "
         "written\n"
         "out.\n\n## Contents\n\n- [One](#one)\n- [Two](#two)\n\n"
-        "## One\n\n### `NO ANSWER 12` on the band\n\n"
+        "## One\n\n### `NO ANSWER 12` on the band\n\nProblem 7\n\n"
         "- **What you see:** this line: `NO ANSWER 12`\n"
         "- **Why:** the board is off.\n- **What to do:** Switch it on.\n"
         "  1. Plug it in.\n"
@@ -188,7 +190,8 @@ def test_the_json_carries_the_texts_and_the_versions(tree):
 
 
 @pytest.mark.parametrize("rel", [*pr.DOC_PAGES.values(),
-                                 *pr.HELP_PAGES.values(), pr.JSON_PATH])
+                                 *pr.HELP_PAGES.values(), pr.JSON_PATH,
+                                 pr.TABLE_PATH])
 def test_a_file_that_differs_fails(tree, rel):
     """A page edited by hand, and a file that is gone."""
     path = tree / rel
@@ -198,6 +201,41 @@ def test_a_file_that_differs_fails(tree, rel):
                             "tools/problems.py"]
     path.unlink()
     assert len(faults(tree)) == 1
+
+
+def test_the_number_stands_on_the_pages_in_the_json_and_in_the_table(tree):
+    """The panel's table gives a text the number its page shows."""
+    for rel in (*pr.DOC_PAGES.values(), *pr.HELP_PAGES.values()):
+        page = (tree / rel).read_text(encoding="utf-8")
+        assert "\n\nProblem 7\n\n" in page
+        assert "\n\nProblem 2\n\n" in page
+    data = json.loads((tree / pr.JSON_PATH).read_text(encoding="utf-8"))
+    assert [p["number"] for p in data["problems"]] == [7, 2]
+    table = (tree / pr.TABLE_PATH).read_text(encoding="utf-8")
+    assert table.endswith(" */\nUI_PROBLEM(ALERT_NO_ANSWER, 7)\n")
+
+
+def test_a_text_of_two_problems_goes_to_the_one_whose_title_quotes_it(tree):
+    """Without a title that quotes it, to the first of the page."""
+    edit(tree, 'where = ["build"]',
+         'where = ["build"]\ntexts = ["BF_NOIO_TITLE", "ALERT_NO_ANSWER"]')
+    edit(tree, 'where = ["band"]\ntexts = ["ALERT_NO_ANSWER"]',
+         'where = ["band"]\ntexts = ["ALERT_NO_ANSWER", "BF_NOIO_TITLE"]')
+    edit(tree, 'title = "A wire is loose"', 'title = "`NO IOMCU` at start"')
+    data = pr.read_source(tree)
+    texts = {t.name: t for t in db.read_all(tree)}
+    assert pr.numbered_texts(data, texts) == [("ALERT_NO_ANSWER", 7),
+                                              ("BF_NOIO_TITLE", 2)]
+
+
+def test_a_text_of_the_nodes_is_not_in_the_panels_table(tree):
+    """The nodes' screens show no number."""
+    edit(tree, 'texts = ["ALERT_NO_ANSWER"]',
+         'texts = ["ALERT_NO_ANSWER", "NS_TX_A"]')
+    data = pr.read_source(tree)
+    texts = {t.name: t for t in db.read_all(tree)}
+    assert [k for k, _ in pr.numbered_texts(data, texts)] == [
+        "ALERT_NO_ANSWER"]
 
 
 def test_a_text_id_that_does_not_exist_fails(tree):
@@ -253,6 +291,11 @@ def test_a_text_of_another_place_is_found_by_its_name(tree):
     ('where = ["band"]', 'where = ["bnad"]', "where 'bnad' is not in [where]"),
     ('from = "0.20.0"', 'from = "v0.20"', "from 'v0.20' is not a version"),
     ('id = "wire"', 'id = "no-answer"', "or is used twice"),
+    ("number = 2\n", "number = 7\n", "number 7 is not a whole number from 1, "
+     "or is used twice"),
+    ("number = 2\n", "number = 0\n", "number 0 is not a whole number"),
+    ("number = 2\n", "number = true\n", "number True is not a whole number"),
+    ("number = 2\n", "", "keys are"),
     ('steps = ["Solder it."]', 'steps = ["Solder it.", "Test it."]',
      "differ in the number of steps"),
     ('why_table = [["Wire", "Use"], ["red", "plus"]]',

@@ -216,3 +216,70 @@ def test_the_listing_prints_each_finding(tmp_path, capsys):
 def test_the_tree_has_no_finding():
     """Every tracked file of the tree passes the rules."""
     assert cfc.main(["--check"]) == 0
+
+
+def history(kind, text):
+    """List the history findings of a source as `line: word`.
+
+    Args:
+        kind: "c" or "py".
+        text: The source.
+
+    Returns:
+        The names of the findings.
+    """
+    return [n for k, n in cfc.comment_findings(kind, text) if k == "history"]
+
+
+@pytest.mark.parametrize("text, found", [
+    ("/* Fixed in PR #345. */\n", ["1: Fixed in PR #345"]),
+    ("// merged pull request #12 again\n", ["1: merged pull request #12"]),
+    ("/*\n * The cap (#345) is 5V.\n */\n", ["2: (#345)"]),
+    ("// issue #77: the wrap\n", ["1: issue #77"]),
+    ("/* Not a number: pull request, colour #777, sub sp, #16. */\n", []),
+    ("/* Previously the wrap was 5s. */\nint x;\n", ["1: Previously"]),
+    ("int x; /* formerly y */\n", ["1: formerly"]),
+    ("// we think\n// so, and our guess\n", ["1: we", "2: our"]),
+    ("// It used to read the row.\n", ["1: used to"]),
+    ("// The pin is used to wake it; or used to gate it.\n", []),
+    ("// A mention of \"we\" and `previously` passes.\n", []),
+    ('const char *s = "we /* previously */";\nchar c = \'"\';\n', []),
+    ("/* A wedge. ourselves, answer. */\n", []),
+])
+def test_a_c_comment_holds_no_pull_request_number_and_no_history(text, found):
+    """The numbers and words of a history are not in a comment of C."""
+    assert history("c", text) == found
+
+
+def test_a_python_comment_and_a_docstring_are_read():
+    """A `#` comment and a docstring; a string that is a value is not."""
+    text = ('"""Module: we wrote it."""\n'
+            "x = 'we previously'  # fixed by PR 12 #345\n"
+            "def f():\n"
+            '    """It used to fail."""\n')
+    assert history("py", text) == [
+        "1: we", "2: fixed by PR 12 #345", "4: used to"]
+    assert history("py", "def broken(:\n  # we\n") == []
+
+
+@pytest.mark.parametrize("path, kind", [
+    ("shared/ui/a.c", "c"), ("firmware/panel/main/x.h", "c"),
+    ("test/host/test_a.c", "c"), ("testbench/x/y.c", "c"),
+    ("tools/a.py", "py"), ("test/tools/test_a.py", "py"),
+    ("testbench/ygesim/ygesim.py", "py"),
+    ("firmware/x/managed_components/a.c", None), ("third_party/a.c", None),
+    ("docs/a.md", None), ("configurator/core/a.ts", None),
+])
+def test_the_roots_of_the_history_rule(path, kind):
+    """C of the code and tests, Python of the tools and tests."""
+    assert cfc.comment_kind(path) == kind
+
+
+def test_a_comment_finding_names_its_line_and_fails_the_check(tmp_path):
+    """The check lists `file<TAB>history<TAB>line: word`."""
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "a.py").write_text("# we\nx = 1\n",
+                                              encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    assert cfc.scan(tmp_path) == ["tools/a.py\thistory\t1: we"]

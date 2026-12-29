@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief MOTOR & ESC on the servo node's outputs
- *         (shared/ui/node_link/node_motor.c): the node's throttle outputs read
+ *         (shared/ui/motor/node_motor.c): the node's throttle outputs read
  *         from the remote IOmcu's snapshot, held to the node's own reading of
  *         the same pages (firmware/node/main/ node_srv_thr.c's nthr_bound());
  *         where the run's motors are; ARM's refusals in their order and at
@@ -34,7 +34,7 @@
 #include "node_srv_thr.h"
 #include "outputs.h"
 #include "settings.h"
-#include "../../shared/ui/node_link/node_motor_test.h"
+#include "../../shared/ui/motor/node_motor_test.h"
 
 #include <string.h>
 

@@ -14,7 +14,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-[code 10 | The images: one firmware each | Die Images: je eine Firmware]
+[code 11 | The images: one firmware each | Die Images: je eine Firmware]
 firmware/panel: firmware/panel/components/art_flash
     firmware/panel/components/board firmware/panel/components/c6_link
     firmware/panel/components/can_twai firmware/panel/components/display
@@ -23,8 +23,8 @@ firmware/panel: firmware/panel/components/art_flash
     protocols/bleuart protocols/la protocols/openyge protocols/pdmini
     protocols/prnengine protocols/rcnode shared/artwork shared/base
     shared/bench shared/can shared/clock shared/devupd shared/esc shared/files
-    shared/fwupdate shared/gfx shared/la_sr shared/link shared/logfile
-    shared/outputs shared/plane shared/prnfiles shared/rxbus shared/safety
+    shared/fwupdate shared/gfx shared/la_sr shared/label shared/link shared/logfile
+    shared/node_link shared/outputs shared/plane shared/prnfiles shared/rxbus shared/safety
     shared/scanner shared/servo shared/settings shared/theme shared/touch
     shared/ui shared/webaccess
 firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
@@ -43,13 +43,13 @@ firmware/rpbb: firmware/rpbb/core protocols/mcp4728 protocols/tps55285
     shared/link
 testbench/touch-injector/rp2350: testbench/touch-injector/core
 
-[code 9 | Parts of the firmware that build on other parts of it | Teile der Firmware, die auf anderen Teilen aufbauen]
+[code 10 | Parts of the firmware that build on other parts of it | Teile der Firmware, die auf anderen Teilen aufbauen]
 firmware/nodecore: firmware/devota shared/ncore shared/touch
 firmware/panel/components/wifi_access: firmware/panel/components/c6_link
     firmware/panel/components/storage shared/clock shared/files shared/fwupdate
     shared/webaccess
 
-[code 8 | Drivers and glue on an SDK (software development kit) | Treiber und Verbindungscode auf einem SDK (Software Development Kit)]
+[code 9 | Drivers and glue on an SDK (software development kit) | Treiber und Verbindungscode auf einem SDK (Software Development Kit)]
 firmware/devota: protocols/bleota
 firmware/panel/components/art_flash: shared/artwork
 firmware/panel/components/c6_link: firmware/panel/components/board
@@ -65,22 +65,28 @@ firmware/panel/components/storage: firmware/panel/components/board
     shared/logfile
 firmware/rpbb/core: protocols/tps55285
 
-[code 7 | Pins of the panel's board; the touch injector's rules | Pins des Panel-Boards; die Regeln des Touch-Injectors]
+[code 8 | Pins of the panel's board; the touch injector's rules | Pins des Panel-Boards; die Regeln des Touch-Injectors]
 firmware/panel/components/board:
 testbench/touch-injector/core:
 
-[code 6 | The panel's screens; the LA's files | Die Bildschirme des Panels; die Dateien des LA]
+[code 7 | The panel's screens; the LA's files | Die Bildschirme des Panels; die Dateien des LA]
 shared/ui: protocols/bleuart protocols/dialknob protocols/escwire
     protocols/hitec protocols/kst protocols/openyge protocols/pdmini
-    protocols/prnengine protocols/rcnode protocols/sbus protocols/supvan
-    protocols/witmotion shared/base shared/bench shared/can shared/clock
-    shared/devupd shared/esc shared/files shared/fwupdate shared/gfx
-    shared/link shared/logfile shared/mstime shared/outputs shared/plane
-    shared/rxbus shared/safety shared/scanner shared/sense shared/servo
-    shared/settings shared/text shared/theme shared/touch shared/vibe
-    third_party/qrcodegen
+    protocols/rcnode protocols/sbus protocols/witmotion shared/base shared/bench
+    shared/can shared/clock shared/devupd shared/esc shared/files
+    shared/fwupdate shared/gfx shared/label shared/link shared/logfile
+    shared/mstime shared/node_link shared/outputs shared/plane shared/rxbus
+    shared/safety shared/scanner shared/sense shared/servo shared/settings
+    shared/text shared/theme shared/touch shared/vibe
 shared/la_sr: shared/base shared/files shared/link shared/logfile
     shared/outputs shared/webaccess
+
+[code 6 | The panel's radio clients: the nodes, the label printer | Die Funkverbindungen des Panels: die Funkmodule, der Etikettendrucker]
+shared/label: protocols/bleuart protocols/prnengine protocols/supvan
+    shared/bench shared/gfx shared/logfile third_party/qrcodegen
+shared/node_link: protocols/bleuart protocols/rcnode shared/bench
+    shared/devupd shared/link shared/logfile shared/outputs shared/safety
+    shared/servo
 
 [code 5 | Services on the bench's model | Dienste auf dem Modell des Prüfstands]
 shared/devupd: protocols/bleota protocols/bleuart protocols/dialknob

@@ -23,7 +23,7 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the node's own settings and their rules, under the host suite | `firmware/node/main/common/node_store.c` |
 | the settings in NVS (non-volatile storage), the writes, CONFIG on STREAM | `firmware/node/main/common/node_set.c` |
 | the display task: the screens, the touch, the scan's bus calls | `firmware/node/main/screen/node_disp.c`, `firmware/node/main/sensor/node_pwr.c` |
-| the panel's side: CONFIG, NAME and INA228 ADDRESS writes, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
+| the panel's side: CONFIG, NAME and INA228 ADDRESS writes, under the host suite | `shared/node_link/node_cfg_link.c` |
 | the shunt's sync rule, under the host suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
 ## The colours and shapes
@@ -510,7 +510,7 @@ the strip on J403:
 Every node keeps its own NAME; the power node also its INA228 ADDRESS and
 SHUNT. A node without a screen (the C6-Zero power node and the balance
 node) takes them from the panel: SETUP > WIRELESS, POWER NODE or BALANCE
-NODE ([Screens](Screens.md#wireless-the-power-node)).
+NODE ([Screens](Screens-setup.md#wireless-the-power-node)).
 
 ![WIRELESS on the POWER NODE entry](img/setup-wireless-pnode.png)
 

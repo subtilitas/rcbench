@@ -115,7 +115,7 @@ const S = {
   ],
   'nx_iomcu-rbmod': [
     'Next: power the panel and the IOmcu as the configurator\'s wiring shows. SETUP > OUTPUTS on the panel shows the grid of the rbmod carrier.',
-    'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Trägers.',
+    'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Carriers.',
   ],
   'nx_iomcu-rsn9-console': [
     'Next: open the carrier\'s USB serial port in a terminal; rsn9 status prints the rail controller\'s state. Any program on that port writes every link page, ARM included, under the page\'s rules: keep the servos clear of anything they could hit.',
@@ -183,7 +183,7 @@ const S = {
   ],
   b_panel: ['Panel: Waveshare ESP32-P4 7-inch board', 'Panel: Waveshare-ESP32-P4-Board, 7 Zoll'],
   b_iomcu: ['IOmcu on the Waveshare RP2350-CAN', 'IOmcu auf dem Waveshare RP2350-CAN'],
-  'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Träger'],
+  'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Carrier'],
   'b_iomcu-rsn9': ['IOmcu on the servo node(9x) (RP2354B, 2MB)', 'IOmcu auf dem Servo Modul(9x) (RP2354B, 2MB)'],
   'b_iomcu-rsn9-console': ['Servo node(9x), console image: link pages from USB', 'Servo Modul(9x), Konsolen-Image: Link-Pages über USB'],
   b_core2350b: ['Servo node: Waveshare Core2350B (RP2350B)', 'Servo Modul: Waveshare Core2350B (RP2350B)'],

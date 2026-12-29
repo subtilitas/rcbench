@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "esc-wire-connect"
+number = 73
 where = ["motor"]
 texts = ["EW_REF_TARGET", "EW_REF_NO_PIN", "EW_REF_RANGE", "EW_REF_UNSAFE", "EW_REF_UNSAFE_NODE", "EW_REF_OTHER", "EW_MSG_NO_LINK", "EW_MSG_NO_PAGE", "EW_MSG_NO_LINE", "EW_MSG_SUPPLY"]
 
@@ -16,8 +17,8 @@ do_table = [
   ["`This output does not exist on the IOmcu: choose another TARGET.`", "The IOmcu has no output of this TARGET. Choose another TARGET."],
   ["`This output has no pin: give it one on OUTPUTS.`", "The output has no pin. Give it one on OUTPUTS."],
   ["`A value is out of range, or VOLTAGE is too close to the input's: lower VOLTAGE.`", "A value is out of range, or VOLTAGE is too close to the input voltage. Lower VOLTAGE."],
-  ["`The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.`", "The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again."],
-  ["`The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.`", "The IOmcu of a servo node is still stopped. An ARM alone clears it on the node."],
+  ["`No heartbeat at the IOmcu: check the stop button and the heartbeat wire, try again.`", "The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again."],
+  ["`The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.`", "The IOmcu of a servo node is still stopped. An ARM alone clears it on the node."],
   ["`The IOmcu refused the request: tap PIN BACK, then CONNECT.`", "The IOmcu refused the request."],
   ["`The IOmcu does not answer: check its power and the CAN cable.`", "The IOmcu does not answer."],
   ["`This IOmcu cannot program an ESC yet: update it.`", "The IOmcu has no page for ESC programming."],
@@ -37,7 +38,7 @@ do_table = [
   ["`Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS."],
   ["`Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.`", "Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG."],
   ["`Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut."],
-  ["`Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."],
+  ["`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."],
   ["`Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu lehnte die Anfrage ab."],
   ["`Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.`", "Der IOmcu antwortet nicht."],
   ["`Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.`", "Der IOmcu hat keine Seite für die ESC-Programmierung."],
@@ -48,6 +49,7 @@ more = "[ESC-Signalleitung: Verbinden](EscWire-de.md#verbinden)"
 
 [[problem]]
 id = "esc-wire-no-answer"
+number = 74
 where = ["motor"]
 texts = ["EW_SES_SILENT", "EW_SES_READ", "EW_NOT_READ", "EW_SES_NOT_KNOWN", "EW_WARN_SIMONK", "EW_SES_OTHER", "EW_WHY_LAYOUT", "EW_WHY_REVISION", "EW_WHY_KEYS", "EW_WHY_CODE"]
 
@@ -86,13 +88,14 @@ do_table = [
   ["`Die Sitzung endete mit einem Fehler: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Die Sitzung endete mit einem Fehler."],
   ["`NUR LESEN: DER PRÜFSTAND SCHREIBT LAYOUT 7 NICHT. AKTUALISIERE IHN`", "Das Layout der Einstellungsseite ist neuer, als der Prüfstand kennt."],
   ["`NUR LESEN: DER PRÜFSTAND SCHREIBT REVISION 5 NICHT. AKTUALISIERE IHN`", "Die Revision der Einstellungsseite ist neuer, als der Prüfstand kennt."],
-  ["`Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.`", "Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat."],
+  ["`Nur lesen: Der ESC nennt unbekannte Einstellungen. Aktualisiere den Prüfstand.`", "Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat."],
   ["`NUR LESEN: DER PRÜFSTAND KENNT DIESEN ESC NICHT. AKTUALISIERE IHN (CODE 12)`", "Der Prüfstand kennt diesen ESC nicht. Die Zahl ist der Code des ESC."],
 ]
 more = "[ESC-Signalleitung: Verbinden](EscWire-de.md#verbinden); [ESC-Signalleitung: Die Einstellungen](EscWire-de.md#die-einstellungen)"
 
 [[problem]]
 id = "esc-wire-write-failed"
+number = 75
 where = ["motor"]
 texts = ["EW_SES_WRITE_FAILED", "EW_SES_LOST", "EW_SES_ESC_ERROR", "EW_SES_REFUSED", "EW_SES_TORN", "EW_SES_CHANGED"]
 
@@ -107,7 +110,7 @@ do_table = [
   ["`LOST: the ESC went silent while writing, all off. Tap PIN BACK, then CONNECT and read.`", "The ESC went silent while the write ran. Tap PIN BACK, then CONNECT and read."],
   ["`The ESC answered ERROR: READ AGAIN, then try the value again.`", "The ESC refused the value. Read again, then try the value again."],
   ["`The bench's safety check stopped this write, nothing was sent: tap READ AGAIN.`", "The bench's safety check stopped the write. Nothing was sent. Tap READ AGAIN."],
-  ["`TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.`", "The settings are half written. Tap PIN BACK, CONNECT, then restore from the backup."],
+  ["`TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.`", "The settings are half written. Tap PIN BACK, CONNECT, then restore from the backup."],
   ["`The ESC holds other values than were read, nothing written: READ AGAIN first.`", "The ESC holds other values than were read. Nothing was written. Read first."],
 ]
 more = "[ESC signal wire: Write](EscWire.md#write)"
@@ -120,16 +123,17 @@ do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.`", "Der ESC behält seine alten Werte. Schreibe erneut."],
-  ["`LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.`", "Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus."],
+  ["`LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.`", "Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus."],
   ["`Der ESC antwortete mit ERROR: Tippe auf NEU AUSLESEN, dann versuche den Wert erneut.`", "Der ESC lehnte den Wert ab. Lies erneut aus, dann versuche den Wert erneut."],
   ["`Die Schutzprüfung des Prüfstands hielt das Schreiben an: Tippe auf NEU AUSLESEN.`", "Die Schutzprüfung des Prüfstands hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN."],
-  ["`TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.`", "Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück."],
+  ["`TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.`", "Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück."],
   ["`Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.`", "Der ESC hat andere Werte als gelesen. Es wurde nichts geschrieben. Lies zuerst aus."],
 ]
 more = "[ESC-Signalleitung: Schreiben](EscWire-de.md#schreiben)"
 
 [[problem]]
 id = "esc-wire-pin-held"
+number = 76
 where = ["motor"]
 texts = ["EW_STOP_PIN_BACK", "ALERT_ESC_NOT_BACK_PORT", "EW_MSG_STOPPED", "EW_MSG_CUT", "EW_MSG_DROPPED", "EW_MSG_ABORTED", "EW_MSG_NACK", "EW_MSG_NO_ANSWER", "EW_MSG_NOT_BACK", "EW_BACK_FIRST", "ALERT_ARM_ESC", "ALERT_ESC_NOT_BACK_SLOT", "ALERT_ESC_NOT_BACK_NODE", "ALERT_YGE_NOT_BACK", "ALERT_YGE_NOT_BACK_NODE"]
 
@@ -141,8 +145,8 @@ do = "find the line in the table and do what it says."
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`Stopped: press STOP, then hold it 2s.`", "A stop ended the step. With the panel's own STOP latched, only PIN BACK shows, and CLEAR STOP needs the reset of STOP first."],
-  ["`A stop ended this step: tap CLEAR STOP, or reset a latched STOP. Then PIN BACK and CONNECT.`", "A stop ended this step."],
-  ["`Nothing sent, a stop came first: tap CLEAR STOP, or reset a latched STOP. Then start again.`", "A stop came before the command went out. Nothing was sent."],
+  ["`Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.`", "A stop ended this step."],
+  ["`Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.`", "A stop came before the command went out. Nothing was sent."],
   ["`ABORT ended the operation: the pin remains held.`", "ABORT ended the operation. ABORT acts on the press. The pin stays held."],
   ["`The IOmcu did not take the command: tap PIN BACK, then CONNECT.`", "The IOmcu did not take the command."],
   ["`The IOmcu did not answer: check the CAN cable, then try again.`", "The IOmcu did not answer."],
@@ -164,8 +168,8 @@ do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Ein Stopp beendete den Schritt. Bei gesetztem STOP des Panels erscheint nur PIN ZURÜCK, und STOP LÖSEN braucht zuerst das Lösen von STOP."],
-  ["`Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN.`", "Ein Stopp beendete diesen Schritt."],
-  ["`Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu.`", "Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet."],
+  ["`Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.`", "Ein Stopp beendete diesen Schritt."],
+  ["`Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.`", "Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet."],
   ["`ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.`", "ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt."],
   ["`Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu nahm den Befehl nicht an."],
   ["`Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.`", "Der IOmcu antwortete nicht."],
@@ -181,6 +185,7 @@ more = "[ESC-Signalleitung: Stops und andere Schreiber](EscWire-de.md#stops-und-
 
 [[problem]]
 id = "esc-wire-card"
+number = 77
 where = ["motor", "sdcard"]
 texts = ["EW_NO_BACKUP_2", "EW_CARD_BUSY", "EW_CARD_LATE", "EW_CARD_FULL", "EW_CARD_DENIED", "EW_CARD_WRITE", "EW_CARD_READ", "EW_CARD_MISSING", "EW_CARD_DELETE", "EW_RECORD_FAILED", "EW_MUSIC_NO_BACKUP"]
 
@@ -199,8 +204,8 @@ do_table = [
   ["`Reading the card failed: insert it again.`", "Reading the card failed. Insert it again."],
   ["`The file is no longer on the card: choose another one.`", "The file is missing from the card. Choose another file."],
   ["`The card did not delete the file: check its write protection.`", "The card did not delete the file. Check its write protection."],
-  ["`The card did not take the write record: nothing written. Check the card, then WRITE again.`", "The card did not take the write record. Nothing was written. Check the card, then write again."],
-  ["`The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.`", "A `music` line holds a byte outside 0x20 to 0x7E. No backup file is created and nothing is written. Set another tune, then READ AGAIN."],
+  ["`Nothing written, the card took no write record: check the card, then WRITE again.`", "The card did not take the write record. Nothing was written. Check the card, then write again."],
+  ["`Nothing written, no backup holds this tune (`music`): set another, then READ AGAIN.`", "A `music` line holds a byte outside 0x20 to 0x7E. No backup file is created and nothing is written. Set another tune, then READ AGAIN."],
 ]
 more = "[ESC signal wire: Write](EscWire.md#write)"
 
@@ -219,13 +224,14 @@ do_table = [
   ["`Lesen der Karte gescheitert: Lege sie neu ein.`", "Das Lesen der Karte scheiterte. Lege sie neu ein."],
   ["`Die Datei ist nicht mehr auf der Karte: Wähle eine andere.`", "Die Datei fehlt auf der Karte. Wähle eine andere Datei."],
   ["`Die Karte löschte die Datei nicht: Prüfe ihren Schreibschutz.`", "Die Karte löschte die Datei nicht. Prüfe ihren Schreibschutz."],
-  ["`Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.`", "Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut."],
-  ["`Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.`", "Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN."],
+  ["`Nichts geschrieben, kein Schreibvermerk auf der Karte: Prüfe sie, dann SCHREIBEN.`", "Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut."],
+  ["`Nichts geschrieben, kein Backup fasst die Melodie (`music`): Ändere sie, NEU AUSLESEN.`", "Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN."],
 ]
 more = "[ESC-Signalleitung: Schreiben](EscWire-de.md#schreiben)"
 
 [[problem]]
 id = "esc-wire-file-refused"
+number = 78
 where = ["motor", "sdcard"]
 texts = ["EW_FE_MALFORMED", "EW_FE_FIRMWARE", "EW_FE_LENGTH", "EW_FE_CHECKSUM", "EW_RE_NO_NAME", "EW_FILE_REFUSED_WHY", "EW_LOAD_VALUE", "EW_MSG_RESTORE_REFUSED", "EW_RESTORE_REFUSED_WHY"]
 
@@ -257,7 +263,7 @@ do_table = [
   ["`Nicht geladen: der Prüfstand kennt diesen Firmware-Namen nicht. Wähle eine andere (Code 9).`", "Das Format kennt den Firmware-Namen nicht (Code 9)."],
   ["`Nicht geladen: die Datei hat nicht die Länge, die ihre Firmware braucht. Wähle eine andere (Code 10).`", "Die Zahl der Bytes passt nicht zur Firmware (Code 10)."],
   ["`Nicht geladen: die Datei ist beschädigt oder wurde geändert. Wähle eine andere (Code 11).`", "Die Prüfsumme passt nicht (Code 11)."],
-  ["`Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.`", "Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code."],
+  ["`Ein Wert der Datei passt nicht: Korrigiere ihn oder wähle eine andere Datei.`", "Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code."],
   ["`Dieses Backup passt nicht zum ESC: Wähle ein anderes (Code 10).`", "Ein Zurückspielen wird abgelehnt. Die Codes sind 1 bis 11 der Restore-Tabelle."],
   ["`Nicht zurückgespielt: die Datei nennt ihren ESC nicht. Wähle eine andere. (Code 11)`", "Die Datei enthält keinen Namen zum Vergleichen (Restore-Code 11)."],
 ]
@@ -265,6 +271,7 @@ more = "[ESC-Signalleitung: Ablehnungscodes](EscWire-de.md#ablehnungscodes)"
 
 [[problem]]
 id = "stick-run-refused"
+number = 79
 where = ["motor"]
 texts = ["SP_BIND_NOT_READ", "SP_SUPPLY_MODEL", "SP_SUPPLY_NOT_OFF", "SP_WARN_HAND_WAIT", "SP_HAND_NOT_RUN"]
 
@@ -277,7 +284,7 @@ do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`The throttle pin is not read yet. Check the link to the IOmcu.`", "The panel has not read the binding of the throttle pin from the IOmcu."],
   ["`Supply is simulated. RUN needs a PD mini.`", "The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing."],
-  ["`The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`", "RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN."],
+  ["`Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.`", "RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN."],
   ["`Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.`", "A run with manual steps waits until the supply's OFF is confirmed."],
   ["`The bench cannot run this profile (reason): do it by hand.`", "The engine does not run this profile. The brackets name the reason. Do the steps by hand."],
 ]
@@ -292,7 +299,7 @@ do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`", "Das Panel hat die Zuordnung des Gas-Pins noch nicht aus dem IOmcu gelesen."],
   ["`Netzteil ist simuliert. START benötigt einen PD mini.`", "Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."],
-  ["`Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`", "STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab."],
+  ["`Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.`", "STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab."],
   ["`Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.`", "Ein Lauf mit Handgriffen wartet, bis AUS des Netzteils bestätigt ist."],
   ["`Der Prüfstand kann dieses Profil nicht (Grund): Mache es von Hand.`", "Die Engine fährt dieses Profil nicht. Die Klammer nennt den Grund. Führe die Schritte von Hand aus."],
 ]
@@ -300,6 +307,7 @@ more = "[Stick-Programmierung: Vor einem Lauf](StickProgramming-de.md#vor-einem-
 
 [[problem]]
 id = "stick-run-ended"
+number = 80
 where = ["motor"]
 texts = ["SP_WHY_BENCH_STOP", "SP_WHY_SUPPLY_OFF", "SP_WHY_STALE", "SP_WHY_RATE", "SP_WHY_NO_POWER", "SP_WHY_SUPPLY_ON", "SP_WHY_TOUCH", "SP_WHY_TAP_LOST", "SP_WHY_TAP_STOP", "SP_WHY_TIMEOUT"]
 
@@ -345,6 +353,7 @@ more = "[Stick-Programmierung: Wie ein Lauf endet](StickProgramming-de.md#wie-ei
 
 [[problem]]
 id = "yge-connect"
+number = 81
 where = ["motor"]
 texts = ["YG_WARN_WIRE", "YG_REF_TARGET", "YG_REF_NO_PIN", "YG_REF_SESSION", "YG_MSG_NO_PAGE"]
 
@@ -378,6 +387,7 @@ more = "[YGE-ESC-Programmierung: Verbinden](YgeProgramming-de.md#verbinden)"
 
 [[problem]]
 id = "yge-session-ended"
+number = 82
 where = ["motor"]
 texts = ["YG_SES_SILENT", "YG_SES_NO_TABLE", "YG_SES_OTHER", "YG_SES_GUARD", "YG_MSG_NOT_READ", "YG_MSG_GUARD"]
 
@@ -404,9 +414,9 @@ why = "ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.`", "Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
-  ["`Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
-  ["`Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
+  ["`Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.`", "Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
+  ["`Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.`", "Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
+  ["`Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN."],
   ["`Die Schutzprüfung des IOmcu hielt das Schreiben an: Tippe auf NEU AUSLESEN.`", "Die Schutzprüfung des IOmcu hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN."],
   ["`Die Einstellungen sind nicht vollständig gelesen: Tippe zuerst auf NEU AUSLESEN.`", "Die Tabelle wurde nicht vollständig gelesen. Tippe zuerst auf NEU AUSLESEN."],
   ["`Nicht geschrieben: BEC VOLTAGE nimmt diesen Wert nicht an. Ändere ihn (Index 25, Code 3).`", "Das Feld nimmt den Wert nicht an. Ändere ihn. Die Zahlen sind der Index der Tabelle und der Code des IOmcu. BEC VOLTAGE nimmt 5,5V bis 8,4V, solange BEC UP TO 12V aus ist."],
@@ -415,6 +425,7 @@ more = "[YGE-ESC-Programmierung: Stopps und andere Schreiber](YgeProgramming-de.
 
 [[problem]]
 id = "yge-card-file"
+number = 83
 where = ["motor", "sdcard"]
 texts = ["YG_CARD_LATE", "YG_CARD_FULL", "YG_CARD_SILENT", "YG_CARD_FORMAT", "YG_LOAD_GUARD"]
 

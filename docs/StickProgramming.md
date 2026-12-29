@@ -10,7 +10,7 @@ propeller. It moves the throttle to the positions the
 phase tap or from an INA3221 channel in the ESC's supply line
 ([Where the beeps come from](#where-the-beeps-come-from)). On the screen it
 is ESC STICK, the row `ESCs via throttle stick` of MOTOR & ESC > PROGRAM
-([PROGRAM](Screens.md#program)).
+([PROGRAM](Screens-bench.md#program)).
 
 What it does not know:
 
@@ -35,11 +35,11 @@ What it does not know:
    current limit at the run's voltage. How well beeps through a motor's
    windings read in the current is not measured.
 3. Give the run a beep source. Either wire the
-   [phase tap](Screens.md#sensors-the-phase-tap) to one motor lead and
+   [phase tap](Screens-setup.md#sensors-the-phase-tap) to one motor lead and
    switch it on under SETUP > SENSORS, or put the shunt of an INA3221
    channel in the line from the supply output to the ESC and set the
    channel's row, such as `0x40 CH2 watches`, to SUPPLY
-   ([SENSORS: the INA3221 parts](Screens.md#sensors-the-ina3221-parts)).
+   ([SENSORS: the INA3221 parts](Screens-setup.md#sensors-the-ina3221-parts)).
    RUN is refused with neither
    (`No beep source. Switch the phase tap on, or set an INA3221 channel to SUPPLY, on SENSORS.`).
 4. Connect the ESC's signal lead to a pin bound with the throttle role on
@@ -59,7 +59,7 @@ What it does not know:
    needs the supply known off: a reading no older than 1000ms
    (`ESC_STICK_STALE_MS`) in which the supply itself reports its output
    off with the current at or under 20mA for 200ms. No reading, an older
-   one, or a supply that does not answer refuses RUN with `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`. A run switches the bench to ARMED: while the
+   one, or a supply that does not answer refuses RUN with `Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.`. A run switches the bench to ARMED: while the
    [servo programmer](ServoProgrammer.md) holds a port, RUN is refused with
    `Servo programmer is using a port. Tap LEAVE on SERVO first.`
 
@@ -237,7 +237,7 @@ count is described [below](#the-stack-light).
 With the phase tap enabled on SETUP under SENSORS the page adds a
 read-only readout of the tap under the current line: its state, the pitch of
 its last 8ms window, the counts of beeps lost and beeps not read, and the
-last four beeps with their number, length in ms and pitch in Hz ([the tap's rows and states](Screens.md#sensors-the-phase-tap)). A
+last four beeps with their number, length in ms and pitch in Hz ([the tap's rows and states](Screens-setup.md#sensors-the-phase-tap)). A
 run started while the capture runs counts these beeps.
 
 ![A run with the phase tap running](img/motor-stick-tone.png)

@@ -364,12 +364,12 @@ jobs:
       - name: The names the pages quote are in the tree
         run: python3 tools/check_doc_names.py --check
 
-      # The list of the host suites in STATUS.md is the @brief of each file
-      # of test/host, written by the tool.
-      - name: The list of host suites in STATUS.md matches the test files
+      # What a suite holds is the @brief of its file of test/host; the tool
+      # prints them as a list.
+      - name: Every host suite says what it holds
         run: python3 tools/gen_status_suites.py --check
 
-      # What mutation.yml, STATUS.md, CONTRIBUTING.md and docs/Building*.md
+      # What mutation.yml, CONTRIBUTING.md and docs/Building*.md
       # say of the weekly mutation run (shards, budget, what a week reaches,
       # a floor of the mutants) against the mutants tools/mutate.py makes of
       # the tree.
@@ -504,6 +504,12 @@ jobs:
       # from that list.
       - name: No include goes up or sideways between the modules
         run: python3 tools/check_layers.py --check
+
+      # The words the files of a folder begin with, and the header behind each
+      # short form that begins a function (`nsp_`), stand in
+      # tools/prefixes.txt.
+      - name: The first words of file and function names are in the table
+        run: python3 tools/check_prefixes.py --check
 
       # A header per page of the link, and each C file includes the headers of
       # the pages it names: a new register rebuilds the users of its page.

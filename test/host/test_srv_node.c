@@ -16,7 +16,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srv_rig.h"
-#include "../../shared/ui/node_link/srv_node_test.h"
+#include "../../shared/node_link/srv_node_test.h"
 
 TEST_CASE(null_arguments_do_nothing)
 {

@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo and ESC programmers on the servo node's ports, on the
- *        panel: the node halves (shared/ui/include/node_link/rio_prog.h, shared/ui/include/node_link/rio_esc.h)
+ *        panel: the node halves (shared/node_link/include/rio_prog.h, shared/node_link/include/rio_esc.h)
  *        as a service of the `rio` task (panel_rio.h), their commands from
  *        the control task and their publications back.
  *

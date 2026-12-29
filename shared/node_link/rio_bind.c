@@ -17,7 +17,6 @@
 #include "link_pages_outputs.h"
 #include "link_pages_prog.h"
 #include "outputs_pages.h"
-#include "outputs_screen.h"
 
 /**
  * @brief The tunnel's clock, or @p fallback without one.

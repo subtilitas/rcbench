@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The HITEC programmer on a servo node port
- *         (shared/ui/node_link/rio_prog.c) end to end: the node half over the
+ *         (shared/node_link/rio_prog.c) end to end: the node half over the
  *         remote IOmcu context and its tunnel model (rio_prog_rig.h), the node
  *         IOmcu's HITEC page (shared/outputs/hitec_port.c) and the servo model
  *         of hitec_sim.h.
@@ -26,7 +26,7 @@
 #include "link_page_ids.h"
 #include "link_pages_hitec.h"
 #include "link_pages_kst.h"
-#include "../../shared/ui/node_link/rio_prog_test.h"
+#include "../../shared/node_link/rio_prog_test.h"
 
 static bool g_safe, g_stop;
 

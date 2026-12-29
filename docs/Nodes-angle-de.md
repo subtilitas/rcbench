@@ -29,7 +29,7 @@ Das Panel wendet nur das Modul-Vorzeichen an.
 
 SETUP > WIRELESS > WINKELMODUL bindet es, zeigt seine Winkel, seine
 Zelle und seine Kalibrierung und nimmt seinen NULLPUNKT
-([Bildschirme](Screens-de.md#wireless-das-winkelmodul)). Der Controller
+([Bildschirme](Screens-setup-de.md#wireless-das-winkelmodul)). Der Controller
 des Panels ist `shared/ui/wireless/ang_node.c` auf der rcnode-Zentrale, die
 Anbindung an die `blec`-Task `firmware/panel/main/panel_ang.c`.
 
@@ -47,7 +47,7 @@ Ein Lauf, der das Modul liest, endet nach 300ms ohne Frame mit
 `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit
 `NODE 2x in 10s ausgefallen`; beides sind Fehler, die jeden Ausgang
 abschalten. Die Verbindung des Moduls ist nicht authentifiziert
-(`SECURITY.md`).
+([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 ## Teile und Montage
 

@@ -43,6 +43,7 @@ import argparse
 import concurrent.futures
 import difflib
 import fnmatch
+import functools
 import hashlib
 import os
 import pathlib
@@ -55,6 +56,7 @@ from typing import NoReturn
 
 import check_api_modules
 import module_sources
+from lib import git as lib_git
 
 #: Files whose text is history, where an old path is right, and this tool
 #: with its test, whose paths are examples.
@@ -88,10 +90,8 @@ _CONST = re.compile(r"^([A-Z_]\w*)\s*=\s*([\w.]+)((?:\s*/\s*\"[\w./-]+\")+)"
                     r"\s*$", re.M)
 
 
-def git(*args: str) -> str:
-    """Run git and return its output."""
-    return subprocess.run(["git", *args], check=True, capture_output=True,
-                          text=True).stdout
+# git's standard output as text, in the directory the tool runs in.
+git = functools.partial(lib_git.output, root=None)
 
 
 def die(text: str) -> NoReturn:

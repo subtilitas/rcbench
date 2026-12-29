@@ -244,7 +244,9 @@ position to SAFE plus six layers of the grip's box, a swept or dragged horn to
 
 CI holds each mode below to a ceiling of fills per
 frame. A ceiling sits 13 to 29% above the largest figure of its modes in the
-table above, and a mode under 700 fills is held at 1,000. A ceiling detects
+table above, and a mode under 700 fills is held at 1,000. The fills move with
+the addresses of code and data, so a mode above its ceiling is measured again in
+three builds with other addresses, and the least figure counts. A ceiling detects
 increased drawing work in the model; it does not detect a missed display deadline:
 
 | Modes | Ceiling (fills) | Catches |
@@ -310,7 +312,7 @@ panel therefore prints at most one of these lines a frame:
 - every 300 frames, 5.0s at 60.4fps and 9.9s at 30.2fps, the rate line;
 - on the frame after it, the window line;
 - on the frame after that, Dim after's line
-  ([PANEL: Dim after](Screens.md#panel-dim-after)), at most 101 bytes;
+  ([PANEL: Dim after](Screens-setup.md#panel-dim-after)), at most 101 bytes;
 - on the frames between, one line of the lows while one is due: the stack
   scan's time, the internal heap, then one stack.
 
@@ -418,7 +420,7 @@ its stack less 1024 bytes.
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
 | `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and the nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,048 | 1,008 |
-| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,392 | 688 |
+| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/node_link/rio.c`, `panel_rio_prog.c`, `shared/node_link/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,392 | 688 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,712 | 1,344 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,032 | 2,048 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,408 | 1,648 |
@@ -878,7 +880,7 @@ The wireless devices' update, from the linker map of the default build:
 5,050 bytes of code; `upd_dev.c` 566 bytes of .bss and 3,926 of code;
 `shared/devupd` 3,540 bytes of code and `protocols/bleota` 446. The panel
 image carries neither these devices' images nor the C6's: an update
-downloads its device's file into PSRAM ([Screens: Device images](Screens.md#device-images)).
+downloads its device's file into PSRAM ([Screens: Device images](Screens-setup.md#device-images)).
 At 0.23.16 the four files are 850,816 (Dial), 646,336 (power node),
 642,768 (balance node) and 1,283,616 (C6) bytes. The release build of
 the panel at 0.24.2-rc1 with both IOmcu images is 5,855,280 bytes,
@@ -928,7 +930,7 @@ start after FILES' first request. On one panel on 2026-10-29 it fell by
 FILES and the Wi-Fi page's file API used in between: the stack, the
 buffer and the task's control block of 108 bytes make 23,148 bytes of it,
 and the other 308 bytes are not attributed. The file API takes no
-internal RAM ([Screens, The file API](Screens.md#the-file-api)). Its
+internal RAM ([Screens, The file API](Screens-setup.md#the-file-api)). Its
 writes take the body into the same PSRAM and share FILES' card task's
 lock, one FreeRTOS mutex taken from the heap at start-up; its bytes are
 not measured. Each write logs the internal RAM left free after it, and the

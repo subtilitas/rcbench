@@ -32,7 +32,7 @@ name: Release
 # an archive, carries a detached signature <image>.sig: ECDSA (elliptic
 # curve digital signature algorithm) P-256 over its SHA-256, made with the
 # release signing key, the repository secret RCBENCH_IMAGE_SIGNING
-# (tools/sign_images.sh, SECURITY.md).  A tag build without the secret
+# (tools/sign_images.sh, docs/ReleaseSignatures.md).  A tag build without the secret
 # fails, and so does one whose signatures do not verify against the
 # committed public key, firmware/panel/main/keys/release_signing_pub.pem.
 

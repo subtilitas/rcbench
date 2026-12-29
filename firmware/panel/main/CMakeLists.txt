@@ -24,7 +24,7 @@ idf_component_register(
          "panel_band.c" "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c" "panel_start.c"
          "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_srv.c" "panel_srvlog.c" "panel_rio.c" "panel_rio_bind.c" "panel_node_note.c" "panel_servo_orig.c" "panel_rio_prog.c" "panel_pair.c" "panel_node_motor.c" "panel_snode.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_ble_sec.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_plane.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c" "panel_la.c" "panel_cu_images.c"
          ${rcbench_perf_src} ${rcbench_console_src}
-    REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui gfx theme touch artwork esc
+    REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui label node_link gfx theme touch artwork esc
              settings settings_nvs art_flash esp_psram files logfile rxbus
              fwupdate webaccess la_sr fw_ota wifi_access c6_link clock bleuart
              la openyge pdmini prnengine rcnode devupd prnfiles scanner plane base bt espressif__esp_hosted

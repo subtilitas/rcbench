@@ -13,6 +13,16 @@ and holds both to its baseline:
 
 The last two hold for the files Doxygen reads.
 
+Three limits count, for each file, what tools/doc_gaps_baseline.txt holds and
+tools/doc_check.py may only lower (`long_brief`, `type_param`, `same_field`):
+
+- a `@brief` of more than BRIEF_WORDS words;
+- a `@param` whose text names only a type or says only "the value": `buf The
+  bytes.` tells what the type of `buf` already says;
+- a trailing `/**< */` comment whose text stands more than FIELD_REPEATS times
+  in one file: each copy past the third.  A text that says the same of many
+  fields says nothing of any of them.
+
     python3 tools/doc_forms.py --check    exit 1 on text behind `@file`
     python3 tools/doc_forms.py --write    take the text behind `@file` out
 
@@ -61,6 +71,18 @@ CLOCKS = frozenset("now then since age elapsed timeout period delay "
 _CLOCK_TEXT = re.compile(
     r"(?:the |its )?(?:clock|time|now|age|arrival|start)\b", re.I)
 _TIME_UNIT = r"ms|us|µs|ns|s|ticks?|(?:milli|micro|nano)?seconds?|time unit"
+
+#: The most words a `@brief` holds; a longer one belongs in the details.
+BRIEF_WORDS = 40
+#: How often one trailing field comment may stand in a file.
+FIELD_REPEATS = 3
+#: The words a `@param` text may hold and still name nothing but a type.
+TYPE_WORDS = frozenset(
+    "a an the of to value values byte bytes number numbers integer int uint "
+    "signed unsigned long short char float double bool boolean void const "
+    "struct enum pointer ptr".split())
+
+_TYPE_NAME = re.compile(r"u?int\d+_t|[a-z]\w*_t|[us](?:8|16|32|64)")
 
 _BLOCK = re.compile(r"/\*[*!](?!/).*?\*/", re.S)
 _FILE = re.compile(
@@ -174,6 +196,101 @@ def tag_problems(text: str) -> list[tuple[int, str]]:
         name, _, said = said.partition(" ")
         if lacks_unit(name, said):
             found.append((line, NO_UNIT.format(name, said)))
+    return found
+
+
+def _stripped(block: str) -> str:
+    """Take the star that begins each line out of a comment block.
+
+    Args:
+        block: A comment block.
+
+    Returns:
+        The block, the offsets kept.
+    """
+    return re.sub(r"(\n[ \t]*)\*(?!/)", r"\1 ", block)
+
+
+_BRIEF = re.compile(
+    r"[@\\]brief\b(.*?)(?=\n[ \t]*\n|\n[ \t]*[@\\][A-Za-z]+|\*/|\Z)", re.S)
+
+
+def long_briefs(text: str) -> list[tuple[int, str]]:
+    """Find the `@brief` of more than BRIEF_WORDS words.
+
+    The brief ends at a blank line or at a command that starts a line.
+
+    Args:
+        text: A source.
+
+    Returns:
+        The line and the first words of each.
+    """
+    found = []
+    for block in _BLOCK.finditer(text):
+        for m in _BRIEF.finditer(_stripped(block[0])):
+            words = m[1].split()
+            if len(words) > BRIEF_WORDS:
+                line = text.count("\n", 0, block.start() + m.start()) + 1
+                found.append((line, " ".join(words[:4])))
+    return found
+
+
+def type_only(said: str) -> bool:
+    """Tell whether the text of a `@param` names only a type.
+
+    Args:
+        said: The text after the parameter's name.
+
+    Returns:
+        True when each word is a word of TYPE_WORDS or a C type's name, and
+        there is at least one.  `The bytes.` and `the value` count; `The
+        bytes of the frame.` does not.
+    """
+    words = re.findall(r"[A-Za-z_0-9]+", said.lower())
+    return bool(words) and all(
+        w in TYPE_WORDS or _TYPE_NAME.fullmatch(w) for w in words)
+
+
+def type_params(text: str) -> list[tuple[int, str]]:
+    """Find the `@param` that says only what its type says.
+
+    Args:
+        text: A source.
+
+    Returns:
+        The line and the parameter of each.
+    """
+    found = []
+    for line, kind, said in tags(text):
+        name, _, rest = said.partition(" ")
+        if kind == "param" and type_only(rest):
+            found.append((line, name))
+    return found
+
+
+_FIELD = re.compile(r"/\*\*<(.*?)\*/", re.S)
+
+
+def same_fields(text: str) -> list[tuple[int, str]]:
+    """Find the trailing field comments that one file says again and again.
+
+    Args:
+        text: A source.
+
+    Returns:
+        The line and the text of each copy of a text that stands more than
+        FIELD_REPEATS times, from the copy after the allowed ones on.
+    """
+    seen: dict[str, int] = {}
+    found = []
+    for m in _FIELD.finditer(text):
+        said = " ".join(_stripped(m[1]).split()).rstrip(".").lower()
+        if not said:
+            continue
+        seen[said] = seen.get(said, 0) + 1
+        if seen[said] > FIELD_REPEATS:
+            found.append((text.count("\n", 0, m.start()) + 1, said))
     return found
 
 

@@ -139,8 +139,8 @@ A change fails if:
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
   (`tools/module_sources.py --check`), lies in a folder whose files lie in
   subfolders ([A file in a subfolder](docs/Building.md#a-file-in-a-subfolder)),
-  is not compiled into the host suite, or
-  is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
+  is not compiled into the host suite, is linked by no test or, under `shared/`,
+  is reached by no source under `firmware/`, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
   `firmware/rpbb/core` is neither compiled into the host suite nor named in
@@ -155,6 +155,9 @@ A change fails if:
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do
   ([Layers](docs/Building.md#layers));
+- a file begins with a word its folder's line in `tools/prefixes.txt` does not
+  name, or a header declares a function with a short form (`nsp_`) that stands
+  there for another header, or not at all: `tools/check_prefixes.py --check`;
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
 - a C file names a register, a flag or a minor of the link and does not include
@@ -168,7 +171,7 @@ A change fails if:
   the build without the injector holds its code;
 - an IOmcu core's deepest chain, one interrupt and 256 bytes exceed
   its stack ([Performance](docs/Performance.md#stacks)), or a stack figure
-  or a count of calls not followed that Performance or `STATUS.md` gives
+  or a count of calls not followed that Performance or `testbench/OPEN.md` gives
   differs from the build;
 - a file over 1,000 code lines (lines that are not blank and not
   comment-only) is not in `tools/check_sizes.txt` with the reason it stays
@@ -193,15 +196,14 @@ A change fails if:
   has no German counterpart, or a link goes nowhere;
 - a page counts "more than N" of what the tree has fewer of; `STATUS.md` names
   a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
-  is not one name a line, sorted; the list of the host suites in `STATUS.md`
-  differs from the `@brief` of the test files (`python3 tools/gen_status_suites.py
-  --write` rewrites it; after a merge conflict between its marks run it and
-  take its result). Counts that grow with every change are floors
+  is not one name a line, sorted; a suite has no
+  `@brief` (`python3 tools/gen_status_suites.py --check`); `STATUS.md` has more
+  than 4,000 words. Counts that grow with every change are floors
   in the pages; `python3 tools/check_docs.py --figures` prints them;
 - a released section of `CHANGELOG.md` differs from the one at its tag and is
   not pinned in `tools/changelog_changed.txt`, or two unreleased entries have
   the same first 60 characters or share 65% of their words;
-- the module tree in `STATUS.md` or `docs/Building.md`
+- the module tree in `docs/Building.md`
   disagrees with what CMake builds;
 - a test fails to build under `-Wall -Wextra -Werror -Wshadow -Wconversion
   -Wno-sign-conversion`, the flags of the libraries;
@@ -465,11 +467,11 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | --- | --- |
 | `frame` | router, status band, alerts, STOP, guide, focus, screenshot, splash, home |
 | `controls` | buttons, icons, settings lists, tabs, sliders, keypad, keyboard, plot, footer |
-| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists |
+| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists, servo label |
 | `servo_run` | LIMIT RUN, RUDDER, RUDDER AUTO, the READY card, start and end of a run |
 | `prog_servo` | programming of KST and HITEC servos |
 | `prog_esc` | programming of an ESC (electronic speed controller): signal wire, throttle stick, YGE |
-| `motor` | MOTOR & ESC, BALANCE |
+| `motor` | MOTOR & ESC, BALANCE, the servo node's throttle outputs |
 | `supply` | SUPPLY, the supply chip, who holds a supply or a programming port |
 | `receiver` | RECEIVER |
 | `outputs` | OUTPUTS, LAYOUT, PICK A PIN, board drawing, names of pins and ports |
@@ -477,11 +479,14 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | `files` | FILES, text viewer and editor |
 | `setup` | SETUP, settings backup, SENSORS, QR scanner, WI-FI, ABOUT |
 | `update` | UPDATES, PANEL UPDATE, IOMCU |
-| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node |
-| `node_link` | the servo node's connection, its ports as targets, runs and programmers on them |
-| `servo_node` | the SERVO NODE screen |
-| `label` | label printer, servo label |
+| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node; label printer |
+| `servo_node` | the SERVO NODE screen; the servo node's ports as targets, runs and programmers on them |
 | `plane` | PLANE |
+
+What draws nothing and words nothing lies below the screens in a module of its own:
+the connection to the nodes in `shared/node_link`, the label printer's client and
+layout in `shared/label`. `tools/check_layers.py` fails on an include of `shared/ui`
+from there.
 
 ### The folders of firmware/node/main
 
@@ -580,9 +585,8 @@ SETUP > PANEL.
    tree.
 5. **The router.** `shared/ui/frame/ui_router_screens.c` takes the include,
    a `case` in `ui_router_screen()` and a row of `k_openers` for each screen
-   that opens it, so that the home tag returns there. A `case` that is missing
-   compiles and answers the overview's table; `test_screen_table` fails on it
-   with the id's number.
+   that opens it, so that the home tag returns there. The compiler names an id
+   without a `case` (`-Wswitch`), and `-Werror` ends the host build on it.
 6. **The way in.** A tile, row or button of an existing screen calls the
    screen's open function. The include of the header from another folder
    of `shared/ui` needs an `OPEN` entry with its reason in
@@ -598,7 +602,7 @@ SETUP > PANEL.
 8. **The test.** `test/host/test_<name>_screen.c` with a `@file` block and a
    `Cases:` list, its name in the sorted list of suites in
    `test/host/CMakeLists.txt`, one name a line. `python3
-   tools/gen_status_suites.py --write` rewrites the suite list in `STATUS.md`.
+   tools/gen_status_suites.py` prints every suite with its `@brief`.
    Every C file of `shared/` stays at 85% of its lines or above, so the test
    opens the screen, taps BACK and a point beside it, loses a touch event and
    draws the screen in both languages with `ui_router_render()`:
@@ -616,8 +620,11 @@ SETUP > PANEL.
     line in `COVERED_BY` of `tools/help_site.py` names the page of another screen
     that describes it instead. `tools/help_site.py` has 1,000 code lines, the
     limit of `tools/check_sizes.py`: a page of its own avoids the line.
-11. **The wiki.** A section in `docs/Screens.md` and in `docs/Screens-de.md`
-    with the pictures of step 9. `tools/check_docs.py` holds each number and
+11. **The wiki.** A section with the pictures of step 9, in English and
+    German: a tile of the menu in `docs/Screens-bench.md` and
+    `docs/Screens-bench-de.md`, a tile of SETUP in `docs/Screens-setup.md` and
+    `docs/Screens-setup-de.md`, a part every screen shares in `docs/Screens.md`
+    and `docs/Screens-de.md`, whose list "Where each section is" names it. `tools/check_docs.py` holds each number and
     image link of the text to the tree, and the two languages to one structure.
 12. **The change log.** One entry under Unreleased in `CHANGELOG.md`.
 
@@ -673,6 +680,10 @@ tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
   `/**< */`, a group block (`@{`, `@}`, `@name`) and the `@file` block.
 - A brief is an explicit `@brief`. The first sentence of a block is not
   one (`JAVADOC_AUTOBRIEF = NO`).
+- A `@brief` holds at most 40 words; the rest is detail below it. A `@param`
+  says more than its type (`buf The bytes.`, `v the value`). One trailing
+  `/**< */` text stands at most 3 times in a file: a text that fits many
+  fields says nothing of any of them.
 
 ```c
 /**
@@ -757,7 +768,8 @@ request and a new one does.
 
   The same run counts what Doxygen does not report
   (`tools/doc_gaps.py`): static helpers without `@param` or `@return`, blocks
-  without `@brief`, enumerators without a text.
+  without `@brief`, enumerators without a text, and the three limits above
+  (`long_brief`, `type_param`, `same_field`).
   `tools/doc_gaps_baseline.txt` holds the count of each file and kind, and a
   file with more fails. `tools/doc_check.py --update` lowers the counts and
   raises none; `--update FILE` lets those of a file rise, for one that moved.
@@ -777,8 +789,13 @@ Three more checks keep the comments true to the tree. All run in CI beside
 - `tools/check_file_comments.py --check` holds the files of the paragraphs
   above that C and Python do not hold: the opening comment of a TypeScript,
   JavaScript, host-test, shell, CMake or workflow file and the `/** */` block
-  of each web export. Every tracked file is held to the rules; there is no
-  baseline.
+  of each web export. It also holds the comments and docstrings of C, C++
+  and Python (`firmware/`, `shared/`, `protocols/`, `test/`, `testbench/`,
+  `tools/`) to the present tense: no number of a pull request or an issue
+  (`PR 12`, `(#345)`), no `previously` or `formerly`, no `we` or `our`, and no
+  `used to` that tells what a thing did before. Git and `CHANGELOG.md` hold
+  the history. A word in quotation marks or backticks is a mention and
+  passes. Every tracked file is held to the rules; there is no baseline.
 
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or
@@ -855,10 +872,10 @@ enforces it. Write German as German rather than translating sentence by
 sentence, and keep technical vocabulary in English: protocol names, mode names,
 register and field names.
 
-The wiki is the user manual. `STATUS.md` records implemented features,
-open work and settled decisions. A host suite needs no line in it: the list of
-the suites is written from the `@brief` of each test file, and what a suite
-holds goes into that brief and the block below it. `CHANGELOG.md` records version history;
+The wiki is the user manual. `STATUS.md` says what works, what is
+limited and under which condition, in at most 4,000 words. What a host suite
+holds goes into the `@brief` of its file and the block below it. A figure still
+to be measured on hardware goes into [testbench/OPEN.md](testbench/OPEN.md). `CHANGELOG.md` records version history;
 `CHANGELOG-0.9.md` covers versions 0.9.1 and older.
 
 A new entry goes under `Unreleased`. `CHANGELOG.md` merges with `merge=union`

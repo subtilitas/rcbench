@@ -18,13 +18,14 @@
 #include <string.h>
 
 #include "settings_rig.h"
+#include "band_status.h"
 #include "wl_bind_rig.h"
 
 #include "print_ctl.h"
 #include "print_rig.h"
 #include "wireless_printer.h"
-#include "../../shared/ui/label/print_ctl_test.h"
-#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/label/print_ctl_test.h"
+#include "../../shared/ui/wireless/wireless_printer_test.h"
 
 /** @brief The controller's rig, too big for a stack frame. */
 static pr_rig_t s_r;
@@ -42,15 +43,6 @@ static pr_rig_t s_r;
 #define ADDR_A "A4:93:40:30:FA:71 P"
 #define NAME_A "T0205C2608247368"
 /** @} */
-
-/** @brief The bench ARMED or SAFE, on the router's status. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
-}
 
 /** @brief The requests the screen posted, dropped; the count. */
 static int drain(void)

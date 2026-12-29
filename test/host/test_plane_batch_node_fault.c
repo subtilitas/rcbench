@@ -13,7 +13,7 @@
 #include "branch_rig.h"
 #include "link_pages_outputs.h"
 #include "plane_batch_node_rig.h"
-#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_node/servo_node_prep_test.h"
 #include "../../shared/ui/servo_run/servo_run_test.h"
 
 /** @brief What goes wrong. */

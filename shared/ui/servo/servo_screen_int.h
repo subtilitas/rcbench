@@ -1319,9 +1319,8 @@ bool svs_session_gone(void);
 
 /* --- servo_test_list.c: TEST's SETTINGS list ------------------------------ */
 
-/** @brief TEST's list rows: six headings and 22 rows, then the SERVO
- *         LABEL block's heading and 4 rows. */
-#define SVS_TEST_ROWS 33
+/** @brief TEST's list rows: six headings and 23 rows, SERVO LABEL last. */
+#define SVS_TEST_ROWS 29
 /** @brief TEST's RANGE row, the one its READY card's RANGE opens on. */
 #define SVS_TEST_ROW_RANGE 22
 /** @brief TEST's rows (ui_setlist.h), in the list's order. */
@@ -1356,6 +1355,12 @@ bool svs_profile_refused(void);
  *         programmer's session.
  *  @return true when a finger holds a press anywhere on the screen */
 bool svs_press_held(void);
+/** @brief The SERVO LABEL row of every list with DUT NAME: its value is the
+ *         active servo's id or NONE, a tap opens the SERVO LABEL list.
+ *
+ * That list (servo_label_rows.h) stands in the list's place; its home tag
+ * goes back there, at the same scroll. */
+extern const ui_setlist_custom_t svs_label_row;
 /** @brief SETTINGS tapped: the function's list, or its page of rows. */
 void svs_list_open(void);
 /** @brief The list closed, nothing typed taken. */

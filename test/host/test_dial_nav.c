@@ -309,7 +309,7 @@ TEST_CASE(search_takes_the_focus_and_a_pick)
     CHECK(!wireless_pane_take_dial(&cmd));
     CHECK_EQ(ui_focus_count(), 4);
     CHECK_EQ(ui_focus_index(), 0);
-    CHECK_STR_EQ(ui_focus_label(0), "DIAL-0  -50dBm");
+    CHECK_STR_EQ(ui_focus_label(0), "DIAL-0 -50dBm");
     CHECK_STR_EQ(ui_focus_label(3), ui_tr(TX_WL_SCAN_AGAIN));
     CHECK(ui_focus_turn(-1));
     CHECK_EQ(ui_focus_index(), 3);

@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import functools
 import re
 import shutil
 import subprocess
@@ -47,6 +48,7 @@ from pathlib import Path
 import check_prose
 import check_texts
 import textdb
+from lib import git as lib_git
 
 ROOT = Path(__file__).resolve().parent.parent
 # The kinds of the web pages.
@@ -462,12 +464,8 @@ def changed_files(base: str, root: Path) -> list[str]:
     Raises:
         SystemExit: git does not know the base.
     """
-    def git(*args: str) -> str:
-        run = subprocess.run(["git", *args], cwd=root, capture_output=True)
-        if run.returncode:
-            raise SystemExit(f"git {' '.join(args)}: "
-                             + run.stderr.decode("utf-8", "replace").strip())
-        return run.stdout.decode("utf-8")
+    git = functools.partial(lib_git.output_or_fail, fail=SystemExit,
+                            root=root)
     start = git("merge-base", base, "HEAD").strip()
     names = git("diff", "--name-only", "-z", start) \
         + git("ls-files", "-z", "--others", "--exclude-standard")

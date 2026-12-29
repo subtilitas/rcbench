@@ -23,7 +23,7 @@ Regeln:
 ## Die Verbindung
 
 SETUP > WIRELESS > SERVO MODUL bindet das Modul und schaltet die
-Verbindung ein ([WIRELESS: das Servo Modul](Screens-de.md#wireless-das-servo-modul)).
+Verbindung ein ([WIRELESS: das Servo Modul](Screens-setup-de.md#wireless-das-servo-modul)).
 Das Panel sendet alle 50ms ein KEEPALIVE; das Modul rastet 300ms nach dem
 letzten PANEL LOST ein und schaltet jeden Ausgang aus. Panel und Modul
 koppeln einmal (KOPPELN am BOND-Bildschirm des Moduls, dann `Modul
@@ -44,7 +44,7 @@ Ausgänge auf OUTPUTS grau.
 | voller Name (Zellen von OUTPUTS, Logs) | `SERVO MODUL S3 GPIO 18`, höchstens 21 Zeichen; der GPIO (General-Purpose Input/Output) aus dem Katalog der Modulplatine |
 
 Kein Name eines lokalen Pins beginnt mit `MODUL`
-([Bildschirme, Servo](Screens-de.md#servo)).
+([Bildschirme, Servo](Screens-bench-de.md#servo)).
 
 ## Halten am Bildschirm des Moduls
 
@@ -85,16 +85,16 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | SERVO MODUL | 7 Reiter: KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS. Die Schiene, die Ports, die Quelle jedes Kanals, der Kanalstrom, das Log `RSRVnnn.CSV` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
 | SERVO MODUL > TEST | der automatische Test von bis zu 9 Servos in einem Lauf an der Schiene des Moduls; `NTESTnnn.CSV` und `.TXT` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
 | SERVO MODUL > BUS | was jede der 9 Leitungen trägt; öffnet die Programmierer an einem Port; `2s HALTEN: ALLE 9 LESEN` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
-| PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servo Modul eingeschaltet ist | [Bildschirme, Servo](Screens-de.md#servo), [Servo](Servo-de.md#ports-des-servo-moduls-als-ziel) |
+| PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servo Modul eingeschaltet ist | [Bildschirme, Servo](Screens-bench-de.md#servo), [Servo](Servo-de.md#ports-des-servo-moduls-als-ziel) |
 | SERVO LIVE, SWEEP, RUDER | treiben einen Modulport; ein Sweep mit höchstens 1.00Hz | [Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport) |
 | SERVO LIMIT RUN, RUDER AUTO | laufen an einem Modulport: Die Fenster des Ports im Kanalstrom sind der Messer, die Blockierregel des Moduls 1.00A für 400ms, ein 2s-Halten am Panel für den ganzen Lauf, dazu eines auf der RUN-Karte, wo die Zeile ARM es sagt; die Stellzeit wird nicht bewertet | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
 | SERVO TEST | sein `2s HALTEN: ARM + START` an einem Modulziel startet SERVO MODUL > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
 | SERVO > MODELL | ein an S1 bis S9 eingerichtetes Modell und seine Serie: ein Test nach dem anderen an den Ports des Moduls | [Modelle, Ein Modell am Servo Modul](Planes-de.md#ein-modell-am-servo-modul) |
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAMMIEREN, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
-| OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servo-modul) |
+| OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-setup-de.md#zwei-boards-das-servo-modul) |
 | Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
-| SETUP > WIRELESS > SERVO MODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-de.md#wireless-das-servo-modul) |
+| SETUP > WIRELESS > SERVO MODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
 
 ## Was eine Aufgabe braucht
 

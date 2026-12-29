@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The printer files' index (shared/ui/label/prn_index.c,
+ * @brief The printer files' index (shared/label/prn_index.c,
  *        prn_index_build.c): card files and built-in files listed with
  *        their facts or their refusal, the 16-file limit, which file drives
  *        an id (PLAN section 3.5, row by row), the order of precedence of
@@ -31,7 +31,7 @@
 #include "bleuart.h"
 #include "prn_fixture.h"
 #include "prn_index.h"
-#include "../../shared/ui/label/prn_index_test.h"
+#include "../../shared/label/prn_index_test.h"
 
 /** @brief Fail the case and return when @p c is false. */
 #define REQUIRE(c)                                                         \

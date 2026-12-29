@@ -108,6 +108,8 @@ bool ui_router_opens(ui_screen_id_t opener, ui_screen_id_t id)
 
 const ui_screen_t *ui_router_screen(ui_screen_id_t id)
 {
+    /* No default: -Wswitch names an id without a case, and the host suite's
+     * -Werror fails on it. */
     switch (id) {
     case SCREEN_SPLASH:   return splash_screen();
     case SCREEN_OVERVIEW: return overview_screen();
@@ -143,8 +145,9 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_SERVO_NODE:   return srvn_screen();
     case SCREEN_PLANE:        return plane_screen();
     case SCREEN_BOARD_ASK:    return board_ask_screen();
-    default:              return overview_screen();
+    case SCREEN_COUNT:        break;
     }
+    return overview_screen();
 }
 
 /* One piece, and by this name: tools/stack_check.py follows its calls. */

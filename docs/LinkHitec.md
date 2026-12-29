@@ -48,7 +48,7 @@ and 3 DMA channels with PRECHARGE.
 The panel reads `STATE` with the PROG page, every 500ms, from 4.23 on. While
 it names a port held (STOPPING to POWER_OFF), SERVO > PROGRAM dims a row on
 that port with `PORT IN USE`
-([Screens](Screens.md#programmer)).
+([Screens](Screens-bench.md#programmer)).
 
 ## The way in and out
 

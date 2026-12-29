@@ -59,6 +59,7 @@ FP_FLAGS = ["-ffp-contract=off"]
 SOURCES = [
     "test/host/render_screen.c",
     "test/host/render_shot.c",
+    "test/host/servo_sim.c",
     *ui_sources.SOURCES,
     "shared/bench/kst_link.c",
     "shared/outputs/kst_port.c",
@@ -252,6 +253,7 @@ SCREENS = {
     "servo-settings": ("servo-settings.png", "servo", "dark"),
     # LIVE's list with the output bound as S.BUS FAST: the S.BUS block.
     "servo-sbus-settings": ("servo-sbus-settings.png", "servo", "dark"),
+    "servo-label-dut": ("servo-label-dut.png", "servo", "dark"),
     "servo-label-rows": ("servo-label-rows.png", "servo", "dark"),
     "servo-label-pick": ("servo-label-pick.png", "servo", "dark"),
     # SERVO LABEL's PRINT row: the printer bound and idle; a label in
@@ -2090,11 +2092,11 @@ FIT_ONLY = {
     "help-servo-test-2": (None, "servo", "dark"),
     "servo-test-settings-length": (None, "servo", "dark"),
     "servo-test-settings-end": (None, "servo", "dark"),
-    # TYPE ID's keyboard on the hub's SERVO LABEL block: an id typed, and
+    # TYPE ID's keyboard on the SERVO LABEL list: an id typed, and
     # one refused with the serial's line.
     "servo-label-type": (None, "servo", "dark"),
-    # The hub's list from TRAVEL to RUN NOTE, the rows above the block.
-    "servo-label-dut": (None, "servo", "dark"),
+    # The hub's list from TRAVEL down, the rows above the device under test.
+    "servo-label-travel": (None, "servo", "dark"),
     "servo-label-refused": (None, "servo", "dark"),
     # SUPPLY's TABLE; LIVE with a programming port holding the supply; and
     # SETTINGS with the PD mini's RESET PD MINI and the longest save line.

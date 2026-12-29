@@ -149,6 +149,44 @@ EMPTY = ("protocols/", "firmware/iomcu/", "firmware/panel/",
 
 
 def test_the_finished_folders_stay_empty():
-    """The folders of EMPTY have no known gap."""
-    assert [f for f, _ in dg.read_baseline(dc.REPO)
-            if f.startswith(EMPTY)] == []
+    """The folders of EMPTY have no known gap of the first four kinds.
+
+    The limits of doc_forms.py (long_brief, type_param, same_field) hold old
+    findings in these folders too, and only fall.
+    """
+    assert [f for f, kind in dg.read_baseline(dc.REPO)
+            if f.startswith(EMPTY) and kind in dg.KINDS[:4]] == []
+
+
+def test_the_limits_of_doc_forms_are_gaps_of_their_own_kind(tmp_path, capsys):
+    """A long brief, a type-only param and a field said again are counted."""
+    long = " ".join(["word"] * 41)
+    source = (f"/**\n * @brief {long}\n * @param p The bytes.\n */\n"
+              + "".join(f"int f{i}; /**< same */\n" for i in range(5)))
+    root, args = make_repo(tmp_path, source)
+    assert dc.main(["--update", *args]) == 0
+    assert dc.main(["--update", *args]) == 0
+    assert counts(root) == [
+        "src/a.c\tlong_brief\t1", "src/a.c\tsame_field\t2",
+        "src/a.c\ttype_param\t1"]
+    assert dc.main(["--check", *args]) == 0
+    (root / "src" / "a.c").write_text(source + "int g; /**< same */\n",
+                                      encoding="utf-8")
+    capsys.readouterr()
+    assert dc.main(["--check", *args]) == 1
+    assert "src/a.c: 3 same_field gap(s), the baseline has 2" \
+        in capsys.readouterr().out
+
+
+def test_a_kind_new_to_the_baseline_is_taken_by_name_only(tmp_path):
+    """--update alone leaves a new kind at zero; --take takes today's gaps."""
+    root, args = make_repo(tmp_path, BLOCK + "enum { A };\n")
+    assert dc.main(["--update", *args]) == 0
+    long = " ".join(["word"] * 41)
+    (root / "src" / "a.c").write_text(
+        BLOCK + f"enum {{ A }};\n/** @brief {long} */\nint x;\n",
+        encoding="utf-8")
+    assert dc.main(["--update", *args]) == 0
+    assert counts(root) == ["src/a.c\tenumerator\t1"]
+    assert dc.main(["--update", "--take", "long_brief", *args]) == 0
+    assert counts(root) == ["src/a.c\tenumerator\t1", "src/a.c\tlong_brief\t1"]

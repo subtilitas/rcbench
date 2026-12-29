@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "node_srv_menu.h"
 
 /** @brief The screen's colours. @{ */
@@ -138,20 +139,6 @@ nss_act_t nbs_act(const nss_model_t *m, nss_ev_t ev, int x, int y)
 }
 
 /**
- * @brief FNV-1a over bytes.
- * @param h The hash so far.  @param p The bytes.  @param n Their count.
- * @return The hash.
- */
-static uint32_t fnv(uint32_t h, const void *p, size_t n)
-{
-    const uint8_t *b = (const uint8_t *)p;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
-    }
-    return h;
-}
-
-/**
  * @brief The bar of a button's hold.
  * @param m The model.  @param hold The button's nss_hold_t.
  * @return Per mille.
@@ -163,23 +150,23 @@ static uint16_t bar_of(const nss_model_t *m, uint8_t hold)
 
 uint32_t nbs_sum(const nss_model_t *m)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     const bool fr = nss_free_runs(m);
-    h = fnv(h, &fr, sizeof fr);
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->bond.st, 1u);
-    h = fnv(h, &m->bond.num, sizeof m->bond.num);
-    h = fnv(h, &m->bond.secs, 1u);
-    h = fnv(h, &m->bond.bonds, 1u);
-    h = fnv(h, &m->bond.link, 1u);
-    h = fnv(h, &m->bond.app_mode, sizeof m->bond.app_mode);
-    h = fnv(h, &m->bond.app_note, 1u);
-    h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
-    h = fnv(h, &m->ports_on, sizeof m->ports_on);
-    h = fnv(h, &m->ui.back_down, sizeof m->ui.back_down);
+    h = gfx_key_bytes(h, &fr, sizeof fr);
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->bond.st, 1u);
+    h = gfx_key_bytes(h, &m->bond.num, sizeof m->bond.num);
+    h = gfx_key_bytes(h, &m->bond.secs, 1u);
+    h = gfx_key_bytes(h, &m->bond.bonds, 1u);
+    h = gfx_key_bytes(h, &m->bond.link, 1u);
+    h = gfx_key_bytes(h, &m->bond.app_mode, sizeof m->bond.app_mode);
+    h = gfx_key_bytes(h, &m->bond.app_note, 1u);
+    h = gfx_key_bytes(h, &m->rail_asked, sizeof m->rail_asked);
+    h = gfx_key_bytes(h, &m->ports_on, sizeof m->ports_on);
+    h = gfx_key_bytes(h, &m->ui.back_down, sizeof m->ui.back_down);
     const uint16_t pm = m->hold_on >= NSS_HOLD_B_PAIR ? m->hold_pm : 0u;
-    h = fnv(h, &m->hold_on, 1u);
-    return fnv(h, &pm, sizeof pm);
+    h = gfx_key_bytes(h, &m->hold_on, 1u);
+    return gfx_key_bytes(h, &pm, sizeof pm);
 }
 
 /**

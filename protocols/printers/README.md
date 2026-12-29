@@ -212,14 +212,14 @@ Not known: the ranges of speed and density, the compressed raster type
 a job, the S001's preferred connection parameters (the file takes the
 T50M Pro's), and the length and gap of its labels (the file's one roll,
 12 x 30mm with no gap, stands for them). A 12mm label takes the narrow
-layout of `shared/ui/include/label/label_layout.h`: the code at 3 dots a module, then
+layout of `shared/label/include/label_layout.h`: the code at 3 dots a module, then
 DUT NAME or the id; it needs about 20mm of length.
 
 ## Release bundle
 
 Each release carries every file here in one text asset,
 `rcbench-printers-vX.Y.Z.txt`, signed with the release key as the
-firmware images are (`tools/sign_images.sh`, [SECURITY.md](../../SECURITY.md)).
+firmware images are (`tools/sign_images.sh`, [Release signatures](../../docs/ReleaseSignatures.md)).
 `tools/printer_files.py --bundle OUT --version vX.Y.Z FILE...` writes it;
 `--check-bundle --version vX.Y.Z BUNDLE` reads it by the panel's rules
 (`prnb_read()` in [shared/prnfiles](../../shared/prnfiles/include/prn_bundle.h)).

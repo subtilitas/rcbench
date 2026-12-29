@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "display-fit"
+number = 1
 where = ["build"]
 
 [problem.en]
@@ -47,6 +48,7 @@ more = """\
 
 [[problem]]
 id = "solder-order"
+number = 2
 where = ["build"]
 
 [problem.en]
@@ -74,6 +76,7 @@ steps = [
 
 [[problem]]
 id = "capacitor-1500uf"
+number = 3
 where = ["build"]
 
 [problem.en]
@@ -100,6 +103,7 @@ do = "Lass ihn weg. Entferne ihn, falls er am Eingang sitzt."
 
 [[problem]]
 id = "large-holes-wire"
+number = 4
 where = ["build"]
 
 [problem.en]
@@ -127,6 +131,7 @@ do = "Nimm Litze mit 1mm² bis 1,5mm²."
 
 [[problem]]
 id = "xt60-socket"
+number = 5
 where = ["build"]
 
 [problem.en]
@@ -160,6 +165,7 @@ steps = [
 
 [[problem]]
 id = "two-gnd-wires"
+number = 6
 where = ["build"]
 
 [problem.en]
@@ -180,6 +186,7 @@ do = "Schließe beide an. Für die Funktion genügt eine."
 
 [[problem]]
 id = "meter-carrier"
+number = 7
 where = ["build"]
 
 [problem.en]
@@ -219,6 +226,7 @@ do = """\
 
 [[problem]]
 id = "meter-ina3221-225k"
+number = 8
 where = ["build"]
 
 [problem.en]
@@ -249,6 +257,7 @@ more = "[Der Strommonitor](Carrier-de.md#der-strommonitor)"
 
 [[problem]]
 id = "input-needs-15v"
+number = 9
 where = ["band", "supply"]
 texts = ["P5_IN_WHY"]
 
@@ -292,6 +301,7 @@ more = "[Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)"
 
 [[problem]]
 id = "pd-mini-not-answering"
+number = 10
 where = ["supply", "receiver"]
 texts = ["SUP_NOT_ANSWERING", "SUP_MODEL", "SUP_PD_NO_PINS", "RXS_NO_ANSWER", "RXS_NO_PDMINI"]
 
@@ -316,7 +326,7 @@ steps = [
 check = """\
   SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF \
   after every start; this is the normal state."""
-more = "[The PD mini's rows](Screens.md#the-pd-minis-rows)"
+more = "[The PD mini's rows](Screens-bench.md#the-pd-minis-rows)"
 
 [problem.de]
 title = """\
@@ -342,10 +352,11 @@ steps = [
 check = """\
   Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang \
   ist nach jedem Start AUS; das ist der Normalzustand."""
-more = "[Die Zeilen des PD mini](Screens-de.md#die-zeilen-des-pd-mini)"
+more = "[Die Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)"
 
 [[problem]]
 id = "pd-mini-voltage-limit"
+number = 11
 where = ["supply"]
 
 [problem.en]
@@ -355,7 +366,7 @@ why = """\
   the PD mini only steps the voltage down. Its output stays at least 0.7V \
   under its input."""
 do = "feed the PD mini from a USB-C PD source with a higher voltage."
-more = "[Supply](Screens.md#supply)"
+more = "[Supply](Screens-bench.md#supply)"
 
 [problem.de]
 title = "Die Ausgangsspannung des PD mini lässt sich nicht höher stellen"
@@ -364,4 +375,4 @@ why = """\
   Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens \
   0,7V unter dem Eingang."""
 do = "Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung."
-more = "[Netzteil](Screens-de.md#netzteil)"
+more = "[Netzteil](Screens-bench-de.md#netzteil)"

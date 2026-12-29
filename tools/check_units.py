@@ -128,6 +128,8 @@ CAPS = re.compile(r"(?:(?<![\w.])|(?<=\.\.))(" + NUMBER
 STRING_FILES = (
     "shared/text/",
     "shared/ui/",
+    "shared/label/",
+    "shared/node_link/",
     "shared/webaccess/wa_page.c",
     "shared/servo/servo_report.c",
     "shared/servo/servo_limrun_report.c",

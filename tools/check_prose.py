@@ -6,10 +6,10 @@ The rules, each a name in the output and in tools/check_prose_allow.txt:
 - dash            " -- " used as a dash.
 - marketing       powerful, seamless, robust, blazing, comprehensive,
                   simply, just, easy (whole words, any case).
-- narrator-en     we, our, us in an English page.
+- narrator-en     "we", "our", "us" in an English page.
 - narrator-de     wir, unser in a German page.
-- history-en      previously, now, no longer, used to, formerly in an
-                  English page.  "no longer than" and "used to" after a
+- history-en      "previously", "now", "no longer", "used to", "formerly" in
+                  an English page.  "no longer than" and "used to" after a
                   form of "be" or a modal verb ("is used to") are left out.
 - history-de      bisher, jetzt, nicht mehr in a German page.  "nicht mehr
                   als" (no more than) is left out.  A word in capitals is a

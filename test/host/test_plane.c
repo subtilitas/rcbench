@@ -4,6 +4,9 @@
  *         combination of counts, the positions' order, sides and partners, what
  *         a position keeps through a change of counts, and every refusal.
  *
+ * A type goes from each combination of its counts to each other one and
+ * back, and every position holds what it held.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdlib.h>

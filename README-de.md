@@ -17,14 +17,14 @@ Network) mit 1Mbit/s verbindet die beiden.
 
 Releases bis 0.22.1 laufen auf dem ESP32-S3-Panel. Was die Update-Suche
 jedes Panels anbietet, steht in
-[Bildschirme: Die Release-Linie](docs/Screens-de.md#die-release-linie).
+[Bildschirme: Die Release-Linie](docs/Screens-setup-de.md#die-release-linie).
 
 **Stand.** Das Panel und der IOmcu arbeiten über CAN mit 1Mbit/s auf einem
 Prüfstand mit einem PD mini als Netzteil, Servos und einem ESC zusammen.
 Ein Betatester setzt Release-Builds ein. Das Timing der Ausgänge (Bitbreiten,
 Frame-Perioden, Antwortverzögerungen) wurde nicht mit einem Messgerät geprüft.
-[STATUS.md](STATUS.md) (englisch) hält fest, was umgesetzt, offen oder nicht
-geplant ist.
+[STATUS.md](STATUS.md) (englisch) sagt, was funktioniert, was begrenzt ist
+und unter welcher Bedingung.
 
 ## Hier anfangen
 
@@ -78,7 +78,7 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Anforderungen und ihre Umsetzung | [Worum es geht](docs/Manifest-de.md) |
 | Regeln und Prüfungen für eine Änderung | [CONTRIBUTING.md](CONTRIBUTING.md) (englisch) |
 | Toolchains, Befehle, Quellbaum, CI | [Bauen](docs/Building-de.md) |
-| Stand, offene Punkte und Entscheidungen | [STATUS.md](STATUS.md) (englisch) |
+| Was funktioniert, was begrenzt ist, was offen ist | [STATUS.md](STATUS.md) (englisch) |
 | Das CAN-Protokoll zwischen den Platinen | [Der Link](docs/Link-de.md) |
 | Funktionen des C-Codes | [C-API-Referenz](https://subtilitas.github.io/rcbench/api/): Webseite, englisch, von Doxygen aus den Kommentaren im Quelltext erzeugt |
 | Texte und Sprachen des Panels | [Sprache der Oberfläche](docs/Language-de.md) |
@@ -153,11 +153,11 @@ warranty of any kind“ der MIT-Lizenz gilt.
 | OUTPUTS | zeigt die den IOmcu-Pins zugeordneten Protokolle und die jeweils angesteuerten Pins; die maßstäbliche Platinenzeichnung unter OUTPUTS zeigt, wo die Leitungen anzuschließen sind | gebaut und auf dem Host getestet |
 | SETUP | Einstellungen im dunklen oder hellen Design, gespeichert im NVS (Non-Volatile Storage) | gebaut |
 | SETUP > PANEL | `Zeitzone` (10 Zonen, standardmäßig BERLIN) bestimmt die Zeitzone für gespeicherte und angezeigte Zeitstempel von Dateien. Die Uhr ist nach jedem Einschalten ungestellt. Bei jeder Verbindung mit dem Heimnetz wird sie einmal innerhalb von 30000ms per SNTP (Simple Network Time Protocol) von `pool.ntp.org` gestellt. `Bilddrehung` dreht Bild und Touch um 180° | gebaut und auf dem Host getestet; die Platine hat keinen RTC-Chip (Real-Time Clock); ein gedrehtes Bild auf SERVO LIVE im Sweep brauchte 3,8 bis 4,8ms (TURN) bei 30,2fps, ungedreht 39 bis 45fps; 180° im Stillstand ist nicht gemessen |
-| SETUP > LAYOUT | auf dem rbmod-Carrier die Stecker in der unteren Wand mit GPIO und Protokoll jeder Position; das einzige Bedienelement ist die Wahl der Version des Carriers, V1 oder V2 ([Layout](docs/Screens-de.md#layout), [V1 oder V2](docs/Carrier-de.md#v1-oder-v2)) | gebaut und auf dem Host getestet |
+| SETUP > LAYOUT | auf dem rbmod-Carrier die Stecker in der unteren Wand mit GPIO und Protokoll jeder Position; das einzige Bedienelement ist die Wahl der Version des Carriers, V1 oder V2 ([Layout](docs/Screens-setup-de.md#layout), [V1 oder V2](docs/Carrier-de.md#v1-oder-v2)) | gebaut und auf dem Host getestet |
 | SETUP > WIRELESS, IMU | die Bluetooth-IMU (Inertial Measurement Unit) WitMotion BWT901CL als Winkelquelle der Servoläufe ([Die Bluetooth-IMU](docs/IMU-de.md)) | gebaut und auf dem Host getestet |
-| Servoetiketten | ein Bluetooth-Etikettendrucker, gebunden unter SETUP > WIRELESS und beschrieben durch eine [Druckerdatei](docs/Printers-de.md), druckt das Etikett eines Servos; ein [QR-Scanner](docs/Screens-de.md#sensors-der-qr-scanner) GM861S an der Stiftleiste P3 liest es | gebaut und auf dem Host getestet |
+| Servoetiketten | ein Bluetooth-Etikettendrucker, gebunden unter SETUP > WIRELESS und beschrieben durch eine [Druckerdatei](docs/Printers-de.md), druckt das Etikett eines Servos; ein [QR-Scanner](docs/Screens-setup-de.md#sensors-der-qr-scanner) GM861S an der Stiftleiste P3 liest es | gebaut und auf dem Host getestet |
 | Logic Analyser | ein eigenes Image des IOmcu, installiert über SETUP > IOMCU, zeichnet bis zu 4 Signalleitungen auf und speichert die Aufnahme auf der Karte ([Der Logic Analyser des Prüfstands](docs/LogicAnalyser-de.md)) | gebaut und auf dem Host getestet |
-| Screenshot, Sicherung der Einstellungen | ein Halten von 1000ms auf dem leeren Teil des Bands nimmt die Anzeige auf, und SPEICH. schreibt sie als PNG-Datei auf die Karte ([Screenshot](docs/Screens-de.md#screenshot)); SETUP > SD CARD speichert und lädt die Einstellungen ([Die Sicherung der Einstellungen](docs/Screens-de.md#sd-card-die-sicherung-der-einstellungen)) | gebaut und auf dem Host getestet |
+| Screenshot, Sicherung der Einstellungen | ein Halten von 1000ms auf dem leeren Teil des Bands nimmt die Anzeige auf, und SPEICH. schreibt sie als PNG-Datei auf die Karte ([Screenshot](docs/Screens-de.md#screenshot)); SETUP > SD CARD speichert und lädt die Einstellungen ([Die Sicherung der Einstellungen](docs/Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen)) | gebaut und auf dem Host getestet |
 
 ## Displaywechsel: ESP32-P4-Panel ab 0.23.0
 

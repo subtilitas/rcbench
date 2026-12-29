@@ -12,6 +12,7 @@
 #include <stdio.h>
 
 #include "ui_layout.h"
+#include "ui_problem.h"
 #include "ui_screen.h"
 #include "ui_screen_test.h"
 #include "ui_text.h"
@@ -123,6 +124,12 @@ void ui_router_alert_draw(gfx_canvas_t *c, const char *text, bool closable)
                                             : success ? UI_C_OK
                                                       : UI_C_DANGER_FILL);
     const gfx_color_t ink = ui_fill_ink(fill);
+    /* An error's text ends with its problem's number (ui_problem.h). */
+    char line[UI_ALERT_MAX + UI_PROBLEM_WORD + 3];
+    if (!success) {
+        ui_problem_line(text, line, sizeof(line));
+        text = line;
+    }
     const int y = PANEL_H - ALERT_H;
     /* One row centered in the band's height. */
     const int y1 = y + (ALERT_H - gfx_text_height(ALERT_FONT, 1)) / 2;

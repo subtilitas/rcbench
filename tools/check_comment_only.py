@@ -34,28 +34,19 @@ SPDX-License-Identifier: MIT
 
 import argparse
 import ast
+import functools
 import re
 import subprocess
 import sys
+
+from lib import git as lib_git
 
 C_SUFFIXES = (".c", ".h")
 PY_SUFFIXES = (".py",)
 
 
-def git(*args: str) -> str:
-    """Run git and return its standard output.
-
-    Args:
-        *args: The git arguments.
-
-    Returns:
-        The output as text.
-
-    Raises:
-        subprocess.CalledProcessError: git exits non-zero.
-    """
-    return subprocess.run(("git",) + args, check=True, capture_output=True,
-                          text=True).stdout
+# git's standard output as text, in the directory the tool runs in.
+git = functools.partial(lib_git.output, root=None)
 
 
 def read(ref: str | None, path: str) -> str | None:

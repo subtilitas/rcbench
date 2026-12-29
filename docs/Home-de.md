@@ -45,7 +45,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
 | Mit STOP stoppen und STOP lösen | [STOP: anhalten und lösen](Stop-de.md) |
-| Jede Einzelheit einer Seite nachschlagen | [Bildschirme](Screens-de.md) |
+| Jede Einzelheit einer Seite nachschlagen | [Bildschirme](Screens-de.md) (was alle Bildschirme teilen, und wo jeder steht), [Bildschirme: Arbeiten am Prüfstand](Screens-bench-de.md), [Bildschirme: SETUP](Screens-setup-de.md) |
 | Ein Servo testen, seine mechanische Endlage im eingebauten Zustand messen oder zwei Servos abgleichen | [Servoverfahren](Servo-de.md) |
 | Alle Servos eines Modells nacheinander einstellen und die Seiten vergleichen | [Modelle](Planes-de.md) |
 | Die Einstellungen eines KST- oder Chaservo-Servos auslesen, sichern und ändern | [Servoprogrammierung für KST- und Chaservo-Servos](ServoProgrammer-de.md) |
@@ -67,8 +67,8 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Ein Modul an seinem eigenen Bildschirm einstellen | [Die eigenen Einstellungen der Module](Nodes-setup-de.md) |
 | Die Status-LED eines Moduls mit dem ESP32-C6-Zero lesen | [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md) |
 | Einen Etikettendrucker über eine Beschreibungsdatei ergänzen | [Druckerdateien für Etikettendrucker](Printers-de.md) |
-| Den QR-Scanner (Quick Response) für Servoetiketten verdrahten und einrichten | [Verdrahtung des QR-Scanners](Building-de.md#verdrahtung-des-qr-scanners), [SENSORS: der QR-Scanner](Screens-de.md#sensors-der-qr-scanner) |
-| Ein Bild der Anzeige speichern oder die Einstellungen sichern | [Screenshot](Screens-de.md#screenshot), [Die Sicherung der Einstellungen](Screens-de.md#sd-card-die-sicherung-der-einstellungen) |
+| Den QR-Scanner (Quick Response) für Servoetiketten verdrahten und einrichten | [Verdrahtung des QR-Scanners](Building-de.md#verdrahtung-des-qr-scanners), [SENSORS: der QR-Scanner](Screens-setup-de.md#sensors-der-qr-scanner) |
+| Ein Bild der Anzeige speichern oder die Einstellungen sichern | [Screenshot](Screens-de.md#screenshot), [Die Sicherung der Einstellungen](Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen) |
 | Eine Lauf-Datei im Browser ansehen | [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) (Webseite; die Dateien bleiben im Browser) |
 
 ## Entwickeln
@@ -95,10 +95,10 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die Map der INA3221-Strommonitore und ihre Abtastfenster | [Die INA3221-Map und ihre Fenster](LinkSensors-de.md) |
 | Die Befehlskonsole des IOmcu an seinem seriellen USB-Anschluss (Universal Serial Bus), ein Werkzeug für den Prüfstand | [Die Prüfstandskonsole](BenchConsole-de.md) |
 | Das Logic-Analyser-Image des IOmcu und seine Aufzeichnungen | [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md) |
+| Was ein Release signiert, was das Panel verifiziert, und die aktuellen Einschränkungen seiner Verbindungen | [Signaturen der Releases](ReleaseSignatures-de.md) |
 | Die Lizenzen des Projekts und der Teile, die es verwendet | [Lizenzen](Licenses-de.md) |
 
-Der Stand des Projekts, die offenen Punkte und die getroffenen Entscheidungen
-stehen in
+Was funktioniert, was begrenzt ist und was offen ist, steht in
 [STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md)
 (englisch).
 

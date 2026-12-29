@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The ANGLE node's deflection maths (shared/bench/hinge.c), with its
+ * @brief The angle node's deflection maths (shared/bench/hinge.c), with its
  *         calibration (shared/bench/acc_cal.c) and the QMI8658's FIFO parse
  *         (shared/sense/qmi8658.c) in front of it.
  *
@@ -12,6 +12,9 @@
  * elevation, the wrong sign on one axis, a steep hinge measured instead of
  * refused, offset and scale errors left in the angle, a jump at ±180°, and
  * a frame that averages the wrong samples.
+ *
+ * A hinge 5° off its axis reads a deflection of 30° 0.096° low when level,
+ * and 0.54° low at an elevation of 30° after a ZERO.
  *
  * SPDX-License-Identifier: MIT
  */

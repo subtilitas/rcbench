@@ -28,6 +28,7 @@
 #include "prog_choice.h"
 #include "sprog.h"
 #include "ui_card_text.h"
+#include "ui_problem.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -385,8 +386,9 @@ typedef struct {
     /** @brief The last message's lines */
     char msg[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
     int  lines;                         /**< the message's lines shown */
-    /** @brief The same lines, one after the other, a '\n' between two */
-    char bottom[KST_PANEL_MSG_LINES * KST_PANEL_LINE];
+    /** @brief The same lines, one after the other, a '\n' between two, and
+     *         the number of a warning's problem */
+    char bottom[KST_PANEL_MSG_LINES * KST_PANEL_LINE + UI_PROBLEM_WORD + 3];
 } view_text_t;
 
 /** @brief The view's texts, static: the frame draws them after kpn_view(). */
@@ -496,9 +498,12 @@ static void tab_notes(void)
     }
 }
 
-/** @brief The bottom line: the last message's lines, one under the other. */
+/** @brief The bottom line: the last message's lines, one under the other,
+ *         a warning's with its problem's number at the end. */
 static void bottom_line(void)
 {
+    const uint8_t level = msg_level(kst_prog_message(&k.prog)->level);
+    unsigned number = 0u;
     const int n = message_shown(s_view.msg);
     size_t at = 0;
 
@@ -511,9 +516,13 @@ static void bottom_line(void)
                                "%s%s", i > 0 ? "\n" : "", s_view.msg[i]);
 
         at += w > 0 ? (size_t)w : 0u;
+        if (number == 0u && level != SPROG_LV_TEXT) {
+            number = ui_problem_of_line(s_view.msg[i]);
+        }
     }
+    ui_problem_append(number, s_view.bottom, sizeof(s_view.bottom));
     k.f.view.bottom = n > 0 ? s_view.bottom : NULL;
-    k.f.view.bottom_level = msg_level(kst_prog_message(&k.prog)->level);
+    k.f.view.bottom_level = level;
 }
 
 /**
@@ -678,6 +687,12 @@ int kst_panel_shown_message_lines(void)
         ++n;
     }
     return n;
+}
+
+const char *kst_panel_shown_bottom(void)
+{
+    kpn_view();
+    return s_view.bottom;
 }
 
 gfx_rect_t kst_panel_notes_drawn(void)

@@ -145,7 +145,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
-#include "imu_ble.h"
+#include "imu_radio.h"
 #include "link_pages_control.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"

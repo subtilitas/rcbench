@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "hitec-connect"
+number = 52
 where = ["servo"]
 texts = ["HP_NO_PAGE", "HP_HELD_KST", "HP_STOP_LATCHED", "HP_UNSAFE", "HP_SESSION_ENDED", "HP_TIMEOUT", "HP_NO_LINE", "HP_SUPPLY", "HP_REFUSED", "HP_READ_FAIL", "HP_BAD_ANSWER", "HP_NOT_READ", "HP_ABORTED", "HP_ST_STOPPED", "HP_ST_STOP_LATCHED"]
 
@@ -58,6 +59,7 @@ more = "[Hitec-Programmer: Meldungen](HitecProgrammer-de.md#meldungen); [Hitec-P
 
 [[problem]]
 id = "hitec-edit-refused"
+number = 53
 where = ["servo"]
 texts = ["HP_SUM_BAD_V", "HP_E_RANGE", "HP_E_RO", "HP_E_RAW", "HP_E_UNKNOWN", "HP_E_ORDER", "HP_E_MIRROR", "HP_EDITS_PENDING", "HP_SUM_BAD"]
 
@@ -99,6 +101,7 @@ more = "[Hitec-Programmer: Ändern](HitecProgrammer-de.md#ändern)"
 
 [[problem]]
 id = "hitec-write-interrupted"
+number = 54
 where = ["servo"]
 texts = ["HP_VERIFY_FAIL", "HP_CUT_REG", "HP_CUT_SAVE", "HP_CUT_REBOOT", "HP_CUT_CHECK", "HP_CUT_CELL", "HP_CUT_SUM", "HP_REC_MIX_2", "HP_RECORD_HELD", "HP_RECORD_BAD"]
 
@@ -144,6 +147,7 @@ more = "[Hitec-Programmer: Der Vermerk eines Schreibvorgangs](HitecProgrammer-de
 
 [[problem]]
 id = "hitec-file-card"
+number = 55
 where = ["servo", "sdcard"]
 texts = ["HP_LOAD_HAND", "HP_FILE_DENIED", "HP_LOAD_END", "HP_LOAD_SKIPPED_ONE", "HP_UNIT_UNCHECKED", "HP_BACKUP_UNIT", "HP_LOAD_SKIPPED", "HP_LEAVE_RAW"]
 
@@ -157,7 +161,7 @@ do_table = [
   ["`Not saved: take off the card's write protection. If it stays, check BENCH/HITEC/CONF on a computer.`", "The card is write protected, or `BENCH`, `BENCH/HITEC` or `BENCH/HITEC/CONF` on the card is a file and no folder. Take off the write protection. If it stays, check the folders on a computer."],
   ["`The file is damaged, its end is missing: choose another one.`", "The file ends before its check line. The second line reads `A file changed by hand cannot be loaded: choose one the bench saved.`"],
   ["`1 stored value outside the settings differs. It is not loaded.`", "A value outside the settings differs between the file and the servo. It is not loaded."],
-  ["`The bench cannot check that this is the servo the backup came from. Hold only if it is.`", "RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup."],
+  ["`Hold only if this is the servo the backup came from: the bench cannot check it.`", "RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup."],
   ["`RESTORE not started, this is not surely the backup's servo: connect that one, read it.`", "RESTORE did not start, because this is not surely the servo of the backup. Connect the servo of the backup and read it. The second line reads `Confirm it with the 2s hold on the RESTORE page.`"],
   ["`2 stored values outside the settings differ. They are not loaded.`", "Values outside the settings differ between the file and the servo. They are not loaded. The line for one value reads `1 stored value outside the settings differs. It is not loaded.`"],
   ["`Stored values outside the settings not written: 1.`", "On the page of LEAVE: loaded cells that belong to no setting are counted and not written."],
@@ -174,7 +178,7 @@ do_table = [
   ["`Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.`", "Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer."],
   ["`Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.`", "Die Datei endet vor ihrer Prüfzeile. Die zweite Zeile lautet `Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.`"],
   ["`1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.`", "Ein Wert außerhalb der Einstellungen weicht zwischen Datei und Servo ab. Er wird nicht geladen."],
-  ["`Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.`", "ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist."],
+  ["`Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen.`", "ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist."],
   ["`Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.`", "ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.`"],
   ["`2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.`", "Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.`"],
   ["`Werte außerhalb der Einstellungen, nicht geschrieben: 1.`", "Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben."],
@@ -183,6 +187,7 @@ more = "[Hitec-Programmer: Servodateien](HitecProgrammer-de.md#servodateien)"
 
 [[problem]]
 id = "hitec-move-servo-ended"
+number = 56
 where = ["servo"]
 texts = ["HP_LIVE_BLOCKED", "HP_LIVE_CURRENT", "HP_LIVE_ENC", "HP_LIVE_SUPPLY", "HP_LIVE_ENC_LOST", "HP_LIVE_OWED", "HP_FIND_TIME", "HP_FIND_HALT", "HP_FIND_NEAR"]
 
@@ -226,6 +231,7 @@ more = "[Hitec: SERVO BEWEGEN und ANSCHLAG SUCHEN](HitecMove-de.md)"
 
 [[problem]]
 id = "kp-connect-port"
+number = 57
 where = ["servo"]
 texts = ["KP_R_NO_PIN", "KP_R_PORT", "KP_R_BUSY", "KP_M_NEED_DISARM", "KP_M_SUPPLY_CAPS", "KP_R_SUPPLY_RANGE", "KP_R_SUPPLY_LOW", "KP_R_NO_SUPPLY", "KP_S_SUPPLY", "KP_M_NEED_PORT"]
 
@@ -271,6 +277,7 @@ more = "[Servoprogrammierer: Der Port](ServoProgrammer-de.md#der-port)"
 
 [[problem]]
 id = "kp-connect-stopped"
+number = 58
 where = ["servo", "stop"]
 texts = ["KP_R_UNSAFE", "KP_R_UNSAFE_NODE", "KP_R_UNSAFE_NODE_HELD", "KP_R_NO_BEAT", "KP_M_STOPPED", "KP_M_STOP_LATCHED"]
 
@@ -308,6 +315,7 @@ more = "[Servoprogrammierer: Der Port](ServoProgrammer-de.md#der-port); [Servopr
 
 [[problem]]
 id = "kp-no-servo"
+number = 59
 where = ["servo"]
 texts = ["KP_S_NO_SERVO", "KP_S_READ", "KP_S_DRIVER", "KP_R_NOT_PROGRAMMING"]
 
@@ -341,6 +349,7 @@ more = "[Servoprogrammierer: Randbedingungen](ServoProgrammer-de.md#randbedingun
 
 [[problem]]
 id = "kp-write-failed"
+number = 60
 where = ["servo"]
 texts = ["KP_S_WRITE_FAILED", "KP_S_ROLLED_BACK", "KP_S_WRITE_PART", "KP_S_TORN", "KP_S_VERIFY", "KP_S_LOCKED", "KP_R_PLAN_NO_PATH", "KP_S_TOO_COMPLEX", "KP_S_BAD_PLAN", "KP_R_STAGED", "KP_R_PLAN_RULES", "KP_S_ARG", "KP_ST_ARG"]
 
@@ -392,6 +401,7 @@ more = "[Servoprogrammierer: Schreiben](ServoProgrammer-de.md#schreiben)"
 
 [[problem]]
 id = "kp-interrupted"
+number = 61
 where = ["servo"]
 texts = ["KP_M_JOURNAL", "KP_M_JOURNAL_2", "KP_M_JOURNAL_SAME", "KP_M_JOURNAL_DONE", "KP_FORGET", "KP_FROM_JOURNAL", "KP_M_DO_NOT_USE", "KP_M_JOURNAL_OTHER_2", "KP_M_BACKUP_OTHER_2", "KP_STAY_ONE", "KP_M_JOURNAL_ASK", "KP_M_INCONSISTENT", "KP_M_JOURNAL_OTHER", "KP_M_BACKUP_OTHER", "KP_S_UNCONFIRMED", "KP_M_NEED_READ", "KP_STAY"]
 
@@ -431,6 +441,7 @@ more = "[Servoprogrammierer: Ein unterbrochenes Schreiben](ServoProgrammer-de.md
 
 [[problem]]
 id = "kp-card-refused"
+number = 62
 where = ["servo", "sdcard"]
 texts = ["KP_NO_FILE_2", "KP_NO_FILE_3", "KP_M_CARD_NONE", "KP_M_CARD_NO_FAT", "KP_M_CARD_UNREADABLE", "KP_M_CARD_FULL", "KP_M_CARD_WRITE", "KP_M_STORE_FAILED", "KP_FILE_DENIED", "KP_NO_FILE_1", "KP_NO_FILE_1_NO_FAT", "KP_NO_FILE_1_UNREADABLE", "KP_NO_BACKUP_FILE", "KP_WRITE_NO_CARD", "KP_WRITE_UNREADABLE", "KP_NO_BACKUP_UNREADABLE"]
 
@@ -484,6 +495,7 @@ more = "[Servoprogrammierer: Speichern](ServoProgrammer-de.md#speichern); [Servo
 
 [[problem]]
 id = "kp-load-refused"
+number = 63
 where = ["servo", "sdcard"]
 texts = ["KP_FILE_STAY_ONE", "KP_M_NO_FILES", "KP_M_CARD_READ", "KP_M_LOAD_BAD", "KP_M_LOAD_LINE", "KP_M_LOAD_CHECKSUM", "KP_M_LOAD_TYPE", "KP_TYPE_FIRST", "KP_M_LOAD_NEWER", "KP_M_LOAD_VALUE", "KP_M_LOAD_VALUE_ANY", "KP_M_LOAD_REFUSED", "KP_M_FILE_BAD", "KP_TYPE_GUESS", "KP_FILE_STAY"]
 
@@ -537,6 +549,7 @@ more = "[Servoprogrammierer: Laden](ServoProgrammer-de.md#laden)"
 
 [[problem]]
 id = "kp-hard-limit"
+number = 64
 where = ["servo"]
 texts = ["KP_LOCKED_NOTE", "KP_M_RESTORE_REFUSED", "KP_H_DUTY_HIGH", "KP_H_DUTY_LOW", "KP_H_DUTY_COPY", "KP_H_BOOST_HIGH", "KP_H_STRETCH_INDEX", "KP_H_SPD_HIGH", "KP_H_SPD_SEL_LOW_SPD", "KP_H_UNCONT_POS_LOW", "KP_H_UNCONT_POS_HIGH", "KP_H_UNCONT_POS_SPAN", "KP_H_UNCONT_TIME_LOW", "KP_H_UNCONT_TIME_HIGH", "KP_H_LOWER_LOW", "KP_H_LOWER_MARGIN", "KP_H_UPPER_HIGH", "KP_H_UPPER_MARGIN", "KP_H_SPAN", "KP_H_NEUTRAL_LOW", "KP_H_NEUTRAL_HIGH", "KP_H_LEFT_ZERO", "KP_H_RIGHT_ZERO", "KP_M_READ_ONLY", "KP_M_READ_ONLY_2", "KP_H_GYRO_MODE", "KP_M_EDIT_LOCKED"]
 
@@ -616,6 +629,7 @@ more = "[Servoprogrammierer: Ein Wert, den ein hartes Limit ablehnt](ServoProgra
 
 [[problem]]
 id = "kp-leave"
+number = 65
 where = ["servo"]
 texts = ["KP_M_LEAVE_CUT", "KP_M_CYCLE_CUT", "KP_M_CYCLE_CUT_5V", "KP_M_CYCLE_CUT_NODE", "KP_M_CYCLED_NO_WAIT", "KP_M_LEAVE_SUPPLY"]
 
@@ -653,6 +667,7 @@ more = "[Servoprogrammierer: Verlassen](ServoProgrammer-de.md#verlassen)"
 
 [[problem]]
 id = "kp-iomcu-answer"
+number = 66
 where = ["servo"]
 texts = ["KP_ST_DOWN", "KP_ST_NO_PAGE", "KP_ST_NO_OP", "KP_O_NACK", "KP_O_REFUSED", "KP_O_DROPPED", "KP_O_RESTARTED", "KP_M_SESSION_ENDED", "KP_M_UNKNOWN_CODE", "KP_M_TIMEOUT", "KP_O_NO_ANSWER"]
 
@@ -700,6 +715,7 @@ more = "[Servoprogrammierer: Stopps und Ausfälle](ServoProgrammer-de.md#stopps-
 
 [[problem]]
 id = "plane-batch-refused"
+number = 67
 where = ["servo"]
 texts = ["PB_NO_ONE", "PB_BUSY", "PB_NODE_OFF", "PB_NODE_OLD", "PB_NODE_AWAY", "PB_NODE_TAKEN", "PB_NODE_BOND", "PB_LOST", "PB_NOT_KEPT", "PB_UNSAVED_TITLE", "PB_BATCH_BAD"]
 

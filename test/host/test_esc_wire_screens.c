@@ -24,6 +24,7 @@
 #include "outputs_pages.h"
 #include "port_view.h"
 #include "ui_board.h"
+#include "ui_problem.h"
 #include "ui_theme.h"
 
 #include "esc_wire_rig.h"
@@ -826,6 +827,38 @@ TEST_CASE(a_write_that_waits_for_the_card_says_so)
     CHECK_EQ(esc.am[0x11], 0u);
 }
 
+/** @brief The widest string drawn on the message line. */
+static int s_line_w;
+
+/** @brief gfx_text_watch()'s: keeps the widest string on the line 24px over
+ *         the actions. */
+static void line_watch(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    if (ink.y == ef_action_y() - 24 && ink.w > s_line_w) {
+        s_line_w = ink.w;
+    }
+}
+
+/* The message line's error is as long as its text and its number; the same
+ * line as news is the text alone. */
+TEST_CASE(an_error_ends_with_its_problems_number)
+{
+    char want[160];
+
+    draw();
+    ui_problem_line(TR(EW_MSG_CUT), want, sizeof(want));
+    CHECK(strstr(want, "(Problem ") != NULL);
+    for (int warn = 0; warn < 2; ++warn) {
+        s_line_w = 0;
+        gfx_text_watch(line_watch);
+        ef_message(&g_cv, &ewp_s.t, TR(EW_MSG_CUT), warn != 0);
+        gfx_text_watch(NULL);
+        CHECK_EQ(s_line_w, 10 * (int)gfx_text_cells(warn ? want
+                                                         : TR(EW_MSG_CUT)));
+    }
+}
+
 int main(void)
 {
     RUN(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not);
@@ -853,6 +886,7 @@ int main(void)
     RUN(a_finger_that_leaves_the_hold_abandons_it);
     RUN(the_output_pages_name_what_can_be_programmed);
     RUN(a_write_that_waits_for_the_card_says_so);
+    RUN(an_error_ends_with_its_problems_number);
     free(g_fb);
     return test_summary("esc_wire_screens");
 }

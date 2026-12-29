@@ -15,7 +15,7 @@
 #include "link_pages_kst.h"
 #include "link_port.h"
 #include "out_bind.h"
-#include "port_ref.h"
+#include "port_ref_node.h"
 
 _Static_assert(RIO_PROG_NO_PORT == RIO_NO_PPORT, "one value for no port");
 

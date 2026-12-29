@@ -148,7 +148,7 @@ Das Panel-Image bringt es nicht mit. Das Release veröffentlicht es als
 Host-Seite des Panels ausführt, und das Halten des Schritts C6-FUNK lädt es
 aus dem Release, das das Panel ausführt, oder liest es aus `BENCH/UPDATES`
 der SD-Karte, und prüft es, bevor es gesendet wird
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)).
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)).
 
 ```bash
 # das Image des C6 aus der Managed Component des Panels (ein Panel-Build
@@ -171,9 +171,9 @@ cp c6-dist/rcbench-c6-2.13.0.bin /media/sdcard/BENCH/UPDATES/
 Auf UPDATES ist der C6 Schritt 3: Meldet er eine andere Version oder einen
 anderen Build als das C6-Image des Release und sind die Schritte davor erledigt, trägt seine
 Karte `2s HALTEN ZUM C6-FUNK-UPDATE`
-([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
+([Bildschirme, Die Schritte](Screens-setup-de.md#die-schritte)).
 Die Zeile C6-FUNK auf SETUP > UPDATES > EINZELNE UPDATES (OPTIONEN, Zeile
-Einzelne Updates; [Bildschirme, Einzelne Updates](Screens-de.md#einzelne-updates))
+Einzelne Updates; [Bildschirme, Einzelne Updates](Screens-setup-de.md#einzelne-updates))
 zeigt die Version, die der C6 beim
 ersten Start seiner Verbindung gemeldet hat, oder `nicht gemeldet`, die
 Version des Release, jede mit `bN`, wenn sie einen rcbench-Build trägt
@@ -182,7 +182,7 @@ bei Version und Build des Release `2s HALTEN: C6-FUNK NEU INSTALLIEREN`.
 Images einer esp_hosted-Version mit anderen Einstellungen melden dieselbe
 Version; die Build-Nummer unterscheidet sie ([Das C6-Image](#das-c6-image)). Das Halten holt zuerst das
 Image, solange es nicht im Speicher ist
-([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Das Halten ist aktiv, wenn
+([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)). Das Halten ist aktiv, wenn
 die Verbindung
 zum C6 nicht ausgefallen ist, die Bench SAFE ist und kein ARM wartet, der
 Netzteilausgang aus ist, kein Aufzeichnungslauf offen ist, keine
@@ -190,7 +190,7 @@ Platinenzeichnung geladen wird, weder das IOmcu-Update noch Download oder
 Installation des Panels laufen, das WLAN aus ist, die Start-Task `blestart`
 von Bluetooth LE nicht läuft, kein Update eines Funkgeräts läuft und keine
 Servo- oder ESC-Programmierung einen Port belegt
-([Bildschirme: Die Funkgeräte](Screens-de.md#die-funkgeräte)). Ein Tippen auf das graue Halten zeigt den Grund
+([Bildschirme: Die Funkgeräte](Screens-setup-de.md#die-funkgeräte)). Ein Tippen auf das graue Halten zeigt den Grund
 im Alarmband. Das Update läuft auf der Task `c6upd` (Kern 0, Priorität 2, Stack
 4.096 Bytes, beim ersten Update angelegt), ein Schritt nach dem anderen:
 

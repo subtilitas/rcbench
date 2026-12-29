@@ -15,7 +15,7 @@ Welches Image auf welche Platine gehört:
 | --- | --- | --- |
 | Panel, Waveshare ESP32-P4, 7 Zoll | Panel installieren oder aktualisieren | `rcbench-panel-merged.bin` |
 | IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
-| IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Träger“ | `rcbench-iomcu-rbmod-install.uf2` |
+| IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Carrier“ | `rcbench-iomcu-rbmod-install.uf2` |
 
 1. **Teile.** Wähle die Funktionen im
    [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
@@ -113,8 +113,8 @@ Release ab, das er hat:
 | 0.19.0 oder neuer | über CAN (Controller Area Network) vom Panel, [Der IOmcu über CAN](#der-iomcu-über-can) |
 
 Läuft das Panel, installiert es ein späteres Release über WLAN
-([Bildschirme: WLAN](Screens-de.md#wlan)) oder lädt es von GitHub
-([Bildschirme: Updates](Screens-de.md#updates)). Beide nehmen das
+([Bildschirme: WLAN](Screens-setup-de.md#wlan)) oder lädt es von GitHub
+([Bildschirme: Updates](Screens-setup-de.md#updates)). Beide nehmen das
 Release-Asset `rcbench-panel-p4-vX.Y.Z.bin`; die Update-Prüfung sucht diesen
 Namen in den `SHA256SUMS` des Releases.
 
@@ -123,7 +123,7 @@ exFAT-Volume (extended FAT). Eine Karte bis 2TB lässt sich daher mit ihrem
 Auslieferungsformat einbinden. Das Panel liest kein NTFS (New Technology File
 System), keine Karte mit GPT (GUID-Partitionstabelle) und kein Volume über
 2TiB, und es formatiert keine Karte ([Bildschirme: Das Format der
-SD-Karte](Screens-de.md#das-format-der-sd-karte)). Eine Karte von einem
+SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)). Eine Karte von einem
 Prüfstand mit 0.21.0 oder älter enthält Dateien in Ordnern, die das Panel
 nicht liest ([unten](#die-sd-karte-von-0210-und-älter)).
 
@@ -246,7 +246,7 @@ sich beide Platinen vor und nach dem Update.
    `2s HALTEN ZUM IOMCU-UPDATE` 2s. Nach SCHRITT ÜBERSPRINGEN steht
    dasselbe Halten auf SETUP > UPDATES > OPTIONEN > Einzelne Updates. Der
    Fortschritt füllt den Bildschirm ([Bildschirme:
-   IOmcu-Update](Screens-de.md#iomcu-update)), und zurück auf UPDATES
+   IOmcu-Update](Screens-setup-de.md#iomcu-update)), und zurück auf UPDATES
    meldet das Band `IOmcu auf X.Y.Z aktualisiert.`.
 
 Das Update schreibt den Slot, aus dem der IOmcu nicht läuft. Seine
@@ -280,7 +280,7 @@ gemeldet`).
    das Panel das Image lädt; ohne eines kopiere vorher
    `rcbench-c6-2.13.0.bin` aus dem Release nach `BENCH/UPDATES` der
    SD-Karte, und das Halten lautet `2s HALTEN: UPDATE VON DER SD-KARTE`
-   ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Danach zählt
+   ([Bildschirme: Geräte-Images](Screens-setup-de.md#geräte-images)). Danach zählt
    die Taste `C6-UPDATE 0%` bis `100%`.
 3. Das Band meldet `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet
    neu.`, und das Panel startet 3s später neu. Nach dem nächsten
@@ -296,7 +296,7 @@ angenommen (Panel v0.24.1-rc6). Wie lange es dauert, ist nicht gemessen.
 ### Die SD-Karte von 0.21.0 und älter
 
 Das Panel hält seine Dateien auf der SD-Karte (Secure Digital) in Ordnern
-unter `BENCH` und `USER` ([Logs](Screens-de.md#logs)). Es verschiebt nichts,
+unter `BENCH` und `USER` ([Logs](Screens-bench-de.md#logs)). Es verschiebt nichts,
 was eine Karte von 0.21.0 oder älter hält, und liest dies nicht:
 
 | 0.21.0 und älter | Gelesen aus | Am Computer |
@@ -404,7 +404,7 @@ picotool load -v -x -p 0 firmware/iomcu/build/rcbench-iomcu.uf2
 
 Der Flash des Panels, 32MB, hat zwei Anwendungs-Slots mit je 8.126.464
 Bytes (7936KiB), `ota_0` und `ota_1`, damit sich das Panel über WLAN selbst
-aktualisiert ([Bildschirme: WLAN](Screens-de.md#wlan)). Die Tabelle ist
+aktualisiert ([Bildschirme: WLAN](Screens-setup-de.md#wlan)). Die Tabelle ist
 `firmware/panel/partitions.csv`:
 
 | Offset | Teil |
@@ -603,9 +603,9 @@ also weiter konfiguriert aus, während die Leitung keinen Impuls liefert.
 
 Öffne am Panel **SETUP > OUTPUTS** und wähle `SERVO PWM` in der Liste. Bei
 einer Platine mit Zeichnung tippst du die Taste des Pins auf der Zeichnung an
-([Platinenansicht](Screens-de.md#die-platinenansicht)); Masseanschlüsse sind
+([Platinenansicht](Screens-setup-de.md#die-platinenansicht)); Masseanschlüsse sind
 mit `G` markiert, Versorgungspins mit ihrer Spannung. Sonst markierst du das
-Feld des Pins ([Rasteransicht](Screens-de.md#die-rasteransicht)).
+Feld des Pins ([Rasteransicht](Screens-setup-de.md#die-rasteransicht)).
 
 **Miss den Pin, bevor du das Servo anschließt.**
 

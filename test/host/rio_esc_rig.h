@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief The bench the rio_esc suites run on: the ESC programmers' node half
- *         (shared/ui/node_link/rio_esc.c) over the remote IOmcu context
- *         (shared/ui/node_link/rio.c), whose tunnel is a model that runs each
+ *         (shared/node_link/rio_esc.c) over the remote IOmcu context
+ *         (shared/node_link/rio.c), whose tunnel is a model that runs each
  *         frame on the node IOmcu's link dispatch (shared/link/link_dev.c) as
  *         the node runs it on its UART: in order, to the first NACK, each job
  *         costing tr_cost ms of the far end's clock.

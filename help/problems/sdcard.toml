@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "card-not-fat"
+number = 99
 where = ["sdcard"]
 texts = ["LOG_CARD_NO_FAT", "SPLASH_CARD_NO_FAT"]
 
@@ -19,7 +20,7 @@ steps = [
     table. The panel formats no card.""",
   "Put the card in and tap RESCAN.",
 ]
-more = "[The SD card's format](Screens.md#the-sd-cards-format)"
+more = "[The SD card's format](Screens-bench.md#the-sd-cards-format)"
 
 [problem.de]
 title = "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`"
@@ -36,10 +37,11 @@ steps = [
     MBR-Partitionstabelle. Das Panel formatiert keine Karte.""",
   "Stecke die Karte ein und tippe auf AKTUALISIEREN.",
 ]
-more = "[Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)"
+more = "[Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)"
 
 [[problem]]
 id = "run-not-recorded"
+number = 100
 where = ["band", "sdcard"]
 texts = ["ALERT_NO_CARD_RUN", "ALERT_CARD_NO_FAT_RUN", "ALERT_CARD_UNREADABLE", "ALERT_CARD_FULL", "ALERT_CARD_SLOW"]
 
@@ -59,7 +61,7 @@ do_table = [
   ["`The card is too slow: run not recorded. Use another card.`", "every row was dropped, so there is no file for this run", "Use another card."],
 ]
 more = """\
-  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+  [The card's messages in a run](Screens-bench.md#the-cards-messages-in-a-run)"""
 
 [problem.de]
 title = "Ein Lauf wird nicht aufgezeichnet"
@@ -79,10 +81,11 @@ do_table = [
 ]
 more = """\
   [Die Meldungen der Karte in einem \
-  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
+  Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)"""
 
 [[problem]]
 id = "recording-incomplete"
+number = 101
 where = ["band", "sdcard"]
 texts = ["ALERT_CARD_GAPS", "ALERT_CARD_ROWS_PAST", "ALERT_CARD_ROWS_SHORT", "ALERT_CARD_LAST_WRITE"]
 
@@ -111,7 +114,7 @@ steps = [
   "Repeat the run.",
 ]
 more = """\
-  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+  [The card's messages in a run](Screens-bench.md#the-cards-messages-in-a-run)"""
 
 [problem.de]
 title = "Eine Aufzeichnung hat Lücken oder endet früh"
@@ -138,10 +141,11 @@ steps = [
 ]
 more = """\
   [Die Meldungen der Karte in einem \
-  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
+  Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)"""
 
 [[problem]]
 id = "logs-folder"
+number = 102
 where = ["sdcard"]
 
 [problem.en]
@@ -160,7 +164,7 @@ steps = [
 ]
 more = """\
   [Which logs are written, and \
-  where](Screens.md#sd-card-which-logs-are-written-and-where)"""
+  where](Screens-setup.md#sd-card-which-logs-are-written-and-where)"""
 
 [problem.de]
 title = "Die Browserseite zeigt die neuesten Aufzeichnungen nicht"
@@ -179,10 +183,11 @@ steps = [
 ]
 more = """\
   [Welche Logs geschrieben werden, und \
-  wohin](Screens-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)"""
+  wohin](Screens-setup-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)"""
 
 [[problem]]
 id = "date-1980"
+number = 103
 where = ["sdcard"]
 texts = ["FM_INFO_NO_TIME"]
 
@@ -197,7 +202,7 @@ why = """\
 do = """\
   open WI-FI and join your home network. The panel then takes the time \
   from the internet. Files written before that keep their date."""
-more = "[Time zone and the clock](Screens.md#panel-time-zone-and-the-clock)"
+more = "[Time zone and the clock](Screens-setup.md#panel-time-zone-and-the-clock)"
 
 [problem.de]
 title = "Dateien tragen das Jahr 1980"
@@ -211,10 +216,11 @@ do = """\
   Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es holt sich \
   dann die Zeit aus dem Internet. Dateien, die vorher geschrieben wurden, \
   behalten ihr Datum."""
-more = "[Zeitzone und Uhr](Screens-de.md#panel-zeitzone-und-uhr)"
+more = "[Zeitzone und Uhr](Screens-setup-de.md#panel-zeitzone-und-uhr)"
 
 [[problem]]
 id = "wifi-buttons-grey"
+number = 104
 where = ["wifi"]
 texts = ["WF_NEEDS_1", "WF_NEEDS_2", "WF_NEEDS_UPDATE"]
 
@@ -232,7 +238,7 @@ steps = [
     running: wait for its end.`, wait for the end of the update.""",
   "Start Wi-Fi again.",
 ]
-more = "[Wi-Fi](Screens.md#wi-fi)"
+more = "[Wi-Fi](Screens-setup.md#wi-fi)"
 
 [problem.de]
 title = "Die Tasten auf WI-FI sind grau"
@@ -248,4 +254,4 @@ steps = [
     läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.""",
   "Starte das WLAN erneut.",
 ]
-more = "[WLAN](Screens-de.md#wlan)"
+more = "[WLAN](Screens-setup-de.md#wlan)"

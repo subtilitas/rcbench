@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The FT5x06 touch decoder (shared/touch/ft5x06.c), the map of the
- *         ES3C28P's FT6336G and the M5 Dial's FT3267.
+ *         ES3C28P's FT6336G and the M5Stack Dial's FT3267.
  *
  * The failures this is about: a coordinate read from the wrong byte or
  * with the flag bits of its high byte left in, and a report the part

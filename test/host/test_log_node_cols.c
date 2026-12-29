@@ -23,8 +23,8 @@
 #include "log_node.h"
 #include "log_writer.h"
 #include "srv_win_log.h"
-#include "../../shared/ui/node_link/srv_win_log_test.h"
-#include "../../shared/ui/node_link/srv_win_test.h"
+#include "../../shared/node_link/srv_win_log_test.h"
+#include "../../shared/node_link/srv_win_test.h"
 
 /* ------------------------------------------------------------- the sink */
 

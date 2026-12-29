@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "iomcu-no-can-update"
+number = 41
 where = ["band", "updates"]
 texts = ["ALERT_CU_USB"]
 to = "0.18.0"
@@ -41,6 +42,7 @@ more = "[Der IOmcu über CAN](FirstRun-de.md#der-iomcu-über-can)"
 
 [[problem]]
 id = "github-answer-unusable"
+number = 42
 where = ["updates"]
 texts = ["UPD_FAIL_UNEXPECTED", "UPD_REL_VERSION", "UPD_REL_TOO_BIG"]
 to = "0.23.18"
@@ -70,7 +72,7 @@ steps = [
     From then on the panel finds releases by itself. The setting STABLE is \
     not affected.""",
 ]
-more = "[Updates](Screens.md#updates)"
+more = "[Updates](Screens-setup.md#updates)"
 
 [problem.de]
 title = """\
@@ -97,4 +99,4 @@ steps = [
     Danach findet das Panel neue Releases selbst. Die Einstellung STABLE \
     ist nicht betroffen.""",
 ]
-more = "[Updates](Screens-de.md#updates)"
+more = "[Updates](Screens-setup-de.md#updates)"

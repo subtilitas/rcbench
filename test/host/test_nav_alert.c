@@ -7,6 +7,7 @@
  * - an_alert_survives_navigation
  * - a_two_row_alert_fits_two_rows_of_the_band
  * - a_long_alert_draws_on_two_rows
+ * - an_alert_ends_with_its_problems_number
  * - an_alert_clears_after_30_s_and_a_new_one_starts_again
  * - the_frame_an_alert_arrives_in_does_not_count
  * - an_alert_is_withdrawn_only_while_it_still_shows
@@ -36,6 +37,7 @@
  */
 
 #include "nav_rig.h"
+#include "ui_problem.h"
 #include "../../shared/ui/frame/ui_screen_test.h"
 #include "../../shared/ui/frame/ui_text_test.h"
 
@@ -492,6 +494,42 @@ TEST_CASE(a_long_alert_draws_on_two_rows)
     CHECK_EQ(alert_ink(top, top + 12) + alert_ink(top + 32, H), 0);
 }
 
+/** @brief The cells drawn in the alert band, its "x" left out. */
+static int s_alert_cells;
+
+/** @brief gfx_text_watch()'s: counts what shows in the alert band. */
+static void alert_watch(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    if (ink.y >= H - UI_ALERT_H && ink.x < W - 24) {
+        s_alert_cells += ink.w / 10;
+    }
+}
+
+/* An alert a problem names ends with the problem's number; the text the band
+ * holds is the alert's own.  A success has none. */
+TEST_CASE(an_alert_ends_with_its_problems_number)
+{
+    char want[UI_ALERT_MAX + UI_PROBLEM_WORD + 3];
+    fresh();
+    to_overview();
+    const char *text = ui_tr(TX_ALERT_I3221_RESET);
+    ui_problem_line(text, want, sizeof(want));
+    CHECK(strstr(want, " (Problem ") != NULL);
+    gfx_text_watch(alert_watch);
+    ui_router_set_alert(text);
+    s_alert_cells = 0;
+    ui_router_render(&cv, 0);
+    CHECK_EQ(s_alert_cells, (int)gfx_text_cells(want));
+    CHECK_STR_EQ(ui_router_alert(), text);
+    ui_router_set_alert(NULL);
+    ui_router_set_success(text);
+    s_alert_cells = 0;
+    ui_router_render(&cv, 0);
+    CHECK_EQ(s_alert_cells, (int)gfx_text_cells(text));
+    gfx_text_watch(NULL);
+}
+
 /* The band's other states: armed, and a fault badge.  Rendered here rather
  * than only on a faulted bench. */
 TEST_CASE(the_band_shows_what_is_wrong)
@@ -738,6 +776,7 @@ int main(void)
     RUN(an_alert_survives_navigation);
     RUN(a_two_row_alert_fits_two_rows_of_the_band);
     RUN(a_long_alert_draws_on_two_rows);
+    RUN(an_alert_ends_with_its_problems_number);
     RUN(an_alert_clears_after_30_s_and_a_new_one_starts_again);
     RUN(the_frame_an_alert_arrives_in_does_not_count);
     RUN(an_alert_is_withdrawn_only_while_it_still_shows);

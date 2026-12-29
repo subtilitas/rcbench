@@ -6,6 +6,62 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Release signatures](docs/ReleaseSignatures.md) is a page of its own, in English and German, with the
+  current limitations of the network and the Bluetooth links; SECURITY.md links it.
+- Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
+  be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
+  is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.
+- Dial: a found device's row in SEARCH fits the Dial's 15 bytes with its RSSI whole: `pwr-3401 -58dBm`, not
+  `rcbench-pwr-340`. `rcbench-` is left out, a printer file and the word before the last 4 characters give way, and the
+  figure and its unit are never cut. The panel's row is as it was.
+- Developers: `tools/check_file_comments.py` fails on a comment or docstring of C, C++ and Python that holds the number
+  of a pull request or an issue, `previously`, `formerly`, `we`, `our` or a `used to` that tells what a thing did before.
+  A few comments are reworded.
+- Developers: `tools/doc_check.py` holds three more limits to `tools/doc_gaps_baseline.txt`, which only falls: a `@brief`
+  of more than 40 words, a `@param` that names only its type, and a trailing field comment whose text stands more than
+  3 times in a file. The tree starts with 1,484, 787 and 65 of them.
+- Developers: a table cell of `docs/Link.md` and `docs/Link-de.md` has at most 600 characters (`tools/check_docs.py`).
+  The rest of 14 and 17 long cells of the page map and its tables stands under the table.
+- Developers: `tools/lib/git.py` and the new `tools/lib/proc.py` replace the `git()` and `run()` helpers of
+  `check_comment_only.py`, `coverage.py`, `gen_sign_vectors.py`, `merge_texts.py`, `move_files.py`, `mutate.py`,
+  `pages_changes.py`, `rc.py`, `suite_shards.py` and `texts.py`. A tool defines no `git()` of its own.
+- Developers: the host tests share `rcnode_act.h` (the host stack's answer to an rcnode controller) and `band_status.h`
+  (`set_armed()`, copied in 15 suites): 98 lines fewer.
+- SERVO: the four rows of SERVO LABEL stand on a list of their own. The lists of the hub, LIVE, TEST, LIMIT RUN and
+  RUDDER AUTO have one row SERVO LABEL with the active servo's id; a tap opens ID prefix, SERVO ID, NEW ID, DUT name and
+  PRINT on one page, and the home tag goes back to the same place of the list it came from. The five lists are 4 rows
+  shorter each. Names and stored settings are the same ([Servo](docs/Servo.md#servo-label-rows)).
+- An error names its entry on [Problems and solutions](docs/Problems.md): the alert band, the bus-fault screen, the
+  message line of the KST, Hitec, ESC wire and YGE programmers end with a number, `(Problem 34)`. The page, the web help
+  and `help/problems.json` carry the 104 numbers, the same in English and German. An error no entry names has no number.
+- The error texts are shorter, the action first: 20 words at most a line, 40 a box of the band. FAULT's HEARTBEAT and
+  LINK_SILENT, STOP's reset, SAFE PROG and INJECT had 45 to 81 words. The ESC wire and YGE messages fit their line
+  together with the number.
+- German texts: the rbmod-Carrier has one name on the panel, in the web flasher and in the documentation; the flasher and
+  6 pages said rbmod-Träger. Verbindung, Versorgung, Prüfstand and ausgelesen replace 8 uses of other words.
+- Developers: `tools/check_texts.py --check` holds each device's name to one spelling in the panel, the nodes, the web
+  pages and the documentation (`tools/device_names.py`), counts the words of the error texts (`tools/text_length.py`) and
+  wants a reason for a forbidden word that stays in a text table. `tools/problems.py` writes
+  `shared/text/include/ui_problems.def`, the panel's table of the problem numbers, and its `--check` holds it to the
+  source, so every number shown is one the page has.
+- Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
+  and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
+  [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link
+  to a section of Screens opens that section's line in the list.
+- Developers: the connection to the nodes and the label printer's client are modules of their own below the screens,
+  `shared/node_link` and `shared/label`; the files of `shared/ui/node_link` and `shared/ui/label` that draw or word
+  something lie with their screens. `tools/check_layers.py` fails on an include of `shared/ui` from the two modules
+  ([Building](docs/Building.md#layers)).
+- Developers: `tools/prefixes.txt` names the words the files of each folder begin with and the header behind each short
+  form such as `nsp_`; `tools/check_prefixes.py --check` fails in CI on a name beside it.
+- Developers: the modelled servo and the synchronisation search, which no firmware calls, moved from `shared/servo` to
+  `test/host`. `tools/module_sources.py --check` fails on a C file of `shared/` that no source under `firmware/` reaches.
+- Developers: the compiler names a screen without a `case` in the router; SERVO NODE's own screen takes its drawing keys
+  from `gfx_key_bytes()`.
+- Developers: `tools/frame_cost.py --check` measures a mode above its ceiling again in three builds with other addresses
+  of code and data and takes the least figure. The same drawing gave 2,899 to 3,004 fills for `servo`, whose ceiling is
+  3,000.
+
 ## 0.24.2-rc1 - 2026-12-29
 
 0.24.2-rc1 is a release candidate of 0.24.2, a testing release: GitHub

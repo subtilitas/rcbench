@@ -19,8 +19,17 @@ and Python by ruff.  This tool holds the rest, one rule per kind of file:
   files of `third_party/` and `pico_sdk_import.cmake`, a copy of the SDK's
   file, are not read.
 
-A finding is a line `file<TAB>kind<TAB>name`.  There is no baseline: every
-file is held to the rules.
+- Comments of C and C++ (`firmware/`, `shared/`, `protocols/`, `test/host/`,
+  `testbench/`) and of Python (`tools/`, `test/`, `testbench/`), docstrings
+  included: no number of a pull request or an issue (`pull request 345`,
+  `PR 12`, `issue 7`, `(#345)`), no `previously` or `formerly`, no `used to`
+  that tells what a thing did before, and no first person (`we`, `our`).  The
+  comment says what the code does now; git and CHANGELOG.md hold the history.
+  A word between quotation marks or backticks is a mention and passes.  A
+  `used to` after a form of "be" or a modal verb ("is used to") passes.
+
+A finding is a line `file<TAB>kind<TAB>name`; a finding of a comment names its
+line and word.  There is no baseline: every file is held to the rules.
 
     tools/check_file_comments.py            list every finding
     tools/check_file_comments.py --check    exit 1 on a finding
@@ -31,10 +40,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
+import io
 import pathlib
 import re
 import sys
+import tokenize
 
+from check_prose import PASSIVE
 from lib.git import REPO, tracked
 
 WEB_ROOTS = ("configurator/", "flasher/", "viewer/", "inlay/", "web/")
@@ -56,6 +68,20 @@ PRAGMA = re.compile(r"^\s*(?:@ts-|eslint|prettier|istanbul|c8 |shellcheck|"
 WORDING = re.compile(
     r"\b(?:we|we're|we've|we'll|our|ours|previously|formerly|used to|"
     r"no longer|todo|fixme)\b|#\d{2,}", re.I)
+#: Where the comments of C and Python are held to the history rule.
+COMMENT_ROOTS = {
+    "c": ("firmware/", "shared/", "protocols/", "test/host/", "testbench/"),
+    "py": ("tools/", "test/", "testbench/"),
+}
+#: A pull request or an issue by its number, and a number in brackets.
+PR_NUMBER = re.compile(
+    r"\b(?:PRs?|pull requests?|issues?|merged|fix(?:es|ed)?|closes?)\b"
+    r"(?:\s+\w+){0,3}?\s*#\d{2,}|\bPRs?\s+\d{2,}|\(#\d{2,}\)", re.I)
+#: The words that tell what a thing was or did before.
+HISTORY = re.compile(r"\b(?:previously|formerly|we|we're|we've|we'll|our|"
+                     r"used to)\b", re.I)
+#: A mention: a word in quotation marks or in backticks.
+QUOTED = re.compile(r"\"[^\"\n]*\"|`[^`\n]*`")
 STOP = frozenset("a an the of is are for to and or in on at by with".split())
 
 
@@ -260,6 +286,130 @@ def hash_findings(path: str, text: str) -> list[tuple[str, str]]:
     return [("opening", "")]
 
 
+def c_comments(text: str) -> list[tuple[int, str]]:
+    """Take the comments out of a C or C++ source.
+
+    Args:
+        text: The source.
+
+    Returns:
+        The line each comment starts on and its text, without the markers.
+        Strings and character constants are skipped.
+    """
+    out = []
+    i, line, n = 0, 1, len(text)
+    while i < n:
+        char, nxt = text[i], text[i + 1:i + 2]
+        if char == "\n":
+            line += 1
+            i += 1
+        elif char == "/" and nxt == "/":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append((line, text[i + 2:j]))
+            i = j
+        elif char == "/" and nxt == "*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j
+            body = text[i + 2:j]
+            out.append((line, body))
+            line += body.count("\n")
+            i = j + 2
+        elif char in "\"'":
+            j = i + 1
+            while j < n and text[j] not in (char, "\n"):
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def py_comments(text: str) -> list[tuple[int, str]]:
+    """Take the comments and the docstrings out of a Python source.
+
+    Args:
+        text: The source.
+
+    Returns:
+        The line and the text of each `#` comment and of each string that
+        stands alone as a statement; empty for a source that does not parse.
+    """
+    out = []
+    try:
+        previous = tokenize.NEWLINE
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type == tokenize.COMMENT:
+                out.append((tok.start[0], tok.string[1:]))
+            elif tok.type == tokenize.STRING and previous in (
+                    tokenize.NEWLINE, tokenize.INDENT, tokenize.NL,
+                    tokenize.DEDENT):
+                out.append((tok.start[0], re.sub(
+                    r"""^[A-Za-z]*(?:\"\"\"|'''|\"|')|(?:\"\"\"|'''|\"|')$""",
+                    "", tok.string)))
+            if tok.type not in (tokenize.COMMENT, tokenize.NL):
+                previous = tok.type
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return []
+    return out
+
+
+def used_to_is_history(view: str, m: re.Match) -> bool:
+    """Tell whether a `used to` says what a thing did before.
+
+    Args:
+        view: The text of the comment.
+        m: The match of "used to".
+
+    Returns:
+        False after a form of "be" or a modal verb, as in "is used to".
+    """
+    prev = re.findall(r"[A-Za-z]+", view[max(0, m.start() - 20):m.start()])
+    return not (prev and prev[-1].lower() in PASSIVE | {"or", "and"})
+
+
+def comment_findings(kind: str, text: str) -> list[tuple[str, str]]:
+    """Judge the comments of a C or Python source for history.
+
+    Args:
+        kind: "c" or "py".
+        text: The source.
+
+    Returns:
+        ("history", "LINE: WORD") for each number of a pull request and each
+        word of HISTORY in a comment, quoted words left out.
+    """
+    out = []
+    for line, body in (c_comments(text) if kind == "c" else py_comments(text)):
+        view = QUOTED.sub(lambda m: " " * len(m.group(0)), body)
+        for pat in (PR_NUMBER, HISTORY):
+            for m in pat.finditer(view):
+                if pat is HISTORY and m.group(0).lower() == "used to" \
+                        and not used_to_is_history(view, m):
+                    continue
+                at = line + view.count("\n", 0, m.start())
+                out.append(("history", f"{at}: {m.group(0)}"))
+    return out
+
+
+def comment_kind(path: str) -> str | None:
+    """Tell whether the comments of a file are held to the history rule.
+
+    Args:
+        path: The path relative to the repository.
+
+    Returns:
+        "c", "py", or None.
+    """
+    if "third_party/" in path or "managed_components/" in path:
+        return None
+    for kind, roots in COMMENT_ROOTS.items():
+        suffixes = C_SUFFIXES if kind == "c" else (".py",)
+        if path.startswith(roots) and path.endswith(suffixes):
+            return kind
+    return None
+
+
 def kind_of(path: str) -> str | None:
     """Tell which rule reads a file.
 
@@ -297,11 +447,17 @@ def scan(root: pathlib.Path = REPO) -> list[str]:
     out = []
     for path in tracked(root=root):
         kind = kind_of(path)
-        if kind is None:
+        spoken = comment_kind(path)
+        if kind is None and spoken is None:
             continue
         try:
             text = (root / path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
+            continue
+        if spoken:
+            out += [f"{path}\t{k}\t{n}"
+                    for k, n in comment_findings(spoken, text)]
+        if kind is None:
             continue
         if kind == "web":
             found = web_findings(path, text)

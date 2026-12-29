@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "esc-beeps-safe"
+number = 68
 where = ["motor"]
 
 [problem.en]
@@ -38,6 +39,7 @@ more = """\
 
 [[problem]]
 id = "esc-beeps-armed"
+number = 69
 where = ["motor"]
 
 [problem.en]
@@ -83,6 +85,7 @@ more = """\
 
 [[problem]]
 id = "esc-no-telemetry"
+number = 70
 where = ["motor"]
 
 [problem.en]
@@ -118,6 +121,7 @@ more = "[Bidirektionales DShot](DShot-de.md#bidirektionales-dshot)"
 
 [[problem]]
 id = "rpm-factor"
+number = 71
 where = ["motor"]
 
 [problem.en]
@@ -142,6 +146,7 @@ more = "[Polzahl](DShot-de.md#polzahl)"
 
 [[problem]]
 id = "blheli32"
+number = 72
 where = ["motor"]
 
 [problem.en]

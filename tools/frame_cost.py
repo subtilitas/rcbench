@@ -115,8 +115,8 @@ CEILINGS: list[tuple[tuple[str, ...], int]] = [
     (("motor-stick",), 2000),
     # The servo card draws its arm and grip from coverage; 3,000 catches
     # that growing.  Its fills move with where the linker puts the font
-    # tables: 8KiB more code in the build, with the same instructions and the
-    # same reads and writes under valgrind, gave 2,902 against 2,844.
+    # tables: 2,899 to 2,967 in 12 builds of two trees whose instructions
+    # differ by 0.02%.  least_fills() measures a mode over its ceiling again.
     (("servo",), 3000),
     # A breath repaints a clipped box and nothing else; 1,000 catches one
     # that repaints more.
@@ -268,11 +268,13 @@ def effective_bw(clear_us: float | None, canvas: tuple[int, int]
     return 2 * canvas[0] * canvas[1] * BYTES_PER_PIXEL / (clear_us / 1e6)
 
 
-def build(tmp: pathlib.Path) -> pathlib.Path:
+def build(tmp: pathlib.Path, pad: int = 0) -> pathlib.Path:
     """Compile the bench frame and the screens for the host.
 
     Args:
         tmp: The directory to build in.
+        pad: Bytes of unused code and data to link first, which move the
+            addresses of the rest; 0 for none.
 
     Returns:
         The executable.
@@ -281,6 +283,13 @@ def build(tmp: pathlib.Path) -> pathlib.Path:
     # No fused multiply-add, as in render_ui.py: the fills of an arc or a
     # rotated string do not depend on the compiler's default target.
     cmd = ["cc", "-O2", "-g", "-ffp-contract=off", "-o", str(exe)]
+    if pad:
+        extra = tmp / "pad.c"
+        extra.write_text(
+            f"__attribute__((used)) const char fc_pad[{pad}] = {{1}};\n"
+            f"__attribute__((used)) void fc_code(void)\n"
+            f"{{ __asm__(\".skip {pad}, 0x90\"); }}\n", encoding="ascii")
+        cmd.append(str(extra))
     cmd += [str(REPO / s) for s in SOURCES]
     for inc in INCLUDES:
         cmd += ["-I", str(REPO / inc)]
@@ -319,6 +328,53 @@ def misses(exe: pathlib.Path, frames: int, mode: str, ll: str) -> int:
     if not m:
         sys.exit("could not parse cachegrind output:\n" + proc.stderr)
     return int(m.group(1).replace(",", ""))
+
+
+def fills(exe: pathlib.Path, mode: str, ll: str) -> int:
+    """Measure the fills of one steady frame.
+
+    Args:
+        exe: The bench frame.
+        mode: The mode to draw.
+        ll: cachegrind's --LL geometry.
+
+    Returns:
+        L2 fills per frame.
+    """
+    lo = misses(exe, 1, mode, ll)
+    hi = misses(exe, 11, mode, ll)
+    # A negative difference is noise around zero, not a mode that gives
+    # memory back.
+    return max(0, (hi - lo) // 10)
+
+
+# The paddings of the builds that measure a mode over its ceiling again.
+PADS = (4096, 20000, 40000)
+
+
+def least_fills(tmp: pathlib.Path, modes: dict[str, int], ll: str
+                ) -> dict[str, int]:
+    """Measure modes again with their code and data at other addresses.
+
+    The fills of a mode move with the addresses (DOC_TOLERANCE has the
+    spreads), its drawing does not: more drawing raises the least of them.
+
+    Args:
+        tmp: The directory to build in.
+        modes: {mode: fills} as measured first.
+        ll: cachegrind's --LL geometry.
+
+    Returns:
+        {mode: the least fills of the first build and the padded ones}.
+    """
+    out = dict(modes)
+    for pad in PADS if modes else ():
+        exe = build(tmp, pad)
+        for mode in modes:
+            per = fills(exe, mode, ll)
+            print(f"{mode}: {per:,} fills with {pad:,} bytes linked first")
+            out[mode] = min(out[mode], per)
+    return out
 
 
 # The hyphen matters: \w+ silently skipped frame-idle, servo-grip and every
@@ -714,13 +770,14 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         exe = build(pathlib.Path(td))
         for mode in modes:
-            lo = misses(exe, 1, mode, ll)
-            hi = misses(exe, 11, mode, ll)
-            # A negative difference is noise around zero, not a mode that
-            # gives memory back.
-            per = max(0, (hi - lo) // 10)
+            per = fills(exe, mode, ll)
             worst = max(worst, per)
             per_mode.append((mode, per))
+        held = dict(per_mode)
+        if args.check:
+            above = {m: held[m] for group, ceiling in CEILINGS
+                     for m in group if held.get(m, 0) > ceiling}
+            held.update(least_fills(pathlib.Path(td), above, ll))
 
     printed = table(per_mode, line, hz, bw)
     for p in printed:
@@ -731,14 +788,14 @@ def main() -> int:
 
     rc = 0
     if args.check:
-        over = ceiling_problems(dict(per_mode), CEILINGS)
+        over = ceiling_problems(held, CEILINGS)
         for p in over:
             print(f"FAIL: {p}", file=sys.stderr)
         if over:
             rc = 1
         else:
-            held = sum(len(group) for group, _ in CEILINGS)
-            print(f"\nOK: {held} of {len(MODES)} modes held to a ceiling, "
+            count = sum(len(group) for group, _ in CEILINGS)
+            print(f"\nOK: {count} of {len(MODES)} modes held to a ceiling, "
                   "none exceeds it")
     if docs:
         rc = max(rc, splice_docs(doc_block(printed), write=args.update_doc))

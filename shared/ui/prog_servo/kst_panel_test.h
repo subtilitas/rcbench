@@ -213,3 +213,10 @@ const char *kst_panel_shown_note(int i);
  * @return the lines, 0 for none
  */
 int kst_panel_shown_message_lines(void);
+/**
+ * @brief The bottom line as drawn: the last message's lines, a warning's with
+ *   its problem's number.
+ *
+ * @return the text, "" for no message
+ */
+const char *kst_panel_shown_bottom(void);

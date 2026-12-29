@@ -59,6 +59,7 @@
 
 #include "gfx.h"
 #include "print_ctl.h"
+#include "ui_text.h"
 #include "wireless_pane.h"
 
 #ifdef __cplusplus
@@ -143,6 +144,13 @@ void wireless_printer_set_rescan(bool (*fn)(void));
  * @param h_mm Receives its height, mm.
  */
 void wireless_printer_roll_of(uint8_t *w_mm, uint8_t *h_mm);
+
+/**
+ * @brief The text of an error, TX_PRINT_ERR_*.
+ * @param err The printer's error, a print_err_t.
+ * @return The text's id; TX_PRINT_ERR_SILENT for a value out of range.
+ */
+ui_text_id_t print_err_text(uint8_t err);
 
 /** @brief Scan for printer; public for the tests. */
 extern const ui_setlist_custom_t wireless_printer_scan_row;

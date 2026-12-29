@@ -19,12 +19,15 @@ texts are held for, or a register.  A word the glossary writes with "!"
 --check also holds every text of the two tables that refuses something to
 naming a way out, or to a line in tools/check_texts_refusals.txt
 (tools/refusal_texts.py), and every buffer of the C code to the texts it
-takes (tools/text_buffers.py).
+takes (tools/text_buffers.py), and each device to one way of writing its
+name (tools/device_names.py), and the error texts to a number of words
+(tools/text_length.py).
 
 The uses that stand in the tree are counted in
 tools/check_texts_baseline.txt, one count for each file, term and language.
---check fails where a file holds more of them than its count.  Fewer is no
-failure: the run names what --update takes off.
+--check fails where a file holds more of them than its count, and where a
+count of the two text tables has no reason.  Fewer is no failure: the run
+names what --update takes off.
 
     tools/check_texts.py                 the uses by term and kind of place
     tools/check_texts.py --list TERM     every use of one term, such as node
@@ -51,8 +54,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import check_prose
+import device_names
 import refusal_texts
 import text_buffers
+import text_length
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,9 +66,9 @@ BASELINE_PATH = "tools/check_texts_baseline.txt"
 BASELINE_HEAD = """\
 # The forbidden words of shared/text/glossary.tsv that stand in the tree.
 # One count a line: the file, the term with its language, the number of
-# uses, split by tabs.  tools/check_texts.py --check fails on a file with
-# more; a change that removes some lowers the counts with
-# tools/check_texts.py --update.
+# uses, split by tabs; for the two text tables also the reason why they stay.
+# tools/check_texts.py --check fails on a file with more; a change that
+# removes some lowers the counts with tools/check_texts.py --update.
 """
 
 # The generated table on the Language pages (tools/gen_glossary.py).
@@ -214,8 +219,8 @@ def read_baseline(path: Path) -> Counter[tuple[str, str]]:
         The count of each (file, term).
 
     Raises:
-        SystemExit: A line is not a file, a term and a count split by tabs, or
-            a line stands twice.
+        SystemExit: A line is not a file, a term and a count split by tabs, a
+            line of a text table has no reason, or a line stands twice.
     """
     out: Counter[tuple[str, str]] = Counter()
     if not path.is_file():
@@ -225,18 +230,34 @@ def read_baseline(path: Path) -> Counter[tuple[str, str]]:
         if not line.strip() or line.startswith("#"):
             continue
         cells = line.split("\t")
-        if len(cells) != 3 or not cells[2].isdigit():
+        if len(cells) not in (3, 4) or not cells[2].isdigit():
             raise SystemExit(f"{path.name}:{num}: not a file, a term and a "
                              "count split by tabs")
+        if (cells[0] in refusal_texts.TABLES
+                and not "".join(cells[3:]).strip()):
+            raise SystemExit(f"{path.name}:{num}: a word of a text table "
+                             "stays with a reason, after a tab, or is changed")
         if (cells[0], cells[1]) in out:
             raise SystemExit(f"{path.name}:{num}: stands twice")
         out[cells[0], cells[1]] = int(cells[2])
     return out
 
 
+def reasons(path: Path) -> dict[tuple[str, str], str]:
+    """Reads the reasons of the baseline by file and term."""
+    if not path.is_file():
+        return {}
+    rows = [line.split("\t") for line in
+            path.read_text(encoding="utf-8").splitlines()
+            if not line.startswith("#")]
+    return {(r[0], r[1]): r[3] for r in rows if len(r) == 4}
+
+
 def write_baseline(path: Path, counts: Counter[tuple[str, str]]) -> None:
-    """Writes the baseline, sorted, a count of 0 left out."""
-    rows = [f"{file}\t{term}\t{n}\n"
+    """Writes the baseline, sorted, a count of 0 left out, reasons kept."""
+    why = reasons(path)
+    rows = [f"{file}\t{term}\t{n}"
+            + (f"\t{why[file, term]}" if (file, term) in why else "") + "\n"
             for (file, term), n in sorted(counts.items()) if n]
     path.write_text(BASELINE_HEAD + "".join(rows), encoding="utf-8",
                     newline="\n")
@@ -357,7 +378,9 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     if args.check:
         return max(check(found, base, terms),
                    refusal_texts.check(textdb.read_all(root), root),
-                   text_buffers.check(textdb.read_all(root), root))
+                   text_buffers.check(textdb.read_all(root), root),
+                   device_names.check(root),
+                   text_length.check(textdb.read_all(root)))
     if args.update is not None:
         named = [Path(p).as_posix() for p in args.update]
         write_baseline(root / BASELINE_PATH,

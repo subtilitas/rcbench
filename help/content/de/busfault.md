@@ -14,7 +14,7 @@ Die Busfehler-Seite erklärt, warum Panel und IOmcu nicht über den CAN-Bus (Con
 
 Das Panel führt bei jedem Start während des Splash einen CAN-Echo-Selbsttest über 1200ms aus. Kommen nicht alle Testframes unversehrt zurück, öffnet sich diese Seite statt des Menüs.
 
-- Die Überschrift nennt das Urteil.
+- Die Überschrift nennt das Urteil. Rechts im Balken steht sein Eintrag auf [Probleme und Lösungen](problems.md), etwa `Problem 23`.
 - WAS DAS BEDEUTET erklärt es in einer Zeile.
 - PRÜFREIHENFOLGE listet die Prüfungen auf, beginnend mit dem geringsten Aufwand.
 - Die rechte Spalte zeigt die Zähler an beiden Enden: gesendet, zurück, verändert und verloren.

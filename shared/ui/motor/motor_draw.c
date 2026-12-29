@@ -160,7 +160,7 @@ static int rated_kv(void)
  * than a value.  The bench measures pack voltage rather than the motor's
  * terminals, so the ESC's losses are inside it and it describes the
  * drivetrain.  And it is only as good as the rated kV, an error in which
- * maps straight into the percentage.  docs/Screens.md says so in the words
+ * maps straight into the percentage.  docs/Screens-bench.md says so in the words
  * an operator reads.
  *
  * The rated value is SET_MOTOR_KV.  Nothing is assumed: without one the field

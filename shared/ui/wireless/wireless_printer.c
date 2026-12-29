@@ -44,6 +44,40 @@ static char     s_printed[WL_PRINTED_MAX][SERVO_ID_SIZE];
 /** @brief The ids in s_printed. */
 static unsigned s_printed_n;
 
+ui_text_id_t print_err_text(uint8_t err)
+{
+    static const ui_text_id_t k[PRINT_ERR_COUNT] = {
+        [PRINT_OK] = TX_PRINT_ERR_SILENT,
+        [PRINT_ERR_NO_PRINTER] = TX_PRINT_ERR_NO_PRINTER,
+        [PRINT_ERR_NOT_FOUND] = TX_PRINT_ERR_NOT_FOUND,
+        [PRINT_ERR_RADIO] = TX_PRINT_ERR_RADIO,
+        [PRINT_ERR_NOT_PRINTER] = TX_PRINT_ERR_NOT_PRINTER,
+        [PRINT_ERR_MTU] = TX_PRINT_ERR_MTU,
+        [PRINT_ERR_COVER] = TX_PRINT_ERR_COVER,
+        [PRINT_ERR_NO_LABEL] = TX_PRINT_ERR_NO_LABEL,
+        [PRINT_ERR_LABEL] = TX_PRINT_ERR_LABEL,
+        [PRINT_ERR_BATTERY] = TX_PRINT_ERR_BATTERY,
+        [PRINT_ERR_HOT] = TX_PRINT_ERR_HOT,
+        [PRINT_ERR_BUSY] = TX_PRINT_ERR_BUSY,
+        [PRINT_ERR_SILENT] = TX_PRINT_ERR_SILENT,
+        [PRINT_ERR_WRITE] = TX_PRINT_ERR_WRITE,
+        [PRINT_ERR_LINK] = TX_PRINT_ERR_LINK,
+        [PRINT_ERR_LINK_NOT_PRINTED] = TX_PRINT_ERR_LINK_NOT_PRINTED,
+        [PRINT_ERR_NOT_PRINTED] = TX_PRINT_ERR_NOT_PRINTED,
+        [PRINT_ERR_ROLL] = TX_PRINT_ERR_ROLL,
+        [PRINT_ERR_SMALL] = TX_PRINT_ERR_SMALL,
+        [PRINT_ERR_LARGE] = TX_PRINT_ERR_LARGE,
+        [PRINT_ERR_ABORTED] = TX_PRINT_ERR_ABORTED,
+        [PRINT_ERR_UPDATE] = TX_PRINT_ERR_UPDATE,
+        [PRINT_ERR_MEMORY] = TX_PRINT_ERR_MEMORY,
+        [PRINT_ERR_ARMED] = TX_PRINT_ERR_ARMED,
+        [PRINT_ERR_NO_FILE] = TX_PRINT_ERR_NO_FILE,
+        [PRINT_ERR_ENGINE] = TX_PRINT_ERR_ENGINE,
+        [PRINT_ERR_NO_LINK] = TX_PRINT_ERR_NO_LINK,
+    };
+    return err < PRINT_ERR_COUNT ? k[err] : TX_PRINT_ERR_SILENT;
+}
+
 /**
  * @brief Keep @p id as printed: moved to the newest place when held,
  *        else added, the oldest given up when the list is full.

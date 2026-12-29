@@ -13,6 +13,7 @@
 #include <string.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "dialknob.h"
 #include "ui_text.h"
 #include "settings_nav.h"
 #include "ui_theme.h"
@@ -103,6 +104,74 @@ const char *wl_search_dev_line(const wls_dev_t *d, char *buf, size_t n)
     } else {
         snprintf(buf, n, TR(DIAL_FOUND_ROW), who, (int)d->rssi);
     }
+    return buf;
+}
+
+/** @brief The length of a text cut at a character and at no space.
+ *  @param text The text.
+ *  @param room The bytes it may take.
+ *  @return Its bytes, @p room at most. */
+static size_t cut_len(const char *text, size_t room)
+{
+    size_t len = strlen(text);
+    if (len <= room) {
+        return len;
+    }
+    len = room;
+    /* A UTF-8 continuation byte is 10xxxxxx: never cut before one. */
+    while (len > 0u && ((unsigned char)text[len] & 0xC0u) == 0x80u) {
+        --len;
+    }
+    while (len > 0u && text[len - 1u] == ' ') {
+        --len;
+    }
+    return len;
+}
+
+const char *wl_search_dial_line(const wls_dev_t *d, char *buf, size_t n)
+{
+    if (buf == NULL || n == 0u) {
+        return "";
+    }
+    buf[0] = '\0';
+    if (d == NULL) {
+        return buf;
+    }
+    /* The figure and its unit as the panel's row has them, without the
+     * spaces before them: the Dial's row keeps all of it. */
+    char fig[16] = "";
+    if (d->rssi != 127) {
+        char row[2u * WLS_NAME_MAX + 16u];
+        snprintf(row, sizeof(row), TR(DIAL_FOUND_ROW), "", (int)d->rssi);
+        snprintf(fig, sizeof(fig), "%s", row + strspn(row, " "));
+    }
+    size_t room = DK_ITEM_MAX;
+    if (fig[0] != '\0') {
+        room = strlen(fig) < DK_ITEM_MAX ? DK_ITEM_MAX - strlen(fig) - 1u
+                                         : 0u;
+    }
+    /* Two nodes differ in the 4 digits a name ends with: the word before
+     * them gives way, and the prefix every node has is left out. */
+    static const char prefix[] = "rcbench-";
+    const char *who = d->name[0] != '\0' ? d->name : d->addr;
+    if (strncmp(who, prefix, sizeof(prefix) - 1u) == 0
+        && who[sizeof(prefix) - 1u] != '\0') {
+        who += sizeof(prefix) - 1u;
+    }
+    const char *tail = strrchr(who, '-');
+    const size_t tail_len = tail != NULL ? strlen(tail) : 0u;
+    char words[2u * WLS_NAME_MAX];
+    if (strlen(who) > room && tail_len == 5u && room > tail_len) {
+        snprintf(words, sizeof(words), "%.*s%s",
+                 (int)cut_len(who, room - tail_len), who, tail);
+    } else if (d->file[0] != '\0') {
+        snprintf(words, sizeof(words), "%s %s", who, d->file);
+    } else {
+        snprintf(words, sizeof(words), "%s", who);
+    }
+    const size_t len = cut_len(words, room);
+    snprintf(buf, n, "%.*s%s%s", (int)len, words,
+             (fig[0] != '\0' && len > 0u) ? " " : "", fig);
     return buf;
 }
 

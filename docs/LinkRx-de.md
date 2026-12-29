@@ -38,7 +38,7 @@ Pin wird umgeschaltet. Solange die Page den Port hält, wird ein Schreiben der
 PROG-Page, das PIN oder FUNC dieses Ports ändert, mit `BUSY` abgelehnt, bis
 CLOSE; Schreiben auf die anderen Ports wird nicht abgelehnt.
 
-Auf dem rbmod-Träger sind die Ports die Positionen 1 bis 4 von J1, bei V2
+Auf dem rbmod-Carrier sind die Ports die Positionen 1 bis 4 von J1, bei V2
 GPIO 0, 13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14 ([BOARD](Link-de.md#board)). Verkabelung: das Signal des Empfängers an den Signalpin einer
 Position, seine Masse an die Masse der Position, seine Versorgung an den
 Versorgungspin der Position, den PROG_SUPPLY speist ([Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v)).
