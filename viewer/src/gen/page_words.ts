@@ -13,4 +13,6 @@ export const PAGE_TEXT = {
   noMatched: ['NO RANGE ALL FILES COVER', 'KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN'],
   fit: ['FIT', 'ALLES'],
   gap: ['ROWS MISSING', 'ZEILEN FEHLEN'],
+  setB: ['SET B', 'B SETZEN'],
+  removeB: ['REMOVE B', 'B WEG'],
 } as const;

@@ -62,10 +62,11 @@ export interface Field {
 
 /**
  * The numbers of a file: the row count, the time, the values of each field, the time name and unit,
- * the unparsed cells and the rate figures.
+ * the unparsed cells and the rate figures.  A cell without a number repeats the value before it;
+ * `held` has a 1 at each such row of a field, null for a field with a number in every row.
  */
 export interface Data {
-  count: number; time: Float32Array; values: Float32Array[]; fields: Field[];
+  count: number; time: Float32Array; values: Float32Array[]; held: (Uint8Array | null)[]; fields: Field[];
   timeName: string; timeUnit: string; unparsedCells: number;
   durationS: number; medianDtS: number; maxGapS: number; rateHz: number;
 }
@@ -314,6 +315,7 @@ export function build(text: string, a: Analysis, columns: readonly number[] | nu
   const count = a.rowCount;
   const time = new Float32Array(count);
   const values = pick.map(() => new Float32Array(count));
+  const held: (Uint8Array | null)[] = pick.map(() => null);
   const vmin = pick.map(() => 0);
   const vmax = pick.map(() => 0);
   const any = pick.map(() => false);
@@ -353,6 +355,7 @@ export function build(text: string, a: Analysis, columns: readonly number[] | nu
         }
       } else {
         arr[i] = i > 0 ? arr[i - 1]! : NaN;
+        (held[k] ??= new Uint8Array(count))[i] = 1;
         if (cell !== '') unparsed++;
       }
     }
@@ -374,7 +377,7 @@ export function build(text: string, a: Analysis, columns: readonly number[] | nu
   if (i === 0) return { err: 'NO_ROWS', data: null };
   const n = i;
   const data: Data = {
-    count: n, time: time.subarray(0, n), values: values.map((v) => v.subarray(0, n)), fields: [],
+    count: n, time: time.subarray(0, n), values: values.map((v) => v.subarray(0, n)), held, fields: [],
     timeName: tName, timeUnit: tUnit, unparsedCells: unparsed, durationS: 0, medianDtS: 0, maxGapS: 0, rateHz: 0,
   };
   data.fields = pick.map((c, k) => {

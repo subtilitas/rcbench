@@ -98,10 +98,10 @@ test('an XY paint of 1,000,000 rows issues lineTo calls in the order of the pixe
   }) as unknown as CanvasRenderingContext2D;
   const width = 1000;
   const s: Scene = {
-    lanes: [{ name: 'current', unit: 'A', lo: 0, hi: 0.3 }], win: { x0: 1000, x1: 2000 }, cursorX: 1500, compare: false,
+    lanes: [{ name: 'current', unit: 'A', lo: 0, hi: 0.3 }], win: { x0: 1000, x1: 2000 }, cursorX: 1500, tags: [], compare: false,
     laneH: 132, gapText: '', xUnit: 'us', marks: [], markText: () => '', matched: null, matchedText: '', laneColumn: [ci], laneLook: [{ color: '#000', dash: [] }],
     look: { ink: '#000', muted: '#000', hair: '#000', surface: '#fff', cursor: '#000', ok: '#000', warn: '#000', danger: '#000', files: ['#000'] },
-    files: [{ index: 0, layout: l, values: [r.data.values[ci]!], fields: [ci], data: r.data, threshold: r.threshold, cursor: 0 }],
+    files: [{ index: 0, layout: l, values: [r.data.values[ci]!], fields: [ci], data: r.data, threshold: r.threshold, cursor: 0, other: -1 }],
   };
   draw(ctx, width, s);
   // 4 passes over about 916 pixel columns, at most 4 lineTo a column, and the axes' and grid's lines.
@@ -225,10 +225,10 @@ test('an XY paint zoomed to 10us of 1,000,000 rows builds no path for the rows o
   }) as unknown as CanvasRenderingContext2D;
   const width = 1000;
   const s: Scene = {
-    lanes: [{ name: 'current', unit: 'A', lo: 0, hi: 0.3 }], win: { x0: 1400, x1: 1410 }, cursorX: 1405, compare: false,
+    lanes: [{ name: 'current', unit: 'A', lo: 0, hi: 0.3 }], win: { x0: 1400, x1: 1410 }, cursorX: 1405, tags: [], compare: false,
     laneH: 132, gapText: '', xUnit: 'us', marks: [], markText: () => '', matched: null, matchedText: '', laneColumn: [ci], laneLook: [{ color: '#000', dash: [] }],
     look: { ink: '#000', muted: '#000', hair: '#000', surface: '#fff', cursor: '#000', ok: '#000', warn: '#000', danger: '#000', files: ['#000'] },
-    files: [{ index: 0, layout: l, values: [r.data.values[ci]!], fields: [ci], data: r.data, threshold: r.threshold, cursor: 0 }],
+    files: [{ index: 0, layout: l, values: [r.data.values[ci]!], fields: [ci], data: r.data, threshold: r.threshold, cursor: 0, other: -1 }],
   };
   draw(ctx, width, s);
   // The 10,000 rows inside the window, thinned to their pixel columns; the rows outside add no call.

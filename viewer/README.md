@@ -50,8 +50,9 @@ names, the units after a space, the time units, the column groups, the
 reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
 names of `ui_text.def`, the 4 file colours of a comparison and the colours of the quantities from the
-panel's themes (`ui_theme.c`). `src/gen/page_words.ts` and
-`src/gen/fig_words.ts` hold the words of the page and of TABLE that LOGS
+panel's themes (`ui_theme.c`). `src/gen/page_words.ts`,
+`src/gen/fig_words.ts` and `src/gen/pair_words.ts` hold the words of the
+page, of TABLE and of two cursors that LOGS
 shows as well. `--check` fails when a file differs; CI
 runs it in `ci.yml` and `pages.yml`.
 
@@ -236,10 +237,10 @@ test/host/build/plane_web --write viewer/test/plane-sums.json
 | Notes | the files not added and why; for file 1 the rows past the cap, a cut last row, rows with another cell count, rows over 1,024 bytes, cells that are no number, both decimal forms in one file, a time column that runs backwards |
 | Legend | a chip a file |
 | Tabs | GRAPH and TABLE; SEARCH and STEPS on RUDDER AUTO; X AXIS TIME and PULSE on a SERVO run |
-| Keys | `<` and `>` move the cursor one row (on an XY graph one drawn row); `-` and `+` show twice and half the range around the cursor; FIT shows the whole range; SAVE PNG; the cursor's row and x |
+| Keys | `<` and `>` move the cursor one row (on an XY graph one drawn row); `-` and `+` show twice and half the range around the cursor; FIT shows the whole range; SAVE PNG; `CURSOR: SET B` and `CURSOR: REMOVE B`, and with two cursors MOVES with A and B; the cursor's row and x, or both cursors' |
 | Graph | one lane a column, 132px high (96px below 600px width), over the run's time in s, the row number when the file has no time column, or the x column of an XY graph |
 | Columns | a box a column of numbers of file 1; a lane comes and goes with its box |
-| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows from the window's start to its end, both included, a line a lane and a file |
+| Cursor table | each lane's value at the cursor and its minimum, maximum and mean over the rows from the window's start to its end, both included, a line a lane and a file; with two cursors [their figures](#two-cursors) |
 | TABLE | the figures, see above |
 
 The graph:
@@ -257,13 +258,15 @@ The graph:
 - The cursor is a line through every lane, with a dot on each trace and the
   value in each lane's title, as `0.50A`, `1500us`, `38.5°`. The cursor
   stands on a row of file 1; each other file shows its row nearest the
-  cursor's x.
+  cursor's x. A file whose nearest row is further away than the step that
+  breaks its line (on an XY graph, than its median step in x) shows no value.
 - The zoom stops at 8 rows (7 median intervals of file 1, in time or in
   x; the median taken over the intervals above 0, so rows of equal time
   do not count) and at the whole range.
 - SAVE PNG writes the graph as it stands, 1280px wide, on the page's theme:
   the summary and a line a file above it (number, line sample, name,
-  file), then the lanes with 132px each. One file: `LIMIT003.png`; more:
+  file), then the lanes with 132px each, and with two cursors both on the
+  graph and their line, tables and notes below it. One file: `LIMIT003.png`; more:
   `LIMIT003-compare.png`.
 - The traces, gaps and statistics of a time window are computed once for
   each file's run, range, width and lanes; a cursor move redraws from them,
@@ -271,12 +274,67 @@ The graph:
 
 | Input | Does |
 | --- | --- |
-| mouse over the graph | the cursor follows the pointer |
-| tap or click | the cursor to the nearest row |
-| drag | pans the window |
+| mouse over the graph | the cursor follows the pointer; two cursors stay |
+| tap or click | the cursor, of two the one moved, to the nearest row |
+| drag from a cursor | moves that cursor inside the window |
+| drag elsewhere | pans the window |
 | mouse wheel | zooms by 0.8 or 1.25 around the pointer |
-| arrow keys on the graph | the cursor one row; with Shift 10 rows |
+| arrow keys on the graph | the cursor, of two the one moved, one row; with Shift 10 rows |
 | `+`, `-`, `0` on the graph | half the time, twice the time, the whole run |
+
+## Two cursors
+
+`CURSOR: SET B` sets cursor B a quarter of the window from A, on another row
+and inside the window. `CURSOR: REMOVE B` takes it away; A stays. The key and
+MOVES are buttons the keyboard reaches.
+
+- **Which one moves.** The arrow keys, `<`, `>` and a tap move one of the two:
+  the pressed letter at MOVES, on the plot the solid line with the filled
+  tag. The other has a dashed line and an outlined tag. A screen reader is
+  told the letter and the cursors' line after a key or a button.
+- **Dragging.** A finger or a pen takes a cursor within 24px of its line, the
+  mouse within 10px: the nearer one, of two equally near the one moved. It
+  becomes the one moved. The two may pass each other and keep their letters.
+  One cursor alone follows the mouse, so the mouse takes only one of two; a
+  finger and a pen take it too.
+- **The line** above the plot: `A 0.500s   B 2.000s   B-A 1.500s   0.67Hz`. A
+  file without a time column has its rows there and no frequency; at a
+  distance of 0 there is none.
+
+The figures are the panel's (`shared/logfile/log_meas.c`, written again in
+`src/plot/span.ts`):
+
+| Figure | From |
+| --- | --- |
+| A, B, B-A | the row's own number. A cell without one is `---` and has no difference, though the trace holds the value before it |
+| MIN, MAX, MEAN, P-P (peak to peak) | the numbers from the first cursor's row to the last, both included, a row a weight of 1 |
+| SLOPE | B-A over the time from A to B, in the unit a second |
+| CHARGE | a current in A, mA or uA: trapezoids over the time, in mAh. `limit`, `free`, `threshold` and names that end in ` max` have none |
+| ENERGY, MEAN POWER | the same with the voltage of the current's source, in Wh, and over the time covered, in W |
+
+- **Gaps.** A cell without a number, and a step in time that breaks the
+  trace, add nothing to CHARGE and ENERGY. The figure then says GAPS.
+- **Sign.** A negative current counts negative.
+- **Rows of one time** are one instant: a number in any of them is enough.
+- **Which voltage.** By the names the firmware writes (`k_sources` of
+  `log_meas.c`, generated into `src/gen/tables.ts`): `current` with
+  `voltage`, `ch2 current` with `ch2 voltage`, `s4 current` with
+  `s4 voltage`. The voltage need not be shown as a lane. Another name has a
+  charge and no energy.
+- **An XY graph** gives the values and MIN to P-P over every row drawn whose
+  x lies from A's to B's, wherever it stands in the file. The frequency, SLOPE, CHARGE and
+  ENERGY need the time on the x axis; a note says so.
+- **A comparison** gives every file its own figures between its own rows
+  nearest to A and B, and no figure where it has no row there.
+- **Time to calculate.** 4 columns with a charge and an energy over
+  1,000,000 rows take 0.23s for each move of a cursor in Node.js 24 on the
+  development machine; a browser's time is not measured. A zoom or a pan
+  reads no row again.
+- **Held to the panel.** `test/host/cursor_figures.c` writes the C code's
+  figures of 16 files, each with its text, to `test/cursor-figures.json`;
+  `test/cursor-figures.test.ts` compares every figure exactly.
+- **360px width.** Each lane is a block of figures by threes, each under its
+  word; the page does not scroll sideways.
 
 ## Commands
 
@@ -289,17 +347,18 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 85kB with the static imports, dist/ at most 159kB
+npm run size        # initial load at most 92kB with the static imports, dist/ at most 175kB
 npx playwright install chromium
 npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 84.8kB at the
+The page has no runtime dependency. The build measures 90.8kB at the
 first load, the static imports of index.html's script included, and
-158.8kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+172.9kB in all; TABLE and the figures (19.2kB) load when TABLE is first
 shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
-code (1.2kB) on its first press.
+code (2.1kB) on its first press, the figures of two cursors (7.7kB) once a file
+is open.
 
 ## Language
 

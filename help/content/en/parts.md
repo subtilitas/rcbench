@@ -49,7 +49,7 @@ They run in the browser. Files you open in the log viewer stay on your computer.
 |---|---|
 | [Configurator](https://subtilitas.github.io/rcbench/) | choose the functions; get the parts list, the wiring diagram and the pin table |
 | [Web flasher](https://subtilitas.github.io/rcbench/flash/) | write the firmware to the panel, the IOmcu, the Dial and the nodes; needs Chrome or Edge on a desktop computer |
-| [Log viewer](https://subtilitas.github.io/rcbench/logs/) | plot and compare the files the bench wrote ([Logs](logs.md)) |
+| [Log viewer](https://subtilitas.github.io/rcbench/logs/) | plot, measure and compare the files the bench wrote ([Logs](logs.md)) |
 | [Inlay creator](https://subtilitas.github.io/rcbench/inlay/) | design the inlay of a transport box |
 | [Models from users](https://subtilitas.github.io/rcbench/contributions/) | download cases and parts to print |
 
