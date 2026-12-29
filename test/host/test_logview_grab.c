@@ -474,9 +474,15 @@ TEST_CASE(a_cursor_dragged_to_the_edge_moves_a_zoomed_window_on)
     CHECK_EQ(log_viewer_cursor_b(), 991);
     up(1, PLOT_X1, PLOT_CY);
     CHECK_EQ(log_viewer_cursor_a(), 400);
-    /* And A to the first row over the left edge. */
-    tap(PLOT_X0 + 10, 385);
+    /* And A to the first row over the left edge.  A finger that rests on
+     * its tag there has dragged nothing: nothing runs. */
+    down(1, PLOT_X0 + 10, 385);
     REQUIRE(!log_viewer_moves_b());
+    for (int i = 0; i < 100; ++i) {
+        screen()->tick(0.02f);
+    }
+    CHECK_EQ(log_viewer_cursor_a(), 400);
+    up(1, PLOT_X0 + 10, 385);
     down(1, col_of(400), PLOT_CY);
     move(1, PLOT_X0 + 60, PLOT_CY);
     move(1, PLOT_X0, PLOT_CY);
