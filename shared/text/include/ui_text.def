@@ -4153,28 +4153,87 @@ UI_TEXT(LOG_AT_X, 0,
     "%s %s   row %d of %d",
     "%s %s   Zeile %d von %d")
 /* The plot's keys and two cursors (log_graph_events.c, log_cursors.c):
- * FIT the whole run, A|B the other cursor; the label row's line with
- * two cursors, over the time or the x column, or over the rows of a file
- * without a time column; a chip's mean, minimum and maximum between the
- * cursors. */
+ * FIT the whole run; CURSOR and ANALYSIS with what a tap does under the
+ * name, 11 and 10 cells of 8 x 16, or on a grey key why it takes none; the
+ * label row's line with two cursors, over the time or the x column, or over
+ * the rows of a file without a time column. */
 UI_TEXT(LOG_KEY_FIT, 0,
     "FIT",
     "ALLES")
-UI_TEXT(LOG_KEY_AB, 0,
-    "A|B",
-    "A|B")
+UI_TEXT(LOG_KEY_CURSOR, 0,
+    "CURSOR",
+    "CURSOR")
+UI_TEXT(LOG_CUR_SET, 0,
+    "SET B",
+    "B SETZEN")
+UI_TEXT(LOG_CUR_REMOVE, 0,
+    "REMOVE B",
+    "B WEG")
+UI_TEXT(LOG_CUR_GRAPH, 0,
+    "GRAPH ONLY",
+    "NUR GRAFIK")
+UI_TEXT(LOG_CUR_ONE_FILE, 0,
+    "1 FILE ONLY",
+    "NUR 1 DATEI")
+UI_TEXT(LOG_CUR_ONE_ROW, 0,
+    "ONE ROW",
+    "EINE ZEILE")
+UI_TEXT(LOG_KEY_ANALYSIS, 0,
+    "ANALYSIS",
+    "ANALYSE")
+UI_TEXT(LOG_ANA_SHOW, 0,
+    "SHOW",
+    "ZEIGEN")
+UI_TEXT(LOG_ANA_HIDE, 0,
+    "HIDE",
+    "SCHLIESSEN")
+UI_TEXT(LOG_ANA_NEEDS, 0,
+    "NEEDS B",
+    "NUR MIT B")
 UI_TEXT(LOG_CURSORS, 0,
     "A %s  |  B %s  |  B-A %s",
     "A %s  |  B %s  |  B-A %s")
+UI_TEXT(LOG_CURSORS_HZ, 0,
+    "A %s  |  B %s  |  B-A %s  |  %s",
+    "A %s  |  B %s  |  B-A %s  |  %s")
 UI_TEXT(LOG_CURSORS_ROWS, 70,
     "A row %d  |  B row %d  |  B-A %d rows",
     "A Zeile %d  |  B Zeile %d  |  B-A %d Zeilen")
-UI_TEXT(LOG_SPAN_MEAN, 0,
-    "MEAN %s",
-    "MITTEL %s")
-UI_TEXT(LOG_SPAN_MINMAX, 0,
-    "MIN %s  MAX %s",
-    "MIN %s  MAX %s")
+/* A series' card with two cursors (log_cards.c): the difference of its
+ * values, and with ANALYSIS on its figures between the cursors. */
+UI_TEXT(LOG_CARD_DIFF, 0,
+    "B-A",
+    "B-A")
+UI_TEXT(LOG_CARD_MIN, 0,
+    "MIN",
+    "MIN")
+UI_TEXT(LOG_CARD_MAX, 0,
+    "MAX",
+    "MAX")
+UI_TEXT(LOG_CARD_MEAN, 0,
+    "MEAN",
+    "MITTEL")
+UI_TEXT(LOG_CARD_PP, 0,
+    "P-P",
+    "S-S")
+UI_TEXT(LOG_CARD_SLOPE, 0,
+    "SLOPE",
+    "ANSTIEG")
+UI_TEXT(LOG_CARD_GAPS, 0,
+    "GAPS",
+    "LÜCKEN")
+UI_TEXT(LOG_CARD_NO_TIME, 0,
+    "NO TIME AXIS",
+    "KEINE ZEITACHSE")
+UI_TEXT(LOG_CARD_NO_SLOPE, 0,
+    "NO SLOPE",
+    "KEIN ANSTIEG")
+UI_TEXT(LOG_CARD_NO_CHARGE, 0,
+    "NO SLOPE, mAh, Wh",
+    "KEIN ANSTIEG, mAh, Wh")
+UI_TEXT(LOG_CARD_NO_VOLT, 0,
+    "Wh: NO VOLTAGE",
+    "Wh: SPANNUNG FEHLT")
 UI_TEXT(LOG_MK_CENTER, 0,
     "C",
     "M")
@@ -4715,8 +4774,11 @@ UI_TEXT(HG_LOG_FIT, 0,
     "The whole run across the plot.",
     "Der ganze Lauf über die Grafik.")
 UI_TEXT(HG_LOG_AB, 0,
-    "A second cursor B. Each tap moves the other one. Chips: MIN, MAX, MEAN between A and B.",
-    "Ein zweiter Cursor B. Jedes Tippen bewegt den anderen. Chips: MIN, MAX, MITTEL zwischen A und B.")
+    "Sets cursor B, a second tap removes it. Drag a cursor by its line; the one touched last moves.",
+    "Setzt Cursor B, erneut entfernt ihn. Cursor an der Linie ziehen; der zuletzt berührte bewegt sich.")
+UI_TEXT(HG_LOG_ANA, 0,
+    "The chips between A and B: MIN, MAX, MEAN, peak to peak, slope; a current's mAh, Wh, W.",
+    "Die Chips zwischen A und B: MIN, MAX, MITTEL, Spitze-Spitze, Anstieg; beim Strom mAh, Wh, W.")
 /* GRAPH on the result cards (graph_key.h): the key, and why a tap opens
  * nothing, in the card's line (LIMIT RUN, RUDDER AUTO, TEST: TEST's state
  * line is one row of 58 cells of the 10 x 20 face) or the alert band

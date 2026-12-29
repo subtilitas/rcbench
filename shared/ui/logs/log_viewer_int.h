@@ -248,28 +248,35 @@
  *        footer.
  *
  * The chips are CHIP_W x CHIP_H (240 x 44) px, CHIP_GAP apart, from y
- * CHIP_Y.  The plot is PV_W x PV_H (992 x 316) px inside its panel; PV_BAND
- * rows of it are drawn at a time.
+ * CHIP_Y; with two cursors they are cards CARD_H (92) px tall
+ * (log_cards.c), and the plot starts that much lower.  lv_layout() keeps
+ * lv_s.chip_h, the height in force.  The plot is PV_W x PV_H (992 x 316,
+ * with two cursors 992 x 268) px inside its panel; PV_BAND rows of it are
+ * drawn at a time.
  */
 #define PV_SUM_Y   4  /**< The summary line's top. */
 #define CHIP_Y     28  /**< The chips' top. */
 #define CHIP_H     44  /**< A chip's height. */
+#define CARD_H     92  /**< Its height with two cursors: a name and 3 lines. */
 #define CHIP_X     LV_L  /**< The first chip's left. */
 #define CHIP_W     240  /**< A chip's width. */
 #define CHIP_GAP   16  /**< Between two chips. */
-#define PV_TOP     (CHIP_Y + CHIP_H + 8)  /**< The plot's panel's top. */
-#define PV_PANEL_H (FOOT_Y - FOOT_GAP - 16 - 4 - PV_TOP)  /**< Its height. */
+#define PV_TOP     (CHIP_Y + lv_s.chip_h + 8)  /**< The plot's panel's top. */
+#define PV_BOTTOM  (FOOT_Y - FOOT_GAP - 16 - 4)  /**< The panel's end. */
+#define PV_PANEL_H (PV_BOTTOM - PV_TOP)  /**< Its height. */
 /** @brief The panel. */
 #define PV_PANEL   gfx_rect_make(LV_L, PV_TOP, LV_W, PV_PANEL_H)
 #define PV_X       (LV_L + 8)  /**< The plot's left column. */
 #define PV_Y       (PV_TOP + 8)  /**< Its top row. */
 #define PV_W       (LV_W - 16)  /**< Its width, 992px. */
-#define PV_H       (PV_PANEL_H - 16)  /**< Its height, 316px. */
+#define PV_H       (PV_PANEL_H - 16)  /**< Its height, 316px or 268px. */
+/** @brief The plot's height under chips @p chip px tall. */
+#define PV_H_UNDER(chip) (PV_BOTTOM - (CHIP_Y + (chip) + 8) - 16)
 #define PV_BAND    10  /**< Rows drawn at a time. */
 #define PV_DIV_X   6  /**< Grid columns. */
 #define PV_DIV_Y   4  /**< Grid rows. */
 /** @brief The bar under the plot that shows where a zoomed view sits. */
-#define PV_POS_Y   (PV_Y + PV_H + 2)
+#define PV_POS_Y   (PV_BOTTOM - 8 + 2)
 #define PV_POS_H   4  /**< Its height. */
 /** @brief The narrowest window two fingers can zoom to, in samples. */
 #define PV_MIN_WIN 8
@@ -281,21 +288,36 @@
 #define PV_EMPTY   (-1)
 /**
  * @brief The plot's footer, 52px tall: BACK (140px), then six keys of
- *        96px 8px apart, < > - + FIT A|B (log_graph_events.c), and MORE
- *        (140px) at the right end.  The cursors' line stands in the label
+ *        96px 8px apart, < > - + FIT CURSOR (log_graph_events.c), ANALYSIS
+ *        (88px) and MORE (140px) at the right end.  The cursors' line stands in the label
  *        row under the plot, right-aligned (log_cursors.c).
  */
 #define PV_BACK    gfx_rect_make(LV_L, FOOT_Y, 140, FOOT_H)
-/** @brief The footer's key @p i, 0 for < to 5 for A|B. */
+/** @brief The footer's key @p i, 0 for < to 5 for CURSOR. */
 #define PV_KEY(i)  gfx_rect_make(LV_L + 148 + (i) * 104, FOOT_Y, 96, FOOT_H)
 #define PV_PREV    PV_KEY(0)  /**< <. */
 #define PV_NEXT    PV_KEY(1)  /**< >. */
 #define PV_OUT     PV_KEY(2)  /**< -: twice the window. */
 #define PV_IN      PV_KEY(3)  /**< +: half the window. */
 #define PV_FIT     PV_KEY(4)  /**< FIT: the whole run. */
-#define PV_AB      PV_KEY(5)  /**< A|B: the other cursor. */
+#define PV_AB      PV_KEY(5)  /**< CURSOR: sets cursor B or removes it. */
+/** @brief ANALYSIS: the cards show the values at A and B or the figures
+ *         between them. */
+#define PV_ANA     gfx_rect_make(LV_L + 148 + 6 * 104, FOOT_Y, 88, FOOT_H)
 /** @brief The label row's top: the x labels and the cursors' line. */
-#define PV_LABEL_Y (PV_TOP + PV_PANEL_H + 4)
+#define PV_LABEL_Y (PV_BOTTOM + 4)
+/** @brief A press this near a cursor's line takes that cursor, px each
+ *         side: 48px, a finger's width. */
+#define PV_REACH   24
+/** @brief A cursor taken stays on its row until the finger has gone this
+ *         far, px. */
+#define PV_GRAB_SLOP 6
+/** @brief A cursor dragged this near the plot's edge moves a zoomed window
+ *         on, px. */
+#define PV_EDGE    12
+/** @brief Rows between the cursors past which ANALYSIS waits for the
+ *         finger to lift. */
+#define PV_ANA_ROWS 8192
 /** @brief The wired knob's steps a row of the cursor: 64 rows a turn. */
 #define PV_KNOB_STEPS 256
 
@@ -361,17 +383,19 @@ _Static_assert(BR_ROWS * BR_ROW_H - 4 - BR_BAR_MIN >= 4 * BR_ROW_H,
                "four rows of travel");
 _Static_assert(30 + IM_ROWS * IM_ROW_H <= FOOT_Y - FOOT_GAP - IM_TOP,
                "the column list's rows fit its panel");
-_Static_assert(PV_POS_Y + PV_POS_H <= PV_TOP + PV_PANEL_H,
+_Static_assert(PV_POS_Y + PV_POS_H <= PV_BOTTOM,
                "the position bar is inside the plot's panel");
 _Static_assert(CHIP_X + 4 * CHIP_W + 3 * CHIP_GAP <= LV_R,
                "the four chips stand in the screen's width");
-_Static_assert(LV_L + 148 + 5 * 104 + 96 + 8 <= LV_R - 140,
-               "A|B ends 8px short of MORE");
+_Static_assert(LV_L + 148 + 6 * 104 + 88 + 8 <= LV_R - 140,
+               "ANALYSIS ends 8px short of MORE");
 _Static_assert(PV_LABEL_Y + 16 <= FOOT_Y,
                "the label row's 8 x 16 face ends above the footer");
 _Static_assert(UI_CHOICE_ROW_H >= UI_TAP_MIN, "a choice row is a finger tall");
-_Static_assert(FOOT_Y - 8 - PV_MORE_H(PV_MORE_ROWS_MAX) >= PV_TOP,
-               "MORE's list stands over the plot's panel");
+_Static_assert(CARD_H >= 20 + 3 * 22 + 4 && CARD_H >= 22 + 4 * 16 + 4,
+               "a card holds its name and 3 lines of 10 x 20 or 4 of 8 x 16");
+_Static_assert(FOOT_Y - 8 - PV_MORE_H(PV_MORE_ROWS_MAX) >= CHIP_Y + CARD_H,
+               "MORE's list ends under the chips");
 
 /** @brief The view on screen. */
 typedef enum {
@@ -389,7 +413,8 @@ enum {
     PV_B_OUT,       /**< -                     */
     PV_B_IN,        /**< +                     */
     PV_B_FIT,       /**< FIT                   */
-    PV_B_AB,        /**< A|B                   */
+    PV_B_AB,        /**< CURSOR                */
+    PV_B_ANA,       /**< ANALYSIS              */
     PV_BUTTONS      /**< the count             */
 };
 
@@ -558,12 +583,25 @@ typedef struct {
             tap_y0;                         /**< y where it came down, px */
 
     /* The second cursor and the footer's keys (log_graph_events.c,
-     * log_cursors.c).  s.cursor is the cursor the finger, < and > move. */
+     * log_cursors.c, log_grab.c).  s.cursor is the cursor the finger, < and
+     * > move. */
     int cursor_alt;                     /**< the other cursor's row, -1 with one */
     bool cursor_b;                      /**< s.cursor is B, cursor_alt A */
     float key_held_s;                   /**< how long the key pressed is held, s */
     bool key_repeated;                  /**< it has repeated: its release steps nothing */
     int knob_acc;                       /**< the wired knob's steps short of a row */
+    int chip_h;                         /**< the chips' height in force, px (lv_layout()) */
+    bool analysis;                      /**< the cards show the figures between A and B */
+
+    /* The press on the plot (log_grab.c). */
+    bool grab;                          /**< it took a cursor where that stands */
+    bool slid;                          /**< it has gone further than PV_GRAB_SLOP */
+    int16_t down_x;                     /**< its column where it came down, px */
+    int16_t grab_dx;                    /**< from the cursor's line to the finger, px */
+    int down_cursor;                    /**< the cursor moved before it */
+    int down_alt;                       /**< the other cursor before it */
+    bool down_b;                        /**< B was the cursor moved before it */
+    float edge_s;                       /**< how long it holds at the plot's edge, s */
 
     ui_cache_t drawn;                   /**< the picture */
 } lv_state_t;

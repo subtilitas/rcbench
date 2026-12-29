@@ -6769,9 +6769,12 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         /* logs-limit-cut: the LIMIT RUN past the XY graph's rows, plotted
          * by row number. */
         g_limit_cut = strcmp(view, "logs-limit-cut") == 0;
+        const bool limit_cursors = strcmp(view, "logs-limit-cursors") == 0
+                                   || strcmp(view, "logs-limit-analysis")
+                                          == 0;
         const bool limit_graph = strcmp(view, "logs-limit-graph") == 0
                                  || table_limit || g_limit_cut
-                                 || strcmp(view, "logs-limit-cursors") == 0;
+                                 || limit_cursors;
         const bool ruddr_graph = strncmp(view, "logs-ruddr-", 11) == 0;
         g_graph_card = limit_graph || ruddr_graph;
         if (g_graph_card) {
@@ -6890,19 +6893,23 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         }
         if (table_limit || table_atest || table_servo) {
             tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
-        } else if (strcmp(view, "logs-plot-cursors") == 0) {
-            /* The MOTOR run: + twice around the cursor at its end, A|B,
-             * and B taken 30 rows back by < . */
-            tap(LV_PV_IN_CX, UI_BAND_H + LV_FOOT_CY);
+        } else if (strcmp(view, "logs-plot-cursors") == 0
+                   || strcmp(view, "logs-plot-analysis") == 0) {
+            /* The MOTOR run: the cursor a third into it, CURSOR sets B a
+             * quarter of the plot further; ANALYSIS. */
+            tap(LV_PV_X0 + 330, UI_BAND_H + LV_PV_CY);
             tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
-            for (int k = 0; k < 30; ++k) {
+            if (strcmp(view, "logs-plot-analysis") == 0) {
+                tap(LV_PV_ANA_CX, UI_BAND_H + LV_FOOT_CY);
+            }
+        } else if (limit_cursors) {
+            /* The LIMIT RUN: CURSOR, and B 8 points back; ANALYSIS. */
+            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
+            for (int k = 0; k < 8; ++k) {
                 tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
             }
-        } else if (strcmp(view, "logs-limit-cursors") == 0) {
-            /* The LIMIT RUN: A|B, and B 12 points further. */
-            tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
-            for (int k = 0; k < 12; ++k) {
-                tap(LV_PV_PREV_CX, UI_BAND_H + LV_FOOT_CY);
+            if (strcmp(view, "logs-limit-analysis") == 0) {
+                tap(LV_PV_ANA_CX, UI_BAND_H + LV_FOOT_CY);
             }
         }
         const bool via_import = strcmp(view, "logs-plot-import") == 0;

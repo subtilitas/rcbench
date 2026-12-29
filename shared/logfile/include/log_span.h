@@ -1,14 +1,8 @@
 /**
  * @file
- * @brief The arithmetic of LOGS' two cursors and zoom keys: the minimum,
- *        maximum and mean of a series between two rows, the window that
+ * @brief The arithmetic of LOGS' zoom keys and the knob: the window that
  *        `-` and `+` leave in rows and in time, and the rows a knob's turn
- *        is worth.
- *
- * A span between two cursors holds both rows and every row between them,
- * in either order.  A value that is not a finite number (an empty cell
- * before the first number) is no value of the span.  The mean is the sum
- * in double over the values taken, divided by their count.
+ *        is worth.  log_meas.h holds the figures between the two cursors.
  *
  * `+` halves the window and `-` doubles it, around a row or a time that
  * keeps its place on the plot: at the same fraction of the window's width
@@ -27,28 +21,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/** @brief A series' figures between two rows. */
-typedef struct {
-    int   n;     /**< the values taken; 0 for none              */
-    float min;   /**< the smallest; 0 with none                 */
-    float max;   /**< the largest; 0 with none                  */
-    float mean;  /**< the sum over n; 0 with none               */
-} log_span_t;
-
-/**
- * @brief The figures of @p v from row @p a to row @p b, both taken.
- * @param v     The series, one value a row; NULL takes nothing.
- * @param a     One end, a row; in either order with @p b.
- * @param b     The other end.
- * @param use   Whether row i is taken; NULL takes every row.
- * @param ctx   Handed to @p use.
- * @param out   Takes the figures; not NULL.
- * @return true when at least one value is taken.
- */
-bool log_span_stats(const float *v, int a, int b,
-                    bool (*use)(int row, void *ctx), void *ctx,
-                    log_span_t *out);
 
 /**
  * @brief The window in rows that `+` (@p dir 1) or `-` (@p dir -1) leaves:

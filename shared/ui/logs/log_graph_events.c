@@ -1,6 +1,7 @@
 /**
  * @file
- * @brief The plot footer's keys < > - + FIT A|B, their repeat while held,
+ * @brief The plot footer's keys < > - + FIT CURSOR ANALYSIS, their repeat
+ *        while held,
  *        and a turn of the knob or the Dial on the plot.  See
  *        log_cursors.h; log_viewer_events.c hands the keys' presses here.
  *
@@ -22,7 +23,7 @@
 /**
  * @brief Each footer button's rect, in PV_B_ order.
  * @param i the button, PV_B_*
- * @return its box; A|B's for any other value
+ * @return its box; CURSOR's for any other value
  */
 static gfx_rect_t button_rect(int i)
 {
@@ -34,6 +35,7 @@ static gfx_rect_t button_rect(int i)
     case PV_B_OUT:  return PV_OUT;
     case PV_B_IN:   return PV_IN;
     case PV_B_FIT:  return PV_FIT;
+    case PV_B_ANA:  return PV_ANA;
     default:        return PV_AB;
     }
 }
@@ -84,15 +86,19 @@ bool lv_button_enabled(int i)
         return i == PV_B_BACK || i == PV_B_MORE;
     }
     if (lc_shown() && !lt_shown()
-        && (i == PV_B_OUT || i == PV_B_IN || i == PV_B_FIT || i == PV_B_AB)) {
+        && (i == PV_B_OUT || i == PV_B_IN || i == PV_B_FIT || i == PV_B_AB
+            || i == PV_B_ANA)) {
         /* A comparison spans every file and has one cursor. */
         return false;
     }
     switch (i) {
     case PV_B_PREV:
     case PV_B_NEXT:
-    case PV_B_AB:
         return s.have_data;
+    case PV_B_AB:
+        return lv_cursor_room();
+    case PV_B_ANA:
+        return lv_two_cursors();
     case PV_B_OUT:
     case PV_B_FIT:
         return zoomable() && zoomed();
@@ -212,27 +218,6 @@ static void fit(void)
     lv_compute_spans();
 }
 
-/**
- * @brief A|B: the first tap sets B on A's row and moves B from then on;
- *        each further tap moves the other cursor, brought into the window.
- */
-static void swap_cursors(void)
-{
-    if (!s.have_data || s.cursor < 0) {
-        return;
-    }
-    if (s.cursor_alt < 0) {
-        s.cursor_alt = s.cursor;
-        s.cursor_b = true;
-        return;
-    }
-    const int t = s.cursor;
-    s.cursor = s.cursor_alt;
-    s.cursor_alt = t;
-    s.cursor_b = !s.cursor_b;
-    lv_follow();
-}
-
 void lv_button_act(int i)
 {
     switch (i) {
@@ -241,7 +226,8 @@ void lv_button_act(int i)
     case PV_B_OUT:  zoom(-1);        break;
     case PV_B_IN:   zoom(1);         break;
     case PV_B_FIT:  fit();           break;
-    case PV_B_AB:   swap_cursors();  break;
+    case PV_B_AB:   lv_cursor_key(); break;
+    case PV_B_ANA:  s.analysis = !s.analysis && lv_two_cursors(); break;
     default:                         break;
     }
 }
@@ -254,6 +240,7 @@ void lv_button_down(void)
 
 void lv_keys_tick(float dt_s)
 {
+    lv_edge_tick(dt_s);
     if (s.view != VIEW_PLOT || !s.tap_have || s.tap_moved
         || !lv_button_repeats(s.press_btn) || s.more_open) {
         return;

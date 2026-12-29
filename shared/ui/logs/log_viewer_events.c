@@ -618,6 +618,8 @@ static float pinch_mid(void)
  */
 static void pinch_start(uint8_t id0, int16_t x0, uint8_t id1, int16_t x1)
 {
+    /* The first finger was the zoom's, no cursor's. */
+    lv_press_drop();
     s.pinch = true;
     s.panning = false;
     s.pinch_id[0] = id0;
@@ -791,7 +793,7 @@ static void more_event(const touch_event_t *e)
 
 /**
  * @brief Takes a touch event for the plot: the cursor, the pinch zoom, the pan
- *        and the footer's buttons, BACK, < > - + FIT A|B
+ *        and the footer's buttons, BACK, < > - + FIT CURSOR ANALYSIS
  *        (log_graph_events.c), and MORE.
  * @param e the event
  */
@@ -865,19 +867,21 @@ static void plot_event(const touch_event_t *e)
         if (s.press_btn < 0 && gfx_rect_contains(PV_PANEL, e->point.x, e->point.y)) {
             s.pressing = true;
             s.press_id = e->point.id;
-            s.press_x = e->point.x;
             s.panning = false;
             s.pan_x0 = e->point.x;
             s.pan_cursor0 = s.cursor;
-            set_cursor_from_x(e->point.x);
+            if (!lv_press_begin(e)) {
+                set_cursor_from_x(e->point.x);
+            }
         }
         log_viewer_invalidate();
         break;
 
     case TOUCH_EVENT_MOVE:
         if (s.pressing && e->point.id == s.press_id) {
-            s.press_x = e->point.x;
-            if (!s.panning && pan_enabled()) {
+            const int col = lv_press_col(e->point.x);
+            /* A cursor taken is dragged; elsewhere the drag may pan. */
+            if (!s.panning && !s.grab && pan_enabled()) {
                 /* Judge the drag from where the finger touched down. */
                 if (e->point.x - s.pan_x0 > PV_PAN_SLOP ||
                     s.pan_x0 - e->point.x > PV_PAN_SLOP) {
@@ -895,8 +899,8 @@ static void plot_event(const touch_event_t *e)
             }
             if (s.panning) {
                 pan_apply(e->point.x);
-            } else {
-                set_cursor_from_x(e->point.x);
+            } else if (col >= 0) {
+                set_cursor_from_x(col);
             }
             log_viewer_invalidate();
         }
@@ -934,6 +938,7 @@ static void plot_event(const touch_event_t *e)
         }
         s.tap_have = false;
         s.pressing = false;
+        s.grab = false;
         s.press_btn = -1;
         log_viewer_invalidate();
         break;
@@ -957,6 +962,8 @@ void lv_event(const touch_event_t *e)
         break;
     case VIEW_PLOT:
         plot_event(e);
+        /* The table and a comparison have the chips' height alone. */
+        lv_layout();
         break;
     case VIEW_BROWSE:
     default:

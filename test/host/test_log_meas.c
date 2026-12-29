@@ -353,6 +353,35 @@ TEST_CASE(without_time_and_on_an_xy_graph_nothing_is_over_time)
     CHECK_FEQ(dt, 0.0);
 }
 
+/* On an XY graph the rows between are those between the two lines: rows of
+ * both directions, and none past a line that lies between in the file. */
+TEST_CASE(an_xy_graph_takes_the_rows_between_the_two_lines)
+{
+    log_data_t d = rows_of(7);
+    const int x = series(&d, "pulse", "us");
+    const int k = series(&d, "current", "A");
+    static const float k_x[] = { 3, 2, 1, 0, 1, 2, 3 };
+    for (int i = 0; i < 7; ++i) {
+        g_v[x][i] = k_x[i];
+        g_v[k][i] = (float)(10 * i);
+    }
+    const log_meas_rows_t xy = { .timed = false, .x = d.value[x] };
+    log_meas_t m;
+    /* From x 1 at row 2 to x 2 at row 5: rows 1, 2, 4 and 5, not 3. */
+    for (int turn = 0; turn < 2; ++turn) {
+        CHECK(log_meas(&d, k, turn ? 5 : 2, turn ? 2 : 5, &xy, &m));
+        CHECK_EQ(m.n, 4);
+        CHECK_FEQ(m.min, 10.0);
+        CHECK_FEQ(m.max, 50.0);
+        CHECK_FEQ(m.mean, 30.0);
+        CHECK_FEQ(m.diff, turn ? -30.0 : 30.0);
+    }
+    /* One row: every row of its x. */
+    CHECK(log_meas(&d, k, 0, 0, &xy, &m));
+    CHECK_EQ(m.n, 2);
+    CHECK_FEQ(m.max, 60.0);
+}
+
 /* 1.5s apart either way: 0.67Hz. */
 TEST_CASE(the_time_between_and_its_frequency)
 {
@@ -504,6 +533,7 @@ int main(void)
     RUN(a_step_longer_than_the_threshold_is_left_out);
     RUN(a_voltage_missing_is_a_gap_of_the_energy_alone);
     RUN(without_time_and_on_an_xy_graph_nothing_is_over_time);
+    RUN(an_xy_graph_takes_the_rows_between_the_two_lines);
     RUN(the_time_between_and_its_frequency);
     RUN(a_current_takes_the_voltage_of_its_own_source_only);
     RUN(a_limit_a_level_and_a_peak_are_no_current);

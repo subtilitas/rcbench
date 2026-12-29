@@ -386,8 +386,10 @@ void lg_time_spans(void)
         lg.t0 = s.data.time[s.win0];
         lg.t1 = s.data.time[last];
     }
-    if (lg_time_gestures() && s.cursor >= 0 && s.cursor < s.data.count) {
-        /* The cursor stays on a row the plot draws. */
+    if (lg_time_gestures() && !lv_two_cursors() && s.cursor >= 0
+        && s.cursor < s.data.count) {
+        /* A cursor alone stays on a row the plot draws; of two, neither
+         * moves with the window: they measure. */
         s.cursor = lg_time_drawn(s.cursor);
     }
     gaps();
