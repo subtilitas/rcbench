@@ -444,7 +444,7 @@ void lc_render(gfx_canvas_t *c);
 /**
  * @brief The cursor's line of the footer: the x column's name and value on
  *        an XY file, the time on a time file, the row's number on a time
- *        file without a time column (lg_has_time()).
+ *        file without a time column (log_has_time()).
  * @param line  Takes the line.
  * @param n     Bytes at @p line.
  */

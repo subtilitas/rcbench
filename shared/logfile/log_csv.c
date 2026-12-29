@@ -857,7 +857,19 @@ void log_data_free(log_data_t *data)
             s_mem.release(data->value[i]);
         }
     }
+    if (data->have != NULL) {
+        s_mem.release(data->have);
+    }
     memset(data, 0, sizeof(*data));
+}
+
+bool log_data_have(const log_data_t *d, int k, int i)
+{
+    if (d == NULL || k < 0 || k >= d->n_fields || i < 0 || i >= d->count
+        || !isfinite(d->value[k][i])) {
+        return false;
+    }
+    return d->have == NULL || ((d->have[i] >> k) & 1u) != 0u;
 }
 
 /**
@@ -1044,6 +1056,12 @@ static log_err_t read_series(log_source_t *src, const log_analysis_t *a,
         }
     }
 
+    out->have = (uint8_t *)s_mem.alloc((size_t)count);
+    if (out->have == NULL) {
+        log_data_free(out);
+        return LOG_ERR_MEMORY;
+    }
+
     double time_scale = 1.0;
     if (a->time_index >= 0) {
         double s = log_time_unit_scale(a->time_unit);
@@ -1082,12 +1100,14 @@ static log_err_t read_series(log_source_t *src, const log_analysis_t *a,
             continue;
         }
 
+        out->have[i] = 0u;
         for (int k = 0; k < n_pick; ++k) {
             int c = pick[k];
             const char *cell = (c < s_work.row.n) ? trim(s_work.row.fields[c]) : "";
             double v;
             if (cell[0] != '\0' && log_parse_with(cell, a->convention, &v, NULL, 0)) {
                 out->value[k][i] = (float)v;
+                out->have[i] |= (uint8_t)(1u << k);
                 if (!any[k]) {
                     vmin[k] = v;
                     vmax[k] = v;

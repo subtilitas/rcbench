@@ -130,7 +130,7 @@ float lc_x(int f, int i)
     if (xy()) {
         return d->value[0][i];
     }
-    return lg_has_time(d) ? d->time[i] : (float)i;
+    return log_has_time(d) ? d->time[i] : (float)i;
 }
 
 int lc_trace_of(int f, int i)

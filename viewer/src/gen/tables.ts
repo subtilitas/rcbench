@@ -78,6 +78,10 @@ export const TIME_NAMES: readonly string[] = ['time', 'timestamp', 'zeit', 'zeit
 export const COUNTER_NAMES: readonly string[] = ['step', 'steps', 'schritt', 'row', 'zeile', 'index', 'idx', 'n', 'nr', 'no', '#', 'sample', 'count'];
 /** The units accepted after a space in a column name, such as `altitude m`. */
 export const BARE_UNITS: readonly string[] = ['m', 'km', 'cm', 'mm', 's', 'ms', 'us', 'min', 'h', 'A', 'mA', 'V', 'mV', 'W', 'kW', 'Wh', 'mAh', 'Hz', 'kHz', 'rpm', 'g', 'kg', 'N', 'Pa', 'hPa', 'bar', '%', '\u00c2\u00b0C', '\u00c2\u00b0F', 'deg', 'rad', 'm/s', 'km/h', 'deg/s'];
+/** What stands before `current` and before `voltage` in the names of one meter's columns: `#` is one or more digits, `@` one hexadecimal digit. */
+export const METER_SOURCES: readonly string[] = ['', 'ina ', 'ch# ', 'out # ', 'port # ', 'supply ', 'rail a ', 'rail b ', 'prog 5v ', 'out # 0x@@ ch# ', 'port # 0x@@ ch# ', 'supply 0x@@ ch# ', 'rail a 0x@@ ch# ', 'rail b 0x@@ ch# ', 'prog 5v 0x@@ ch# ', 'node s# ', 's# '];
+/** The columns in A that are a setting, a level or a peak: no charge comes from them.  `*` stands for any beginning. */
+export const NO_CHARGE: readonly string[] = ['limit', 'free', 'threshold', '* max'];
 /** Seconds per time unit, in table order. */
 export const TIME_UNITS: readonly (readonly [string, number])[] = [
   ['s', 1.0],

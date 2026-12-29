@@ -23,6 +23,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "log_numbers.h"
 
@@ -332,6 +333,10 @@ typedef struct {
     int n_fields;              /**< series in use                           */
     float *time; /**< seconds from the first sample */
     float *value[LOG_MAX_SERIES];  /**< sample arrays, one per series       */
+    /** @brief One byte a sample: bit k is set where series k's cell read as a
+     *         number, clear where the sample holds the value before it.  NULL
+     *         in data no build made: every finite value then counts. */
+    uint8_t *have;
     log_field_t field[LOG_MAX_SERIES];  /**< one per series                 */
 
     char time_name[LOG_NAME_MAX];   /**< name of the time column            */
@@ -359,6 +364,17 @@ typedef struct {
  */
 log_err_t log_csv_build(log_source_t *src, const log_analysis_t *a,
                         const int *columns, int n_columns, log_data_t *out);
+
+/**
+ * @brief Whether series @p k's cell in row @p i read as a number: false for
+ *        an empty and for an unreadable cell, whose sample holds the value
+ *        before it.
+ * @param d  The data.
+ * @param k  The series.
+ * @param i  The row.
+ * @return true for a number; false for a series or row @p d does not hold.
+ */
+bool log_data_have(const log_data_t *d, int k, int i);
 
 /**
  * @brief A row's cells for log_csv_each_row().
