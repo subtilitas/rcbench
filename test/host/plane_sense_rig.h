@@ -21,7 +21,9 @@ static void bs_ms(void);
 #include "plane_batch_run_rig.h"
 
 #include "fake_ina.h"
+#include "link_page_ids.h"
 #include "link_pages_sense_map.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "sense_link.h"
 #include "sense_map.h"
