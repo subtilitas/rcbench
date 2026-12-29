@@ -11,7 +11,7 @@ nebeneinander, steht in [Sprache der Oberfläche](Language-de.md#glossar).
 
 Das Bild zeigt das geöffnete Gehäuse des RCbench mit jeder Platine beschriftet.
 
-![Das geöffnete Gehäuse des RCbench: das Panel umgeklappt, der Carrier mit seinen Platinen, der PD mini, der STOP-Taster und die XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
+![Das geöffnete Gehäuse des RCbench: das Panel umgeklappt, der Carrier mit seinen Platinen, der PD mini, der STOP-Taster, die XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
 
 ### Panel
 

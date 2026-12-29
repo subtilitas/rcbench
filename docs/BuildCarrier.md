@@ -201,9 +201,9 @@ iron.
 The first picture shows the open case with every board labelled. The second
 shows all parts of the bench apart from each other.
 
-![The open bench case: the panel folded over, the carrier with the USB-C board, two voltage converters, the RP2350-CAN and the INA3221, the PD mini, the STOP button and the XT60 socket, each with a label](img/gehaeuse-offen.png)
+![The open bench case: the panel folded over, the carrier with the USB-C board, two voltage converters, the RP2350-CAN and the INA3221, the PD mini, the STOP button, the XT60 socket and the place of the USB-C socket, each with a label](img/gehaeuse-offen.png)
 
-![All parts of the bench apart from each other: panel, boards, carrier, PD mini, STOP button, case and XT60 socket, each with a label](img/gehaeuse-teile.png)
+![All parts of the bench apart from each other: panel, boards, carrier, PD mini, STOP button, case, XT60 socket and the place of the USB-C socket, each with a label](img/gehaeuse-teile.png)
 
 | Part | Screw | Length | Count | Insert |
 | --- | --- | --- | --- | --- |

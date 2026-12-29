@@ -206,9 +206,9 @@ den Kunststoff einschmilzt.
 Das erste Bild zeigt das geöffnete Gehäuse mit jeder Platine beschriftet. Das
 zweite zeigt alle Teile des Prüfstands auseinandergezogen.
 
-![Das geöffnete Gehäuse des Prüfstands: das Panel umgeklappt, der Carrier mit USB-C-Platine, zwei Spannungswandlern, RP2350-CAN und INA3221, der PD mini, der STOP-Taster und die XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
+![Das geöffnete Gehäuse des Prüfstands: das Panel umgeklappt, der Carrier mit USB-C-Platine, zwei Spannungswandlern, RP2350-CAN und INA3221, der PD mini, der STOP-Taster, die XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-offen.png)
 
-![Alle Teile des Prüfstands auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse und XT60-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
+![Alle Teile des Prüfstands auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse, XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
 
 | Teil | Schraube | Länge | Anzahl | Gewindeeinsatz |
 | --- | --- | --- | --- | --- |

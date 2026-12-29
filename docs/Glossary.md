@@ -12,7 +12,7 @@ language](Language.md#glossary).
 
 The picture shows the open case of RCbench with every board labelled.
 
-![The open case of RCbench: the panel folded over, the carrier with its boards, the PD mini, the STOP button and the XT60 socket, each with a label](img/gehaeuse-offen.png)
+![The open case of RCbench: the panel folded over, the carrier with its boards, the PD mini, the STOP button, the XT60 socket and the place of the USB-C socket, each with a label](img/gehaeuse-offen.png)
 
 ### Panel
 
