@@ -192,7 +192,7 @@ static void rd_sense(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     sense_page_read(&rig.page, off, n, out);
 }
 
-/* sense_wr() of the IOmcu. */
+/* The IOmcu's write of the SENSE page (iomcu_sense.c). */
 static uint8_t wr_sense(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
