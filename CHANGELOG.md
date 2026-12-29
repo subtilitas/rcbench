@@ -6,6 +6,38 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.2-rc2 - 2026-12-29
+
+0.24.2-rc2 is a release candidate of 0.24.2, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and every node
+report `0.24.2-rc2`. The Dial's Bluetooth LE status carries 0.24.2 alone,
+so a Dial on 0.24.2-rc1 or on this release reports 0.24.2, and UPDATES
+calls both the same version.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol stays 4.61.
+- The power, balance, display, 1.85 and 1.69 nodes, from UPDATES. The Dial
+  and the K518 from a release before 0.24.2-rc1; from 0.24.2-rc1 they need
+  no update. A K518 on a release before 0.24.1-rc8 needs one flash over USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the [web flasher](flasher/README.md): the panel does not update
+  them.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,856,736 bytes, 2,269,728
+bytes (27.9%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.2-rc1 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.2-rc1 set to RELEASES: TESTING is offered
+0.24.2-rc2. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.2-rc2.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - Documentation: [Release signatures](docs/ReleaseSignatures.md) is a page of its own, in English and German, with the
   current limitations of the network and the Bluetooth links; SECURITY.md links it.
 - Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
