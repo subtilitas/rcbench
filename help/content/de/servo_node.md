@@ -111,7 +111,7 @@ Die rechte Karte listet die letzten 8 Pakete eines Kanals.
 
 ## TEST
 
-TEST fährt den automatischen Test an bis zu 9 Servos. Die Schiene versorgt sie, und jeder Port misst sein eigenes Servo. Die Servos bewegen sich: Halte ihre Ruderhörner frei.
+TEST fährt den automatischen Test an bis zu 9 Servos. Die Schiene versorgt sie, und jeder Port misst sein eigenes Servo. Die Servos bewegen sich: Halte ihre Servohörner frei.
 
 ![TEST, bereit](view:snode-test)
 
@@ -162,7 +162,7 @@ BUS zeigt, was jeder Port trägt. Tippen auf eine Zeile wählt den Port; KST, HI
 | `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL` | die 10s für das Halten am Modul sind vorbei |
 | `KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL` | kopple Panel und Modul auf Wireless |
 | `5.12V AN S8: EINE ANDERE QUELLE (BEC) SPEIST DEN PORT. TRENNE ERST DEREN PLUSADER` | nimm die Plusader des BEC oder des ESC aus dem Stecker des Ports |
-| `SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS, SAFE. PRÜFE SERVOS UND KABEL` | S4 erreichte seine kritische Grenze. Ziehe das Servo ab, suche ein blockiertes Ruderhorn oder einen Kurzschluss, dann schalte neu ein |
+| `SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS, SAFE. PRÜFE SERVOS UND KABEL` | S4 erreichte seine kritische Grenze. Ziehe das Servo ab, suche ein blockiertes Servohorn oder einen Kurzschluss, dann schalte neu ein |
 | `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` | die Funkverbindung riss ab, während ein Ausgang ein war. Folge dem Text |
 | `S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: ORDNE IN OUTPUTS EINEN ZU` | TEST braucht SERVO PWM an S3 |
 | `SERVO MODUL LEHNT ... AB: ...` | das Modul nahm die Anforderung nicht an; die zweite Hälfte nennt den Grund und was zu tun ist |

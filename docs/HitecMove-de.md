@@ -2,7 +2,7 @@
 
 <sub>[English](HitecMove.md) · **Deutsch**</sub>
 
-SERVO BEWEGEN fährt das Ruderhorn eines Servos der D-Serie auf die
+SERVO BEWEGEN fährt das Servohorn eines Servos der D-Serie auf die
 bearbeitete Position, in der gehaltenen Sitzung, während der Prüfstand
 SAFE bleibt, in der Sitzung der
 [Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md). Es schreibt
@@ -64,7 +64,7 @@ Solange es an ist:
    `POSITION 3344 (-65.1°)` mit dem AS5600-Winkel, wo SERVO einen zeigt,
    und dem Strom des PD mini, die Reichweite, wo der verfolgte Wert
    außerhalb liegt, und bei einer Endlage
-   `ENDE LINKS: Das Ruderhorn steht, wo 850us es hinstellt. Bei 1000us hält es bei 77% dieser Seite.`
+   `ENDE LINKS: Das Servohorn steht, wo 850us es hinstellt. Bei 1000us hält es bei 77% dieser Seite.`
    Der Port und die Positionszeile stehen auf der ersten Seite der
    Hinweise; der Rest blättert mit `1/2` rechts in der letzten
    Hinweiszeile und einem Tipp auf die Hinweise. Die unterste Zeile zeigt, solange die Schleife läuft, nur
@@ -75,18 +75,18 @@ Solange es an ist:
 
 Ein Durchlauf wird beurteilt wie unter
 [Sicherheit](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-safe)
-beschrieben. Eine Blockierung fährt das Ruderhorn auf die letzte freie
+beschrieben. Eine Blockierung fährt das Servohorn auf die letzte freie
 Position, 75 Zählwerte (1.0°) zur Neutralstellung hin, und beendet die
 Schleife wie AUS. Eine Blockierung ist kein Fehler: die Versorgung bleibt
 an.
 
 | Blockierung | Zeile |
 | --- | --- |
-| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
-| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
-| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
+| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` |
+| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` |
+| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` |
 
-![Ein Ruderhorn an einem Anschlag](img/de/servo-hitec-move-blocked.png)
+![Ein Servohorn an einem Anschlag](img/de/servo-hitec-move-blocked.png)
 
 Das Ende, nach einem Druck auf EIN, einem Reiterwechsel, dem
 Home-Feld, einem Bildschirmwechsel, einem ABBRECHEN oder einer Blockierung:
@@ -135,7 +135,7 @@ Tasten von 126 x 48px, ENDE LINKS und ENDE RECHTS.
    Durchlauf. Die Taste wird in der Warnfarbe gezeichnet. Die andere
    Taste, die Tasten `-` und `+` und die Zifferntastatur nehmen bis zum
    Ende der Suche kein Tippen an.
-2. Das Ruderhorn fährt mit 150 Zählwerten je Durchlauf auf NEUTRAL.
+2. Das Servohorn fährt mit 150 Zählwerten je Durchlauf auf NEUTRAL.
 3. Ab NEUTRAL geht das Kommando alle 2 Durchläufe 37 Zählwerte (0.5°)
    nach außen, bis zum Rand der Reichweite: 2606 oder 13743 bei einem
    D485HW im Werkszustand. Jeder Durchlauf wird beurteilt wie ein
@@ -153,7 +153,7 @@ SERVO BEWEGEN weiter zur verfolgten Zeile.
 | Ende | Entwurf | Zeile |
 | --- | --- | --- |
 | Eine Blockierung jenseits von NEUTRAL | ENDE LINKS oder ENDE RECHTS = die letzte freie Position, 75 Zählwerte (1.0°) zu NEUTRAL hin, mit `*`; diese Zeile wird verfolgt | `Anschlag bei 4840. ENDE LINKS in den Änderungen auf 4915 gesetzt.` |
-| Eine Blockierung, deren Endlage nicht außerhalb von NEUTRAL läge | unverändert | `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.` |
+| Eine Blockierung, deren Endlage nicht außerhalb von NEUTRAL läge | unverändert | `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Servohorn und Gestänge.` |
 | Der Rand der Reichweite ohne Blockierung | unverändert | `Kein Anschlag bis 2606 gefunden.` |
 | 40s nach dem Tippen, der Weg zu NEUTRAL eingeschlossen | unverändert | `In 40s kein Anschlag gefunden. Die Suche endete bei 3100.` |
 | Ein zweites Tippen auf die Taste | unverändert | `ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.` |
@@ -165,7 +165,7 @@ Bearbeiten mit `-` und `+`: das Halten von SERVO BEWEGEN hat sie
 bestätigt. n WERTE SCHREIBEN schreibt sie nach AUS.
 
 Eine Blockierung auf dem Weg zu NEUTRAL ist eine Blockierung von SERVO
-BEWEGEN: das Ruderhorn fährt zurück, und die Schleife endet. Ein Druck
+BEWEGEN: das Servohorn fährt zurück, und die Schleife endet. Ein Druck
 auf EIN, ein Reiterwechsel, das Home-Feld, ein
 Bildschirmwechsel und ein ABBRECHEN beenden die Suche mit dem Ende der
 Schleife. STOP, ein Schalten auf SAFE am Prüfstand, die Versorgung aus und
@@ -195,7 +195,7 @@ verliert mit diesem Stopp sein Tippen.
 | Ziele 400, 3000, 5600 auf den gespeicherten Endlagen; die Linie darüber hinaus, die Reichweite 2606 bis 13743 | `HITEC_LIVE_D_T_MID` 3000, `HITEC_LIVE_D_T_HALF` 2600 | L0.1 |
 | ein Neustart verwirft das Ziel im RAM und liest 0x1E = 3000 | der Neustart des Endes | L0.2 |
 | die Dauer eines Durchlaufs am Prüfstand | 106ms bis 132ms im Host-Modell | L0.3 |
-| die Beurteilung von Nachlauf, Strom und AS5600 an einem blockierten Ruderhorn | `HITEC_LIVE_LAG_FREE` 50, `HITEC_LIVE_LAG_BIND` 150, `HITEC_LIVE_LAG_PASSES` 2, `HITEC_LIVE_BACK` 75 Zählwerte; `HITEC_LIVE_STALL_PCT` 80%, `HITEC_LIVE_STALL_MS` 400ms; `HITEC_LIVE_ENC_MIN_CDEG` 3° | L0.4 |
+| die Beurteilung von Nachlauf, Strom und AS5600 an einem blockierten Servohorn | `HITEC_LIVE_LAG_FREE` 50, `HITEC_LIVE_LAG_BIND` 150, `HITEC_LIVE_LAG_PASSES` 2, `HITEC_LIVE_BACK` 75 Zählwerte; `HITEC_LIVE_STALL_PCT` 80%, `HITEC_LIVE_STALL_MS` 400ms; `HITEC_LIVE_ENC_MIN_CDEG` 3° | L0.4 |
 | die Versorgung aus nach STOP während der Schleife | verlangt innerhalb 500ms | L0.5 |
 | ob das Servo sein Ziel ohne Frames hält | | L0.6 |
 | der Puls eines Ziels und mit ihm 850us, 2150us und 77% im Hinweis zur Endlage | `HITEC_LIVE_D_US_ZERO` 750us, `HITEC_LIVE_D_T_PER_US` 4 | L0.7 |

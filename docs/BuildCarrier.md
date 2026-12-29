@@ -191,7 +191,10 @@ VCC_PROGPORT track starts 2.0mm from its center. With the screw fitted,
 measure from the screw to the + pins of J1 and to GND: both must be open. An
 insulating washer keeps the threaded insert off the track. The
 [case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
-has holes of 2.5mm in place of the inserts: an M3 screw cuts its thread there.
+has holes of 2.5mm in place of the inserts. Cut the M3 threads with an M3
+tap. An M3 screw with 3 sharp-edged grooves ground along it cuts them too. In
+PLA (polylactic acid) cut very slowly, and cool with isopropanol or spirit where
+needed.
 
 ## The first image
 

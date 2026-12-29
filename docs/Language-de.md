@@ -251,7 +251,8 @@ Deutsch.
 | movement, dwell, settle | Bewegung, Haltezeit, Einschwingzeit | | |
 | PAUSED | PAUSIERT | die Sweep-Taste eines pausierten Sweeps | |
 | speed, speed limit, range | Tempo, Tempogrenze, Bereich | des Servotests und eines programmierten Servos | |
-| horn | Ruderhorn | eines Servos | |
+| horn, servo horn | Servohorn, Horn | der Hebel auf der Abtriebswelle eines Servos | …Ruderhorn…, Ruderhörner… |
+| control horn | Ruderhorn | das Horn, das an einem Ruder klebt und an dem die Anlenkung endet | |
 | surface | Ruder | die Rolle eines Ausgangs | |
 | deflection, trailing edge, hinge line | Ausschlag, Hinterkante, Scharnierlinie | eines Ruders | |
 | frame rate | Pulsrate | eines Servos | |
