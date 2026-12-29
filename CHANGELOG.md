@@ -11,6 +11,8 @@ history is in git.
   The page says what the base setup is, what is in it and what is not.
 - Bench configurator: a card at the top names the two ways to a bench, the carrier (recommended) and wiring by hand, says that
   the page draws the second, and links to the carrier's page and parts. The Osoyoo board is marked as a part of wiring by hand.
+- Bench configurator and [glossary](docs/Glossary.md): the power node is the recommended way to measure the voltage and current of
+  a motor, because it keeps the high current away from the bench; the INA228 on the bench is the second way.
 - Documentation: the rbmod carrier is the recommended way in [Home](docs/Home.md), the README and
   [First run on hardware](docs/FirstRun.md); wiring by hand is the option for tinkerers.
 - Documentation: [Build the carrier](docs/BuildCarrier.md#screws-for-the-case) lists the screws, inserts and washers of the

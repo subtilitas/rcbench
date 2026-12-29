@@ -166,6 +166,10 @@ const S = {
   vMatek: ['MATEK I2C-INA-BM board', 'MATEK-I2C-INA-BM-Platine'],
   vXt: ['INA228 module with XT90 plugs (print: BIFRC V1.1)', 'INA228-Modul mit XT90-Steckern (Aufdruck: BIFRC V1.1)'],
   vInaSrc: ['INA228 read by', 'INA228 gelesen von'],
+  vInaSrcHint: [
+    'Recommended: B, the power node. It keeps the high current of the motor, 100A for example, away from the bench.',
+    'Empfohlen: B, das Leistungsmodul. Es hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern.',
+  ],
   vInaWired: ['A: the IOmcu, on its sensor bus', 'A: dem IOmcu am Sensorbus'],
   vInaNode: ['B: a power node over Bluetooth LE', 'B: einem Leistungsmodul über Bluetooth LE'],
   vPn: ['Power node board', 'Platine des Leistungsmoduls'],

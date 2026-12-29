@@ -385,7 +385,7 @@ you own". Its test object stays connected by the tick of "Move a servo" or
 IOmcu. Their facts come from `docs/Nodes.md`, `docs/Nodes-round.md`, `docs/Nodes-ws169.md`,
 `docs/Nodes-angle.md` and `docs/Screens.md` at the release tag; the data file names the line of each.
 
-**Power node.** The variant "INA228 read by" has 2 values. A (default) is the IOmcu: the INA228 sits on the
+**Power node.** The variant "INA228 read by" has 2 values. A line under its name recommends B, the power node, which keeps the high current of the motor away from the bench. A (default) is the IOmcu: the INA228 sits on the
 sensor bus, wires 41 to 44 and 55. B is a power node: the rule `ina-node` adds the part `power node` while an
 INA228 is in the setup and the source is NODE. The INA228 stays in the path of the ESC (wires 45 to 47, and
 56 to 58 for the XT90 module); its supply, ground, SDA and SCL leave the IOmcu and go to the node, and the

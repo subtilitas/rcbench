@@ -65,7 +65,9 @@ example, clamps to a control surface.
 
 The add-on board INA228 measures voltage and current, like a multimeter
 without a display. On the bench it measures what the ESC draws. It has its
-name from the chip on it.
+name from the chip on it. For a motor the power node is the better way: it
+carries an INA228 too, sends the values by radio and keeps the high current
+of the motor, 100A for example, away from the bench.
 
 ![A board with an INA228 and two yellow XT90 plugs](../configurator/public/pictures/15-current-sensor-top-thumb.webp)
 

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Lang } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, resolve } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_PLAIN, resolve } from '../src/core.ts';
 import { STRINGS } from '../src/i18n.ts';
 import { optionsOf } from '../src/names.ts';
 import { chooser } from '../src/view/chooser.ts';
@@ -37,6 +37,19 @@ test('each link of the card opens a page of docs/ in the language of the page, i
       const text = page(name!);
       if (anchor) assert.match(text, new RegExp(`^## ${anchor}$`, 'im'), url);
     }
+  }
+});
+
+test('the power node is recommended where the voltage and the current of a speed controller are measured', () => {
+  for (const lang of LANGS) {
+    const selection = { functions: ['escpow'], owned: [], options: { ...DEFAULT_OPTIONS } };
+    const setup = resolve(CATALOGUE, selection);
+    const html = chooser({ lang, catalogue: CATALOGUE, setup, options: optionsOf(setup), selection }, false);
+    assert.ok(html.includes(STRINGS.vInaSrcHint[lang === 'en' ? 0 : 1]));
+    // Both ways stay on offer, and the plain text names the power node first.
+    for (const value of ['wired', 'node']) assert.ok(html.includes(`id="o-inaSource-${value}"`), value);
+    const plain = FUNCTION_PLAIN.escpow![lang];
+    assert.ok(plain.indexOf(lang === 'en' ? 'power node' : 'Leistungsmodul') < plain.indexOf('INA228'));
   }
 });
 

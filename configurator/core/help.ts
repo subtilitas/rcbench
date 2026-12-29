@@ -101,8 +101,8 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Du gibst am Bildschirm Gas. Der Motorregler (ESC) sitzt zwischen Akku und Motor und bestimmt, wie schnell der Motor dreht. Nimm vorher den Propeller ab.',
   ),
   escpow: t(
-    'The add-on board INA228 measures the voltage at the speed controller and the current it draws. The panel also shows the energy used so far.',
-    'Die Erweiterungsplatine INA228 misst, welche Spannung am Motorregler anliegt und wie viel Strom er zieht. Das Panel zeigt auch die bisher verbrauchte Energie.',
+    'The power node is the better way: it measures by radio and keeps the high current of the motor, 100A for example, away from the bench. The second way is the add-on board INA228 on the bench. The panel shows voltage, current and the energy used.',
+    'Besser misst du mit dem Leistungsmodul: Es funkt die Werte und hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern. Der zweite Weg ist die Erweiterungsplatine INA228 am Prüfstand. Das Panel zeigt Spannung, Strom und verbrauchte Energie.',
   ),
   stick: t(
     'Many speed controllers are set with the throttle stick and beeps. The bench does this for you: it moves the throttle and counts the beeps. It can do so for some of the models.',

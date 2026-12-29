@@ -66,7 +66,9 @@ Beispiel klemmt am Ruder. Auf dem Panel steht für ein Modul auch NODE.
 
 Die Erweiterungsplatine INA228 misst Spannung und Strom, wie ein Multimeter
 ohne Anzeige. Am Prüfstand misst sie, was der Motorregler zieht. Ihren Namen
-hat sie von dem Chip, der darauf sitzt.
+hat sie von dem Chip, der darauf sitzt. Für einen Motor ist das
+Leistungsmodul der bessere Weg: Es hat auch einen INA228, funkt die Werte
+und hält den hohen Strom des Motors, zum Beispiel 100A, vom Prüfstand fern.
 
 ![Eine Platine mit INA228 und zwei gelben XT90-Steckern](../configurator/public/pictures/15-current-sensor-top-thumb.webp)
 

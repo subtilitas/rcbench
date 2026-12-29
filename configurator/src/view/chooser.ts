@@ -45,7 +45,7 @@ type Variant = { key: OptionKey; label: Key; hint?: Key; values: ReadonlyArray<r
 export const VARIANTS: readonly Variant[] = [
   { key: 'connection', label: 'vConn', hint: 'vConnHint', values: [['pads', 'vPads'], ['osoyoo', 'vOso']] },
   { key: 'ina228Board', label: 'vIna', values: [['matek', 'vMatek'], ['xt90', 'vXt']] },
-  { key: 'inaSource', label: 'vInaSrc', values: [['wired', 'vInaWired'], ['node', 'vInaNode']] },
+  { key: 'inaSource', label: 'vInaSrc', hint: 'vInaSrcHint', values: [['wired', 'vInaWired'], ['node', 'vInaNode']] },
   {
     key: 'pnodeBoard', label: 'vPn',
     values: [['c6zero', 'vPnZero'], ['es3c28p', 'vPnDisp'], ['ws185', 'vPnRound'], ['ws169', 'vPnWs169']],
