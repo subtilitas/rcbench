@@ -471,7 +471,7 @@ const parts: Part[] = [
     short: same('AS5600'),
     role: t(
       'Angle of the servo horn, 12 bit. I2C 0x36, fixed.',
-      'Winkel des Ruderhorns, 12 Bit. I2C 0x36, fest.',
+      'Winkel des Servohorns, 12 Bit. I2C 0x36, fest.',
     ),
     locked: false,
     selectable: true,
@@ -1711,7 +1711,7 @@ const functions: Fn[] = [
   },
   {
     id: 'angle', group: 'servo',
-    name: t('Angle of the servo horn', 'Winkel des Ruderhorns'),
+    name: t('Angle of the servo horn', 'Winkel des Servohorns'),
     needs: ['as5600'], drives: 'servo', src: repo('STATUS.md', 108, 'Output encoder (AS5600)'),
   },
   {
@@ -2381,7 +2381,7 @@ const stages: Stage[] = [
     n: 4,
     title: t(
       "Stage 4: AS5600, the angle of the servo's horn",
-      'Stufe 4: AS5600, der Winkel des Ruderhorns',
+      'Stufe 4: AS5600, der Winkel des Servohorns',
     ),
     src: guide('stage-4'),
   },

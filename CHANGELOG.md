@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and
+  the documents; 118 uses of Ruderhorn, Ruderhornwinkel and Ruderhörner in 21 files change, and the 12 screenshots that
+  show them are drawn again. Ruderhorn names the horn glued to a control surface
+  ([Language](docs/Language-de.md)). `tools/check_texts.py --check` fails on Ruderhorn, its compounds and Ruderhörner in a
+  text or a page.
+
 ## 0.24.2-rc2 - 2026-12-29
 
 0.24.2-rc2 is a release candidate of 0.24.2, a testing release: GitHub

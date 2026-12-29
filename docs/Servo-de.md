@@ -1702,7 +1702,7 @@ AS5600, bei WINKELQUELLE IMU der eigene NULLPUNKT der IMU
 | ein Lauf liest Winkel, wenn | AS5600 an ist, der IOmcu es an hält und das letzte Lesen beim Start einen Winkel hatte oder keinen Magneten meldete | beim Start ein Messwert unter 300ms Alter angezeigt wird | wie bei der IMU |
 | Ruhezeit | die des IOmcu, 12 Zählschritte (1,05°) | die eigene der IMU, nur die der Einstellung IMU-Achse (`IMU_STILL_DEG`, 0,5°, `imu.h`); die anderen Achsen dürfen sich bewegen | derselbe Code, nur die der Modul-Achse |
 | Lücke | antwortet nicht | 300ms kein Messwert (`IMU_STALE_MS`) | 300ms kein Frame |
-| Bericht, `Encoder:` | `AS5600 an der Welle des Ruderhorns, Mittenwert N` | `IMU X+, in AS5600-Zählschritten (0.088° je Schritt)` | `NODE X+, in AS5600-Zählschritten (0.088° je Schritt)` |
+| Bericht, `Encoder:` | `AS5600 an der Welle des Servohorns, Mittenwert N` | `IMU X+, in AS5600-Zählschritten (0.088° je Schritt)` | `NODE X+, in AS5600-Zählschritten (0.088° je Schritt)` |
 
 Für Lücken der IMU und des Moduls gilt dieselbe Toleranz wie für den
 AS5600: höchstens 300ms, wobei der Beginn der vorherigen Lücke mindestens
@@ -2045,7 +2045,7 @@ Unerkannt        0 Bewegungen: BESTANDEN
 Brown-out-Start  Bewegung erkannt bei 5.00V: BESTANDEN
 
 NICHT GEMESSEN
-Position: Die Lage des Ruderhorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Netzteilstrom.
+Position: Die Lage des Servohorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Netzteilstrom.
 Stromspitzen zwischen zwei Messwerten: das Netzteil meldet einen Wert je Messung.
 Übertragungszeit des Befehls vom Panel zum Pin; in jeder Stellzeit enthalten.
 ```
@@ -2083,7 +2083,7 @@ Auflösung:       ein Fenster alle 50ms; die Stellzeit kann um bis zu zwei Fenst
 Verzögerung:     etwa 50ms von einer Stromänderung bis zum Messwert, der sie zeigt
 Stellzeiten:     Obergrenzen; nicht mit der eingestellten Grenze verglichen
 ...
-Position: Die Lage des Ruderhorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Strom des oben genannten INA3221-Kanals.
+Position: Die Lage des Servohorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Strom des oben genannten INA3221-Kanals.
 Strom zwischen zwei Messwerten dieses Kanals im Abstand von 1ms: Ein Fenster enthält deren Mittel-, Höchst- und Tiefstwert.
 ```
 

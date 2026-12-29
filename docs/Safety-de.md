@@ -1797,7 +1797,7 @@ Die Regel:
   ESC-Leitungssitzung einen Programmierport belegt, `SAFE PROG`, solange sie einen anderen
   Pin oder einen Port des Servo Moduls belegt (`ui_band_safe_drives()`, `prog_hold.h`).
 - ANSCHLAG SUCHEN läuft in der Schleife von SERVO BEWEGEN und mit dessen
-  Zustimmung: es fährt das Ruderhorn von der Neutralstellung nach außen,
+  Zustimmung: es fährt das Servohorn von der Neutralstellung nach außen,
   37 Zählwerte alle 2 Durchläufe, bis eine Beurteilung blockiert, bis zum
   Rand der Reichweite und höchstens 40s lang. Es sucht die Blockierung,
   darum ist sie kein Fehler; die Blockierschwelle und die eigene
@@ -1807,7 +1807,7 @@ Die Regel:
 - Der Drehknopf bewegt nichts, solange SERVO BEWEGEN an ist: die Tasten
   `-`/`+` und das Tastenfeld ändern die Position, die Regel des Drehknopfs
   bei SAFE bleibt.
-- Eine Blockierung fährt das Ruderhorn zurück und beendet die Schleife mit
+- Eine Blockierung fährt das Servohorn zurück und beendet die Schleife mit
   ihrer Endfolge: 0x1E = 3000, der Neustart des Servos (0x46 = 1) und ein
   Lesen, das mit dem Start der Schleife verglichen wird. Eine Blockierung
   ist kein Fehler; die Versorgung bleibt an.

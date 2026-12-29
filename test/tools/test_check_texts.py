@@ -181,13 +181,33 @@ def test_a_baseline_of_another_form_stops_the_tool(tree, line):
         ct.main(["--check"], tree)
 
 
+# Terms whose German word is forbidden for another concept: "Ruderhorn" is
+# the control horn's word and the servo horn's forbidden one.
+CONTEXT_WORDS = {"control-horn"}
+
+
 def test_no_word_of_the_glossary_is_forbidden_by_it():
     """The repository's glossary does not forbid its own words."""
     terms = tuple(db.glossary())
     for term in terms:
+        if term.key in CONTEXT_WORDS:
+            continue
         for lang, words in (("en", term.en), ("de", term.de)):
             found = [h for h in ct.hits(words, terms, lang)]
             assert found == [], (term.key, found)
+
+
+@pytest.mark.parametrize("text, found", [
+    ("Das Ruderhorn fährt auf NEUTRAL.", ["Ruderhorn"]),
+    ("Prüfe den Ruderhornweg.", ["Ruderhornweg"]),
+    ("Halte die Ruderhörner frei.", ["Ruderhörner"]),
+    ("Das Servohorn fährt auf NEUTRAL.", []),
+    ("Prüfe Horn und Gestänge.", []),
+])
+def test_the_servos_lever_is_a_servohorn_not_a_ruderhorn(text, found):
+    """Ruderhorn is the horn of a control surface, not the servo's."""
+    terms = tuple(db.glossary())
+    assert [w for _, _, w in ct.hits(text, terms, "de")] == found
 
 
 # ------------------------------------------------- a refusal's way out
