@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- Log viewer: a second cursor. CURSOR sets B and takes it away; mouse, finger and pen drag either one, MOVES and the
+  arrow keys move the one marked. The page gives each column's value at A, at B and the difference, the time between them
+  and its frequency, minimum, maximum, mean, P-P and slope over the rows between, and a current's charge in mAh and,
+  with the voltage of its source, the energy in Wh and the mean power. SAVE PNG holds both cursors and the figures.
+- Log viewer: in a comparison a file that has ended at the cursor, or has rows missing there, gives no value. It gave the
+  value of its nearest row, however far away.
+
 ## 0.24.2-rc2 - 2026-12-29
 
 0.24.2-rc2 is a release candidate of 0.24.2, a testing release: GitHub

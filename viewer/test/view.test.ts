@@ -14,7 +14,7 @@ function data(times: number[], values: number[], timeName = 'time'): Data {
   const time = Float32Array.from(times);
   const dts = times.slice(1).map((t, i) => Math.fround(t - times[i]!)).sort((a, b) => a - b);
   return {
-    count: times.length, time, values: [Float32Array.from(values)], fields: [{
+    count: times.length, time, values: [Float32Array.from(values)], held: [null], fields: [{
       name: 'v', unit: 'A', group: 'Unit A', column: 1, min: Math.min(...values), max: Math.max(...values),
       constant: false, mixedUnits: false,
     }],

@@ -4705,7 +4705,11 @@ Eine MOTOR-, SERVO-, SUPPLY- oder AUTOMATISCHER-TEST-Datei zeigt eine Spur
 je Spalte über der Zeit des Laufs, jede Spur mit eigener Skala, mit Cursor,
 Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
 sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
-und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
+und ihr Minimum, Maximum und Mittel im Bild. CURSOR setzt einen zweiten
+Cursor: Die Seite nennt dann den Wert jeder Spalte bei A, bei B und den
+Unterschied, die Zeit dazwischen mit ihrem Kehrwert als Frequenz, die
+Kennzahlen der Zeilen dazwischen und Ladung, Energie und mittlere Leistung
+eines Stroms, nach den Regeln des Panels. Er liest bis zu 1.000.000
 Zeilen mit bis zu 64 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
 werden über ihrem Puls gezeichnet (STEPS von RUDER AUTO über dem Schritt),
 mit den Spuren und Markern des Panels, und ein SERVO-Lauf lässt sich über
@@ -4716,8 +4720,8 @@ Legenden-Feld je Datei, das sie aus- und einblendet, eine Skala je Spur
 zeigt die Kennzahlen von LIMIT-RUN-, AUTOMATISCHER-TEST- und SERVO-Dateien,
 nach den Definitionen des Panels berechnet und von den Tests des Viewers an
 die Zahlen der Host-Tests gehalten: der Wert jeder Datei und sein
-Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik als PNG-Datei mit
-1280px Breite ([viewer/README.md](../viewer/README.md)). ORDNER ÖFFNEN zeigt
+Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik, mit beiden
+Cursorn und ihren Kennzahlen, als PNG-Datei mit 1280px Breite ([viewer/README.md](../viewer/README.md)). ORDNER ÖFFNEN zeigt
 die [Serie](Planes-de.md#9-die-übersicht-lesen) eines Modells von der Karte und
 von dort aus ihre Läufe.
 

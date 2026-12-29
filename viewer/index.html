@@ -68,7 +68,12 @@
       <button type="button" class="act" id="k-in">+</button>
       <button type="button" class="act" id="k-fit">FIT</button>
       <button type="button" class="act" id="k-png">SAVE PNG</button>
+      <button type="button" class="act" id="k-cursor"></button>
+      <div class="seg" id="moves" role="group" aria-labelledby="moves-label" hidden>
+        <span class="seg-label" id="moves-label"></span><button type="button" data-c="A" aria-pressed="true">A</button><button type="button" data-c="B" aria-pressed="false">B</button>
+      </div>
       <span id="where" class="mono"></span>
+      <span id="say" class="vh" role="status"></span>
     </div>
     <div class="plotbox"><canvas id="plot" tabindex="0" role="img"></canvas></div>
     <p id="help" class="small muted"></p>
@@ -81,6 +86,7 @@
       <thead><tr><th id="th-name"></th><th id="th-value"></th><th id="th-min"></th><th id="th-max"></th><th id="th-mean"></th></tr></thead>
       <tbody></tbody>
     </table>
+    <div id="pair" hidden></div>
     </div>
     <div id="table-part" hidden>
       <p id="fig-note" class="small muted"></p>
