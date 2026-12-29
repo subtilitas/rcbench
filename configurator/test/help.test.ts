@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue, Lang, Options, Selection } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, alwaysOn, resolve } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, resolve } from '../src/core.ts';
 import { t } from '../src/i18n.ts';
 import { optionsOf } from '../src/names.ts';
 import { chooser, variantShort } from '../src/view/chooser.ts';
@@ -46,7 +46,6 @@ function added(selection: Pick<Selection, 'functions' | 'owned'>, options: Optio
 
 test('every function with a tick and every part under "Parts you own" has a bubble in English and German', () => {
   assert.equal(TICKED.length, 13);
-  assert.deepEqual(Object.keys(FUNCTION_HELP).sort(), [...TICKED].sort());
   for (const connection of ['pads', 'osoyoo'] as const) {
     for (const lang of LANGS) {
       const v = view({ options: { ...DEFAULT_OPTIONS, connection } }, lang);
@@ -54,7 +53,9 @@ test('every function with a tick and every part under "Parts you own" has a bubb
       for (const id of TICKED) {
         const said = bubbleText(html, helpId('f', id));
         assert.ok(said !== null && said.length > 40, `${lang} ${id}: ${said}`);
-        assert.ok(said.startsWith(text(FUNCTION_HELP[id]![lang])), `${lang} ${id}`);
+        // The plain text opens the bubble, the technical data closes it.
+        assert.ok(said.startsWith(text(FUNCTION_PLAIN[id]![lang])), `${lang} ${id}`);
+        assert.ok(said.endsWith(text(t(lang, 'hData') + FUNCTION_HELP[id]![lang])), `${lang} ${id}`);
         assert.match(html, new RegExp(`<input aria-describedby="${helpId('f', id)}" type="checkbox" id="f-${id}"`));
       }
       for (const id of OWNABLE) {
@@ -65,6 +66,14 @@ test('every function with a tick and every part under "Parts you own" has a bubb
         assert.ok(part.role !== null, id);
         assert.ok(said.startsWith(text(part.role[lang])), `${lang} ${id}`);
         assert.match(html, new RegExp(`<input aria-describedby="${helpId('p', id)}" type="checkbox" id="p-${id}"`));
+      }
+      // A function of the base setup opens to the plain text and the technical data below it.
+      for (const id of ON_BASE) {
+        const start = html.indexOf(`<details data-b="${id}">`);
+        assert.ok(start >= 0, id);
+        const said = text(html.slice(start, html.indexOf('</details>', start)));
+        const name = CATALOGUE.functions.find((f) => f.id === id)!.name[lang];
+        assert.equal(said, text(`${name} ${FUNCTION_PLAIN[id]![lang]} ${t(lang, 'hData')}${FUNCTION_HELP[id]![lang]}`), `${lang} ${id}`);
       }
       // One bubble per tick, no other.
       assert.equal((html.match(/<div class="bubble"/g) ?? []).length, TICKED.length + OWNABLE.length);
@@ -194,7 +203,7 @@ test('a part names every wire of its supply, logic and power, that ends on it, i
 });
 
 test('the bubble follows the variants of the page, after the variants a function sets', () => {
-  // "Drive an ESC" with the tick of the ESC stick menu: the ESC takes the PD mini, no battery.
+  // "Run a speed controller and motor" with the tick of the ESC stick menu: the ESC takes the PD mini, no battery.
   const v = view({ functions: ['esc', 'stick'] });
   assert.equal(v.options.escPower, 'pd');
   assert.deepEqual(functionHelp(v, 'esc')!.needs, [`Needs: ${short('pdmini', 'en')}, ${short('charger', 'en')}, ${short('usbtap', 'en')}.`, 'Connects: ESC.']);

@@ -19,8 +19,8 @@ const S = {
   sections: ['Sections', 'Abschnitte'],
   choose: ['What should the bench do?', 'Was soll der Prüfstand tun?'],
   chooseHint: [
-    'Functions are grouped by the bench parts they need. The servo or ESC is the device under test. A function is available when the setup includes all required parts and its test device.',
-    'Die Funktionen sind nach den benötigten Teilen des Prüfstands gruppiert. Das Servo oder der ESC ist der Prüfling. Eine Funktion ist verfügbar, wenn alle benötigten Teile und ihr Prüfling im Aufbau enthalten sind.',
+    'Tick what you want to do. The page adds the parts you need for it. The functions are sorted by these parts. The round mark next to a function explains it.',
+    'Kreuze an, was du tun willst. Die Seite nimmt die Teile dazu, die du dafür brauchst. Die Funktionen sind nach diesen Teilen sortiert. Das runde Zeichen neben einer Funktion erklärt sie.',
   ],
   gBase: ['Runs on the base setup', 'Läuft auf dem Grundaufbau'],
   gNeeds: ['Needs: ', 'Braucht: '],
@@ -32,12 +32,47 @@ const S = {
   or: [', or ', ' oder '],
   noPart: ['no further part', 'kein weiteres Teil'],
   baseHint: [
-    'These functions are included in every setup. No selection is needed.',
-    'Diese Funktionen gehören zu jedem Aufbau. Du musst sie nicht auswählen.',
+    'With it you can always do this. Tap a line to read more:',
+    'Damit kannst du immer Folgendes. Tippe auf eine Zeile, um mehr zu lesen:',
   ],
+  baseWhat: [
+    'The base setup is the least the bench needs to run.',
+    'Der Grundaufbau ist das Wenigste, mit dem der Prüfstand läuft.',
+  ],
+  baseIn: [
+    'In it: the panel (the screen), the IOmcu (the second small computer, a board with the name RP2350-CAN), 2 USB-C cables, a USB-C charger of at least 3A, hook-up wire and a multimeter.',
+    'Dabei sind: das Panel (der Bildschirm), der IOmcu (der zweite kleine Rechner, eine Platine mit dem Namen RP2350-CAN), 2 USB-C-Kabel, ein USB-C-Ladegerät mit mindestens 3A, Schaltdraht und ein Multimeter.',
+  ],
+  baseOut: [
+    'Not in it: a case, screws and the carrier. You also bring the servo, the speed controller (ESC), the motor and the battery yourself.',
+    'Nicht dabei sind: Gehäuse, Schrauben und der Carrier. Auch Servo, Motorregler (ESC), Motor und Akku bringst du selbst mit.',
+  ],
+  baseMore: [
+    'Tick a function further down, and its parts come in by themselves.',
+    'Kreuzt du weiter unten eine Funktion an, kommen ihre Teile von allein dazu.',
+  ],
+  ways: ['Two ways to your bench', 'Zwei Wege zu deinem Prüfstand'],
+  waysCarrier: ['With the carrier (recommended).', 'Mit dem Carrier (empfohlen).'],
+  waysCarrierText: [
+    'The carrier is a circuit board that you solder the modules onto. You have fewer wires and make fewer mistakes.',
+    'Der Carrier ist eine Trägerplatine, auf die du die Module lötest. Du hast weniger Drähte und machst weniger Fehler.',
+  ],
+  waysBuild: ['Build the carrier', 'Den Carrier aufbauen'],
+  waysParts: ['Parts of the carrier', 'Teile des Carriers'],
+  waysHand: ['Wired by hand.', 'Von Hand verdrahtet.'],
+  waysHandText: [
+    'For tinkerers: you connect the boards with single wires.',
+    'Für Bastler: Du verbindest die Platinen mit einzelnen Drähten.',
+  ],
+  waysNote: [
+    'This page draws the bench wired by hand. Its parts list and its wiring do not hold for the carrier: take both from the pages of the carrier. What the functions do is the same on both ways.',
+    'Diese Seite zeichnet den Prüfstand von Hand verdrahtet. Ihre Teileliste und ihre Verdrahtung gelten nicht für den Carrier: Nimm beides von den Seiten des Carriers. Was die Funktionen tun, ist auf beiden Wegen gleich.',
+  ],
+  waysWords: ['A word is new to you?', 'Ein Wort ist dir neu?'],
+  waysGlossary: ['Words of the bench explained', 'Begriffe des Prüfstands erklärt'],
   baseTick: [
-    'These functions need no additional bench parts. Select a function to include its test device in the setup.',
-    'Diese Funktionen brauchen keine zusätzlichen Teile des Prüfstands. Wähle eine Funktion aus, um ihren Prüfling in den Aufbau aufzunehmen.',
+    'These functions need no further part of the bench. A tick adds the servo or the speed controller that you connect.',
+    'Diese Funktionen brauchen kein weiteres Teil des Prüfstands. Ein Haken nimmt das Servo oder den Motorregler dazu, den du anschließt.',
   ],
   withParts: ['With the parts and devices under test in this setup', 'Mit den Teilen und Prüflingen dieses Aufbaus'],
   adds: ['Adds: ', 'Kommt dazu: '],
@@ -56,6 +91,7 @@ const S = {
   stVar: ['Not active: needs {v}.', 'Nicht aktiv: braucht {v}.'],
   hNone: ['Needs no further part of the bench.', 'Braucht kein weiteres Teil des Prüfstands.'],
   hVar: ['Variant: {x}.', 'Variante: {x}.'],
+  hData: ['Technical data: ', 'Technische Daten: '],
   hWithout: ['only without {x}', 'nur ohne {x}'],
   dsOn: [
     '{f} is no longer in your selection. It stays active.',
@@ -120,6 +156,10 @@ const S = {
   ],
   variants: ['Variants', 'Varianten'],
   vConn: ['Connections on the IOmcu', 'Anschlüsse am IOmcu'],
+  vConnHint: [
+    'Both are for wiring by hand. You do not need the Osoyoo board with the carrier: do not order it then.',
+    'Beides gehört zum Verdrahten von Hand. Mit dem Carrier brauchst du die Osoyoo-Platine nicht: Bestelle sie dann nicht.',
+  ],
   vPads: ['Solder to the pads', 'An die Pads löten'],
   vOso: ['Osoyoo screw-terminal breakout board', 'Osoyoo-Schraubklemmen-Breakout-Platine'],
   vIna: ['INA228 board', 'INA228-Platine'],

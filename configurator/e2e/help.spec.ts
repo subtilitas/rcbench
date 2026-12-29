@@ -4,7 +4,7 @@
 
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { CATALOGUE, FUNCTION_HELP, alwaysOn } from '../src/core.ts';
+import { CATALOGUE, FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn } from '../src/core.ts';
 import { t } from '../src/i18n.ts';
 import { watchErrors as watch } from './lib/watch.ts';
 
@@ -119,7 +119,8 @@ test.describe('1280 px, keyboard and pointer', () => {
     await expect(page.locator('#choose .info[tabindex], #choose .bubble [tabindex], #choose .bubble a, #choose .bubble button')).toHaveCount(0);
     await tabTo(page, 'f-servo');
     await expect(bubble).toBeVisible();
-    await expect(bubble).toContainText(FUNCTION_HELP.servo!.en);
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.servo!.en);
+    await expect(bubble.locator('p').last()).toHaveText(t('en', 'hData') + FUNCTION_HELP.servo!.en);
     await expect(bubble).toContainText('Connects: Servo.');
     await expect(page.locator('#choose .bubble:visible')).toHaveCount(1);
 
@@ -305,6 +306,7 @@ test.describe('1280 px, keyboard and pointer', () => {
     await tabTo(page, 'f-esc');
     const bubble = page.locator('#hb-f-esc');
     await expect(bubble).toBeVisible();
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.esc!.de);
     await expect(bubble).toContainText(FUNCTION_HELP.esc!.de);
     await expect(bubble).toContainText(`${t('de', 'gNeeds')}ESC-Akku.`);
     await expect(bubble).toContainText('Schließt an: ESC.');

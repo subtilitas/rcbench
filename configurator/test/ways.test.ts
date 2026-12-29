@@ -1,0 +1,52 @@
+// The card at the top of the page: the carrier first and recommended, wiring
+// by hand second, what the page draws, the links, and the Osoyoo board as a
+// part of the way by hand only.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { Lang } from '../contract.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, resolve } from '../src/core.ts';
+import { STRINGS } from '../src/i18n.ts';
+import { optionsOf } from '../src/names.ts';
+import { chooser } from '../src/view/chooser.ts';
+import { CARRIER_PARTS_URL, CARRIER_URL, GLOSSARY_URL, ways } from '../src/view/ways.ts';
+
+const LANGS: Lang[] = ['en', 'de'];
+const page = (name: string): string => readFileSync(new URL(`../../docs/${name}.md`, import.meta.url), 'utf8');
+
+test('the carrier comes first and is recommended, and the page says that it draws the other way', () => {
+  for (const lang of LANGS) {
+    const html = ways(lang);
+    const col = lang === 'en' ? 0 : 1;
+    const at = (['waysCarrier', 'waysHand', 'waysNote', 'waysWords'] as const).map((key) => html.indexOf(STRINGS[key][col]));
+    assert.ok(at.every((x) => x > 0), at.join());
+    assert.deepEqual([...at].sort((a, b) => a - b), at);
+  }
+  assert.match(STRINGS.waysCarrier[0], /recommended/);
+  assert.match(STRINGS.waysCarrier[1], /empfohlen/);
+});
+
+test('each link of the card opens a page of docs/ in the language of the page, in a new tab', () => {
+  for (const lang of LANGS) {
+    const html = ways(lang);
+    for (const url of [CARRIER_URL[lang], CARRIER_PARTS_URL[lang], GLOSSARY_URL[lang]]) {
+      assert.ok(html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`), url);
+      const [name, anchor] = url.split('/wiki/')[1]!.split('#');
+      assert.equal(name!.endsWith('-de'), lang === 'de');
+      const text = page(name!);
+      if (anchor) assert.match(text, new RegExp(`^## ${anchor}$`, 'im'), url);
+    }
+  }
+});
+
+test('the Osoyoo board is offered with the words that it belongs to the way by hand', () => {
+  for (const lang of LANGS) {
+    const setup = resolve(CATALOGUE, { functions: [], owned: [], options: { ...DEFAULT_OPTIONS } });
+    const html = chooser({ lang, catalogue: CATALOGUE, setup, options: optionsOf(setup), selection: { functions: [], owned: [], options: DEFAULT_OPTIONS } }, false);
+    assert.ok(html.includes(STRINGS.vConnHint[lang === 'en' ? 0 : 1]));
+  }
+  const row = CATALOGUE.parts.find((p) => p.id === 'copro')!.buy!.find((b) => b.id === 'osoyoo')!;
+  assert.match(row.check.en, /^Only for a bench wired by hand/);
+  assert.match(row.check.de, /^Nur für den von Hand verdrahteten Prüfstand/);
+});

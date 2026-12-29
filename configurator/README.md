@@ -7,6 +7,11 @@ pin-to-pin table. Functions are grouped by their required bench hardware.
 Each part beyond the base setup has a remove control. With no functions
 selected, the page shows the panel, IOmcu and the 4 wires between them.
 
+A card at the top of the page (`src/view/ways.ts`) names the 2 ways to a bench:
+the rbmod carrier, which is recommended, and wiring by hand. The page draws
+the second. The data file has no carrier. The card links to the carrier's page
+and its parts, and to the [glossary for beginners](../docs/Glossary.md).
+
 A servo and an ESC (electronic speed controller) are test objects: devices the
 visitor connects and tests. They are not hardware of the bench. The page lists
 them under "Devices to connect and test", never as a part the bench needs.
@@ -29,8 +34,8 @@ stays on the part.
   owners and links to the repository's
   [NOTICE](https://github.com/subtilitas/rcbench/blob/main/NOTICE) as
   "Trademark notice", in German "Markenhinweis". Besides the links of the
-  parts list it is the 1 link of the page to another origin. The page loads
-  nothing from it. The Tab key reaches it as the last control of the result.
+  parts list and the 3 links of the card at the top it is the 1 link of the
+  page to another origin. The page loads nothing from them. The Tab key reaches it as the last control of the result.
 - Below 1024px width a bar is fixed to the bottom of the viewport. Its
   height is 57px with labels of 1 line; the labels wrap at a large text
   size and the bar grows. The page keeps the rendered height of the bar plus
@@ -135,7 +140,7 @@ npm test            # unit tests
 npm run drawings    # writes public/drawings/, drawings/anchors.json and drawings/panel.json
 npm run drawings:check   # fails on a finding or on drift, writes nothing
 npm run build       # runs the drawings check, then writes dist/
-npm run size        # initial load at most 310kB, dist/ without pictures at most 1MB
+npm run size        # initial load at most 330kB, dist/ without pictures at most 1MB
 npx playwright install chromium
 npm run e2e         # smoke, chooser and export tests at 360px and 1280px width
 npm run e2e:matrix  # matrix and corpus tests
@@ -245,15 +250,20 @@ servo or an ESC. A group whose parts are all in the setup carries the tag
 "In this setup". The 9 groups: base setup, PD mini, INA3221, AS5600, angle node, INA228,
 microSD card, emergency stop switch, motor simulator + phase tap.
 
-The first group is "Runs on the base setup". It has 2 parts:
+The first group is "Runs on the base setup". It opens with what the base setup
+is, what is in it and what is not: no case, no screws, no carrier. It has 2
+parts:
 
-- A list of the 12 functions every setup runs. A row has no tick and reads
+- A list of the 12 functions every setup runs. The name of a row opens its
+  text: what the function is good for, and its technical data below that. An
+  open row stays open when a tick draws the page again. A row has no tick and reads
   "Included with the base setup.". The id of such a function is never written
   into the link and never counts as selected by the visitor. The removal of a
   part and of a tick never lists such a function as going off.
 - 3 rows with a tick, under the sentence "These functions need no further
-  part of the bench. A tick connects the test object.": "Drive a servo",
-  "Program a KST or Chaservo servo" and "Drive an ESC".
+  part of the bench. A tick adds the servo or the speed controller that you
+  connect.": "Move a servo", "Program a KST or Chaservo servo" and "Run a speed
+  controller and motor".
 
 A function is active when the planned setup includes all required parts,
 uses the options it requires, and includes its test object. This state
@@ -297,10 +307,14 @@ are stored and not applied; the level of the servo's reply on GPIO 13 is not
 measured. The pin is no visible variant and the hash holds no token for it:
 the function sets it.
 
+The texts of a function stand in `core/help.ts`. `FUNCTION_PLAIN` says in 1 to
+3 short sentences of everyday words what the function is good for.
+`FUNCTION_HELP` holds the figures, the pins and the names of the controls.
+
 Every function with a tick and every part under "Parts you own" has a help
-bubble. Its first line says what the item does: the text of `core/help.ts`
-for a function, the `role` of the part in the data file for a part. The
-lines after it say what the item needs, derived by `src/view/help.ts` from
+bubble. Its first line says what the item does: the plain text for a
+function, the `role` of the part in the data file for a part. The last line of
+a function is its technical data. The lines between say what the item needs, derived by `src/view/help.ts` from
 the resolver in the variants of the page:
 
 - "Needs: ..." lists the bench parts the setup with the item alone holds
@@ -339,7 +353,8 @@ whole bubble. The room is the viewport above the bar of the narrow layout,
 cut by the box of the chooser, which scrolls on its own at 1024px and wider.
 The page places a shown bubble again when the page or the chooser scrolls or
 the window changes size. A bubble taller than both rooms opens under the
-row: its top shows, and the chooser or the page scrolls down to its end. At
+row: its top shows, and the chooser or the page scrolls down to its end. A
+click or tap that opens a bubble scrolls it into view. At
 1280 × 800px every bubble shows whole, in English and German; at
 1100 × 450px and 1024 × 500px the top of every bubble shows.
 
@@ -361,8 +376,8 @@ focus to the control. The question has the role `alertdialog` and does not
 trap the focus.
 
 Parts of a removed function that stay in the setup become ticks under "Parts
-you own". Its test object stays connected by the tick of "Drive a servo" or
-"Drive an ESC".
+you own". Its test object stays connected by the tick of "Move a servo" or
+"Run a speed controller and motor".
 
 ## Power node and angle node
 
@@ -397,7 +412,7 @@ its image for USB and for the update over Bluetooth LE.
 
 The drawing of each board is a generic picture: the docs give no outline of the boards.
 
-**Angle node.** The function "Angle of a control surface from an angle node" (`anglenode`) needs the part
+**Angle node.** The function "Measure the angle of a control surface" (`anglenode`) needs the part
 `angle node`, a part under "Parts you own". The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 (round node) or
 ESP32-S3-Touch-LCD-1.69 in the role ANGLE, clamped flat to a control surface in a printed case with a clip
 (surface 2 to 5mm or 5 to 9mm thick, one clip for each range). The variant "Angle node board" picks the board

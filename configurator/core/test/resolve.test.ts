@@ -105,7 +105,7 @@ test('empty selection: the locked parts and the wires 1 to 4', () => {
   assert.deepEqual(setup.functions.filter((f) => f.enabled).map((f) => f.fn.id), BASE);
   assert.ok(setup.functions.every((f) => !f.chosen
     && (f.enabled ? f.fn.needs.length === 0 && f.fn.drives === undefined : f.missing.length > 0 || f.fn.drives !== undefined)));
-  // "Drive a servo", the servo programmer and "Drive an ESC" miss no part: the test object is not connected.
+  // "Move a servo", the servo programmer and "Run a speed controller and motor" miss no part: the test object is not connected.
   assert.deepEqual(
     setup.functions.filter((f) => !f.enabled && f.missing.length === 0).map((f) => f.fn.id),
     ['servo', 'servoprog', 'esc'],

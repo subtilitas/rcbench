@@ -6,7 +6,7 @@ import type {
   Catalogue, FunctionId, Lang, OptionKey, Options, Part, PartId, PowerSource, ResolvedFunction, ResolvedPart, Selection,
   Setup, SimSettings, Text,
 } from '../../contract.ts';
-import { alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
 import type { Deselect, Group } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import type { Key } from '../i18n.ts';
@@ -38,11 +38,12 @@ export type View = {
   have?: readonly string[];
 };
 
-type Variant = { key: OptionKey; label: Key; values: ReadonlyArray<readonly [string, Key]> };
+/** `hint`: a sentence under the label of the variant. */
+type Variant = { key: OptionKey; label: Key; hint?: Key; values: ReadonlyArray<readonly [string, Key]> };
 
-/** The variants the chooser offers, each with its option key, its label and its values. */
+/** The variants the chooser offers, each with its option key, its label, its hint and its values. */
 export const VARIANTS: readonly Variant[] = [
-  { key: 'connection', label: 'vConn', values: [['pads', 'vPads'], ['osoyoo', 'vOso']] },
+  { key: 'connection', label: 'vConn', hint: 'vConnHint', values: [['pads', 'vPads'], ['osoyoo', 'vOso']] },
   { key: 'ina228Board', label: 'vIna', values: [['matek', 'vMatek'], ['xt90', 'vXt']] },
   { key: 'inaSource', label: 'vInaSrc', values: [['wired', 'vInaWired'], ['node', 'vInaNode']] },
   {
@@ -118,7 +119,7 @@ export function reasonText(part: ResolvedPart, view: View): string {
   return out.length > 0 ? `${out.join('. ')}.` : '';
 }
 
-/** "Used by: Drive a servo, Automatic servo test." The enabled functions that drive the test object. */
+/** "Used by: Move a servo, Test a servo automatically." The enabled functions that drive the test object. */
 export function usedByText(view: View, r: ResolvedPart): string {
   const { lang, setup } = view;
   const names = setup.functions.filter((f) => f.enabled && f.fn.drives === r.part.id).map((f) => tx(lang, f.fn.name));
@@ -234,17 +235,25 @@ export function deselectText(view: View, effect: Deselect): string {
 }
 
 /**
- * The functions every setup runs: a list without controls. A row has no tick
- * and no state to change; it states its state in words like the other rows.
+ * What the base setup is, what is in it and what is not, then the functions
+ * every setup runs. A row has no tick and no state to change; it states its
+ * state in words like the other rows. Its name opens the plain text of the
+ * function and the technical data below it.
  */
 function baseRows(view: View, fixed: ResolvedFunction[]): string {
   const { lang } = view;
   const items = fixed.map((f) => {
     const status = statusText(view, f);
-    return `<li id="b-${esc(f.fn.id)}"><span><b>${esc(tx(lang, f.fn.name))}</b></span>`
+    const plain = FUNCTION_PLAIN[f.fn.id];
+    const data = FUNCTION_HELP[f.fn.id];
+    return `<li id="b-${esc(f.fn.id)}"><details data-b="${esc(f.fn.id)}"><summary id="s-${esc(f.fn.id)}"><b>${esc(tx(lang, f.fn.name))}</b></summary>`
+      + `${plain ? `<p>${esc(tx(lang, plain))}</p>` : ''}`
+      + `${data ? `<p class="data">${esc(t(lang, 'hData') + tx(lang, data))}</p>` : ''}</details>`
       + `${status ? `<small>${esc(status)}</small>` : ''}</li>`;
   });
-  return `<p class="hint">${esc(t(lang, 'baseHint'))}</p><ul class="base">${items.join('')}</ul>`;
+  return (['baseWhat', 'baseIn', 'baseOut', 'baseMore', 'baseHint'] as const)
+    .map((key) => `<p class="hint">${esc(t(lang, key))}</p>`).join('')
+    + `<ul class="base">${items.join('')}</ul>`;
 }
 
 /**
@@ -291,7 +300,8 @@ function variantGroups(view: View): string {
     if (!o || !o.visible) continue;
     const forcing = o.forcedBy === null ? null : catalogue.functions.find((f) => f.id === o.forcedBy);
     const forcedName = forcing ? tx(lang, forcing.name) : o.forcedBy;
-    h += `<div class="radios" role="radiogroup" aria-labelledby="v-${v.key}"><p class="hint" id="v-${v.key}">${esc(t(lang, v.label))}</p>`;
+    h += `<div class="radios" role="radiogroup" aria-labelledby="v-${v.key}"><p class="hint" id="v-${v.key}">${esc(t(lang, v.label))}</p>`
+      + (v.hint ? `<p class="about">${esc(t(lang, v.hint))}</p>` : '');
     for (const [value, label] of v.values) {
       const checked = o.value === value;
       const locked = forcedName !== null && !checked;

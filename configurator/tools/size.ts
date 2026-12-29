@@ -9,7 +9,7 @@
 import { fileURLToPath } from 'node:url';
 import { run } from '../../web/shared/size.ts';
 
-const INITIAL_BUDGET = 310_000;
+const INITIAL_BUDGET = 330_000;
 const TOTAL_BUDGET = 1_000_000;
 
 run({
