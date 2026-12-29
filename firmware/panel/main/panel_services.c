@@ -558,8 +558,8 @@ void hitec_rx_service(void)
 void sense_link_service(bool idle, bench_state_t *bench)
 {
     const sense_setup_t w = sense_wanted();
-    sense_link_want(&s_sense_link, &w, now_ms());
-    sense_link_pass(&s_sense_link, idle, &s_host, &k_port);
+    sense_link_pass(&s_sense_link, sense_settings_ours() ? &w : NULL, idle,
+                    &s_host, &k_port);
     uint16_t caps = 0u;
     if (sense_link_take_caps(&s_sense_link, &caps)) {
         atomic_store(&s_capabilities, (unsigned)caps);

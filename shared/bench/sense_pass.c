@@ -47,16 +47,21 @@ static int carry(link_host_t *host, const link_port_t *port, uint8_t page,
     return (reply->op == LINK_OP_NACK) ? (int)reply->regs[0] : SENSE_LINK_ACK;
 }
 
-void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl, bool idle,
+void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
+                    const sense_map_want_t *want, bool idle,
                     link_host_t *host, const link_port_t *port)
 {
     if (ml == NULL || sl == NULL || host == NULL || port == NULL) {
         return;
     }
+    if (want != NULL) {
+        sense_map_link_want(ml, want, port->now_ms(port->ctx));
+    }
     for (int k = 0; k < MAP_OPS; ++k) {
         sense_map_link_op_t op;
         /* Pins the bus gets back are SENSE's to write first. */
-        const bool go = idle && !sense_map_link_waits_for_pins(ml, sl);
+        const bool go = want != NULL && idle
+                        && !sense_map_link_waits_for_pins(ml, sl);
         if (!sense_map_link_next(ml, port->now_ms(port->ctx), go, &op)) {
             break;
         }
@@ -77,15 +82,19 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl, bool idle,
     }
 }
 
-void sense_link_pass(sense_link_t *sl, bool idle, link_host_t *host,
-                     const link_port_t *port)
+void sense_link_pass(sense_link_t *sl, const sense_setup_t *want, bool idle,
+                     link_host_t *host, const link_port_t *port)
 {
     if (sl == NULL || host == NULL || port == NULL) {
         return;
     }
+    if (want != NULL) {
+        sense_link_want(sl, want, port->now_ms(port->ctx));
+    }
     for (int k = 0; k < SENSE_OPS; ++k) {
         sense_link_op_t op;
-        if (!sense_link_next(sl, port->now_ms(port->ctx), idle, &op)) {
+        if (!sense_link_next(sl, port->now_ms(port->ctx),
+                             want != NULL && idle, &op)) {
             break;
         }
         link_msg_t reply = { 0 };

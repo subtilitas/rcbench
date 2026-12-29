@@ -679,7 +679,11 @@ SENSE-Page des IOmcu (Protokoll 4.7), nur bei einem Prüfstand in SAFE,
 und nur, was von dem abweicht, was die Page hält: der IOmcu lehnt eine
 Änderung ab, solange er Ausgänge treibt, und legt jede Änderung im Flash ab.
 Bei jedem Verbindungsaufbau liest das Panel die Page zunächst aus.
-Bereits übernommene Einstellungen werden daher nicht erneut geschrieben. Ändern sich die eigenen Werte eines Monitors, während beide eingeschaltet
+Bereits übernommene Einstellungen werden daher nicht erneut geschrieben.
+Nach einem Verbindungsaufbau schreibt es erst, wenn SETUP die Pins und Kanäle
+des antwortenden Boards übernommen hat. Bleibt die Antwort auf ein Schreiben
+aus, kann der IOmcu es trotzdem übernommen haben: Das Panel liest die Page
+erneut, bevor es vergleicht. Ändern sich die eigenen Werte eines Monitors, während beide eingeschaltet
 sind, werden zunächst beide auf der Page aus- und danach wieder eingeschaltet.
 So liegen die Bauteile auch während der Änderung nicht auf derselben Adresse. Einem IOmcu älter als 4.7 wird nichts
 gesendet. Nachdem ein Schreiben angenommen ist, liest das Panel die Identität
@@ -865,7 +869,8 @@ Das Panel schreibt die Grenzen in die Page SENSE_LIMIT des IOmcu
 (Protokoll 4.27), in einem Schreiben von 12 Registern, LIMIT_MA in mA,
 500ms nach der letzten Änderung. Das gilt in jedem Zustand des Prüfstands
 und nur für abweichende Werte auf der Page. Bei jedem Verbindungsaufbau
-liest das Panel die gesamte Page aus.
+liest das Panel die gesamte Page aus, ebenso nach einem Schreiben, das
+abgelehnt wurde oder ohne Antwort blieb.
 Solange die Page eine Grenze hält, die nicht AUS ist, liest es alle 200ms
 OVER und OVER_COUNT, in ARMED wie in SAFE; dieses Lesen löscht OVER im
 IOmcu. Der IOmcu prüft jedes 50ms-Fenster eines Kanals einmal, wenn es
@@ -914,7 +919,8 @@ Das Panel schreibt die Zuordnung in die Page SENSE_MAP des IOmcu
 Bausteine, den Kanal, der mit 1kHz gelesen wird, die zwölf Shunts und was
 jeder Kanal misst. Wie bei SENSE liest es die Page bei jedem Verbindungsaufbau zunächst aus.
 Es schreibt nur abweichende Werte, 500ms nach der letzten Änderung und nur
-bei einem Prüfstand in SAFE. Der IOmcu prüft jeden Frame einzeln; für das
+bei einem Prüfstand in SAFE. Nach einem Verbindungsaufbau und nach einem
+Schreiben ohne Antwort wartet und liest es wie bei SENSE. Der IOmcu prüft jeden Frame einzeln; für das
 Panel gilt ein Frame als übernommen, sobald der IOmcu ihn annimmt. Eine abgelehnte
 Zuordnung wird erst wieder geschrieben, wenn sie sich ändert. Solange ein
 Baustein bestückt ist, liest das Panel alle 500ms die IDs und Zustände der

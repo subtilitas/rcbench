@@ -34,6 +34,7 @@
 #include "panel_supply.h"
 #include "prog5v_box.h"
 #include "prog5v_lost.h"
+#include "sense_gate.h"
 #include "sense_link.h"
 #include "sense_map_link.h"
 #include "sense_pass.h"
@@ -65,6 +66,33 @@ static sense_map_want_t s_map_want;
  *        (settings_sensors.h); 0xFF until published.
  */
 static uint8_t          s_map_mirror = 0xFFu;
+/**
+ * @brief Whether those are of this link-up's board (sense_gate.h).
+ */
+static sense_gate_t     s_sense_gate;
+/** @brief The gate as this poll found it, for both pages.  Control task
+ *         only. */
+static bool             s_sense_ours;
+
+void sense_settings_owed(void)
+{
+    sense_gate_close(&s_sense_gate);
+}
+
+unsigned sense_frame_begin(void)
+{
+    return sense_gate_frame_begin(&s_sense_gate);
+}
+
+void sense_frame_end(unsigned up)
+{
+    sense_gate_frame_end(&s_sense_gate, up);
+}
+
+bool sense_settings_ours(void)
+{
+    return s_sense_ours;
+}
 
 void publish_sense(void)
 {
@@ -273,7 +301,11 @@ void sense_map_came_up(uint16_t minor)
     taskENTER_CRITICAL(&s_sense_mux);
     w = s_map_want;
     taskEXIT_CRITICAL(&s_sense_mux);
-    sense_map_link_want(&s_sense_map, &w, now_ms());
+    /* An edit made while the link was down; at the panel's first link-up the
+     * map waits for the board (sense_gate.h). */
+    if (s_sense_map.want_set) {
+        sense_map_link_want(&s_sense_map, &w, now_ms());
+    }
     sense_map_link_came_up(&s_sense_map, minor, now_ms());
     sense_link_set_map(&s_sense_link, sense_map_link_page(&s_sense_map));
     sense_link_set_map_held(&s_sense_link, false);
@@ -295,7 +327,8 @@ void sense_map_lost(void)
 
 /*
  * The SENSE_MAP page, from the poll just before sense_link_service():
- * the map SENSORS asks for written while @p idle, IDs and FLAGS read,
+ * the map SENSORS asks for written while @p idle and once the settings are
+ * those of this link-up's board (sense_gate.h), IDs and FLAGS read,
  * SENSE read again after a write was taken, and the parts' states
  * published for SETUP.  An IOmcu older than 4.25 is sent nothing.
  */
@@ -303,12 +336,14 @@ void sense_map_service(bool idle)
 {
     sense_map_want_t w;
     uint8_t mirror;
+    /* The gate before the copy: a set-up published since is newer still. */
+    s_sense_ours = sense_gate_open(&s_sense_gate);
     taskENTER_CRITICAL(&s_sense_mux);
     w = s_map_want;
     mirror = s_map_mirror;
     taskEXIT_CRITICAL(&s_sense_mux);
-    sense_map_link_want(&s_sense_map, &w, now_ms());
-    sense_map_pass(&s_sense_map, &s_sense_link, idle, &s_host, &k_port);
+    sense_map_pass(&s_sense_map, &s_sense_link, s_sense_ours ? &w : NULL,
+                   idle, &s_host, &k_port);
     map_alerts();
     publish_held();
     atomic_store(&s_sense_parts,

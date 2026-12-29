@@ -8,13 +8,17 @@
  *
  * The panel's own rows for the soldered INA3221 hold what a panel without a
  * carrier had there until the UI applies the board, some polls after the link
- * came up: the map asked until then is one the carrier refuses.  The link
+ * came up: they are not written before that (sense_gate.h).  The link
  * cuts a write into frames of 4 registers, and the IOmcu judges each one.
  * publish_sense() and the order of the poll are written out here: those files
  * need ESP-IDF.
  *
  * Cases:
  * - a_panel_restart_keeps_the_meter_of_a_running_iomcu
+ * - a_panel_restart_writes_nothing
+ * - another_board_is_written_from_its_own_rows
+ * - a_link_lost_before_the_board_is_applied_blocks_nothing
+ * - a_lost_answer_is_settled_by_the_page
  * - a_kept_port_has_its_meter_after_power_on
  * - a_kept_port_has_its_meter_after_the_link_comes_back
  * - the_start_switches_no_output_on
@@ -41,6 +45,7 @@
 #include "outputs.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
+#include "sense_gate.h"
 #include "sense_link.h"
 #include "sense_map.h"
 #include "sense_map_link.h"
@@ -99,6 +104,14 @@ static struct {
     sense_map_want_t map;     /**< as published                             */
     unsigned         wins;    /**< windows handed to the screens            */
     unsigned         other;   /**< writes to a page that is not a monitor's */
+    sense_gate_t     gate;    /**< the board applied, by link-up            */
+    uint16_t         board;   /**< the board the IOmcu runs on              */
+    unsigned         writes;  /**< write frames to SENSE and SENSE_MAP      */
+    unsigned         saves;   /**< of them, those that moved a register: a
+                                   save to the IOmcu's flash                */
+    uint32_t         told;    /**< the two halves' events, all of them      */
+    uint8_t          deaf;    /**< a page whose next write is taken and its
+                                   answer lost, 0 none                      */
 } rig;
 
 static uint64_t now_us(void *ctx)
@@ -179,13 +192,20 @@ static void rd_sense(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
     sense_page_read(&rig.page, off, n, out);
 }
 
+/* sense_wr() of the IOmcu. */
 static uint8_t wr_sense(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
-    return board_fix_write_ok(outbind_roles((uint16_t)OUTBIND_BOARD_RBMOD),
-                              (uint8_t)LINK_PAGE_SENSE, off, n, in)
-               ? sense_page_write(&rig.page, off, n, in, &rig.out, 0u)
-               : (uint8_t)LINK_NACK_BAD_VALUE;
+    ++rig.writes;
+    if (!board_fix_write_ok(outbind_roles(rig.board),
+                            (uint8_t)LINK_PAGE_SENSE, off, n, in)) {
+        return (uint8_t)LINK_NACK_BAD_VALUE;
+    }
+    uint16_t was[LINK_SN_CONFIG_COUNT];
+    memcpy(was, rig.page.sense, sizeof(was));
+    const uint8_t nack = sense_page_write(&rig.page, off, n, in, &rig.out, 0u);
+    rig.saves += memcmp(was, rig.page.sense, sizeof(was)) != 0 ? 1u : 0u;
+    return nack;
 }
 
 static void rd_servo(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
@@ -211,16 +231,20 @@ static void rd_map(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 static uint8_t wr_map(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
 {
     (void)ctx;
+    ++rig.writes;
     if ((unsigned)off + n <= (unsigned)LINK_SM_KEPT) {
         uint16_t next[LINK_SM_KEPT];
         sense_map_read(&rig.page, 0u, (uint8_t)LINK_SM_KEPT, next);
         memcpy(&next[off], in, n * sizeof(in[0]));
-        if (!board_fix_map_ok(outbind_roles((uint16_t)OUTBIND_BOARD_RBMOD),
-                              next)) {
+        if (!board_fix_map_ok(outbind_roles(rig.board), next)) {
             return (uint8_t)LINK_NACK_BAD_VALUE;
         }
     }
-    return sense_map_write(&rig.page, off, n, in, &rig.out, 0u);
+    uint16_t was[LINK_SM_KEPT];
+    memcpy(was, rig.page.map, sizeof(was));
+    const uint8_t nack = sense_map_write(&rig.page, off, n, in, &rig.out, 0u);
+    rig.saves += memcmp(was, rig.page.map, sizeof(was)) != 0 ? 1u : 0u;
+    return nack;
 }
 
 /** @brief The IOmcu's pages the monitors read.  A write to any other page is
@@ -247,6 +271,11 @@ static bool carry(void *ctx, link_host_t *h, const link_msg_t *req,
         ++rig.other;
     }
     CHECK(link_dev_dispatch(&rig.dev, &in, &ans, ms()));
+    if (in.op == LINK_OP_WRITE && in.page == rig.deaf) {
+        rig.deaf = 0u;
+        link_host_abandon(h);
+        return false;
+    }
     const size_t n = link_can_encode(&ans, f, LINK_CAN_MAX_FRAMES);
     for (size_t i = 0u; i < n; ++i) {
         if (link_can_decode(&f[i], &part)
@@ -270,10 +299,12 @@ static const link_port_t k_port = { carry, port_ms, NULL, NULL };
  * what the frame hands the SERVO screens. */
 static void poll(void)
 {
-    sense_map_link_want(&rig.ml, &rig.map, ms());
-    sense_map_pass(&rig.ml, &rig.sl, true, &rig.host, &k_port);
-    sense_link_want(&rig.sl, &rig.want, ms());
-    sense_link_pass(&rig.sl, true, &rig.host, &k_port);
+    const bool ours = sense_gate_open(&rig.gate);
+    sense_map_pass(&rig.ml, &rig.sl, ours ? &rig.map : NULL, true, &rig.host,
+                   &k_port);
+    sense_link_pass(&rig.sl, ours ? &rig.want : NULL, true, &rig.host, &k_port);
+    rig.told |= sense_map_link_event(&rig.ml, ms(), NULL, NULL)
+                | sense_link_event(&rig.sl, ms());
     sense_link_meter_t m;
     sense_link_meter(&rig.sl, &m);
     const servo_source_id_t id =
@@ -296,12 +327,28 @@ static void link_up(void)
     link_host_init(&rig.host, ms());
     rig.host.held_reads = true;
     rig.host.numbered = true;
-    sense_link_want(&rig.sl, &rig.want, ms());
+    if (rig.sl.want_set) {
+        sense_link_want(&rig.sl, &rig.want, ms());
+    }
     sense_link_came_up(&rig.sl, LINK_PROTOCOL_MINOR, ms());
-    sense_map_link_want(&rig.ml, &rig.map, ms());
+    if (rig.ml.want_set) {
+        sense_map_link_want(&rig.ml, &rig.map, ms());
+    }
     sense_map_link_came_up(&rig.ml, LINK_PROTOCOL_MINOR, ms());
     sense_link_set_map(&rig.sl, sense_map_link_page(&rig.ml));
     sense_link_set_map_held(&rig.sl, false);
+    sense_gate_close(&rig.gate);
+}
+
+/* One frame of the UI, for what the monitors follow. */
+static void frame(void)
+{
+    const unsigned up = sense_gate_frame_begin(&rig.gate);
+    ui_board_set(rig.board);
+    (void)ui_board_rev_step(rig.board == (uint16_t)OUTBIND_BOARD_RBMOD
+                                ? outbind_rbmod_rev() : 0u, changed);
+    (void)ui_board_apply_pins(changed);
+    sense_gate_frame_end(&rig.gate, up);
 }
 
 /* The link goes: the edge of poll_far_end(). */
@@ -406,9 +453,7 @@ static void panel_start(const boot_t *t)
     const unsigned last = t->board > t->part ? t->board : t->part;
     for (unsigned k = 0u; k <= last + READY_POLLS; ++k) {
         if (k == t->board) {
-            ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
-            (void)ui_board_rev_step(t->rev, changed);
-            (void)ui_board_apply_pins(changed);
+            frame();
         }
         if (k == t->part) {
             rig.ina->present = true;
@@ -422,6 +467,7 @@ static void panel_start(const boot_t *t)
 static void start(const boot_t *t)
 {
     memset(&rig, 0, sizeof(rig));
+    rig.board = (uint16_t)OUTBIND_BOARD_RBMOD;
     far_boot(t);
     panel_start(t);
 }
@@ -495,6 +541,140 @@ TEST_CASE(a_panel_restart_keeps_the_meter_of_a_running_iomcu)
     }
 }
 
+/* The same restarts: the rows the panel's store had before a carrier, or
+ * the carrier's own, reach no register, no flash and no alert, however late
+ * the UI's frame is. */
+TEST_CASE(a_panel_restart_writes_nothing)
+{
+    for (unsigned rows = 0u; rows < (unsigned)ROWS_COUNT; ++rows) {
+        for (unsigned board = 0u; board < 30u; ++board) {
+            boot_t t = { OUTBIND_RBMOD_V1, 1, 2, 0u, 0u, 0u, ROWS_NEW };
+            start(&t);
+            check_metered(&t);
+            t.rows  = (rows_t)rows;
+            t.board = board;
+            rig.writes = rig.saves = 0u;
+            rig.told = 0u;
+            panel_start(&t);
+            check_metered(&t);
+            CHECK_EQ(rig.writes, 0u);
+            CHECK_EQ(rig.saves, 0u);
+            /* The encoder's row is on and none is on the bus: said. */
+            CHECK_EQ(rig.told & ~(uint32_t)SENSE_LINK_EV_ENC_SILENT, 0u);
+        }
+    }
+}
+
+/* The IOmcu gone, one on another board in its place, or on one this panel
+ * does not know: nothing of the board before is written to it, and the
+ * settings' own rows are once a frame has passed. */
+TEST_CASE(another_board_is_written_from_its_own_rows)
+{
+    static const uint16_t k_board[3] = {
+        (uint16_t)OUTBIND_BOARD_PICO_HEADER, (uint16_t)OUTBIND_BOARD_UNKNOWN,
+        0x7F31u,
+    };
+    for (unsigned b = 0u; b < 3u; ++b) {
+        const boot_t t = { OUTBIND_RBMOD_V1, 1, 2, 0u, 0u, 0u, ROWS_OUT };
+        start(&t);
+        check_metered(&t);
+        link_down();
+        rig.board = k_board[b];
+        rig.writes = 0u;
+        link_up();
+        for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            poll();
+            far_ms(POLL_MS);
+        }
+        CHECK_EQ(rig.writes, 0u);
+        CHECK(rig.sl.known && rig.ml.known);    /* and read */
+        for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            frame();
+            poll();
+            far_ms(POLL_MS);
+        }
+        CHECK(rig.writes > 0u);
+        CHECK_EQ(rig.page.map[LINK_SM_WATCH(0)], (uint16_t)LINK_SM_WATCH_OUT(0));
+        CHECK_EQ(memcmp(rig.page.map, rig.map.regs, sizeof(rig.map.regs)), 0);
+        /* And the carrier again. */
+        link_down();
+        rig.board = (uint16_t)OUTBIND_BOARD_RBMOD;
+        far_boot(&t);
+        rig.writes = 0u;
+        link_up();
+        for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            poll();
+            far_ms(POLL_MS);
+        }
+        CHECK_EQ(rig.writes, 0u);
+        for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            frame();
+            poll();
+            far_ms(POLL_MS);
+        }
+        check_metered(&t);
+        CHECK_EQ(rig.writes, 0u);
+    }
+}
+
+/* A link lost before the frame, and a frame that began before the link-up:
+ * neither opens the gate for this link-up, and the next frame does. */
+TEST_CASE(a_link_lost_before_the_board_is_applied_blocks_nothing)
+{
+    const boot_t t = { OUTBIND_RBMOD_V1, 1, -1, 0u, 0u, 0u, ROWS_PORT };
+    start(&t);
+    check_metered(&t);
+    far_boot(&t);                   /* FAST none in its flash: a write owed */
+    link_down();
+    link_up();
+    link_down();
+    const unsigned early = sense_gate_frame_begin(&rig.gate);
+    link_up();
+    sense_gate_frame_end(&rig.gate, early);
+    rig.writes = 0u;
+    poll();
+    CHECK(!sense_gate_open(&rig.gate));
+    CHECK_EQ(rig.writes, 0u);
+    for (unsigned k = 0u; k < READY_POLLS; ++k) {
+        frame();
+        poll();
+        far_ms(POLL_MS);
+    }
+    CHECK(rig.writes > 0u);
+    check_metered(&t);
+}
+
+/* A write the IOmcu took and whose answer was lost, and the settings back at
+ * what the panel had last known held: the page is read, and written back. */
+TEST_CASE(a_lost_answer_is_settled_by_the_page)
+{
+    for (unsigned sense = 0u; sense < 2u; ++sense) {
+        const boot_t t = { OUTBIND_RBMOD_V1, 1, 2, 0u, 0u, 0u, ROWS_OUT };
+        start(&t);
+        check_metered(&t);
+        const setting_id_t id = sense != 0u ? SET_ENC_EN : SET_INA_SH(0);
+        const float was = settings_get(id);
+        settings_set(id, sense != 0u ? 0.0f : 50.0f);
+        publish();
+        rig.deaf = (uint8_t)(sense != 0u ? LINK_PAGE_SENSE
+                                         : LINK_PAGE_SENSE_MAP);
+        for (unsigned k = 0u; k < READY_POLLS && rig.deaf != 0u; ++k) {
+            poll();
+            far_ms(POLL_MS);
+        }
+        CHECK_EQ(rig.deaf, 0u);
+        settings_set(id, was);
+        publish();
+        for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            poll();
+            far_ms(POLL_MS);
+        }
+        CHECK_EQ(memcmp(rig.page.map, rig.map.regs, sizeof(rig.map.regs)), 0);
+        CHECK((rig.page.sense[LINK_SN_ENABLE] & LINK_SN_EN_AS5600) != 0u);
+        check_metered(&t);
+    }
+}
+
 TEST_CASE(a_kept_port_has_its_meter_after_power_on)
 {
     for (unsigned i = 0u; i < STARTS; ++i) {
@@ -515,6 +695,7 @@ TEST_CASE(a_kept_port_has_its_meter_after_the_link_comes_back)
         far_ms(gap);
         link_up();
         for (unsigned k = 0u; k < READY_POLLS; ++k) {
+            frame();
             poll();
             far_ms(POLL_MS);
         }
@@ -544,6 +725,10 @@ TEST_CASE(the_start_switches_no_output_on)
 int main(void)
 {
     RUN(a_panel_restart_keeps_the_meter_of_a_running_iomcu);
+    RUN(a_panel_restart_writes_nothing);
+    RUN(another_board_is_written_from_its_own_rows);
+    RUN(a_link_lost_before_the_board_is_applied_blocks_nothing);
+    RUN(a_lost_answer_is_settled_by_the_page);
     RUN(a_kept_port_has_its_meter_after_power_on);
     RUN(a_kept_port_has_its_meter_after_the_link_comes_back);
     RUN(the_start_switches_no_output_on);

@@ -60,6 +60,16 @@ history is in git.
   INA3221 before it had taken over the carrier's channels, the IOmcu
   refused it halfway, and the panel took the page for unchanged. Every
   register the IOmcu has taken now counts as held.
+- The panel writes the set-up of the current sensors after a link-up only
+  once SETUP has taken over the pins and channels of the board that
+  answered. A start of the panel alone on the rbmod carrier could write the
+  set-up of the panel's own rows first and the carrier's after it: up to
+  one save to the IOmcu's flash per write, and an alert for a refused
+  set-up. It writes nothing when the IOmcu holds the set-up already.
+- After a write of the current sensors' set-up, the INA3221 map or the
+  INA3221 limits that the IOmcu did not answer, the panel reads the page
+  again. It took the page for unchanged, though the IOmcu could have taken
+  the write.
 - A map of the INA3221 channels that is valid as a whole is no longer
   refused because of the order of its registers: a channel read at 1kHz
   that gets its shunt in the same edit, for one.
