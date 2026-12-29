@@ -2,7 +2,7 @@
 
 <sub>[English](Glossary.md) · **Deutsch**</sub>
 
-RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen. Diese Seite
+RCbench ist ein Prüfstand für die Elektronik in RC-Modellen. Diese Seite
 erklärt die Wörter, denen du beim Aufbauen und Benutzen des RCbench zuerst
 begegnest. Vorkenntnisse in Elektronik brauchst du dafür nicht. Welche Wörter die Texte des Projekts benutzen, englisch und deutsch
 nebeneinander, steht in [Sprache der Oberfläche](Language-de.md#glossar).

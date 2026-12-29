@@ -24,7 +24,7 @@ history is in git.
 - Documentation: [The words of RCbench](docs/Glossary.md) explains 27 words for beginners, with pictures, among them the open
   bench case with every board labelled.
 - Beginner texts: the bench configurator's chrome and function texts and the glossary, in English and German, say once that RCbench
-  is a test bench for the electronics in model aircraft (German: Prüfstand) and call it RCbench from then on. The technical
+  is a test bench for the electronics in RC models (German: Prüfstand) and call it RCbench from then on. The technical
   pages keep Prüfstand. The glossary and the configurator give the PD mini's range by its input: the output stays 0.7V below it,
   so 20V need a charger that offers 20V on RCbench wired by hand, and the carrier's 15V input gives 1 to about 14V.
 - German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and

@@ -31,8 +31,8 @@ test('the page defines RCbench once and then calls it RCbench, in both languages
   // Only waysWhat names what RCbench is; no other chrome text says "Prüfstand" or "bench" for it.
   for (const [key, [en, de]] of Object.entries(STRINGS)) {
     if (key === 'waysWhat') {
-      assert.match(en, /^RCbench is a test bench for the electronics in model aircraft\.$/);
-      assert.match(de, /^RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen\.$/);
+      assert.match(en, /^RCbench is a test bench for the electronics in RC models\.$/);
+      assert.match(de, /^RCbench ist ein Prüfstand für die Elektronik in RC-Modellen\.$/);
       continue;
     }
     assert.doesNotMatch(en, /\bbench\b/i, key);

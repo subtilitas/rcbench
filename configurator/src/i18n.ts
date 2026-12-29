@@ -53,8 +53,8 @@ const S = {
   ],
   ways: ['Two ways to build it', 'Zwei Wege zum Aufbau'],
   waysWhat: [
-    'RCbench is a test bench for the electronics in model aircraft.',
-    'RCbench ist ein Prüfstand für die Elektronik in Modellflugzeugen.',
+    'RCbench is a test bench for the electronics in RC models.',
+    'RCbench ist ein Prüfstand für die Elektronik in RC-Modellen.',
   ],
   waysCarrier: ['With the carrier (recommended).', 'Mit dem Carrier (empfohlen).'],
   waysCarrierText: [

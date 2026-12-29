@@ -2,7 +2,7 @@
 
 <sub>**English** · [Deutsch](Glossary-de.md)</sub>
 
-RCbench is a test bench for the electronics in model aircraft. This page
+RCbench is a test bench for the electronics in RC models. This page
 explains the words you meet first when you build and use RCbench. You need
 no knowledge of electronics for it. The words that the texts
 of the project use, English and German side by side, are in [Interface
