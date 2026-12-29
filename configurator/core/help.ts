@@ -81,12 +81,12 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Der Prüfstand bewegt das Servo selbst und misst dabei seinen Strom. Daraus schätzt er, wie schnell das Servo ist und unter welcher Spannung es stehen bleibt.',
   ),
   servocur: t(
-    'Shows how much current the servo draws. You see from it whether the servo moves stiffly or is stuck. LIMIT RUN needs this measurement too: it finds how far a built-in servo can move.',
-    'Zeigt, wie viel Strom das Servo zieht. Daran siehst du, ob es schwergängig ist oder klemmt. Auch LIMIT RUN braucht diese Messung: Er sucht, wie weit sich ein eingebautes Servo bewegen kann.',
+    'The add-on board INA3221 measures how much current the servo draws. You see from it whether the servo moves stiffly or is stuck. LIMIT RUN needs this measurement too: it finds how far a built-in servo can move.',
+    'Die Erweiterungsplatine INA3221 misst, wie viel Strom das Servo zieht. Daran siehst du, ob es schwergängig ist oder klemmt. Auch LIMIT RUN braucht diese Messung: Er sucht, wie weit sich ein eingebautes Servo bewegen kann.',
   ),
   angle: t(
-    'Measures by how many degrees the servo really turns. The servo horn is the small lever on top of the servo. The sensor reads a magnet that turns with it.',
-    'Misst, um wie viel Grad sich das Servo wirklich dreht. Das Servohorn ist der kleine Hebel oben auf dem Servo. Der Sensor liest einen Magneten, der sich mitdreht.',
+    'The add-on board AS5600 measures by how many degrees the servo really turns. The servo horn is the small lever on top of the servo. The board reads a magnet that turns with it.',
+    'Die Erweiterungsplatine AS5600 misst, um wie viel Grad sich das Servo wirklich dreht. Das Servohorn ist der kleine Hebel oben auf dem Servo. Die Platine liest einen Magneten, der sich mitdreht.',
   ),
   anglenode: t(
     'You clamp a small device to the control surface of your model. It measures how far the surface moves and sends the angle to the panel by radio.',
@@ -101,8 +101,8 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Du gibst am Bildschirm Gas. Der Motorregler (ESC) sitzt zwischen Akku und Motor und bestimmt, wie schnell der Motor dreht. Nimm vorher den Propeller ab.',
   ),
   escpow: t(
-    'Shows the voltage at the speed controller, the current it draws and the energy it has used.',
-    'Zeigt, welche Spannung am Motorregler anliegt, wie viel Strom er zieht und wie viel Energie er verbraucht hat.',
+    'The add-on board INA228 measures the voltage at the speed controller and the current it draws. The panel also shows the energy used so far.',
+    'Die Erweiterungsplatine INA228 misst, welche Spannung am Motorregler anliegt und wie viel Strom er zieht. Das Panel zeigt auch die bisher verbrauchte Energie.',
   ),
   stick: t(
     'Many speed controllers are set with the throttle stick and beeps. The bench does this for you: it moves the throttle and counts the beeps. It can do so for some of the models.',

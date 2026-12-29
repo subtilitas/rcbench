@@ -64,28 +64,31 @@ Beispiel klemmt am Ruder. Auf dem Panel steht für ein Modul auch NODE.
 
 ### INA228
 
-Der INA228 ist ein Baustein, der Spannung und Strom misst, wie ein
-Multimeter ohne Anzeige. Am Prüfstand misst er, was der Motorregler zieht.
+Die Erweiterungsplatine INA228 misst Spannung und Strom, wie ein Multimeter
+ohne Anzeige. Am Prüfstand misst sie, was der Motorregler zieht. Ihren Namen
+hat sie von dem Chip, der darauf sitzt.
 
 ![Eine Platine mit INA228 und zwei gelben XT90-Steckern](../configurator/public/pictures/15-current-sensor-top-thumb.webp)
 
 ### INA3221
 
-Der INA3221 misst auch Spannung und Strom, aber auf 3 Kanälen zugleich. Am
-Prüfstand misst er die Servos.
+Die Erweiterungsplatine INA3221 misst auch Spannung und Strom, aber auf 3
+Kanälen zugleich. Am Prüfstand misst sie die Servos. Auf dem Carrier ist sie
+schon dabei.
 
 ![Die INA3221-Platine mit ihren 3 Kanälen](../configurator/public/pictures/16-ina3221-front-thumb.webp)
 
 ### Shunt
 
 Ein Shunt ist ein sehr kleiner Widerstand in der Stromleitung. Je mehr Strom
-fließt, desto mehr Spannung fällt an ihm ab. Daraus berechnet der
-Messbaustein den Strom.
+fließt, desto mehr Spannung fällt an ihm ab. Daraus berechnet die
+Erweiterungsplatine den Strom.
 
 ### AS5600
 
-Der AS5600 ist ein Sensor für Winkel. Er liest einen Magneten, der sich mit
-dem Servo dreht, und erkennt so, wie weit sich das Servo gedreht hat.
+Die Erweiterungsplatine AS5600 ist ein Sensor für Winkel. Sie liest einen
+Magneten, der sich mit dem Servo dreht, und erkennt so, wie weit sich das
+Servo gedreht hat.
 
 ![Die AS5600-Platine neben einer Stiftleiste](../configurator/public/pictures/10-as5600-b-thumb.webp)
 

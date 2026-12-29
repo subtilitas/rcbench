@@ -63,28 +63,30 @@ example, clamps to a control surface.
 
 ### INA228
 
-The INA228 is a chip that measures voltage and current, like a multimeter
-without a display. On the bench it measures what the ESC draws.
+The add-on board INA228 measures voltage and current, like a multimeter
+without a display. On the bench it measures what the ESC draws. It has its
+name from the chip on it.
 
 ![A board with an INA228 and two yellow XT90 plugs](../configurator/public/pictures/15-current-sensor-top-thumb.webp)
 
 ### INA3221
 
-The INA3221 measures voltage and current too, on 3 channels at once. On the
-bench it measures the servos.
+The add-on board INA3221 measures voltage and current too, on 3 channels at
+once. On the bench it measures the servos. A bench with the carrier has it
+already.
 
 ![The INA3221 board with its 3 channels](../configurator/public/pictures/16-ina3221-front-thumb.webp)
 
 ### Shunt
 
 A shunt is a very small resistor in the power line. The more current flows,
-the more voltage drops across it, and the measuring chip works out the
-current from that.
+the more voltage drops across it, and the add-on board works out the current
+from that.
 
 ### AS5600
 
-The AS5600 is a sensor for angles. It reads a magnet that turns with the
-servo and so tells how far the servo has turned.
+The add-on board AS5600 is a sensor for angles. It reads a magnet that turns
+with the servo and so tells how far the servo has turned.
 
 ![The AS5600 board beside a pin header](../configurator/public/pictures/10-as5600-b-thumb.webp)
 
