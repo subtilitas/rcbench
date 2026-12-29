@@ -113,8 +113,8 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Objec
     'Mit einer kleinen Schaltung, die du selbst lötest, hört der RCbench die Pieptöne des Motorreglers mit. 3 Widerstände ersetzen dabei den Motor.',
   ),
   supply: t(
-    'The PD mini is a small supply unit that RCbench controls. You set voltage and current limit on the screen. How high the voltage goes depends on your USB-C charger: up to 20V needs a charger that offers 20V on RCbench wired by hand, and on the carrier it is up to about 14V.',
-    'Der PD mini ist ein kleines Netzteil, das der RCbench steuert. Du stellst Spannung und Stromgrenze am Bildschirm ein. Wie hoch die Spannung reicht, hängt von deinem USB-C-Ladegerät ab: Bis 20V brauchst du beim von Hand verdrahteten RCbench ein Ladegerät, das 20V anbietet, und auf dem Carrier sind es bis etwa 14V.',
+    'The PD mini is a small supply unit that RCbench controls. You set voltage and current limit on the screen. On the carrier the voltage reaches about 14V; wired by hand it reaches 20V with a charger that offers 20V.',
+    'Der PD mini ist ein kleines Netzteil, das der RCbench steuert. Du stellst Spannung und Stromgrenze am Bildschirm ein. Auf dem Carrier reicht die Spannung bis etwa 14V, von Hand verdrahtet bis 20V mit einem Ladegerät, das 20V anbietet.',
   ),
   logs: t(
     'Stores what RCbench measures on a microSD card. You look at it later on the panel or on a computer.',
