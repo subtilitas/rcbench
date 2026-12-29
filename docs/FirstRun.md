@@ -16,14 +16,12 @@ Which image goes on which board:
 | IOmcu on the Waveshare RP2350-CAN | Install the IOmcu, "IOmcu on the Waveshare RP2350-CAN" | `rcbench-iomcu-install.uf2` |
 | IOmcu on the rbmod carrier | Install the IOmcu, "IOmcu on the rbmod carrier" | `rcbench-iomcu-rbmod-install.uf2` |
 
-1. **Parts.** Take the rbmod carrier: it is the recommended way, with fewer
-   wires and so fewer mistakes. [Build the carrier](BuildCarrier.md) has its
-   parts, wires and meter readings. To wire the boards by hand instead, the
-   option for tinkerers, choose the functions in the
-   [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
-   list, wiring diagram and pin-to-pin table are for that way; the carrier is
-   not in its data. [The words of the bench](Glossary.md) explains words
-   that are new to you.
+1. **Parts.** The rbmod carrier is the recommended way: fewer wires, fewer
+   mistakes. [Build the carrier](BuildCarrier.md) has its parts, wires and
+   meter readings. For wiring by hand, the option for tinkerers, the
+   [bench configurator](https://subtilitas.github.io/rcbench/) gives the parts
+   list, wiring diagram and pin-to-pin table of the functions you choose; the
+   carrier is not in its data. New words: [the words of the bench](Glossary.md).
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of

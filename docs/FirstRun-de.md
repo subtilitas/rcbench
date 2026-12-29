@@ -17,16 +17,12 @@ Welches Image auf welche Platine gehört:
 | IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
 | IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Carrier“ | `rcbench-iomcu-rbmod-install.uf2` |
 
-1. **Teile.** Nimm den rbmod-Carrier: Er ist der empfohlene Weg, mit weniger
-   Drähten und damit weniger Fehlerquellen.
-   [Den Carrier aufbauen](BuildCarrier-de.md) nennt seine Teile, Leitungen und
-   Messwerte. Willst du die Platinen von Hand verdrahten, den Weg für Bastler,
-   wähle die Funktionen im
-   [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
-   Teileliste, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle gelten für diesen
-   Weg; der Carrier fehlt in seinen Daten.
-   [Die Begriffe des Prüfstands](Glossary-de.md) erklärt Wörter, die dir neu
-   sind.
+1. **Teile.** Empfohlen ist der rbmod-Carrier: weniger Drähte, weniger
+   Fehlerquellen. [Den Carrier aufbauen](BuildCarrier-de.md) nennt Teile,
+   Leitungen und Messwerte. Für den Weg von Hand, für Bastler, liefert der
+   [Bench configurator](https://subtilitas.github.io/rcbench/) Teileliste,
+   Verdrahtungszeichnung und Pin-zu-Pin-Tabelle zu den gewählten Funktionen;
+   der Carrier fehlt dort. Neue Wörter: [Begriffe](Glossary-de.md).
 2. **Der Link.** Drei Leitungen vom CAN-Stecker H11 des Panels zum
    CAN-Modul des IOmcu: CAN H, CAN L und GND, mit eingeschaltetem
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).
