@@ -612,11 +612,15 @@ TEST_CASE(an_unanswered_write_is_written_again)
     sense_link_done(&sl, SENSE_LINK_NO_ANSWER, NULL, now);
     CHECK(!sense_link_settled(&sl));
     CHECK_EQ(sense_link_events(&sl), 0u);
+    /* The page may have taken it: read again first. */
+    uint16_t regs[LINK_MAX_REGS];
+    CHECK(sense_link_next(&sl, now, true, &op));
+    CHECK_EQ(op.kind, SENSE_LINK_OP_READ_SETUP);
+    sense_link_done(&sl, far_exchange(&op, regs), regs, now);
     CHECK(sense_link_next(&sl, now, true, &op));
     CHECK_EQ(op.kind, SENSE_LINK_OP_BUS);
 
     /* An identity read nobody answered is asked again too. */
-    uint16_t regs[LINK_MAX_REGS];
     sense_link_done(&sl, far_exchange(&op, regs), NULL, now);
     CHECK(sense_link_next(&sl, now, true, &op));
     CHECK_EQ(op.kind, SENSE_LINK_OP_IDENTITY);

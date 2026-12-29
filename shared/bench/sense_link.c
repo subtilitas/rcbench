@@ -879,6 +879,14 @@ void sense_link_done(sense_link_t *s, int result, const uint16_t *regs,
     }
     const sense_link_op_kind_t op = s->pending;
     s->pending = SENSE_LINK_OP_NONE;
+    if (result == SENSE_LINK_NO_ANSWER
+        && (op == SENSE_LINK_OP_OFF || op == SENSE_LINK_OP_I228
+            || op == SENSE_LINK_OP_I3221 || op == SENSE_LINK_OP_BUS)) {
+        /* Taken or not, the page alone can say: read again before the
+         * set-up asked is compared with it. */
+        sense_link_reread(s);
+        return;
+    }
     if (result == SENSE_LINK_NO_ANSWER || op == SENSE_LINK_OP_NONE) {
         return;                         /* owed still: asked again */
     }

@@ -31,6 +31,32 @@ void            publish_sense(void);
  */
 sense_setup_t   sense_wanted(void);
 
+/**
+ * @brief The IOmcu's board, version and outputs are recorded for the UI: the
+ *        SENSE and SENSE_MAP set-ups are written once a whole frame has seen
+ *        them (sense_gate.h).  Control task.
+ */
+void            sense_settings_owed(void);
+
+/**
+ * @brief A frame begins, before it reads what a link-up recorded.  app_main.
+ * @return the link-up it sees, for sense_frame_end()
+ */
+unsigned        sense_frame_begin(void);
+
+/**
+ * @brief The frame has applied the board to the settings.  app_main.
+ * @param up sense_frame_begin()'s answer in this frame
+ */
+void            sense_frame_end(unsigned up);
+
+/**
+ * @brief Whether the set-ups published are of this link-up's board, as
+ *        sense_map_service() found it in this poll.  Control task.
+ * @return true while they may be written
+ */
+bool            sense_settings_ours(void);
+
 /** @brief The SENSE_MAP page's module (4.25).  Control task only. */
 extern sense_map_link_t s_sense_map;
 

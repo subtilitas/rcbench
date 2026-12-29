@@ -51,6 +51,28 @@ history is in git.
   at the cursor and counted in MIN, MAX and MEAN. It shows `---` and does
   not count. A run opens with its cursor on its last sample, not on the
   `END` row, which holds no number.
+- On the rbmod carrier, METER on LIMIT RUN and RUDDER AUTO could stay on
+  `NO WINDOWS YET` after a start of the panel with a programming port kept
+  as PORT, until PORT was changed and set back. TEST, LIVE and a PLANE
+  batch then had no INA3221 as the servo's meter either. With SETUP >
+  SENSORS set for the port by an earlier build, the meter could read CH1,
+  servo rail B, in place of the PROG 5V. The panel wrote its map of the
+  INA3221 before it had taken over the carrier's channels, the IOmcu
+  refused it halfway, and the panel took the page for unchanged. Every
+  register the IOmcu has taken now counts as held.
+- The panel writes the set-up of the current sensors after a link-up only
+  once SETUP has taken over the pins and channels of the board that
+  answered. A start of the panel alone on the rbmod carrier could write the
+  set-up of the panel's own rows first and the carrier's after it: up to
+  one save to the IOmcu's flash per write, and an alert for a refused
+  set-up. It writes nothing when the IOmcu holds the set-up already.
+- After a write of the current sensors' set-up, the INA3221 map or the
+  INA3221 limits that the IOmcu did not answer, the panel reads the page
+  again. It took the page for unchanged, though the IOmcu could have taken
+  the write.
+- A map of the INA3221 channels that is valid as a whole is no longer
+  refused because of the order of its registers: a channel read at 1kHz
+  that gets its shunt in the same edit, for one.
 
 ## 0.24.2-rc2 - 2026-12-29
 

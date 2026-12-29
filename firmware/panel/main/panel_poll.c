@@ -224,6 +224,7 @@ static bool poll_bench(bench_state_t *bench)
              * its watches other numbers.  Read again. */
             prog_link_came_up(&s_prog_link, far_minor());
             sense_map_came_up(far_minor());
+            sense_settings_owed();
         }
         prog_link_service();
         /* And how a Hitec D series line receives. */
@@ -590,7 +591,9 @@ static void link_came_up(const link_msg_t *reply)
      */
     atomic_store(&s_capabilities,
                  (unsigned)reply->regs[LINK_ID_CAPABILITIES]);
-    {
+    if (s_sense_link.want_set) {
+        /* An edit made while the link was down; at the panel's first
+         * link-up the set-up waits for the board (sense_gate.h). */
         const sense_setup_t w = sense_wanted();
         sense_link_want(&s_sense_link, &w, now_ms());
     }
@@ -689,6 +692,9 @@ static void link_came_up(const link_msg_t *reply)
      * are different things, and only one of them is driving pins.
      */
     read_outputs_binding();
+    /* The board, its version and its outputs are there for the UI: the
+     * monitors' set-up is written once a frame has taken them over. */
+    sense_settings_owed();
 
     /* And whether it runs the image this panel carries. */
     cu_link_up(reply);
