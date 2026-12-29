@@ -1629,14 +1629,14 @@ const functions: Fn[] = [
   {
     id: 'link', group: 'bench',
     name: t('CAN link at 1Mbit/s with an echo self-test at every start', 'CAN-Verbindung mit 1Mbit/s und Echo-Selbsttest bei jedem Start'),
-    needs: [], src: repo('STATUS.md', 981, 'CAN drivers (TWAI on the panel, XL2515 on the IOmcu) and the echo self-test'),
+    needs: [], src: repo('STATUS.md', 982, 'CAN drivers (TWAI on the panel, XL2515 on the IOmcu) and the echo self-test'),
   },
   {
     id: 'interlock', group: 'bench',
     name: t('ARM by a 2s hold, DISARM and the heartbeat interlock', 'ARM durch 2s Halten, DISARM und Heartbeat-Verriegelung'),
     // Arming works on the bring-up bench. The decision to arm is tested on
     // the host only.
-    needs: [], src: repo('STATUS.md', 1047, 'The decision to switch to ARMED is `shared/safety/safety_gate.c`'),
+    needs: [], src: repo('STATUS.md', 1048, 'The decision to switch to ARMED is `shared/safety/safety_gate.c`'),
   },
   {
     id: 'stop', group: 'bench',
@@ -1646,23 +1646,23 @@ const functions: Fn[] = [
   {
     id: 'bind', group: 'bench',
     name: t('Assign protocols to pads on the OUTPUTS screen', 'Protokolle auf der Seite OUTPUTS den Pads zuordnen'),
-    needs: [], src: repo('STATUS.md', 1215, 'Ticking or unticking a pin writes the binding and reads it back'),
+    needs: [], src: repo('STATUS.md', 1216, 'Ticking or unticking a pin writes the binding and reads it back'),
   },
   {
     id: 'signals', group: 'bench',
     name: t('Send PWM and DShot signals on assigned pads', 'PWM- und DShot-Signale auf zugeordneten Pads ausgeben'),
-    needs: [], src: repo('STATUS.md', 1110, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
+    needs: [], src: repo('STATUS.md', 1111, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'sweep', group: 'bench',
     name: t('Servo signal: sweep (square, sine, triangle) and frame rates other than 50Hz', 'Servosignal: Sweep (Rechteck, Sinus, Dreieck) und eine andere Pulsrate als 50Hz'),
     needs: [],
-    src: repo('STATUS.md', 536, 'a sweep (square, sine or triangle, run by the IOmcu)'),
+    src: repo('STATUS.md', 537, 'a sweep (square, sine or triangle, run by the IOmcu)'),
   },
   {
     id: 'ppm', group: 'bench',
     name: t('Send a PPM signal with 8 channels on 1 pad', 'PPM-Signal mit 8 Kanälen auf 1 Pad ausgeben'),
-    needs: [], src: repo('STATUS.md', 1110, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
+    needs: [], src: repo('STATUS.md', 1111, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'settings', group: 'bench',
@@ -1679,7 +1679,7 @@ const functions: Fn[] = [
     id: 'profiles', group: 'bench',
     name: t('Browse and search the ESC profiles: 74 families, 462 models', 'ESC-Profile durchsuchen: 74 Familien, 462 Modelle'),
     // No statement of a run of the list on a panel.
-    needs: [], src: repo('STATUS.md', 2329, '74 families, 462 models, from 155 manuals'),
+    needs: [], src: repo('STATUS.md', 2332, '74 families, 462 models, from 155 manuals'),
   },
   {
     id: 'wifi', group: 'bench',
@@ -1691,28 +1691,28 @@ const functions: Fn[] = [
   {
     id: 'canupdate', group: 'bench',
     name: t('IOmcu firmware update over CAN from the panel', 'Firmware-Update des IOmcu über CAN vom Panel'),
-    needs: [], src: repo('STATUS.md', 1058, 'IOmcu firmware update over CAN'),
+    needs: [], src: repo('STATUS.md', 1059, 'IOmcu firmware update over CAN'),
   },
   {
     id: 'servo', group: 'servo',
     name: t('Drive a servo', 'Servo ansteuern'),
-    needs: [], drives: 'servo', src: repo('STATUS.md', 1110, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
+    needs: [], drives: 'servo', src: repo('STATUS.md', 1111, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'servotest', group: 'servo',
     name: t('Automatic servo test', 'Automatischer Servotest'),
     // The test reads the current of the PD mini (docs/Servo.md, line 606).
-    needs: ['pdmini'], drives: 'servo', src: repo('docs/Servo.md', 1027, 'the supply feeding the servo: the PD mini'),
+    needs: ['pdmini'], drives: 'servo', src: repo('docs/Servo.md', 1028, 'the supply feeding the servo: the PD mini'),
   },
   {
     id: 'servocur', group: 'servo',
     name: t('Servo current from 1ms samples', 'Servostrom aus 1-ms-Abtastwerten'),
-    needs: ['ina3221'], drives: 'servo', src: repo('STATUS.md', 1273, 'Current monitors (INA228, INA3221)'),
+    needs: ['ina3221'], drives: 'servo', src: repo('STATUS.md', 1274, 'Current monitors (INA228, INA3221)'),
   },
   {
     id: 'angle', group: 'servo',
     name: t('Angle of the servo horn', 'Winkel des Ruderhorns'),
-    needs: ['as5600'], drives: 'servo', src: repo('STATUS.md', 1455, 'Output encoder (AS5600)'),
+    needs: ['as5600'], drives: 'servo', src: repo('STATUS.md', 1456, 'Output encoder (AS5600)'),
   },
   {
     // The angle node replaces the AS5600 as the source of the angle: the servo
@@ -1735,12 +1735,12 @@ const functions: Fn[] = [
   {
     id: 'esc', group: 'esc',
     name: t('Drive an ESC and motor', 'ESC und Motor ansteuern'),
-    needs: [], drives: 'esc', src: repo('STATUS.md', 1110, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
+    needs: [], drives: 'esc', src: repo('STATUS.md', 1111, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'escpow', group: 'esc',
     name: t('ESC voltage, current, energy', 'Spannung, Strom, Energie des ESC'),
-    needs: ['ina228'], drives: 'esc', src: repo('STATUS.md', 1273, 'Current monitors (INA228, INA3221)'),
+    needs: ['ina228'], drives: 'esc', src: repo('STATUS.md', 1274, 'Current monitors (INA228, INA3221)'),
   },
   {
     id: 'stick', group: 'esc',
@@ -1753,17 +1753,17 @@ const functions: Fn[] = [
     // "ESC STICK beeps" names the source and with it the parts.
     needs: ['pdmini'], needsBy: { option: 'stickBeep', parts: { tap: ['sim', 'tap'], ina3221: ['ina3221'] } },
     drives: 'esc', forces: { escPower: 'pd' },
-    src: repo('STATUS.md', 2339, 'PROGRAM runs 26 of the 74 profiles'),
+    src: repo('STATUS.md', 2342, 'PROGRAM runs 26 of the 74 profiles'),
   },
   {
     id: 'tap', group: 'esc',
     name: t('Detect ESC beeps with the phase tap', 'ESC-Pieptöne mit dem Phasenabgriff erfassen'),
-    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 2099, 'Phase tap (ESC tones)'),
+    needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 2100, 'Phase tap (ESC tones)'),
   },
   {
     id: 'supply', group: 'bench',
     name: t('Bench-controlled power supply, 1 to 20V', 'Vom Prüfstand gesteuertes Netzteil, 1 bis 20V'),
-    needs: ['pdmini'], src: repo('STATUS.md', 910, 'the IOmcu runs it on a PIO UART on'),
+    needs: ['pdmini'], src: repo('STATUS.md', 911, 'the IOmcu runs it on a PIO UART on'),
   },
   {
     id: 'logs', group: 'bench',
@@ -1796,7 +1796,7 @@ const rules: Rule[] = [
     when: { all: [{ has: 'ina228' }, { opt: 'inaSource', is: 'node' }] },
     adds: 'pnode',
     because: t(`${EN.SET_I228_SRC} NODE`, `${DE.SET_I228_SRC} NODE`),
-    src: repo('docs/Screens.md', 8009, 'INA228 source'),
+    src: repo('docs/Screens.md', 8148, 'INA228 source'),
   },
   {
     id: 'pd-charger',
@@ -1874,7 +1874,7 @@ const checks: Check[] = [
       'GPIO 2 for the servo is a proposal of this page. The example of the build guide is GPIO 0. GPIO 0 and GPIO 16 share a compare register, and GPIO 16 carries the sensor bus. Whether the firmware refuses that pair: not stated.',
       'GPIO 2 für das Servo ist ein Vorschlag dieser Seite. Das Beispiel der Bauanleitung ist GPIO 0. GPIO 0 und GPIO 16 teilen sich ein Vergleichsregister, und GPIO 16 trägt den Sensorbus. Ob die Firmware dieses Paar ablehnt: nicht angegeben.',
     ),
-    when: SERVO_OUTPUTS, src: repo('docs/DShot.md', 140, 'Six of those pairs are both free on the header the IOmcu offers: GPIO 0 and'),
+    when: SERVO_OUTPUTS, src: repo('docs/DShot.md', 141, 'Six of those pairs are both free on the header the IOmcu offers: GPIO 0 and'),
   },
   {
     id: 'pd-pins', kind: 'note',
@@ -2002,18 +2002,18 @@ const checks: Check[] = [
     id: 'prog-supply-pd', kind: 'note',
     text: t(`Servo programmer with the PD mini: ${EN.KP_CONNECT} switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with ${EN.SV_ROW_HV} on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; ${EN.KP_CONNECT} raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.`, `Servoprogrammierung mit dem PD mini: ${DE.KP_CONNECT} schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit ${DE.SV_ROW_HV} auf ${DE.ON}, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungen; ${DE.KP_CONNECT} erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.`),
     when: { all: [SERVO_PROG, { has: 'pdmini' }] },
-    src: repo(PROGRAMMER, 370, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
+    src: repo(PROGRAMMER, 369, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
   },
   {
     id: 'prog-supply-own', kind: 'note',
     text: t('Servo programmer without the PD mini: the programming voltage and the current limit are stored and not applied. The servo runs from the supply of the variant "Servo power". STOP switches no supply.', 'Servoprogrammierung ohne den PD mini: Programmierspannung und Strombegrenzung werden gespeichert und nicht angewendet. Das Servo läuft an der Versorgung der Variante „Servoversorgung“. STOP schaltet keine Versorgung.'),
     when: { all: [SERVO_PROG, { not: { has: 'pdmini' } }] },
-    src: repo(PROGRAMMER, 485, 'Without a PD mini the voltage and the current limit are stored and not'),
+    src: repo(PROGRAMMER, 484, 'Without a PD mini the voltage and the current limit are stored and not'),
   },
   {
     id: 'prog-level', kind: 'unknown',
     text: t('Servo reply level on GPIO 13: not measured; at most 5V and typically 3.3V. GPIO 13 is rated for 5.5V while the IOmcu is powered and 3.63V while unpowered. Power the IOmcu before the servo supply.', 'Pegel der Servoantwort an GPIO 13: nicht gemessen; höchstens 5V und typisch 3,3V. GPIO 13 ist bei versorgtem IOmcu für 5,5V und ohne Versorgung für 3,63V ausgelegt. Schalte den IOmcu vor der Servoversorgung ein.'),
-    when: SERVO_PROG, src: repo(PROGRAMMER, 347, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
+    when: SERVO_PROG, src: repo(PROGRAMMER, 346, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
   },
   {
     id: 'servo-bench-supply', kind: 'note',
@@ -2133,7 +2133,7 @@ const checks: Check[] = [
       `On the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}. Set ${EN.SET_PNODE_EN} to ${EN.ON} and ${EN.SET_I228_SRC} to NODE, tap ${EN.PNODE_ROW_SCAN} (10s), tap the node and answer ${EN.WLS_BIND}. ${EN.SET_I228_SRC} changes on a SAFE bench only.`,
       `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur bei einem Prüfstand in SAFE.`,
     ),
-    when: PNODE, src: repo('docs/Screens.md', 8009, 'INA228 source'),
+    when: PNODE, src: repo('docs/Screens.md', 8148, 'INA228 source'),
   },
   {
     id: 'node-matek-shunt', kind: 'note',
@@ -2277,7 +2277,7 @@ const checks: Check[] = [
       `1.69 node: the image starts in the role ${FRESH.NS_TX_R_ANGLE}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_POWER} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role pwr on its console; the node restarts in the new role.`,
       `1.69-Modul: Das Image startet in der Rolle ${FRESH.NS_TX_R_ANGLE}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_POWER} oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.`,
     ),
-    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 709, 'with the console\'s `role pwr` and'),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 715, 'with the console\'s `role pwr` and'),
   },
   {
     id: 'node-image-c6zero', kind: 'note',
@@ -2285,7 +2285,7 @@ const checks: Check[] = [
       `Firmware of the ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-pwr-${VERSION}.bin (update kind 2) goes over Bluetooth LE from the panel's ${EN.UPD_PNODE_HEAD} row, with the BOOT key (GPIO9) held 1s on the node.`,
       `Firmware des ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-pwr-${VERSION}.bin (Update-Art 2) geht über Bluetooth LE von der Zeile ${DE.UPD_PNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (GPIO9) am Modul.`,
     ),
-    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 928, '| 1, ESP32-C6-Zero |'),
+    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 937, '| 1, ESP32-C6-Zero |'),
   },
   {
     id: 'node-image-display', kind: 'note',
@@ -2293,7 +2293,7 @@ const checks: Check[] = [
       `Firmware of the display node: rcbench-node-display-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-display-${VERSION}.bin (update kind 4) goes over Bluetooth LE from the panel's ${EN.UPD_DNODE_HEAD} row, with the BOOT key (IO0) held 1s on the node.`,
       `Firmware des Anzeigemoduls: rcbench-node-display-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-display-${VERSION}.bin (Update-Art 4) geht über Bluetooth LE von der Zeile ${DE.UPD_DNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (IO0) am Modul.`,
     ),
-    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 929, '| 2, ES3C28P |'),
+    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 938, '| 2, ES3C28P |'),
   },
   {
     id: 'node-image-round', kind: 'note',
@@ -2301,7 +2301,7 @@ const checks: Check[] = [
       `Firmware of the round node: rcbench-node-ws185-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws185-${VERSION}.bin (update kind 6) goes over Bluetooth LE from the panel's ${EN.UPD_WS185_HEAD} row. The image starts in the role ${FRESH.NS_TX_POWER}.`,
       `Firmware des runden Moduls: rcbench-node-ws185-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws185-${VERSION}.bin (Update-Art 6) geht über Bluetooth LE von der Zeile ${DE.UPD_WS185_HEAD} des Panels. Das Image startet in der Rolle ${FRESH.NS_TX_POWER}.`,
     ),
-    when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 930, '| 3, 1.85 round node |'),
+    when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 939, '| 3, 1.85 round node |'),
   },
   {
     id: 'node-image-ws169', kind: 'note',
@@ -2309,7 +2309,7 @@ const checks: Check[] = [
       `Firmware of the 1.69 node: rcbench-node-ws169-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws169-${VERSION}.bin (update kind 8) goes over Bluetooth LE from the panel's ${EN.UPD_WS169_HEAD} row.`,
       `Firmware des 1.69-Moduls: rcbench-node-ws169-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws169-${VERSION}.bin (Update-Art 8) geht über Bluetooth LE von der Zeile ${DE.UPD_WS169_HEAD} des Panels.`,
     ),
-    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 1035, '`rcbench-node-<build>-merged-<version>.bin`, which'),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 1044, '`rcbench-node-<build>-merged-<version>.bin`, which'),
   },
   {
     id: 'node-angle-bind', kind: 'note',
@@ -2333,7 +2333,7 @@ const checks: Check[] = [
       `${EN.DIAL_N_CALIBRATE} on the node's own screen takes 6 positions of 2s each: ${EN.DIAL_N_FACE_SCREEN_UP}, ${EN.DIAL_N_FACE_SCREEN_DOWN}, ${EN.DIAL_N_FACE_USB_UP}, ${EN.DIAL_N_FACE_USB_DOWN}, ${EN.DIAL_N_FACE_LEFT_UP}, ${EN.DIAL_N_FACE_RIGHT_UP}. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ${EN.DIAL_N_ZERO} waits until the die temperature moves 0.2°C/min or less, at most 10min.`,
       `${DE.DIAL_N_CALIBRATE} auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: ${DE.DIAL_N_FACE_SCREEN_UP}, ${DE.DIAL_N_FACE_SCREEN_DOWN}, ${DE.DIAL_N_FACE_USB_UP}, ${DE.DIAL_N_FACE_USB_DOWN}, ${DE.DIAL_N_FACE_LEFT_UP}, ${DE.DIAL_N_FACE_RIGHT_UP}. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: ${DE.DIAL_N_ZERO} wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.`,
     ),
-    when: ANODE, src: repo('docs/Nodes-round.md', 300, 'CALIBRATE'),
+    when: ANODE, src: repo('docs/Nodes-round.md', 310, 'CALIBRATE'),
   },
   {
     id: 'node-angle-role', kind: 'note',
@@ -2341,7 +2341,7 @@ const checks: Check[] = [
       `Round node as angle node: the image starts in the role ${FRESH.NS_TX_POWER}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_R_ANGLE} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
       `Rundes Modul als Winkelmodul: Das Image startet in der Rolle ${FRESH.NS_TX_POWER}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_R_ANGLE} oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
     ),
-    when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 714, 'rcbench-node-ws185-<version>.bin'),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 720, 'rcbench-node-ws185-<version>.bin'),
   },
   {
     id: 'node-angle-ws169', kind: 'note',
@@ -2410,7 +2410,7 @@ const safety: Catalogue['safety'] = [
       '<b>STOP</b> switches the bench to SAFE and every output off, the PD mini output and the carrier\'s 5V for the programming ports included, and latches. A 2s hold on STOP resets it; ARM then takes its own 2s hold. A restart of the panel clears the latch. Leaving MOTOR & ESC or SERVO also switches to SAFE.',
       '<b>STOP</b> schaltet auf SAFE und jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; ARM braucht danach sein eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet ebenfalls auf SAFE.',
     ),
-    src: repo('docs/Stop.md', 21, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
+    src: repo('docs/Stop.md', 24, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
   },
   {
     text: t(
