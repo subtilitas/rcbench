@@ -292,7 +292,7 @@ function readout(s: State, sc: Scene): void {
   $('table').hidden = pair !== null;
   $('pair').hidden = pair === null;
   $('moves').hidden = pair === null;
-  $('k-cursor').textContent = t(lang, pair === null ? 'cursorSet' : 'cursorOff');
+  $('k-cursor').textContent = `CURSOR: ${t(lang, pair === null ? 'setB' : 'removeB')}`;
   for (const b of movesButtons()) b.setAttribute('aria-pressed', String((b.dataset.c === 'B') === s.movesB));
   $('help').textContent = pair === null ? t(lang, 'help') : pairs!.pairHelp(lang);
   const r = ref(s);

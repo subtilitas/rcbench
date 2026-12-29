@@ -64,7 +64,7 @@ test('CURSOR sets B inside the window, says what a tap does, and removes it', as
   await expect(key).toHaveText(de ? 'CURSOR: B SETZEN' : 'CURSOR: SET B');
   await expect(page.locator('#moves')).toBeHidden();
   await key.click();
-  await expect(key).toHaveText(de ? 'CURSOR: B ENTFERNEN' : 'CURSOR: REMOVE B');
+  await expect(key).toHaveText(de ? 'CURSOR: B WEG' : 'CURSOR: REMOVE B');
   await expect.poll(() => cursor(page)).toBe(50);
   expect(await other(page)).toBe(0);
   expect(await moves(page)).toBe('B');
@@ -185,7 +185,7 @@ test('the figures between the cursors stand under the graph and fit the page', a
   await expect(cells.first()).toHaveRole('cell');
   // The language switch keeps the cursors.
   await page.locator(`[data-lang="${de ? 'en' : 'de'}"]`).click();
-  await expect(page.locator('#k-cursor')).toHaveText(de ? 'CURSOR: REMOVE B' : 'CURSOR: B ENTFERNEN');
+  await expect(page.locator('#k-cursor')).toHaveText(de ? 'CURSOR: REMOVE B' : 'CURSOR: B WEG');
   expect(await cursor(page)).toBe(200);
 });
 

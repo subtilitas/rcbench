@@ -244,3 +244,12 @@ test('SAVE PNG writes the line, both tables and the notes below the graph, each 
     delete g.document;
   }
 });
+
+test('an XY graph takes the rows drawn between the two lines, wherever they stand in the file', () => {
+  const r = run('row;pulse (us);current (A)\n1;1500;1\n2;1400;5\n3;1450;2\n4;1500;3\n5;1480;9\n6;1460;4\n');
+  const [x, c] = [field(r, 'pulse'), field(r, 'current')];
+  // From 1450us to 1500us; row 5 stands in no trace, row 2 beyond the lines but between them in the file.
+  const s = seriesSpan(r.data, c, 2, 0, { x: r.data.values[x]!, use: (i) => i !== 4 }, false);
+  assert.deepEqual([s.diff, s.n, s.min, s.max, s.mean], [-1, 4, 1, 4, 2.5]);
+  assert.ok(Number.isNaN(s.slope));
+});

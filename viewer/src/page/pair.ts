@@ -4,6 +4,7 @@
 // figures; the page's tables and the PNG file (page/export.ts) both write
 // it.  Loaded once the first file is open.
 
+import { PAIR_TEXT } from '../gen/pair_words.ts';
 import { fill, pick } from '../../../web/shared/lang.ts';
 import type { Lang } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
@@ -13,17 +14,15 @@ import { TRACE_NONE } from '../plot/marks.ts';
 import { type Area, type SeriesSpan, ampFactor, charge, energy, measText, seriesSpan, spanHz, voltageOf } from '../plot/span.ts';
 import { formatValue } from '../plot/view.ts';
 
-/** The words of the two cursors, [English, German]. */
+/** The words of the two cursors, [English, German]: the panel's own (PAIR_TEXT, from ui_text.def) and the page's. */
 const S = {
-  cap: ['Between the cursors, both rows included', 'Zwischen den Cursorn, beide Zeilen eingeschlossen'],
+  ...PAIR_TEXT,
+  cap: ['At and between the cursors, both included', 'An und zwischen den Cursorn, beide eingeschlossen'],
   column: ['Column', 'Spalte'],
-  mean: ['MEAN', 'MITTEL'],
-  slope: ['SLOPE', 'STEIGUNG'],
   powerCap: ['Charge and energy between A and B', 'Ladung und Energie zwischen A und B'],
   charge: ['CHARGE', 'LADUNG'],
   energy: ['ENERGY', 'ENERGIE'],
   power: ['MEAN POWER', 'MITTLERE LEISTUNG'],
-  gaps: ['GAPS', 'LÜCKEN'],
   noVolt: ['no voltage of this source', 'keine Spannung dieser Quelle'],
   row: ['ROW {n}', 'ZEILE {n}'],
   rows: ['{n} ROWS', '{n} ZEILEN'],
@@ -33,15 +32,11 @@ const S = {
   ],
   offTime: [
     'No frequency, SLOPE, CHARGE and ENERGY: the file has no time column.',
-    'Keine Frequenz, STEIGUNG, LADUNG und ENERGIE: Die Datei hat keine Zeitspalte.',
+    'Keine Frequenz, ANSTIEG, LADUNG und ENERGIE: Die Datei hat keine Zeitspalte.',
   ],
   offXY: [
     'No frequency, SLOPE, CHARGE and ENERGY on this graph: they need the time on the x axis.',
-    'Keine Frequenz, STEIGUNG, LADUNG und ENERGIE in dieser Grafik: Sie brauchen die Zeit auf der x-Achse.',
-  ],
-  offCompare: [
-    'Over the pulse or the step a comparison gives the values at A and B only: the rows between them are no single stretch in each file.',
-    'Über dem Puls oder dem Schritt zeigt ein Vergleich nur die Werte bei A und B: Die Zeilen dazwischen sind nicht in jeder Datei ein einziges Stück.',
+    'Keine Frequenz, ANSTIEG, LADUNG und ENERGIE in dieser Grafik: Sie brauchen die Zeit auf der x-Achse.',
   ],
   nearest: [
     'Each file gives the row nearest to A and to B; `---` where it has no row or no number there.',
@@ -76,7 +71,7 @@ export interface PairModel { line: string; values: PairTable; power: PairTable |
 /** What the model is made of beside the scene: the lanes' fields, the x axis' texts, and whether it is a time view. */
 export interface PairInput { lang: Lang; scene: Scene; timed: boolean; xText: (v: number) => string }
 
-const none = (text: string, off: boolean): string => (off || text === '--' ? NONE : text);
+const none = (text: string): string => (text === '--' ? NONE : text);
 const rowA = (s: Scene, f: FileScene): number => (s.tags[0]!.moved ? f.cursor : f.other);
 const rowB = (s: Scene, f: FileScene): number => (s.tags[1]!.moved ? f.cursor : f.other);
 
@@ -94,13 +89,13 @@ function cursorLine(p: PairInput, ref: FileScene | undefined, a: number, b: numb
 /** A lane's figures between two rows. */
 interface Figures { series: SeriesSpan; charge: Area | null; energy: ReturnType<typeof energy> }
 
-/** The figures over the time of each file's last pair of rows, by field: a zoom or a pan reads no row again. */
+/** The figures over the time, of each file's last pair of rows, by field: a zoom or a pan reads no row again. */
 const kept = new WeakMap<Data, { rows: string; fields: Map<number, Figures> }>();
 
 function figures(f: FileScene, field: number, a: number, b: number, timed: boolean): Figures {
   const d = f.data;
   const read = (): Figures => ({
-    series: seriesSpan(d, field, a, b, timed ? null : (i) => f.layout.trace[i] !== TRACE_NONE, timed),
+    series: seriesSpan(d, field, a, b, timed ? null : { x: f.layout.x, use: (i) => f.layout.trace[i] !== TRACE_NONE }, timed),
     charge: timed ? charge(d, field, a, b, f.threshold) : null,
     energy: timed ? energy(d, field, a, b, f.threshold) : null,
   });
@@ -118,7 +113,6 @@ export function pairModel(p: PairInput, a: number, b: number): PairModel {
   const { scene: s, lang, timed } = p;
   const ref = s.files.find((f) => f.index === 0) ?? s.files[0];
   const hasTime = timed && s.files.every((f) => f.data.timeName !== '');
-  const xyCompare = !timed && s.compare;
   const lines: PairLine[] = [];
   const power: PairLine[] = [];
   s.lanes.forEach((lane, k) => {
@@ -128,12 +122,12 @@ export function pairModel(p: PairInput, a: number, b: number): PairModel {
       if (field < 0) continue;
       const [ra, rb] = [rowA(s, f), rowB(s, f)];
       const { series: v, charge: q, energy: e } = figures(f, field, ra, rb, timed);
-      const val = (x: number, off = false): string => none(formatValue(x, lane.unit, span), off);
+      const val = (x: number): string => none(formatValue(x, lane.unit, span));
       const name = s.compare ? `${lane.name}  ${f.index + 1}` : lane.name;
       lines.push({
         lane: k, file: f.index, name,
-        cells: [val(v.a), val(v.b), val(v.diff), val(v.min, xyCompare), val(v.max, xyCompare), val(v.mean, xyCompare),
-          val(v.pp, xyCompare), measText(v.slope, `${lane.unit === 'deg' ? '°' : lane.unit}/s`)],
+        cells: [val(v.a), val(v.b), val(v.diff), val(v.min), val(v.max), val(v.mean), val(v.pp),
+          measText(v.slope, `${lane.unit === 'deg' ? '°' : lane.unit}/s`)],
       });
       if (!hasTime || ampFactor(f.data, field) === null) continue;
       const u = voltageOf(f.data, field);
@@ -147,14 +141,13 @@ export function pairModel(p: PairInput, a: number, b: number): PairModel {
   });
   const notes: string[] = [];
   if (s.compare) notes.push(t(lang, 'nearest'));
-  if (xyCompare) notes.push(t(lang, 'offCompare'));
   if (!hasTime) notes.push(t(lang, timed ? 'offTime' : 'offXY'));
   if (power.length > 0) notes.push(t(lang, 'signed'));
   return {
     line: cursorLine(p, ref, a, b),
     values: {
-      cap: t(lang, 'cap'), lines, head: [t(lang, 'column'), 'A', 'B', 'B-A', 'MIN', 'MAX', t(lang, 'mean'), 'P-P', t(lang, 'slope')],
-      off: xyCompare ? [4, 5, 6, 7, 8] : hasTime ? [] : [8],
+      cap: t(lang, 'cap'), lines, head: [t(lang, 'column'), 'A', 'B', ...(['diff', 'min', 'max', 'mean', 'pp', 'slope'] as const).map((k) => t(lang, k))],
+      off: hasTime ? [] : [8],
     },
     power: power.length === 0 ? null
       : { cap: t(lang, 'powerCap'), lines: power, head: [t(lang, 'column'), t(lang, 'charge'), t(lang, 'energy'), t(lang, 'power')], off: [] },

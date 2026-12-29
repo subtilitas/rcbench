@@ -50,8 +50,9 @@ names, the units after a space, the time units, the column groups, the
 reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
 names of `ui_text.def`, the 4 file colours of a comparison and the colours of the quantities from the
-panel's themes (`ui_theme.c`). `src/gen/page_words.ts` and
-`src/gen/fig_words.ts` hold the words of the page and of TABLE that LOGS
+panel's themes (`ui_theme.c`). `src/gen/page_words.ts`,
+`src/gen/fig_words.ts` and `src/gen/pair_words.ts` hold the words of the
+page, of TABLE and of two cursors that LOGS
 shows as well. `--check` fails when a file differs; CI
 runs it in `ci.yml` and `pages.yml`.
 
@@ -320,12 +321,11 @@ The figures are the panel's (`shared/logfile/log_meas.c`, written again in
   `voltage`, `ch2 current` with `ch2 voltage`, `s4 current` with
   `s4 voltage`. The voltage need not be shown as a lane. Another name has a
   charge and no energy.
-- **An XY graph** gives the values and MIN to P-P over the rows drawn
-  between the cursors in the file's order. The frequency, SLOPE, CHARGE and
+- **An XY graph** gives the values and MIN to P-P over every row drawn whose
+  x lies from A's to B's, wherever it stands in the file. The frequency, SLOPE, CHARGE and
   ENERGY need the time on the x axis; a note says so.
-- **A comparison** over the time gives every file its own figures between its
-  own rows nearest to A and B, and no figure where it has no row there. Over
-  the pulse or the step it gives A, B and B-A alone.
+- **A comparison** gives every file its own figures between its own rows
+  nearest to A and B, and no figure where it has no row there.
 - **Time to calculate.** 4 columns with a charge and an energy over
   1,000,000 rows take 0.23s for each move of a cursor in Node.js 24 on the
   development machine; a browser's time is not measured. A zoom or a pan

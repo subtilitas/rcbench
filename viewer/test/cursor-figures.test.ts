@@ -52,7 +52,8 @@ for (const c of CASES) {
       const hz = orNull(spanHz(dt));
       assert.deepEqual({ dt: orNull(dt), hz, hz_text: text(hz, 'Hz') }, { dt: p.dt, hz: p.hz, hz_text: p.hz_text }, `rows ${a} and ${b}`);
       const got: Series[] = d.fields.map((f, k): Series => {
-        const s = seriesSpan(d, k, a, b, null, timed);
+        // An XY graph's x is the first column loaded.
+        const s = seriesSpan(d, k, a, b, c.timed ? null : { x: d.values[0]!, use: () => true }, timed);
         const q = timed ? charge(d, k, a, b, limit) : null;
         const e = timed ? energy(d, k, a, b, limit) : null;
         const u = voltageOf(d, k);

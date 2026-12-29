@@ -29,8 +29,9 @@ Tables read, each with its source and use:
 - `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
   (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
   SERVO run's sweep period;
-- the words the page and its TABLE share with LOGS (`PAGE_TEXTS`,
-  `FIG_TEXTS`, ui_text.def), in page_words.ts and fig_words.ts beside it;
+- the words the page, its TABLE and its two cursors share with LOGS
+  (`PAGE_TEXTS`, `FIG_TEXTS`, `PAIR_TEXTS`, ui_text.def), in page_words.ts,
+  fig_words.ts and pair_words.ts beside it;
 - `k_base` (shared/theme/ui_theme.c): the 4 colours a comparison gives its
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
@@ -582,6 +583,18 @@ PAGE_TEXTS = (
     ("noMatched", "LOG_CMP_NO_COMMON"),
     ("fit", "LOG_KEY_FIT"),
     ("gap", "LOG_ROWS_MISSING"),
+    ("setB", "LOG_CUR_SET"),
+    ("removeB", "LOG_CUR_REMOVE"),
+)
+# The words of the figures between two cursors.
+PAIR_TEXTS = (
+    ("diff", "LOG_CARD_DIFF"),
+    ("min", "LOG_CARD_MIN"),
+    ("max", "LOG_CARD_MAX"),
+    ("mean", "LOG_CARD_MEAN"),
+    ("pp", "LOG_CARD_PP"),
+    ("slope", "LOG_CARD_SLOPE"),
+    ("gaps", "LOG_CARD_GAPS"),
 )
 
 
@@ -591,6 +604,8 @@ WORD_FILES = (
     ("page_words.ts", "PAGE_TEXT",
      "The words the page shares with LOGS and COMPARE", PAGE_TEXTS),
     ("fig_words.ts", "FIG_TEXT", "TABLE's words", FIG_TEXTS),
+    ("pair_words.ts", "PAIR_TEXT",
+     "The words of the figures between two cursors", PAIR_TEXTS),
 )
 
 

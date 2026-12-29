@@ -78,8 +78,6 @@ const S = {
   row: ['ROW {n}', 'ZEILE {n}'],
   left: ['Cursor one row back', 'Cursor eine Zeile zurück'],
   right: ['Cursor one row on', 'Cursor eine Zeile weiter'],
-  cursorSet: ['CURSOR: SET B', 'CURSOR: B SETZEN'],
-  cursorOff: ['CURSOR: REMOVE B', 'CURSOR: B ENTFERNEN'],
   noSecond: ['The window shows no second row for cursor B.', 'Das Bild zeigt keine zweite Zeile für Cursor B.'],
   moves: ['MOVES', 'BEWEGT'],
   moveOne: ['Move cursor {c}', 'Cursor {c} bewegen'],

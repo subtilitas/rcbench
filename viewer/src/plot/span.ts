@@ -11,8 +11,11 @@ import { ieq } from '../reader/numbers.ts';
 import { AMP, VOLT, type Units, unitFactor } from '../reader/units.ts';
 import { gapBefore } from './view.ts';
 
-/** Which rows count: every row, or the rows an XY graph draws. */
+/** Whether a row counts. */
 export type Use = (row: number) => boolean;
+
+/** An XY graph's rows: each row's x, and the rows it draws. */
+export interface Drawn { x: Float32Array; use: Use }
 
 /** A series between the cursors; NaN is a figure that does not exist. */
 export interface SeriesSpan {
@@ -42,8 +45,12 @@ export const spanSeconds = (d: Data, a: number, b: number): number =>
 /** The reciprocal of a distance in time, Hz; NaN at a distance of 0 and without a time. */
 export const spanHz = (seconds: number): number => (seconds !== 0 && Number.isFinite(seconds) ? 1 / Math.abs(seconds) : NaN);
 
-/** A field's figures between rows a and b, whichever comes first; `timed` false gives no slope. */
-export function seriesSpan(d: Data, field: number, a: number, b: number, use: Use | null, timed: boolean): SeriesSpan {
+/**
+ * A field's figures between rows a and b, whichever comes first.  Over the time the rows between
+ * are those of the file's order; on an XY graph (`xy`) every row drawn whose x lies from A's to
+ * B's, both included, wherever it stands in the file.  `timed` false gives no slope.
+ */
+export function seriesSpan(d: Data, field: number, a: number, b: number, xy: Drawn | null, timed: boolean): SeriesSpan {
   const va = valueAt(d, field, a);
   const vb = valueAt(d, field, b);
   let min = Infinity;
@@ -51,8 +58,10 @@ export function seriesSpan(d: Data, field: number, a: number, b: number, use: Us
   let sum = 0;
   let n = 0;
   if (a >= 0 && b >= 0) {
-    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
-      if ((use !== null && !use(i)) || !hasNumber(d, field, i)) continue;
+    const [x0, x1] = xy === null ? [0, 0] : [Math.min(xy.x[a]!, xy.x[b]!), Math.max(xy.x[a]!, xy.x[b]!)];
+    const last = xy === null ? Math.max(a, b) : d.count - 1;
+    for (let i = xy === null ? Math.min(a, b) : 0; i <= last; i++) {
+      if ((xy !== null && !(xy.x[i]! >= x0 && xy.x[i]! <= x1 && xy.use(i))) || !hasNumber(d, field, i)) continue;
       const v = d.values[field]![i]!;
       if (v < min) min = v;
       if (v > max) max = v;
