@@ -24,7 +24,8 @@ can look a little different. Listings as of 30 December 2026.
 ## What you need for the bench
 
 This list is for the bench with the carrier, the base board that holds everything.
-How to build it: [Build the carrier](BuildCarrier.md).
+How to build it, step by step with pictures: [Build the RCbench](BuildBench.md).
+All details: [Build the carrier](BuildCarrier.md).
 
 | Part | What does it do? | What to look for | Order |
 | --- | --- | --- | --- |

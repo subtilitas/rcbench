@@ -25,7 +25,9 @@ gelieferte Teil kann etwas anders aussehen. Stand der Angebote: 30. Dezember 202
 ## Das brauchst du für den RCbench
 
 Diese Liste gilt für den RCbench mit Carrier, der Grundplatine, auf der alles
-sitzt. So baust du ihn auf: [Den Carrier aufbauen](BuildCarrier-de.md).
+sitzt. So baust du ihn auf, Schritt für Schritt mit Bildern:
+[Den RCbench aufbauen](BuildBench-de.md). Alle Einzelheiten:
+[Den Carrier aufbauen](BuildCarrier-de.md).
 
 | Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |

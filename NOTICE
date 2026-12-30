@@ -7,7 +7,8 @@ Exception: the hardware is licensed under CC BY-NC-SA 4.0: everything in
 hardware/ (board and pin documents, part lists, the component research, the 3D
 models, the KiCad module library, the carrier's design and production files,
 their renders and the scripts that draw them) and docs/Carrier.md,
-docs/Carrier-de.md, docs/BuildCarrier.md and docs/BuildCarrier-de.md; see
+docs/Carrier-de.md, docs/BuildCarrier.md, docs/BuildCarrier-de.md,
+docs/BuildBench.md and docs/BuildBench-de.md with its pictures; see
 hardware/LICENSE. In
 hardware/mechanical/, M5Stack's Dial mesh, the two Dial STEP files fitted to
 it and _font.py keep the MIT licence.

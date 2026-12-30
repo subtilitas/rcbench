@@ -4,6 +4,8 @@
 
 ## Quick start
 
+First time? [Build the RCbench](BuildBench.md) shows it in 8 steps with pictures.
+
 These steps take a bench from its parts to the menu with no instrument. The
 numbered sections below are the bring-up protocol: they measure what the
 quick start takes for granted, and sections 6 to 8 need an oscilloscope.

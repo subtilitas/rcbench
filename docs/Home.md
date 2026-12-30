@@ -36,6 +36,7 @@ way.
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
 | Go from the parts to the menu without an instrument | [Quick start](FirstRun.md#quick-start) |
 | Flash both boards and measure the bench at its first power-up | [First run on hardware](FirstRun.md) |
+| Build the bench for the first time, in 8 steps with pictures | [Build the RCbench](BuildBench.md) |
 | Solder the rbmod carrier, measure it and power it for the first time | [Build the carrier](BuildCarrier.md) |
 | Look up the carrier board's pins, connectors, power and rev 1 rework | [The rbmod carrier](Carrier.md) |
 | Wire the two boards and verify the bus | [Bringing up the link](Bringup.md) |
