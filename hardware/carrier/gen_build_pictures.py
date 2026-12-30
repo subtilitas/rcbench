@@ -231,7 +231,7 @@ TERMINATION = {
 
 
 def termination(lang):
-    """The switch of the RP2350-CAN's 120 ohm resistor.
+    """The switch of the RP2350-CAN's 120Ω resistor.
 
     How the slider looks at ON is not known: the render shows it in the
     middle, and an arrow points towards the print ON.
