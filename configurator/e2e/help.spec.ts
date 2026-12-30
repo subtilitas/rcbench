@@ -403,11 +403,18 @@ for (const viewport of [{ width: 1100, height: 450 }, { width: 1024, height: 500
             const room = Math.min(c.bottom, window.innerHeight) - Math.max(c.top, 0);
             return 2 * (box as HTMLElement).offsetHeight > room;
           })) tall++;
-          // Scrolled into view, the whole bubble shows, to the rounding of the scroll position (under 1px). The
-          // scroll repeats on each poll: a smooth scroll that the focus started can still run and move the row.
+          // Scrolled into view, the whole bubble shows, to the rounding of the scroll position (under 1px); of one
+          // taller than the room of #choose, as much as the room holds. The scroll repeats on each poll: a smooth
+          // scroll that the focus started can still run and move the row.
           await expect.poll(async () => {
-            await bubble.evaluate((box) => box.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
-            return cutOff(bubble);
+            const over = await bubble.evaluate((box) => {
+              box.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+              const c = document.getElementById('choose')!;
+              const top = c.getBoundingClientRect().top + c.clientTop;
+              const room = Math.min(top + c.clientHeight, window.innerHeight) - Math.max(top, 0);
+              return Math.max(0, box.getBoundingClientRect().height - room);
+            });
+            return await cutOff(bubble) - over;
           }, { message: `the bubble of #${id} is cut off after a scroll` }).toBeLessThan(1);
         });
         // The case this window is for: at least one bubble that fits neither way under a row in the middle.
