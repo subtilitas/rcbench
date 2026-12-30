@@ -33,6 +33,7 @@
 #include "link_port.h"
 #include "panel.h"
 #include "panel_arm.h"
+#include "panel_arm_stub.h"
 #include "panel_bench.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
@@ -44,9 +45,6 @@
 #include "settings.h"
 #include "telemetry_sim.h"
 #include "ui_text.h"
-
-/** @brief panel_stub's count of rx_pass_rebound(). */
-extern uint32_t stub_rebounds;
 
 static uint32_t g_told_at;  /* the count as the binding is written */
 static unsigned g_wrote;

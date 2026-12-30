@@ -70,6 +70,9 @@ TEST_CASE(row_n_is_position_n_of_j1_and_drives_its_gpio)
             char want[8], got[24];
             const uint8_t port = port_order_port(row, 4u);
             CHECK(port >= 1u && port <= 4u);
+            if (port < 1u || port > 4u) {
+                continue;       /* no index below */
+            }
             seen |= 1u << port;
             (void)snprintf(want, sizeof(want), "J1-%u", row + 1u);
             port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, got,

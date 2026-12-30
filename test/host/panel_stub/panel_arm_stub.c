@@ -29,6 +29,7 @@
 #include "panel_link.h"
 #include "panel_log_run.h"
 #include "panel_node_motor.h"
+#include "panel_arm_stub.h"
 #include "panel_outputs.h"
 #include "panel_pair.h"
 #include "panel_pnode.h"
