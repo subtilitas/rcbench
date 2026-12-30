@@ -111,6 +111,9 @@ history is in git.
   and the panel showed the map as refused until the next edit or link-up.
   The two can also swap addresses, and take over new ones while SDA and SCL
   change.
+- An INA228 set to the address an INA3221 leaves is read, also when a message
+  between the panel and the IOmcu is lost during the change. The INA228 stayed
+  off and was shown as refused until the next edit.
 
 ## 0.24.2-rc2 - 2026-12-29
 
