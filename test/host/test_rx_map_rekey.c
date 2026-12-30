@@ -17,6 +17,8 @@
 
 #include "rx_map_rig.h"
 
+#include "link_pages_rx.h"
+
 TEST_CASE(unbinding_one_output_leaves_the_others_on_their_channels)
 {
     for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {

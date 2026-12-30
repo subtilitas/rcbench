@@ -5168,8 +5168,8 @@ static void pose_analyser_map(const char *view)
     for (unsigned k = 0u; k < 16u; ++k) {
         settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
     }
-    settings_set_armed(router_armed);
     outputs_screen_set_binding(&b);
+    settings_set_armed(router_armed);
     const bool odd = strcmp(view, "analyser-map-odd") == 0;
     if (odd || strcmp(view, "analyser-map-unread") == 0) {
         static bind_reading_t r;

@@ -8,6 +8,9 @@
  */
 #include "rx_map_rig.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "settings_file.h"
 
 /** @brief What the panel's flash holds, one value a key. */

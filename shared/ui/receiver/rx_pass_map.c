@@ -86,13 +86,14 @@ static void post_all(void)
     rx_pass_map_post(m);
 }
 
-/** @brief This module writes the settings itself: the observer is not told. */
+/** @brief This module writes the settings itself: rxp_map_settings_changed()
+ *         has nothing to do. */
 static bool s_writing;
 
 /**
  * @brief Sets a setting of the map and asks for a save when it moved.
  * @param id The setting.
- * @param v  The value.
+ * @param v  What it is to hold, inside its row's range.
  * @return true when the setting has it; false while it is held (ARMED).
  */
 static bool put(setting_id_t id, int v)
@@ -246,7 +247,7 @@ static uint16_t out_find(uint8_t gpio, unsigned *at)
  * @brief The sum of the channels' entries: an image that does not know the
  *        outputs' entries changes the channels and leaves it.
  * @param map ENTRIES entries.
- * @return 1 to 262144
+ * @return 1 to 131072
  */
 static int channels_sum(const int map[ENTRIES])
 {
@@ -255,7 +256,7 @@ static int channels_sum(const int map[ENTRIES])
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         h = (h ^ (uint32_t)map[k]) * 16777619u;
     }
-    return (int)((h ^ (h >> 18)) & 0x3FFFFu) + 1;
+    return (int)((h ^ (h >> 17)) & 0x1FFFFu) + 1;
 }
 
 /**

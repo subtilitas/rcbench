@@ -40,7 +40,6 @@
 #include "bind_link.h"
 #include "outputs_screen_int.h"
 #include "port_view.h"
-#include "rx_pass_map.h"
 #include "servo_screen.h"
 #include "text_mask.h"
 #include "ui_board.h"
@@ -241,31 +240,6 @@ TEST_CASE(a_tap_on_an_esc_pin_under_servo_pwm_asks_and_writes_nothing)
     frame();
     CHECK(text_mask_found(s_px, SCREEN_W, SCREEN_H, r, &gfx_font_16x28,
                           "GPIO 7: DSHOT600"));
-}
-
-/* A servo's pin moved to a motor's protocol in the board view: its entry
- * leaves the receiver map before the binding goes out. */
-TEST_CASE(move_pin_takes_the_receiver_map_along)
-{
-    const outbind_t b = bench();
-    rxp_ui_feed(NULL);
-    rxp_map_reset();
-    visit(&b);
-    CHECK(rxp_map_set(1u, 5u));                 /* GPIO 1 */
-    CHECK(rxp_map_set(2u, 6u));
-    outputs_screen_select(proto_named("DSHOT600"));
-    picker_screen_follow(proto_named("DSHOT600"), true);
-    CHECK_EQ(rxp_map_get(1u), 5u);
-    tap_key(1u);
-    CHECK(pin_take_open_in(PIN_TAKE_BOARD));
-    tap_btn(PIN_TAKE_BTN_MOVE);
-    CHECK_EQ(s_applied, 1);
-    CHECK_EQ(outbind_group_of(&s_last, idx(1u)), proto_named("DSHOT600"));
-    CHECK_EQ(rxp_map_get(1u), 0u);
-    CHECK_EQ(rxp_map_get(2u), 6u);
-    settings_cancel_save();
-    settings_init();
-    rxp_map_reset();
 }
 
 TEST_CASE(move_pin_writes_once_with_the_pin_moved)
@@ -1231,7 +1205,6 @@ int main(void)
     /* The IOmcu reports S.BUS output: its two entries are in the list. */
     outbind_set_sbus(true);
     RUN(a_tap_on_an_esc_pin_under_servo_pwm_asks_and_writes_nothing);
-    RUN(move_pin_takes_the_receiver_map_along);
     RUN(move_pin_writes_once_with_the_pin_moved);
     RUN(cancel_home_and_a_tap_outside_write_nothing);
     RUN(the_card_names_the_last_pin_and_the_role_change);

@@ -789,7 +789,7 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      */
     [SET_RXP_SUM] = {
         "rxp_sum", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 262144, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131072, 1, 0, NULL, 0 },
     [SET_RXP_OUT0] = {
         "rxp_out0", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
@@ -895,5 +895,5 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
     [SET_RXP_SUM_END] = {
         "rxp_sum_end", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 262144, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131072, 1, 0, NULL, 0 },
 };
