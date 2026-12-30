@@ -445,7 +445,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und der Module aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und der Module aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Bluetooth-Geräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
 | `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/node_link/rio.c`, `panel_rio_prog.c`, `shared/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.392 | 688 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4.096 | 1.712 | 1.344 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5.120 | 2.032 | 2.048 |
@@ -934,7 +934,7 @@ des Leistungsmoduls, nur seine Objekte (`panel_pnode.c`, `pnode_ctl.c`,
 Bytes DIRAM hinzu, davon 3.861 Bytes .bss, und 11.748 Bytes Image
 (`esp_idf_size --files`); seine Texte und seine Aufrufe in anderen Dateien
 sind nicht gezählt.
-Das Update der Funkgeräte, aus der Linker-Map des Standard-Builds:
+Das Update der Bluetooth-Geräte, aus der Linker-Map des Standard-Builds:
 `panel_devupd.c` hält 2.008 Bytes DIRAM (1.580 .bss, 428 .data) und 5.050
 Bytes Code; `upd_dev.c` 566 Bytes .bss und 3.926 Bytes Code;
 `shared/devupd` 3.540 Bytes Code und `protocols/bleota` 446. Das

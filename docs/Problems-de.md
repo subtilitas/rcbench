@@ -221,8 +221,9 @@ Problem 12
 
 Problem 13
 
-- **Was du siehst:** `Dieser Browser hat weder Web Serial noch WebUSB.` oder
-  eine der beiden Zeilen, die nur eines davon nennen.
+- **Was du siehst:** `Dieser Browser kann keine Software auf eine Platine
+  spielen.` und unter Technische Details `Dieser Browser hat weder Web Serial
+  noch WebUSB.` Oder eine Aufgabe ist grau und nennt eines der beiden.
 - **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er
   läuft in Chrome oder Edge auf einem Desktop-Computer.
 - **Was du tust:** Öffne die Seite in Chrome oder Edge, oder flashe ohne
@@ -705,10 +706,10 @@ Problem 39
   Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des
   IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig
   ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis
-  es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird
-  aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil
-  bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V
-  bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
+  es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät
+  wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten
+  `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`,
+  `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
   `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig
   ist.`
 - **Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des
