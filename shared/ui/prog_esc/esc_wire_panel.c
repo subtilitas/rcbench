@@ -541,7 +541,8 @@ const char *ewp_hold_why(void)
     ewp_connect_values(&c);
     if (st == ESC_STAGE_CONNECT) {
         if (esc_wire_node_k(false) == 0u && ewp_target() >= ewp_s.target_count) {
-            return TR(EW_NO_TARGET);
+            return ewp_s.target_count != 0u ? TR(EW_CHOOSE_WHY)
+                                            : TR(EW_NO_TARGET);
         }
         /* A servo node port: nothing is sent while a reason holds. */
         const char *why = esc_wire_node_refusal(
@@ -771,14 +772,6 @@ void esc_wire_panel_set_targets(const esc_wire_target_t *t, unsigned n, bool kno
         }
         ewp_s.target_count = (uint8_t)count;
         ewp_s.targets_known = known;
-        /* The choice stays with its pin; one that left is none. */
-        bool there = false;
-        for (unsigned i = 0u; i < count; ++i) {
-            there = there || ewp_s.targets[i].gpio == ewp_s.target_gpio;
-        }
-        if (!there) {
-            ewp_s.target_gpio = EWP_GPIO_NONE;
-        }
         ++ewp_s.t.rev;
     }
 }

@@ -7351,6 +7351,12 @@ UI_TEXT(EW_NO_PIN, 0,
 UI_TEXT(EW_NOT_READ_YET, 23,
     "NOT READ",
     "NICHT AUSGELESEN")
+UI_TEXT(EW_CHOOSE, 23,
+    "CHOOSE A TARGET",
+    "ZIEL WÄHLEN")
+UI_TEXT(EW_CHOOSE_WHY, 100,
+    "The chosen output is no motor output any more: choose a TARGET.",
+    "Der gewählte Ausgang ist kein Motorausgang mehr: Wähle ein ZIEL.")
 UI_TEXT(EW_NO_TARGET, 100,
     "No motor output to program: set one to a throttle on OUTPUTS.",
     "Kein Motorausgang zum Programmieren: Stelle auf OUTPUTS einen auf Gas.")

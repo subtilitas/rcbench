@@ -832,20 +832,59 @@ TEST_CASE(the_target_is_the_lists_first_until_one_is_chosen)
         ewp_connect_values(&c);
         CHECK_EQ(c.target, 3u);                 /* GPIO 1, J2-1 */
         ewp_connect_row(0);
-        CHECK_EQ(ewp_s.t.ch_values[0], 3);
+        CHECK_EQ(ewp_s.t.ch_values[0], 1);
         ewp_choice_done(1);                     /* J2-2, slot 3 */
         ewp_connect_values(&c);
         CHECK_EQ(c.target, 2u);
         esc_wire_panel_set_targets(&k_outs[1], 3u, true);
         CHECK_EQ(ewp_s.targets[ewp_target()].gpio, 2u);
-        esc_wire_panel_set_targets(k_outs, 2u, true);   /* it is gone */
-        CHECK_EQ(ewp_s.targets[ewp_target()].gpio, 4u); /* J2-3 of 3 and 4 */
+        /* The link goes and comes back: the choice is still J2-2. */
+        esc_wire_panel_set_targets(NULL, 0u, false);
+        CHECK(ewp_target() >= ewp_s.target_count);
         esc_wire_panel_set_targets(k_outs, 4u, true);
-        CHECK_EQ(ewp_s.targets[ewp_target()].gpio, 1u);
+        CHECK_EQ(ewp_s.targets[ewp_target()].gpio, 2u);
+        /* Its output is no motor's any more: one is to be chosen. */
+        esc_wire_panel_set_targets(k_outs, 2u, true);
+        CHECK(ewp_target() >= ewp_s.target_count);
+        char s[40];
+        CHECK(esc_wire_panel_target_text(s, sizeof(s)));
+        CHECK_STR_EQ(s, TR(EW_CHOOSE));
+        CHECK_STR_EQ(ewp_hold_why(), TR(EW_CHOOSE_WHY));
+        ewp_connect_row(0);
+        ewp_choice_done(0);
+        CHECK_EQ(ewp_s.targets[ewp_target()].gpio, 4u);
+        ewp_s.target_gpio = EWP_GPIO_NONE;
     }
     pick_done();
     esc_wire_panel_set_targets(k_outs, 4u, true);
     CHECK_EQ(ewp_target(), 0u);                 /* wired by hand: the link's */
+}
+
+/* The outputs change under the open list: the row tapped is the output it
+ * names, and one that is gone is not another. */
+TEST_CASE(a_row_of_the_target_list_takes_the_output_it_names)
+{
+    static const esc_wire_target_t k_outs[3] = {
+        { 0u, 5u }, { 1u, 4u }, { 2u, 2u },
+    };
+
+    session_up(up_am_rig);
+    pick_carrier(OUTBIND_RBMOD_V2);
+    for (int row = 0; row < 3; ++row) {
+        static const uint8_t k_gpio[3] = { 2u, 4u, 5u };
+        ewp_s.target_gpio = EWP_GPIO_NONE;
+        esc_wire_panel_set_targets(k_outs, 3u, true);
+        ewp_connect_row(0);
+        esc_wire_panel_set_targets(&k_outs[1], 2u, true);   /* GPIO 5 goes */
+        ewp_choice_done(row);
+        if (k_gpio[row] == 5u) {
+            CHECK(ewp_target() >= ewp_s.target_count);
+        } else {
+            CHECK_EQ(ewp_s.targets[ewp_target()].gpio, k_gpio[row]);
+        }
+    }
+    ewp_s.target_gpio = EWP_GPIO_NONE;
+    pick_done();
 }
 
 /* A write waiting for the card says so where an entry shows its hold. */
@@ -927,6 +966,7 @@ int main(void)
     RUN(a_finger_that_leaves_the_hold_abandons_it);
     RUN(the_output_pages_name_what_can_be_programmed);
     RUN(the_target_is_the_lists_first_until_one_is_chosen);
+    RUN(a_row_of_the_target_list_takes_the_output_it_names);
     RUN(a_write_that_waits_for_the_card_says_so);
     RUN(an_error_ends_with_its_problems_number);
     free(g_fb);

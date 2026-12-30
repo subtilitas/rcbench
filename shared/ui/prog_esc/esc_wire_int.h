@@ -346,7 +346,8 @@ void ewp_keypad_done(float v);
 
 /**
  * @brief The target the session takes: the chosen one, or the first of the list
- *        while the operator chose none.
+ *        while the operator chose none.  A chosen output that is no target
+ *        now is none, and one again when it comes back.
  * @return its index in ewp_s.targets; target_count or above for none
  */
 unsigned ewp_target(void);
