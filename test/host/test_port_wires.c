@@ -23,7 +23,7 @@
 #include <string.h>
 
 #include "carrier_rev.h"
-#include "link_pages_prog.h"
+#include "link_pages_outputs.h"
 #include "link_pages_sense_map.h"
 #include "link_version.h"
 #include "plane.h"
@@ -496,14 +496,16 @@ TEST_CASE(the_notice_stands_over_a_bench_at_rest_alone)
     ui_bench_status_t rest;
     memset(&rest, 0, sizeof(rest));
     rest.link_up = true;
-    for (unsigned k = 0u; k < 6u; ++k) {
+    for (unsigned k = 0u; k < 8u; ++k) {
         notice_up();
         run_for(1.0f);
         ui_bench_status_t st = rest;
         st.armed = k == 0u;
         st.stop_latched = k == 1u;
         st.prog_moving = k == 2u;
-        st.node = k == 3u ? UI_NODE_RAIL : UI_NODE_NONE;
+        st.node = k == 3u   ? UI_NODE_RAIL
+                  : k == 6u ? UI_NODE_LOST : UI_NODE_NONE;
+        st.faults = k == 7u ? 1u : 0u;
         st.supply[BAND_SUPPLY_MAIN].state =
             k == 4u ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF;
         st.supply[BAND_SUPPLY_PROG5V].state =

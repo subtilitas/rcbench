@@ -172,6 +172,13 @@ static safe_word_t safe_word(const ui_bench_status_t *st)
            : st->prog_port != 0u         ? SAFE_PROG : SAFE_PLAIN;
 }
 
+bool ui_band_at_rest(const ui_bench_status_t *st)
+{
+    return !st->armed && !st->stop_latched && st->faults == 0u
+           && st->node != UI_NODE_LOST && safe_word(st) >= SAFE_PROG
+           && !band_supply_on(st->supply);
+}
+
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
  * @param st the bench status
