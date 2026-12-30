@@ -194,6 +194,19 @@ static bool differs(const sense_map_link_t *s, unsigned off, unsigned n)
 }
 
 /**
+ * @brief Whether the map asked is still to be written: not one the settings
+ *        leave dark, nor one the page refused.
+ *
+ * @param s The link state, its page read.
+ * @return true when a write is owed.
+ */
+static bool owes(const sense_map_link_t *s)
+{
+    return s->want_set && s->dark == 0u && !s->refused
+           && memcmp(s->want, s->held, sizeof(s->want)) != 0;
+}
+
+/**
  * @brief The next frame towards the map asked into s->out, one the page can
  *        take on the map it holds.
  *
@@ -203,14 +216,28 @@ static bool differs(const sense_map_link_t *s, unsigned off, unsigned n)
  * loses its part or its shunt.  A part's three shunts are one frame: between
  * two, a fitted part could stand without a channel.
  *
+ * What waits for SENSE (sense_map_link_yield()) is ENABLE and FAST as asked,
+ * and with the pins every other frame.  A part at the address the INA228 is to
+ * take leaves whatever waits: SENSE can then go on.
+ *
  * @param s The link state, its map asked and held different.
+ * @return true with a frame in s->out; false while what is left waits.
  */
-static void next_frame(sense_map_link_t *s)
+static bool next_frame(sense_map_link_t *s)
 {
+    const bool rows = differs(s, LINK_SM_SHUNT_0,
+                              LINK_SM_KEPT - LINK_SM_SHUNT_0);
+    const bool waits = s->no_pins
+                       || (s->want[LINK_SM_ENABLE] & s->yields) != 0u;
+    const bool gives = (s->held[LINK_SM_ENABLE] & ~s->want[LINK_SM_ENABLE]
+                        & s->gives) != 0u;
+    if (waits && !gives && (s->no_pins || !rows)) {
+        return false;
+    }
     unsigned off = LINK_SM_ENABLE;
     unsigned n = 2u;
     memcpy(s->out, &s->want[LINK_SM_ENABLE], 2u * sizeof(uint16_t));
-    if (differs(s, LINK_SM_SHUNT_0, LINK_SM_KEPT - LINK_SM_SHUNT_0)) {
+    if (waits || rows) {
         const uint16_t en = (uint16_t)(s->held[LINK_SM_ENABLE]
                                        & s->want[LINK_SM_ENABLE]);
         const uint16_t fast = s->held[LINK_SM_FAST];
@@ -232,6 +259,7 @@ static void next_frame(sense_map_link_t *s)
     }
     s->out_off = (uint8_t)off;
     s->out_n   = (uint8_t)n;
+    return true;
 }
 
 bool sense_map_link_next(sense_map_link_t *s, uint32_t now_ms, bool idle,
@@ -253,13 +281,11 @@ bool sense_map_link_next(sense_map_link_t *s, uint32_t now_ms, bool idle,
         s->pending = op->kind;
         return true;
     }
-    const bool owed = s->want_set && s->dark == 0u && !s->refused
-                      && memcmp(s->want, s->held, sizeof(s->want)) != 0;
-    if (owed && idle
-        && (uint32_t)(now_ms - s->want_ms) >= SENSE_MAP_LINK_SETTLE_MS) {
+    if (owes(s) && idle
+        && (uint32_t)(now_ms - s->want_ms) >= SENSE_MAP_LINK_SETTLE_MS
+        && next_frame(s)) {
         op->kind  = SENSE_MAP_LINK_OP_WRITE;
         op->write = true;
-        next_frame(s);
         op->off   = s->out_off;
         op->n     = s->out_n;
         op->regs  = s->out;
@@ -319,6 +345,31 @@ bool sense_map_link_waits_for_pins(const sense_map_link_t *s,
            && s->want[LINK_SM_ENABLE] != 0u
            && (!sl->known
                || (sense_link_unheld(sl) & SENSE_LINK_ROW_PINS) != 0u);
+}
+
+/**
+ * @brief The part at an address, as its bit in ENABLE.
+ *
+ * @param addr An I2C address, or 0.
+ * @return The bit; 0 when no INA3221 has that address.
+ */
+static uint8_t part_at(unsigned addr)
+{
+    return (addr >= LINK_SN_I3221_ADDR_MIN && addr <= LINK_SN_I3221_ADDR_MAX)
+               ? (uint8_t)(1u << (addr - LINK_SN_I3221_ADDR_MIN)) : 0u;
+}
+
+void sense_map_link_yield(sense_map_link_t *s, const sense_link_t *sl)
+{
+    if (s == NULL) {
+        return;
+    }
+    uint8_t from = 0u;
+    uint8_t to = 0u;
+    sense_link_i228_moves(sl, &from, &to);
+    s->no_pins = sense_map_link_waits_for_pins(s, sl);
+    s->yields  = part_at(from);
+    s->gives   = part_at(to);
 }
 
 /**
@@ -434,6 +485,13 @@ bool sense_map_link_held(const sense_map_link_t *s)
 {
     return sense_map_link_page(s) && s->known && s->want_set && !s->refused
            && memcmp(s->want, s->held, sizeof(s->want)) == 0;
+}
+
+uint8_t sense_map_link_leaves(const sense_map_link_t *s)
+{
+    return (sense_map_link_page(s) && s->known && owes(s))
+               ? (uint8_t)(s->held[LINK_SM_ENABLE] & ~s->want[LINK_SM_ENABLE])
+               : 0u;
 }
 
 bool sense_map_link_in_force(const sense_map_link_t *s)

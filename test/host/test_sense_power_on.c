@@ -300,8 +300,8 @@ static const link_port_t k_port = { carry, port_ms, NULL, NULL };
 static void poll(void)
 {
     const bool ours = sense_gate_open(&rig.gate);
-    sense_map_pass(&rig.ml, &rig.sl, ours ? &rig.map : NULL, true, &rig.host,
-                   &k_port);
+    sense_map_pass(&rig.ml, &rig.sl, ours ? &rig.map : NULL,
+                   ours ? &rig.want : NULL, true, &rig.host, &k_port);
     sense_link_pass(&rig.sl, ours ? &rig.want : NULL, true, &rig.host, &k_port);
     rig.told |= sense_map_link_event(&rig.ml, ms(), NULL, NULL)
                 | sense_link_event(&rig.sl, ms());

@@ -94,6 +94,11 @@ history is in git.
 - A map of the INA3221 channels that is valid as a whole is no longer
   refused because of the order of its registers: a channel read at 1kHz
   that gets its shunt in the same edit, for one.
+- An INA3221 set to the address the INA228 leaves in the same edit is read.
+  The IOmcu refused the INA3221 map, because it still had the INA228 there,
+  and the panel showed the map as refused until the next edit or link-up.
+  The two can also swap addresses, and take over new ones while SDA and SCL
+  change.
 
 ## 0.24.2-rc2 - 2026-12-29
 

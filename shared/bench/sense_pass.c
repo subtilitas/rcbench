@@ -63,7 +63,8 @@ static void breathe(const link_port_t *port)
 }
 
 void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
-                    const sense_map_want_t *want, bool idle,
+                    const sense_map_want_t *want,
+                    const sense_setup_t *setup, bool idle,
                     link_host_t *host, const link_port_t *port)
 {
     if (ml == NULL || sl == NULL || host == NULL || port == NULL) {
@@ -72,12 +73,17 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
     if (want != NULL) {
         sense_map_link_want(ml, want, port->now_ms(port->ctx));
     }
+    if (setup != NULL) {
+        /* What SENSE is to change is asked below. */
+        sense_link_want(sl, setup, port->now_ms(port->ctx));
+    }
+    /* Pins the bus gets back, and an address the INA228 leaves to a part,
+     * are SENSE's to write first. */
+    sense_map_link_yield(ml, sl);
     for (int k = 0; k < MAP_OPS; ++k) {
         sense_map_link_op_t op;
-        /* Pins the bus gets back are SENSE's to write first. */
-        const bool go = want != NULL && idle
-                        && !sense_map_link_waits_for_pins(ml, sl);
-        if (!sense_map_link_next(ml, port->now_ms(port->ctx), go, &op)) {
+        if (!sense_map_link_next(ml, port->now_ms(port->ctx),
+                                 want != NULL && idle, &op)) {
             break;
         }
         link_msg_t reply = { 0 };
@@ -93,6 +99,7 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
     }
     sense_link_set_map(sl, sense_map_link_page(ml));
     sense_link_set_map_held(sl, sense_map_link_held(ml));
+    sense_link_set_map_leaves(sl, sense_map_link_leaves(ml));
     if (sense_map_link_take_reread(ml)) {
         sense_link_reread(sl);
     }

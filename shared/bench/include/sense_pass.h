@@ -43,12 +43,15 @@ extern "C" {
  * @param ml   The SENSE_MAP half.
  * @param sl   The SENSE half.
  * @param want The map asked; NULL while it is not known: no write goes.
+ * @param setup The set-up asked of SENSE with it, NULL with it: a part waits
+ *             for the pins and for an address the INA228 is to leave.
  * @param idle true while the bank is disarmed at both ends: writes go then.
  * @param host The link's host state.
  * @param port The link's transport and clock.
  */
 void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
-                    const sense_map_want_t *want, bool idle,
+                    const sense_map_want_t *want,
+                    const sense_setup_t *setup, bool idle,
                     link_host_t *host, const link_port_t *port);
 
 /**

@@ -335,15 +335,17 @@ void sense_map_lost(void)
 void sense_map_service(bool idle)
 {
     sense_map_want_t w;
+    sense_setup_t setup;
     uint8_t mirror;
     /* The gate before the copy: a set-up published since is newer still. */
     s_sense_ours = sense_gate_open(&s_sense_gate);
     taskENTER_CRITICAL(&s_sense_mux);
     w = s_map_want;
+    setup = s_sense_want;
     mirror = s_map_mirror;
     taskEXIT_CRITICAL(&s_sense_mux);
     sense_map_pass(&s_sense_map, &s_sense_link, s_sense_ours ? &w : NULL,
-                   idle, &s_host, &k_port);
+                   s_sense_ours ? &setup : NULL, idle, &s_host, &k_port);
     map_alerts();
     publish_held();
     atomic_store(&s_sense_parts,

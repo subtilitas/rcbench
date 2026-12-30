@@ -976,6 +976,7 @@ foreach(suite
     sense_map_link
     sense_page
     sense_parts
+    sense_pass
     sense_power_on
     sense_sched
     sense_svc
