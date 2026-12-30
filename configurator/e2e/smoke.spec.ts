@@ -63,7 +63,7 @@ for (const size of SIZES) {
       const seen = watch(page);
       await open(page, '');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(page.locator('#h-choose')).toHaveText('What should the bench do?');
+      await expect(page.locator('#h-choose')).toHaveText(STRINGS.choose[0]);
       expect(BASE_WIRES).toBeGreaterThan(0);
       await expect(page.locator('table.wires tbody tr')).toHaveCount(BASE_WIRES);
       await expect(page.locator('svg.drawing path.w:not(.x)')).toHaveCount(BASE_WIRES);
@@ -169,7 +169,7 @@ for (const size of SIZES) {
       await expect(en).toHaveAttribute('aria-pressed', 'true');
       await de.click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-      await expect(page.locator('#h-choose')).toHaveText('Was soll der Prüfstand tun?');
+      await expect(page.locator('#h-choose')).toHaveText(STRINGS.choose[1]);
       await expect(de).toHaveAttribute('aria-pressed', 'true');
       await expect(en).toHaveAttribute('aria-pressed', 'false');
       await expect(de).toBeFocused();
@@ -491,7 +491,7 @@ test.describe('German browser', () => {
   test('the page starts in German and writes l=en for English', async ({ page }) => {
     await open(page, '');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-    await expect(page.locator('#h-choose')).toHaveText('Was soll der Prüfstand tun?');
+    await expect(page.locator('#h-choose')).toHaveText(STRINGS.choose[1]);
     await expect(page).toHaveTitle(STRINGS.title[1]);
     await expect(page.locator('h1')).toHaveText(STRINGS.title[1]);
     await page.locator('.lang button[data-lang=en]').click();
