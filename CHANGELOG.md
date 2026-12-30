@@ -58,6 +58,22 @@ history is in git.
 
 ### Changed
 
+- The positions of J1 and J2 on the rbmod carrier count 1, 2, 3, 4 from left
+  to right, seen from the front of the closed case. They counted 4, 3, 2, 1.
+  Only the shown numbers change: J1-1 to J1-4 are GPIO 15, 14, 13 and 0 on a
+  V2 and GPIO 14, 13, 0 and 15 on a V1, J2-1 to J2-4 are GPIO 1, 2, 4 and 5.
+  Every kept choice stays on its plug and shows the new number. The link, the
+  settings, the IOmcu's flash and the plane files (P1 to P4) are unchanged.
+- A panel whose settings an older image kept says once in the band `J1 and J2
+  now count 1 to 4 from the left. No setting changed.` A new panel does not.
+- Every list of ports and outputs and every drawing of J1 and J2 on the
+  carrier runs from position 1 to position 4: SERVO, KST, HITEC, YGE, the ESC
+  wire, PLANE, RECEIVER with MAPPING, OUTPUTS, MOTOR, LAYOUT and SENSORS. The
+  drawing on OUTPUTS adds `1 IS LEFT`.
+- A `watches` row of SENSORS names the plug on the carrier, `J1-4` or `J2-1`,
+  in place of PORT n and OUT n, and its keys step through the plugs in order.
+- The report of a LIMIT RUN and of RUDDER AUTO writes the GPIO beside the
+  port on the carrier, `J1-4 PROG PORT, GPIO 0`.
 - LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the
   cursor, or removes it, and says which. The cursor touched last is the one
   `<`, `>`, the knob and the Dial move.

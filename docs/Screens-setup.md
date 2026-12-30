@@ -755,7 +755,7 @@ part shows only its enable row.
 
 | Setting | Range | Default | |
 | --- | --- | --- | --- |
-| 0x40 CH1 watches | NONE, OUT 1 to OUT 8, PORT 1 to 4, SUPPLY | OUT 1 for 0x40 CH1, NONE for every other channel | what the channel's shunt is in: an output channel, a programming port, or the supply rail |
+| 0x40 CH1 watches | NONE, OUT 1 to OUT 8, PORT 1 to 4, SUPPLY | OUT 1 for 0x40 CH1, NONE for every other channel | what the channel's shunt is in: an output channel, a programming port, or the supply rail. On the rbmod carrier the row names the plug, `J1-4` or `J2-1` ([Port names](Screens-bench.md#port-names)) |
 | 0x40 CH1 shunt | OFF, 5.0 to 1000.0mΩ, 0.1mΩ steps | 100.0 | OFF: the channel is not read. The DAOKAI's R100 reads to 1.64A |
 | 0x40 CH1 limit | OFF, 10 to 32767mA, 10mA steps on the arrows | OFF | a 50ms window whose highest current passes it is said on the band, and the bench switches to SAFE with the supply output off ([Safety, Errors](Safety.md#errors)). OFF: no limit |
 
@@ -4315,18 +4315,18 @@ on the IOmcu's link (board 2).
 
 ![OUTPUTS on the carrier](img/outputs-rbmod.png)
 
-- The grid has four cells: J2-1 to J2-4 on GPIO 5, 4, 2 and 1, J2
+- The grid has four cells: J2-1 to J2-4 on GPIO 1, 2, 4 and 5, J2
   positions 1 to 4, the name on top and the GPIO under it. A tap gives
   the selected protocol to the output. The bound outputs take slots and
-  channels in the order J2-1 to J2-4, and an unbound output takes none:
+  channels in the order J2-4 to J2-1, and an unbound output takes none:
   with only J2-3 bound, J2-3 is channel 0.
 - Right of the grid J2 and J1 stand as the case's bottom wall shows them
   ([The ports beside a pin](#the-ports-beside-a-pin)).
 - A protocol takes at most the 4 outputs: `SERVO PWM USES 4 PINS`.
-- J2-1 and J2-2 are PWM slice 2 and share one frame rate. A surface
+- J2-3 and J2-4 are PWM slice 2 and share one frame rate. A surface
   protocol and a throttle protocol on the two together are refused. The
-  cell reads `SLICE OF J2-2`, and a tap on it
-  `J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4`. DShot runs on a PIO
+  cell reads `SLICE OF J2-3`, and a tap on it
+  `J2-4 GPIO 5: SAME PWM SLICE AS J2-3 GPIO 4`. DShot runs on a PIO
   (programmable input/output) state machine and is offered beside either.
 - The line under the protocol counts against 4: `0 OF 4 PINS`.
 - A tap on an output another protocol holds asks to move it, on a card
@@ -4359,7 +4359,7 @@ at start).
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 
-- A programming port's entry is `J1-1 PROG PORT` to `J1-4 PROG PORT` and names its pin, `J1-1 ON GPIO 0`. PIN takes no
+- A programming port's entry is `J1-1 PROG PORT` to `J1-4 PROG PORT` and names its pin, `J1-4 ON GPIO 0`. PIN takes no
   tap and opens no picker.
 - FUNCTION takes no tap. It reads `PROGRAMMING` for FUNC NONE and
   `SERVO PWM` on the port the servo tester drives.
@@ -4374,11 +4374,11 @@ at start).
   arm, a test, a sweep or a limit run, a programmer holding a port. The
   line under the rows says why: `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END`
   or `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`.
-- J1-1 (GPIO 0; on V1 that is J1-2) shares PWM slice 0 with J2-4 (GPIO 1). While J2-4
-  carries a PWM output, J1-1 is not offered, and the line reads
-  `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)`. The binding of J2-1
+- J1-4 (GPIO 0; on V1 that is J1-3) shares PWM slice 0 with J2-1 (GPIO 1). While J2-1
+  carries a PWM output, J1-4 is not offered, and the line reads
+  `J1-4 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)`. The binding of J2-1
   to J2-4 is never changed for a programming port: a PWM protocol given
-  to J2-4 sets J1-1 back to FUNC NONE.
+  to J2-1 sets J1-4 back to FUNC NONE.
 - The ports run from M7's fixed 5V on GPIO 21. PORT PWM ON is taken with
   PROG 5V off. The PROG 5V box is on SUPPLY, not here. On SERVO, ARM and
   ARM + START switch the 5V on, and leaving SERVO switches off a PROG 5V
@@ -4898,7 +4898,7 @@ next pick or tap:
 | `SERVO PWM USES 8 PINS`, `ALL 8 SLOTS IN USE` | the protocol selected can take no more pins |
 | `GPIO 16: SAME PWM CHANNEL AS GPIO 0` | SERVO PWM or MOTOR PWM on a pin whose compare register a PWM pin uses |
 | `GPIO 28: SHARES PWM SLICE WITH PROG PORT GPIO 13` | SERVO PWM or MOTOR PWM on a programming port's PWM slice |
-| `J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4` | the carrier's slice 2 rule |
+| `J2-4 GPIO 5: SAME PWM SLICE AS J2-3 GPIO 4` | the carrier's slice 2 rule |
 
 A PROG PORT entry asks nothing on a protocol's pin; its key stays grey with
 its tag.
@@ -4975,12 +4975,12 @@ drives nothing; its one control is the choice CARRIER, V1 or V2.
 
 The screen follows the bottom wall of the case, seen from the front with
 the display towards you: J2, then J1, each position a card of
-115 x 120px, positions 4 to 1 left to right.
+115 x 120px, positions 1 to 4 left to right.
 
 | Part | Holds | Each card |
 | --- | --- | --- |
-| J2, `SERVO OUTPUTS` | positions 4 to 1: J2-4, J2-3, J2-2, J2-1 | the position, the role, its GPIO, and the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read; under positions 4 and 3 a red bracket names VCC_SERVOPORT_A, under 2 and 1 VCC_SERVOPORT_B |
-| J1, `PROGRAMMING PORTS` | positions 4 to 1: J1-4, J1-3, J1-2, J1-1 | the same, `PROGRAMMING`; one bracket under all four names VCC_PROGPORT |
+| J2, `SERVO OUTPUTS` | positions 1 to 4: J2-1, J2-2, J2-3, J2-4 | the position, the role, its GPIO, and the protocol bound on the output, `OFF` for none, `NOT READ` until the binding of this board is read; under positions 1 and 2 a red bracket names VCC_SERVOPORT_A, under 3 and 4 VCC_SERVOPORT_B |
+| J1, `PROGRAMMING PORTS` | positions 1 to 4: J1-1, J1-2, J1-3, J1-4 | the same, `PROGRAMMING`; one bracket under all four names VCC_PROGPORT |
 | `OTHER CONNECTORS` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NOT DRIVEN`), J6 PD MINI, J9 TAP, PROG 5V EN on no connector, in two rows of three | the name, what it carries, its GPIO |
 | The bottom wall | the case's bottom wall from 4mm to 23mm behind the glass at 5.6px/mm: XT60, `USB-C IN`, J2 and J1 with their position numbers and the pins' rows S, + and -; at the left of its middle `BOTTOM WALL, SEEN FROM THE FRONT` and `UPPER EDGE = DISPLAY SIDE` | |
 
@@ -4999,7 +4999,7 @@ right of it.
 | an IOmcu before protocol 4.61 | V2, dimmed | `THIS IOMCU KEEPS NO CARRIER VERSION: UPDATE IT (4.61)`, amber |
 
 The segment, the cards and the wall show the version read back from the IOmcu.
-On V1 J1's cards read GPIO 14, 13, 0 and 15 at positions 4 to 1. The segment is
+On V1 J1's cards read GPIO 14, 13, 0 and 15 at positions 1 to 4. The segment is
 grey, and a tap on the other version says why in the band:
 
 | Condition | Text |
@@ -5018,16 +5018,16 @@ What a change does to the kept port numbers:
 On the carrier the screens that set or pick a soldered pin draw the
 case's ports beside it, in the same view: on V2 signal on top (the display
 side), + in the middle, GND at the bottom, on V1 GND on top and signal at the
-bottom, positions 4 to 1 left to right.
+bottom, positions 1 to 4 left to right.
 
 | Screen | Drawn | Lit |
 | --- | --- | --- |
-| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` or `V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
+| OUTPUTS, grid view | J2 and J1 with each position's number, name and GPIO, the + nets, the bottom wall at 2.75px/mm and three lines: `V2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` or `V1: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM`, `J1, J2: BOTTOM WALL, RIGHT. 1 IS LEFT`, `RAILS A AND B: PD MINI ON J8`; right of the grid, 380px tall | the outputs of the selected protocol, or the shown PROG PORT's J1 position |
 | SERVO's PORT list | J1, then J2, compact, right of the entries | the target's J1 position, or all of J2 for OUTPUTS |
 | KST's and HITEC's PORT list | the same | the port chosen |
 | SUPPLY, PD mini TX and RX | J6 with pins 1 to 4, +15V, TX, RX, GND | TX or RX |
 | SENSORS, Sensor SDA and SCL | J5 with pins 1 to 4, 3V3, SCL, SDA, GND | SDA or SCL |
-| SENSORS, 0x40 CH1 and CH2 watches | J2's positions 4 to 1, the rail's two framed and underlined | the rail the channel watches |
+| SENSORS, 0x40 CH1 and CH2 watches | J2's positions 1 to 4, the rail's two framed and underlined | the rail the channel watches |
 
 A protocol bound or let go on OUTPUTS, and a change of board or version,
 repaint the screen. On a board whose pins are chosen it reads

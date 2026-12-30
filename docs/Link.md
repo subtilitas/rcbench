@@ -367,9 +367,9 @@ bits are described, SUPPLY, STATUS and BENCH; 4.53 is not described on this page
   a 4.47 or later IOmcu only, and programs a classic Hitec servo on a servo node's port only
   then ([The classic entry in one
   transaction](LinkHitec.md#the-classic-entry-in-one-transaction)).
-- From 4.48 the rbmod carrier numbers its programming ports and its outputs in their
-  connector position order: PROG port 0 is J1 position 1 (GPIO 0; from 4.61 on V1 GPIO 15)
-  and output channel 0 the lowest bound of J2 positions 1 to 4 (GPIO 5, 4, 2, 1); at its
+- From 4.48 the rbmod carrier numbers its programming ports and its outputs along
+  their connectors: PROG port 0 is J1 position 4 (GPIO 0; from 4.61 on V1 GPIO 15)
+  and output channel 0 the first bound of J2 positions 4 to 1 (GPIO 5, 4, 2, 1); at its
   start it puts a binding, channel settings and watches kept by an older image into that
   order. A carrier of 4.36 to 4.47 numbers its ports GPIO 13, 14, 15, 0, and the panel
   offers it no choice of port ([Carrier: Stored port
@@ -2084,17 +2084,17 @@ On board 2 the IOmcu holds every role to its pin:
 - CATALOGUE lists the module's 26 header pins. The role pins are free; every
   other pin is reserved and refused to every page.
 - OUTPUTS and BIND_OUT: a slot with a driver sits on J2-1 to J2-4
-  (GPIO 5, 4, 2 or 1). A page with a driven slot on any other pin is refused
+  (GPIO 1, 2, 4 or 5). A page with a driven slot on any other pin is refused
   with BAD_VALUE. A slot with driver NONE is not judged.
 - PROG: each port's PIN is its own pin (port 0 GPIO 0, port 1 GPIO 13,
-  port 2 GPIO 14, port 3 GPIO 15; J1 positions 1 to 4). With [BOARD](#board)
+  port 2 GPIO 14, port 3 GPIO 15; J1 positions 4 to 1). With [BOARD](#board)
   at V1 they are GPIO 15, 0, 13 and 14. FUNC is NONE from every start; from 4.36
   it takes NONE or SERVO PWM, the servo tester's pulse
   ([Carrier: The programming port](Carrier.md#the-programming-port)). A
   PIN write of another pin, `LINK_PG_PIN_NONE` included, and a FUNC write
   of a DShot rate are refused with BAD_VALUE; a 4.35 or older carrier
   refuses SERVO PWM as well. SERVO PWM on the port on GPIO 0 is refused while
-  J2-4 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
+  J2-1 (GPIO 1, slice 0) carries a PWM slot, as on any board, and a PWM
   slot bound on that slice lets the port go first. An OUTPUTS write or a
   BIND commit that puts a PWM slot on a SERVO PWM port's slice is taken:
   the port goes back to FUNC NONE, its PWM bit to 0, and TARGET to 0 where
@@ -2149,7 +2149,7 @@ answer:
 | Written | Answer |
 | --- | --- |
 | the version in force | taken, nothing changes; the flash record is written again where its last save failed |
-| the other version | taken: PROG port n is J1 position n of that version, the ports' slew and endpoints and the watches 0x10 to 0x13 move to the port on the same GPIO, every port's FUNC is NONE, and the flash record is written with `order` 1 (V2) or 2 (V1) |
+| the other version | taken: PROG port n (from 0) is J1 position 4 - n of that version, the ports' slew and endpoints and the watches 0x10 to 0x13 move to the port on the same GPIO, every port's FUNC is NONE, and the flash record is written with `order` 1 (V2) or 2 (V1) |
 | the other version while ARMED or asked to arm, with a programming session or a receiver line on a port, with the PD mini's output or PROG 5V asked on, or during a firmware update | BUSY, nothing changes |
 | any other value | BAD_VALUE, nothing changes |
 | the other version, and the silicon does not give the ports their pins | BAD_VALUE. The version, the pins and the watches stay; PWM and TARGET of PROG are 0 |

@@ -36,7 +36,7 @@ with `TARGET`. The port's FUNC does not change. Only this pin moves. While the p
 the port, a write of the PROG page that changes that port's PIN or FUNC is
 refused with `BUSY` until CLOSE; writes to the other ports are not refused.
 
-On the rbmod carrier the ports are J1 positions 1 to 4, GPIO 0, 13, 14 and 15 on V2
+On the rbmod carrier the ports 1 to 4 are J1 positions 4 to 1, GPIO 0, 13, 14 and 15 on V2
 and GPIO 15, 0, 13 and 14 on V1 ([BOARD](Link.md#board)).
 Wiring: the receiver's signal to the signal pin of a position, its ground to the
 position's ground, its supply to the position's supply pin, which PROG_SUPPLY

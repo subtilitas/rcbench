@@ -24,8 +24,8 @@ und 4 bedienen die Empfänger-Pages nicht.
 ## Einen Empfänger anschließen
 
 Der Empfänger hängt an einer Position von J1 auf dem rbmod-Carrier. Die
-Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 0,
-13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
+Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 15,
+14, 13 und 0, bei V1 GPIO 14, 13, 0 und 15, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
 | Empfänger | J1, Position n |
 | --- | --- |
@@ -604,7 +604,7 @@ und IOmcu aus main 0e3e9444b.
 | Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY und LOST 0 |
 | RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY und LOST 0, FRAMING 1 |
 
-Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an J2-2: das Servo
+Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an J2-3 (GPIO 4): das Servo
 lief ruhig, die Breiten in ROHDATEN stimmten mit dem Knüppel überein, und die
 Laufrichtung war richtig. Bei ausgeschaltetem Sender sendet der GR-16 an PPM
 seine Failsafe-Werte weiter: das Servo folgt ihnen, und der Zustand bleibt LIVE,

@@ -24,8 +24,8 @@ receiver pages.
 ## Connect a receiver
 
 The receiver is wired to one position of J1 on the rbmod carrier. Positions 1
-to 4 are the programming ports J1-1 to J1-4 (GPIO 0, 13, 14 and 15 on V2,
-GPIO 15, 0, 13 and 14 on V1, [Carrier: V1 or V2](Carrier.md#v1-or-v2)).
+to 4 are the programming ports J1-1 to J1-4 (GPIO 15, 14, 13 and 0 on V2,
+GPIO 14, 13, 0 and 15 on V1, [Carrier: V1 or V2](Carrier.md#v1-or-v2)).
 
 | Receiver | J1, position n |
 | --- | --- |
@@ -565,7 +565,7 @@ from main 0e3e9444b.
 | Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY and LOST 0 |
 | RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY and LOST 0, FRAMING 1 |
 
-The GR-16 on PPM drove an 1102HB servo on J2-2 from channel 3: the servo
+The GR-16 on PPM drove an 1102HB servo on J2-3 (GPIO 4) from channel 3: the servo
 ran quietly, the widths on RAW DATA agreed with the stick, and the direction of
 travel was right. With the transmitter off the GR-16 goes on sending its
 failsafe values on PPM: the servo follows them and the state stays LIVE, as PPM

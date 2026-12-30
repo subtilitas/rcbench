@@ -181,7 +181,7 @@ ab Protokoll 4.48 kannst du den Port auch direkt in der Servoprogrammierung
 wählen. Vor **VERBINDEN** öffnet ein Tipp auf den Kopf des Reiters SERVO,
 links von **VERBINDEN**, **PROGRAMMIERPORT** mit
 `J1-1 PROG-PORT`, `J1-2 PROG-PORT`, `J1-3 PROG-PORT` und
-`J1-4 PROG-PORT`, J1 Positionen 1 bis 4 (GPIO 0, 13, 14 und 15 bei V2, 15, 0, 13 und 14 bei V1,
+`J1-4 PROG-PORT`, J1 Positionen 1 bis 4 (GPIO 15, 14, 13 und 0 bei V2, 14, 13, 0 und 15 bei V1,
 [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
@@ -208,9 +208,9 @@ einen Neustart erhalten.
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
   `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP`.
-- Solange J2-4 einen PWM-Ausgang trägt, lautet der Eintrag J1-1
-  `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` und lässt sich nicht auswählen;
-  bei V1 ist GPIO 0 J1-2, und die Zeile nennt ihn.
+- Solange J2-1 einen PWM-Ausgang trägt, lautet der Eintrag J1-4
+  `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` und lässt sich nicht auswählen;
+  bei V1 ist GPIO 0 J1-3, und die Zeile nennt ihn.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen

@@ -2069,8 +2069,8 @@ or PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 On an rbmod carrier with IOmcu protocol 4.48 or later, tap the head of
 KST's SERVO tab (HITEC's PORT label) before CONNECT to choose a
 programming port. The fixed pins
-are J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14 and J1-4 GPIO 15,
-J1 positions 1 to 4 on V2; on V1 GPIO 15, 0, 13 and 14
+are J1-1 GPIO 15, J1-2 GPIO 14, J1-3 GPIO 13 and J1-4 GPIO 0
+on V2; on V1 GPIO 14, 13, 0 and 15
 ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). The list draws J1 and J2 right of its entries
 ([The ports beside a pin](Screens-setup.md#the-ports-beside-a-pin)). The
 choice sets SERVO TESTER and requests SERVO PWM for that port and NONE
@@ -2507,9 +2507,10 @@ plug goes into, then by what the port does:
 | a module, its pins chosen | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG PORT 1` | `GPIO 13 PORT 1 PWM OFF` |
 | a module, the pin not known | `OUTPUTS` | `PROG PORT 1` | `PROG PORT 1 PWM OFF` |
 
-`J1-1` is position 1 of the connector the board prints as J1. Port n is J1
-position n on both versions; the GPIO behind it follows the version chosen on
-LAYOUT ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). A line of text takes the
+`J1-1` is position 1 of the connector the board prints as J1. Seen from the
+front of the closed case the positions count 1 to 4 from left to right, and every
+list offers them in that order. The GPIO behind a position follows the version
+chosen on LAYOUT ([Carrier: V1 or V2](Carrier.md#v1-or-v2)). A line of text takes the
 place alone, `J1-1`, on a module `PORT 1`. A READY card's 20 characters take
 `J1-1 PWM OFF` and `PROG PORT 1 PWM OFF`. The GPIO stands in the drawings of J1
 and J2, on LAYOUT and on OUTPUTS.
@@ -2534,8 +2535,18 @@ name `GPIO 13`; a KST record without its node line does the same. On the carrier
 GPIO other than 0, 13, 14 and 15 is no programming port of the bench: the line
 reads `GPIO 18 of the servo node`.
 
-PORT n in a "watches" row of SENSORS is J1-n on the carrier; OUT n there and on MAPPING is
-the n-th bound output, not J2-n.
+A "watches" row of SENSORS names the same places on the carrier, `J1-4` or `J2-1`,
+and its keys step through them in order: J2-1 to J2-4, then J1-1 to J1-4. OUT n stands
+there for an output channel no bound pin of J2 carries.
+
+The settings, the plane files, the IOmcu's flash and the link hold a number instead:
+port n is J1-(5 - n), output n J2-(5 - n)
+([Carrier: Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)). The report of a LIMIT RUN and of
+RUDDER AUTO writes the GPIO beside the port, `J1-4 PROG PORT, GPIO 0`.
+
+A panel whose settings come from an image that counted from the right says once in the
+band `J1 and J2 now count 1 to 4 from the left. No setting changed.` It asks for no
+answer, and a new panel does not show it.
 
 A node port
 reads `NODE S3` (German `MODUL S3`, 8 characters at most) on the PORT
@@ -3198,7 +3209,7 @@ tap; the map is edited on the tab MAPPING.
 ![The MAPPING tab on the RP2350-CAN board](img/analyser-map.png)
 
 MAPPING shows each servo PWM output of the first 8 bank channels as a face of
-348 x 48px, 2 to a row and in the order of the bank channels, on every board:
+348 x 48px, 2 to a row and in the order of the bank channels, on the rbmod carrier J2-1 to J2-4:
 `GPIO 0 <- CH1`, on the rbmod carrier `J2-1 <- CH1` ([Port names](#port-names)), with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
 for an output the bench drives. The faces come from the binding the panel read
 from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list

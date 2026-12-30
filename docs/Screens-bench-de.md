@@ -2241,8 +2241,8 @@ und `Tippe auf PORT und wähle einen PROG-PORT.`
 Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
-sind fest: J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14, J1-4
-GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
+sind fest: J1-1 GPIO 15, J1-2 GPIO 14, J1-3 GPIO 13, J1-4
+GPIO 0 bei V2; bei V1 GPIO 14, 13, 0 und 15
 ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](Screens-setup-de.md#die-ports-neben-einem-pin)).
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
@@ -2714,9 +2714,10 @@ der Port tut:
 | ein Modul mit wählbaren Pins | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG-PORT 1` | `GPIO 13 PORT 1 PWM AUS` |
 | ein Modul, Pin nicht bekannt | `OUTPUTS` | `PROG-PORT 1` | `PROG-PORT 1 PWM AUS` |
 
-`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Port n
-ist bei beiden Versionen J1 Position n; der GPIO dahinter folgt der Version, die
-auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
+`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Von
+vorn auf das geschlossene Gehäuse gesehen zählen die Positionen 1 bis 4 von links
+nach rechts, und jede Liste bietet sie in dieser Reihenfolge an. Der GPIO hinter
+einer Position folgt der Version, die auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
 Textzeile nennt den Platz allein, `J1-1`, an einem Modul `PORT 1`. In die 20
 Zeichen einer Karte BEREIT passen `J1-1 PWM AUS` und `PROG-PORT 1 PWM AUS`. Der
 GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS.
@@ -2744,8 +2745,19 @@ der Zeit vor der Modulzeile ebenso. Am Carrier ist ein anderer GPIO als 0, 13, 1
 und 15 kein Programmierport des Prüfstands: Die Zeile lautet
 `GPIO 18 des Servo Moduls`.
 
-PORT n in einer Zeile „misst“ von SENSORS ist am Carrier J1-n; AUSGANG n dort und OUT n bei
-ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.
+Eine Zeile „misst“ von SENSORS nennt am Carrier dieselben Plätze, `J1-4` oder `J2-1`,
+und ihre Tasten gehen sie der Reihe nach durch: J2-1 bis J2-4, dann J1-1 bis J1-4.
+AUSGANG n steht dort für einen Ausgangskanal, den kein gebundener Pin von J2 trägt.
+
+Die Einstellungen, die Modelldateien, der Flash des IOmcu und das Protokoll halten
+stattdessen eine Nummer: Port n ist J1-(5 - n), Ausgang n
+J2-(5 - n) ([Carrier: Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)). Der
+Bericht eines Endlagenlaufs und von RUDER AUTO schreibt den GPIO neben den Port,
+`J1-4 PROG-PORT, GPIO 0`.
+
+Ein Panel, dessen Einstellungen von einem Image stammen, das von rechts zählte, sagt
+einmal im Band `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung geändert.`
+Es verlangt keine Antwort, und ein neues Panel zeigt es nicht.
 
 Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
 der Fußleiste, in der Liste und im Alarmband, und
@@ -3458,7 +3470,7 @@ Liste nimmt keinen Tipp; die Zuordnung wird auf dem Reiter ZUORDNEN bearbeitet.
 ![Der Reiter ZUORDNEN am Board RP2350-CAN](img/de/analyser-map.png)
 
 ZUORDNEN zeigt jeden Servo-PWM-Ausgang der ersten 8 Bankkanäle als Feld von
-348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf jedem Board:
+348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf dem rbmod-Carrier J2-1 bis J2-4:
 `GPIO 0 <- CH1`, auf dem rbmod-Carrier `J2-1 <- CH1` ([Portnamen](#portnamen)), bei einem umgekehrten mit `REV` dahinter, `GPIO 13 <- KEINER`
 bei einem Ausgang, den der Prüfstand treibt. Die Felder kommen aus der Belegung,
 die das Panel vom IOmcu gelesen hat, gleich welche Ansicht OUTPUTS hat. Ein Tipp

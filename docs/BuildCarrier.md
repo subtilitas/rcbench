@@ -81,7 +81,10 @@ fit them.
 
 Hold the carrier with J7, J3, J4, J5 and J9 at the upper edge. The two
 pictures show the same position, from the top and turned over to the left
-or right. A square pad is pin 1.
+or right. A square pad is pin 1. On J1 and J2 the square pad marks pin 1 of the
+header, which is position 4: seen from the front of the closed case the
+positions count 1 to 4 from left to right, and the numbers 1 to 4 beside the
+headers in the pictures count the pins.
 
 ![Pads and nets from the top](../hardware/carrier/images/pads-top.png)
 
@@ -185,8 +188,8 @@ side. Measure from the connector to the pad on the module.
 
 | From | To pad of M1 | Expected |
 | --- | --- | --- |
-| J1 signal, positions 1, 2, 3, 4 | 1, 17, 19, 20 | 120Ω each |
-| J2 signal, positions 1, 2, 3, 4 | 7, 6, 4, 2 | 120Ω each |
+| J1 signal, positions 1, 2, 3, 4 | 20, 19, 17, 1 | 120Ω each |
+| J2 signal, positions 1, 2, 3, 4 | 2, 4, 6, 7 | 120Ω each |
 | J3 pin 1 | 5 | direct |
 | J5 pin 2, pin 3 | 22, 21 | direct |
 | J9 pin 1 | 29 | 4.7kΩ |
@@ -287,7 +290,7 @@ that one termination is missing.
 ![LAYOUT](img/layout-rbmod.png)
 
 A servo plug goes into J1 and J2 with the signal wire up, + in the middle and
-GND at the bottom.
+GND at the bottom. The positions count 1 to 4 from left to right.
 
 ## Errors and remedies
 
@@ -304,7 +307,7 @@ GND at the bottom.
 | 5V on J1 while PROG 5V is OFF | EN of M7 is open | Solder EN; measure 2.2kΩ or less to GND |
 | Signals of J1 or J2 at the wrong pad | M1 turned, or its pads counted from the solder side | Compare with the pictures above; pad 1 is the square one |
 | No 15V from a source that offers it | the 1500µF capacitor is fitted on the input | Remove it |
-| Port n is not at position n of J1 | an image of 0.24.0 or older numbers positions 1 to 4 as PROG PORT 4, 1, 2, 3; or CARRIER on SETUP > LAYOUT names the other version, V1 or V2 | Update; choose the board's version on SETUP > LAYOUT |
+| J1-n is not at position n of J1 from the left | an image of `v0.24.2-rc2` or older counts from the right, one of 0.24.0 or older numbers the ports otherwise ([Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)); or CARRIER on SETUP > LAYOUT names the other version, V1 or V2 | Update; choose the board's version on SETUP > LAYOUT |
 
 ## Licence
 

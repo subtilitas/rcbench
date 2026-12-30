@@ -715,16 +715,16 @@ Problem 45
 
 **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`, und eine andere Position bewegt sich.
 
-**Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)), oder die Nummern sind die eines älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
+**Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)), oder auf dem Panel läuft ein älteres Image. Ein Image `v0.24.2-rc2` oder älter zählt von rechts, eines 0.24.0 oder älter gibt den Ports andere Nummern; bei einem V2:
 
-| Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
-|---|---|---|---|
-| 1 | 0 | J1-1 | PROG-PORT 4 |
-| 2 | 13 | J1-2 | PROG-PORT 1 |
-| 3 | 14 | J1-3 | PROG-PORT 2 |
-| 4 | 15 | J1-4 | PROG-PORT 3 |
+| J1 von links | GPIO | Nach `v0.24.2-rc2` | `v0.24.1-rc1` bis `v0.24.2-rc2` | 0.24.0 und älter |
+|---|---|---|---|---|
+| 1 | 15 | J1-1 | J1-4 | PROG-PORT 3 |
+| 2 | 14 | J1-2 | J1-3 | PROG-PORT 2 |
+| 3 | 13 | J1-3 | J1-2 | PROG-PORT 1 |
+| 4 | 0 | J1-4 | J1-1 | PROG-PORT 4 |
 
-**Was du tust:** Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 rechts.
+**Was du tust:** Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 links.
 
 **Mehr:** [Die Stecker J1 und J2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-stecker-j1-und-j2)
 

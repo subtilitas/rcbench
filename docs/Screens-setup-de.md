@@ -811,7 +811,7 @@ Kanal. Bei einem unbestückten Baustein bleiben sie ausgeblendet.
 
 | Einstellung | Bereich | Standard | |
 | --- | --- | --- | --- |
-| 0x40 CH1 misst | KEINE, AUSGANG 1 bis AUSGANG 8, PORT 1 bis 4, NETZTEIL | AUSGANG 1 für 0x40 CH1, KEINE für jeden anderen Kanal | worin der Shunt des Kanals liegt: ein Ausgangskanal, ein Programmierport oder die Versorgungsschiene |
+| 0x40 CH1 misst | KEINE, AUSGANG 1 bis AUSGANG 8, PORT 1 bis 4, NETZTEIL | AUSGANG 1 für 0x40 CH1, KEINE für jeden anderen Kanal | worin der Shunt des Kanals liegt: ein Ausgangskanal, ein Programmierport oder die Versorgungsschiene. Auf dem rbmod-Carrier nennt die Zeile den Steckplatz, `J1-4` oder `J2-1` ([Portnamen](Screens-bench-de.md#portnamen)) |
 | 0x40 CH1 Shunt | AUS, 5,0 bis 1000,0mΩ, Schritte von 0,1mΩ | 100,0 | AUS: der Kanal wird nicht gelesen. Der R100 des DAOKAI misst bis 1,64A |
 | 0x40 CH1 Grenze | AUS, 10 bis 32767mA, Schritte von 10mA mit den Pfeilen | AUS | ein 50ms-Fenster, dessen höchster Strom sie überschreitet, wird auf dem Band gesagt, und der Prüfstand schaltet auf SAFE mit dem Ausgang des Netzteils aus ([Sicherheit, Fehler](Safety-de.md#fehler)). AUS: keine Grenze |
 
@@ -4620,19 +4620,19 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
 
 ![OUTPUTS auf dem Carrier](img/de/outputs-rbmod.png)
 
-- Das Raster hat vier Zellen: J2-1 bis J2-4 auf GPIO 5, 4, 2 und 1,
+- Das Raster hat vier Zellen: J2-1 bis J2-4 auf GPIO 1, 2, 4 und 5,
   J2 Positionen 1 bis 4, oben der Name, darunter der GPIO. Ein Tipp gibt
   dem Ausgang das gewählte Protokoll. Die zugeordneten Ausgänge belegen
-  Slots und Kanäle in der Reihenfolge J2-1 bis J2-4, ein nicht
+  Slots und Kanäle in der Reihenfolge J2-4 bis J2-1, ein nicht
   zugeordneter Ausgang belegt keinen: ist nur J2-3 zugeordnet, ist J2-3
   Kanal 0.
 - Rechts vom Raster stehen J2 und J1, wie die untere Wand des Gehäuses sie
   zeigt ([Die Ports neben einem Pin](#die-ports-neben-einem-pin)).
 - Ein Protokoll belegt höchstens die 4 Ausgänge: `SERVO PWM BELEGT 4 PINS`.
-- J2-1 und J2-2 sind PWM-Slice 2 und teilen eine Framerate. Ein
+- J2-3 und J2-4 sind PWM-Slice 2 und teilen eine Framerate. Ein
   Flächenprotokoll und ein Gasprotokoll auf beiden zusammen werden
-  abgelehnt. Die Zelle zeigt `SLICE VON J2-2`, ein Tipp darauf
-  `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4`. DShot läuft auf
+  abgelehnt. Die Zelle zeigt `SLICE VON J2-3`, ein Tipp darauf
+  `J2-4 GPIO 5: GLEICHER PWM-SLICE WIE J2-3 GPIO 4`. DShot läuft auf
   einer Zustandsmaschine des PIO (Programmable Input/Output) und wird
   neben beiden angeboten.
 - Die Zeile unter dem Protokoll zählt gegen 4.
@@ -4668,7 +4668,7 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
 
 ![Ein Eintrag PROG-PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 
-- Der Eintrag eines Programmierports heißt `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` und nennt seinen Pin, `J1-1 AUF GPIO 0`. PIN
+- Der Eintrag eines Programmierports heißt `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` und nennt seinen Pin, `J1-4 AUF GPIO 0`. PIN
   nimmt keinen Tipp und öffnet keine Pin-Auswahl.
 - FUNKTION nimmt keinen Tipp. Sie zeigt `PROGRAMMIERUNG` für FUNC NONE und
   `SERVO PWM` auf dem Port, den der Servotester treibt.
@@ -4686,10 +4686,10 @@ einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und j
   nennt den Grund:
   `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` oder
   `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST`.
-- J1-1 (GPIO 0; bei V1 ist das J1-2) teilt PWM-Slice 0 mit J2-4 (GPIO 1). Solange J2-4
-  einen PWM-Ausgang trägt, wird J1-1 nicht angeboten, und die Zeile
-  lautet `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)`. Die Bindungen von J2-1 bis J2-4 werden für einen Programmierport nicht
-  geändert. Ein PWM-Protokoll auf J2-4 setzt J1-1 auf FUNC NONE zurück.
+- J1-4 (GPIO 0; bei V1 ist das J1-3) teilt PWM-Slice 0 mit J2-1 (GPIO 1). Solange J2-1
+  einen PWM-Ausgang trägt, wird J1-4 nicht angeboten, und die Zeile
+  lautet `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`. Die Bindungen von J2-1 bis J2-4 werden für einen Programmierport nicht
+  geändert. Ein PWM-Protokoll auf J2-1 setzt J1-4 auf FUNC NONE zurück.
 - Die Ports nutzen die festen 5V von M7, geschaltet über GPIO 21.
   PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen. Das Feld
   PROG 5V liegt auf SUPPLY, nicht hier. Auf SERVO schalten ARM und
@@ -5253,7 +5253,7 @@ Zählung, warum, bis zur nächsten Wahl oder zum nächsten Tippen:
 | `SERVO PWM BELEGT 8 PINS`, `ALLE 8 SLOTS BELEGT` | das gewählte Protokoll nimmt keinen Pin mehr |
 | `GPIO 16: GLEICHER PWM-KANAL WIE GPIO 0` | SERVO PWM oder MOTOR PWM auf einem Pin, dessen Compare-Register ein PWM-Pin nutzt |
 | `GPIO 28: TEILT PWM-SLICE MIT PROG-PORT GPIO 13` | SERVO PWM oder MOTOR PWM auf dem PWM-Slice eines Programmierports |
-| `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4` | die Regel für Slice 2 des Carriers |
+| `J2-4 GPIO 5: GLEICHER PWM-SLICE WIE J2-3 GPIO 4` | die Regel für Slice 2 des Carriers |
 
 Ein Eintrag PROG-PORT fragt auf dem Pin eines Protokolls nichts; seine
 Taste bleibt grau mit ihrem Tag.
@@ -5330,12 +5330,12 @@ treibt nichts; sein einziges Bedienelement ist die Wahl CARRIER, V1 oder V2.
 
 Der Bildschirm folgt der unteren Wand des Gehäuses, von vorn gesehen, das
 Display zu dir: J2, dann J1, jede Position eine Karte von 115 x 120px,
-Positionen 4 bis 1 von links nach rechts.
+Positionen 1 bis 4 von links nach rechts.
 
 | Teil | Enthält | Jede Karte |
 | --- | --- | --- |
-| J2, `SERVOAUSGÄNGE` | Positionen 4 bis 1: J2-4, J2-3, J2-2, J2-1 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 4 und 3 nennt eine rote Klammer VCC_SERVOPORT_A, unter 2 und 1 VCC_SERVOPORT_B |
-| J1, `PROGRAMMIERPORTS` | Positionen 4 bis 1: J1-4, J1-3, J1-2, J1-1 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
+| J2, `SERVOAUSGÄNGE` | Positionen 1 bis 4: J2-1, J2-2, J2-3, J2-4 | die Position, die Rolle, ihr GPIO und das auf dem Ausgang gebundene Protokoll, `AUS` für keines, `NICHT AUSGELESEN`, bis die Bindung dieses Boards gelesen ist; unter den Positionen 1 und 2 nennt eine rote Klammer VCC_SERVOPORT_A, unter 3 und 4 VCC_SERVOPORT_B |
+| J1, `PROGRAMMIERPORTS` | Positionen 1 bis 4: J1-1, J1-2, J1-3, J1-4 | dasselbe, `PROGRAMMIERUNG`; eine Klammer unter allen vier nennt VCC_PROGPORT |
 | `WEITERE STECKER` | J3 HEARTBEAT, J5 SENSOR I2C, J4 I2C 2 (`NICHT ANGESTEUERT`), J6 PD MINI, J9 TAP, PROG 5V EN an keinem Stecker, in zwei Reihen zu drei | der Name, was er trägt, sein GPIO |
 | Die untere Wand | die untere Wand des Gehäuses von 4mm bis 23mm hinter dem Glas mit 5,6px/mm: XT60, `USB-C EINGANG`, J2 und J1 mit ihren Positionsnummern und den Reihen S, + und - der Pins; links ihrer Mitte `UNTERE WAND, VON VORN GESEHEN` und `OBERER RAND = DISPLAYSEITE` | |
 
@@ -5354,7 +5354,7 @@ Zeilen.
 | ein IOmcu vor Protokoll 4.61 | V2, gedimmt | `DIESER IOMCU MERKT KEINE CARRIER-VERSION: AKTUALISIERE IHN (4.61)`, gelb |
 
 Das Segment, die Karten und die Wand zeigen die Version, die aus dem IOmcu
-ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 4 bis 1 GPIO
+ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 1 bis 4 GPIO
 14, 13, 0 und 15. Das Segment ist grau, und ein Tipp auf die andere Version
 nennt den Grund im Band:
 
@@ -5374,16 +5374,16 @@ Was ein Wechsel mit den gespeicherten Portnummern macht:
 Auf dem Carrier zeichnen die Bildschirme, die einen verlöteten Pin
 einstellen oder wählen, die Ports des Gehäuses daneben, in derselben
 Ansicht: bei V2 Signal oben (Displayseite), + in der Mitte, GND unten,
-bei V1 GND oben und Signal unten, Positionen 4 bis 1 von links nach rechts.
+bei V1 GND oben und Signal unten, Positionen 1 bis 4 von links nach rechts.
 
 | Bildschirm | Gezeichnet | Hervorgehoben |
 | --- | --- | --- |
-| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG-PORT |
+| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS. 1 IST LINKS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG-PORT |
 | Die Liste PORT von SERVO | J1, dann J2, kompakt, rechts der Einträge | die J1-Position des Ziels, oder ganz J2 für OUTPUTS |
 | Die Listen PORT von KST und HITEC | dasselbe | der gewählte Port |
 | SUPPLY, PD mini TX und RX | J6 mit den Pins 1 bis 4, +15V, TX, RX, GND | TX oder RX |
 | SENSORS, Sensor-SDA und -SCL | J5 mit den Pins 1 bis 4, 3V3, SCL, SDA, GND | SDA oder SCL |
-| SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 4 bis 1, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
+| SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 1 bis 4, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
 
 Nach dem Binden oder Lösen eines Protokolls unter OUTPUTS sowie nach einem
 Wechsel der Platine oder ihrer Version wird der Bildschirm neu gezeichnet. Auf einem Board mit
