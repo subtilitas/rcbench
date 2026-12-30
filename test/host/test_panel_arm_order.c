@@ -13,6 +13,7 @@
  * - a_stop_after_the_press_refuses_without_the_targets_word
  * - the_receivers_bank_names_no_target
  * - an_order_is_judged_by_a_target_no_older_than_itself
+ * - a_binding_written_ends_an_arm_of_the_pass_through_alone
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,6 +35,7 @@
 #include "panel_cmd.h"
 #include "panel_control.h"
 #include "panel_link.h"
+#include "panel_outputs.h"
 #include "panel_services.h"
 #include "port_ref.h"
 #include "servo_node_target.h"
@@ -270,6 +272,34 @@ TEST_CASE(a_port_bound_to_another_pin_since_is_moved)
     }
 }
 
+/* An ARM of RECEIVER's was asked on the map of the binding before: the write
+ * of another binding ends it, and leaves MOTOR's and SERVO's. */
+TEST_CASE(a_binding_written_ends_an_arm_of_the_pass_through_alone)
+{
+    static const arming_owner_t k_owner[] = {
+        ARMING_OWNER_MOTOR, ARMING_OWNER_SERVO, ARMING_OWNER_RECEIVER,
+    };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        panel_cmd_t pc;
+        memset(&pc, 0, sizeof pc);
+        bench();
+        pc.kind = PANEL_CMD_OUTPUTS;
+        outbind_init(&pc.bind);
+        outbind_set_board(&pc.bind, OUTBIND_BOARD_RBMOD);
+        s_board = OUTBIND_BOARD_RBMOD;
+        s_bind_read = BIND_READ_OK;
+        arming_request_arm_owner(&s_arm, 5000u,
+                                 OUT_ROLE_BIT(OUT_ROLE_SURFACE), 77u,
+                                 k_owner[i]);
+        CHECK_EQ((int)arming_owner(&s_arm), (int)k_owner[i]);
+        g_q[g_n++] = pc;
+        drain_commands(true, &g_bench);
+        CHECK_EQ((int)arming_owner(&s_arm),
+                 k_owner[i] == ARMING_OWNER_RECEIVER ? (int)ARMING_OWNER_NONE
+                                                     : (int)k_owner[i]);
+    }
+}
+
 int main(void)
 {
     RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
@@ -280,5 +310,6 @@ int main(void)
     RUN(a_stop_after_the_press_refuses_without_the_targets_word);
     RUN(the_receivers_bank_names_no_target);
     RUN(a_port_bound_to_another_pin_since_is_moved);
+    RUN(a_binding_written_ends_an_arm_of_the_pass_through_alone);
     return test_summary("panel_arm_order");
 }
