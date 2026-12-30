@@ -15,7 +15,7 @@ history is in git.
   the heartbeat cable goes into J3, not J9. The XT60 socket is an output only. The USB-C board is 31mm x 20mm, not 30mm.
 - Documentation and bench configurator: the panel's 120Ω termination H5 is a resistor soldered at the factory with nothing to
   set; the configurator called it a jumper. The INA228 module with XT90 plugs has a shunt of 500µΩ (print 0m50): NODE SHUNT goes
-  to 500µΩ. The pages of the 1.69 node and the angle node say to check the polarity of the cell before it is plugged in.
+  to 500µΩ. Both name its limitation: it shows about a third of the real voltage. The pages of the 1.69 node and the angle node say to check the polarity of the cell before it is plugged in.
 - Documentation and panel help: the German glossary and Problem pages speak of the supply voltage where they said Strom.
 - The models and pictures of the USB-C PD trigger board and of the rbmod
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They

@@ -152,6 +152,8 @@ test('the XT90 module on a node: the shunt is 500µΩ, the ground point is unkno
   assert.ok(checks(setup).includes('ina228-xt90-pads'));
   const text = CATALOGUE.checks.find((c) => c.id === 'node-xt90-shunt')!.text;
   for (const lang of ['en', 'de'] as const) assert.match(text[lang], /0m50.* 500µΩ/);
+  assert.match(text.en, /about a third of the real voltage/);
+  assert.match(text.de, /etwa ein Drittel der echten Spannung/);
   assert.match(text.en, /50 to 10,000µΩ/);
   assert.match(text.en, /0x40 to 0x4F/);
 });
