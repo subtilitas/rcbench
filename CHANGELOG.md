@@ -145,6 +145,8 @@ history is in git.
   has saved its settings once keeps the receiver port it shows.
 - The ESC programming's TARGET stays on its pin when another output is bound
   or unbound. It stayed at its number in the list.
+- RUDDER's hint names the button as it reads: `NO ZERO SET: TAP ZERO AT
+  CENTER`.
 - A pin on COPY S.BUS is no longer offered on MAPPING. The IOmcu refused the
   whole map with an entry for it.
 
