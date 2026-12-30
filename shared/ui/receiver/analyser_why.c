@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief RECEIVER: why its line does not listen, in words
- *        (analyser_why_int.h).
+ * @brief RECEIVER: why its line does not listen, and what its decoder's last
+ *        counter counts, in words (analyser_why_int.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +13,15 @@
 #include "link_pages_rx.h"
 #include "rx_link.h"
 #include "ui_text.h"
+
+const char *analyser_tail_label(rxbus_id_t bus)
+{
+    if (bus == RXBUS_PPM) {
+        return TR(AN_STAT_BAD_SLOT);
+    }
+    return rxbus_tail_is_crc(bus) ? TR(AN_STAT_BAD_CRC)
+                                  : TR(AN_STAT_BAD_TAIL);
+}
 
 const char *analyser_why_link(uint8_t status, uint8_t refusal, bool no_beat)
 {

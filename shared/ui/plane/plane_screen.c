@@ -18,6 +18,7 @@
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 #include "plane_int.h"
+#include "port_name.h"
 #include "port_order.h"
 #include "port_view.h"
 #include "scanner_pane.h"
@@ -493,6 +494,12 @@ bool pl_stops_at(int x, int y)
 static void tick(float dt_s)
 {
     pb_tick(dt_s);
+    if (port_name_moved(&v.names)) {
+        if (v.pop == (uint8_t)PLANE_POP_PORTS) {
+            pl_pop_close();     /* its rows name other ports now */
+        }
+        ++v.rev;
+    }
     if (v.hold.down || ui_hold_flashing(&v.hold)) {
         ++v.rev;
     }

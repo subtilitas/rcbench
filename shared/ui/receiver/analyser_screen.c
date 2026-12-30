@@ -1015,7 +1015,12 @@ static void leave(void)
  */
 static void tick(float dt_s)
 {
-    if (port_view_revision() != s.ports_rev || port_name_moved(&s.names)) {
+    const bool moved = port_name_moved(&s.names);
+    if (moved && s.list_open && s.list_port) {
+        list_set(false, false);     /* its rows name other ports now */
+        let_go();                   /* a finger on it chooses nothing */
+    }
+    if (moved || port_view_revision() != s.ports_rev) {
         s.ports_rev = port_view_revision();
         ++s.rev;                    /* the port face names the port */
     }
@@ -1033,20 +1038,6 @@ static void tick(float dt_s)
 }
 
 /* ----------------------------------------------------------------- drawing */
-
-/**
- * @brief The label of the decoder's last counter: wrong footers for S.BUS,
- *        wrong CRCs for the buses that carry one.
- * @return The label.
- */
-static const char *tail_label(void)
-{
-    if (shown_bus() == RXBUS_PPM) {
-        return TR(AN_STAT_BAD_SLOT);
-    }
-    return rxbus_tail_is_crc(shown_bus()) ? TR(AN_STAT_BAD_CRC)
-                                          : TR(AN_STAT_BAD_TAIL);
-}
 
 /**
  * @brief RAW DATA: the blocks stand where analyser_screen_raw_layout()
@@ -1271,7 +1262,7 @@ static void draw_right(gfx_canvas_t *c)
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.resyncs);
     stat_row(c, 3, TR(AN_STAT_RESYNC), s.have ? buf : "---");
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.bad_tail);
-    stat_row(c, 4, tail_label(), s.have ? buf : "---");
+    stat_row(c, 4, analyser_tail_label(shown_bus()), s.have ? buf : "---");
 
     snprintf(buf, sizeof(buf), "%u",
              (unsigned)(s.line.parity + s.line.framing + s.line.lost

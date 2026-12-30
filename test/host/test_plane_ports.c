@@ -199,11 +199,29 @@ TEST_CASE(a_name_beside_a_gpio_has_three_cells_less)
     pick_done();
 }
 
+/* The names move under the open list: it closes. */
+TEST_CASE(the_port_list_closes_when_a_name_moves)
+{
+    pick_carrier(OUTBIND_RBMOD_V2);
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
+    plane_screen()->tick(0.016f);
+    tap(PLANE_C_PORT, 0);
+    plane_screen()->tick(0.016f);
+    CHECK_EQ(pl_v.pop, PLANE_POP_PORTS);
+    rbmod_untold(BOARD_REV_NONE);
+    plane_screen()->tick(0.016f);
+    CHECK_EQ(pl_v.pop, PLANE_POP_NONE);
+    pick_done();
+}
+
 int main(void)
 {
     RUN(the_ports_of_a_node_name_their_servos_whole);
     RUN(a_name_too_long_for_its_column_starts_beside_the_port);
     RUN(a_wide_name_and_the_reason_stand_whole_in_the_benchs_list);
     RUN(a_name_beside_a_gpio_has_three_cells_less);
+    RUN(the_port_list_closes_when_a_name_moves);
     return test_summary("plane_ports");
 }

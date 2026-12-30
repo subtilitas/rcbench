@@ -26,7 +26,8 @@
 #include "link_pages_rx.h"
 #include "link_pages_status.h"
 
-#include "rbmod_told.h"
+#include "port_picks.h"
+#include "../../shared/ui/receiver/analyser_help_int.h"
 #include "../../shared/ui/receiver/analyser_screen_test.h"
 #include "../../shared/ui/supply/prog5v_box_test.h"
 
@@ -869,6 +870,47 @@ TEST_CASE(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one)
     settings_set(SET_SBUS_IN_SCALE, 0.0f);
 }
 
+/** @brief Whether one of the screen's lists is open. */
+static bool list_shows(void)
+{
+    analyser_help_view_t v;
+    analyser_help_view(&v);
+    return v.list;
+}
+
+/* The names move under the open port list: it closes, and the finger on it
+ * chooses nothing.  The bus list stays. */
+TEST_CASE(the_port_list_closes_when_a_name_moves)
+{
+    fresh();
+    settings_set(SET_RX_PORT, 2.0f);
+    pick_carrier(OUTBIND_RBMOD_V2);
+    push(false, false);
+    scr->tick(0.016f);
+    tap_body(600, 30);
+    CHECK(list_shows());
+    scr->tick(0.016f);
+    CHECK(list_shows());
+    touch_event_t e = { TOUCH_EVENT_DOWN, { 1u, 600, 64 + 24, 40 }, 0u };
+    scr->event(&e);
+    rbmod_untold(BOARD_REV_NONE);
+    scr->tick(0.016f);
+    CHECK(!list_shows());
+    e.type = TOUCH_EVENT_MOVE;
+    scr->event(&e);
+    e.type = TOUCH_EVENT_UP;
+    scr->event(&e);
+    CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    CHECK(list_shows());
+    rbmod_told();
+    scr->tick(0.016f);
+    CHECK(list_shows());
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_cancel_save();
+    pick_done();
+}
+
 /* Pins: each setting a tap on RECEIVER writes asks for a save, so a restart
  * keeps it: the port list, a bus row, AUTO and the three scale rows.  A tap
  * that writes nothing (outside a list) asks for nothing. */
@@ -1091,6 +1133,7 @@ int main(void)
     RUN(a_line_that_does_not_listen_shows_no_counts);
     RUN(an_unsafe_refusal_says_which_of_its_two_causes_it_is);
     RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
+    RUN(the_port_list_closes_when_a_name_moves);
     RUN(every_pick_on_receiver_asks_for_a_save);
     RUN(a_bus_with_no_scale_has_a_shorter_list);
     RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);

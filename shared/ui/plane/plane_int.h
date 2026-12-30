@@ -150,6 +150,7 @@ typedef struct {
     char         prefix[SERVO_ID_PREFIX_MAX + 2u]; /**< the prefix typed
                                   last and its "-"; "" for the setting's  */
     uint32_t     cat_roll;   /**< the cat of an empty list                */
+    unsigned     names;      /**< port_name_moved()'s number              */
     uint32_t     rev;        /**< a change repaints                       */
     uint32_t     drawn[4];   /**< the signature each buffer shows         */
 } plane_view_t;
