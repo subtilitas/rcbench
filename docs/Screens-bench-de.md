@@ -759,6 +759,7 @@ einer aus SENSE abgeleiteten Zuordnung behält die Datei `ch1` bis `ch3`.
 Solange die Ausgangsgruppe angesteuert wird, lässt sich die Zuordnung
 nicht schreiben; die Spalten bleiben daher über den gesamten Lauf gleich.
 LOGS gruppiert `out`, `port` und `supply` unter INA3221.
+Am rbmod-Carrier ist port n J1-(5 - n); out n ist der n-te belegte Ausgang, gezählt ab J2-4.
 
 ### WUCHTEN, die Läufe des Auswuchtmoduls
 

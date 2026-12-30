@@ -698,6 +698,7 @@ The map takes effect once the IOmcu confirms it is in force. With a map
 derived from SENSE, the file retains `ch1` through `ch3`. The map cannot
 be written while the output bank drives, so columns remain fixed for the
 whole run. LOGS groups `out`, `port` and `supply` columns under INA3221.
+On the rbmod carrier port n is J1-(5 - n); out n is the n-th bound output counted from J2-4.
 
 ### BALANCE, the balance node's runs
 

@@ -239,6 +239,7 @@ size_t sf_format(char *out, size_t cap, const char *version,
     put_line(&w, "# One line a setting: <key> = <value>.  A setting without "
                  "a line loads");
     put_line(&w, "# its default.  Keep the last line, end.");
+    put_line(&w, "# PORT n is the link's number. rbmod carrier: J1-(5 - n).");
     for (int i = 0; i < SETTING_COUNT; ++i) {
         if (!not_in_file((setting_id_t)i)) {
             setting_line(&w, (setting_id_t)i);

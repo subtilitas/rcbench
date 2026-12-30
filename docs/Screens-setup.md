@@ -1740,6 +1740,7 @@ Written: 2026-12-28 14:05:33 UTC
 # HOTSPOT PASSWORD and ACCESS CODE.
 # One line a setting: <key> = <value>.  A setting without a line loads
 # its default.  Keep the last line, end.
+# PORT n is the link's number. rbmod carrier: J1-(5 - n).
 pack_cells = 6                  # Cells, 1 to 14S
 theme = DARK                    # Theme: DARK, LIGHT
 plot_pan1 = OFF                 # One finger pans: ON, OFF

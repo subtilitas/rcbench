@@ -187,6 +187,9 @@ TEST_CASE(the_file_is_text_a_person_reads_and_it_fits_its_bounds)
     CHECK(strstr(g_text, "\nend\n") != NULL);
     /* No Wi-Fi in it, and a line says so. */
     CHECK(strstr(g_text, "Not in this file: the Wi-Fi home network") != NULL);
+    /* What a line's PORT n is on the carrier. */
+    CHECK(strstr(g_text, "\n# PORT n is the link's number. rbmod carrier: "
+                         "J1-(5 - n).\n") != NULL);
     CHECK(strstr(g_text, "ssid") == NULL);
     CHECK(strstr(g_text, "pass =") == NULL);
     /* Sensor SCL follows SDA and has no line. */
