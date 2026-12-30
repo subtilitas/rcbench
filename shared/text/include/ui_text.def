@@ -161,7 +161,8 @@ UI_TEXT(BAND_SAFE_MOVE, 0,
 UI_TEXT(BAND_SAFE_PROG, 0,
     "SAFE PROG %u",
     "SAFE PROG %u")
-/* The same on the rbmod carrier, by the plug: SAFE J1-4. */
+/* The same on a board with fixed pins, by the plug, SAFE J1-4, or by its
+ * GPIO, SAFE GPIO 0, while the carrier's version is not read. */
 UI_TEXT(BAND_SAFE_PLUG, 0,
     "SAFE %s",
     "SAFE %s")
@@ -5669,8 +5670,8 @@ UI_TEXT(PL_NOT_BOUND, 28,
     "THIS NODE IS NOT BOUND",
     "MODUL NICHT GEBUNDEN")
 UI_TEXT(PL_PORT_GONE, 29,
-    "PORT %u: THE BENCH HAS %u",
-    "PORT %u: PRÜFSTAND HAT %u")
+    "%s: THE BENCH HAS %u",
+    "%s: PRÜFSTAND HAT %u")
 UI_TEXT(PL_SCAN_OFF, 94,
     "THE SCANNER IS OFF: SENSORS IN SETUP SWITCHES IT ON",
     "DER SCANNER IST AUS: UNTER SENSORS IM SETUP EINSCHALTEN")

@@ -386,10 +386,16 @@ TEST_CASE(the_band_names_the_held_port_by_its_plug)
                                            sizeof(got)), want);
         }
     }
-    /* No version read, and a module: the number, as PORT names it. */
+    /* No version read: the wire, never the link's number. */
     rbmod_untold(BOARD_REV_NONE);
-    CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got, sizeof(got)),
-                 "SAFE PROG 4");
+    static const uint8_t k_gpio[4] = { 0u, 13u, 14u, 15u };
+    for (unsigned n = 0u; n < 4u; ++n) {
+        st.prog_port = (uint8_t)(n + 1u);
+        (void)snprintf(want, sizeof(want), "SAFE GPIO %u", k_gpio[n]);
+        CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got,
+                                       sizeof(got)), want);
+    }
+    /* A module: the number, as PORT names it. */
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
     CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got, sizeof(got)),
                  "SAFE PROG 4");

@@ -136,7 +136,8 @@ void port_name_bench_port(unsigned port, uint8_t gpio, port_name_form_t form,
  * @brief The place of a programmer's session or record: `J1-1 PROG PORT` on
  *        the bench in the form asked for, `NODE S3` on a servo node.  With
  *        PORT_NAME_NODE_OPEN the GPIO, `GPIO 13`; one that is no programming
- *        port of the bench's board is `GPIO 18 of the servo node`.
+ *        port of the bench's board is `GPIO 18 of the servo node`; without a
+ *        GPIO the link's number, on the carrier `PORT 1 (J1-4)`.
  * @param at   the place
  * @param form how much of a bench port's name
  * @param buf  takes it

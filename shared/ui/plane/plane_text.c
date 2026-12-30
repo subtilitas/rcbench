@@ -280,7 +280,10 @@ const char *pl_target_warn(const plane_t *p, char *buf, size_t n)
     for (size_t i = 0u; i < k; ++i) {
         const unsigned port = plane_pos(p, keys[i])->port;
         if (port > have) {
-            (void)snprintf(buf, n, TR(PL_PORT_GONE), port, have);
+            char at[16];
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, at,
+                                 sizeof(at));
+            (void)snprintf(buf, n, TR(PL_PORT_GONE), at, have);
             return buf;
         }
     }

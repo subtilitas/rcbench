@@ -73,7 +73,9 @@ history is in git.
 - A `watches` row of SENSORS names the plug on the carrier, `J1-4` or `J2-1`,
   in place of PORT n and OUT n, and its keys step through the plugs in order.
 - While a programmer holds a port of the carrier, the band reads `SAFE J1-4`
-  with the plug in place of `SAFE PROG n`.
+  with the plug in place of `SAFE PROG n`, and `SAFE GPIO 0` while the
+  carrier's version is not read. PLANE names a port by its GPIO then too, not
+  P1 to P4.
 - An output of the ESC wire on the carrier reads `J2-4` without its slot
   number.
 - When an output stops being a servo PWM, the message says that its entry

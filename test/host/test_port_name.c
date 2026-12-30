@@ -235,7 +235,13 @@ TEST_CASE(a_session_on_a_node_is_named_by_the_node)
     /* A record that does not say whose port it is. */
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, 14u), "GPIO 14");
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 3u, PORT_NAME_NO_PIN),
-                 "PORT 3");
+                 "PORT 3 (J1-2)");
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, PORT_NAME_NO_PIN),
+                 "PORT 1 (J1-4)");
+    rbmod_untold(BOARD_REV_NONE);
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, PORT_NAME_NO_PIN),
+                 "PORT 1 (GPIO 0)");
+    rbmod_told();
     /* One the carrier has no programming port on is the node's. */
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 18u),
                  "GPIO 18 of the servo node");
@@ -255,6 +261,8 @@ TEST_CASE(a_session_on_a_node_is_named_by_the_node)
     /* A module's ports take any pin: it may be the bench's. */
     module();
     CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, 18u), "GPIO 18");
+    CHECK_STR_EQ(session(PORT_NAME_NODE_OPEN, 1u, PORT_NAME_NO_PIN),
+                 "PORT 1");
     carrier(OUTBIND_RBMOD_V2);
     port_name_session((port_place_t){ 3u, 1u, 14u }, PORT_NAME_LONG, b,
                       sizeof(b));

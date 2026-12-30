@@ -201,9 +201,8 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
         }
-        /* What a SAFE bench still drives.  SAFE MOVE and SAFE P1 are 11
-         * cells at most, as ARMED MOTOR, so the row is no wider than an
-         * armed one. */
+        /* What a SAFE bench still drives.  SAFE MOVE and SAFE J1-4 are 9
+         * cells, SAFE GPIO 15 has 12, one more than ARMED MOTOR. */
         switch (safe_word(st)) {
         case SAFE_NODE:    return TR(BAND_ARMED_NODE);
         case SAFE_RAIL:    return TR(BAND_NODE_RAIL);
@@ -213,10 +212,12 @@ static const char *chip_label(const ui_bench_status_t *st,
         default:           break;
         }
         if (st->prog_port >= 1u && st->prog_port <= 4u) {
-            /* By its plug on the carrier, as every screen names it. */
-            char at[12];
-            if (port_name_place(ui_board(), prog_choice_gpio(st->prog_port),
-                                at, sizeof(at))) {
+            /* By its plug or its GPIO on the carrier, as every screen names
+             * it: the number is the link's, which runs the other way. */
+            if (prog_choice_gpio(st->prog_port) != PORT_NAME_NO_PIN) {
+                char at[12];
+                port_name_bench_port(st->prog_port, PORT_NAME_NO_PIN,
+                                     PORT_NAME_SHORT, at, sizeof(at));
                 snprintf(buf, n, TR(BAND_SAFE_PLUG), at);
             } else {
                 snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
