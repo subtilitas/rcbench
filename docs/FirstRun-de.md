@@ -14,8 +14,8 @@ Welches Image auf welche Platine gehört:
 | Platine | Im Web-Flasher | Release-Datei |
 | --- | --- | --- |
 | Panel, Waveshare ESP32-P4, 7 Zoll | Panel installieren oder aktualisieren | `rcbench-panel-merged.bin` |
-| IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
 | IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Carrier“ | `rcbench-iomcu-rbmod-install.uf2` |
+| IOmcu von Hand verdrahtet, ein Waveshare RP2350-CAN ohne Carrier | IOmcu installieren, „IOmcu von Hand verdrahtet, ohne Carrier“ | `rcbench-iomcu-install.uf2` |
 
 1. **Teile.** Empfohlen ist der rbmod-Carrier: weniger Drähte, weniger
    Fehlerquellen. [Den Carrier aufbauen](BuildCarrier-de.md) nennt Teile,
@@ -131,9 +131,9 @@ nicht liest ([unten](#die-sd-karte-von-0210-und-älter)).
 ### Im Browser
 
 Der [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) braucht Chrome
-oder Edge auf einem Desktop-Computer. Er bietet die neuesten Releases an,
-prüft den Chip der angeschlossenen Platine, schreibt das Image und liest es
-zurück.
+oder Edge auf einem Desktop-Computer, sonst nichts. Er bietet die neuesten Releases
+an, prüft den Chip der Platine, schreibt das Image und liest es zurück. Bei Panel und
+IOmcu stehen Prüfsumme und Signatur unter „Technische Details“.
 
 | Aufgabe auf der Seite | Schreibt | Über |
 | --- | --- | --- |

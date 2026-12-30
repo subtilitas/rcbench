@@ -13,8 +13,8 @@ Which image goes on which board:
 | Board | In the web flasher | Release file |
 | --- | --- | --- |
 | panel, Waveshare ESP32-P4 7-inch | Install or update the panel | `rcbench-panel-merged.bin` |
-| IOmcu on the Waveshare RP2350-CAN | Install the IOmcu, "IOmcu on the Waveshare RP2350-CAN" | `rcbench-iomcu-install.uf2` |
 | IOmcu on the rbmod carrier | Install the IOmcu, "IOmcu on the rbmod carrier" | `rcbench-iomcu-rbmod-install.uf2` |
+| IOmcu wired by hand, a Waveshare RP2350-CAN without a carrier | Install the IOmcu, "IOmcu wired by hand, without a carrier" | `rcbench-iomcu-install.uf2` |
 
 1. **Parts.** The rbmod carrier is the recommended way: fewer wires, fewer
    mistakes. [Build the carrier](BuildCarrier.md) has its parts, wires and
@@ -125,8 +125,10 @@ not read ([below](#the-sd-card-of-0210-and-older)).
 ### In the browser
 
 The [web flasher](https://subtilitas.github.io/rcbench/flash/) needs Chrome or
-Edge on a desktop computer. It offers the newest releases, checks the chip of
-the board you connect, writes the image and reads it back.
+Edge on a desktop computer. Nothing is installed on the computer. The page
+offers the newest releases, checks the chip of the board you connect, writes
+the image and reads it back. The panel and the IOmcu show the steps in
+everyday words; chip, checksum and signature stand in "Technical details".
 
 | Task on the page | Writes | Over |
 | --- | --- | --- |

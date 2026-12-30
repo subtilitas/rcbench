@@ -27,7 +27,7 @@ const espState = (page: Page, len: number) => page.evaluate(async (n) => {
 test('panel: Connect, Check with the kept NVS, WRITE, verify, Done; the NVS bytes survive', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } });
   await walk(page, 'panel');
-  await expect(page.locator('#step-title')).toHaveText(label(page, 'Step 2 of 5: Connect the board', 'Schritt 2 von 5: Board verbinden'));
+  await expect(page.locator('#step-title')).toHaveText(label(page, 'Step 2 of 5: Connect the panel', 'Schritt 2 von 5: Panel verbinden'));
   await expect(page.locator('#conn-lines')).toContainText('USB-C');
   // Settings on the board before the write: 24KiB of NVS at 0xD000.
   await page.evaluate(() => { (window as unknown as { __fake: Fake }).__fake.espFlash.fill(0x42, 0xd000, 0x13000); });
@@ -108,6 +108,8 @@ test('IOmcu: the release of the visit, 1200 baud into BOOTSEL, PICOBOOT erase, w
   await walk(page, 'iomcu', 'iomcu');
   await page.locator('#connect-pico').click();
   await expect(page.locator('#conn-note.bad')).toBeVisible();
+  // The restart of a running IOmcu stands in the technical details; the fold stays open over the renders.
+  await page.locator('#conn-tech > summary').click();
   await page.locator('#bootsel').click();
   await expect(page.locator('#bootsel-note.ok')).toBeVisible();
   await page.locator('#connect-pico').click();

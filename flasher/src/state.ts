@@ -71,8 +71,11 @@ export type Installed = { state: 'reading' } | { state: 'done'; verdict: Verdict
 /** The connection in hand: an ESP session over Web Serial or a PICOBOOT connection to an RP2350. */
 export type Conn = { kind: 'esp'; session: EspSession } | { kind: 'pico'; pb: Picoboot };
 
-/** A note on a screen; `retry` adds RETRY for a download that failed or did not match. */
-export interface Note { kind: 'ok' | 'bad' | 'info'; text: string; hint?: string; retry?: boolean }
+/**
+ * A note on a screen; `retry` adds RETRY for a download that failed or did not match, `tech` is the
+ * technical text that the short path folds below the note.
+ */
+export interface Note { kind: 'ok' | 'bad' | 'info'; text: string; hint?: string; retry?: boolean; tech?: string }
 
 /** True when the browser has Web Serial. */
 export const hasSerial = 'serial' in navigator;

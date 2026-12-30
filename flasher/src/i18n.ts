@@ -9,8 +9,8 @@ export { type Lang, browserLang } from '../../web/shared/lang.ts';
 const S = {
   title: ['rcbench web flasher', 'rcbench-Web-Flasher'],
   sub: [
-    'Install rcbench firmware on the panel, the IOmcu or a wireless device from your browser.',
-    'Installiere rcbench-Firmware direkt im Browser auf dem Panel, der IOmcu oder einem Funkgerät.',
+    'Puts the software on your RCbench, from the browser.',
+    'Spielt die Software auf deinen RCbench, direkt im Browser.',
   ],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   sTask: ['What do you want to do?', 'Was möchtest du tun?'],
@@ -23,13 +23,15 @@ const S = {
   stepOf: ['Step {n} of {m}: {title}', 'Schritt {n} von {m}: {title}'],
   task_panel: ['Install or update the panel', 'Panel installieren oder aktualisieren'],
   task_iomcu: ['Install the IOmcu', 'IOmcu installieren'],
+  tsub_panel: ['the screen, start with it', 'der Bildschirm, damit fängst du an'],
+  tsub_iomcu: ['the small board RP2350-CAN, it comes second', 'die kleine Platine RP2350-CAN, sie kommt danach'],
   task_wireless: ['Set up a wireless device', 'Funkgerät einrichten'],
   tsub_wireless: ['M5Stack Dial, display node, power node, balance node', 'M5Stack Dial, Anzeigemodul, Leistungsmodul, Auswuchtmodul'],
   task_c6: ['Repair the panel\'s C6 radio', 'C6-Funk des Panels reparieren'],
   tsub_c6: ['over header H4 and a USB-to-UART adapter', 'über Stiftleiste H4 und einen USB-UART-Adapter'],
   tasksNote: [
-    'A running bench updates the IOmcu, the C6 radio, the Dial and the nodes from the panel. This page is for a first install and for a board that does not start.',
-    'Ein laufender Prüfstand aktualisiert IOmcu, C6-Funk, Dial und Module vom Panel aus. Diese Seite ist für eine Erstinstallation und für ein Board, das nicht startet.',
+    'Does your RCbench already run? Then update it on the panel. This page is for the first time, for a board that does not start, and for the servo node and the angle node, which the panel does not update.',
+    'Läuft dein RCbench schon? Dann aktualisiere ihn am Panel. Diese Seite ist für das erste Mal, für eine Platine, die nicht startet, und für Servo Modul und Winkelmodul, die das Panel nicht aktualisiert.',
   ],
   task_file: ['Write a local firmware file', 'Lokale Firmware-Datei schreiben'],
   tsub_file: ['any of the 9 boards, a .bin or .uf2 file from this computer', 'eines der 9 Boards, eine .bin- oder .uf2-Datei von diesem Computer'],
@@ -111,11 +113,11 @@ const S = {
   ],
   nx_iomcu: [
     'Next: power the panel and the IOmcu as the configurator\'s wiring shows. SETUP > OUTPUTS on the panel shows the IOmcu\'s pins.',
-    'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt die Pins der IOmcu.',
+    'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt die Pins des IOmcu.',
   ],
   'nx_iomcu-rbmod': [
-    'Next: power the panel and the IOmcu as the configurator\'s wiring shows. SETUP > OUTPUTS on the panel shows the grid of the rbmod carrier.',
-    'Weiter: Versorge Panel und IOmcu, wie die Verdrahtung im Konfigurator zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Carriers.',
+    'Next: power the panel and the IOmcu as the guide of the carrier shows. SETUP > OUTPUTS on the panel shows the grid of the rbmod carrier.',
+    'Weiter: Versorge Panel und IOmcu, wie die Anleitung des Carriers zeigt. SETUP > OUTPUTS auf dem Panel zeigt das Raster des rbmod-Carriers.',
   ],
   'nx_iomcu-rsn9-console': [
     'Next: open the carrier\'s USB serial port in a terminal; rsn9 status prints the rail controller\'s state. Any program on that port writes every link page, ARM included, under the page\'s rules: keep the servos clear of anything they could hit.',
@@ -179,10 +181,10 @@ const S = {
   ],
   noUsb: [
     'This browser has no WebUSB: the IOmcu needs Chrome or Edge on a desktop computer.',
-    'Dieser Browser hat kein WebUSB: Die IOmcu braucht Chrome oder Edge auf einem Desktop-Computer.',
+    'Dieser Browser hat kein WebUSB: Der IOmcu braucht Chrome oder Edge auf einem Desktop-Computer.',
   ],
   b_panel: ['Panel: Waveshare ESP32-P4 7-inch board', 'Panel: Waveshare-ESP32-P4-Board, 7 Zoll'],
-  b_iomcu: ['IOmcu on the Waveshare RP2350-CAN', 'IOmcu auf dem Waveshare RP2350-CAN'],
+  b_iomcu: ['IOmcu wired by hand, without a carrier', 'IOmcu von Hand verdrahtet, ohne Carrier'],
   'b_iomcu-rbmod': ['IOmcu on the rbmod carrier', 'IOmcu auf dem rbmod-Carrier'],
   'b_iomcu-rsn9': ['IOmcu on the servo node(9x) (RP2354B, 2MB)', 'IOmcu auf dem Servo Modul(9x) (RP2354B, 2MB)'],
   'b_iomcu-rsn9-console': ['Servo node(9x), console image: link pages from USB', 'Servo Modul(9x), Konsolen-Image: Link-Pages über USB'],
@@ -196,7 +198,7 @@ const S = {
   'b_node-pwr': ['Power node', 'Leistungsmodul'],
   'b_node-bal': ['Balance node', 'Auswuchtmodul'],
   b_c6: ['C6 radio of the panel, over header H4 and a USB-to-UART adapter', 'C6-Funk des Panels, über Stiftleiste H4 und einen USB-UART-Adapter'],
-  unsupported: ['needs {api}, which this browser lacks', 'braucht {api}, das diesem Browser fehlt'],
+  unsupported: ['take Chrome or Edge on a computer: this needs {api}, which this browser lacks', 'nimm Chrome oder Edge am Computer: Das braucht {api}, das diesem Browser fehlt'],
   noReleases: ['The list of releases is not available ({x}).', 'Die Liste der Releases ist nicht verfügbar ({x}).'],
   noRelease: ['No release on this page carries an image for this board.', 'Kein Release auf dieser Seite enthält ein Image für dieses Board.'],
   rowBoard: ['Board', 'Board'],
@@ -261,12 +263,12 @@ const S = {
   bootselBtn: ['Restart the IOmcu into BOOTSEL', 'IOmcu in BOOTSEL neu starten'],
   bootselHint: [
     'An IOmcu running rcbench firmware restarts into BOOTSEL when its USB serial port is opened at 1200 baud. Choose its port (USB ID 2E8A).',
-    'Eine IOmcu mit rcbench-Firmware startet in BOOTSEL neu, wenn ihr USB-Serial-Port mit 1200 Baud geöffnet wird. Wähle ihren Port (USB-ID 2E8A).',
+    'Ein IOmcu mit rcbench-Firmware startet in BOOTSEL neu, wenn sein USB-Serial-Port mit 1200 Baud geöffnet wird. Wähle seinen Port (USB-ID 2E8A).',
   ],
-  bootselDone: ['The IOmcu restarts into BOOTSEL. Press CONNECT.', 'Die IOmcu startet in BOOTSEL neu. Drücke VERBINDEN.'],
+  bootselDone: ['The IOmcu restarts into BOOTSEL. Press CONNECT.', 'Der IOmcu startet in BOOTSEL neu. Drücke VERBINDEN.'],
   bootselManual: [
     'Without a running IOmcu: hold the BOOT button, plug in the USB cable, release BOOT. The board shows a drive named RP2350.',
-    'Ohne laufende IOmcu: Halte die Taste BOOT, stecke das USB-Kabel ein, lass BOOT los. Das Board zeigt ein Laufwerk namens RP2350.',
+    'Ohne laufenden IOmcu: Halte die Taste BOOT, stecke das USB-Kabel ein, lass BOOT los. Das Board zeigt ein Laufwerk namens RP2350.',
   ],
   noBootrom: ['no RP2350 in BOOTSEL was chosen or found', 'kein RP2350 im BOOTSEL gewählt oder gefunden'],
   connected: ['Connected: {x}', 'Verbunden: {x}'],
@@ -325,8 +327,8 @@ const S = {
   step_reset: ['Reset', 'Neustart'],
   step_reboot: ['Reboot', 'Neustart'],
   step_bootsel: ['BOOTSEL', 'BOOTSEL'],
-  progress: ['{step}: {pct}%, {done} of {total} bytes, {s}s', '{step}: {pct} %, {done} von {total} Bytes, {s} s'],
-  done: ['Done: {file} is written and verified, and the board restarts. {s}s in all.', 'Fertig: {file} ist geschrieben und geprüft, und das Board startet neu. {s} s insgesamt.'],
+  progress: ['{step}: {pct}%, {done} of {total} bytes, {s}s', '{step}: {pct}%, {done} von {total} Bytes, {s}s'],
+  done: ['Done: {file} is written and verified, and the board restarts. {s}s in all.', 'Fertig: {file} ist geschrieben und geprüft, und das Board startet neu. {s}s insgesamt.'],
   doneKept: ['Kept on the board: {x}.', 'Auf dem Board behalten: {x}.'],
   failed: ['Failed in step {step}: {x}', 'Fehlgeschlagen im Schritt {step}: {x}'],
   try_connect_serial: [
@@ -339,7 +341,7 @@ const S = {
   ],
   try_bootsel: [
     'Try: hold BOOT while you plug in the USB cable instead. An IOmcu without rcbench firmware does not answer the 1200 baud request.',
-    'Versuche stattdessen: Halte BOOT, während du das USB-Kabel einsteckst. Eine IOmcu ohne rcbench-Firmware reagiert nicht auf die 1200-Baud-Anforderung.',
+    'Versuche stattdessen: Halte BOOT, während du das USB-Kabel einsteckst. Ein IOmcu ohne rcbench-Firmware reagiert nicht auf die 1200-Baud-Anforderung.',
   ],
   try_transfer: [
     'Try: another USB cable, a USB port on the computer itself rather than a hub, then connect again and press WRITE. An interrupted write leaves the board in its boot ROM, ready for the next one.',

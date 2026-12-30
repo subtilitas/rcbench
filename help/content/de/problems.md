@@ -192,7 +192,7 @@ Problem 12
 
 Problem 13
 
-**Was du siehst:** `Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden Zeilen, die nur eines davon nennen.
+**Was du siehst:** `Dieser Browser kann keine Software auf eine Platine spielen.` und unter Technische Details `Dieser Browser hat weder Web Serial noch WebUSB.` Oder eine Aufgabe ist grau und nennt eines der beiden.
 
 **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in Chrome oder Edge auf einem Desktop-Computer.
 
