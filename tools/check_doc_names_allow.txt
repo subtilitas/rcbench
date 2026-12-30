@@ -186,3 +186,7 @@ help/content/de/servo.md: word: BOUND
 # (DK_K_EVENT, protocols/dialknob).
 help/content/de/setup-wireless.md: word: SAVE
 help/content/de/setup-wireless.md: word: EVENT
+
+# The makers and the connector types in the trade names of parts.
+docs/AmazonParts-de.md: word: QWORK JST-PH
+docs/AmazonParts-de.md: word: RUNCCI-YUN XT60
