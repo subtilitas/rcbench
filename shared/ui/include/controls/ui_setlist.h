@@ -218,6 +218,12 @@ typedef struct ui_setlist_host {
     /** @brief A setting changed by a step, the keypad or a reset;
      *         SETTING_COUNT for several (RESET, DISCARD). */
     void (*changed)(setting_id_t id);
+    /** @brief A setting's value in the host's words, false for
+     *         ui_setting_value()'s; NULL for never. */
+    bool (*value)(setting_id_t id, char *out, size_t n);
+    /** @brief A setting's keys stepped @p steps times by the host, false for
+     *         settings_adjust(); NULL for never. */
+    bool (*step)(setting_id_t id, int steps);
     /** @brief A typed value before it is set; NULL takes it as typed. */
     float (*typed)(setting_id_t id, float v);
     /** @brief Narrows the keypad's range of a setting, the schema's handed

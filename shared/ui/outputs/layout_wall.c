@@ -4,7 +4,7 @@
  *
  * The carrier's signal connectors as the bottom wall of the bench case
  * shows them, the operator facing the display: J2, then J1, each position
- * a card, positions 4 to 1 left to right.  A card is 115 x 120px: its
+ * a card, positions 1 to 4 left to right.  A card is 115 x 120px: its
  * number in 10 x 20, its role in 12 x 24, the GPIO in 8 x 16 and what it
  * carries now in 8 x 16, or 6 x 12 where that is too wide.  Under each run
  * of positions on one + net a bracket names the net.  Under them the other
@@ -127,9 +127,9 @@ static void draw_nets(gfx_canvas_t *c, int x, const outbind_conn_t *cn)
 {
     int i = 0;
     while (i < 4) {
-        const char *net = cn->rail[3 - i];
+        const char *net = cn->rail[ports_view_pos(i) - 1];
         int k = i + 1;
-        while (k < 4 && strcmp(cn->rail[3 - k], net) == 0) {
+        while (k < 4 && strcmp(cn->rail[ports_view_pos(k) - 1], net) == 0) {
             ++k;
         }
         const int bx = x + i * (CARD_W + CARD_G) + 4;
@@ -177,7 +177,7 @@ void layout_wall_draw(gfx_canvas_t *c, const outbind_roles_t *r)
         return;
     }
     /* J2, then J1: the bottom wall's order, the operator facing the
-     * display.  Each position card in its connector's order 4 to 1. */
+     * display.  The position cards as they stand there. */
     int x = MARGIN;
     static const uint8_t k_kinds[2] = { (uint8_t)OUTBIND_CONN_OUT,
                                         (uint8_t)OUTBIND_CONN_PROG };
@@ -192,8 +192,9 @@ void layout_wall_draw(gfx_canvas_t *c, const outbind_roles_t *r)
                         ? TR(LAYOUT_PROG) : TR(LAYOUT_OUT));
             for (int i = 0; i < 4; ++i) {
                 layout_pos_t pos;
-                if (layout_screen_pos(k, 3 - i, &pos)) {
-                    draw_pos(c, x + i * (CARD_W + CARD_G), 4 - i, &pos);
+                const int n = ports_view_pos(i);
+                if (layout_screen_pos(k, n - 1, &pos)) {
+                    draw_pos(c, x + i * (CARD_W + CARD_G), n, &pos);
                 }
             }
             draw_nets(c, x, cn);

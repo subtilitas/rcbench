@@ -78,8 +78,8 @@ TEST_CASE(the_grid_is_j2_1_to_j2_4_named_by_their_place)
     CHECK_STR_EQ(label, "GPIO 1");
     char name[8];
     /* Each name is its connector and position: J2-n and J1-n. */
-    static const uint8_t k_out[4]  = { 5u, 4u, 2u, 1u };
-    static const uint8_t k_prog[4] = { 0u, 13u, 14u, 15u };
+    static const uint8_t k_out[4]  = { 1u, 2u, 4u, 5u };
+    static const uint8_t k_prog[4] = { 15u, 14u, 13u, 0u };
     for (unsigned n = 0; n < 4u; ++n) {
         char want[8];
         CHECK(port_name_place(RBMOD, k_out[n], name, sizeof(name)));
@@ -102,8 +102,8 @@ TEST_CASE(a_tap_gives_a_servo_output_the_protocol)
 {
     fresh_carrier();
     choose_named("SERVO PWM");
-    tap_pos(0);                      /* J2-1, GP5 */
-    tap_pos(3);                      /* J2-4, GP1 */
+    tap_pos(3);                      /* J2-4, GP5 */
+    tap_pos(0);                      /* J2-1, GP1 */
     CHECK_EQ(s_applied, 2);
     const uint8_t g = (uint8_t)proto_row("SERVO PWM");
     CHECK_EQ(s_last.pins[g], ((uint32_t)1u << at(5u)) | ((uint32_t)1u << at(1u)));
@@ -125,22 +125,22 @@ TEST_CASE(a_throttle_beside_a_surface_on_slice_2_is_refused_by_name)
 {
     fresh_carrier();
     choose_named("SERVO PWM");
-    tap_pos(1);                      /* J2-2, GP4 */
+    tap_pos(2);                      /* J2-3, GP4 */
     CHECK_EQ(s_applied, 1);
     choose_named("MOTOR PWM");
     char label[32];
     CHECK_EQ(outputs_screen_cell(at(5u), label, sizeof(label)),
              OUTPUTS_CELL_HELD);
-    CHECK_STR_EQ(label, "SLICE OF J2-2");
-    tap_pos(0);                      /* J2-1, GP5 */
+    CHECK_STR_EQ(label, "SLICE OF J2-3");
+    tap_pos(3);                      /* J2-4, GP5 */
     CHECK_EQ(s_applied, 1);
-    CHECK_STR_EQ(reason(), "J2-1 GPIO 5: SAME PWM SLICE AS J2-2 GPIO 4");
+    CHECK_STR_EQ(reason(), "J2-4 GPIO 5: SAME PWM SLICE AS J2-3 GPIO 4");
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(reason(),
-                 "J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4");
+                 "J2-4 GPIO 5: GLEICHER PWM-SLICE WIE J2-3 GPIO 4");
     ui_text_set_language(UI_LANG_EN);
-    /* J2-3 is another slice: taken. */
-    tap_pos(2);
+    /* J2-2 is another slice: taken. */
+    tap_pos(1);
     CHECK_EQ(s_applied, 2);
 }
 
@@ -159,7 +159,7 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
     }
     port_view_set(&v);
     tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
-    tap(OU_POP_X(1), OU_POP_ROW_Y(2));       /* PROG PORT 3 */
+    tap(OU_POP_X(1), OU_POP_ROW_Y(1));       /* J1-2, PROG PORT 3 */
     CHECK_EQ(outputs_screen_port_shown(), 2);
     /* An IOmcu older than 4.48 numbers its ports otherwise or holds FUNC
      * at NONE: no tester rows. */

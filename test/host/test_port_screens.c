@@ -873,7 +873,7 @@ TEST_CASE(the_one_entry_before_the_ports_are_read_names_its_place)
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
     rbmod_told();
     outputs_port_name(0u, name, sizeof(name));
-    CHECK_STR_EQ(name, "J1-1 PROG PORT");
+    CHECK_STR_EQ(name, "J1-4 PROG PORT");
     ui_board_set((uint16_t)OUTBIND_BOARD_PICO_HEADER);
     outputs_port_name(0u, name, sizeof(name));
     CHECK_STR_EQ(name, "PROG PORT");

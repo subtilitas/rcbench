@@ -145,7 +145,7 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     if (fill != ring) {
         gfx_fill_circle_aa(c, x, y, radius - 3, fill);
     }
-    char port[8];
+    char port[12];
     const char *text = (at != PLANE_PORT_NONE)
                            ? pl_port_text(p, at, port, sizeof(port))
                            : servo ? "--" : "+";
@@ -355,7 +355,7 @@ static void draw_servo(gfx_canvas_t *c)
     pl_button(c, PLANE_C_SELECT, 0, TR(PL_SELECT), true, false);
     pl_button(c, PLANE_C_TYPE_ID, 0, TR(PL_TYPE_ID), true, false);
     line_at(c, x, PL_Y + 160, w, TR(PL_PORT), UI_FONT_BAND, UI_TEXT_DIM);
-    char port[8];
+    char port[12];
     const bool have = pos->port != PLANE_PORT_NONE;
     if (have) {
         char target[48];

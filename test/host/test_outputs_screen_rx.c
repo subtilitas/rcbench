@@ -105,6 +105,36 @@ TEST_CASE(an_output_is_named_by_the_pin_that_carries_it_once_the_binding_is_read
     }
 }
 
+/* A reading without rx_pass_link_rebound()'s number confirms no map: a
+ * control task that forgets it gets no ARM, not a wrong one. */
+TEST_CASE(a_reading_confirms_the_map_by_its_number_alone)
+{
+    static rx_pass_link_t l;
+    uint16_t map[LINK_RP_CHANNELS];
+    bind_reading_t r;
+    outbind_t b;
+
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    fresh();
+    rx_pass_link_init(&l);
+    l.known = true;
+    CHECK_EQ(rx_pass_link_map_diff(&l), 0xFFFFu);       /* none was read */
+    for (unsigned with = 0u; with < 2u; ++with) {
+        const uint32_t no = rx_pass_link_rebound(&l);
+        read_back(&b, &r);
+        r.number = with != 0u ? no : 0u;
+        outputs_screen_set_reading(&r);
+        rx_pass_link_take(&l, map);
+        CHECK_EQ(rx_pass_link_map_diff(&l) != 0xFFFFu, with != 0u);
+    }
+    r.state = BIND_READ_NONE;
+    r.number = rx_pass_link_rebound(&l);
+    outputs_screen_set_reading(&r);
+    rx_pass_link_take(&l, map);
+    CHECK_EQ(rx_pass_link_map_diff(&l), 0xFFFFu);
+}
+
 /* A replacement IOmcu, or a restore, binds a mapped output as something else:
  * the confirmed reading takes its entry out of the saved map, so the IOmcu is
  * not offered a frame it refuses whole, and the other entries stay. */
@@ -122,6 +152,13 @@ TEST_CASE(a_binding_read_back_that_drives_a_mapped_output_as_dshot_takes_its_ent
             dshot = p;
         }
     }
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, idx(0)));
+    CHECK(outbind_toggle(&b, idx(1)));
+    read_back(&b, &r);
+    outputs_screen_set_reading(&r);
     CHECK(rxp_map_set(0u, 3u));
     CHECK(rxp_map_set(1u, 4u));
     /* The board answers: output 0 is a DShot pin now, output 1 a servo's. */
@@ -207,7 +244,7 @@ TEST_CASE(a_fixed_output_is_named_by_its_role_and_an_unread_binding_by_its_numbe
     outputs_screen_set_reading(&r);
     CHECK_EQ(outputs_screen_read_state(), BIND_READ_OK);
     rxp_out_name(0u, n, sizeof(n));
-    CHECK_STR_EQ(n, "J2-1");
+    CHECK_STR_EQ(n, "J2-4");
     rxp_out_name(0u, n, 0u);                     /* no room: nothing written */
     /* The assignment is not read any more: the screen keeps the last one,
      * and an output is named by its number. */
@@ -225,6 +262,7 @@ int main(void)
     RUN(a_motor_pwm_pin_keeps_the_card_that_says_to_pick_a_protocol);
     RUN(the_back_key_and_a_new_screen_close_the_list);
     RUN(an_output_is_named_by_the_pin_that_carries_it_once_the_binding_is_read);
+    RUN(a_reading_confirms_the_map_by_its_number_alone);
     RUN(a_binding_read_back_that_drives_a_mapped_output_as_dshot_takes_its_entry_out);
     RUN(the_back_key_closes_the_receiver_list_and_the_cell_tag_says_reverse);
     RUN(a_fixed_output_is_named_by_its_role_and_an_unread_binding_by_its_number);

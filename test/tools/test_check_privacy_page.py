@@ -49,6 +49,14 @@ def test_a_missing_language_fails():
     assert any("de" in line for line in bad)
 
 
+def test_a_missing_delete_section_fails():
+    """A page without a section on deleting data, or its link, fails."""
+    for anchor in ("delete", "loeschen"):
+        for gone in (f'<h2 id="{anchor}">', f'href="#{anchor}"'):
+            bad = tool.check(PAGE.replace(gone, "<h2>"))
+            assert any(anchor in line for line in bad)
+
+
 def test_the_anthropic_link_passes():
     """The Anthropic privacy policy the page names is an allowed link."""
     target = "https://www.anthropic.com/legal/privacy"

@@ -27,6 +27,7 @@
 #include "link_version.h"
 #include "rx_pass.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_map.h"
 #include "sbus.h"
 #include "sumd.h"
@@ -149,6 +150,7 @@ static void fresh(rxbus_id_t bus, unsigned scale)
     }
     rxbus_set_sbus_scale(&g_set, scale);
     rx_pass_link_init(&pl);
+    rx_pass_told(&pl);
     rx_pass_link_set_stop_source(&pl, no_stops);
     rx_pass_link_set_scale(&pl, scale);
     rx_pass_link_came_up(&pl, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);

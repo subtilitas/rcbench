@@ -228,7 +228,7 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 | PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Ein Pfeil: das Halten schaltet es ein |
 | ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Ein Pfeil: das Halten schaltet ARM; ein Strich, solange ein anderer Grund das Halten sperrt |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
-| PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | PORT ist J1-1 des rbmod-Carriers, und J2-4 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse J2-4 auf OUTPUTS |
+| PORT | `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` | PORT ist J1-4 des rbmod-Carriers, und J2-1 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse J2-1 auf OUTPUTS |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
 | MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |

@@ -24,6 +24,7 @@
 #include "outputs.h"
 #include "rx_pass.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_map.h"
 #include "start_clear.h"
 
@@ -165,6 +166,7 @@ static void receiver(bool safe)
     CHECK(outputs_configure(&g_bank, 0u, &s));
     rx_pass_init(&g_pass, &g_bank);
     rx_pass_link_init(&g_pl);
+    rx_pass_told(&g_pl);
     rx_pass_link_set_stop_source(&g_pl, stops_now);
     rx_pass_link_came_up(&g_pl, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
     g_clears = 0u;

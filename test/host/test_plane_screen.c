@@ -112,6 +112,7 @@ TEST_CASE(a_results_sign_stands_clear_of_the_port)
     static const struct { const char *text; const gfx_font_t *face; } k[] = {
         { "J1-4", UI_FONT_BAND }, { "J1-1", UI_FONT_BAND },
         { "S9", UI_FONT_BODY },   { "P4", UI_FONT_BODY },
+        { "GPIO 15", &gfx_font_6x12 },
     };
     const int far = READY_SIGN_R + 3 + 2;
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {

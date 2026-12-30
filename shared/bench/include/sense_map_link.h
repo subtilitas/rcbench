@@ -73,6 +73,11 @@ extern "C" {
  * @brief The page's IDs and FLAGS are read this often while a part is fitted.
  */
 #define SENSE_MAP_LINK_READ_MS 500u
+/**
+ * @brief SENSE waits for a page not read yet this many reads that nobody
+ *        answered in a row: 1s at one read a poll.
+ */
+#define SENSE_MAP_LINK_UNREAD_MAX 20u
 /** @brief An event handed out has the alert band this long before the next. */
 #define SENSE_MAP_LINK_EVENT_GAP_MS SENSE_LINK_EVENT_GAP_MS
 
@@ -157,6 +162,8 @@ typedef struct {
     bool     up;              /**< an IOmcu answers                         */
     bool     page;            /**< it has SENSE_MAP (4.25)                  */
     bool     known;           /**< the page has been read since link-up     */
+    uint8_t  unread;          /**< its reads unanswered in a row, up to
+                                   SENSE_MAP_LINK_UNREAD_MAX                */
 
     bool     want_set;  /**< a set-up is asked */
     uint16_t want[LINK_SM_KEPT];  /**< as it is to be written               */
@@ -330,9 +337,14 @@ bool sense_map_link_held(const sense_map_link_t *s);
 /**
  * @brief The parts the page holds and a map still to be written takes out.
  *
+ * Every part while the page is to be read, at link-up and after a write nobody
+ * answered: each may stand on it.  After SENSE_MAP_LINK_UNREAD_MAX reads
+ * without an answer none, so a page that never answers does not hold SENSE up
+ * for good; SENSE's page then refuses an address that is taken.
+ *
  * @param s The link state.
  * @return Bit a for the part at 0x40 + a; 0 when no write is owed: the map is
- *         held, dark or refused, or the page is not read.
+ *         held, dark or refused, or the IOmcu has not the page.
  */
 uint8_t sense_map_link_leaves(const sense_map_link_t *s);
 

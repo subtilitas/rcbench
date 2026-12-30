@@ -20,6 +20,7 @@
 #include "picker_port.h"
 #include "pin_take.h"
 #include "port_view.h"
+#include "rx_pass_map.h"
 #include "ui_text.h"
 
 #include "picker_screen_int.h"
@@ -459,6 +460,18 @@ static gfx_rect_t card_box(int index)
 }
 
 /**
+ * @brief The binding goes out, the receiver map moved with its outputs first
+ *        (rxp_map_rekey()).
+ */
+static void send(void)
+{
+    (void)rxp_map_rekey(&s.bind, false);
+    if (s.apply != NULL) {
+        s.apply(&s.bind);
+    }
+}
+
+/**
  * @brief MOVE PIN on the card: the binding after the move is the one shown
  *        and goes out at once, as a tick's does.
  * @param after the binding pin_take_event() returned
@@ -467,9 +480,7 @@ static void write_move(const outbind_t *after)
 {
     s.bind = *after;
     s.refused = -1;
-    if (s.apply != NULL) {
-        s.apply(&s.bind);
-    }
+    send();
 }
 
 /**
@@ -728,9 +739,7 @@ static void event(const touch_event_t *evt)
     }
     if (outbind_toggle(&s.bind, (uint8_t)was)) {
         s.refused = -1;
-        if (s.apply != NULL) {
-            s.apply(&s.bind);
-        }
+        send();
         /* A pin ticked as a copy asks which channel it copies. */
         gfx_rect_t k;
         if (outbind_copy_ch(&s.bind, (uint8_t)was) != 0u

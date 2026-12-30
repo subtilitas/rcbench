@@ -12,14 +12,16 @@ LAYOUT zeigt die Stecker und verlöteten Pins des [rbmod-Carriers](https://githu
 
 ## J1 und J2
 
-Der Bildschirm zeigt die untere Wand des Gehäuses, wie du sie von vorn siehst, das Display zu dir: J2, dann J1, Positionen 4 bis 1 von links nach rechts. Beim Carrier V2 hat jede Position oben das Signal (Displayseite), in der Mitte + und unten GND. Beim V1 liegt GND oben und das Signal unten. Jeder Name trägt seine Position: J2-1 ist J2 Position 1, J1-1 ist J1 Position 1. Eine Karte zeigt Position, Name, GPIO (General-Purpose Input/Output) und was sie trägt; eine rote Klammer unter den Karten nennt das Netz an +.
+Der Bildschirm zeigt die untere Wand des Gehäuses, wie du sie von vorn siehst, das Display zu dir: J2, dann J1, Positionen 1 bis 4 von links nach rechts. Beim Carrier V2 hat jede Position oben das Signal (Displayseite), in der Mitte + und unten GND. Beim V1 liegt GND oben und das Signal unten. Jeder Name trägt seine Position: J2-1 ist J2 Position 1, J1-1 ist J1 Position 1. Eine Karte zeigt Position, Name, GPIO (General-Purpose Input/Output) und was sie trägt; eine rote Klammer unter den Karten nennt das Netz an +.
 
 | Position | J1, Programmierports | J2, Servoausgänge |
 |---|---|---|
-| 1 | J1-1, GPIO 0 (V1: GPIO 15), VCC_PROGPORT | J2-1, GPIO 5, VCC_SERVOPORT_B |
-| 2 | J1-2, GPIO 13 (V1: GPIO 0), VCC_PROGPORT | J2-2, GPIO 4, VCC_SERVOPORT_B |
-| 3 | J1-3, GPIO 14 (V1: GPIO 13), VCC_PROGPORT | J2-3, GPIO 2, VCC_SERVOPORT_A |
-| 4 | J1-4, GPIO 15 (V1: GPIO 14), VCC_PROGPORT | J2-4, GPIO 1, VCC_SERVOPORT_A |
+| 1 | J1-1, GPIO 15 (V1: GPIO 14), VCC_PROGPORT | J2-1, GPIO 1, VCC_SERVOPORT_A |
+| 2 | J1-2, GPIO 14 (V1: GPIO 13), VCC_PROGPORT | J2-2, GPIO 2, VCC_SERVOPORT_A |
+| 3 | J1-3, GPIO 13 (V1: GPIO 0), VCC_PROGPORT | J2-3, GPIO 4, VCC_SERVOPORT_B |
+| 4 | J1-4, GPIO 0 (V1: GPIO 15), VCC_PROGPORT | J2-4, GPIO 5, VCC_SERVOPORT_B |
+
+Ein Image `v0.24.2-rc2` oder älter zählt von rechts. Nach einem Update davon sagt das Band einmal `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung geändert.` Jede Wahl, die du getroffen hast, bleibt an ihrem Steckplatz und zeigt die neue Nummer.
 
 Jede J1-Karte zeigt `PROGRAMMIERUNG`: Diese Ports dienen der KST- und Hitec-Programmierung. Jede J2-Karte zeigt das zugeordnete Ausgangsprotokoll, `AUS` ohne Zuordnung oder `NICHT AUSGELESEN`, bis die Zuordnung dieser Platine ausgelesen ist. Änderungen unter OUTPUTS erscheinen hier im nächsten Frame.
 
@@ -39,13 +41,13 @@ CARRIER sagt, welche Version der Platine das ist: V1 ist Rev 1, V2 ist Rev 2. De
 2. Tippe auf V1 oder V2. Die Zeile daneben zeigt `WIRD IN DEN IOMCU GESCHRIEBEN`, bis die Version aus dem IOmcu ausgelesen ist.
 3. Wähle den Port der Position deines Servos erneut.
 
-Schritt 3 ist nötig, weil die Leitungen mit der Wahl nicht wandern: Ein vorher gewählter Port behält seinen GPIO und zeigt seine neue Position. Von V2 nach V1 werden J1-1, 2, 3, 4 zu J1-2, 3, 4, 1. Die Messzuordnungen auf SENSORS und der Port von RECEIVER folgen ebenso; die Ports eines Flugzeugs behalten ihre Nummern.
+Schritt 3 ist nötig, weil die Leitungen mit der Wahl nicht wandern: Ein vorher gewählter Port behält seinen GPIO und zeigt seine neue Position. Von V2 nach V1 werden J1-1, 2, 3, 4 zu J1-4, 1, 2, 3. Die Messzuordnungen auf SENSORS und der Port von RECEIVER folgen ebenso; die Ports eines Flugzeugs behalten ihre Nummern.
 
 Solange die Wahl grau ist, nennt ein Tipp den Grund: Der Prüfstand ist nicht SAFE oder eine Versorgung ist an, der IOmcu ist älter als Protokoll 4.61, oder er antwortet nicht. Eine gedimmt gezeichnete Version ist nicht aus dem IOmcu ausgelesen; die Zeile daneben nennt den Grund. `NICHT GEÄNDERT` nennt, was dem IOmcu im Weg stand. Folgen die Portnummern einer Version, die du nicht gewählt hast, sagt das ein Hinweis: Sieh hier nach, ob es die deiner Platine ist. Ein Zurücksetzen der Einstellungen lässt die Version stehen.
 
 ## Platinen Rev 1
 
-Mit V1 zeigt die Zeile `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` [Carrier: Nacharbeit Rev 1](https://github.com/subtilitas/rcbench/wiki/Carrier-de#nacharbeit-rev-1) beschreibt alle drei Änderungen: J1 Position 1, über R1, von GPIO 26 auf GPIO 15 verlegen; die 5V der Programmierports durch einen Pull-down ausgeschaltet halten, solange GPIO 21 nicht angesteuert ist; und eine Z-Diode mit 5,6V und 2W oder 5W vom Ausgang von M7 nach GND ergänzen, um Ausfälle durch ein bremsendes Servo zu verhindern. GPIO 26 ist nicht 5V-fest, vor der ersten Änderung kommt also nichts in Position 1, das 5V auf sein Signal legt. Die Firmware setzt die dritte Änderung nicht voraus. V2 hat alle drei.
+Mit V1 zeigt die Zeile `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` [Carrier: Nacharbeit Rev 1](https://github.com/subtilitas/rcbench/wiki/Carrier-de#nacharbeit-rev-1) beschreibt alle drei Änderungen: J1 Position 4, über R1, von GPIO 26 auf GPIO 15 verlegen; die 5V der Programmierports durch einen Pull-down ausgeschaltet halten, solange GPIO 21 nicht angesteuert ist; und eine Z-Diode mit 5,6V und 2W oder 5W vom Ausgang von M7 nach GND ergänzen, um Ausfälle durch ein bremsendes Servo zu verhindern. GPIO 26 ist nicht 5V-fest, vor der ersten Änderung kommt also nichts in Position 4, das 5V auf sein Signal legt. Die Firmware setzt die dritte Änderung nicht voraus. V2 hat alle drei.
 
 ## Verwandte Seiten
 

@@ -14,6 +14,8 @@
  * - the_ina228_and_a_part_swap_addresses
  * - no_change_of_addresses_and_pins_is_refused_or_waits_for_ever
  * - a_lost_exchange_ends_its_pass_and_the_change_still_arrives
+ * - the_ina228_waits_while_a_part_may_stand_at_its_address
+ * - a_map_page_that_never_answers_holds_the_ina228_1s
  * - a_refused_frame_is_no_held_map
  * - a_bank_not_at_rest_gets_reads_alone
  * - a_whole_map_and_its_status_fit_one_pass
@@ -79,6 +81,7 @@ static struct {
     unsigned         missed;     /**< exchanges begun while it was owed     */
     unsigned         lose;       /**< the exchange nobody answers, 0 none   */
     bool             lose_req;   /**< its request is lost, not its answer   */
+    unsigned         mute;       /**< requests to SENSE_MAP still to be lost */
 } rig;
 
 static void rd_id(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
@@ -147,6 +150,11 @@ static bool carry(void *ctx, link_host_t *h, const link_msg_t *req,
     ++rig.now;
     CHECK_EQ(link_can_encode(req, f, LINK_CAN_MAX_FRAMES), 1u);
     CHECK(link_can_decode(&f[0], &in));
+    if (in.page == LINK_PAGE_SENSE_MAP && rig.mute != 0u) {
+        --rig.mute;
+        link_host_abandon(h);
+        return false;
+    }
     const bool lost = rig.exchanges == rig.lose;
     if (lost && rig.lose_req) {
         link_host_abandon(h);
@@ -399,29 +407,112 @@ TEST_CASE(no_change_of_addresses_and_pins_is_refused_or_waits_for_ever)
     CHECK_EQ(stuck, 0u);
 }
 
-/* Each exchange of a change lost in turn, the request or its answer: the
- * pass ends there, the next poll reads what the page took, and the IOmcu
- * comes to hold the change with nothing refused and nothing said. */
+/* Each exchange of a change lost in turn, the request or its answer, after an
+ * edit and at the panel's start: the pass ends there, the next poll reads what
+ * the page took, and the IOmcu comes to hold the change with nothing refused
+ * and nothing said. */
 TEST_CASE(a_lost_exchange_ends_its_pass_and_the_change_still_arrives)
 {
     static const struct { bench_t a, b; } k_changes[] = {
         { { 0x41u, 0x08u, 16u }, { 0x45u, 0x0Au, 16u } },    /* 0x41 over */
         { { 0x45u, 0x01u, 16u }, { 0x44u, 0x07u, 20u } },    /* and pins */
         { { 0u, 0x01u, 16u }, { 0x41u, 0x01u, 16u } },
+        { { 0x45u, 0x03u, 16u }, { 0x41u, 0x01u, 16u } },    /* a part's */
+        { { 0u, 0x0Fu, 16u }, { 0x42u, 0x0Bu, 20u } },
+        { { 0x41u, 0x08u, 16u }, { 0x43u, 0x02u, 16u } },    /* swapped */
+        { { 0x43u, 0x02u, 16u }, { 0x41u, 0x08u, 20u } },
     };
-    for (unsigned i = 0u; i < 3u * 2u * 30u; ++i) {
-        const unsigned c = i % 3u;
+    const unsigned n = (unsigned)(sizeof(k_changes) / sizeof(k_changes[0]));
+    for (unsigned i = 0u; i < n * 2u * 2u * 30u; ++i) {
+        const unsigned c = i % n;
+        const unsigned k = i / n;
         begin();
         publish(&k_changes[c].a);
         polls(THROUGH);
         CHECK(holds(&k_changes[c].a));
+        if (k % 2u != 0u) {
+            panel_again();
+        }
         publish(&k_changes[c].b);
-        rig.lose = rig.exchanges + 1u + i / 6u;
-        rig.lose_req = (i / 3u) % 2u != 0u;
+        rig.lose_req = (k / 2u) % 2u != 0u;
+        rig.lose = rig.exchanges + 1u + k / 4u;
         polls(2u * THROUGH);
         CHECK(rig.exchanges > rig.lose);
         CHECK(holds(&k_changes[c].b));
         CHECK_EQ(rig.missed, 0u);
+    }
+}
+
+/* The panel starts with the INA228 at the address of a part the IOmcu still
+ * holds, and the first reads of the map go unanswered: nothing is written
+ * until one is, and then the part leaves first. */
+TEST_CASE(the_ina228_waits_while_a_part_may_stand_at_its_address)
+{
+    const bench_t a = { 0x45u, 0x03u, 16u };
+    const bench_t b = { 0x41u, 0x01u, 16u };
+    begin();
+    publish(&a);
+    polls(THROUGH);
+    CHECK(holds(&a));
+    panel_again();
+    publish(&b);
+    rig.writes = 0u;
+    rig.mute = SENSE_MAP_LINK_UNREAD_MAX - 1u;
+    polls(SENSE_MAP_LINK_UNREAD_MAX - 1u);
+    CHECK_EQ(rig.mute, 0u);
+    CHECK_EQ(rig.writes, 0u);
+    CHECK(rig.sl.known);
+    CHECK_EQ(rig.page.sense[LINK_SN_I228_ADDR], 0x45u);
+    CHECK_EQ(rig.page.map[LINK_SM_ENABLE], 0x03u);
+    polls(THROUGH);
+    CHECK(holds(&b));
+    /* A later write of the map lost, and as many reads after it: the count
+     * starts anew. */
+    const bench_t c = { 0x40u, 0x02u, 16u };
+    publish(&c);
+    sense_map_link_want(&rig.ml, &rig.map, rig.now);
+    sense_link_want(&rig.sl, &rig.want, rig.now);
+    rig.now += SENSE_MAP_LINK_SETTLE_MS;
+    rig.mute = SENSE_MAP_LINK_UNREAD_MAX;
+    polls(SENSE_MAP_LINK_UNREAD_MAX);
+    CHECK_EQ(rig.mute, 0u);
+    CHECK(!rig.ml.known);
+    CHECK_EQ(sense_map_link_leaves(&rig.ml), LINK_SM_FIT_ALL);
+    CHECK_EQ(rig.page.sense[LINK_SN_I228_ADDR], 0x41u);
+    polls(THROUGH);
+    CHECK(holds(&c));
+}
+
+/* The map's page never answers, SENSE's does: after 20 reads the INA228 goes
+ * on alone.  It gets an address no part has, and one a part still has is
+ * refused and said.  A link that comes up again waits anew. */
+TEST_CASE(a_map_page_that_never_answers_holds_the_ina228_1s)
+{
+    const bench_t b = { 0x41u, 0x01u, 16u };
+    for (unsigned i = 0u; i < 2u; ++i) {
+        const bool stays = i != 0u;
+        const bench_t a = { 0x45u, (uint8_t)(stays ? 0x03u : 0x01u), 16u };
+        begin();
+        publish(&a);
+        polls(THROUGH);
+        CHECK(holds(&a));
+        panel_again();
+        publish(&b);
+        rig.writes = 0u;
+        rig.mute = 1000u;
+        polls(SENSE_MAP_LINK_UNREAD_MAX - 1u);
+        CHECK_EQ(rig.writes, 0u);
+        CHECK_EQ(sense_map_link_leaves(&rig.ml), LINK_SM_FIT_ALL);
+        polls(THROUGH);
+        CHECK_EQ(sense_map_link_leaves(&rig.ml), 0u);
+        CHECK(rig.writes > 0u);
+        const bool on = (rig.page.sense[LINK_SN_ENABLE] & LINK_SN_EN_I228)
+                        != 0u;
+        CHECK_EQ(on, !stays);
+        CHECK_EQ(rig.nacks, stays ? 1u : 0u);
+        CHECK_EQ(rig.sl.refused_i228 || rig.sl.refused_bus, stays);
+        sense_map_link_came_up(&rig.ml, LINK_PROTOCOL_MINOR, rig.now);
+        CHECK_EQ(sense_map_link_leaves(&rig.ml), LINK_SM_FIT_ALL);
     }
 }
 
@@ -645,6 +736,8 @@ int main(void)
     RUN(the_ina228_and_a_part_swap_addresses);
     RUN(no_change_of_addresses_and_pins_is_refused_or_waits_for_ever);
     RUN(a_lost_exchange_ends_its_pass_and_the_change_still_arrives);
+    RUN(the_ina228_waits_while_a_part_may_stand_at_its_address);
+    RUN(a_map_page_that_never_answers_holds_the_ina228_1s);
     RUN(a_refused_frame_is_no_held_map);
     RUN(a_bank_not_at_rest_gets_reads_alone);
     RUN(a_whole_map_and_its_status_fit_one_pass);

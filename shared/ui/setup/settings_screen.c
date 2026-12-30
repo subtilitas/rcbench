@@ -40,6 +40,7 @@
 #include "sense_link.h"
 #include "sensors_pane.h"
 #include "sensors_rows.h"
+#include "sensors_watch.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "settings_rows_int.h"
@@ -596,6 +597,8 @@ static const ui_setlist_host_t k_host = {
     .unheld      = settings_screen_unheld,
     .locked      = host_locked,
     .changed     = host_changed,
+    .value       = sensors_watch_value,
+    .step        = sensors_watch_step,
     .invalidate  = settings_screen_invalidate,
     .way_out     = host_way_out,
     .press       = host_press,

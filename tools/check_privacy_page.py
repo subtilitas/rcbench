@@ -10,7 +10,8 @@ The page is plain HTML with inline styles. It fails on
   names;
 - a placeholder token in capitals and square brackets, as [EMAIL];
 - a missing language section (id en with lang en, id de with lang de), a
-  missing language switch, or a title other than the expected one.
+  missing language switch, or a title other than the expected one;
+- a missing section on deleting data (id delete, id loeschen) or its link.
 
 Usage: check_privacy_page.py [--page FILE]
 
@@ -27,11 +28,13 @@ PAGE = ROOT / "privacy" / "index.html"
 
 TITLE = "RCBench for Android: privacy policy"
 
-# The links of the page: its two anchors, the contact address, GitHub's
+# The links of the page: its anchors, the contact address, GitHub's
 # statement and Anthropic's privacy policy, named in the text.
 ALLOWED_LINKS = {
     "#en",
     "#de",
+    "#delete",
+    "#loeschen",
     "mailto:rcbench@doesnt.fly",
     "https://docs.github.com/site-policy/privacy-policies/"
     "github-general-privacy-statement",
@@ -74,6 +77,12 @@ def check(text: str) -> list[str]:
             bad.append(f"no section with id and lang {lang}")
         if f'href="#{lang}"' not in body:
             bad.append(f"no link to #{lang} at the top")
+    # Google Play's listing links to these two for deletion requests.
+    for anchor in ("delete", "loeschen"):
+        if f'<h2 id="{anchor}">' not in body:
+            bad.append(f"no section with id {anchor}")
+        if f'href="#{anchor}"' not in body:
+            bad.append(f"no link to #{anchor} at the top")
     if not re.search(r"<html\b[^>]*\blang=", body):
         bad.append("the html element has no lang")
     title = re.search(r"<title>(.*?)</title>", body, re.DOTALL)

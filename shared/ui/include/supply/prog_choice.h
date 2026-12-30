@@ -4,7 +4,7 @@
  *        rbmod carrier, chosen on the programmers' PORT row (protocol 4.48).
  *
  * The choice is SET_SERVO_TARGET, as on a board whose pins are chosen: 1 to
- * 4 for J1-1 to J1-4 (J1 positions 1 to 4), 0 for the servo outputs.  So prog_link's TARGET,
+ * 4 for J1-4 to J1-1 (port_order.h), 0 for the servo outputs.  So prog_link's TARGET,
  * the INA3221 channel the SERVO screen reads, the PROGRAM list's port and
  * the KST limit search follow it unchanged.
  *
@@ -16,8 +16,8 @@
  * takes no command (prog_link_no_drive()).
  *
  * The carrier's limits, by name:
- *   - the port on GPIO 0 (J1-1 on V2, J1-2 on V1) shares PWM slice 0
- *     with J2-4 (GPIO 1).  While J2-4 carries a PWM output, that port is
+ *   - the port on GPIO 0 (J1-4 on V2, J1-3 on V1) shares PWM slice 0
+ *     with J2-1 (GPIO 1).  While J2-1 carries a PWM output, that port is
  *     refused (prog_choice_refusal()): the binding of J2-1 to J2-4 wins.
  *     The ports on GPIO 14 and 15 share slice 7 and only one of them
  *     carries a pulse.
@@ -89,7 +89,7 @@ uint8_t prog_choice_port(void);
 /**
  * @brief Why port @p port cannot be chosen, by name, or false when it can.
  *
- * On the carrier: the port on GPIO 0 while J2-4, on its slice, carries a PWM output.
+ * On the carrier: the port on GPIO 0 while J2-1, on its slice, carries a PWM output.
  * Never on a board whose pins are chosen.
  *
  * @param port 1 to 4

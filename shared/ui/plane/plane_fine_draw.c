@@ -154,7 +154,7 @@ static void draw_left(gfx_canvas_t *c, const plane_fine_view_t *f, int y)
 /** @brief The port and the servo.  @param c The canvas. */
 static void draw_who(gfx_canvas_t *c)
 {
-    char buf[80], port[8];
+    char buf[80], port[12];
     (void)snprintf(buf, sizeof(buf), "%s  %s",
                    pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b),
                                 port, sizeof(port)),
@@ -201,7 +201,7 @@ static const char *before_text(char *buf, size_t n)
     if (servo_run_node_card()) {
         return TR(PB_NODE_CARD);
     }
-    char port[8];
+    char port[12];
     (void)snprintf(buf, n, TR(PF_ON_BEFORE_N),
                    pl_port_text(plane_ctl_plane(), k, port, sizeof(port)));
     return buf;

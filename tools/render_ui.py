@@ -580,7 +580,7 @@ SCREENS = {
     # in the header row.
     "logs-pages": ("logs-pages.png", "logs", "dark"),
     "analyser-failsafe": ("analyser-failsafe.png", "analyser", "dark"),
-    # The rbmod carrier: the port named PROGP01 GPIO 0, the PROG 5V box under
+    # The rbmod carrier: the port J1-4, GPIO 0, the PROG 5V box under
     # the lanes; its port list; the line parked after a stop; the OPEN
     # refused for a port another page holds.
     "analyser-rbmod": ("analyser-rbmod.png", "analyser", "dark"),
@@ -904,8 +904,8 @@ SCREENS = {
     # LIVE on the carrier: PORT PWM and PROG 5V amber, ARM switches them
     # on.
     "servo-rbmod": ("servo-rbmod.png", "servo", "dark"),
-    # The hub on the carrier, and PORT's list there: PROGP04 refused
-    # beside the servo output bound on PWM04.
+    # The hub on the carrier, and PORT's list there, J1-1 to
+    # J1-4 from the left.
     "servo-hub-rbmod": ("servo-hub-rbmod.png", "servo", "dark"),
     "servo-port-rbmod": ("servo-port-rbmod.png", "servo", "dark"),
     "servo-kst-rbmod": ("servo-kst-rbmod.png", "servo", "dark"),
@@ -1069,8 +1069,8 @@ SCREENS = {
     "outputs-iface": ("outputs-iface.png", "outputs", "dark"),
     # The grid view of a board with neither a shape nor a drawing.
     "outputs-grid": ("outputs-grid.png", "outputs", "dark"),
-    # The rbmod carrier: the grid view, PWM01 to PWM04 and a refusal for
-    # slice 2, PROG PORT 1 on its soldered pin.
+    # The rbmod carrier: the grid view, J2-1 to J2-4 and a refusal for
+    # slice 2, J1-4 on its soldered pin.
     "outputs-rbmod": ("outputs-rbmod.png", "outputs", "dark"),
     "outputs-rbmod-port": ("outputs-rbmod-port.png", "outputs", "dark"),
     # With a servo node on board 4 linked (render_outputs.c): the board
@@ -1694,7 +1694,7 @@ FIT_ONLY = {
     # list with the tester on the rbmod carrier's PROG PORT 1.
     "servo-hub-rbmod-port": (None, "servo", "dark"),
     "servo-kst-portlist-rbmod": (None, "servo", "dark"),
-    # PORT's list beside J1 and J2 with PROGP01 refused: its reason wraps.
+    # PORT's list beside J1 and J2 with J1-4 refused: its reason wraps.
     "servo-port-rbmod-refused": (None, "servo", "dark"),
     "servo-hitec-portlist-rbmod": (None, "servo", "dark"),
     "servo-rudder-rbmod": (None, "servo", "dark"),

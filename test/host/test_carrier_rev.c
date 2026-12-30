@@ -108,8 +108,11 @@ TEST_CASE(v1_and_v2_differ_in_j1_and_in_the_rows_alone)
     CHECK_EQ(memcmp(b->prog, k_v2, 4u), 0);
     CHECK(a->gnd_top && !b->gnd_top);
     CHECK_EQ(a->conn_count, 2u);
-    CHECK_EQ(memcmp(a->conns[0].gpio, k_v1, 4u), 0);
-    CHECK_EQ(memcmp(b->conns[0].gpio, k_v2, 4u), 0);
+    /* From the left: the other way round than the link counts. */
+    static const uint8_t k_left1[4] = { 14u, 13u, 0u, 15u };
+    static const uint8_t k_left2[4] = { 15u, 14u, 13u, 0u };
+    CHECK_EQ(memcmp(a->conns[0].gpio, k_left1, 4u), 0);
+    CHECK_EQ(memcmp(b->conns[0].gpio, k_left2, 4u), 0);
     CHECK_EQ(memcmp(&a->conns[1], &b->conns[1], sizeof(a->conns[1])), 0);
     /* Everything else as on V2. */
     CHECK_EQ(memcmp(a->out, b->out, sizeof(a->out)), 0);
@@ -873,7 +876,7 @@ TEST_CASE(a_loss_of_the_link_changes_no_name)
         (void)names_move(&seen);
         port_name_bench_port(4u, PORT_NAME_NO_PIN, PORT_NAME_LONG, b,
                              sizeof(b));
-        CHECK_STR_EQ(b, "J1-4 PROG PORT");
+        CHECK_STR_EQ(b, "J1-1 PROG PORT");
         /* Lost, for a while, and back; the page not read yet, and read. */
         board_rev_link_lost(&g_l);
         prog_choice_set_far_minor(0u);

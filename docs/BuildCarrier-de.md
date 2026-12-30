@@ -28,7 +28,7 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | M6 | USB-C-PD-Trigger, 30mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
-Die Seite [Teile bei Amazon.de](AmazonParts-de.md#teile-des-rbmod-carriers)
+Die Seite [Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)
 nennt M6, M7, M8, die USB-C-Verlängerung und die XT60-Buchse des Gehäuses
 und die JST-PH-Stecker mit dem, was du vor der Bestellung prüfst.
 
@@ -87,11 +87,14 @@ bestückt sie der Leiterplattenhersteller.
 
 Halte den Carrier so, dass J7, J3, J4, J5 und J9 an der oberen Kante liegen.
 Die beiden Bilder zeigen dieselbe Lage, von oben und nach links oder rechts
-umgedreht. Ein quadratisches Pad ist Pin 1.
+umgedreht. Ein quadratisches Pad ist Pin 1. An J1 und J2 ist das quadratische
+Pad (Pin 1) Position 4: Von vorn auf das geschlossene Gehäuse gesehen zählen
+die Positionen 1 bis 4 von links nach rechts. Die Bilder nennen jede Reihe nach
+Position und GPIO, `J1-4  GPIO 0`.
 
-![Pads und Netze von oben](../hardware/carrier/images/pads-top.png)
+![Pads und Netze von oben, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-top.png)
 
-![Pads und Netze von unten, links und rechts sind vertauscht](../hardware/carrier/images/pads-bottom.png)
+![Pads und Netze von unten, links und rechts sind vertauscht, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-bottom.png)
 
 | Modul | Von oben | Von unten |
 | --- | --- | --- |
@@ -194,8 +197,8 @@ Seite gezählt ist. Miss vom Stecker zum Pad auf dem Modul.
 
 | Von | Zum Pad von M1 | Erwartet |
 | --- | --- | --- |
-| J1 Signal, Positionen 1, 2, 3, 4 | 1, 17, 19, 20 | je 120Ω |
-| J2 Signal, Positionen 1, 2, 3, 4 | 7, 6, 4, 2 | je 120Ω |
+| J1 Signal, Positionen 1, 2, 3, 4 | 20, 19, 17, 1 | je 120Ω |
+| J2 Signal, Positionen 1, 2, 3, 4 | 2, 4, 6, 7 | je 120Ω |
 | J3 Pin 1 | 5 | direkt |
 | J5 Pin 2, Pin 3 | 22, 21 | direkt |
 | J9 Pin 1 | 29 | 4,7kΩ |
@@ -216,18 +219,23 @@ zweite zeigt alle Teile des Prüfstands auseinandergezogen.
 
 | Teil | Schraube | Länge | Anzahl | Gewindeeinsatz |
 | --- | --- | --- | --- | --- |
-| Carrier, auf seinen 6 Pfosten | M3, Linsenkopf | 6mm | 6 | 6 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm; auf jedem Pfosten unter dem Carrier eine isolierende M3-Scheibe, 7,0mm × 0,5mm |
-| XT60-Buchse, von außen | M3, Senkkopf | 8mm | 2 | 2 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm |
+| Carrier, auf seinen 6 Pfosten | M3, Senkkopf oder Linsenkopf | 6mm | 6 | 6 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm; auf jedem Pfosten unter dem Carrier eine isolierende M3-Scheibe, 7,0mm × 0,5mm |
+| XT60-Buchse, von außen | M3, Senkkopf | 6mm oder 8mm | 2 | 2 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm |
 | Panel, von hinten | M2,5, Senkkopf | 16mm | 4 | keiner: Das Gewinde ist im Panel |
-| PD mini, von hinten | M2, Senkkopf, Kopf höchstens 3,6mm | 4mm | 4 | keiner: Das Gewinde ist im PD mini |
+| PD mini, von hinten | die 4 Schrauben, die am PD mini dabei sind; als Ersatz M2, Senkkopf, Kopf höchstens 3,6mm | Ersatz: 4mm, höchstens 5mm | 4 | keiner: Das Gewinde ist im PD mini |
 | USB-C-Buchse | M3, Senkkopf | 6mm | 2 | keiner: Das Gewinde ist in der Buchse |
 
 Die Buchse ist das Ende der USB-C-Verlängerung. Stecke das Ladegerät vor dem
 endgültigen Einbau in die Buchse und miss 15V an M6, wie unter
 [Erstes Einschalten](#erstes-einschalten).
 
-Nimm keine längeren Schrauben. Eine Schraube M3 × 8mm im Carrier stößt auf den
-Gehäuseboden darunter. Eine Schraube M2,5 × 20mm stößt an das Panel.
+Zwei Sorten Schrauben genügen: 10 Senkkopfschrauben M3 × 6mm und 4
+Senkkopfschrauben M2,5 × 16mm ([Einkaufsliste mit Reserve](AmazonParts-de.md#schrauben-der-einkaufszettel)).
+
+Nimm keine längeren Schrauben. Eine Linsenkopfschraube M3 × 8mm im Carrier stößt
+auf den Gehäuseboden darunter. Eine Senkkopfschraube M3 × 8mm endet mit der
+Scheibe rechnerisch etwa 0,5mm über dem Boden: Dreh sie von Hand ein und hör auf,
+wenn sie blockiert, bevor sie klemmt. Eine Schraube M2,5 × 20mm stößt an das Panel.
 
 Die isolierenden Scheiben halten Metall von einer Leiterbahn fern. Auf der
 Unterseite des Carriers beginnt die 5V-Leiterbahn der Programmierports
@@ -298,7 +306,7 @@ ein Abschluss fehlt.
 ![LAYOUT](img/de/layout-rbmod.png)
 
 Ein Servostecker kommt mit der Signalleitung nach oben in J1 und J2, + in der
-Mitte und GND unten.
+Mitte und GND unten. Die Positionen zählen 1 bis 4 von links nach rechts.
 
 ## Fehler und Abhilfe
 
@@ -315,7 +323,7 @@ Mitte und GND unten.
 | 5V an J1, während PROG 5V AUS ist | EN von M7 ist offen | EN verlöten; 2,2kΩ oder weniger nach GND messen |
 | Signale von J1 oder J2 am falschen Pad | M1 verdreht oder seine Pads von der Lötseite gezählt | mit den Bildern oben vergleichen; Pad 1 ist das quadratische |
 | Keine 15V von einer Quelle, die sie anbietet | der Elko mit 1500µF sitzt am Eingang | ausbauen |
-| Port n liegt nicht an Position n von J1 | ein Image 0.24.0 oder älter nummeriert die Positionen 1 bis 4 als PROG-PORT 4, 1, 2, 3; oder CARRIER auf SETUP > LAYOUT nennt die andere Version, V1 oder V2 | aktualisieren; die Version der Platine auf SETUP > LAYOUT wählen |
+| J1-n liegt nicht an Position n von J1 von links | ein Image `v0.24.2-rc2` oder älter zählt von rechts, eines 0.24.0 oder älter nummeriert die Ports anders ([Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)); oder CARRIER auf SETUP > LAYOUT nennt die andere Version, V1 oder V2 | aktualisieren; die Version der Platine auf SETUP > LAYOUT wählen |
 
 ## Lizenz
 

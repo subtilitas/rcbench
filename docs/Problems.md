@@ -673,7 +673,8 @@ Problem 40
 
 - **What you see:** this line when ARM is held, or `PROG 5V stays off: a
   programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The
-  arm chip reads `SAFE PROG 2` in amber, with the number of the port.
+  arm chip reads `SAFE PROG 2` in amber, with the number of the port, on the
+  rbmod carrier `SAFE J1-3`.
 - **Why:** a servo programmer session holds a programming port and its 5V. ARM
   is off on the other SERVO screens and on MOTOR & ESC while it does. Leaving
   SERVO keeps the held port.
@@ -760,18 +761,19 @@ Problem 45
 - **What you see:** the servo is on position 1 of J1, PORT reads `J1-1 PROG
   PORT`, and another position moves.
 - **Why:** the carrier is a V1 and the panel counts it as a V2 ([V1 or
-  V2](Carrier.md#v1-or-v2)), or the numbers are those of an older release. They
-  changed with `v0.24.1-rc1`; on a V2:
+  V2](Carrier.md#v1-or-v2)), or the panel runs an older image. An image of
+  `v0.24.2-rc2` or older counts from the right, one of 0.24.0 or older gives
+  the ports other numbers; on a V2:
 
-| J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
-| --- | --- | --- | --- |
-| 1 | 0 | J1-1 | PROG PORT 4 |
-| 2 | 13 | J1-2 | PROG PORT 1 |
-| 3 | 14 | J1-3 | PROG PORT 2 |
-| 4 | 15 | J1-4 | PROG PORT 3 |
+| J1 from the left | GPIO | After `v0.24.2-rc2` | `v0.24.1-rc1` to `v0.24.2-rc2` | 0.24.0 and older |
+| --- | --- | --- | --- | --- |
+| 1 | 15 | J1-1 | J1-4 | PROG PORT 3 |
+| 2 | 14 | J1-2 | J1-3 | PROG PORT 2 |
+| 3 | 13 | J1-3 | J1-2 | PROG PORT 1 |
+| 4 | 0 | J1-4 | J1-1 | PROG PORT 4 |
 
 - **What to do:** open SETUP > LAYOUT. It draws J1 and J2 with the names of the
-  running firmware. Seen from the front, position 1 is on the right.
+  running firmware. Seen from the front, position 1 is on the left.
 - **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
 
 ### Which way round a servo plug goes on J1 and J2

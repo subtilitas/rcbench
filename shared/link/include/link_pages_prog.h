@@ -47,10 +47,11 @@
 #define LINK_MINOR_CARRIER_PWM 36u
 
 /**
- * @brief The first minor whose rbmod carrier numbers its ports in their
- *        position order: programming port n is J1 position n (GPIO 0, 13,
- *        14, 15 on V2, GPIO 15, 0, 13, 14 on V1) and servo output n is J2
- *        position n (GPIO 5, 4, 2, 1).
+ * @brief The first minor whose rbmod carrier numbers its ports in the
+ *        order of the connector: programming port n is J1 position 5 - n
+ *        (GPIO 0, 13, 14, 15 on V2, GPIO 15, 0, 13, 14 on V1) and servo
+ *        output n is J2 position 5 - n (GPIO 5, 4, 2, 1), position 1 the
+ *        leftmost from the front.
  *
  * An older carrier numbers its programming ports GPIO 13, 14, 15, 0, so a
  * port number means another pin there.  The panel offers the choice of a

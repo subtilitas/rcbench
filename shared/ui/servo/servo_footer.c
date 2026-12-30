@@ -33,6 +33,7 @@
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "prog5v_box.h"
 #include "port_ref.h"
 #include "prog_choice.h"
@@ -244,7 +245,8 @@ void port_list_open(void)
     char first[64];
     outputs_entry(first, sizeof(first));
     choice_add(first, 0);
-    for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
+    for (unsigned i = 0u; i < LINK_PG_PORTS_MAX; ++i) {
+        const uint8_t port = port_order_port(i, LINK_PG_PORTS_MAX);
         char label[64];
         const bool refused = prog_choice_refusal(port, label, sizeof(label));
         if (!refused) {

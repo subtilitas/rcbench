@@ -38,7 +38,7 @@ Pin wird umgeschaltet. Solange die Page den Port hält, wird ein Schreiben der
 PROG-Page, das PIN oder FUNC dieses Ports ändert, mit `BUSY` abgelehnt, bis
 CLOSE; Schreiben auf die anderen Ports wird nicht abgelehnt.
 
-Auf dem rbmod-Carrier sind die Ports die Positionen 1 bis 4 von J1, bei V2
+Auf dem rbmod-Carrier sind die Ports 1 bis 4 die Positionen 4 bis 1 von J1, bei V2
 GPIO 0, 13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14 ([BOARD](Link-de.md#board)). Verkabelung: das Signal des Empfängers an den Signalpin einer
 Position, seine Masse an die Masse der Position, seine Versorgung an den
 Versorgungspin der Position, den PROG_SUPPLY speist ([Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v)).
@@ -660,7 +660,13 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Prüfstand SAFE ist, auch bei ausgeschalteter Durchleitung. Einen Frame, den
   der IOmcu mit `BUSY` beantwortet, sendet das Panel nach 1000ms erneut. Ein
   Frame mit der Antwort `BAD_VALUE` wird nicht erneut gesendet, bis sich die
-  Zuordnung ändert, und ein EIN auf dieser Zuordnung endet sofort.
+  Zuordnung ändert oder die Ausgänge neu belegt werden, und ein EIN auf dieser Zuordnung
+  endet sofort.
+- `MAP` zählt Bankkanäle, und die Belegung der Ausgänge zählt sie. Ab einem Schreiben
+  der Belegung sendet das Panel keinen Frame der Zuordnung und kein `ENABLE` 1 und nimmt
+  kein ARM der Durchleitung an, bis es die Ausgänge zurückgelesen und jeden Eintrag mit
+  seinem Ausgang verschoben hat. Ein EIN, das darauf wartet, endet nach 3000ms mit `AUSGÄNGE UNGELESEN: PRÜFE CAN`. `ENABLE`
+  bleibt 1 über eine neue Belegung, die der IOmcu nur bei SAFE annimmt.
 - Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
   steht oder `ENABLE` 1 liest, sonst alle 500ms. Nach 3 Austauschen ohne
   Antwort in Folge gilt die Seite als unbekannt und wird alle 100ms versucht.

@@ -820,6 +820,7 @@ foreach(suite
     pnode_ctl
     pnode_meter
     pnode_shunt
+    port_first
     port_mail
     port_screens
     ports_view
@@ -916,6 +917,8 @@ foreach(suite
     rx_link_buses
     rx_link_script
     rx_link_split
+    rx_map_kept
+    rx_map_rekey
     rx_pass
     rx_pass_line
     rx_pass_link
@@ -2814,6 +2817,11 @@ rcbench_suite(port_ref)
 # The names of the bench's ports on the carrier and on a module
 # (port_name.h).
 rcbench_suite(port_name)
+# The order of ports and outputs in lists and in the grid (port_order.h).
+rcbench_suite(port_order)
+# The carrier's wires against the names of its positions, and the notice that
+# the count is from the left (carrier_rev.h, sensors_watch.h).
+rcbench_suite(port_wires)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY
@@ -3027,7 +3035,8 @@ endforeach()
 target_sources(test_panel_arm_order PRIVATE
     "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
 target_link_options(test_panel_arm_order PRIVATE
-    -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep)
+    -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep
+    -Wl,--wrap=bind_link_write)
 target_sources(test_panel_prog_order PRIVATE
     "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
     "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"

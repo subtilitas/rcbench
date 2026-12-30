@@ -176,7 +176,10 @@ typedef enum {
 
 /**
  * @brief One signal connector of a board with soldered pins, its positions
- *        in the order the connector numbers them.
+ *        in the order a person counts them.
+ *
+ * What the screens name, light and list by.  The link's order is
+ * outbind_roles_t::prog and ::out.
  *
  * Each position is signal, + and GND; @p rail names the net on its +.
  */
@@ -611,7 +614,7 @@ uint8_t outbind_cell_count(uint16_t board);
  * PWM01 first.  outbind_to_slots() fills slots and channels over the bound
  * cells only, so slot n is output n + 1 there while every lower output is
  * bound; with only PWM03 bound, PWM03 is slot 0 and channel 0.  On the
- * rbmod carrier PWM01 to PWM04 are J2 positions 1 to 4 (GPIO 5, 4, 2, 1).
+ * rbmod carrier PWM01 to PWM04 are GPIO 5, 4, 2 and 1, J2-4 to J2-1.
  *
  * @param board  Identity of the board, as for outbind_board().
  * @param cell   Cell, 0 to outbind_cell_count() - 1.

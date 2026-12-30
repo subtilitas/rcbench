@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "plane_page_rig.h"
+#include "port_picks.h"
 #include "ready_sign_at.h"
 #include "../../shared/ui/plane/plane_sum_int.h"
 
@@ -779,6 +780,108 @@ TEST_CASE(wire_lists_the_ports_to_look_at)
     }
 }
 
+/** @brief The line of the panel a text stands on.  @return -1 for none */
+static int line_of(const char *text)
+{
+    const int h = gfx_text_height(UI_FONT_BODY, 1);
+    for (int y = PG_CARD.y; y + h <= PG_CARD.y + PG_CARD.h; ++y) {
+        if (pg_says(gfx_rect_make(PG_CARD.x, y, PG_CARD.w, h), text,
+                    UI_FONT_BODY, UI_TEXT)) {
+            return y;
+        }
+    }
+    return -1;
+}
+
+/* On the carrier button n from the left is J1-n and plugs in at that plug's
+ * GPIO, and WIRE lists the plugs from J1-1 down, each with the position the
+ * plane has at its port. */
+TEST_CASE(the_plug_buttons_and_wire_stand_as_the_plugs)
+{
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        pick_carrier(rev);
+        pg_place(false);
+        ui_text_set_language(UI_LANG_EN);
+        plane_key_t keys[PLANE_SHOWN_MAX];
+        (void)plane_list(plane_ctl_plane(), keys);
+        pg_pose(PLANE_STEP_PLUG, PLANE_RUN_LIMIT_RUN, AIL);
+        pg_draw();
+        int x = PG_CARD.x;
+        for (unsigned n = 0u; n < 4u; ++n) {
+            int port = 0;       /* the next button to the right */
+            for (int p = 1; p <= 4; ++p) {
+                const gfx_rect_t r = plane_screen_part(PLANE_C_PLUG, p);
+                if (r.x >= x && (port == 0
+                    || r.x < plane_screen_part(PLANE_C_PLUG, port).x)) {
+                    port = p;
+                }
+            }
+            CHECK(port != 0);
+            char want[8], buf[16];
+            (void)snprintf(want, sizeof(want), "J1-%u", n + 1u);
+            CHECK_STR_EQ(pb_label(PLANE_C_PLUG, port, buf, sizeof(buf)), want);
+            pg_tap(PLANE_C_PLUG, port);
+            CHECK_EQ(pick_gpio(pb.plug), k_pick_j1[rev - 1u][n]);
+            x = plane_screen_part(PLANE_C_PLUG, port).x + 1;
+        }
+        pg_pose(PLANE_STEP_WIRE, PLANE_RUN_LIMIT_RUN, keys[0]);
+        for (unsigned i = 0u; i < 4u; ++i) {
+            pb.b.at[i] = keys[i];
+        }
+        pb.b.due = 0xFu;
+        pg_draw();
+        int last = -1;
+        for (unsigned n = 0u; n < 4u; ++n) {
+            unsigned port = 1u;
+            while (port < 4u && pick_gpio(port) != k_pick_j1[rev - 1u][n]) {
+                ++port;
+            }
+            char line[64];
+            (void)snprintf(line, sizeof(line), "J1-%u: %s", n + 1u,
+                           name_of(keys[port - 1u]));
+            const int y = line_of(line);
+            if (y <= last) {
+                T_FAIL("V%u: %s at %d, the one before at %d", rev, line, y,
+                       last);
+            }
+            last = y;
+        }
+    }
+    pick_done();
+}
+
+/* The carrier's version not read: the widest port and the widest name stand
+ * whole on PLUG and on WIRE. */
+TEST_CASE(a_gpio_and_the_widest_name_stand_whole)
+{
+    static const char k_line[] = "GPIO 15: QUERRUDER RECHTS AUSSEN";
+    pick_carrier(OUTBIND_RBMOD_V2);
+    rbmod_untold(BOARD_REV_NONE);
+    pg_place(false);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_EQ(plane_set_count(plane_ctl_edit(), PLANE_ASK_AILERONS, 2u),
+             PLANE_OK);
+    pg_pose(PLANE_STEP_PLUG, PLANE_RUN_LIMIT_RUN, AIL);
+    pb.b.at[3] = PLANE_K_AILERON_R1;
+    pg_tap(PLANE_C_PLUG, 4);
+    pg_draw();
+    CHECK(pg_says(PG_CARD, k_line, UI_FONT_LABEL, UI_TEXT_DIM));
+    char buf[16];
+    for (int p = 1; p <= 4; ++p) {
+        CHECK(pg_says(plane_screen_part(PLANE_C_PLUG, p),
+                      pb_label(PLANE_C_PLUG, p, buf, sizeof(buf)),
+                      p == 1 ? UI_FONT_BODY : UI_FONT_BAND,
+                      p == 4 ? UI_ACCENT : UI_TEXT_DIM));
+    }
+    pg_pose(PLANE_STEP_WIRE, PLANE_RUN_LIMIT_RUN, AIL);
+    pb.b.at[3] = PLANE_K_AILERON_R1;
+    pb.b.due = 0x8u;
+    pg_draw();
+    CHECK(pg_says(PG_CARD, k_line, UI_FONT_LABEL, UI_TEXT));
+    ui_text_set_language(UI_LANG_EN);
+    pick_done();
+}
+
 /* ------------------------------------------------------------------ END */
 
 /** @brief The END step on LIST: it opens on SUMMARY.  @param run its run */
@@ -995,6 +1098,8 @@ int main(void)
     RUN(the_cards_row_says_what_is_not_saved);
     RUN(what_a_person_does_by_hand_is_on_the_card);
     RUN(wire_lists_the_ports_to_look_at);
+    RUN(a_gpio_and_the_widest_name_stand_whole);
+    RUN(the_plug_buttons_and_wire_stand_as_the_plugs);
     RUN(the_list_tells_the_states_apart);
     RUN(the_list_names_what_takes_no_part);
     RUN(the_lists_head_counts_and_names_what_is_open);

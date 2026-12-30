@@ -17,9 +17,12 @@
 #include "esc_wire_int.h"
 #include "esc_wire_node.h"
 #include "link_pages_esc.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "settings.h"
 #include "supply_screen.h"
+#include "ui_board.h"
 #include "ui_text.h"
 
 /** @brief A tab of a firmware that addresses its fields by byte. */
@@ -456,7 +459,7 @@ void ewp_choice_done(int i)
         if (v > ESC_WIRE_NODE_CHOICE) {
             esc_wire_node_pick(false, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
         } else {
-            ewp_s.target_at = (uint8_t)v;
+            ewp_s.target_gpio = (uint8_t)v;     /* the output it names */
             esc_wire_node_pick(false, 0u);
         }
         break;
@@ -537,7 +540,7 @@ void ewp_keypad_done(float v)
 
 /**
  * @brief A bench target of the ESC wire by its place: `J1-1 PROG PORT`,
- *        `J2-3 SLOT 3`; on a module `GPIO 13 PROG PORT 1`, `GPIO 2 SLOT 1`.
+ *        `J2-3`; on a module `GPIO 13 PROG PORT 1`, `GPIO 2 SLOT 1`.
  * @param target LINK_EW_TARGET's value
  * @param gpio   its pin
  * @param out    takes the text
@@ -554,6 +557,60 @@ static void target_text(uint16_t target, uint8_t gpio, char *out, size_t size)
     }
 }
 
+/**
+ * @brief Where a target stands in the list: the outputs by their positions,
+ *        then the programming ports by theirs.
+ * @param t the target
+ * @return a number that grows down the list
+ */
+static unsigned target_rank(const esc_wire_target_t *t)
+{
+    if ((t->target & LINK_EW_TARGET_PORT) == 0u) {
+        return port_order_rank(ui_board(), t->gpio);
+    }
+    const unsigned port = (unsigned)(t->target & 0xFFu) + 1u;
+    unsigned row = 0u;
+    while (row < LINK_PG_PORTS_MAX
+           && port_order_port(row, LINK_PG_PORTS_MAX) != port) {
+        ++row;
+    }
+    return PORT_ORDER_NONE + 1u + row;
+}
+
+/**
+ * @brief The target in row @p row of the list.
+ * @param row from 0, under the targets there are
+ * @return its index in ewp_s.targets
+ */
+static unsigned target_at(unsigned row)
+{
+    for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
+        const unsigned mine = target_rank(&ewp_s.targets[i]);
+        unsigned before = 0u;
+        for (unsigned k = 0u; k < ewp_s.target_count; ++k) {
+            const unsigned rank = target_rank(&ewp_s.targets[k]);
+            before += (rank < mine || (rank == mine && k < i)) ? 1u : 0u;
+        }
+        if (before == row) {
+            return i;
+        }
+    }
+    return row;
+}
+
+unsigned ewp_target(void)
+{
+    if (ewp_s.target_gpio == EWP_GPIO_NONE) {
+        return target_at(0u);
+    }
+    for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
+        if (ewp_s.targets[i].gpio == ewp_s.target_gpio) {
+            return i;
+        }
+    }
+    return ewp_s.target_count;      /* chosen, and not there now */
+}
+
 void ewp_connect_row(int row)
 {
     const gfx_rect_t area = ef_editor_area(&ewp_s.t);
@@ -563,12 +620,13 @@ void ewp_connect_row(int row)
     case 0:
         ewp_s.t.ch_what = EF_CH_TARGET;
         (void)port_name_moved(&ewp_s.t.port_names);
-        for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
+        for (unsigned k = 0u; k < ewp_s.target_count; ++k) {
             char line[32];
+            const unsigned i = target_at(k);
             const esc_wire_target_t *t = &ewp_s.targets[i];
 
             target_text(t->target, t->gpio, line, sizeof(line));
-            ef_choice_add(&ewp_s.t, line, (int)i);
+            ef_choice_add(&ewp_s.t, line, (int)t->gpio);
         }
         ef_node_choices(&ewp_s.t);
         break;
@@ -764,12 +822,13 @@ bool esc_wire_panel_target_text(char *out, size_t size)
     if (rd->known && rd->held && rd->gpio != 0xFFu) {
         target = rd->target;
         gpio = rd->gpio;
-    } else if (ewp_s.target_at < ewp_s.target_count) {
-        target = ewp_s.targets[ewp_s.target_at].target;
-        gpio = ewp_s.targets[ewp_s.target_at].gpio;
+    } else if (ewp_target() < ewp_s.target_count) {
+        target = ewp_s.targets[ewp_target()].target;
+        gpio = ewp_s.targets[ewp_target()].gpio;
     } else {
-        snprintf(out, size, "%s", ewp_s.targets_known ? TR(EW_NO_PIN)
-                                                      : TR(EW_NOT_READ_YET));
+        snprintf(out, size, "%s",
+                 !ewp_s.targets_known        ? TR(EW_NOT_READ_YET)
+                 : ewp_s.target_count != 0u ? TR(EW_CHOOSE) : TR(EW_NO_PIN));
         return true;
     }
     target_text((uint16_t)target, (uint8_t)gpio, out, size);

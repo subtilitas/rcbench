@@ -395,9 +395,9 @@ jede Minor, die eine Page, eine Operation oder eine Regel bringt; die Liste daru
   sendet ihn nur an einen IOmcu ab 4.47 und programmiert ein classic-Hitec-Servo nur dann an
   einem Port eines Servo Moduls ([Der classic-Einstieg in einer
   Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)).
-- Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine Ausgänge in der
-  Positionsfolge ihrer Stecker: PROG-Port 0 ist J1 Position 1 (GPIO 0; ab 4.61 bei V1 GPIO
-  15), Ausgangskanal 0 der niedrigste gebundene von J2 Positionen 1 bis 4 (GPIO 5, 4, 2, 1);
+- Ab 4.48 nummeriert der rbmod-Carrier seine Programmierports und seine Ausgänge
+  entlang ihrer Stecker: PROG-Port 0 ist J1 Position 4 (GPIO 0; ab 4.61 bei V1 GPIO
+  15), Ausgangskanal 0 der erste gebundene von J2 Positionen 4 bis 1 (GPIO 5, 4, 2, 1);
   beim Start bringt er eine Zuordnung, Kanaleinstellungen und Messzuordnungen, die ein
   älteres Image gespeichert hat, in diese Reihenfolge. Ein Carrier mit 4.36 bis 4.47
   nummeriert seine Ports GPIO 13, 14, 15, 0, und das Panel bietet ihm keine Wahl des Ports
@@ -2263,18 +2263,18 @@ Auf Board 2 hält der IOmcu jede Rolle auf ihrem Pin:
 - CATALOGUE listet die 26 Header-Pins des Moduls. Die Pins der Rollen sind
   frei; jeder andere Pin ist reserviert und wird jeder Page verweigert.
 - OUTPUTS und BIND_OUT: ein Slot mit Treiber liegt auf J2-1 bis J2-4
-  (GPIO 5, 4, 2 oder 1). Eine Page mit einem Slot mit Treiber auf einem
+  (GPIO 1, 2, 4 oder 5). Eine Page mit einem Slot mit Treiber auf einem
   anderen Pin wird mit BAD_VALUE abgelehnt. Ein Slot mit Treiber NONE wird
   nicht geprüft.
 - PROG: der PIN jedes Ports ist sein eigener Pin (Port 0 GPIO 0, Port 1
-  GPIO 13, Port 2 GPIO 14, Port 3 GPIO 15; J1 Positionen 1 bis 4). Steht
+  GPIO 13, Port 2 GPIO 14, Port 3 GPIO 15; J1 Positionen 4 bis 1). Steht
   [BOARD](#board) auf V1, sind es GPIO 15, 0, 13 und 14. FUNC ist ab jedem Start NONE; ab
   4.36 nimmt sie NONE oder SERVO PWM, den Puls des Servotesters
   ([Carrier: Der Programmierport](Carrier-de.md#der-programmierport)). Ein
   PIN-Schreiben eines anderen Pins, auch `LINK_PG_PIN_NONE`, und ein
   FUNC-Schreiben einer DShot-Rate werden mit BAD_VALUE abgelehnt; ein
   Carrier mit 4.35 oder älter lehnt auch SERVO PWM ab. SERVO PWM auf dem
-  Port an GPIO 0 wird abgelehnt, solange J2-4 (GPIO 1, Slice 0) einen PWM-Slot
+  Port an GPIO 0 wird abgelehnt, solange J2-1 (GPIO 1, Slice 0) einen PWM-Slot
   trägt, wie auf jedem Board, und ein auf diesem Slice gebundener PWM-Slot
   lässt den Port zuerst los. Ein OUTPUTS-Schreiben oder ein BIND-Commit,
   das einen PWM-Slot auf den Slice eines SERVO-PWM-Ports legt, wird
@@ -2333,7 +2333,7 @@ Ein Schreiben gilt als Ganzes, und die Werte unten gelten vor seiner Antwort:
 | Geschrieben | Antwort |
 | --- | --- |
 | die geltende Version | angenommen, nichts ändert sich; der Datensatz im Flash wird erneut geschrieben, wenn sein letztes Speichern fehlgeschlagen ist |
-| die andere Version | angenommen: PROG-Port n ist J1 Position n dieser Version, Slew und Endpunkte der Ports und die Messzuordnungen 0x10 bis 0x13 gehen auf den Port am selben GPIO, FUNC jedes Ports ist NONE, und der Datensatz im Flash wird mit `order` 1 (V2) oder 2 (V1) geschrieben |
+| die andere Version | angenommen: PROG-Port n (ab 0) ist J1 Position 4 - n dieser Version, Slew und Endpunkte der Ports und die Messzuordnungen 0x10 bis 0x13 gehen auf den Port am selben GPIO, FUNC jedes Ports ist NONE, und der Datensatz im Flash wird mit `order` 1 (V2) oder 2 (V1) geschrieben |
 | die andere Version bei ARMED oder angefordertem ARMED, mit einer Programmiersitzung oder einer Empfängerleitung auf einem Port, mit angefordertem Ausgang des PD mini oder PROG 5V oder während eines Firmware-Updates | BUSY, nichts ändert sich |
 | jeder andere Wert | BAD_VALUE, nichts ändert sich |
 | die andere Version, und der Chip gibt den Ports ihre Pins nicht | BAD_VALUE. Version, Pins und Messzuordnungen bleiben; PWM und TARGET von PROG sind 0 |

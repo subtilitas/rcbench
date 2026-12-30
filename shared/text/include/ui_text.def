@@ -161,6 +161,11 @@ UI_TEXT(BAND_SAFE_MOVE, 0,
 UI_TEXT(BAND_SAFE_PROG, 0,
     "SAFE PROG %u",
     "SAFE PROG %u")
+/* The same on a board with fixed pins, by the plug, SAFE J1-4, or by its
+ * GPIO, SAFE GPIO 0, while the carrier's version is not read. */
+UI_TEXT(BAND_SAFE_PLUG, 0,
+    "SAFE %s",
+    "SAFE %s")
 UI_TEXT(BAND_SAFE_PROG_ANY, 0,
     "SAFE PROG",
     "SAFE PROG")
@@ -1745,9 +1750,9 @@ UI_TEXT(RXP_SERVO_FED_CTRL, 80,
 UI_TEXT(RXP_ARM_MAPDIFF, 100,
     "No ARM: the IOmcu has another channel for %s. Switch PASS-THROUGH OFF and ON.",
     "Kein ARM: Der IOmcu hat einen anderen Kanal für %s. Schalte DURCHLEITUNG AUS und EIN.")
-UI_TEXT(RXP_PRUNED, 100,
-    "%s is no servo PWM any more, so it left the receiver map. Map it again if needed.",
-    "%s ist kein Servo-PWM mehr und nicht mehr zugeordnet. Ordne ihn bei Bedarf neu zu.")
+UI_TEXT(RXP_PRUNED, 110,
+    "An output is no servo PWM any more, so its entry left the receiver map. Check MAPPING.",
+    "Ein Ausgang ist kein Servo-PWM mehr, sein Eintrag ist aus der Zuordnung entfernt. Prüfe ZUORDNEN.")
 UI_TEXT(RXP_ARM_NOLINK, 80,
     "No ARM: the IOmcu does not answer. Check its power and the CAN cable.",
     "Kein ARM: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.")
@@ -2498,6 +2503,12 @@ UI_TEXT(CREV_UNREAD_OLD, 66,
 UI_TEXT(CREV_FOLLOWED, 0,
     "The port numbers now follow carrier V%u, each on its GPIO.",
     "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
+/* A notice in the band, once on a panel whose settings an image before
+ * 0.24.2 kept: the positions are counted from the left, and no kept number
+ * moves. */
+UI_TEXT(CREV_FROM_LEFT, 94,
+    "J1 and J2 now count 1 to 4 from the left. No setting changed.",
+    "J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung geändert.")
 UI_TEXT(CREV_WHY_LOCKED, 0,
     "The carrier's version changes on SAFE only: DISARM and switch every supply off.",
     "Die Carrier-Version wechselt nur bei SAFE: DISARM und alle Versorgungen ausschalten.")
@@ -2535,8 +2546,8 @@ UI_TEXT(PV_RAIL_B, 0,
     "+ RAIL B",
     "+ SCHIENE B")
 UI_TEXT(PV_WHERE, 0,
-    "J1, J2: BOTTOM WALL, RIGHT",
-    "J1, J2: UNTERE WAND, RECHTS")
+    "J1, J2: BOTTOM WALL, RIGHT. 1 IS LEFT",
+    "J1, J2: UNTERE WAND, RECHTS. 1 IST LINKS")
 UI_TEXT(PV_RAILS, 0,
     "RAILS A AND B: PD MINI ON J8",
     "SCHIENEN A UND B: PD MINI AN J8")
@@ -5659,8 +5670,8 @@ UI_TEXT(PL_NOT_BOUND, 28,
     "THIS NODE IS NOT BOUND",
     "MODUL NICHT GEBUNDEN")
 UI_TEXT(PL_PORT_GONE, 29,
-    "PORT %u: THE BENCH HAS %u",
-    "PORT %u: PRÜFSTAND HAT %u")
+    "%s: THE BENCH HAS %u",
+    "%s: PRÜFSTAND HAT %u")
 UI_TEXT(PL_SCAN_OFF, 94,
     "THE SCANNER IS OFF: SENSORS IN SETUP SWITCHES IT ON",
     "DER SCANNER IST AUS: UNTER SENSORS IM SETUP EINSCHALTEN")
@@ -7340,6 +7351,12 @@ UI_TEXT(EW_NO_PIN, 0,
 UI_TEXT(EW_NOT_READ_YET, 23,
     "NOT READ",
     "NICHT AUSGELESEN")
+UI_TEXT(EW_CHOOSE, 23,
+    "CHOOSE A TARGET",
+    "ZIEL WÄHLEN")
+UI_TEXT(EW_CHOOSE_WHY, 100,
+    "The chosen output is no motor output any more: choose a TARGET.",
+    "Der gewählte Ausgang ist kein Motorausgang mehr: Wähle ein ZIEL.")
 UI_TEXT(EW_NO_TARGET, 100,
     "No motor output to program: set one to a throttle on OUTPUTS.",
     "Kein Motorausgang zum Programmieren: Stelle auf OUTPUTS einen auf Gas.")
@@ -18588,7 +18605,7 @@ UI_TEXT(RUD_MAX, 0,
     "MAX",
     "MAX")
 UI_TEXT(RUD_NOT_ZEROED, 40,
-    "NO ZERO SET: HOLD SET ZERO AT CENTER",
+    "NO ZERO SET: TAP ZERO AT CENTER",
     "KEIN NULLPUNKT: SETZE IHN IN DER MITTE")
 UI_TEXT(RUD_PULSE, 0,
     "PULSE %s",
@@ -19727,6 +19744,12 @@ UI_SETTING_LABEL(SET_RBMOD_REV,
 UI_SETTING_HELP(SET_RBMOD_REV,
     "The carrier's version the port numbers are of: 1 V1, 2 V2",
     "Carrier-Version, zu der die Portnummern gehören: 1 V1, 2 V2")
+UI_SETTING_LABEL(SET_RBMOD_LEFT,
+    "rbmod count from the left told",
+    "rbmod-Zählung von links gemeldet")
+UI_SETTING_HELP(SET_RBMOD_LEFT,
+    "0: the panel still has to say so, 1: said, or a new panel",
+    "0: das Panel meldet es noch, 1: gemeldet oder neues Panel")
 UI_SETTING_LABEL(SET_RBMOD_SAID,
     "On the rbmod carrier",
     "Auf dem rbmod-Carrier")
@@ -19751,6 +19774,108 @@ UI_SETTING_LABEL(SET_SBUS_IN_SCALE,
 UI_SETTING_HELP(SET_SBUS_IN_SCALE,
     "The S.BUS convention of counts to pulses: 0 FUTABA, 1 FRSKY, 2 RADIOLINK",
     "Die S.BUS-Zuordnung von Zählwert zu Puls: 0 FUTABA, 1 FRSKY, 2 RADIOLINK")
+UI_SETTING_LABEL(SET_RXP_SUM,
+    "Receiver map sum",
+    "Summe Empfängerzuordnung")
+UI_SETTING_HELP(SET_RXP_SUM,
+    "The sum of the receiver map, written before it",
+    "Die Summe der Empfängerzuordnung, davor geschrieben")
+UI_SETTING_LABEL(SET_RXP_OUT0,
+    "Receiver output 1",
+    "Empfängerausgang 1")
+UI_SETTING_HELP(SET_RXP_OUT0,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT1,
+    "Receiver output 2",
+    "Empfängerausgang 2")
+UI_SETTING_HELP(SET_RXP_OUT1,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT2,
+    "Receiver output 3",
+    "Empfängerausgang 3")
+UI_SETTING_HELP(SET_RXP_OUT2,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT3,
+    "Receiver output 4",
+    "Empfängerausgang 4")
+UI_SETTING_HELP(SET_RXP_OUT3,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT4,
+    "Receiver output 5",
+    "Empfängerausgang 5")
+UI_SETTING_HELP(SET_RXP_OUT4,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT5,
+    "Receiver output 6",
+    "Empfängerausgang 6")
+UI_SETTING_HELP(SET_RXP_OUT5,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT6,
+    "Receiver output 7",
+    "Empfängerausgang 7")
+UI_SETTING_HELP(SET_RXP_OUT6,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT7,
+    "Receiver output 8",
+    "Empfängerausgang 8")
+UI_SETTING_HELP(SET_RXP_OUT7,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT8,
+    "Receiver output 9",
+    "Empfängerausgang 9")
+UI_SETTING_HELP(SET_RXP_OUT8,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT9,
+    "Receiver output 10",
+    "Empfängerausgang 10")
+UI_SETTING_HELP(SET_RXP_OUT9,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT10,
+    "Receiver output 11",
+    "Empfängerausgang 11")
+UI_SETTING_HELP(SET_RXP_OUT10,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT11,
+    "Receiver output 12",
+    "Empfängerausgang 12")
+UI_SETTING_HELP(SET_RXP_OUT11,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT12,
+    "Receiver output 13",
+    "Empfängerausgang 13")
+UI_SETTING_HELP(SET_RXP_OUT12,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT13,
+    "Receiver output 14",
+    "Empfängerausgang 14")
+UI_SETTING_HELP(SET_RXP_OUT13,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT14,
+    "Receiver output 15",
+    "Empfängerausgang 15")
+UI_SETTING_HELP(SET_RXP_OUT14,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT15,
+    "Receiver output 16",
+    "Empfängerausgang 16")
+UI_SETTING_HELP(SET_RXP_OUT15,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
 UI_SETTING_LABEL(SET_RXP_MAP0,
     "Receiver map 1",
     "Empfängerzuordnung 1")
@@ -19847,6 +19972,12 @@ UI_SETTING_LABEL(SET_RXP_MAP15,
 UI_SETTING_HELP(SET_RXP_MAP15,
     "Bank channel 16 of the receiver pass-through",
     "Bankkanal 16 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_SUM_END,
+    "Receiver map end",
+    "Ende Empfängerzuordnung")
+UI_SETTING_HELP(SET_RXP_SUM_END,
+    "The sum of the receiver map, written after it",
+    "Die Summe der Empfängerzuordnung, danach geschrieben")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVO MODUL")

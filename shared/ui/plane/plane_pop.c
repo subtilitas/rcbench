@@ -59,14 +59,15 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
         return "";
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_PORTS) {
-        *chosen = pos->port == i;
-        if (i == 0) {
+        const unsigned at = pl_pop_port(i);
+        *chosen = pos->port == at;
+        if (at == (unsigned)PLANE_PORT_NONE) {
             return TR(PL_NO_PORT);
         }
-        char port[8], name[48], cut[40];
-        const plane_key_t who = plane_port_owner(p, (unsigned)i);
+        char port[12], name[48], cut[40];
+        const plane_key_t who = plane_port_owner(p, at);
         *taken = who != PLANE_K_NONE && who != pl_v.chosen;
-        (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
+        (void)pl_port_text(p, at, port, sizeof(port));
         /* The whole name: a wide one is drawn small (pl_pop_small()). */
         ui_name_cut((who != PLANE_K_NONE)
                         ? pl_pos_name(p, who, name, sizeof(name)) : "",
@@ -145,11 +146,16 @@ int pl_pop_lines(const char *who, bool beside, char *top, char *low, size_t n)
 
 bool pl_pop_small(void)
 {
-    const int most = pl_pop_cols() > 1 ? PL_POP_CELLS : PL_POP_WIDE_CELLS;
+    const bool two = pl_pop_cols() > 1;
     const int n = pl_v.pop == (uint8_t)PLANE_POP_PORTS ? pl_pop_count() : 0;
     for (int i = 1; i < n; ++i) {
-        char name[48];
+        char name[48], port[12];
         const plane_key_t who = plane_port_owner(plane_ctl_plane(), (unsigned)i);
+        (void)pl_port_text(plane_ctl_plane(), (unsigned)i, port, sizeof(port));
+        const int left = PL_POP_ROW_CELLS - 2 - gfx_text_cells(port);
+        const int most = two                        ? PL_POP_CELLS
+                         : left < PL_POP_WIDE_CELLS ? left
+                                                    : PL_POP_WIDE_CELLS;
         if (who != PLANE_K_NONE
             && gfx_text_cells(pl_pos_name(plane_ctl_plane(), who, name,
                                           sizeof(name))) > most) {
@@ -173,16 +179,18 @@ static void draw_port_name(gfx_canvas_t *c, const char *t, const char *who,
                            gfx_rect_t top, gfx_rect_t low, gfx_color_t ink)
 {
     const bool wide = pl_pop_cols() == 1;
-    char port[8], first[40], cut[40] = "";
+    char port[12], first[40], cut[40] = "";
     (void)snprintf(port, sizeof(port), "%.*s", (int)(who - 2 - t), t);
-    const int dx = gfx_text_width(UI_FONT_BAND, port, 1) + PL_POP_NAME_GAP;
+    const gfx_font_t *f = gfx_text_width(UI_FONT_BAND, port, 1) > PL_POP_PORT_W
+                              ? UI_FONT_LABEL : UI_FONT_BAND;
+    const int dx = gfx_text_width(f, port, 1) + PL_POP_NAME_GAP;
     if (wide) {
         ui_name_cut(who, (top.w - dx) / UI_FONT_LABEL->width, first,
                     sizeof(first));
     } else {
         (void)pl_pop_lines(who, pl_pop_small(), first, cut, sizeof(cut));
     }
-    gfx_text_in(c, top, port, UI_FONT_BAND, ink, 1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, top, port, f, ink, 1, GFX_ALIGN_LEFT);
     gfx_text_in(c, gfx_rect_make(top.x + dx, top.y, top.w - dx, top.h), first,
                 UI_FONT_LABEL, ink, 1, GFX_ALIGN_LEFT);
     if (!wide) {
@@ -206,7 +214,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     /* A port that gives no pulse now, under whose it is: the plane is
      * stored for a bench that does, so the row takes a tap. */
     const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
-                          ? pl_port_refusal((unsigned)at) : NULL;
+                          ? pl_port_refusal(pl_pop_port(at)) : NULL;
     const bool two = pl_pop_cols() > 1;
     const char *who = (two || pl_pop_small()) ? strstr(t, "  ") : NULL;
     who = (who != NULL && who[2] != '\0') ? who + 2 : NULL;

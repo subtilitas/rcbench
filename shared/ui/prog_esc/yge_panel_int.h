@@ -70,6 +70,9 @@ enum {
     YGP_C_ROWS,     /**< how many */
 };
 
+/** @brief ygp_state_t::port while the operator chose none. */
+#define YGP_PORT_NONE 0xFFu
+
 /** @brief The state. */
 typedef struct {
     esc_frame_t t;        /**< the frame: stage, press, editors, pages, note  */
@@ -78,7 +81,8 @@ typedef struct {
     /** @brief The gate yge_panel_gate() sets; the page set's init keeps it */
     yge_prog_gate_t *gate;
     /* The connect page's values. */
-    uint8_t    port;      /**< the programming port chosen, 0 to 3            */
+    uint8_t    port;      /**< the programming port chosen, 0 to 3;
+                               YGP_PORT_NONE none: read ygp_port()            */
     uint16_t   boot_ms;   /**< BOOT WAIT                                      */
     /* The session. */
     uint16_t   draft[YGE_LINK_VALUES_MAX]; /**< the edits on the read copy    */
@@ -118,6 +122,19 @@ extern ygp_state_t ygp_s;
  * @return The stage.
  */
 esc_stage_t ygp_stage(void);
+
+/**
+ * @brief The programming ports PORT's list offers.
+ * @return 1 to YGE_PANEL_PORTS, all while they are not read
+ */
+unsigned ygp_ports(void);
+
+/**
+ * @brief The programming port the session takes: the chosen one, or the first
+ *        of the list while the operator chose none.
+ * @return 0 to 3
+ */
+unsigned ygp_port(void);
 
 /**
  * @brief The session's values, as CONNECT and ENTER AGAIN send them and as

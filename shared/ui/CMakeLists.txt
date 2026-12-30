@@ -40,6 +40,7 @@ set(SRCS
     frame/stop_hold.c
     outputs/ui_pinlist.c
     outputs/port_name.c
+    outputs/port_order.c
     outputs/port_ref.c
     servo_node/servo_node_target.c
     servo_node/servo_node_drive.c
@@ -236,6 +237,7 @@ set(SRCS
     setup/sbk_rows.c
     setup/settings_panes.c
     setup/sensors_rows.c
+    setup/sensors_watch.c
     outputs/outputs_screen.c
     outputs/outputs_grid_draw.c
     outputs/outputs_node.c

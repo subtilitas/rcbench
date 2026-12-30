@@ -31,7 +31,7 @@ The strip on every page names the target, for example `TARGET GPIO 13 PROG PORT 
 
 | Row | Range | Default |
 |---|---|---|
-| PORT | programming ports 1 to 4, then the servo node's ports with a programming port (`NODE S1` to `NODE S9`) | the first |
+| PORT | programming ports 1 to 4, then the servo node's ports with a programming port (`NODE S1` to `NODE S9`) | the first of the list, J1-1 on the rbmod carrier |
 | POWER | SWITCHED, BY HAND | SWITCHED |
 | VOLTAGE | 3.00V, or SUPPLY's lower limit if higher, to SUPPLY's upper limit for this board, at most 20.00V | SUPPLY's set point |
 | CURRENT LIMIT | 0.05A, or SUPPLY's lower limit if higher, to SUPPLY's upper limit, at most 3.00A | SUPPLY's set point |

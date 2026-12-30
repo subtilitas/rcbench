@@ -168,6 +168,11 @@ static bool nvs_save(const float *values, int count)
         if (!d || !d->key) {
             continue;
         }
+        if (!wrote && i >= (int)SET_RXP_SUM && i <= (int)SET_RXP_SUM_END) {
+            /* The receiver map's last sum says that the keys before it are
+             * of one save: none of the map goes after a refused key. */
+            continue;
+        }
         esp_err_t set = nvs_set_i32(h, d->key,
                                     (int32_t)(values[i] * 1000.0f));
         if (set != ESP_OK) {

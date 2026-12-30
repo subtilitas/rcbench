@@ -75,14 +75,14 @@ static void apply_ina(const outbind_roles_t *r, ui_board_changed_fn changed)
 
 /**
  * @brief Port n of the order before link 4.48, port number after it: the
- *        old ports 1 to 4 were GPIO 13, 14, 15 and 0, now J1 positions 2,
- *        3, 4 and 1.
+ *        old ports 1 to 4 were GPIO 13, 14, 15 and 0, now ports 2, 3, 4
+ *        and 1.
  */
 static const uint8_t k_old_port_now[4] = { 2u, 3u, 4u, 1u };
 
 /**
  * @brief Move a stored programming port number of the order before 4.48 to
- *        J1's position order on the rbmod carrier, once.
+ *        the order of the rbmod carrier's J1, once.
  *
  * SET_RBMOD_PORTS 0 says the numbers are in the old order.  On the carrier
  * SET_SERVO_TARGET 1 to 4 and every SENSORS WATCHES row at PORT 1 to PORT 4

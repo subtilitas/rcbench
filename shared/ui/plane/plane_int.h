@@ -71,13 +71,19 @@
                                name beside it, px                         */
 #define PL_POP_WIDE_CELLS 20 /**< the cells of 10px a name takes in a list of
                                one column; a longer one is written in 8px */
+#define PL_POP_ROW_CELLS 26 /**< the cells of 10px of a row there: the port,
+                               two spaces and the name                    */
+#define PL_POP_PORT_W 50  /**< a port's width there beside a name in 8px; a
+                               wider one, GPIO 13, is in 8px too, px      */
 #define PL_POP_BESIDE 11  /**< the cells of 8px beside the port           */
 _Static_assert(PL_POP_NAME_DX + 8 * PL_POP_BESIDE <= (PL_POP_W - 20) / 2 - 18
                    && 8 * PL_POP_CELLS <= (PL_POP_W - 20) / 2 - 18,
                "a name's lines end inside one of the list's two columns");
-_Static_assert(50 + PL_POP_NAME_GAP + 8 * ((int)PLANE_POS_NAME_SIZE - 1)
-                   <= PL_POP_W - 20 - 18,
-               "a port of 5 cells and the longest name fit the one column");
+_Static_assert(10 * PL_POP_ROW_CELLS <= PL_POP_W - 20 - 18
+                   && 8 * 7 + PL_POP_NAME_GAP
+                          + 8 * ((int)PLANE_POS_NAME_SIZE - 1)
+                      <= PL_POP_W - 20 - 18,
+               "GPIO 13 and the longest name fit the one column");
 
 _Static_assert(PL_ROWS == (int)PLANE_LIST_PAGE, "the driver reads a page");
 _Static_assert(PL_ROW_H >= UI_TAP_MIN, "a plane's row is a tap target");
@@ -144,6 +150,7 @@ typedef struct {
     char         prefix[SERVO_ID_PREFIX_MAX + 2u]; /**< the prefix typed
                                   last and its "-"; "" for the setting's  */
     uint32_t     cat_roll;   /**< the cat of an empty list                */
+    unsigned     names;      /**< port_name_moved()'s number              */
     uint32_t     rev;        /**< a change repaints                       */
     uint32_t     drawn[4];   /**< the signature each buffer shows         */
 } plane_view_t;
@@ -172,6 +179,11 @@ unsigned pl_bench_ports(void);
 /** @brief The ports of the plane's target: the bench's as above, or a servo
  *         node's 9.  @return how many */
 unsigned pl_ports(void);
+/** @brief The port in row @p row of the @p count ports shown: the bench's by
+ *         their positions (port_order_port()), a servo node's by number.
+ *  @param row From 0. @param count The ports there are.
+ *  @return the port, from 1 */
+unsigned pl_port_at(unsigned row, unsigned count);
 /** @brief Whether SETUP has a servo node bound and ON.
  *  @return True when SETUP has a servo node bound and ON. */
 bool pl_node_bound(void);
@@ -199,6 +211,9 @@ gfx_rect_t pl_pop_box(void);
 /** @brief The rows of the list that covers the page, over all pages.
  *  @return How many. */
 int pl_pop_count(void);
+/** @brief The port of row @p i of the open list of ports, PLANE_PORT_NONE for
+ *         row 0.  @param i The row, from 0. @return the port, from 1 */
+unsigned pl_pop_port(int i);
 /** @brief Rows of a page of it.
  *  @return How many. */
 int pl_pop_rows(void);
@@ -419,7 +434,8 @@ const char *pl_group_name(plane_group_t g, char *buf, size_t n);
 const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
                          size_t n);
 /** @brief A port's: "S4" on a servo node; of the bench "J1-1" on the rbmod
- *         carrier once its version is known, else "P1", port 1; "" for none.
+ *         carrier, "GPIO 0" while its version is not known, on a module "P1",
+ *         port 1; "" for none.
  *         A plane's file keeps "P1".
  *  @param p The plane.
  *  @param port The port, 0 for none.

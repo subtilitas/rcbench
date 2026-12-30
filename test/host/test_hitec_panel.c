@@ -66,7 +66,7 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     CHECK_STR_EQ(hitec_panel_choice_label(2), "J1-3 PROG PORT");
     tap(hitec_panel_choice_rect(2));
     CHECK_EQ(hitec_panel_editor(), 0);
-    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);    /* GPIO 13 */
     prog_choice_reset();
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }

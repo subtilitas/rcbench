@@ -7,7 +7,7 @@
  * Cases:
  * - nothing_is_drawn_off_the_carrier
  * - a_gpio_lights_its_connector_position
- * - a_connector_runs_positions_4_to_1_left_to_right
+ * - a_connector_runs_positions_1_to_4_left_to_right
  * - the_card_and_the_band_stay_inside_their_canvas
  * - v1_has_gnd_on_top_and_v2_the_signal
  * - the_band_scales_with_its_px_per_mm
@@ -75,7 +75,7 @@ static void board(uint16_t b)
 /* The S pin of compact position @p pos drawn at (0, 0), pitch 64. */
 static gfx_color_t conn_s_pin(int pos)
 {
-    const int cx = 18 + (4 - pos) * 64 + 32;
+    const int cx = 18 + (pos - 1) * 64 + 32;
     return gfx_pixel_get(&s_c, cx, 24 + 10);
 }
 
@@ -101,27 +101,27 @@ TEST_CASE(a_gpio_lights_its_connector_position)
 {
     board((uint16_t)OUTBIND_BOARD_RBMOD);
     CHECK(ports_view_on());
-    /* PWM0n is J2 position n, PROGP0n J1 position n. */
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 5), PORTS_J2(1));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 4), PORTS_J2(2));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 2), PORTS_J2(3));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 1), PORTS_J2(4));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 0), PORTS_J1(1));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 13), PORTS_J1(2));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 14), PORTS_J1(3));
-    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 15), PORTS_J1(4));
+    /* From the left: GPIO 1, 2, 4, 5, then 15, 14, 13, 0. */
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 5), PORTS_J2(4));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 4), PORTS_J2(3));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 2), PORTS_J2(2));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 1), PORTS_J2(1));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 0), PORTS_J1(4));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 13), PORTS_J1(3));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 14), PORTS_J1(2));
+    CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 15), PORTS_J1(1));
     /* A pin on no connector lights nothing. */
     CHECK_EQ(ports_view_lit_gpios((uint64_t)1u << 16), 0u);
     CHECK_EQ(ports_view_lit_gpios(0u), 0u);
 }
 
-TEST_CASE(a_connector_runs_positions_4_to_1_left_to_right)
+TEST_CASE(a_connector_runs_positions_1_to_4_left_to_right)
 {
     board((uint16_t)OUTBIND_BOARD_RBMOD);
     canvas();
     CHECK_EQ(ports_view_conn(&s_c, 0, 0, true, 64, PORTS_J1(1)),
              PORTS_CONN_H);
-    /* Position 1 at the right, lit; 4 at the left, not. */
+    /* Position 1 at the left, lit; 4 at the right, not. */
     CHECK_EQ(conn_s_pin(1), UI_ACCENT);
     CHECK_EQ(conn_s_pin(4), UI_TEXT);
     CHECK_EQ(conn_s_pin(2), UI_TEXT);
@@ -156,7 +156,7 @@ TEST_CASE(the_card_and_the_band_stay_inside_their_canvas)
     CHECK_EQ(drawn(), 0u);
 }
 
-/* The colour of row @p row, 0 on top, of J1's position 4 in the pair's
+/* The colour of row @p row, 0 on top, of J1's position 1 in the pair's
  * drawing: the first pin of the second connector. */
 static gfx_color_t row_at(int row)
 {
@@ -174,19 +174,19 @@ TEST_CASE(v1_has_gnd_on_top_and_v2_the_signal)
     CHECK_EQ(row_at(0), UI_TEXT);
     CHECK_EQ(row_at(1), UI_DANGER);
     CHECK_EQ(row_at(2), UI_TEXT_FAINT);
-    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(4));
+    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(1));
     outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
     canvas();
     ports_view_card(&s_c, gfx_rect_make(0, 0, 512, PORTS_CARD_H), 0u);
     CHECK_EQ(row_at(0), UI_TEXT_FAINT);
     CHECK_EQ(row_at(1), UI_DANGER);
     CHECK_EQ(row_at(2), UI_TEXT);
-    /* Lit, the signal is the bottom one, on GPIO 15's position 1. */
-    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(1));
-    CHECK_EQ(ports_view_lit_gpios(1ull << 14), PORTS_J1(4));
+    /* Lit, the signal is the bottom one, on GPIO 14's position 1. */
+    CHECK_EQ(ports_view_lit_gpios(1ull << 15), PORTS_J1(4));
+    CHECK_EQ(ports_view_lit_gpios(1ull << 14), PORTS_J1(1));
     canvas();
     ports_view_card(&s_c, gfx_rect_make(0, 0, 512, PORTS_CARD_H),
-                    PORTS_J1(4));
+                    PORTS_J1(1));
     CHECK_EQ(row_at(0), UI_TEXT_FAINT);
     CHECK_EQ(row_at(2), UI_ACCENT);
     outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
@@ -207,7 +207,7 @@ TEST_CASE(the_band_scales_with_its_px_per_mm)
 TEST_CASE(a_rail_frames_its_two_j2_positions)
 {
     board((uint16_t)OUTBIND_BOARD_RBMOD);
-    /* Rail A is positions 4 and 3, the left two cells; B 2 and 1. */
+    /* Rail A is positions 1 and 2, the left two cells; B 3 and 4. */
     canvas();
     CHECK(ports_view_rail(&s_c, gfx_rect_make(0, 0, 200, 30), 'A'));
     CHECK_EQ(gfx_pixel_get(&s_c, 28 + 2, 10), UI_ACCENT);
@@ -284,13 +284,13 @@ TEST_CASE(a_refusal_fits_the_half_width_entry)
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         char why[64];
-        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "J1-1", 0u,
-                       "J2-4", 1u);
+        (void)snprintf(why, sizeof(why), TR(PC_SLICE), "J1-4", 0u,
+                       "J2-1", 1u);
         const int lines = ports_view_entry(NULL, r, why, 0u, 0xFFFFu, false);
         CHECK(lines >= 2);
         CHECK(lines * 18 - 2 <= r.h - 8);
         /* The port's name opens the first line, whole. */
-        CHECK(gfx_text_width(&gfx_font_8x16, "J1-1", 1) <= r.w - 20);
+        CHECK(gfx_text_width(&gfx_font_8x16, "J1-4", 1) <= r.w - 20);
         canvas();
         CHECK_EQ(ports_view_entry(&s_c, r, why, UI_PANEL_SUNK, UI_WARN,
                                   false), lines);
@@ -395,7 +395,7 @@ int main(void)
 {
     RUN(nothing_is_drawn_off_the_carrier);
     RUN(a_gpio_lights_its_connector_position);
-    RUN(a_connector_runs_positions_4_to_1_left_to_right);
+    RUN(a_connector_runs_positions_1_to_4_left_to_right);
     RUN(the_card_and_the_band_stay_inside_their_canvas);
     RUN(v1_has_gnd_on_top_and_v2_the_signal);
     RUN(the_band_scales_with_its_px_per_mm);

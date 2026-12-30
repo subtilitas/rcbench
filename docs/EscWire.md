@@ -62,11 +62,11 @@ A button shows the pressed colour from press to release. A press on a button rep
 
 ## Connect
 
-The strip identifies the session target, for example `TARGET GPIO 0 SLOT 1`, on the rbmod carrier `TARGET J2-3 SLOT 1`, followed by the supply and SAFE or ARMED. If no target pin is available, the target text uses the warning colour.
+The strip identifies the session target, for example `TARGET GPIO 0 SLOT 1`, on the rbmod carrier `TARGET J2-3`, followed by the supply and SAFE or ARMED. If no target pin is available, the target text uses the warning colour.
 
 | Row | Range | Default |
 |---|---|---|
-| TARGET | throttle slots and DShot ports, then the servo node's ports with an ESC target (`NODE S1` to `NODE S9`) | the first |
+| TARGET | throttle slots and DShot ports, then the servo node's ports with an ESC target (`NODE S1` to `NODE S9`) | the first of the list; on the rbmod carrier the lowest J2 position with a throttle, else the lowest J1 position with DShot. A chosen target stays with its pin, over a lost link too. While its output is no throttle, the row reads `CHOOSE A TARGET` and CONNECT is refused |
 | POWER | SWITCHED, BY HAND | SWITCHED |
 | VOLTAGE | 3.00V, or SUPPLY's lower limit if higher, to SUPPLY's upper limit for this board and setting | SUPPLY's set point |
 | CURRENT LIMIT | 0.05A, or SUPPLY's lower limit if higher, to SUPPLY's upper limit for this board and setting | SUPPLY's set point |

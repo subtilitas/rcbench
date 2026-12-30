@@ -401,6 +401,7 @@ static void post_reading(const bind_reading_t *r)
                        : 0u);
     if (xSemaphoreTake(s_snap_lock, portMAX_DELAY) == pdTRUE) {
         s_outputs_read = *r;
+        s_outputs_read.number = rx_pass_rebound();
         s_outputs_read_fresh = true;
         xSemaphoreGive(s_snap_lock);
     }

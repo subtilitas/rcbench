@@ -1794,7 +1794,7 @@ Die Regel:
   dort wird SERVO BEWEGEN abgelehnt.
 - Der Arm-Chip des Bands zeigt auf jeder Seite `SAFE MOVE` in Rot mit einem Blitz,
   solange SERVO BEWEGEN läuft, `SAFE PROG n`, solange eine KST-, HITEC-, YGE- oder
-  ESC-Leitungssitzung einen Programmierport belegt, `SAFE PROG`, solange sie einen anderen
+  ESC-Leitungssitzung einen Programmierport belegt (`SAFE J1-n` auf dem rbmod-Carrier), `SAFE PROG`, solange sie einen anderen
   Pin oder einen Port des Servo Moduls belegt (`ui_band_safe_drives()`, `prog_hold.h`).
 - ANSCHLAG SUCHEN läuft in der Schleife von SERVO BEWEGEN und mit dessen
   Zustimmung: es fährt das Servohorn von der Neutralstellung nach außen,
