@@ -13,7 +13,18 @@ import { chooser } from '../src/view/chooser.ts';
 import { CARRIER_PARTS_URL, CARRIER_URL, GLOSSARY_URL, ways } from '../src/view/ways.ts';
 
 const LANGS: Lang[] = ['en', 'de'];
-const page = (name: string): string => readFileSync(new URL(`../../docs/${name}.md`, import.meta.url), 'utf8');
+/** The pages of docs/ the card links to; tools/pages_changes.py lists the same files. */
+const PAGES: Record<string, string> = {
+  BuildCarrier: '../../docs/BuildCarrier.md',
+  'BuildCarrier-de': '../../docs/BuildCarrier-de.md',
+  Glossary: '../../docs/Glossary.md',
+  'Glossary-de': '../../docs/Glossary-de.md',
+};
+const page = (name: string): string => {
+  const path = PAGES[name];
+  assert.ok(path, `${name} is not a page of PAGES`);
+  return readFileSync(new URL(path, import.meta.url), 'utf8');
+};
 
 test('the carrier comes first and is recommended, and the page says that it draws the other way', () => {
   for (const lang of LANGS) {
