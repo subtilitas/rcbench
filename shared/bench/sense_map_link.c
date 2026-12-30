@@ -20,6 +20,9 @@
 #define STATUS_AT ((uint8_t)LINK_SM_ID_0)
 #define STATUS_N  ((uint8_t)(LINK_SM_FLAGS - LINK_SM_ID_0 + 1))  /**< the number of registers */
 
+/** @brief The first register of the last frame of the WATCH values. */
+#define LAST_AT (LINK_SM_KEPT - LINK_CAN_REGS_PER_FRAME)
+
 _Static_assert(LINK_SM_WATCH_0 - LINK_SM_SHUNT_0 == 3u * LINK_SM_PARTS
                && (LINK_SM_KEPT - LINK_SM_WATCH_0) % LINK_CAN_REGS_PER_FRAME
                       == 0u,
@@ -250,7 +253,8 @@ static bool next_frame(sense_map_link_t *s)
             == 0) {
             off = LINK_SM_SHUNT_0;
             n = 3u;
-            while (off < LINK_SM_KEPT && !differs(s, off, n)) {
+            /* One of them differs: the last, when none before it does. */
+            while (off < LAST_AT && !differs(s, off, n)) {
                 off += n;
                 n = (off < LINK_SM_WATCH_0) ? 3u : LINK_CAN_REGS_PER_FRAME;
             }
