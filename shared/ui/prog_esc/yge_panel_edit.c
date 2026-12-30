@@ -17,6 +17,7 @@
 #include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "port_view.h"
 #include "supply_screen.h"
 #include "yge_panel_int.h"
@@ -523,11 +524,12 @@ void ygp_connect_row(int row)
 
         ygp_s.t.ch_what = EF_CH_TARGET;
         (void)port_name_moved(&ygp_s.t.port_names);
-        for (unsigned p = 0u; p < n; ++p) {
+        for (unsigned i = 0u; i < n; ++i) {
+            const unsigned port = port_order_port(i, n);
             char line[32];
 
-            port_name_listed(p + 1u, line, sizeof(line));
-            ef_choice_add(&ygp_s.t, line, (int)p);
+            port_name_listed(port, line, sizeof(line));
+            ef_choice_add(&ygp_s.t, line, (int)port - 1);
         }
         ef_node_choices(&ygp_s.t);
         break;

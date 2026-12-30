@@ -59,14 +59,15 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
         return "";
     }
     if (pl_v.pop == (uint8_t)PLANE_POP_PORTS) {
-        *chosen = pos->port == i;
-        if (i == 0) {
+        const unsigned at = pl_pop_port(i);
+        *chosen = pos->port == at;
+        if (at == (unsigned)PLANE_PORT_NONE) {
             return TR(PL_NO_PORT);
         }
         char port[8], name[48], cut[40];
-        const plane_key_t who = plane_port_owner(p, (unsigned)i);
+        const plane_key_t who = plane_port_owner(p, at);
         *taken = who != PLANE_K_NONE && who != pl_v.chosen;
-        (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
+        (void)pl_port_text(p, at, port, sizeof(port));
         /* The whole name: a wide one is drawn small (pl_pop_small()). */
         ui_name_cut((who != PLANE_K_NONE)
                         ? pl_pos_name(p, who, name, sizeof(name)) : "",
@@ -206,7 +207,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     /* A port that gives no pulse now, under whose it is: the plane is
      * stored for a bench that does, so the row takes a tap. */
     const char *why = pl_v.pop == (uint8_t)PLANE_POP_PORTS
-                          ? pl_port_refusal((unsigned)at) : NULL;
+                          ? pl_port_refusal(pl_pop_port(at)) : NULL;
     const bool two = pl_pop_cols() > 1;
     const char *who = (two || pl_pop_small()) ? strstr(t, "  ") : NULL;
     who = (who != NULL && who[2] != '\0') ? who + 2 : NULL;

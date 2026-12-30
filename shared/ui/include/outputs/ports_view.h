@@ -43,6 +43,19 @@ extern "C" {
 #define PORTS_J2(n) ((uint8_t)(1u << ((unsigned)(n) - 1u)))
 /** @brief J1 position @p n (1 to 4) in a highlight mask. */
 #define PORTS_J1(n) ((uint8_t)(1u << ((unsigned)(n) + 3u)))
+/**
+ * @brief The position in place @p i of a connector as the drawings show it.
+ *
+ * Every drawing of J1 and J2 takes the direction of the numbers here.
+ *
+ * @param i the place from the left, from 0
+ * @return the position, 1 to 4
+ */
+static inline int ports_view_pos(int i)
+{
+    return 4 - i;
+}
+
 /** @brief Every J2 position. */
 #define PORTS_J2_ALL ((uint8_t)0x0Fu)
 /** @brief Every J1 position. */
@@ -66,6 +79,14 @@ bool ports_view_on(void);
  * @return the mask; 0 off the carrier
  */
 uint8_t ports_view_lit_gpios(uint64_t gpios);
+
+/**
+ * @brief The position a chosen target is on, to light it: a programming
+ *        port's by its GPIO, or the outputs' whole connector.
+ * @param port 1 to 4 a programming port; 0 the servo outputs, all of J2
+ * @return the mask, 0 for any other number
+ */
+uint8_t ports_view_lit_port(int port);
 
 /**
  * @brief The OUTPUTS card: J2 and J1 large, the bottom wall at 2.75px/mm

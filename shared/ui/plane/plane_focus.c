@@ -38,7 +38,7 @@ static const char *pop_label(int row, char *buf, size_t n)
     switch ((plane_pop_t)pl_v.pop) {
     case PLANE_POP_PORTS:
         return (i == 0) ? TR(PL_NO_PORT)
-                        : pl_port_text(plane_ctl_plane(), (unsigned)i, buf, n);
+                        : pl_port_text(plane_ctl_plane(), pl_pop_port(i), buf, n);
     case PLANE_POP_SERVOS: {
         uint8_t count = 0u;
         const char (*id)[SERVO_ID_SIZE] = plane_ctl_servos(&count, NULL);

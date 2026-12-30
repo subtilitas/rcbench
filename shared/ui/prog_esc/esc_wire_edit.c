@@ -17,9 +17,12 @@
 #include "esc_wire_int.h"
 #include "esc_wire_node.h"
 #include "link_pages_esc.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "settings.h"
 #include "supply_screen.h"
+#include "ui_board.h"
 #include "ui_text.h"
 
 /** @brief A tab of a firmware that addresses its fields by byte. */
@@ -554,6 +557,47 @@ static void target_text(uint16_t target, uint8_t gpio, char *out, size_t size)
     }
 }
 
+/**
+ * @brief Where a target stands in the list: the outputs by their positions,
+ *        then the programming ports by theirs.
+ * @param t the target
+ * @return a number that grows down the list
+ */
+static unsigned target_rank(const esc_wire_target_t *t)
+{
+    if ((t->target & LINK_EW_TARGET_PORT) == 0u) {
+        return port_order_rank(ui_board(), t->gpio);
+    }
+    const unsigned port = (unsigned)(t->target & 0xFFu) + 1u;
+    unsigned row = 0u;
+    while (row < LINK_PG_PORTS_MAX
+           && port_order_port(row, LINK_PG_PORTS_MAX) != port) {
+        ++row;
+    }
+    return PORT_ORDER_NONE + 1u + row;
+}
+
+/**
+ * @brief The target in row @p row of the list.
+ * @param row from 0, under the targets there are
+ * @return its index in ewp_s.targets
+ */
+static unsigned target_at(unsigned row)
+{
+    for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
+        const unsigned mine = target_rank(&ewp_s.targets[i]);
+        unsigned before = 0u;
+        for (unsigned k = 0u; k < ewp_s.target_count; ++k) {
+            const unsigned rank = target_rank(&ewp_s.targets[k]);
+            before += (rank < mine || (rank == mine && k < i)) ? 1u : 0u;
+        }
+        if (before == row) {
+            return i;
+        }
+    }
+    return row;
+}
+
 void ewp_connect_row(int row)
 {
     const gfx_rect_t area = ef_editor_area(&ewp_s.t);
@@ -563,8 +607,9 @@ void ewp_connect_row(int row)
     case 0:
         ewp_s.t.ch_what = EF_CH_TARGET;
         (void)port_name_moved(&ewp_s.t.port_names);
-        for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
+        for (unsigned k = 0u; k < ewp_s.target_count; ++k) {
             char line[32];
+            const unsigned i = target_at(k);
             const esc_wire_target_t *t = &ewp_s.targets[i];
 
             target_text(t->target, t->gpio, line, sizeof(line));

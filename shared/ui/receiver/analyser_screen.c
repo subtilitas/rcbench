@@ -23,8 +23,8 @@
 #include "analyser_why_int.h"
 #include "link_pages_prog.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "port_view.h"
-#include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
@@ -424,18 +424,6 @@ static void want_post(bool open)
 }
 
 /**
- * @brief A port's name as the SERVO page gives it, `J1-2 PROG PORT`; a
- *        module `GPIO 14 PROG PORT 2`, `PROG PORT 2` while its pin is not known.
- * @param port 0 to LINK_PG_PORTS_MAX - 1
- * @param buf  Takes the name.
- * @param n    Its size.
- */
-static void port_text(uint8_t port, char *buf, size_t n)
-{
-    port_name_listed((unsigned)port + 1u, buf, n);
-}
-
-/**
  * @brief The bus face.
  * @return its box, body pixels
  */
@@ -526,6 +514,16 @@ static gfx_rect_t list_row(int i)
 }
 
 /**
+ * @brief The port in row @p i of the open port list.
+ * @param i the row, from 0
+ * @return the port, 0 to LINK_PG_PORTS_MAX - 1
+ */
+static uint8_t list_port_at(int i)
+{
+    return (uint8_t)(port_order_port((unsigned)i, LINK_PG_PORTS_MAX) - 1u);
+}
+
+/**
  * @brief The text of entry @p i of the open list.
  * @param i the entry, from 0
  * @param buf room for a port's name
@@ -537,7 +535,7 @@ static const char *list_text(int i, char *buf, size_t n)
     rxbus_id_t ids[RXBUS_COUNT];
 
     if (s.list_port) {
-        port_text((uint8_t)i, buf, n);
+        port_name_listed(list_port_at(i) + 1u, buf, n);
         return buf;
     }
     if (i == 0) {
@@ -572,7 +570,7 @@ static bool list_chosen(int i)
     rxbus_id_t ids[RXBUS_COUNT];
 
     if (s.list_port) {
-        return i == (int)port_id();
+        return list_port_at(i) == port_id();
     }
     if (i == 0) {
         return auto_chosen();
@@ -612,7 +610,7 @@ static void list_pick(int i)
     /* A pick is the user's choice, kept over a restart: each asks for a
      * save, as the picks of the SERVO screen do. */
     if (s.list_port) {
-        settings_set(SET_RX_PORT, (float)i);
+        settings_set(SET_RX_PORT, (float)list_port_at(i));
     } else if (i >= scale_first() && i < list_count()) {
         /* The scale changes how counts read, not the line: nothing is
          * asked of the control task, which reads the setting. */
@@ -1327,7 +1325,7 @@ static void draw_faces(gfx_canvas_t *c)
     } else {
         ui_choice_face_locked(c, bus_face(), rxbus_name(bus_id()));
     }
-    port_text(port_id(), buf, sizeof(buf));
+    port_name_listed(port_id() + 1u, buf, sizeof(buf));
     ui_choice_face(c, port_face(), buf, press_port,
                    s.list_open && s.list_port);
 }

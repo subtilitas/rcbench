@@ -172,6 +172,11 @@ unsigned pl_bench_ports(void);
 /** @brief The ports of the plane's target: the bench's as above, or a servo
  *         node's 9.  @return how many */
 unsigned pl_ports(void);
+/** @brief The port in row @p row of the @p count ports shown: the bench's by
+ *         their positions (port_order_port()), a servo node's by number.
+ *  @param row From 0. @param count The ports there are.
+ *  @return the port, from 1 */
+unsigned pl_port_at(unsigned row, unsigned count);
 /** @brief Whether SETUP has a servo node bound and ON.
  *  @return True when SETUP has a servo node bound and ON. */
 bool pl_node_bound(void);
@@ -199,6 +204,9 @@ gfx_rect_t pl_pop_box(void);
 /** @brief The rows of the list that covers the page, over all pages.
  *  @return How many. */
 int pl_pop_count(void);
+/** @brief The port of row @p i of the open list of ports, PLANE_PORT_NONE for
+ *         row 0.  @param i The row, from 0. @return the port, from 1 */
+unsigned pl_pop_port(int i);
 /** @brief Rows of a page of it.
  *  @return How many. */
 int pl_pop_rows(void);

@@ -12,6 +12,7 @@
 #include "analyser_pass.h"
 #include "link_pages_rx.h"
 #include "outputs_screen.h"
+#include "port_order.h"
 #include "rx_pick.h"
 #include "settings.h"
 #include "ui_screen.h"
@@ -23,7 +24,7 @@
 /** @brief The press is on OPEN OUTPUTS. */
 #define ON_OPEN (-2)
 
-/** @brief The outputs shown, in the order of the bank channels. */
+/** @brief The outputs shown, in the order of outs(). */
 typedef struct {
     uint16_t board;                  /**< the binding's board            */
     unsigned n;                      /**< how many                       */
@@ -62,9 +63,21 @@ static bool binding_odd(void)
 }
 
 /**
+ * @brief Where a catalogue pin stands among the board's output positions.
+ * @param board the board
+ * @param index the pin's catalogue entry
+ * @return port_order_rank()'s
+ */
+static uint8_t rank_of(uint16_t board, uint8_t index)
+{
+    return port_order_rank(board, outbind_pins(board)[index].gpio);
+}
+
+/**
  * @brief The servo PWM outputs of the binding read.
- * @return the outputs by rising bank channel; none while the binding is not
- *         read
+ * @return the outputs by their positions on a board with connectors
+ *         (port_order.h), else by rising bank channel; none while the binding
+ *         is not read
  */
 static outs_t outs(void)
 {
@@ -88,11 +101,20 @@ static outs_t outs(void)
         }
     }
     for (unsigned k = 0u; k < RXP_UI_CHANNELS; ++k) {
-        if (index[k] >= 0) {
-            o.ch[o.n] = (uint8_t)k;
-            o.index[o.n] = (uint8_t)index[k];
-            ++o.n;
+        if (index[k] < 0) {
+            continue;
         }
+        /* Before the outputs that stand further along. */
+        const uint8_t rank = rank_of(b->board, (uint8_t)index[k]);
+        unsigned at = o.n;
+        while (at > 0u && rank_of(b->board, o.index[at - 1u]) > rank) {
+            o.ch[at] = o.ch[at - 1u];
+            o.index[at] = o.index[at - 1u];
+            --at;
+        }
+        o.ch[at] = (uint8_t)k;
+        o.index[at] = (uint8_t)index[k];
+        ++o.n;
     }
     return o;
 }

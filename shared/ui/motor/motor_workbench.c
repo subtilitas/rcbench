@@ -29,6 +29,7 @@
 #include "node_motor.h"
 #include "out_bind.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "port_ref.h"
 #include "port_view.h"
 #include "ui_pinlist.h"
@@ -267,10 +268,11 @@ static void item_text(unsigned i, uint64_t pins, uint8_t ports, char *buf,
             return;
         }
     }
-    for (unsigned k = 0; k < LINK_PG_PORTS_MAX; ++k) {
-        if ((ports & (1u << k)) != 0u && i-- == 0u) {
-            port_name_bench_port(k + 1u, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf,
-                           cap);
+    for (unsigned row = 0; row < LINK_PG_PORTS_MAX; ++row) {
+        const unsigned port = port_order_port(row, LINK_PG_PORTS_MAX);
+        if ((ports & (1u << (port - 1u))) != 0u && i-- == 0u) {
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf,
+                                 cap);
             return;
         }
     }

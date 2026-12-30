@@ -349,8 +349,11 @@ void pb_ports_text(uint16_t ports, char *b, size_t n)
     unsigned from = 0u;             /* the first of a run of ports, 0 none */
     char last[8] = "";              /* the name written last */
     b[0] = '\0';
-    for (unsigned port = 1u; port <= pb.b.ports + 1u; ++port) {
-        const bool in = port <= pb.b.ports
+    for (unsigned row = 0u; row <= pb.b.ports; ++row) {
+        /* One past the last: ends a run. */
+        const unsigned port = (row < pb.b.ports)
+                                  ? pl_port_at(row, pb.b.ports) : row + 1u;
+        const bool in = row < pb.b.ports
                         && (ports & (1u << (port - 1u))) != 0u;
         if (in && from == 0u) {
             from = port;

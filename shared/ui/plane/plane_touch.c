@@ -171,10 +171,12 @@ static void pop_row(int row)
 {
     const int i = v.pop_page * pl_pop_page() + row;
     switch ((plane_pop_t)v.pop) {
-    case PLANE_POP_PORTS:
+    case PLANE_POP_PORTS: {
+        const unsigned port = pl_pop_port(i);   /* read while it is open */
         pl_pop_close();
-        pl_set_port((unsigned)i);
+        pl_set_port(port);
         break;
+    }
     case PLANE_POP_SERVOS: {
         uint8_t n = 0u;
         (void)plane_ctl_servos(&n, NULL);

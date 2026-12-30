@@ -842,6 +842,13 @@ static void draw_result(gfx_canvas_t *c)
     button(c, PLANE_C_GO_ON, 0, true, true);
 }
 
+/** @brief PLUG: the port of the button in place @p k, from 0.
+ *  @param k The place, under the batch's ports.  @return from 1 */
+static int plug_port(int k)
+{
+    return (int)pl_port_at((unsigned)k, pb.b.ports);
+}
+
 /**
  * @brief LOOK, PLUG and SIDE: what a person does by hand.
  * @param c The canvas.
@@ -867,17 +874,18 @@ static void draw_by_hand(gfx_canvas_t *c)
              : plug     ? TR(PB_PLUG_HOW)
              : pb.b.side ? ""
                          : TR(PB_SIDE_HOW), UI_TEXT);
-    for (int i = 1; plug && i <= (int)pb.b.ports; ++i) {
+    for (int k = 0; plug && k < (int)pb.b.ports; ++k) {
         char buf[32];
+        const int i = plug_port(k);
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
-        if (i == 1 || r.y != pl_rect(PLANE_C_PLUG, i - 1).y) {
-            int end = i;        /* the row's last part */
-            while (end < (int)pb.b.ports
-                   && pl_rect(PLANE_C_PLUG, end + 1).y == r.y) {
+        if (k == 0 || r.y != pl_rect(PLANE_C_PLUG, plug_port(k - 1)).y) {
+            int end = k;        /* the row's last part */
+            while (end + 1 < (int)pb.b.ports
+                   && pl_rect(PLANE_C_PLUG, plug_port(end + 1)).y == r.y) {
                 ++end;
             }
-            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, end), true);
+            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, plug_port(end)), true);
         }
         ui_seg(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)), pb.plug == i,
                UI_ACCENT, pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
@@ -886,9 +894,9 @@ static void draw_by_hand(gfx_canvas_t *c)
             (void)snprintf(line, sizeof(line), "%s: %s", buf,
                            pl_pos_name(plane_ctl_plane(), who, name,
                                        sizeof(name)));
-            pb_line(c, CX, pl_rect(PLANE_C_PLUG, (int)pb.b.ports).y + r.h + 10,
-                    CW, line, UI_FONT_BAND,
-                    UI_TEXT_DIM);
+            const int last = plug_port((int)pb.b.ports - 1);
+            pb_line(c, CX, pl_rect(PLANE_C_PLUG, last).y + r.h + 10, CW, line,
+                    UI_FONT_BAND, UI_TEXT_DIM);
         }
     }
     button(c, PLANE_C_SKIP, 0, true, false);
@@ -911,7 +919,8 @@ static void draw_wire(gfx_canvas_t *c)
     }
     const bool tight = due > 4u;    /* a node's 9: a line each */
     y = pb_para(c, CX, y, CW, 5, TR(PB_WIRE_HOW), UI_TEXT) + 10;
-    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+    for (unsigned k = 0u; k < pb.b.ports; ++k) {
+        const unsigned i = pl_port_at(k, pb.b.ports) - 1u;
         if ((pb.b.due & (1u << i)) == 0u) {
             continue;
         }

@@ -17,6 +17,7 @@
 #include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "pin_take.h"
+#include "port_order.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
 #include "ui_pinlist.h"
@@ -344,8 +345,8 @@ bool outputs_unbind_offered(void) { return ou_clear_offered(); }
 
 /**
  * @brief The grid position of catalogue pin @p i: its index, or on a board
- *        that solders its pins its servo output's place
- *        (outbind_cell_index()).
+ *        that solders its pins its servo output's place on the connectors
+ *        (port_order_cell()).
  * @param i catalogue index
  * @return the grid position; @p i itself for a pin with no cell, which
  *         no caller hands in (they walk the cells)
@@ -354,7 +355,7 @@ static int cell_pos(int i)
 {
     const uint8_t n = outbind_cell_count(s.bind.board);
     for (uint8_t k = 0; k < n; ++k) {
-        if ((int)outbind_cell_index(s.bind.board, k) == i) {
+        if ((int)port_order_cell(s.bind.board, k) == i) {
             return (int)k;
         }
     }
@@ -420,7 +421,7 @@ gfx_rect_t outputs_grid_rect(outputs_grid_part_t part)
     }
     if (part == OUTPUTS_GRID_CELL) {
         return (outbind_cell_count(s.bind.board) > 0u)
-                   ? ou_cell_rect((int)outbind_cell_index(s.bind.board, 0u))
+                   ? ou_cell_rect((int)port_order_cell(s.bind.board, 0u))
                    : gfx_rect_make(0, 0, 0, 0);
     }
     /* LAST WRITE and the result under it, as draw_left() lays them out. */
@@ -743,8 +744,9 @@ static void event(const touch_event_t *evt)
         if (index < (int)OUTBIND_PROTOS) {
             outputs_screen_select((uint8_t)index);
         } else {
-            outputs_screen_select_port(
-                (uint8_t)(index - (int)OUTBIND_PROTOS));
+            outputs_screen_select_port((uint8_t)(port_order_port(
+                (unsigned)(index - (int)OUTBIND_PROTOS),
+                outputs_screen_port_entries()) - 1u));
         }
     } else if (tap && kind == HIT_CELL
                && inside(ou_cell_rect(index), x, y)) {

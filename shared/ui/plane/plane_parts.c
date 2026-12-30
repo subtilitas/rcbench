@@ -210,6 +210,12 @@ int pl_pop_count(void)
     }
 }
 
+unsigned pl_pop_port(int i)
+{
+    return (i < 1) ? (unsigned)PLANE_PORT_NONE
+                   : pl_port_at((unsigned)i - 1u, (unsigned)pl_pop_count() - 1u);
+}
+
 int pl_servo_row(int i)
 {
     return (i <= 0) ? PL_ROW_NONE : (i == 1) ? PL_ROW_NEW : i - 2;

@@ -15,6 +15,7 @@
 #include "outputs.h"
 #include "outputs_screen.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "rx_pass_cmd.h"
 #include "settings.h"
 #include "ui_pinlist.h"
@@ -220,6 +221,31 @@ void rxp_out_name(unsigned k, char *buf, size_t cap)
 }
 
 /**
+ * @brief Where each output channel stands among the board's output
+ *        positions, by the binding read.
+ * @param ranks Takes port_order_cell()'s place of the channel's output;
+ *        PORT_ORDER_NONE for a channel on none, on a module, and while no
+ *        binding is read.
+ */
+static void ranks_read(uint8_t ranks[ENTRIES])
+{
+    const outbind_t *b = outputs_screen_binding();
+
+    memset(ranks, PORT_ORDER_NONE, ENTRIES);
+    if (b == NULL || outbind_roles(b->board) == NULL
+        || outputs_screen_read_state() != BIND_READ_OK) {
+        return;
+    }
+    for (uint8_t p = 0u; p < outbind_cell_count(b->board); ++p) {
+        const int k = rxp_cell_channel(b, port_order_cell(b->board, p));
+
+        if (k >= 0 && (unsigned)k < ENTRIES) {
+            ranks[k] = p;
+        }
+    }
+}
+
+/**
  * @brief The pulse the IOmcu drives on output @p k, for a LIVE pass-through
  *        ARMED from RECEIVER whose output carries a value.
  * @param k  The channel, 0 to 15.
@@ -266,11 +292,13 @@ static void row_value(rxp_row_t *r)
 
 unsigned rxp_rows(rxp_row_t rows[16])
 {
+    uint8_t ranks[ENTRIES];
     unsigned n = 0u;
 
     if (rows == NULL) {
         return 0u;
     }
+    ranks_read(ranks);
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         const uint16_t e = rxp_map_get(k);
         const unsigned ch = e & LINK_RP_MAP_CH;
@@ -278,10 +306,16 @@ unsigned rxp_rows(rxp_row_t rows[16])
         if (ch == 0u) {
             continue;
         }
-        rows[n].out = (uint8_t)k;
-        rows[n].rx = (uint8_t)ch;
-        rows[n].reverse = (e & LINK_RP_MAP_REVERSE) != 0u;
-        row_value(&rows[n]);
+        /* Before the rows whose output stands further along. */
+        unsigned at = n;
+        while (at > 0u && ranks[rows[at - 1u].out] > ranks[k]) {
+            rows[at] = rows[at - 1u];
+            --at;
+        }
+        rows[at].out = (uint8_t)k;
+        rows[at].rx = (uint8_t)ch;
+        rows[at].reverse = (e & LINK_RP_MAP_REVERSE) != 0u;
+        row_value(&rows[at]);
         ++n;
     }
     return n;

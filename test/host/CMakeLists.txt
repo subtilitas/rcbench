@@ -2814,6 +2814,8 @@ rcbench_suite(port_ref)
 # The names of the bench's ports on the carrier and on a module
 # (port_name.h).
 rcbench_suite(port_name)
+# The order of ports and outputs in lists and in the grid (port_order.h).
+rcbench_suite(port_order)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY

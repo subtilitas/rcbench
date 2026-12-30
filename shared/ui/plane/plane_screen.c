@@ -18,6 +18,7 @@
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 #include "plane_int.h"
+#include "port_order.h"
 #include "port_view.h"
 #include "scanner_pane.h"
 #include "servo_active.h"
@@ -53,6 +54,12 @@ unsigned pl_ports(void)
     const plane_t *p = plane_ctl_plane();
     return (p->target == (uint8_t)PLANE_ON_NODE) ? plane_ports(p)
                                                  : pl_bench_ports();
+}
+
+unsigned pl_port_at(unsigned row, unsigned count)
+{
+    return (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE)
+               ? row + 1u : port_order_port(row, count);
 }
 
 bool pl_node_bound(void)

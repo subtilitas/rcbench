@@ -139,6 +139,8 @@ typedef struct {
  *
  * HOLD shows its word and no width: the IOmcu holds the last good frame's
  * value, and the panel's newest frame can be another one.
+ * The rows stand in the order of the outputs' positions on a board with
+ * connectors (port_order.h), else by channel.
  * @param rows Takes up to 16.
  * @return How many.
  */

@@ -20,6 +20,7 @@
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_name.h"
+#include "prog_choice.h"
 #include "settings_sensors.h"
 #include "ui_board.h"
 #include "ui_text.h"
@@ -58,8 +59,8 @@
 #define J1_U1    14999 /**< its right edge */
 #define WIN_Z0   1252    /**< both windows' top                      */
 #define WIN_Z1   2152 /**< the windows' bottom */
-#define J2_PIN1  12912   /**< J2 position 1's pins; position n 2.54mm  */
-#define J1_PIN1  14823   /**< J1 position 1's pins     to the left     */
+#define J2_PIN_L 12150   /**< J2's leftmost pins; the next 2.54mm      */
+#define J1_PIN_L 14061   /**< J1's leftmost pins      to the right     */
 #define PITCH    254 /**< the header pitch, 2.54mm */
 #define PIN_W    100     /**< a pin's square                          */
 
@@ -155,6 +156,16 @@ uint8_t ports_view_lit_gpios(uint64_t gpios)
     return m;
 }
 
+uint8_t ports_view_lit_port(int port)
+{
+    if (port == 0) {
+        return PORTS_J2_ALL;
+    }
+    const uint8_t gpio = (port > 0) ? prog_choice_gpio((unsigned)port)
+                                    : PORT_NAME_NO_PIN;
+    return (gpio < 64u) ? ports_view_lit_gpios((uint64_t)1u << gpio) : 0u;
+}
+
 /**
  * @brief A position's name, "J2-1", or "GPIO 5" without one.
  * @param gpio its pin
@@ -215,7 +226,7 @@ static void pair_conn(gfx_canvas_t *c, int x, int y, bool j1, uint8_t lit)
     gfx_fill_round_rect(c, x, top, w, PAIR_WIN, 4, UI_PANEL_SUNK);
     gfx_draw_round_rect(c, x, top, w, PAIR_WIN, 4, any ? UI_ACCENT : UI_EDGE);
     for (int i = 0; i < 4; ++i) {
-        const int pos = 4 - i;
+        const int pos = ports_view_pos(i);
         const int px = x + i * PAIR_PITCH;
         const int cx = px + PAIR_PITCH / 2;
         const bool on = (lit & bit(j1, pos)) != 0u;
@@ -261,10 +272,10 @@ static void pair_conn(gfx_canvas_t *c, int x, int y, bool j1, uint8_t lit)
                        by + 6, line, &gfx_font_8x16, UI_TEXT_DIM, 1);
         return;
     }
-    /* Positions 4 and 3 on one rail, 2 and 1 on the other, as J2's nets
-     * say: the left pair's rail is position 4's. */
+    /* The left two positions on one rail, the right two on the other, as
+     * J2's nets say. */
     for (int half = 0; half < 2; ++half) {
-        const char *rail = cn->rail[half == 0 ? 3 : 1];
+        const char *rail = cn->rail[ports_view_pos(2 * half) - 1];
         const size_t n = strlen(rail);
         const bool a = n > 0u && rail[n - 1u] == 'A';
         const int bx = x + half * 2 * PAIR_PITCH + 4;
@@ -334,7 +345,7 @@ int ports_view_conn(gfx_canvas_t *c, int x, int y, bool j1, int pitch,
     gfx_draw_round_rect(c, cx0, top - 2, 4 * pitch, wh, 3,
                         any ? UI_ACCENT : UI_EDGE);
     for (int i = 0; i < 4; ++i) {
-        const int pos = 4 - i;
+        const int pos = ports_view_pos(i);
         const int px = cx0 + i * pitch;
         const int cx = px + pitch / 2;
         const bool on = (lit & bit(j1, pos)) != 0u;
@@ -445,8 +456,9 @@ static void header(const band_t *b, bool j1, bool notes, uint8_t lit,
     gfx_fill_rect(b->c, x0, y0, w, h, UI_PANEL_SUNK);
     gfx_draw_rect(b->c, x0, y0, w, h, UI_EDGE_HI);
     const int pw = (PIN_W * b->s / 10000 < 2) ? 2 : PIN_W * b->s / 10000;
-    for (int pos = 1; pos <= 4; ++pos) {
-        const int u = (j1 ? J1_PIN1 : J2_PIN1) - (pos - 1) * PITCH;
+    for (int i = 0; i < 4; ++i) {
+        const int pos = ports_view_pos(i);
+        const int u = (j1 ? J1_PIN_L : J2_PIN_L) + i * PITCH;
         const bool on = (lit & bit(j1, pos)) != 0u;
         for (int row = 0; row < 3; ++row) {
             gfx_fill_rect(b->c, bx(b, u) - pw / 2, by(b, k_row_z[row]) - pw / 2,
@@ -543,7 +555,7 @@ bool ports_view_rail(gfx_canvas_t *c, gfx_rect_t box, char rail)
     gfx_draw_round_rect(c, x0, y, 4 * cell, 22, 3, UI_EDGE);
     int first = -1;
     for (int i = 0; i < 4; ++i) {
-        const int pos = 4 - i;
+        const int pos = ports_view_pos(i);
         const char *net = cn->rail[pos - 1];
         const size_t n = strlen(net);
         const bool on = n > 0u && net[n - 1u] == rail;

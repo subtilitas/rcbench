@@ -320,7 +320,7 @@ static void batch_parts(list_t *l)
         const int n = (int)pb.b.ports, m = (n > 4) ? 5 : n;
         const int w = (CW - (m - 1) * 6) / m, h = (n > 4) ? 46 : 60;
         for (int i = 0; i < n; ++i) {
-            add(l, PLANE_C_PLUG, i + 1,
+            add(l, PLANE_C_PLUG, (int)pl_port_at((unsigned)i, (unsigned)n),
                 gfx_rect_make(CX + i % m * (w + 6),
                               PL_Y + 230 + i / m * (h + 6), w, h));
         }

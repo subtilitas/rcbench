@@ -339,9 +339,8 @@ static void draw_choice(gfx_canvas_t *c)
         && ports_view_on()) {
         /* J1 and J2 in the right column, the target's positions lit: a
          * programming port, or the outputs. */
-        const int t = settings_get_int(SET_SERVO_TARGET);
-        const uint8_t lit = (t >= 1 && t <= 4) ? PORTS_J1(t)
-                            : (t == 0) ? PORTS_J2_ALL : 0u;
+        const uint8_t lit =
+            ports_view_lit_port(settings_get_int(SET_SERVO_TARGET));
         const int px = OV_X + 20 + OV_COL_W;
         const int py = ports_view_conn(c, px, OV_Y + 56, true, 64, lit);
         (void)ports_view_conn(c, px, py + 6, false, 64, lit);
