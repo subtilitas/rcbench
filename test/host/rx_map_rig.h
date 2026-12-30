@@ -78,7 +78,7 @@ static inline uint16_t follows(uint8_t gpio)
 }
 
 /** @brief Gives the output on @p gpio its entry. */
-static inline void map(uint8_t gpio, uint16_t entry)
+static inline void map_output(uint8_t gpio, uint16_t entry)
 {
     const outbind_t *b = outputs_screen_binding();
     const int k = rxp_cell_channel(b, outbind_index_of(b->board, gpio));
@@ -102,7 +102,7 @@ static inline void four(uint8_t rev)
     const outbind_t b = servos(RBMOD, k_j2, 4u);
     reads(&b);
     for (unsigned n = 0u; n < 4u; ++n) {
-        map(k_j2[n], (uint16_t)((n + 1u) | ((n & 1u) != 0u ? REV : 0u)));
+        map_output(k_j2[n], (uint16_t)((n + 1u) | ((n & 1u) != 0u ? REV : 0u)));
     }
     ui_router_set_alert(NULL);
 }
