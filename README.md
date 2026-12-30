@@ -56,7 +56,7 @@ option for tinkerers; the bench configurator draws that way.
 | --- | --- |
 | Choose the functions and get the parts for wiring by hand | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](docs/AmazonParts.md) (affiliate links, advertising) |
-| Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
+| Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the Bluetooth devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
 | Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start): flashes both boards with the web flasher; release files with `sha256sum` where no Chrome or Edge is at hand |
 | Build the bench with the carrier (recommended) | [Build the carrier](docs/BuildCarrier.md); pins and limits: [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |

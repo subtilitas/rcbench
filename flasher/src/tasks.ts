@@ -4,7 +4,7 @@
 import { BOARDS, boardById, linkOf } from './boards.ts';
 import type { Board, Link } from './boards.ts';
 
-/** A task of the first screen: panel, IOmcu, wireless device, C6 repair or local file. */
+/** A task of the first screen: panel, IOmcu, Bluetooth device, C6 repair or local file. */
 export type TaskId = 'panel' | 'iomcu' | 'wireless' | 'c6' | 'file';
 
 /**
@@ -29,7 +29,7 @@ export interface Task {
  */
 export const TASKS: readonly Task[] = [
   { id: 'panel', boards: ['panel'], advancedOnly: false, prepare: false },
-  { id: 'iomcu', boards: ['iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b'], advancedOnly: false, prepare: false },
+  { id: 'iomcu', boards: ['iomcu-rbmod', 'iomcu', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b'], advancedOnly: false, prepare: false },
   { id: 'wireless', boards: ['node-display', 'node-srv', 'node-ws185', 'node-ws169', 'dial', 'dial-k518', 'node-pwr', 'node-bal'], advancedOnly: false, prepare: false },
   { id: 'c6', boards: ['c6'], advancedOnly: false, prepare: true },
   { id: 'file', boards: BOARDS.map((b) => b.id), advancedOnly: true, prepare: false },

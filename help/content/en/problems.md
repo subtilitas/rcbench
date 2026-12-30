@@ -192,7 +192,7 @@ Problem 12
 
 Problem 13
 
-**What you see:** `This browser has neither Web Serial nor WebUSB.` or one of the two lines that name only one of them.
+**What you see:** `This browser cannot put software on a board.`, and under Technical details `This browser has neither Web Serial nor WebUSB.` Or a task is greyed and names one of the two.
 
 **Why:** the web flasher writes through these two interfaces. It works in Chrome or Edge on a desktop computer.
 

@@ -14,7 +14,7 @@ Die Schrittliste links zeigt je Schritt Nummer, Namen, die Version seines Ziels 
 
 | Bedienelement | Wirkung |
 |---|---|
-| NACH UPDATES SUCHEN | Fragt GitHub einmal ab. Während der Suche heißt die Taste ABBRECHEN. Grau, solange ein Update des IOmcu, des C6-Funks oder eines Funkgeräts läuft. |
+| NACH UPDATES SUCHEN | Fragt GitHub einmal ab. Während der Suche heißt die Taste ABBRECHEN. Grau, solange ein Update des IOmcu, des C6-Funks oder eines Bluetooth-Geräts läuft. |
 | das Bedienelement des aktuellen Schritts | Auf der Karte; 2s Halten startet das Update des Schritts, siehe [Die Schritte](#die-schritte). Grau, solange etwas es sperrt; ein Druck zeigt den Grund im Meldeband. |
 | SCHRITT ÜBERSPRINGEN | Auf der Karte; ein Tippen übergeht den Schritt bis zum Neustart des Panels, der nächste Schritt wird aktuell. |
 | ÜBERSPRUNGENE SCHRITTE ZEIGEN | Auf der letzten Karte, solange ein Schritt übersprungen ist; holt die übersprungenen Schritte zurück. |
@@ -183,7 +183,7 @@ ABBRECHEN beendet den Download. Auch STOP, ARMED, ein eingeschalteter Netzteilau
 
 ![EINZELNE UPDATES](view:updates-single)
 
-EINZELNE UPDATES startet ein Update oder eine Neuinstallation zur Zeit: des IOmcu, des C6-Funks oder eines Funkgeräts. Öffne die Seite über die Zeile Einzelne Updates in OPTIONEN. Sie bedeckt UPDATES; jeder Start ist ein Halten von 2s.
+EINZELNE UPDATES startet ein Update oder eine Neuinstallation zur Zeit: des IOmcu, des C6-Funks oder eines Bluetooth-Geräts. Öffne die Seite über die Zeile Einzelne Updates in OPTIONEN. Sie bedeckt UPDATES; jeder Start ist ein Halten von 2s.
 
 | Bedienelement | Wirkung |
 |---|---|

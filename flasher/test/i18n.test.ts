@@ -2,9 +2,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ALL_KEYS, browserLang, hasKey, nextKey, strings, t } from '../src/i18n.ts';
 import { DE } from '../src/panel_words.ts';
 import { ADV_KEYS, advStrings, tAdv } from '../src/i18n_adv.ts';
+import { PLAIN_KEYS, isPlainKey, plainStrings, tPlain } from '../src/i18n_plain.ts';
 import { BOARDS } from '../src/boards.ts';
 import { INST_KEYS, instStrings, tInst } from '../src/installed_read.ts';
 
@@ -38,6 +40,45 @@ test('every string of the board check has an English and a German text with the 
   }
   for (const b of BOARDS) if (b.chip !== 'rp2350') assert.ok(INST_KEYS.includes(`n_${b.id}` as never), b.id);
   assert.match(tInst('de', 'u_unread', { x: 'timeout' }), /timeout/);
+});
+
+/** Words that the short path leaves to the technical details. */
+const TECHNICAL = /BOOTSEL|PICOBOOT|SHA|manifest|\bslot|offset|partition|baud|firmware|flash|release|image\b|WebUSB|Web Serial|UF2|NVS|0x/i;
+
+test('the short path has both languages, the same placeholders and none of the technical words', () => {
+  for (const key of PLAIN_KEYS) {
+    const [en, de] = plainStrings(key);
+    assert.ok(en.length > 0 && de.length > 0, key);
+    assert.deepEqual(vars(en), vars(de), key);
+    assert.doesNotMatch(en + de, /!/, `${key} carries an exclamation mark`);
+    if (key !== 'bootAlt') assert.doesNotMatch(en + de, TECHNICAL, key);
+    // One name per part, and current only where current is meant.
+    assert.doesNotMatch(de, /Bildschirm|Display|Touchpad|Strom/, key);
+  }
+  assert.equal(tPlain('de', 'progress', { step: 'Schreiben', pct: 40 }), 'Schreiben: 40%');
+});
+
+test('every refusal of the short path says that nothing is written, or what to press next', () => {
+  for (const key of PLAIN_KEYS.filter((k) => k.startsWith('bad'))) {
+    assert.match(plainStrings(key)[0], /[Nn]othing (is|was) |CONNECT|WRITE/, key);
+    assert.match(plainStrings(key)[1], /nichts ge|VERBINDEN|SCHREIBEN/, key);
+  }
+});
+
+test('the short path names the buttons as the page does, and has every text of its boards', () => {
+  for (const [key, button] of [['panel2', 'connectEsp'], ['iomcu3', 'connectPico'], ['go_panel', 'write'], ['badFetch', 'retry'],
+    ['badTransfer', 'connectAgain'], ['badBoard', 'cancel'], ['badNone', 'back']] as const) {
+    for (const i of [0, 1] as const) assert.ok(plainStrings(key)[i].includes(strings(button)[i]), `${key} ${button}`);
+  }
+  for (const i of [0, 1] as const) assert.ok(plainStrings('go_panel')[i].includes(strings('sDone')[i]), 'go_panel names Done');
+  for (const id of ['panel', 'iomcu', 'iomcu-rbmod']) assert.ok(isPlainKey(`next_${id}`), id);
+  for (const id of ['iomcu', 'iomcu-rbmod']) for (const k of ['power', 'bsub', 'link']) assert.ok(isPlainKey(`${k}_${id}`), `${k} ${id}`);
+});
+
+test('the link after the carrier leads to a heading of the guide in both languages', () => {
+  const read = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('../../docs/BuildCarrier.md'), /^## First power$/m);
+  assert.match(read('../../docs/BuildCarrier-de.md'), /^## Erstes Einschalten$/m);
 });
 
 test('every board has a name in both languages', () => {
@@ -115,7 +156,7 @@ test('Done: the Dial names its kept binding after a write that kept the NVS, and
 });
 
 test('German device names follow the panel: Auswuchtmodul, Leistungsmodul, C6-Funk', () => {
-  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Modul|Funkchip/, key);
+  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Modul|Funkchip|Funkgerät/, key);
   assert.equal(t('de', 'b_node-bal'), 'Auswuchtmodul');
   assert.equal(t('de', 'b_node-pwr'), 'Leistungsmodul');
 });
