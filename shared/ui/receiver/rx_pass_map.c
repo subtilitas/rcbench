@@ -217,7 +217,7 @@ static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
             const int k = rxp_cell_channel(&s_of.keyed, i);
             const uint8_t g = outbind_pins(s_of.keyed.board)[i].gpio;
 
-            if (k >= 0 && g < GPIOS) {
+            if (k >= 0 && k < (int)ENTRIES && g < GPIOS) {
                 by_gpio[g] = keyed_entry((unsigned)k);
                 was[g] = true;
                 placed[k] = true;
@@ -228,7 +228,7 @@ static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
         const int k = rxp_cell_channel(b, i);
         const uint8_t g = outbind_pins(b->board)[i].gpio;
 
-        if (k < 0 || g >= GPIOS) {
+        if (k < 0 || k >= (int)ENTRIES || g >= GPIOS) {
             continue;
         }
         if (!s_of.have) {
