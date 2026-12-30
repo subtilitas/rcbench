@@ -15,9 +15,6 @@ history is in git.
   RP2350-CAN, alone and on the rbmod carrier V2, show the ramp at the print
   ON of the 120Ω switch and the colours of the real board. On 6 boards the
   resistors' codes lie on the resistors instead of 0.01mm above them.
-- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6), the Mini560 buck converter (M7, M8),
-  the USB-C extension and the XT60 socket of the case and the JST PH connectors of the rbmod carrier, the AS5600
-  angle sensor, and the INA228 module with XT90 connectors and the XT60 plug of a power node, with what to check before ordering, and says that the PD mini is available on AliExpress.
 - The privacy page of the Android app has a section on deleting data, with the
   email address, what is deleted, what is kept and the limit of 30 days, in
   English and German.
