@@ -188,8 +188,5 @@ help/content/de/setup-wireless.md: word: SAVE
 help/content/de/setup-wireless.md: word: EVENT
 
 # The makers and the connector types in the trade names of parts.
-docs/AmazonParts-de.md: word: QWORK JST-PH
-docs/AmazonParts-de.md: word: RUNCCI-YUN XT60
-# The maker and the charging protocols in the trade name of a module.
-docs/AmazonParts-de.md: word: ARCELI PD/QC/AFC
-docs/AmazonParts-de.md: word: AYWHP AS5600
+docs/AmazonParts-de.md: word: RUNCCI-YUN XT60E-F
+docs/AmazonParts-de.md: word: RUNCCI-YUN XT60E-M

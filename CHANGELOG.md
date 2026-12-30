@@ -10,9 +10,13 @@ history is in git.
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
   render with soldered parts.
-- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6), the Mini560 buck converter (M7, M8),
-  the USB-C extension and the XT60 socket of the case and the JST PH connectors of the rbmod carrier, the AS5600
-  angle sensor, and the INA228 module with XT90 connectors and the XT60 plug of a power node, with what to check before ordering, and says that the PD mini is available on AliExpress.
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) is ordered by what a
+  builder needs: the parts for the bench with their numbers, a shopping list of
+  the screws, washers and inserts with spare parts, and the extras. Each part
+  says what it does and what to look for. New on the page are all parts of the
+  rbmod carrier and its case, the microSD card, the AS5600, the INA228 module
+  with XT90 connectors, the XT60 plug of a power node, and the batteries of the
+  round and the 1.69 node with a polarity check.
   [Build the carrier](docs/BuildCarrier.md) links to it and says to remove a protective film over the DIP switch first.
 
 - Bench configurator: the 25 functions have short names in everyday words, in English and German, and each explains in 1 to 3
