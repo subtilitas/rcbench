@@ -76,6 +76,9 @@ history is in git.
   with the plug in place of `SAFE PROG n`.
 - An output of the ESC wire on the carrier reads `J2-4` without its slot
   number.
+- When an output stops being a servo PWM, the message says that its entry
+  left the receiver map and points to MAPPING. It named an output by a number
+  that could belong to another one.
 - The report of a LIMIT RUN and of RUDDER AUTO writes the GPIO beside the
   port on the carrier, `J1-4 PROG PORT, GPIO 0`.
 - LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the

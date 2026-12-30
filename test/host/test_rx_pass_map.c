@@ -15,6 +15,7 @@
 #include "rx_pass_map.h"
 #include "settings.h"
 #include "settings_file.h"
+#include "ui_screen.h"
 #include "ui_text.h"
 
 static void fresh(void)
@@ -495,6 +496,10 @@ TEST_CASE(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_
     CHECK(outbind_toggle(&b, i0));
     /* Its channel and the one after the motor's move up: both entries go. */
     CHECK_EQ(rxp_map_prune(&b), 2u);
+    /* No output by number: the binding that named it is gone. */
+    CHECK_STR_EQ(ui_router_alert() != NULL ? ui_router_alert() : "",
+                 "An output is no servo PWM any more, so its entry left the "
+                 "receiver map. Check MAPPING.");
     CHECK_EQ(rxp_map_get(0u), 0u);
     CHECK_EQ(rxp_map_prune(NULL), 0u);
 }

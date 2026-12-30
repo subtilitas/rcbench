@@ -1749,9 +1749,9 @@ UI_TEXT(RXP_SERVO_FED_CTRL, 80,
 UI_TEXT(RXP_ARM_MAPDIFF, 100,
     "No ARM: the IOmcu has another channel for %s. Switch PASS-THROUGH OFF and ON.",
     "Kein ARM: Der IOmcu hat einen anderen Kanal für %s. Schalte DURCHLEITUNG AUS und EIN.")
-UI_TEXT(RXP_PRUNED, 100,
-    "%s is no servo PWM any more, so it left the receiver map. Map it again if needed.",
-    "%s ist kein Servo-PWM mehr und nicht mehr zugeordnet. Ordne ihn bei Bedarf neu zu.")
+UI_TEXT(RXP_PRUNED, 110,
+    "An output is no servo PWM any more, so its entry left the receiver map. Check MAPPING.",
+    "Ein Ausgang ist kein Servo-PWM mehr, sein Eintrag ist aus der Zuordnung entfernt. Prüfe die ZUORDNUNG.")
 UI_TEXT(RXP_ARM_NOLINK, 80,
     "No ARM: the IOmcu does not answer. Check its power and the CAN cable.",
     "Kein ARM: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.")
