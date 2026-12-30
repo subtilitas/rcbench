@@ -7,7 +7,7 @@ history is in git.
 ## Unreleased
 
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6), the Mini560 buck converter (M7, M8),
-  the USB-C extension and the XT60 socket of the case and the JST PH connectors, the wire and the USB-C plug for the PD mini of the rbmod carrier, the AS5600
+  the USB-C extension and the XT60 socket of the case and the JST PH connectors, the wire, the threaded inserts and the USB-C plug for the PD mini of the rbmod carrier, the AS5600
   angle sensor, the INA228 module with XT90 connectors and the XT60 plug of a power node, and the cells of the round and the 1.69 node with a polarity check, with what to check before ordering, and says that the PD mini is available on AliExpress.
   [Build the carrier](docs/BuildCarrier.md) links to it and says to remove a protective film over the DIP switch first.
 
