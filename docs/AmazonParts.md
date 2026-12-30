@@ -22,7 +22,7 @@ product photos: the delivered part can look different.
 ## The bench
 
 Every bench needs the panel and the IOmcu. The INA3221 board belongs to the
-rbmod carrier and is optional on a bench without it. The AS5600 is optional.
+rbmod carrier and is optional on a bench without it. The AS5600 and the card are optional.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
@@ -30,13 +30,14 @@ rbmod carrier and is optional on a bench without it. The AS5600 is optional.
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Render of the Waveshare RP2350-CAN" width="160"><br>Waveshare RP2350-CAN | The IOmcu (input/output microcontroller): servo and ESC (electronic speed controller) outputs, measurements, protocols, and the CAN (Controller Area Network) link to the panel | The board has the CAN controller XL2515 and a 3-pole screw terminal. A Pico with a CAN add-on board does not replace it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Render of the DAOKAI INA3221" width="160"><br>DAOKAI INA3221, 3 channels | Measures the voltage and current of the servo and programming port supplies | Shunts of 0.1Ω, marked R100, and a row of 8 holes from VS to TC. The bench rejects a chip that reports the die ID 0x1408 instead of 0x3220. | [Amazon.de (ad)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
 | AYWHP AS5600 magnetic angle sensor | Measures the angle of a servo horn or a control surface on the bench, 12 bit, 0.09° per step | In use on a bench. The magnet must be magnetised diametrically, north and south side by side: an axially magnetised one gives no angle. Check whether the magnet is in the pack. The board has the pads VCC, GND, SDA, SCL, DIR, GPO and OUT. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
+| Intenso microSD card, Class 10, with SD adapter | Holds the logs, the servo backups and the screenshots of the panel. The panel runs without it. | FAT32 or exFAT, as cards come from the shop. Cards of 32GB and less come with FAT32. | [Amazon.de (ad)](https://www.amazon.de/dp/B007UK0E2W?tag=rcbench-21) |
 
 Wiring and first start: [First run on hardware](FirstRun.md). Carrier board
 for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 
 ## Parts of the rbmod carrier
 
-These ten parts belong to the rbmod carrier only. A bench wired by hand does
+These twelve parts belong to the rbmod carrier only. A bench wired by hand does
 not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 ([Build the carrier](BuildCarrier.md)).
 
@@ -49,9 +50,11 @@ not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 | HuaLiSiJi USB-C extension for panel mounting, angled plug 90° | Brings the USB-C input of M6 to the wall of the case. | USB 3.1 or 3.2: with a cable that does not pass on all signals, some supplies do not switch to 15V. Two M3x6 screws hold the socket. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
 | QWORK JST PH connector kit with crimp contacts | Sockets J3, J4, J5, J7 and J9 of the carrier and the plugs of their cables. | Pitch 2.0mm (PH), not 2.5mm (XH). The carrier takes 2 sockets with 2 pins and 3 with 4 pins, all upright. Check whether the kit has wire: the plugs need wire and a crimp tool. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
 | QWORK silicone wire, stranded | The leads inside the bench case. In use on a bench. | Two thicknesses: 1 to 1.5mm² for the leads of the PD mini and the XT60 socket, and 0.3 to 0.4mm² for the cables with JST PH plugs. Choose the thickness in the listing. | [Amazon.de (ad)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
+| Leloco emergency stop button, 16mm, latching | The STOP button in the wall of the case. Pressed, it opens the safety line at J3: the bench goes to SAFE and switches its outputs off. | For a hole of 16mm, latching, with an NC contact (normally closed). A button with an NO contact (normally open) alone does not work as a stop. Before you fit it, find the two tabs with a multimeter: near 0Ω released, open when pressed. After fitting it, test it with SETUP > PANEL, HARDWARE STOP on: pressed, the bench shows HWSTOP. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4CTNY2Q?tag=rcbench-21) |
 | RUNCCI-YUN XT60 socket for panel mounting, with rubber cap | The output socket in the wall of the case. It carries the output of the PD mini. Do not connect a battery to it. | XT60E-F: the socket with the female contacts, and a flange with 2 holes for M3 screws. Two countersunk M3x8 screws hold it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 | ruthex M3 threaded inserts | The threads in the printed case: 6 for the carrier, 2 for the XT60 socket. A soldering iron melts them in. The clip of an angle node takes the same insert. | The short type RX-M3Sx4.0, 4.0mm long. The holes are 5.0mm deep, so the common type RX-M3x5.7 is too long. | [Amazon.de (ad)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
 | FandWay countersunk screws M2, M2.5 and M3, 900 pieces with nuts and washers | The screws of the bench case: 4 × M2.5 × 16mm for the panel, M3 × 8mm for the XT60 socket, the USB-C socket and the carrier ([Build the carrier](BuildCarrier.md)) | The shortest M3 screw in the box is 8mm. The case is made for M3 × 6mm: at the USB-C socket the 8mm screw stands out 1mm inside, on the carrier it fits only with a countersunk head and the insulating washers. The metal washers of the box do not replace those. | [Amazon.de (ad)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
+| Jeboler plastic washers | Insulating washers M3 under the carrier, one on each of its 6 posts | M3, 7.0mm × 0.5mm. Plastic, not metal: they keep the metal of the inserts off a 5V track. A thicker one leaves the screw less thread. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D4952M2T?tag=rcbench-21) |
 
 ## Wireless knob and nodes
 
@@ -100,5 +103,5 @@ pages or web search links for them.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, Anker, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
+AYWHP, Momfin, Yneagin, Anker, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, Leloco, Jeboler, Intenso, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.

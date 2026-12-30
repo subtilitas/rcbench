@@ -23,7 +23,7 @@ von rcbench, keine Produktfotos: Das gelieferte Teil kann anders aussehen.
 ## Der Prüfstand
 
 Jeder Prüfstand braucht das Panel und den IOmcu. Die INA3221-Platine gehört zum
-rbmod-Carrier und ist an einem Prüfstand ohne ihn optional. Der AS5600 ist optional.
+rbmod-Carrier und ist an einem Prüfstand ohne ihn optional. Der AS5600 und die Karte sind optional.
 
 | Platine | Aufgabe | Vor der Bestellung prüfen | Bestellen |
 | --- | --- | --- | --- |
@@ -31,13 +31,14 @@ rbmod-Carrier und ist an einem Prüfstand ohne ihn optional. Der AS5600 ist opti
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Render: Waveshare RP2350-CAN" width="160"><br>Waveshare RP2350-CAN | Der IOmcu (Input/Output-Mikrocontroller): Ausgänge für Servo und ESC (Electronic Speed Controller, Motorregler), Messungen, Protokolle und die CAN-Verbindung (Controller Area Network) zum Panel | Die Platine hat den CAN-Controller XL2515 und eine 3-polige Schraubklemme. Ein Pico mit CAN-Zusatzplatine ersetzt sie nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Render: DAOKAI INA3221" width="160"><br>DAOKAI INA3221, 3 Kanäle | Misst Spannung und Strom der Versorgung von Servos und Programmierports | Shunts mit 0,1Ω, Aufdruck R100, und eine Reihe mit 8 Löchern von VS bis TC. Der Prüfstand lehnt einen Chip mit der Die-ID 0x1408 statt 0x3220 ab. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
 | AYWHP AS5600, magnetischer Winkelsensor | Misst am Prüfstand den Winkel eines Servohorns oder eines Ruders, 12 Bit, 0,09° je Schritt | An einem Prüfstand in Gebrauch. Der Magnet muss diametral magnetisiert sein, Nord und Süd nebeneinander: Ein axial magnetisierter liefert keinen Winkel. Prüfe, ob der Magnet dabei ist. Die Platine hat die Pads VCC, GND, SDA, SCL, DIR, GPO und OUT. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
+| Intenso microSD-Karte, Class 10, mit SD-Adapter | Speichert die Logs, die Sicherungen der Servos und die Bildschirmfotos des Panels. Das Panel läuft auch ohne sie. | FAT32 oder exFAT, so wie Karten aus dem Laden kommen. Karten bis 32GB kommen mit FAT32. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B007UK0E2W?tag=rcbench-21) |
 
 Verdrahtung und erster Start: [Erster Lauf auf der Hardware](FirstRun-de.md).
 Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
 
 ## Teile des rbmod-Carriers
 
-Diese zehn Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
+Diese zwölf Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
 Prüfstand braucht sie nicht. Der Carrier holt 15V von einem USB-C-Ladegerät und
 macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 
@@ -50,9 +51,11 @@ macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 | HuaLiSiJi USB-C-Verlängerung zum Einbau, Winkelstecker 90° | Bringt den USB-C-Eingang von M6 an die Wand des Gehäuses. | USB 3.1 oder 3.2: Ein Kabel, das nicht alle Signale weiterleitet, lässt manche Netzteile nicht auf 15V schalten. Die Buchse wird mit zwei Schrauben M3x6 befestigt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
 | QWORK JST-PH-Steckersatz mit Crimpkontakten | Die Buchsen J3, J4, J5, J7 und J9 des Carriers und die Stecker ihrer Kabel. | Rastermaß 2,0mm (PH), nicht 2,5mm (XH). Der Carrier braucht 2 Buchsen mit 2 Pins und 3 mit 4 Pins, alle stehend. Prüfe, ob Litze im Satz ist: Die Stecker brauchen Litze und eine Crimpzange. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
 | QWORK Silikonlitze | Die Leitungen im Gehäuse des Prüfstands. An einem Prüfstand in Gebrauch. | Zwei Stärken: 1 bis 1,5mm² für die Leitungen von PD mini und XT60-Buchse, 0,3 bis 0,4mm² für die Kabel mit JST-PH-Steckern. Wähle die Stärke im Angebot aus. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
+| Leloco Not-Aus-Taster, 16mm, rastend | Der STOP-Taster in der Wand des Gehäuses. Gedrückt öffnet er die Sicherheitsleitung an J3: Der Prüfstand geht auf SAFE und schaltet seine Ausgänge aus. | Für ein Loch von 16mm, rastend, mit einem Öffner (NC). Ein Taster nur mit Schließer (NO) wirkt nicht als Stopp. Suche vor dem Einbau mit dem Multimeter die zwei Fahnen: nahe 0Ω losgelassen, offen gedrückt. Prüfe ihn nach dem Einbau, mit Hardware-STOP auf EIN unter SETUP > PANEL: Gedrückt zeigt der Prüfstand HWSTOP. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4CTNY2Q?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Buchse zum Einbau, mit Gummikappe | Die Ausgangsbuchse in der Wand des Gehäuses. Sie führt den Ausgang des PD mini. Stecke keinen Akku an. | XT60E-F: die Buchse mit den weiblichen Kontakten und ein Flansch mit 2 Löchern für M3-Schrauben. Zwei Senkkopfschrauben M3x8 halten sie. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 | ruthex Gewindeeinsätze M3 | Die Gewinde im gedruckten Gehäuse: 6 für den Carrier, 2 für die XT60-Buchse. Du schmilzt sie mit dem Lötkolben ein. Die Klammer eines Winkelmoduls braucht denselben Einsatz. | Die kurze Ausführung RX-M3Sx4.0, 4,0mm lang. Die Löcher sind 5,0mm tief, die übliche Ausführung RX-M3x5.7 ist also zu lang. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
 | FandWay Senkkopfschrauben M2, M2,5 und M3, 900 Teile mit Muttern und Scheiben | Die Schrauben des Gehäuses: 4 × M2,5 × 16mm für das Panel, M3 × 8mm für XT60-Buchse, USB-C-Buchse und Carrier ([Den Carrier aufbauen](BuildCarrier-de.md)) | Die kürzeste M3-Schraube im Kasten ist 8mm lang. Das Gehäuse ist für M3 × 6mm gemacht: An der USB-C-Buchse steht die 8mm-Schraube innen 1mm vor, am Carrier passt sie nur mit Senkkopf und den isolierenden Scheiben. Die Metallscheiben aus dem Kasten ersetzen diese nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
+| Jeboler Kunststoffscheiben | Isolierende M3-Scheiben unter dem Carrier, eine auf jedem seiner 6 Pfosten | M3, 7,0mm × 0,5mm. Kunststoff, kein Metall: Sie halten das Metall der Gewindeeinsätze von einer 5V-Leiterbahn fern. Eine dickere Scheibe lässt der Schraube weniger Gewinde. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D4952M2T?tag=rcbench-21) |
 
 ## Drehknopf und Funkmodule
 
@@ -101,5 +104,5 @@ Herstellerseiten oder eine Websuche.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, Anker, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+AYWHP, Momfin, Yneagin, Anker, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, Leloco, Jeboler, Intenso, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.
