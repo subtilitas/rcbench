@@ -71,3 +71,9 @@ limit	help/content/en/updates.md	on a release before 0.24.1-rc8 reads no tap	the
 limit	help/content/en/updates.md	reports 0.24.1-rc3 to 0.24.1-rc7 as 0.24.1	the last release whose K518 image does not
 limit	help/content/de/updates.md	einem Release vor 0.24.1-rc8 liest kein Tippen	the first release whose K518 image reads its touch
 limit	help/content/de/updates.md	meldet 0.24.1-rc3 bis 0.24.1-rc7 als 0.24.1	the last release whose K518 image does not
+limit	docs/BuildCarrier.md docs/Problems.md help/content/en/problems.md help/content/en/layout.md	`v0.24.2-rc2` or older counts from the right	the last image that counts J1 and J2 from the right
+limit	docs/BuildCarrier-de.md docs/Problems-de.md help/content/de/problems.md help/content/de/layout.md	`v0.24.2-rc2` oder älter zählt von rechts	the last image that counts J1 and J2 from the right
+limit	docs/Carrier.md docs/Problems.md help/content/en/problems.md	`v0.24.1-rc1` to `v0.24.2-rc2`	the last image that counts J1 and J2 from the right
+limit	docs/Carrier-de.md docs/Problems-de.md help/content/de/problems.md	`v0.24.1-rc1` bis `v0.24.2-rc2`	the last image that counts J1 and J2 from the right
+limit	docs/Problems.md help/content/en/problems.md	| After `v0.24.2-rc2` |	the last image that counts J1 and J2 from the right
+limit	docs/Problems-de.md help/content/de/problems.md	| Nach `v0.24.2-rc2` |	the last image that counts J1 and J2 from the right
