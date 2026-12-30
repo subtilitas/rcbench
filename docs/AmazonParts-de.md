@@ -8,8 +8,8 @@
 > Amazon eine Provision, wenn du über einen davon kaufst. Der Preis
 > bleibt für dich gleich.
 
-Hier findest du die Teile für den RCbench, mit Links. Zu jedem Teil steht, was es
-macht und worauf du beim Kauf achtest. Du kannst alles auch woanders kaufen.
+Hier findest du die Teile für den RCbench und wo du sie bekommst. Zu jedem Teil
+steht, was es macht und worauf du beim Kauf achtest. Du kannst alles auch woanders kaufen.
 
 **Was brauchst du?**
 
@@ -27,7 +27,7 @@ gelieferte Teil kann etwas anders aussehen. Stand der Angebote: 30. Dezember 202
 Diese Liste gilt für den RCbench mit Carrier, der Grundplatine, auf der alles
 sitzt. So baust du ihn auf: [Den Carrier aufbauen](BuildCarrier-de.md).
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/panel_7b.png" alt="Computerbild: 1 × Panel" width="160"><br>**1 × Panel** | Der Touch-Bildschirm mit 7 Zoll. Hier bedienst du alles und siehst die Messwerte. | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B. Frage den Verkäufer nach der Chip-Revision: Es muss 3.2 sein. Eine Kamera brauchst du nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Computerbild: 1 × RP2350-CAN" width="160"><br>**1 × RP2350-CAN** | Die kleine Platine, die Servos und Motorregler steuert und misst. | Waveshare RP2350-CAN, mit einer Schraubklemme für 3 Kabel. Ein Raspberry Pi Pico passt nicht, auch nicht mit CAN-Zusatzplatine. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
@@ -73,7 +73,7 @@ und keine Scheiben ([Schrauben für das Gehäuse](BuildCarrier-de.md#schrauben-f
 
 **Was der Baumarkt nicht hat:**
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | **Senkkopfschrauben M2, M2,5 und M3** | 900 Teile von FandWay. Daraus passen die 4 Schrauben M2,5 × 16mm für das Panel. | Die M3-Schrauben beginnen bei 8mm, das Gehäuse ist für 6mm gemacht. An der XT60-Buchse passen 8mm. An der USB-C-Buchse steht die Schraube innen 1mm vor. Am Carrier passen sie nur mit Kunststoffscheibe, von Hand eingedreht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
 | **Kunststoffscheiben M3** | Liegen unter dem Carrier und halten Metall von einer 5V-Leiterbahn fern. | Jeboler, 7,0mm × 0,5mm. Kunststoff, kein Metall, und nicht dicker. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D4952M2T?tag=rcbench-21) |
@@ -86,7 +86,7 @@ Bluetooth mit dem Panel.
 
 ### Drehknopf
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/m5dial.png" alt="Computerbild: Drehknopf" width="160"><br>**Drehknopf** | Ein Drehknopf ohne Kabel für das Panel. Sein rundes Display zeigt, was du gerade verstellst ([Das M5Stack Dial](Dial-de.md)). | M5Stack Dial, Version 1.1 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 
@@ -95,7 +95,7 @@ Bluetooth mit dem Panel.
 Es zeigt, wie weit ein Ruder ausschlägt. Du brauchst **eines** der beiden Module und
 den Akku dazu, oder für Messungen am Kabel den Winkelsensor AS5600.
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_185.png" alt="Computerbild: Rundes Modul 1.85" width="160"><br>**Rundes Modul 1.85** | Misst den Ausschlag eines Ruders. Mit einer INA228-Platine misst es stattdessen Spannung und Strom eines Motors ([Das runde Modul](Nodes-round-de.md)). | Waveshare ESP32-S3-**Touch**-LCD-1.85 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
 | **Akku für das runde Modul** | Sitzt im gedruckten Gehäuse des Moduls. | RmtcBal, Typ 102540, 3,7V, 1100mAh, mit 1,25mm-Stecker. [Polung prüfen](#polung-des-akkus-prüfen), bevor du ihn ansteckst. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
@@ -110,7 +110,7 @@ den Akku dazu, oder für Messungen am Kabel den Winkelsensor AS5600.
 - **Auswuchtmodul:** misst, wie stark ein Motor vibriert. Du brauchst die GY-291 und
   die ESP32-C6-Zero.
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Computerbild: INA228-Platine mit XT90" width="160"><br>**INA228-Platine mit XT90** | Misst Spannung und Strom zwischen Akku und Motorregler ([Die Sensormodule](Nodes-de.md)). | Verkauft von Momfin, Aufdruck BIFRC V1.1. Auf dem Messwiderstand steht 0m50: Stelle MODUL-SHUNT auf 500µΩ, sonst zeigt der Strom das 2,5-Fache. Die Platine bekommt 3,3V, nicht 5V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Computerbild: ESP32-C6-Zero" width="160"><br>**ESP32-C6-Zero** | Die Funkplatine für ein selbst gebautes Leistungsmodul oder Auswuchtmodul ohne Bildschirm. | Waveshare, 2 Stück in der Packung, mit mindestens 4MB Speicher (Flash). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
@@ -122,7 +122,7 @@ wurde dafür kein Angebot gefunden.
 
 ### Viele Servos auf einmal: das Servo Modul
 
-| Teil | Was macht es? | Darauf achten | Link |
+| Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Computerbild: Core2350B" width="160"><br>**Core2350B** | Die Steuerplatine des Servo Moduls. Es hat 9 Anschlüsse für Servos ([Das Servo Modul](RemoteServo-de.md)). | Waveshare. Du brauchst dazu die Bildschirmplatine aus der nächsten Zeile. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/es3c28p.png" alt="Computerbild: ES3C28P" width="160"><br>**ES3C28P** | Der Bildschirm des Servo Moduls. Allein ist die Platine das Anzeigemodul ([Die Sensormodule](Nodes-de.md)). | 2,8 Zoll, mit ESP32-S3, 16MB Speicher (Flash) und **kapazitivem** Touch. Mit ESP32-WROOM-32 oder resistivem Touch läuft die Software nicht. | [Hosyond bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21), [Ulegqin bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HJZ3S26Q?tag=rcbench-21) |
