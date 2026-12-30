@@ -1593,7 +1593,7 @@ The rule:
   current reading: MOVE SERVO is refused there.
 - The band's arm chip reads `SAFE MOVE` in red with a bolt on every screen while MOVE
   SERVO is on, `SAFE PROG n` while a KST, HITEC, YGE or ESC wire session holds
-  a programming port, `SAFE PROG` while it holds another pin or a port of the
+  a programming port (`SAFE J1-n` on the rbmod carrier), `SAFE PROG` while it holds another pin or a port of the
   servo node (`ui_band_safe_drives()`, `prog_hold.h`).
 - The knob moves nothing while MOVE SERVO is on: the `-`/`+` keys and the
   keypad edit the position, the knob rule of a SAFE bench stays.

@@ -2157,7 +2157,7 @@
    "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#armed-gesperrt-die-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
    "en": {
     "title": "`Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`",
-    "see": "this line when ARM is held, or `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip reads `SAFE PROG 2` in amber, with the number of the port.",
+    "see": "this line when ARM is held, or `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip reads `SAFE PROG 2` in amber, with the number of the port, on the rbmod carrier `SAFE J1-3`.",
     "why": "a servo programmer session holds a programming port and its 5V. ARM is off on the other SERVO screens and on MOTOR & ESC while it does. Leaving SERVO keeps the held port.",
     "do": "leave the programmer.",
     "steps": [
@@ -2169,7 +2169,7 @@
    },
    "de": {
     "title": "`ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`",
-    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.",
+    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`.",
     "why": "eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.",
     "do": "Verlasse die Programmierung.",
     "steps": [

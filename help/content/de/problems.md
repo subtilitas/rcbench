@@ -625,7 +625,7 @@ Problem 39
 
 Problem 40
 
-**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.
+**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`.
 
 **Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.
 

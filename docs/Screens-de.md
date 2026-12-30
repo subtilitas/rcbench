@@ -157,7 +157,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
 | SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
+| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4, auf dem rbmod-Carrier nach seinem Steckplatz, `SAFE J1-4`; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
 | SAFE MOVE (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |

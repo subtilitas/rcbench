@@ -2079,7 +2079,7 @@ for the other three. The tester waits for readback confirmation.
 While the programmer holds a port, the home tag opens LEAVE
 PROGRAMMING. During transitions into or out of programming it does nothing.
 Leaving SERVO preserves the held port, and the band's arm chip names it on
-every screen: `SAFE PROG 2` in amber. A held session that is not shown
+every screen: `SAFE PROG 2` in amber, on the rbmod carrier `SAFE J1-3`. A held session that is not shown
 opens again on its own screen: from another SERVO function screen the
 panel goes there. KST and HITEC have no ARM. ARM is disabled on the
 other SERVO screens and on MOTOR & ESC; pressing it shows

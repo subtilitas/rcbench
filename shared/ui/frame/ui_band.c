@@ -13,7 +13,9 @@
 
 #include "gfx_key.h"
 #include "link_pages_status.h"
+#include "port_name.h"
 #include "prog5v_box.h"
+#include "prog_choice.h"
 #include "servo_active.h"
 #include "settings.h"
 #include "srvn_model.h"
@@ -21,6 +23,7 @@
 #include "status_poll.h"
 #include "supply_screen.h"
 #include "rx_pass_map.h"
+#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -210,7 +213,14 @@ static const char *chip_label(const ui_bench_status_t *st,
         default:           break;
         }
         if (st->prog_port >= 1u && st->prog_port <= 4u) {
-            snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
+            /* By its plug on the carrier, as every screen names it. */
+            char at[12];
+            if (port_name_place(ui_board(), prog_choice_gpio(st->prog_port),
+                                at, sizeof(at))) {
+                snprintf(buf, n, TR(BAND_SAFE_PLUG), at);
+            } else {
+                snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
+            }
             return buf;
         }
         if (st->prog_port == UI_PROG_PORT_SOME) {
@@ -236,6 +246,12 @@ static const char *chip_label(const ui_bench_status_t *st,
     default:
         return "";
     }
+}
+
+const char *ui_band_chip_text(const ui_bench_status_t *st, ui_band_chip_t chip,
+                              char *buf, size_t n)
+{
+    return chip_label(st, chip, buf, n);
 }
 
 /**

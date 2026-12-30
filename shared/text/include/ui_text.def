@@ -161,6 +161,10 @@ UI_TEXT(BAND_SAFE_MOVE, 0,
 UI_TEXT(BAND_SAFE_PROG, 0,
     "SAFE PROG %u",
     "SAFE PROG %u")
+/* The same on the rbmod carrier, by the plug: SAFE J1-4. */
+UI_TEXT(BAND_SAFE_PLUG, 0,
+    "SAFE %s",
+    "SAFE %s")
 UI_TEXT(BAND_SAFE_PROG_ANY, 0,
     "SAFE PROG",
     "SAFE PROG")

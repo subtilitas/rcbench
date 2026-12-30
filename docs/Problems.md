@@ -672,7 +672,8 @@ Problem 40
 
 - **What you see:** this line when ARM is held, or `PROG 5V stays off: a
   programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The
-  arm chip reads `SAFE PROG 2` in amber, with the number of the port.
+  arm chip reads `SAFE PROG 2` in amber, with the number of the port, on the
+  rbmod carrier `SAFE J1-3`.
 - **Why:** a servo programmer session holds a programming port and its 5V. ARM
   is off on the other SERVO screens and on MOTOR & ESC while it does. Leaving
   SERVO keeps the held port.

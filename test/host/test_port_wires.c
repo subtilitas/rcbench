@@ -8,7 +8,8 @@
  * older panel image keeps every number, each on its GPIO, under the name of
  * its position; a plane file with P1 to P4 is read and written with the same
  * ports; a WATCHES row reads the place of what it watches and its keys run
- * through the places in order; a report names the GPIO beside the port.  The
+ * through the places in order; a report names the GPIO beside the port; the
+ * band names a held port by its plug.  The
  * notice that the positions are counted from the left shows once on a panel
  * whose settings an older image kept, and never on a new panel, on a module,
  * after a reset or after a settings file.
@@ -31,12 +32,14 @@
 #include "port_order.h"
 #include "ports_view.h"
 #include "prog_choice.h"
+#include "rbmod_told.h"
 #include "sensors_watch.h"
 #include "settings_file.h"
 #include "splash_screen.h"
 #include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "../../shared/ui/frame/ui_band_test.h"
 #include "../../shared/ui/servo_run/servo_limit_int.h"
 #include "../../shared/ui/supply/prog_choice_test.h"
 
@@ -365,6 +368,34 @@ TEST_CASE(a_report_names_the_gpio_beside_the_port)
     done();
 }
 
+TEST_CASE(the_band_names_the_held_port_by_its_plug)
+{
+    char want[16], got[24];
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    for (uint8_t rev = V1; rev <= V2; ++rev) {
+        fresh();
+        outbind_rbmod_rev_set(rev);
+        link_up(rev);
+        for (unsigned n = 0u; n < 4u; ++n) {
+            st.prog_port = (uint8_t)(n + 1u);
+            (void)snprintf(want, sizeof(want), "SAFE J1-%u",
+                           k_ports[rev - 1u][n].pos);
+            CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got,
+                                           sizeof(got)), want);
+        }
+    }
+    /* No version read, and a module: the number, as PORT names it. */
+    rbmod_untold(BOARD_REV_NONE);
+    CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got, sizeof(got)),
+                 "SAFE PROG 4");
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+    CHECK_STR_EQ(ui_band_chip_text(&st, UI_BAND_CHIP_ARMED, got, sizeof(got)),
+                 "SAFE PROG 4");
+    done();
+}
+
 /* ------------------------------------------------------------- the notice */
 
 /** @brief One frame of the panel. */
@@ -493,6 +524,7 @@ int main(void)
     RUN(a_plane_file_keeps_p1_to_p4_on_their_wires);
     RUN(the_keys_of_a_watches_row_run_through_the_places);
     RUN(a_report_names_the_gpio_beside_the_port);
+    RUN(the_band_names_the_held_port_by_its_plug);
     RUN(the_notice_shows_once_after_an_update);
     RUN(a_new_panel_a_reset_and_a_file_bring_no_notice);
     return test_summary("port_wires");

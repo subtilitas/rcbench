@@ -2252,7 +2252,7 @@ Solange ein Port gehalten wird, öffnet das Home-Feld
 PROGRAMMIERMODUS VERLASSEN. Während des Wechsels in den Programmiermodus
 oder zurück hat es keine Wirkung. Das Verlassen von SERVO erhält den
 gehaltenen Port, und der Arm-Chip des Bands nennt ihn auf jeder Seite:
-`SAFE PROG 2` in Bernsteinfarbe. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet
+`SAFE PROG 2` in Bernsteinfarbe, auf dem rbmod-Carrier `SAFE J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet
 auf ihrem eigenen Bildschirm wieder: von einem anderen
 SERVO-Funktionsbildschirm wechselt das Panel dorthin. KST und HITEC haben
 kein ARM. Auf den anderen SERVO-Bildschirmen und auf MOTOR & ESC ist ARM
