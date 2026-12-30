@@ -947,6 +947,7 @@ TEST_CASE(the_port_list_closes_when_a_name_moves)
 {
     fresh();
     settings_set(SET_RX_PORT, 2.0f);
+    settings_set(SET_SBUS_IN_SCALE, 2.0f);
     pick_carrier(OUTBIND_RBMOD_V2);
     push(false, false);
     scr->tick(0.016f);
@@ -954,7 +955,9 @@ TEST_CASE(the_port_list_closes_when_a_name_moves)
     CHECK(list_shows());
     scr->tick(0.016f);
     CHECK(list_shows());
-    touch_event_t e = { TOUCH_EVENT_DOWN, { 1u, 600, 64 + 24, 40 }, 0u };
+    /* Where the bus list has its first scale. */
+    touch_event_t e = { TOUCH_EVENT_DOWN,
+                        { 1u, SCALE_X, SCALE_ROW_Y(0), 40 }, 0u };
     scr->event(&e);
     rbmod_untold(BOARD_REV_NONE);
     scr->tick(0.016f);
@@ -964,12 +967,14 @@ TEST_CASE(the_port_list_closes_when_a_name_moves)
     e.type = TOUCH_EVENT_UP;
     scr->event(&e);
     CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 2);
     tap_body(BUS_FACE_X, BUS_FACE_Y);
     CHECK(list_shows());
     rbmod_told();
     scr->tick(0.016f);
     CHECK(list_shows());
     settings_set(SET_RX_PORT, 0.0f);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
     settings_cancel_save();
     pick_done();
 }
