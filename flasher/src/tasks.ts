@@ -4,7 +4,7 @@
 import { BOARDS, boardById, linkOf } from './boards.ts';
 import type { Board, Link } from './boards.ts';
 
-/** A task of the first screen: panel, IOmcu, wireless device, C6 repair or local file. */
+/** A task of the first screen: panel, IOmcu, Bluetooth device, C6 repair or local file. */
 export type TaskId = 'panel' | 'iomcu' | 'wireless' | 'c6' | 'file';
 
 /**

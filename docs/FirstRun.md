@@ -134,7 +134,7 @@ everyday words; chip, checksum and signature stand in "Technical details".
 | --- | --- | --- |
 | Install or update the panel | the merged image of a release | Web Serial, a USB-C socket of the panel |
 | Install the IOmcu | the install image for the board you choose | WebUSB, the IOmcu's USB socket |
-| Set up a wireless device | the image of the Dial or a node | Web Serial |
+| Set up a Bluetooth device | the image of the Dial or a node | Web Serial |
 
 "Keep settings" is on: the page leaves out the NVS partition at 0xD000, so
 the panel keeps its settings as with `@flash_args` below. The Advanced switch

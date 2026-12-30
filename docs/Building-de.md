@@ -35,7 +35,7 @@ rcbench/
     esc/                  ESC-Programmierprofile, ihr JSON-Leser und die Registry
     sense/                Sensoren am I2C-Bus und ihr Zeitplan: Strommonitore INA228 und INA3221 · Winkel AS5600 · Beschleunigung QMI8658 und ADXL345 · Temperatur TMP1075 · Port-Expander TCA9554
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
-    devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
+    devupd/               das Update der Bluetooth-Geräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
     plane/                die Einrichtung eines Modells: Typen und Anzahlen, die Servopositionen mit ID, Port, Zielen und Ergebnis · die Datei plane.csv, ihr Lesen und Schreiben auf der Karte
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
@@ -602,7 +602,7 @@ idf.py -C firmware/panel -B firmware/panel/build-bars -D RCBENCH_DISPLAY_BARS=ON
 idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-iomcu.bin \
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
-# die Images der Funkgeräte, die ein Panel über Bluetooth LE sendet, das
+# die Images der Bluetooth-Geräte, die ein Panel über Bluetooth LE sendet, das
 # des Dial und die von fünf Modul-Builds (Leistung, Auswuchten, Anzeige,
 # rundes Modul 1.85, 1.69-Modul), geprüft und so benannt wie im Release, für
 # BENCH/UPDATES der SD-Karte (Bildschirme: Geräte-Images)
@@ -735,7 +735,7 @@ Standardwert erzeugt ein darauf lauffähiges Image. Überschreibe ihn bei Bedarf
 IO-Board braucht den RP2350B: der Entwurf seiner Pinbelegung nutzt 44 und 32 von 48 GPIO
 (General-Purpose Input/Output) auf seinen zwei IOmcu ([Pins](../hardware/docs/Pins.md)).
 
-`tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
+`tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Bluetooth-Geräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
 (der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr` und
 `node-bal`, ESP32-S3 für `node-display`, `node-srv`, `node-ws185` und

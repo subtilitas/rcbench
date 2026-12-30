@@ -139,7 +139,7 @@ IOmcu stehen Prüfsumme und Signatur unter „Technische Details“.
 | --- | --- | --- |
 | Panel installieren oder aktualisieren | das zusammengeführte Image eines Release | Web Serial, eine USB-C-Buchse des Panels |
 | IOmcu installieren | das Install-Image für die gewählte Platine | WebUSB, die USB-Buchse des IOmcu |
-| Funkgerät einrichten | das Image des Dial oder eines Moduls | Web Serial |
+| Bluetooth-Gerät einrichten | das Image des Dial oder eines Moduls | Web Serial |
 
 „Einstellungen behalten“ ist an: Die Seite lässt die NVS-Partition bei 0xD000
 aus, so behält das Panel seine Einstellungen wie mit `@flash_args` unten. Der

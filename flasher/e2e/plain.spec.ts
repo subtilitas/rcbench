@@ -109,7 +109,7 @@ test('a chip other than the panel\'s: plain on Connect, both chips in the fold',
   await expect(page.locator('#other-board')).toBeVisible();
 });
 
-test('Advanced and a wireless device keep the technical text in the open', async ({ page }) => {
+test('Advanced and a Bluetooth device keep the technical text in the open', async ({ page }) => {
   await setup(page, { esp: { chipId: 18 } });
   await advancedOn(page);
   await walk(page, 'panel');

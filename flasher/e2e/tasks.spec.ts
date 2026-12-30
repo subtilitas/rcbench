@@ -1,7 +1,7 @@
 // Every task of the first screen to Done against fake devices: the panel
 // (ESP32-P4), the IOmcu (RP2350 over PICOBOOT, into BOOTSEL at 1200 baud),
 // the Dial and the display node (ESP32-S3) and the power node (ESP32-C6) as
-// wireless devices, and
+// Bluetooth devices, and
 // the C6 radio behind a USB-to-UART bridge. "Keep settings" is on in simple
 // mode: the NVS partition stays on the fake flash.
 
@@ -69,7 +69,7 @@ const WIRELESS = [
 ] as const;
 
 for (const [board, chipId, next, line] of WIRELESS) {
-  test(`wireless device ${board}: Board, Connect, Check, WRITE, verify, Done with the NVS kept and the next step for it`, async ({ page }) => {
+  test(`Bluetooth device ${board}: Board, Connect, Check, WRITE, verify, Done with the NVS kept and the next step for it`, async ({ page }) => {
     await setup(page, { esp: { chipId } });
     await walk(page, 'wireless', board);
     await expect(page.locator('#step-title')).toContainText(label(page, 'Step 3 of 6', 'Schritt 3 von 6'));

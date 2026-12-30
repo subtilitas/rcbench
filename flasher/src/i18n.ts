@@ -25,7 +25,7 @@ const S = {
   task_iomcu: ['Install the IOmcu', 'IOmcu installieren'],
   tsub_panel: ['the screen, start with it', 'der Bildschirm, damit fängst du an'],
   tsub_iomcu: ['the small board RP2350-CAN, it comes second', 'die kleine Platine RP2350-CAN, sie kommt danach'],
-  task_wireless: ['Set up a wireless device', 'Funkgerät einrichten'],
+  task_wireless: ['Set up a Bluetooth device', 'Bluetooth-Gerät einrichten'],
   tsub_wireless: ['M5Stack Dial, display node, power node, balance node', 'M5Stack Dial, Anzeigemodul, Leistungsmodul, Auswuchtmodul'],
   task_c6: ['Repair the panel\'s C6 radio', 'C6-Funk des Panels reparieren'],
   tsub_c6: ['over header H4 and a USB-to-UART adapter', 'über Stiftleiste H4 und einen USB-UART-Adapter'],
@@ -176,8 +176,8 @@ const S = {
     'Dieser Browser hat weder Web Serial noch WebUSB. Die Seite schreibt Firmware nur in Chrome oder Edge auf einem Desktop-Computer (Windows, macOS, Linux, ChromeOS). Firefox und Safari bieten keine der beiden Schnittstellen.',
   ],
   noSerial: [
-    'This browser has no Web Serial: the panel and the wireless devices need Chrome or Edge on a desktop computer.',
-    'Dieser Browser hat kein Web Serial: Panel und Funkgeräte brauchen Chrome oder Edge auf einem Desktop-Computer.',
+    'This browser has no Web Serial: the panel and the Bluetooth devices need Chrome or Edge on a desktop computer.',
+    'Dieser Browser hat kein Web Serial: Panel und Bluetooth-Geräte brauchen Chrome oder Edge auf einem Desktop-Computer.',
   ],
   noUsb: [
     'This browser has no WebUSB: the IOmcu needs Chrome or Edge on a desktop computer.',

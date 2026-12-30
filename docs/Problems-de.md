@@ -706,10 +706,10 @@ Problem 39
   Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des
   IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig
   ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis
-  es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird
-  aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil
-  bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V
-  bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
+  es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät
+  wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten
+  `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`,
+  `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
   `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig
   ist.`
 - **Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des

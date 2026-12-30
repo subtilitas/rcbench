@@ -19,7 +19,7 @@ the fold "Technical details" (see "The short path").
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
 | Install the IOmcu | IOmcu on the rbmod carrier (marked recommended), IOmcu wired by hand without a carrier, IOmcu on the servo node(9x) | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
-| Set up a wireless device | display node, servo node, 1.85 round node, 1.69 node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
+| Set up a Bluetooth device | display node, servo node, 1.85 round node, 1.69 node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
 | Write a file of my own (Advanced only) | all 14 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
@@ -149,7 +149,7 @@ aborted). Without a valid entry the factory application counts, else ota_0.
 
 The head: the image header (chip ID at byte 12), `esp_app_desc_t` at byte 32
 (project name, version), and from v0.23.13 on the role record
-`bleota_role_t` of the wireless devices at byte 288
+`bleota_role_t` of the Bluetooth devices at byte 288
 (`protocols/bleota/include/bleota.h`). The firmware the page knows, from the
 repository's sources:
 
@@ -631,7 +631,7 @@ rbmod image: they offer the IOmcu image alone.
 a wizard: no browser code, unit tests in `test/tasks.test.ts`,
 `test/release.test.ts` and `test/wizard.test.ts`.
 
-- First screen: 4 tasks, panel, IOmcu, wireless device, and the C6 radio
+- First screen: 4 tasks, panel, IOmcu, Bluetooth device, and the C6 radio
   repair last. The Advanced switch adds "Write a file of my own" with all 14 boards.
 - Steps: Task, Board (tasks of several boards) or Prepare (C6 repair),
   Connect, Check, Write, Done.

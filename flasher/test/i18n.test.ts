@@ -154,7 +154,7 @@ test('Done: the Dial names its kept binding after a write that kept the NVS, and
 });
 
 test('German device names follow the panel: Auswuchtmodul, Leistungsmodul, C6-Funk', () => {
-  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Modul|Funkchip/, key);
+  for (const key of ALL_KEYS) assert.doesNotMatch(strings(key)[1], /Balance-Modul|Funkchip|Funkgerät/, key);
   assert.equal(t('de', 'b_node-bal'), 'Auswuchtmodul');
   assert.equal(t('de', 'b_node-pwr'), 'Leistungsmodul');
 });
