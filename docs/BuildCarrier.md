@@ -211,8 +211,8 @@ shows all parts of the bench apart from each other.
 
 | Part | Screw | Length | Count | Insert |
 | --- | --- | --- | --- | --- |
-| Carrier, on its 6 posts | M3, pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
-| XT60 socket, from outside | M3, countersunk | 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
+| Carrier, on its 6 posts | M3, countersunk or pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
+| XT60 socket, from outside | M3, countersunk | 6mm or 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
 | Panel, from the back | M2.5, countersunk | 16mm | 4 | none: the thread is in the panel |
 | PD mini, from the back | the 4 screws the PD mini comes with; as a spare M2, countersunk, head at most 3.6mm | spare: 4mm, at most 5mm | 4 | none: the thread is in the PD mini |
 | USB-C socket | M3, countersunk | 6mm | 2 | none: the thread is in the socket |
@@ -220,6 +220,9 @@ shows all parts of the bench apart from each other.
 The socket is the end of the USB-C extension. Before you close it in, plug the
 charger into the socket and measure 15V at M6, as under
 [First power](#first-power).
+
+Two kinds of screw are enough: 10 countersunk M3 × 6mm and 4 countersunk
+M2.5 × 16mm.
 
 Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
 case under it. An M2.5 × 20mm screw hits the panel.
