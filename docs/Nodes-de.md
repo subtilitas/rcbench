@@ -71,7 +71,7 @@ enthält den Hinweis des Projekts.
 | Waveshare ESP32-C6-Zero | ESP32-C6FH4 mit 4MB Flash im Gehäuse, USB-C (USB Serial/JTAG), LDO (Low-Dropout-Regler) vom 5V-Pin auf 3,3V: ME6217C33M5G laut Schaltplan von Waveshare, ME6217C33M6G laut Angebot des Händlers; welches Teil auf den gelieferten Boards sitzt, ist nicht bestätigt, RGB-LED WS2812 an GPIO8, Taste BOOT an GPIO9, Taste RESET |
 | Lade- und Boost-Modul GERUI CD42 | lädt die Zelle über VIN (4,5V bis 5V) und erzeugt aus ihr 5V an OUT |
 | eine 1S-LiPo-Zelle | an BAT des CD42 |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1: Aufdruck des Shunts 0m50, MODUL-SHUNT auf 500µΩ stellen, Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | 2 × 200kΩ, 1 × 100nF | der Akku-Spannungsteiler |
 | 2 × 2,2kΩ | I2C-Pull-ups (Inter-Integrated Circuit) auf 3,3V |
 
@@ -477,7 +477,7 @@ darauf nicht.
 | Teil | Zweck |
 | --- | --- |
 | LCDWIKI ES3C28P | ESP32-S3R8: 8MB Octal-PSRAM im Gehäuse, 16MB QSPI-Flash; 2,8" IPS 240 × 320, ILI9341V über 4-Draht-SPI; kapazitiver Touch FT6336G an I2C-Adresse 0x38; Audio-Codec ES8311 an 0x18, nicht benutzt; USB-C (USB Serial/JTAG des Chips); 1,25mm-Buchsen für I2C, UART, 4 GPIO, eine 3,7V-Zelle und einen Lautsprecher; BOOT-Taste an IO0; RESET-Taste |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1: Aufdruck des Shunts 0m50, MODUL-SHUNT auf 500µΩ stellen, Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | ein 5V-Abwärtswandler | aus dem Pack an seinem Stecker gespeist, vor dem Shunt; sein Strom wird nicht gemessen |
 
 ### Pins
