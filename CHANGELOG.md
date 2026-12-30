@@ -6,6 +6,17 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps
+  from the parts to the closed case, each with a picture. Home, the README, the sidebar, Parts on Amazon.de, First run and
+  Build the carrier link to it. `hardware/carrier/gen_build_pictures.py` draws its pictures, `--check` compares them. The two
+  pictures of the case say USB-C charger and Steckernetzteil as the guide does.
+- Documentation: [Build the carrier](docs/BuildCarrier.md) names the USB-C plug breakout of the PD mini's input in the parts,
+  the STOP button's tabs, the two 120Ω ends of the bus, and the plugs that must not be mixed up: H11 goes to J7 pin by pin, and
+  the heartbeat cable goes into J3, not J9. The XT60 socket is an output only. The USB-C board is 31mm x 20mm, not 30mm.
+- Documentation and bench configurator: the panel's 120Ω termination H5 is a resistor soldered at the factory with nothing to
+  set; the configurator called it a jumper. The INA228 module with XT90 plugs has a shunt of 500µΩ (print 0m50): NODE SHUNT goes
+  to 500µΩ. The pages of the 1.69 node and the angle node say to check the polarity of the cell before it is plugged in.
+- Documentation and panel help: the German glossary and Problem pages speak of the supply voltage where they said Strom.
 - The models and pictures of the USB-C PD trigger board and of the rbmod
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
