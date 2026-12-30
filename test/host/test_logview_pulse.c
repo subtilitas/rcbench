@@ -468,9 +468,9 @@ TEST_CASE(the_pulse_axis_speaks_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/* Over the pulse: - + FIT grey, A|B and < take two cursors, the line under
+/* Over the pulse: - + FIT grey, CURSOR and < take two cursors, the line under
  * the plot is in us, and each figure matches a direct sum over the rows
- * from A to B (every row of the run is drawn). */
+ * whose pulse lies from A's to B's (every row of the run is drawn). */
 TEST_CASE(two_cursors_work_over_the_pulse)
 {
     char got[160];
@@ -486,20 +486,27 @@ TEST_CASE(two_cursors_work_over_the_pulse)
     }
     const int b = log_viewer_cursor_b();
     CHECK_EQ(log_viewer_cursor_a(), a);
-    CHECK_EQ(b, a - 20);
+    CHECK(b != a);
     log_viewer_readout(got, sizeof(got));
     CHECK(strstr(got, "A ") == got);
     CHECK(strstr(got, "us  |  B ") != NULL);
     const log_data_t *d = log_viewer_data();
     for (int k = 1; k < d->n_fields; ++k) {
-        log_span_t sp;
-        REQUIRE(log_viewer_span(k, &sp));
+        log_meas_t m;
+        REQUIRE(log_viewer_meas(k, &m));
+        const float *x = d->value[0];
         double sum = 0.0;
-        for (int i = b; i <= a; ++i) {
-            sum += (double)d->value[k][i];
+        int n = 0;
+        for (int i = 0; i < d->count; ++i) {
+            if (x[i] >= fminf(x[a], x[b]) && x[i] <= fmaxf(x[a], x[b])) {
+                sum += (double)d->value[k][i];
+                ++n;
+            }
         }
-        CHECK_EQ(sp.n, 21);
-        CHECK(fabs((double)sp.mean - sum / 21.0) < 1e-4);
+        CHECK(n > 0);
+        CHECK_EQ(m.n, n);
+        CHECK(fabs(m.mean - sum / n) < 1e-9);
+        CHECK(!m.has_slope);
     }
     draw();
     /* X AXIS: TIME loads the run again with one cursor. */

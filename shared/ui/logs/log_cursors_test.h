@@ -11,6 +11,7 @@
 #pragma once
 
 #include "log_cursors.h"
+#include "log_meas.h"
 
 /**
  * @brief Cursor A's row.
@@ -20,7 +21,7 @@ int log_viewer_cursor_a(void);
 
 /**
  * @brief Cursor B's row.
- * @return the row, -1 before A|B set it or with no data.
+ * @return the row, -1 before CURSOR set it or with no data.
  */
 int log_viewer_cursor_b(void);
 
@@ -31,18 +32,27 @@ int log_viewer_cursor_b(void);
 bool log_viewer_moves_b(void);
 
 /**
- * @brief Series @p k's figures from cursor A to cursor B.
+ * @brief Series @p k's figures between the cursors, as its card has them.
  * @param k    The series, 0 to the plot's series less 1.
  * @param out  Takes the figures; not NULL.
- * @return true with two cursors and a value between them.
+ * @return true with two cursors; false while they wait for the finger to
+ *         lift.
  */
-bool log_viewer_span(int k, log_span_t *out);
+bool log_viewer_meas(int k, log_meas_t *out);
 
 /**
- * @brief The line under the plot, right-aligned in the label row: with
- *        one cursor its x and row (`pulse 1500us   row 27 of 52`,
- *        `t = 1.200s   sample 13/40`), with two both and their distance
- *        (`A 1.200s  |  B 2.000s  |  B-A 0.800s`).
+ * @brief Whether the cards show the figures between the cursors.
+ * @return true with ANALYSIS on.
+ */
+bool log_viewer_figures(void);
+
+/**
+ * @brief The line under the plot, right-aligned in the label row.
+ *
+ * With one cursor its x and row (`pulse 1500us   row 27 of 52`,
+ * `t = 1.200s   sample 13/40`), with two both, their distance and its
+ * frequency (`A 1.200s  |  B 2.000s  |  B-A 0.800s  |  1.25Hz`).
+ *
  * @param out  Takes the line.
  * @param n    Bytes at @p out.
  */

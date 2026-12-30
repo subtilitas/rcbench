@@ -643,25 +643,13 @@ static void render_rows(gfx_canvas_t *c)
     int ci = (s.cursor >= 0 && s.cursor < s.data.count) ? s.cursor : 0;
     for (int k = 0; k < s.data.n_fields; ++k) {
         gfx_rect_t chip = gfx_rect_make(CHIP_X + k * (CHIP_W + CHIP_GAP), CHIP_Y,
-                                        CHIP_W, CHIP_H);
+                                        CHIP_W, s.chip_h);
         gfx_color_t col = lv_series_col(k);
         ui_well(c, chip, UI_PANEL);
         lv_series_mark(c, gfx_rect_make(chip.x, chip.y + UI_CHAMFER_SM, chip.w,
                                         chip.h - UI_CHAMFER_SM), k, col);
-        /* With two cursors: the name and the mean between them, the
-         * minimum and maximum under them (log_cursors.c). */
-        char top[48];
-        if (lv_chip_lines(k, 2, top, sizeof(top), line, sizeof(line))) {
-            const int tw = gfx_text_width(LV_FONT_LABEL, top, 1);
-            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2,
-                                         chip.w - 28 - tw, 20),
-                        s.data.field[k].name, LV_FONT_LABEL, UI_TEXT, 1,
-                        GFX_ALIGN_LEFT);
-            gfx_text_in(c, gfx_rect_make(chip.x + 12, chip.y + 2, chip.w - 20,
-                                         20),
-                        top, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
-            gfx_text(c, chip.x + 12, chip.y + 24, line, LV_FONT_FINE,
-                     UI_TEXT_FAINT, 1);
+        if (lv_two_cursors()) {
+            lv_draw_card(c, chip, k, 2, col, UI_TEXT);
             continue;
         }
         /* The name over the range at the left, the value at the cursor
@@ -670,9 +658,7 @@ static void render_rows(gfx_canvas_t *c)
                     s.data.field[k].name, LV_FONT_LABEL, UI_TEXT, 1,
                     GFX_ALIGN_LEFT);
 
-        char val[16];
-        ui_fmt(val, sizeof(val), s.data.value[k][ci], 2);
-        snprintf(line, sizeof(line), "%s%s", val, s.data.field[k].unit);
+        lv_value_at(line, sizeof(line), k, ci, 2);
         gfx_rect_t box = gfx_rect_make(chip.x + 12, chip.y + 22, chip.w - 20, 20);
         gfx_text_in(c, box, line, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
 
@@ -712,7 +698,8 @@ static void render_rows(gfx_canvas_t *c)
         gfx_vline(c, cx, PV_Y, PV_H, LV_CURSOR_COL);
         for (int k = 0; k < s.data.n_fields; ++k) {
             int x = cx - PV_X;
-            if (lv_plot.span[k][x][0] == PV_EMPTY) {
+            if (lv_plot.span[k][x][0] == PV_EMPTY
+                || !log_data_have(&s.data, k, s.cursor)) {
                 continue;
             }
             int y = (lv_plot.span[k][x][0] + lv_plot.span[k][x][1]) / 2;
@@ -756,6 +743,58 @@ static void render_rows(gfx_canvas_t *c)
 }
 
 /**
+ * @brief Draws a footer key of two lines: its name in 10 x 20 and under it in
+ *        8 x 16 what a tap does, or on a grey key why it takes none.
+ * @param c     the canvas
+ * @param b     the PV_B_ button
+ * @param name  its name
+ * @param what  the second line
+ * @param on    it is chosen: a bar at its foot
+ */
+static void render_key2(gfx_canvas_t *c, int b, ui_text_id_t name,
+                        ui_text_id_t what, bool on)
+{
+    const gfx_rect_t r = lv_button_rect(b);
+    const bool en = lv_button_enabled(b);
+    const gfx_color_t ink = (en && !ui_buttons_resting()) ? UI_TEXT
+                                                          : UI_TEXT_OFF;
+    ui_button_font(c, r, NULL, UI_PANEL_HI, s.press_btn == b && !s.more_open,
+                   en, LV_FONT_LABEL);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 6, r.w, 20), ui_tr(name),
+                LV_FONT_LABEL, ink, 1, GFX_ALIGN_CENTER);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 27, r.w, 16), ui_tr(what),
+                LV_FONT_FINE, en ? UI_TEXT_DIM : UI_TEXT_OFF, 1,
+                GFX_ALIGN_CENTER);
+    if (on) {
+        gfx_fill_rect(c, r.x + 12, r.y + r.h - 7, r.w - 24, 3, UI_ACCENT);
+    }
+}
+
+/**
+ * @brief Draws CURSOR and ANALYSIS.
+ * @param c the canvas
+ */
+static void render_cursor_keys(gfx_canvas_t *c)
+{
+    const bool two = lv_two_cursors();
+    /* Why there is no second cursor, or what the key does. */
+    const ui_text_id_t none = lt_shown()           ? TX_LOG_CUR_GRAPH
+                              : lc_shown()         ? TX_LOG_CUR_ONE_FILE
+                              : !lv_cursor_room()  ? TX_LOG_CUR_ONE_ROW
+                                                   : (ui_text_id_t)0;
+    render_key2(c, PV_B_AB, TX_LOG_KEY_CURSOR,
+                (none != (ui_text_id_t)0) ? none
+                : two                     ? TX_LOG_CUR_REMOVE
+                                          : TX_LOG_CUR_SET, false);
+    render_key2(c, PV_B_ANA, TX_LOG_KEY_ANALYSIS,
+                lt_shown()    ? TX_LOG_CUR_GRAPH
+                : !two        ? TX_LOG_ANA_NEEDS
+                : s.analysis  ? TX_LOG_ANA_HIDE
+                              : TX_LOG_ANA_SHOW,
+                s.analysis && two && !lt_shown());
+}
+
+/**
  * @brief Draws the plot view: the summary, GRAPH | TABLE, the time plot
  *        (render_rows()), a file's graph (lg_render()), a comparison
  *        (lc_render()) or the table (lt_render()), the
@@ -783,6 +822,7 @@ static void render_plot(gfx_canvas_t *c)
                                  lt_tabs_on() ? LT_SUM_W : LV_W - 8, 20),
                 line, LV_FONT_LABEL, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
     lt_render_tabs(c);
+    lv_layout();
     lv_readout_prepare();
     if (lt_shown()) {
         lt_render(c);
@@ -809,15 +849,14 @@ static void render_plot(gfx_canvas_t *c)
         int btn;              /* the PV_B_ button */
         ui_text_id_t label;   /* its label, 0 for the glyph */
         const char *glyph;    /* < > - + */
-    } keys[6] = {
+    } keys[5] = {
         { PV_B_PREV, (ui_text_id_t)0, "<" },
         { PV_B_NEXT, (ui_text_id_t)0, ">" },
         { PV_B_OUT, (ui_text_id_t)0, "-" },
         { PV_B_IN, (ui_text_id_t)0, "+" },
         { PV_B_FIT, TX_LOG_KEY_FIT, NULL },
-        { PV_B_AB, TX_LOG_KEY_AB, NULL },
     };
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 5; ++i) {
         const int b = keys[i].btn;
         if (lc_shown() && !lt_shown() && (b == PV_B_OUT || b == PV_B_IN)) {
             continue;  /* QUANTITY stands there (lc_render_footer()) */
@@ -827,13 +866,7 @@ static void render_plot(gfx_canvas_t *c)
                        UI_PANEL_HI, s.press_btn == b && !s.more_open,
                        lv_button_enabled(b), LV_FONT_LABEL);
     }
-    if (lv_two_cursors()) {
-        /* A bar under the letter of the cursor moved: A|B's A or B. */
-        const gfx_rect_t r = PV_AB;
-        const int cx = r.x + r.w / 2;
-        gfx_fill_rect(c, s.cursor_b ? cx + 5 : cx - 15, r.y + r.h - 10, 10,
-                      3, UI_ACCENT);
-    }
+    render_cursor_keys(c);
     ui_button_font(c, PV_MORE, TR(LOG_MORE), UI_PANEL_HI,
                    s.press_btn == PV_B_MORE || s.more_open, true,
                    LV_FONT_LABEL);

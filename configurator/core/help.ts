@@ -36,7 +36,7 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
   ),
   angle: t(
     'Measures the servo horn angle with an AS5600 magnetic sensor on the output shaft: 12-bit resolution, 500 readings per second.',
-    'Erfasst den Winkel des Ruderhorns mit einem AS5600-Magnetsensor an der Abtriebswelle: 12 Bit Auflösung, 500 Messwerte pro Sekunde.',
+    'Erfasst den Winkel des Servohorns mit einem AS5600-Magnetsensor an der Abtriebswelle: 12 Bit Auflösung, 500 Messwerte pro Sekunde.',
   ),
   anglenode: t(
     `Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in the ${FRESH.NS_TX_R_ANGLE} role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ${EN.SVL_ANGLE_SOURCE} NODE the servo test, the LIMIT RUN, ${EN.SVH_RUDDER}, ${EN.SVH_RAUTO} and LIVE read it.`,

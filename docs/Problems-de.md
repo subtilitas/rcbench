@@ -1057,9 +1057,9 @@ Problem 55
 Problem 56
 
 - **Was du siehst:** eine Zeile auf der Seite HITEC nennt ein blockiertes
-  Ruderhorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die
+  Servohorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die
   keinen Anschlag fand.
-- **Warum:** SERVO BEWEGEN bewegt das Ruderhorn durch Befehle und beurteilt
+- **Warum:** SERVO BEWEGEN bewegt das Servohorn durch Befehle und beurteilt
   jeden Durchlauf. Ein Klemmen setzt das Horn auf die letzte freie Position
   abzüglich 75 Zählwerte (1,0°) Richtung NEUTRAL zurück und beendet die
   Schleife. Ein Klemmen ist kein Fehler, und die Versorgung bleibt ein. Ein
@@ -1068,15 +1068,15 @@ Problem 56
 
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
-| `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Die Position bleibt mehr als 150 Zählwerte hinter einem Befehl zurück, der steht oder nach außen geht, bei 2 Durchläufen hintereinander. |
-| `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Der Strom des PD mini bleibt 400ms bei 80% der Strombegrenzung der Sitzung oder darüber. |
-| `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Der AS5600-Winkel bewegt sich weniger als die Hälfte einer befohlenen Änderung von 3° oder mehr. |
+| `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` | Die Position bleibt mehr als 150 Zählwerte hinter einem Befehl zurück, der steht oder nach außen geht, bei 2 Durchläufen hintereinander. |
+| `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` | Der Strom des PD mini bleibt 400ms bei 80% der Strombegrenzung der Sitzung oder darüber. |
+| `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.` | Der AS5600-Winkel bewegt sich weniger als die Hälfte einer befohlenen Änderung von 3° oder mehr. |
 | `Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.` | Der Ausgang des PD mini zeigt aus oder liefert keinen Wert. |
 | `Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.` | Ein Messwert des AS5600 vom Start ist weg. |
 | `Nach SERVO BEWEGEN sind die Servowerte nicht bekannt. Tippe vor dem Schreiben auf ALLES AUSLESEN.` | Ein hartes Ende ließ die Servowerte unbekannt. Die Schreibfreigabe bleibt zu, bis ALLES AUSLESEN läuft. |
 | `In 40s kein Anschlag gefunden. Die Suche endete bei 3100.` | 40s nach dem Tippen, der Weg zu NEUTRAL eingeschlossen, fanden kein Klemmen. Die Änderungen bleiben unverändert. |
 | `ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.` | Ein zweites Tippen auf die Taste beendete die Suche. Die Änderungen bleiben unverändert. |
-| `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.` | Das Klemmen liegt dort, wo der Endpunkt nicht außerhalb von NEUTRAL läge. Die Änderungen bleiben unverändert. |
+| `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Servohorn und Gestänge.` | Das Klemmen liegt dort, wo der Endpunkt nicht außerhalb von NEUTRAL läge. Die Änderungen bleiben unverändert. |
 
 - **Mehr:** [Hitec: SERVO BEWEGEN und ANSCHLAG SUCHEN](HitecMove-de.md)
 

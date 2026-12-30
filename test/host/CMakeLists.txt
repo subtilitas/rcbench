@@ -683,6 +683,7 @@ foreach(suite
     log_info
     log_label
     log_marks
+    log_meas
     log_name
     log_numbers
     log_open
@@ -701,6 +702,7 @@ foreach(suite
     logview_cursors
     logview_cuts
     logview_delete
+    logview_grab
     logview_graph
     logview_layout
     logview_pages
@@ -1303,6 +1305,7 @@ rcbench_suite(plane_batch_fine)
 rcbench_suite(plane_batch_ways)
 rcbench_suite(plane_batch_axis)
 rcbench_suite(plane_batch_silent)
+rcbench_suite(plane_batch_sense)
 rcbench_suite(plane_batch_sum)
 rcbench_suite(plane_sum_page)
 target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
@@ -1323,7 +1326,7 @@ foreach(share 1 2)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_silent plane_batch_sum plane_sum_page plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_silent plane_batch_sense plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         ${RCBENCH_UI_PRIVATE})
@@ -2550,6 +2553,18 @@ add_test(NAME log_figures
 # copies them).
 set_tests_properties(log_figures PROPERTIES REQUIRED_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/reader-figures.json;${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cases")
+
+# The figures between LOGS' two cursors, as JSON: the browser log viewer's
+# (viewer/src/plot) are held to them by its unit tests.
+# `cursor_figures --write` with the same argument rewrites the file.
+add_executable(cursor_figures cursor_figures.c)
+target_link_libraries(cursor_figures PRIVATE ${UNDER_TEST})
+target_compile_options(cursor_figures PRIVATE ${STRICT})
+add_test(NAME cursor_figures
+    COMMAND cursor_figures --check viewer/test/cursor-figures.json
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+set_tests_properties(cursor_figures PROPERTIES REQUIRED_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cursor-figures.json")
 
 # Batches of a plane and what the panel reads out of them, as JSON: the
 # browser log viewer's SUMMARY (viewer/src/plane) is held to them by its unit

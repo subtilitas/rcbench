@@ -1,16 +1,13 @@
 /**
  * @file
- * @brief The arithmetic of LOGS' two cursors and zoom keys (log_span.h):
- *        the figures between two rows against a direct sum, in either
- *        order, over one row, with cells that hold no number and with rows
- *        left out; the window of `+` and `-` in rows at both ends of a
- *        file, at the narrowest window and at the whole file; the range of
- *        time they ask for; the rows a knob's turn is worth.
+ * @brief The arithmetic of LOGS' zoom keys and the knob (log_span.h): the
+ *        window of `+` and `-` in rows at both ends of a file, at the
+ *        narrowest window and at the whole file; the range of time they ask
+ *        for; the rows a knob's turn is worth.
  *
- * The failures under test: a span that drops its last row or takes one
- * past it; a mean summed in float that drifts over 60,000 rows; a zoom
- * that moves the cursor's row across the plot, leaves the file or goes
- * under 8 rows; a knob whose remainder loses steps or changes sign.
+ * The failures under test: a zoom that moves the cursor's row across the
+ * plot, leaves the file or goes under 8 rows; a knob whose remainder loses
+ * steps or changes sign.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,98 +17,6 @@
 #include "greatest.h"
 
 #include "log_span.h"
-
-/** @brief A series of 60,000 rows: a ramp with a step, as a run holds. */
-#define ROWS 60000
-static float g_v[ROWS];
-
-/** @brief Fill g_v: 0.001 x i, plus 5 from row 30,000. */
-static void fill(void)
-{
-    for (int i = 0; i < ROWS; ++i) {
-        g_v[i] = 0.001f * (float)i + ((i >= 30000) ? 5.0f : 0.0f);
-    }
-}
-
-/** @brief Rows taken by every other row: the even ones. */
-static bool even(int row, void *ctx)
-{
-    (void)ctx;
-    return (row % 2) == 0;
-}
-
-/* The figures of a stretch against a sum taken here, row by row. */
-TEST_CASE(the_figures_match_a_direct_sum_in_either_order)
-{
-    fill();
-    const int pairs[][2] = { { 0, ROWS - 1 }, { 29990, 30010 },
-                             { 41234, 12 }, { 7, 7 } };
-    for (unsigned p = 0; p < sizeof(pairs) / sizeof(pairs[0]); ++p) {
-        const int a = pairs[p][0] < pairs[p][1] ? pairs[p][0] : pairs[p][1];
-        const int b = pairs[p][0] < pairs[p][1] ? pairs[p][1] : pairs[p][0];
-        double sum = 0.0;
-        float lo = g_v[a];
-        float hi = g_v[a];
-        for (int i = a; i <= b; ++i) {
-            sum += g_v[i];
-            lo = (g_v[i] < lo) ? g_v[i] : lo;
-            hi = (g_v[i] > hi) ? g_v[i] : hi;
-        }
-        log_span_t sp;
-        CHECK(log_span_stats(g_v, pairs[p][0], pairs[p][1], NULL, NULL, &sp));
-        CHECK_EQ(sp.n, b - a + 1);
-        CHECK_FEQ(sp.min, lo);
-        CHECK_FEQ(sp.max, hi);
-        const double want = sum / (double)(b - a + 1);
-        CHECK(fabs((double)sp.mean - want) < 1e-5);
-    }
-}
-
-/* One row: its value three times.  Both ends taken: rows 10 to 12 are 3. */
-TEST_CASE(a_span_takes_both_of_its_rows)
-{
-    const float v[5] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f };
-    log_span_t sp;
-    CHECK(log_span_stats(v, 2, 2, NULL, NULL, &sp));
-    CHECK_EQ(sp.n, 1);
-    CHECK_FEQ(sp.min, 3.0f);
-    CHECK_FEQ(sp.max, 3.0f);
-    CHECK_FEQ(sp.mean, 3.0f);
-    CHECK(log_span_stats(v, 4, 1, NULL, NULL, &sp));
-    CHECK_EQ(sp.n, 4);
-    CHECK_FEQ(sp.min, 2.0f);
-    CHECK_FEQ(sp.max, 5.0f);
-    CHECK_FEQ(sp.mean, 3.5f);
-}
-
-/* A cell with no number is no value; a span of only such cells has none. */
-TEST_CASE(cells_without_a_number_are_left_out)
-{
-    const float v[5] = { NAN, NAN, 2.0f, INFINITY, 6.0f };
-    log_span_t sp;
-    CHECK(!log_span_stats(v, 0, 1, NULL, NULL, &sp));
-    CHECK_EQ(sp.n, 0);
-    CHECK_FEQ(sp.mean, 0.0f);
-    CHECK(log_span_stats(v, 0, 4, NULL, NULL, &sp));
-    CHECK_EQ(sp.n, 2);
-    CHECK_FEQ(sp.min, 2.0f);
-    CHECK_FEQ(sp.max, 6.0f);
-    CHECK_FEQ(sp.mean, 4.0f);
-    CHECK(!log_span_stats(NULL, 0, 4, NULL, NULL, &sp));
-    CHECK(!log_span_stats(v, 0, 4, NULL, NULL, NULL));
-}
-
-/* The rows a picture draws only: the odd rows are left out. */
-TEST_CASE(rows_the_caller_leaves_out_are_not_taken)
-{
-    const float v[6] = { 1.0f, 100.0f, 3.0f, -100.0f, 5.0f, 100.0f };
-    log_span_t sp;
-    CHECK(log_span_stats(v, 0, 5, even, NULL, &sp));
-    CHECK_EQ(sp.n, 3);
-    CHECK_FEQ(sp.min, 1.0f);
-    CHECK_FEQ(sp.max, 5.0f);
-    CHECK_FEQ(sp.mean, 3.0f);
-}
 
 /* + halves around the cursor's row, - doubles; the row keeps its place. */
 TEST_CASE(zoom_keeps_the_cursors_row_at_its_place)
@@ -223,10 +128,6 @@ TEST_CASE(the_knob_is_a_row_each_256_steps_and_keeps_the_rest)
 
 int main(void)
 {
-    RUN(the_figures_match_a_direct_sum_in_either_order);
-    RUN(a_span_takes_both_of_its_rows);
-    RUN(cells_without_a_number_are_left_out);
-    RUN(rows_the_caller_leaves_out_are_not_taken);
     RUN(zoom_keeps_the_cursors_row_at_its_place);
     RUN(zoom_at_both_ends_of_the_file_stays_inside_it);
     RUN(zoom_stops_at_8_rows_and_at_a_file_of_fewer);

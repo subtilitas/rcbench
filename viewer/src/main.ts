@@ -1,7 +1,7 @@
 // The page: up to 4 files picked or dropped, read with the panel's reader
 // rules and drawn as one lane a quantity over one x axis: the run's time,
 // or the pulse or step of a LIMIT RUN and a RUDDER AUTO file, with a
-// cursor and zoom; the files' legend, GRAPH and TABLE, and the graph saved
+// cursor or two and zoom; the files' legend, GRAPH and TABLE, and the graph saved
 // as a PNG file.  A plane's files show its batch instead (page/plane.ts),
 // from where a run opens as a file does.  Nothing leaves the browser.
 
@@ -10,8 +10,9 @@ import { FILE_COLORS, LOG_MAX_COLUMNS, type PresetId } from './gen/tables.ts';
 import { type Lang, graphText, kindText, t } from './i18n.ts';
 import { bindLang, browserStore, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
 import { byteString, shown } from './reader/bytes.ts';
-import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xValue } from './plot/draw.ts';
+import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xPixel, xValue } from './plot/draw.ts';
 import { laneLook } from './plot/series.ts';
+import { REACH_MOUSE, REACH_TOUCH, type Tag, grabbed, rowInWindow, rowNear, secondRow } from './plot/pair.ts';
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
 import {
   type Layout, type Run, type ViewMode, canPulse, fieldOf, firstLanes, firstRow, pulseUnit, laneField, joinRefusal, laneScale, layoutOf,
@@ -23,7 +24,9 @@ import { renderLegend } from './page/legend.ts';
 export { VIEWER_MAX_ROWS } from './runs.ts';
 
 interface State {
-  runs: Run[]; mode: ViewMode; lays: Layout[]; axis: Axis; shown: number[]; win: Window; cursor: number;
+  runs: Run[]; mode: ViewMode; lays: Layout[]; axis: Axis; shown: number[]; win: Window;
+  /** The row of the cursor moved, the row of the other one (-1 with one cursor), and that the one moved is B. */
+  cursor: number; other: number; movesB: boolean;
   tab: 'GRAPH' | 'TABLE'; refusals: string[];
 }
 
@@ -36,6 +39,9 @@ let lastFiles: { name: string; text: string }[] = [];
 const loads = new Latest();
 /** A plane is open: what a run opened from it goes back to. */
 let plane = false;
+/** The code of two cursors, loaded once the first file is open. */
+let pairs: typeof import('./page/pair.ts') | null = null;
+const loadPairs = async (): Promise<void> => { pairs ??= await import('./page/pair.ts'); };
 /** A paint asked for and not yet drawn: pointer moves paint once a frame. */
 let frame = 0;
 
@@ -51,6 +57,7 @@ function look(): Look {
   };
 }
 
+const movesButtons = (): NodeListOf<HTMLButtonElement> => document.querySelectorAll<HTMLButtonElement>('#moves button');
 const laneH = (): number => (window.innerWidth < 600 ? 96 : 132);
 
 function texts(): void {
@@ -73,8 +80,9 @@ function texts(): void {
   $('k-in').setAttribute('aria-label', t(lang, 'zoomIn'));
   set('k-fit', 'fit');
   set('k-png', 'savePng');
+  set('moves-label', 'moves');
+  for (const b of movesButtons()) b.setAttribute('aria-label', t(lang, 'moveOne', { c: b.dataset.c! }));
   $('plot').setAttribute('aria-label', t(lang, 'plotLabel'));
-  set('help', 'help');
   set('cols-sum', 'series');
   set('table-cap', 'cursor');
   set('th-name', 'colName');
@@ -206,6 +214,8 @@ function relayout(s: State, reset: boolean): void {
   if (reset) {
     s.win = full;
     s.cursor = firstRow(s.lays[0]!);
+    s.other = -1;
+    s.movesB = false;
     s.shown = defaultLanes(s);
   } else {
     s.win = clampTo(s.win, s.axis);
@@ -228,6 +238,13 @@ function xText(s: State, v: number): string {
   return u === 's' ? `${v.toFixed(3)}s` : `${v.toFixed(u === 'us' ? 0 : 2)}${u === 'deg' ? '°' : u}`;
 }
 
+/** Cursors A and B as the plot names them; empty with one cursor. */
+function tagsOf(s: State): Tag[] {
+  if (s.other < 0) return [];
+  const [moved, other] = [s.lays[0]!.x[s.cursor]!, s.lays[0]!.x[s.other]!];
+  return [{ letter: 'A', x: s.movesB ? other : moved, moved: !s.movesB }, { letter: 'B', x: s.movesB ? moved : other, moved: s.movesB }];
+}
+
 /** The scene the canvas draws: on screen or into the PNG file. */
 function scene(s: State, lh: number, width: number): Scene {
   const lanes = s.shown.map((k) => {
@@ -240,11 +257,14 @@ function scene(s: State, lh: number, width: number): Scene {
   s.runs.forEach((r, k) => {
     if (!r.visible) return;
     const lay = s.lays[k]!;
+    // Another file's row at a cursor: none past the step that breaks its line, or past a row's step on an XY graph.
+    const limit = !lay.time ? minSpanOf(r, lay, { x0: -Infinity, x1: Infinity }) / 7 : r.data.timeName !== '' ? r.threshold / 1000 : 0.5;
     // File 1 draws the field chosen; the others the field of its name and unit.
     const fields = s.shown.map((j) => (k === 0 ? j : laneField(r, ref(s).data.fields[j]!)));
     files.push({
       index: k, layout: lay, data: r.data, threshold: r.threshold, fields,
-      cursor: k === 0 ? s.cursor : Number.isFinite(cursorX) ? nearestRow(lay, cursorX) : -1,
+      cursor: k === 0 ? s.cursor : rowNear(lay, cursorX, limit),
+      other: k === 0 || s.other < 0 ? s.other : rowNear(lay, s.lays[0]!.x[s.other]!, limit),
       values: fields.map((i) => (i >= 0 ? r.data.values[i]! : null)),
       figs: lay.time ? r.cache.get(r.data, s.win, width - LEFT - RIGHT, r.threshold, fields.filter((i) => i >= 0)) : undefined,
     });
@@ -253,17 +273,32 @@ function scene(s: State, lh: number, width: number): Scene {
   const m = matchedRange(s.runs, s.lays, s.mode);
   if (s.mode.preset === 'LIMIT' || s.mode.preset === 'SERVO_PULSE') void loadFigRanges(s);
   return {
-    lanes, files, win: s.win, cursorX, compare, laneH: lh, look: look(), gapText: t(lang, 'gap'), xUnit: shown(xUnitOf(s)),
+    lanes, files, win: s.win, cursorX, tags: tagsOf(s), compare, laneH: lh, look: look(), gapText: t(lang, 'gap'), xUnit: shown(xUnitOf(s)),
     marks: compare ? [] : s.lays[0]!.marks, markText: (kind) => graphText(lang, kind),
     matched: m, matchedText: m !== null ? t(lang, 'matched', { lo: xText(s, m[0]).replace(/[^0-9.\-]+$/, ''), hi: xText(s, m[1]) }) : t(lang, 'noMatched'),
     laneColumn: s.shown.map((k) => ref(s).data.fields[k]!.column), laneLook: s.shown.map((k) => laneLook(ref(s).data.fields[k]!, dark())),
   };
 }
 
+/** What two cursors show, for the page and the PNG file; null with one cursor. */
+function pairOf(s: State, sc: Scene): import('./page/pair.ts').PairModel | null {
+  if (pairs === null || sc.tags.length === 0) return null;
+  const [a, b] = s.movesB ? [s.other, s.cursor] : [s.cursor, s.other];
+  return pairs.pairModel({ lang, scene: sc, timed: s.lays[0]!.time, xText: (v) => xText(s, v) }, a, b);
+}
+
 function readout(s: State, sc: Scene): void {
+  const pair = pairOf(s, sc);
+  $('table').hidden = pair !== null;
+  $('pair').hidden = pair === null;
+  $('moves').hidden = pair === null;
+  $('k-cursor').textContent = `CURSOR: ${t(lang, pair === null ? 'setB' : 'removeB')}`;
+  for (const b of movesButtons()) b.setAttribute('aria-pressed', String((b.dataset.c === 'B') === s.movesB));
+  $('help').textContent = pair === null ? t(lang, 'help') : pairs!.pairHelp(lang);
   const r = ref(s);
   const x = sc.cursorX;
-  $('where').textContent = s.cursor >= 0 ? `${t(lang, 'row', { n: s.cursor + 1 })}${(r.data.timeName !== '' || xName(s.mode) !== '') ? `   ${xText(s, x)}` : ''}` : '';
+  if (pair !== null) pairs!.renderPair($('pair'), pair);
+  $('where').textContent = pair !== null ? pair.line : s.cursor >= 0 ? `${t(lang, 'row', { n: s.cursor + 1 })}${(r.data.timeName !== '' || xName(s.mode) !== '') ? `   ${xText(s, x)}` : ''}` : '';
   const body = ($('table') as HTMLTableElement).tBodies[0]!;
   const rows: HTMLTableRowElement[] = [];
   sc.lanes.forEach((lane, k) => {
@@ -332,6 +367,8 @@ function paint(): void {
   canvas.dataset.x0 = String(s.win.x0);
   canvas.dataset.x1 = String(s.win.x1);
   canvas.dataset.cursor = String(s.cursor);
+  canvas.dataset.other = String(s.other);
+  canvas.dataset.moves = s.other < 0 ? '' : s.movesB ? 'B' : 'A';
   canvas.dataset.files = String(sc.files.length);
   canvas.dataset.matched = sc.matched !== null ? `${sc.matched[0]},${sc.matched[1]}` : '';
   canvas.dataset.marks = sc.marks.filter((m) => !m.level).map((m) => `${m.kind}@${m.at}`).join(' ');
@@ -401,7 +438,7 @@ export function showFiles(files: readonly { name: string; text: string }[], add:
   const mode: ViewMode = sameRef ? st!.mode : { preset: r0.preset };
   const s: State = sameRef
     ? { ...st!, runs, refusals }
-    : { runs, mode, lays: [], axis: { full: { x0: 0, x1: 1 }, minSpan: 0 }, shown: [], win: { x0: 0, x1: 1 }, cursor: 0, tab: 'GRAPH', refusals };
+    : { runs, mode, lays: [], axis: { full: { x0: 0, x1: 1 }, minSpan: 0 }, shown: [], win: { x0: 0, x1: 1 }, cursor: 0, other: -1, movesB: false, tab: 'GRAPH', refusals };
   st = s;
   // A file added keeps the lanes and the cursor; the window becomes the new whole range.
   relayout(s, !sameRef);
@@ -411,6 +448,8 @@ export function showFiles(files: readonly { name: string; text: string }[], add:
   header(s);
   columns(s);
   paint();
+  // Ahead of the press on CURSOR, which without the network finds it here; a failure is met by that press again.
+  loadPairs().catch(() => undefined);
 }
 
 const kindOfRef = (runs: readonly Run[]): string => (runs.length > 0 ? runs[0]!.preset : 'NONE');
@@ -539,8 +578,47 @@ function setCursor(i: number): void {
 }
 
 const moveCursor = (dir: number, count: number): void => {
-  if (st !== null) setCursor(stepRow(st.lays[0]!, st.cursor, dir, count));
+  if (st === null) return;
+  setCursor(stepRow(st.lays[0]!, st.cursor, dir, count));
+  say();
 };
+
+/** Tells a screen reader where the cursor stands, after a key or a button; the pointer's moves are not told. */
+function say(): void {
+  if (st === null) return;
+  const line = $('where').textContent ?? '';
+  $('say').textContent = pairs !== null && st.other >= 0 ? pairs.pairSay(lang, st.movesB ? 'B' : 'A', line) : line;
+}
+
+/** Gives the keys and the taps the other cursor. */
+function swapCursors(s: State): void {
+  [s.cursor, s.other] = [s.other, s.cursor];
+  s.movesB = !s.movesB;
+}
+
+/** CURSOR: sets cursor B inside the window, or takes it away; A stays. */
+async function toggleCursor(): Promise<void> {
+  if (st === null) return;
+  const s = st;
+  if (s.other >= 0) {
+    if (s.movesB) swapCursors(s);
+    s.other = -1;
+  } else {
+    const row = secondRow(s.lays[0]!, s.cursor, s.win);
+    if (row < 0) {
+      $('say').textContent = $('where').textContent = t(lang, 'noSecond');
+      return;
+    }
+    await loadPairs();
+    // Another file, another view or a second press while the code was loaded.
+    if (st !== s || s.other >= 0) return;
+    s.other = secondRow(s.lays[0]!, s.cursor, s.win);
+    if (s.other < 0) return;
+    swapCursors(s);
+  }
+  paint();
+  say();
+}
 
 function zoomBy(factor: number, x?: number): void {
   if (st === null) return;
@@ -562,7 +640,8 @@ async function savePng(): Promise<void> {
   const { PNG_WIDTH, exportPng } = await import('./page/export.ts');
   const header = s.runs.length > 1 ? t(lang, 'compareSummary', { name: shown(ref(s).name), files: s.runs.length, kind: kindText(lang, ref(s).preset) })
     : $('summary').textContent ?? '';
-  exportPng(scene(s, 132, PNG_WIDTH), header, s.runs, look(), `${shown(ref(s).name).replace(/\.[^.]*$/, '')}${s.runs.length > 1 ? '-compare' : ''}.png`);
+  const sc = scene(s, 132, PNG_WIDTH);
+  exportPng(sc, pairOf(s, sc), header, s.runs, look(), `${shown(ref(s).name).replace(/\.[^.]*$/, '')}${s.runs.length > 1 ? '-compare' : ''}.png`);
 }
 
 function wire(): void {
@@ -632,6 +711,15 @@ function wire(): void {
   $('k-in').addEventListener('click', () => zoomBy(0.5));
   $('k-fit').addEventListener('click', fit);
   $('k-png').addEventListener('click', () => void savePng());
+  $('k-cursor').addEventListener('click', () => void toggleCursor());
+  for (const b of movesButtons()) {
+    b.addEventListener('click', () => {
+      if (st === null || st.other < 0) return;
+      if ((b.dataset.c === 'B') !== st.movesB) swapCursors(st);
+      paint();
+      say();
+    });
+  }
 
   const canvas = $<HTMLCanvasElement>('plot');
   const xAt = (e: PointerEvent | WheelEvent): number => {
@@ -644,35 +732,64 @@ function wire(): void {
     if (i >= 0) st.cursor = i;
     paintSoon();
   };
-  let drag: { x: number; win: Window; moved: boolean } | null = null;
+  /** The cursor a press here takes.  One cursor follows the mouse, so the mouse grabs only one of two. */
+  const inReach = (e: PointerEvent): Tag | null => {
+    const mouse = e.pointerType === 'mouse';
+    const s = st!;
+    if (s.cursor < 0 || (mouse && s.other < 0)) return null;
+    const rect = canvas.getBoundingClientRect();
+    const tags = s.other >= 0 ? tagsOf(s) : [{ letter: 'A' as const, x: s.lays[0]!.x[s.cursor]!, moved: true }];
+    return grabbed(e.clientX - rect.left, tags, s.win, rect.width, mouse ? REACH_MOUSE : REACH_TOUCH);
+  };
+  /** The press held: a pan, or the cursor taken with its distance from the pointer in px. */
+  let drag: { id: number; x: number; win: Window; moved: boolean; held: number | null } | null = null;
   canvas.addEventListener('pointerdown', (e) => {
-    if (st === null) return;
+    if (st === null || drag !== null || e.button > 0) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, win: st.win, moved: false };
+    const tag = inReach(e);
+    let held: number | null = null;
+    if (tag !== null) {
+      const rect = canvas.getBoundingClientRect();
+      held = xPixel(tag.x, st.win, rect.width) - (e.clientX - rect.left);
+      if (!tag.moved) swapCursors(st);
+      paintSoon();
+    }
+    drag = { id: e.pointerId, x: e.clientX, win: st.win, moved: false, held };
   });
   canvas.addEventListener('pointermove', (e) => {
     if (st === null) return;
-    if (drag !== null) {
-      const dxPx = e.clientX - drag.x;
-      if (Math.abs(dxPx) > 4) drag.moved = true;
-      if (drag.moved) {
-        const rect = canvas.getBoundingClientRect();
-        const perPx = (drag.win.x1 - drag.win.x0) / Math.max(1, rect.width - LEFT - RIGHT);
-        st.win = clampTo({ x0: drag.win.x0 - dxPx * perPx, x1: drag.win.x1 - dxPx * perPx }, st.axis);
-        paintSoon();
-      }
+    if (drag === null) {
+      const tag = inReach(e);
+      canvas.style.cursor = tag !== null ? 'ew-resize' : '';
+      // One cursor follows the mouse; of two each stays where it was put.
+      if (e.pointerType === 'mouse' && st.other < 0) pointAt(e);
       return;
     }
-    if (e.pointerType === 'mouse') pointAt(e);
+    if (e.pointerId !== drag.id) return;
+    const dxPx = e.clientX - drag.x;
+    if (Math.abs(dxPx) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    const rect = canvas.getBoundingClientRect();
+    if (drag.held !== null) {
+      const x = xValue(e.clientX - rect.left + drag.held, st.win, rect.width);
+      const i = rowInWindow(st.lays[0]!, Math.max(st.win.x0, Math.min(st.win.x1, x)), st.win);
+      if (i >= 0) st.cursor = i;
+    } else {
+      const perPx = (drag.win.x1 - drag.win.x0) / Math.max(1, rect.width - LEFT - RIGHT);
+      st.win = clampTo({ x0: drag.win.x0 - dxPx * perPx, x1: drag.win.x1 - dxPx * perPx }, st.axis);
+    }
+    paintSoon();
   });
   canvas.addEventListener('pointerup', (e) => {
-    if (st !== null && drag !== null && !drag.moved) {
+    if (drag === null || e.pointerId !== drag.id) return;
+    // A tap on a cursor takes it and leaves it where it stands.
+    if (st !== null && !drag.moved && drag.held === null) {
       pointAt(e);
       paint();
     }
     drag = null;
   });
-  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) drag = null; });
   canvas.addEventListener('wheel', (e) => {
     if (st === null) return;
     e.preventDefault();

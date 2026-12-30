@@ -196,8 +196,10 @@ die Leiterbahn VCC_PROGPORT 2,0mm neben seiner Mitte. Miss bei eingesetzter
 Schraube von der Schraube zu den +-Pins von J1 und zu GND: Beide müssen offen
 sein. Eine isolierende Scheibe hält den Gewindeeinsatz von der Leiterbahn fern.
 Das [von dschmibee bearbeitete Gehäuse](https://subtilitas.github.io/rcbench/contributions/de/#rcbench-case-dschmibee)
-hat statt der Gewindeeinsätze Löcher von 2,5mm: Dort schneidet eine M3-Schraube
-ihr Gewinde.
+hat statt der Gewindeeinsätze Löcher von 2,5mm. Schneide die M3-Gewinde mit
+einem M3-Gewindeschneider. Eine M3-Schraube, in die 3 Nuten mit schneidenden
+Kanten längs geschliffen sind, schneidet sie auch. Schneide in PLA (Polylactid)
+sehr langsam und kühle bei Bedarf mit Isopropanol oder Spiritus.
 
 ## Das erste Image
 

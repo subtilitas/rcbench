@@ -3417,7 +3417,8 @@ The import view shows DETECTED (400px wide) beside the column list (600px,
 7 rows at a pitch of 48px), with four buttons of 246 x 52px under them.
 The plot is 992 x 316px under four series chips of 240 x 44px; under it
 run the time labels with the cursors' line right-aligned, then BACK
-(140 x 52px), `<`, `>`, `-`, `+`, FIT and A|B (96 x 52px, 8px apart) and
+(140 x 52px), `<`, `>`, `-`, `+`, FIT and CURSOR (96 x 52px, 8px apart),
+ANALYSIS (88 x 52px) and
 MORE (140 x 52px) at the right end. MORE opens a choice
 list 300px wide over it, 8px above the footer, with rows of 56px that
 grow upwards. COLUMNS stays nearest MORE and opens the import view's
@@ -3552,7 +3553,7 @@ are the four series' own, with their value at the cursor.
   run's first and last time and holds at least 8 rows. A file without a
   time column zooms in rows, as the plot of rows does. `<` and `>` step a
   row; past an edge the range moves so that row stands on the edge. The
-  cursor stays on a row the plot draws. A chip tap focuses, hides and brings
+  cursor alone stays on a row the plot draws. A chip tap focuses, hides and brings
   back its series as on the graph above.
 
 A SERVO run is drawn over its time or over its pulse: MORE > X AXIS:
@@ -3586,12 +3587,14 @@ always opens a run over its time. Over its pulse it is an XY graph of
   second); a longer SERVO run and one of firmware 0.21.0 show COLUMNS
   alone.
 
-![A MOTOR run zoomed by +, cursor B 30 rows before A](img/logs-plot-cursors.png)
+![A MOTOR run with cursors A and B: the values at both and B-A](img/logs-plot-cursors.png)
+![The same pair with ANALYSIS on](img/logs-plot-analysis.png)
 ![Two cursors on a LIMIT RUN](img/logs-limit-cursors.png)
+![Their figures: no time axis](img/logs-limit-analysis.png)
 
 The plot's keys and its two cursors (`shared/ui/logs/log_graph_events.c`,
-`shared/ui/logs/log_cursors.c`, `shared/logfile/log_span.c`) work on every
-plot: a run over its time, a file plotted by row number and an XY graph.
+`log_cursors.c`, `log_grab.c`, `log_cards.c`, `shared/logfile/log_span.c`,
+`log_meas.c`) work on every plot: a run over its time, a file plotted by row number and an XY graph.
 
 | Key | Does | Held |
 | --- | --- | --- |
@@ -3599,7 +3602,8 @@ plot: a run over its time, a file plotted by row number and an XY graph.
 | `-` | twice the window around the cursor, up to the whole run | repeats |
 | `+` | half the window around the cursor, down to 8 rows | repeats |
 | FIT | the whole run | no repeat |
-| A\|B | the first tap sets cursor B on the cursor's row and moves B from then on; each further tap moves the other cursor | no repeat |
+| CURSOR | SET B: sets cursor B a quarter of the plot right of the cursor, which is A from then on, or left of it where there is no room; REMOVE B: takes B away | no repeat |
+| ANALYSIS | SHOW: the chips turn from the values at A and B to the figures between them; HIDE: back | no repeat |
 
 - A tap acts on its release; a press that slides more than 8px acts on
   nothing. A held key repeats at the bench's key rate: the first repeat
@@ -3610,31 +3614,100 @@ plot: a run over its time, a file plotted by row number and an XY graph.
   in place. A time graph zooms in time and holds at least 8 rows; a file
   plotted by row number zooms in rows. `-` and FIT are grey while the
   whole run shows, `+` at 8 rows, all three on an XY graph.
-- A turn of the knob or the Dial moves the cursor A|B gives them: a row a
+- CURSOR and ANALYSIS name in their second line what a tap does. A grey
+  one names why it takes none: `GRAPH ONLY` over the table, `1 FILE ONLY`
+  in a comparison, `ONE ROW` on a file of one row, `NEEDS B` on ANALYSIS
+  with one cursor.
+- With two cursors a press within 24px of a cursor's line, 48px in all,
+  takes that cursor: of two in reach the nearer, as near to both the one
+  moved last. It is the cursor that the finger, `<`, `>`, the knob and the
+  Dial move from then on. It stays on its row until the finger has gone
+  6px, then follows at the distance it was taken at. A press elsewhere on
+  the plot puts the cursor moved there. The two may pass each other and
+  keep their names. A press off the plot takes none.
+- A second finger starts a zoom, and the first was no cursor's: both
+  cursors and the one moved are as before it, but a cursor already dragged
+  more than 10px stays where the drag left it. A zoom moves neither of two
+  cursors, so their figures stay.
+- A cursor dragged to within 12px of the plot's edge moves a zoomed window
+  on at the keys' repeat rate, a 64th of the window's rows a time, up to
+  the run's end.
+- A cursor off a zoomed plot has its tag at the edge it lies beyond, `<A`
+  or `B>`. A press on the 48 x 48px at that edge's foot takes it and
+  brings the window to it. With both beyond one edge the one at rest
+  stands over the one moved.
+- With One finger pans on, a finger that takes a cursor drags it; from
+  elsewhere the drag pans.
+- A turn of the knob or the Dial moves the cursor moved last: a row a
   Dial detent, a row each 256 of the knob's 16,384 steps a turn (64 rows
   a turn), the rest kept for the next turn. The cursor moves all the
   turn's rows first; the window then follows once. A turn moves nothing while
   MORE's list is open or off the plot. LOGS drives no output.
-- With two cursors the line under the plot names both and their
-  distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
-  a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
-  `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
-  labels that would touch the line are left out. The cursor at
-  rest is a dashed line, the cursor moved a solid one. Both cursors' lines take the text colour, which no event line
-  takes, and lie over the event lines: a cursor on an `END` row stays
-  seen; a tag A and a tag B stand at the traces' foot, the cursor moved
-  in the accent colour, and a 3px bar under A or B on the A|B key repeats
-  it.
-- Each chip shows its series' mean beside its name and its minimum and
-  maximum under it (`MEAN 8.4A`, `MIN 8.4A  MAX 8.4A`), over the rows
-  from A to B, both included, in the decimals of its value. A cell
-  without a number is left out; an XY graph takes the rows it draws only.
-  The figures come from the loaded rows, so a zoomed window and the whole
-  run give the same figures for one pair of cursors. A new file, or
-  RUDDER AUTO's other tab, starts with one cursor.
+- With two cursors the line under the plot names both, their distance, B
+  less A, and its reciprocal as a frequency:
+  `A 5.300s  |  B 9.300s  |  B-A 4.000s  |  0.25Hz` on a run with a time
+  column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
+  `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. Two
+  cursors at one time have no frequency. The x labels that would touch the
+  line are left out.
+- The cursor moved is a solid line with the filled tag `<A>`, the other a
+  dashed line with an outlined `A`. Both lines take the text colour, which
+  no event line takes, and lie over the event lines: a cursor on an `END`
+  row stays seen.
+- With two cursors the chips are cards 240 x 92px and the plot is 268px
+  tall in place of 316px. A card shows its series' value at A, at B and
+  `B-A` in the 10 x 20 face, in the decimals of its value. `B-A` is rounded
+  from the difference, not from the two values shown. A tap anywhere on a
+  card focuses and hides its series.
+- A cell without a number, empty or unreadable, shows `---` at a cursor
+  and has no `B-A`; the trace holds the value before it. A run opens with
+  its cursor on the last row that holds a number, not on its `END` row.
+- A new file, or RUDDER AUTO's other tab, starts with one cursor and the
+  values.
+
+ANALYSIS turns the cards to the figures from A to B, both rows included, in
+the 8 x 16 face (`shared/logfile/log_meas.c`):
+
+| Figure | Of | Definition |
+| --- | --- | --- |
+| MIN, MAX | every series | the smallest and the largest number |
+| MEAN | every series | the sum of the numbers over their count: a row weighs 1, whatever its step in time |
+| P-P | every series | peak to peak, MAX less MIN |
+| SLOPE | every series, over time | `B-A` over the time from A to B, in the series' unit a second |
+| charge, mAh | a current | the trapezoids of the current over time |
+| energy, Wh | a current with its voltage | the trapezoids of voltage times current |
+| MEAN, W | a current with its voltage | the energy over the time its trapezoids cover |
+
+- A current counts with its sign: a run that brakes takes from its charge
+  and its energy.
+- A gap adds nothing to charge and energy, and the card then says `GAPS`
+  in the warning colour. A gap is a time at which no row holds a number,
+  and a step in time past the threshold above. Rows of one time are one
+  instant: a poll that read two INA3221 windows writes two rows of one
+  time, the meter's cells in the second alone, and that is no gap.
+- A current is a column in A, mA or uA whose name is not `limit`, `free`,
+  `threshold` or a `max`.
+- The energy takes the voltage of the current's own source, by the names
+  the firmware writes: `current` with `voltage`, `ina current` with
+  `ina voltage`, `ch1 current` with `ch1 voltage`, and `out 3`, `port 1`,
+  `supply`, `rail a`, `prog 5v`, `node s3` and `s3` alike. Both must be
+  among the up to 4 columns plotted. `esc current` and any other name read
+  `Wh: NO VOLTAGE`. An INA3221 channel's voltage is its window's lowest,
+  so its energy is a lower bound.
+- An XY graph and a file without a time column show `NO TIME AXIS` in
+  place of slope, charge and energy. On an XY graph the rows between are
+  those between the two lines: every row drawn whose x lies from A's to
+  B's, in each search and direction.
+- The figures come from the loaded rows, so a zoomed window and the whole
+  run give the same figures for one pair of cursors. Past 8,192 rows
+  between the cursors they are taken when the finger lifts; the card shows
+  `...` until then.
+
+Footer and header:
+
 - The cells that do not read as numbers (`3 CELLS UNREADABLE`) stand
   right-aligned on the summary line in the warning colour.
-- While TABLE shows, `-`, `+`, FIT and A|B are grey; `<`, `>`, a Dial
+- While TABLE shows, `-`, `+`, FIT, CURSOR and ANALYSIS are grey; `<`, `>`, a Dial
   detent and 256 knob steps each scroll the table 14 lines.
 
 #### GRAPH | TABLE: the figures of a run
@@ -3803,7 +3876,7 @@ With a file in row 2, 3 or 4 the graph is a comparison:
   (`pulse 1040us`, `time 12.40s`). The cursor is a 1px line in the dim
   text colour, apart from file 1's white line. A second finger moves
   nothing; two fingers do not zoom a comparison.
-- A comparison has one cursor and the whole x range: `-`, `+`, FIT and A|B
+- A comparison has one cursor and the whole x range: `-`, `+`, FIT, CURSOR and ANALYSIS
   are dimmed and take no press. A cursor B set before stays hidden and
   returns when the comparison ends.
 - The comparison draws each file's lines only: the single file's marks,
@@ -4329,7 +4402,11 @@ same files. A MOTOR, SERVO, SUPPLY or AUTOMATIC TEST file shows one lane a
 column over the run's time, each lane on its own scale, with a cursor,
 zoom down to 8 rows and the gaps where rows are missing; any column can be
 switched on, and a table lists each column's value at the cursor and its
-minimum, maximum and mean in view. It reads up to 1,000,000 rows of up to
+minimum, maximum and mean in view. CURSOR sets a second cursor: the page
+then gives every column's value at A, at B and the difference, the time
+between them with its reciprocal as a frequency, the figures over the rows
+between them, and a current's charge, energy and mean power, by the panel's
+rules. It reads up to 1,000,000 rows of up to
 64 columns. A LIMIT RUN and a RUDDER AUTO file are drawn over their pulse
 (RUDDER AUTO's STEPS over the step) with the panel's traces and markers,
 and a SERVO run can be drawn against its pulse (X AXIS). Up to 4 files of
@@ -4339,7 +4416,7 @@ over all files and the matched range under the x axis. TABLE holds the
 figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
 panel's definitions and held to the host suite's figures by the viewer's
 tests: each file's value and its difference to file 1. SAVE PNG writes the
-graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
+graph, with both cursors and their figures, as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
 OPEN FOLDER shows a plane's [batch](Planes.md#9-read-the-summary) from the
 card, and its runs from there.
 

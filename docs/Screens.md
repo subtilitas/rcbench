@@ -570,7 +570,7 @@ ARMED.
 | OUTPUTS, grid view | 1 | the protocol list's face, the first cell, LAST WRITE; on a PROG PORT entry its face and rows |
 | LOGS, file list | 2 | the folder tabs, a row, RESCAN, WI-FI; FILES, PREV and NEXT when paged, the scroll bar, DELETE, OPEN |
 | LOGS, import view | 2 | DETECTED, SEP, NUM; the columns, BACK, PLOT |
-| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`, `-` and `+` (not on an XY graph); MORE, FIT (not on an XY graph), A\|B |
+| LOGS, plot | 2 | a series chip, the plot, BACK, `<` and `>`, `-` and `+` (not on an XY graph); MORE, FIT (not on an XY graph), CURSOR, ANALYSIS |
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |

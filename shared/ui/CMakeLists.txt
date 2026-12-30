@@ -201,6 +201,8 @@ set(SRCS
     logs/log_label.c
     logs/log_graph_events.c
     logs/log_cursors.c
+    logs/log_cards.c
+    logs/log_grab.c
     logs/graph_key.c
     logs/logs_strip.c
     logs/log_select.c

@@ -242,7 +242,8 @@ A web text whose English names a device names it in German too.
 | movement, dwell, settle | Bewegung, Haltezeit, Einschwingzeit | | |
 | PAUSED | PAUSIERT | the sweep button of a paused sweep | |
 | speed, speed limit, range | Tempo, Tempogrenze, Bereich | of the servo test and of a programmed servo | |
-| horn | Ruderhorn | of a servo | |
+| horn, servo horn | Servohorn, Horn | the lever on a servo's output shaft | …Ruderhorn…, Ruderhörner… |
+| control horn | Ruderhorn | the horn glued to a control surface, where the linkage ends | |
 | surface | Ruder | an output's role | |
 | deflection, trailing edge, hinge line | Ausschlag, Hinterkante, Scharnierlinie | of a surface | |
 | frame rate | Pulsrate | of a servo | |

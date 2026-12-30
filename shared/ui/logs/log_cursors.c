@@ -1,13 +1,8 @@
 /**
  * @file
- * @brief LOGS' two cursors: their rows, the figures of each series between
- *        them, the line under the plot that names them, the chips' lines
- *        with two cursors, and the other cursor and both tags on the plot.
- *        See log_cursors.h.
- *
- * The figures are kept for the pair of rows they were taken for and taken
- * again when a cursor moves or the data changes (lv_cursors_reset()), so a
- * frame that draws the same pair reads no row.
+ * @brief LOGS' two cursors: their rows, the line under the plot that names
+ *        them, and the other cursor and both tags on the plot.  log_cards.c
+ *        draws the figures, log_grab.c takes the finger.  See log_cursors.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -17,7 +12,7 @@
 
 #include "log_cursors.h"
 #include "log_cursors_test.h"
-#include "log_span.h"
+#include "log_meas.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -25,21 +20,15 @@
 #include "log_table_int.h"
 #include "log_compare_int.h"
 
-/** @brief The figures between the cursors, kept for one pair of rows. */
-static struct span_cache {
-    bool       ok;                        /**< taken for a and b      */
-    int        a;                         /**< cursor A's row         */
-    int        b;                         /**< cursor B's row         */
-    bool       have[LOG_MAX_SERIES];      /**< a value was taken      */
-    log_span_t sp[LOG_MAX_SERIES];        /**< per series             */
-} g_span;  /**< the figures of the pair drawn last */
-
 void lv_cursors_reset(void)
 {
     s.cursor_alt = -1;
     s.cursor_b = false;
     s.knob_acc = 0;
-    g_span.ok = false;
+    s.analysis = false;
+    s.grab = false;
+    lv_cards_reset();
+    lv_layout();
 }
 
 bool lv_two_cursors(void)
@@ -68,53 +57,6 @@ int log_viewer_cursor_b(void)
 bool log_viewer_moves_b(void)
 {
     return lv_two_cursors() && s.cursor_b;
-}
-
-/**
- * @brief Whether an XY graph draws row @p row: the figures take its rows
- *        only.
- * @param row  The row.
- * @param ctx  Unused.
- * @return true for a row of a trace.
- */
-static bool drawn_row(int row, void *ctx)
-{
-    (void)ctx;
-    return lg_drawn(row);
-}
-
-/** @brief Take the figures again when the pair of rows has changed. */
-static void refresh(void)
-{
-    const int a = log_viewer_cursor_a();
-    const int b = log_viewer_cursor_b();
-    if (g_span.ok && g_span.a == a && g_span.b == b) {
-        return;
-    }
-    const bool xy = lg_on() && !lg.time;
-    for (int k = 0; k < LOG_MAX_SERIES; ++k) {
-        g_span.have[k] = k < s.data.n_fields
-                         && log_span_stats(s.data.value[k], a, b,
-                                           xy ? drawn_row : NULL, NULL,
-                                           &g_span.sp[k]);
-    }
-    g_span.a = a;
-    g_span.b = b;
-    g_span.ok = true;
-}
-
-bool log_viewer_span(int k, log_span_t *out)
-{
-    if (out == NULL) {
-        return false;
-    }
-    *out = (log_span_t){ 0 };
-    if (!lv_two_cursors() || k < 0 || k >= s.data.n_fields) {
-        return false;
-    }
-    refresh();
-    *out = g_span.sp[k];
-    return g_span.have[k];
 }
 
 /**
@@ -199,6 +141,13 @@ static void cursors_line(char *out, size_t n)
     x_text(a, ta, sizeof(ta));
     x_text(b, tb, sizeof(tb));
     dx_text(a, b, td, sizeof(td));
+    double hz = 0.0;
+    if (!(lg_on() && !lg.time) && log_meas_time(&s.data, a, b, NULL, &hz)) {
+        char f[24];
+        log_meas_text(f, sizeof(f), hz, "Hz");
+        snprintf(out, n, TR(LOG_CURSORS_HZ), ta, tb, td, f);
+        return;
+    }
     snprintf(out, n, TR(LOG_CURSORS), ta, tb, td);
 }
 
@@ -244,31 +193,6 @@ int lv_readout_left(void)
     return g_line_left;
 }
 
-bool lv_chip_lines(int k, int decimals, char *top, size_t nt, char *low,
-                   size_t nl)
-{
-    if (!lv_two_cursors() || k < 0 || k >= s.data.n_fields) {
-        return false;
-    }
-    refresh();
-    const char *unit = s.data.field[k].unit;
-    char v[3][16];
-    char t[3][64];
-    const float f[3] = { g_span.sp[k].mean, g_span.sp[k].min,
-                         g_span.sp[k].max };
-    for (int i = 0; i < 3; ++i) {
-        if (g_span.have[k]) {
-            ui_fmt(v[i], sizeof(v[i]), f[i], decimals);
-            snprintf(t[i], sizeof(t[i]), "%s%s", v[i], unit);
-        } else {
-            snprintf(t[i], sizeof(t[i]), "--");
-        }
-    }
-    snprintf(top, nt, TR(LOG_SPAN_MEAN), t[0]);
-    snprintf(low, nl, TR(LOG_SPAN_MINMAX), t[1], t[2]);
-    return true;
-}
-
 int lv_row_x(int row)
 {
     if (!s.have_data || row < 0 || row >= s.data.count) {
@@ -287,26 +211,89 @@ int lv_row_x(int row)
     return PV_X + (int)(((long)(row - s.win0) * (PV_W - 1)) / (s.win_n - 1));
 }
 
-/**
- * @brief A cursor's tag at the traces' foot: its letter on a box, filled
- *        in the accent colour for the cursor moved.
- * @param c       The canvas.
- * @param x       The cursor's column.
- * @param foot    The traces' last pixel row.
- * @param letter  "A" or "B".
- * @param moved   The cursor the finger moves.
- */
-static void cursor_tag(gfx_canvas_t *c, int x, int foot, const char *letter,
-                       bool moved)
+void lv_cursor_box(gfx_canvas_t *c, gfx_rect_t r, const char *word,
+                   bool moved)
 {
-    int tx = x - LG_TAG_W / 2;
-    tx = (tx < PV_X) ? PV_X : (tx > PV_X + PV_W - LG_TAG_W)
-                                  ? PV_X + PV_W - LG_TAG_W : tx;
-    const int ty = foot - LG_TAG_H - LG_TICK_H - 2;
-    const gfx_color_t fill = moved ? UI_ACCENT : UI_TEXT_DIM;
-    gfx_fill_rect(c, tx, ty, LG_TAG_W, LG_TAG_H, fill);
-    gfx_text_in(c, gfx_rect_make(tx, ty + 1, LG_TAG_W, LG_TAG_H - 2), letter,
-                LV_FONT_FINE, ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
+    gfx_color_t ink = UI_TEXT;
+    if (moved) {
+        const gfx_color_t fill = ui_fill_of(UI_ACCENT);
+        gfx_fill_rect(c, r.x, r.y, r.w, r.h, fill);
+        ink = ui_fill_ink(fill);
+    } else {
+        gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_PANEL_SUNK);
+        gfx_draw_rect(c, r.x, r.y, r.w, r.h, UI_TEXT_DIM);
+    }
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 1, r.w, r.h - 2), word,
+                LV_FONT_FINE, ink, 1, GFX_ALIGN_CENTER);
+}
+
+/**
+ * @brief The side of the plot a row lies beyond.
+ * @param row  The row.
+ * @return -1 left of the plot, 1 right of it, 0 on it.
+ */
+static int beyond_plot(int row)
+{
+    if (lv_row_x(row) >= 0) {
+        return 0;
+    }
+    const bool left = lg_time_on() ? lg_time_colf(row) < 0.0f : row < s.win0;
+    return left ? -1 : 1;
+}
+
+gfx_rect_t lv_tag_rect(bool moved, int plot_h, int *beyond)
+{
+    const int foot = PV_Y + plot_h;
+    const int off = beyond_plot(moved ? s.cursor : s.cursor_alt);
+    if (beyond != NULL) {
+        *beyond = off;
+    }
+    if (off != 0) {
+        /* Two beyond one edge: the one at rest over the one moved. */
+        const int up = (!moved && beyond_plot(s.cursor) == off) ? 2 : 1;
+        return gfx_rect_make((off < 0) ? PV_X : PV_X + PV_W - UI_TAP_MIN,
+                             foot - up * UI_TAP_MIN, UI_TAP_MIN, UI_TAP_MIN);
+    }
+    const int w = moved ? LV_TAG_MOVED_W : LG_TAG_W;
+    int x = lv_row_x(moved ? s.cursor : s.cursor_alt) - w / 2;
+    x = (x < PV_X) ? PV_X : (x > PV_X + PV_W - w) ? PV_X + PV_W - w : x;
+    return gfx_rect_make(x, foot - 1 - LG_TAG_H - LG_TICK_H - 2, w, LG_TAG_H);
+}
+
+/**
+ * @brief Draw a cursor's tag: `<A>` for the one moved, `A` for the one at
+ *        rest; at the plot's edge `<A` or `A>`.
+ * @param c       The canvas.
+ * @param moved   The cursor moved, else the one at rest.
+ * @param plot_h  The traces' height, px.
+ */
+static void draw_tag(gfx_canvas_t *c, bool moved, int plot_h)
+{
+    int beyond = 0;
+    gfx_rect_t r = lv_tag_rect(moved, plot_h, &beyond);
+    const char letter = (moved == s.cursor_b) ? 'B' : 'A';
+    char word[4] = { letter, '\0', '\0', '\0' };
+    if (beyond != 0) {
+        /* Centered in the 48 x 48px that take a press for it. */
+        r = gfx_rect_make((beyond < 0) ? r.x : r.x + r.w - LV_TAG_EDGE_W,
+                          r.y + (r.h - LG_TAG_H) / 2, LV_TAG_EDGE_W,
+                          LG_TAG_H);
+        word[0] = (beyond < 0) ? '<' : letter;
+        word[1] = (beyond < 0) ? letter : '>';
+    } else if (moved) {
+        word[0] = '<';
+        word[1] = letter;
+        word[2] = '>';
+    }
+    if (!moved && beyond == 0) {
+        /* Under the other's tag it stands over it. */
+        int other = 0;
+        const gfx_rect_t m = lv_tag_rect(true, plot_h, &other);
+        if (other == 0 && r.x < m.x + m.w + 2 && m.x < r.x + r.w + 2) {
+            r.y = (int16_t)(r.y - LG_TAG_H - 2);
+        }
+    }
+    lv_cursor_box(c, r, word, moved);
 }
 
 void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h)
@@ -314,7 +301,6 @@ void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h)
     if (!lv_two_cursors()) {
         return;
     }
-    const int foot = PV_Y + plot_h - 1;
     const int xo = lv_row_x(s.cursor_alt);
     if (xo >= 0) {
         /* Dashed, so it reads apart from the grid and the cursor moved. */
@@ -323,10 +309,7 @@ void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h)
                                                         : LG_DASH;
             gfx_vline(c, xo, y, h, LV_CURSOR_COL);
         }
-        cursor_tag(c, xo, foot, s.cursor_b ? "A" : "B", false);
     }
-    const int xm = lv_row_x(s.cursor);
-    if (xm >= 0) {
-        cursor_tag(c, xm, foot, s.cursor_b ? "B" : "A", true);
-    }
+    draw_tag(c, false, plot_h);
+    draw_tag(c, true, plot_h);
 }

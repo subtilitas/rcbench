@@ -51,7 +51,7 @@ static int decimals_of(float lo, float hi)
 static void value_text(char *out, size_t n, float v)
 {
     if (!isfinite(v) || lc.qty < 0) {
-        snprintf(out, n, "--");
+        snprintf(out, n, "---");
         return;
     }
     char num[16];
@@ -191,7 +191,7 @@ static void draw_chips(gfx_canvas_t *c)
         /* File 1's value ends short of the guide's badge (help_logs.c). */
         const int vw = chip.w - 110 - ((f == 0) ? LC_CHIP_FREE : 8);
         const int row = (f == 0) ? s.cursor : lc_row_near(f, cx);
-        value_text(line, sizeof(line), lc_value(f, row));
+        value_text(line, sizeof(line), lc_measured(f, row));
         cut_to(line, vw, LV_FONT_LABEL);
         gfx_text_in(c, gfx_rect_make(chip.x + 110, chip.y + 22, vw, 20),
                     line, LV_FONT_LABEL, col, 1, GFX_ALIGN_RIGHT);
@@ -340,7 +340,7 @@ static void span_take(int x, int y)
 static bool gap_before(int f, int i)
 {
     const log_data_t *d = lc_data(f);
-    return lg_gap_in(d, lg_gap_ms(d), i);
+    return log_gap_before(d, log_gap_ms(d), i);
 }
 
 /**
@@ -521,7 +521,7 @@ static void draw_x_labels(gfx_canvas_t *c)
         ui_fmt(num, sizeof(num), lc.xlo + (lc.xhi - lc.xlo) * (float)i
                                               / PV_DIV_X, d);
         snprintf(t, sizeof(t), "%s%s", num,
-                 lg.time ? (lg_has_time(&s.data) ? "s" : "")
+                 lg.time ? (log_has_time(&s.data) ? "s" : "")
                          : s.data.field[0].unit);
         const int x = PV_X + (PV_W - 1) * i / PV_DIV_X;
         const int w = gfx_text_width(LV_FONT_FINE, t, 1);
@@ -573,7 +573,7 @@ static void draw_cursor(gfx_canvas_t *c)
             continue;
         }
         const int row = (f == 0) ? s.cursor : lc_row_near(f, cx);
-        const float v = lc_value(f, row);
+        const float v = lc_measured(f, row);
         if (isfinite(v)) {
             gfx_fill_circle(c, lc_x_px(lc_x(f, row)), lc_y_px(v), 4,
                             lc_color(f));
@@ -624,7 +624,7 @@ void lc_render(gfx_canvas_t *c)
 void lc_cursor_text(char *line, size_t n)
 {
     const float x = lc_cursor_x();
-    if (lg.time && !lg_has_time(&s.data)) {
+    if (lg.time && !log_has_time(&s.data)) {
         /* No time column: the x is the row's number. */
         snprintf(line, n, TR(LOG_CMP_AT_ROW), s.cursor + 1);
         return;

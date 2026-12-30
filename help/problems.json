@@ -3500,17 +3500,17 @@
     {
      "id": "HP_LIVE_BLOCKED",
      "en": "Servo blocked at %u, moved back to %u. Press STOP before you touch the horn.",
-     "de": "Servo bei %u blockiert, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst."
+     "de": "Servo bei %u blockiert, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst."
     },
     {
      "id": "HP_LIVE_CURRENT",
      "en": "%umA or more for 0.4s, moved back to %u. Press STOP before you touch the horn.",
-     "de": "0.4s lang %umA oder mehr, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst."
+     "de": "0.4s lang %umA oder mehr, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst."
     },
     {
      "id": "HP_LIVE_ENC",
      "en": "The AS5600 angle does not follow, moved back to %u. Press STOP before you touch the horn.",
-     "de": "Der AS5600-Winkel folgt nicht, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst."
+     "de": "Der AS5600-Winkel folgt nicht, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst."
     },
     {
      "id": "HP_LIVE_SUPPLY",
@@ -3540,7 +3540,7 @@
     {
      "id": "HP_FIND_NEAR",
      "en": "Stop at %u, too close to NEUTRAL, edits unchanged: check the horn and the linkage.",
-     "de": "Anschlag bei %u, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge."
+     "de": "Anschlag bei %u, zu nah an NEUTRAL, nichts geändert: Prüfe Servohorn und Gestänge."
     }
    ],
    "from": null,
@@ -3600,8 +3600,8 @@
    },
    "de": {
     "title": "SERVO BEWEGEN oder ANSCHLAG SUCHEN im Hitec-Programmierer endet mit einer Zeile",
-    "see": "eine Zeile auf der Seite HITEC nennt ein blockiertes Ruderhorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die keinen Anschlag fand.",
-    "why": "SERVO BEWEGEN bewegt das Ruderhorn durch Befehle und beurteilt jeden Durchlauf. Ein Klemmen setzt das Horn auf die letzte freie Position abzüglich 75 Zählwerte (1,0°) Richtung NEUTRAL zurück und beendet die Schleife. Ein Klemmen ist kein Fehler, und die Versorgung bleibt ein. Ein hartes Ende schließt die Schreibfreigabe bis ALLES AUSLESEN.",
+    "see": "eine Zeile auf der Seite HITEC nennt ein blockiertes Servohorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die keinen Anschlag fand.",
+    "why": "SERVO BEWEGEN bewegt das Servohorn durch Befehle und beurteilt jeden Durchlauf. Ein Klemmen setzt das Horn auf die letzte freie Position abzüglich 75 Zählwerte (1,0°) Richtung NEUTRAL zurück und beendet die Schleife. Ein Klemmen ist kein Fehler, und die Versorgung bleibt ein. Ein hartes Ende schließt die Schreibfreigabe bis ALLES AUSLESEN.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -3609,15 +3609,15 @@
       "Bedeutung und was du tust"
      ],
      [
-      "`Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`",
+      "`Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.`",
       "Die Position bleibt mehr als 150 Zählwerte hinter einem Befehl zurück, der steht oder nach außen geht, bei 2 Durchläufen hintereinander."
      ],
      [
-      "`0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`",
+      "`0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.`",
       "Der Strom des PD mini bleibt 400ms bei 80% der Strombegrenzung der Sitzung oder darüber."
      ],
      [
-      "`Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`",
+      "`Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.`",
       "Der AS5600-Winkel bewegt sich weniger als die Hälfte einer befohlenen Änderung von 3° oder mehr."
      ],
      [
@@ -3641,7 +3641,7 @@
       "Ein zweites Tippen auf die Taste beendete die Suche. Die Änderungen bleiben unverändert."
      ],
      [
-      "`Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.`",
+      "`Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Servohorn und Gestänge.`",
       "Das Klemmen liegt dort, wo der Endpunkt nicht außerhalb von NEUTRAL läge. Die Änderungen bleiben unverändert."
      ]
     ],

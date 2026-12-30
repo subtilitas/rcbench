@@ -21,19 +21,22 @@ Tables read, each with its source and use:
 - `k_bare_units`, `k_time_units` (log_numbers.c): units after a space,
   seconds per time unit;
 - `k_rules` (log_fields.c): the group of a column by its name;
+- `k_sources`, `k_no_charge` (log_meas.c): the sources whose current and
+  voltage give an energy, the columns in A that give no charge;
 - `log_csv_delimiters` (log_reader.c): the delimiters, in scoring order;
 - `LOG_KIND_*` (shared/text/include/ui_text.def): the kind of a run in
   words, English and German;
 - `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
   (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
   SERVO run's sweep period;
-- the words the page and its TABLE share with LOGS (`PAGE_TEXTS`,
-  `FIG_TEXTS`, ui_text.def), in page_words.ts and fig_words.ts beside it;
+- the words the page, its TABLE and its two cursors share with LOGS
+  (`PAGE_TEXTS`, `FIG_TEXTS`, `PAIR_TEXTS`, ui_text.def), in page_words.ts,
+  fig_words.ts and pair_words.ts beside it;
 - `k_base` (shared/theme/ui_theme.c): the 4 colours a comparison gives its
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
 and the ceilings of log_csv.h, log_numbers.h and log_name.h, and the gap
-rule of shared/ui/logs/log_graph_int.h.  Strings are written as byte strings:
+rule of log_meas.h.  Strings are written as byte strings:
 each byte of the C literal is one UTF-16 code unit below 0x100, as the
 viewer's reader handles a file.
 
@@ -111,6 +114,12 @@ DOCS = {
                      "axis.",
     "BARE_UNITS": "The units accepted after a space in a column name, such "
                   "as `altitude m`.",
+    "METER_SOURCES": "What stands before `current` and before `voltage` in "
+                     "the names of one meter's columns: `#` is one or more "
+                     "digits, `@` one hexadecimal digit.",
+    "NO_CHARGE": "The columns in A that are a setting, a level or a peak: "
+                 "no charge comes from them.  `*` stands for any "
+                 "beginning.",
     "MatchKind": "How a field rule matches a column name: by prefix, "
                  "exactly, by prefix in any case or against a list.",
 }
@@ -274,10 +283,7 @@ def define(header: str, name: str) -> str:
     Raises:
         TableError: No such macro.
     """
-    path = LOGFILE / "include" / header
-    if header == "log_graph_int.h":
-        path = next((ROOT / "shared" / "ui").rglob(header))
-    src = path.read_text(encoding="utf-8")
+    src = (LOGFILE / "include" / header).read_text(encoding="utf-8")
     m = re.search(rf"^#define\s+{name}\s+(.+?)\s*(?:/\*.*)?$", src, re.M)
     if m is None:
         raise TableError(f"no macro {name} in {header}")
@@ -365,9 +371,9 @@ def emit() -> str:
     sep = unescape(define("log_name.h", "LOG_LABEL_SEP")[1:-1])
     lines.append(f"export const LOG_LABEL_SEP = {ts_str(sep)};")
     lines.append(f"export const LG_GAP_MIN_S = "
-                 f"{define('log_graph_int.h', 'LG_GAP_MIN_S')};")
+                 f"{define('log_meas.h', 'LOG_GAP_MIN_S')};")
     lines.append(f"export const LG_GAP_MEDIANS = "
-                 f"{define('log_graph_int.h', 'LG_GAP_MEDIANS')};")
+                 f"{define('log_meas.h', 'LOG_GAP_MEDIANS')};")
     lines.append("")
 
     delims = [v[1] for _, v in table(LOGFILE / "log_reader.c",
@@ -427,7 +433,9 @@ def emit() -> str:
 
     for name, src, ts in (("k_time_names", "log_csv.c", "TIME_NAMES"),
                           ("k_counter_names", "log_csv.c", "COUNTER_NAMES"),
-                          ("k_bare_units", "log_numbers.c", "BARE_UNITS")):
+                          ("k_bare_units", "log_numbers.c", "BARE_UNITS"),
+                          ("k_sources", "log_meas.c", "METER_SOURCES"),
+                          ("k_no_charge", "log_meas.c", "NO_CHARGE")):
         lines.append(f"export const {ts}: readonly string[] = ["
                      + ", ".join(ts_str(s) for s in strings(
                          table(LOGFILE / src, name))) + "];")
@@ -575,6 +583,18 @@ PAGE_TEXTS = (
     ("noMatched", "LOG_CMP_NO_COMMON"),
     ("fit", "LOG_KEY_FIT"),
     ("gap", "LOG_ROWS_MISSING"),
+    ("setB", "LOG_CUR_SET"),
+    ("removeB", "LOG_CUR_REMOVE"),
+)
+# The words of the figures between two cursors.
+PAIR_TEXTS = (
+    ("diff", "LOG_CARD_DIFF"),
+    ("min", "LOG_CARD_MIN"),
+    ("max", "LOG_CARD_MAX"),
+    ("mean", "LOG_CARD_MEAN"),
+    ("pp", "LOG_CARD_PP"),
+    ("slope", "LOG_CARD_SLOPE"),
+    ("gaps", "LOG_CARD_GAPS"),
 )
 
 
@@ -584,6 +604,8 @@ WORD_FILES = (
     ("page_words.ts", "PAGE_TEXT",
      "The words the page shares with LOGS and COMPARE", PAGE_TEXTS),
     ("fig_words.ts", "FIG_TEXT", "TABLE's words", FIG_TEXTS),
+    ("pair_words.ts", "PAIR_TEXT",
+     "The words of the figures between two cursors", PAIR_TEXTS),
 )
 
 
