@@ -1,0 +1,102 @@
+"""hardware/carrier/gen_build_pictures.py: its texts, pins and files.
+
+The pictures are not drawn here, so matplotlib and Pillow are replaced by
+empty stand-ins.
+
+SPDX-License-Identifier: MIT
+"""
+
+import importlib
+import pathlib
+import re
+import sys
+from unittest import mock
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CARRIER = ROOT / "hardware" / "carrier"
+FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
+        "matplotlib.backends", "matplotlib.backends.backend_agg",
+        "matplotlib.font_manager", "PIL")
+OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps")
+
+
+@pytest.fixture(name="gen", scope="module")
+def _gen():
+    """The script, loaded without matplotlib and Pillow."""
+    fake = {name: mock.MagicMock() for name in FAKE}
+    with mock.patch.dict(sys.modules, fake), \
+            mock.patch.object(sys, "path", [str(CARRIER), *sys.path]):
+        for name in OWN:
+            sys.modules.pop(name, None)
+        yield importlib.import_module("gen_build_pictures")
+
+
+def shape(texts):
+    """The build of a table of texts: its keys, its lengths, no words."""
+    if isinstance(texts, dict):
+        return {key: shape(value) for key, value in texts.items()}
+    if isinstance(texts, tuple) and any(
+            isinstance(value, (tuple, dict)) for value in texts):
+        return [shape(value) for value in texts]
+    return type(texts).__name__
+
+
+def test_both_languages_have_the_same_texts(gen):
+    """No label stands in one language only."""
+    for table in (gen.PARTS, gen.TERMINATION, gen.DIP, gen.CARRIER,
+                  gen.CONTINUITY, gen.VOLTAGE, gen.BOOT, gen.CABLES,
+                  gen.CASE):
+        assert shape(table["en"]) == shape(table["de"])
+
+
+def test_every_arrow_has_its_label(gen):
+    """The rows of arrows name keys of the texts."""
+    for rows, texts in ((gen.CARRIER_ROWS, gen.CARRIER["de"][1]),
+                        (gen.BOOT_ROWS, gen.BOOT["de"][1]),
+                        (gen.OPEN_ROWS, gen.CASE["de"]),
+                        (gen.ALL_ROWS, gen.CASE["de"])):
+        assert {row[0] for row in rows} <= set(texts)
+
+
+def test_the_cable_plan_has_the_pins_of_the_board(gen):
+    """J3, J6, J7 and J8 stand in the plan in the order of the board file."""
+    seen = {}
+    with mock.patch.object(gen, "Canvas"), \
+            mock.patch.object(gen, "device"), \
+            mock.patch.object(gen, "wire"), \
+            mock.patch.object(gen, "plug") as plug:
+        plug.side_effect = lambda c, x, y, w, head, pins: (
+            seen.update({head: pins}) or [0] * len(pins))
+        gen.cables("en")
+    board = gen.maps.Board(CARRIER / "kicad" / "rbmod.kicad_pcb")
+
+    def nets(ref):
+        """The nets of a connector, pin 1 first."""
+        return [p["net"] for p in sorted(board.parts[ref].pads,
+                                         key=lambda p: int(p["num"]))]
+
+    assert nets("J7") == ["+5V", "+5V", "GND", "GND"]
+    assert seen["Connector J7"] == (
+        "1  +5V", "2  stays free", "3  GND", "4  stays free")
+    assert nets("J3") == ["GPIO03_HEARTBEAT", "GND"]
+    assert seen["Connector J3"] == ("1  STOP", "2  GND")
+    assert nets("J6") == ["+15V", "GPIO07_PDMINI_TX", "GPIO06_PDMINI_RX",
+                          "GND"]
+    assert seen["Pads J6"] == ("+15V", "TX", "RX", "GND")
+    assert nets("J8") == ["VCC_PDMINI", "GND"]
+    assert seen["Pads J8"] == ("VCC PD", "GND")
+
+
+def test_the_pages_show_the_pictures_of_the_script(gen):
+    """Each page shows every picture of the guide, in its own language."""
+    own = {name for name in gen.PICTURES if name.startswith("build-")}
+    for page, folder in (("BuildBench.md", "img/"),
+                         ("BuildBench-de.md", "img/de/")):
+        text = (ROOT / "docs" / page).read_text("utf-8")
+        shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+        assert {part for part, _ in shown} == {folder}
+        assert {name for _, name in shown} == own | {"gehaeuse-teile"}
+        for name in gen.PICTURES:
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
