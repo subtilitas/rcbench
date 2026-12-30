@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "band_supply.h"
 #include "out_bind.h"
 #include "settings.h"
 #include "ui_board.h"
@@ -33,6 +34,8 @@ static struct {
     ui_tabs_t        tabs;     /**< V1 and V2 as last drawn               */
     bool             placed;   /**< tabs holds rectangles                 */
     uint8_t          asked;    /**< the version tapped and not settled, or 0 */
+    uint32_t         left;     /**< the number of the notice about the count
+                                    from the left, 0 none shown yet */
 } s = { .live = true };     /**< the one row, on LAYOUT             */
 
 /** @brief carrier_rev_known(): the UI task writes it, any task reads it. */
@@ -51,22 +54,47 @@ bool carrier_rev_known(void)
 }
 
 /**
- * @brief Say once, on the carrier, that J1 and J2 count from the left: on a
- *        panel whose settings an older image kept (SET_RBMOD_LEFT).
+ * @brief Whether the bench is at rest: nothing drives, no voltage is on, no
+ *        fault stands and no STOP is latched.  The notice covers the foot of a screen, where
+ *        DISARM stands, only then.
+ * @return true at rest
+ */
+static bool at_rest(void)
+{
+    const ui_bench_status_t *st = ui_router_status();
+    return st->faults == 0u && !st->armed && !st->stop_latched && !st->prog_moving
+           && st->node == UI_NODE_NONE
+           && !band_supply_on(st->supply);
+}
+
+/**
+ * @brief Say on the carrier that J1 and J2 count from the left: on a panel
+ *        whose settings an older image kept (SET_RBMOD_LEFT).
  *
- * Only while the band is free, so that it takes the place of nothing and
- * nothing hides it.
+ * Told once it stood its whole time or was tapped away.  A notice that an
+ * alert, a STOP or a run ended shows again when the band is free and the
+ * bench at rest, or after the next start.
  */
 static void say_from_left(void)
 {
-    if (settings_get_int(SET_RBMOD_LEFT) != 0
-        || ui_board() != (uint16_t)OUTBIND_BOARD_RBMOD
+    if (settings_get_int(SET_RBMOD_LEFT) != 0) {
+        return;
+    }
+    if (ui_router_alert_was_read(s.left)) {
+        settings_set(SET_RBMOD_LEFT, 1.0f);
+        settings_request_save();
+        return;
+    }
+    if (!at_rest()) {
+        (void)ui_router_withdraw_alert(s.left);
+        return;
+    }
+    if (ui_board() != (uint16_t)OUTBIND_BOARD_RBMOD
         || ui_router_current() == SCREEN_SPLASH || ui_router_alert() != NULL) {
         return;
     }
     ui_router_set_notice(TR(CREV_FROM_LEFT));
-    settings_set(SET_RBMOD_LEFT, 1.0f);
-    settings_request_save();
+    s.left = ui_router_alert_number();
 }
 
 bool carrier_rev_follow(ui_board_changed_fn changed)

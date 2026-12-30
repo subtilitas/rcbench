@@ -416,6 +416,108 @@ static void band(bool notice)
     }
 }
 
+/** @brief @p s seconds of the panel, a frame each 50ms. */
+static void run_for(float s)
+{
+    for (int k = 0; (float)k * 0.05f < s; ++k) {
+        ui_router_tick(0.05f);
+        frame();
+    }
+}
+
+/** @brief A panel an older image kept, on its carrier, the notice up. */
+static void notice_up(void)
+{
+    older_image(V2, 1u);
+    start();
+    link_up(V2);
+    frame();
+    band(true);
+}
+
+/** @brief A contact on the notice's line, down and up. */
+static void tap_band(void)
+{
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .x = 300,
+                                   .y = (int16_t)(UI_PANEL_H - 20),
+                                   .strength = 40 } };
+    ui_router_event(&e);
+    e.type = TOUCH_EVENT_UP;
+    ui_router_event(&e);
+}
+
+TEST_CASE(a_notice_cut_short_shows_again)
+{
+    /* An alert 50ms after it: the notice waits for the band and is shown
+     * its whole time. */
+    notice_up();
+    run_for(0.05f);
+    ui_router_set_alert("X");
+    run_for(1.0f);
+    CHECK_STR_EQ(ui_router_alert() != NULL ? ui_router_alert() : "", "X");
+    CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 0);
+    ui_router_set_alert(NULL);
+    frame();
+    band(true);
+    /* The power goes: the next start shows it. */
+    settings_save();
+    start();
+    link_up(V2);
+    frame();
+    band(true);
+    /* An alert that is held: the notice waits behind it. */
+    ui_router_hold_alert("H");
+    run_for(6.0f);
+    CHECK_STR_EQ(ui_router_alert() != NULL ? ui_router_alert() : "", "H");
+    CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 0);
+    ui_router_hold_alert(NULL);
+    frame();
+    band(true);
+    /* A tap on the band has read it. */
+    run_for(0.5f);
+    tap_band();
+    frame();
+    band(false);
+    CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 1);
+    run_for(10.0f);
+    band(false);
+    done();
+}
+
+TEST_CASE(the_notice_stands_over_a_bench_at_rest_alone)
+{
+    ui_bench_status_t rest;
+    memset(&rest, 0, sizeof(rest));
+    rest.link_up = true;
+    for (unsigned k = 0u; k < 6u; ++k) {
+        notice_up();
+        run_for(1.0f);
+        ui_bench_status_t st = rest;
+        st.armed = k == 0u;
+        st.stop_latched = k == 1u;
+        st.prog_moving = k == 2u;
+        st.node = k == 3u ? UI_NODE_RAIL : UI_NODE_NONE;
+        st.supply[BAND_SUPPLY_MAIN].state =
+            k == 4u ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF;
+        st.supply[BAND_SUPPLY_PROG5V].state =
+            k == 5u ? BAND_SUPPLY_ON : BAND_SUPPLY_OFF;
+        ui_router_set_status(&st);
+        frame();
+        band(false);
+        run_for(6.0f);
+        band(false);
+        CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 0);
+        ui_router_set_status(&rest);
+        frame();
+        band(true);
+        run_for(4.2f);
+        band(false);
+        CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 1);
+    }
+    done();
+}
+
 TEST_CASE(the_notice_shows_once_after_an_update)
 {
     static const char *const k_text[2] = {
@@ -444,15 +546,18 @@ TEST_CASE(the_notice_shows_once_after_an_update)
             ui_router_set_alert(NULL);
             frame();
             band(true);
+            /* Told once it stood its whole 4s, and not before. */
+            run_for(3.8f);
+            band(true);
+            CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 0);
+            run_for(0.4f);
+            band(false);
             CHECK_EQ(settings_get_int(SET_RBMOD_LEFT), 1);
             CHECK(settings_save_asked());
             settings_save();
             CHECK_EQ(g_nvs_saves, 1u);
-            /* It goes by itself, and no later frame brings it back. */
-            for (int k = 0; k < 100; ++k) {
-                ui_router_tick(0.1f);
-                frame();
-            }
+            /* No later frame brings it back. */
+            run_for(10.0f);
             band(false);
             /* Nor another start. */
             start();
@@ -526,6 +631,8 @@ int main(void)
     RUN(a_report_names_the_gpio_beside_the_port);
     RUN(the_band_names_the_held_port_by_its_plug);
     RUN(the_notice_shows_once_after_an_update);
+    RUN(a_notice_cut_short_shows_again);
+    RUN(the_notice_stands_over_a_bench_at_rest_alone);
     RUN(a_new_panel_a_reset_and_a_file_bring_no_notice);
     return test_summary("port_wires");
 }

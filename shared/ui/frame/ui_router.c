@@ -55,6 +55,8 @@ static struct {
     float             alert_age_s;  /**< how long the passing alert has shown, s */
     bool              alert_fresh;    /**< set since the last tick          */
     uint32_t          alert_gen;      /**< counts alerts set                */
+    uint32_t          alert_read;     /**< the last that stood its time out
+                                           or was tapped away; 0 none       */
     /** @brief The held alert, apart from the passing one: a passing alert shows over
      * it and, once cleared, shows it again. */
     char              held[UI_ALERT_MAX];
@@ -456,6 +458,7 @@ void ui_router_tick(float dt_s)
         if (s.alert_age_s >= ((s.alert_kind == UI_ALERT_NOTICE
                               || s.alert_kind == UI_ALERT_SUCCESS)
                                  ? UI_NOTICE_SHOW_S : UI_ALERT_SHOW_S)) {
+            s.alert_read = s.alert_gen;
             clear_alert();
         }
     }
@@ -1089,6 +1092,7 @@ void ui_router_event(const touch_event_t *evt)
                 if (s.has_alert && in_alert(evt)
                     && touch_event_is_tap_up(evt)
                     && s.alert_gen == s.alert_press_gen) {
+                    s.alert_read = s.alert_gen;
                     clear_alert();
                 }
             }
@@ -1305,6 +1309,11 @@ bool ui_router_alert_is_success(void)
 uint32_t ui_router_alert_number(void)
 {
     return s.has_alert ? s.alert_gen : 0u;
+}
+
+bool ui_router_alert_was_read(uint32_t number)
+{
+    return number != 0u && s.alert_read == number;
 }
 
 bool ui_router_withdraw_alert(uint32_t number)

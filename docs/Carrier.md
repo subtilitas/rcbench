@@ -94,9 +94,11 @@ table is V2's:
 
 A panel that kept its settings from an older image says it once, in the band:
 `J1 and J2 now count 1 to 4 from the left. No setting changed.` Every kept
-choice stays on its GPIO and shows the name of its position. The key `rbmod_left`
-holds that the notice was shown; no settings file has it, and a reset of the
-settings leaves it.
+choice stays on its GPIO and shows the name of its position. The notice counts as
+shown after its 4s or a tap on it. One that an alert, a STOP or ARM ends comes
+again once the band is free and the bench is at SAFE with its outputs off, at
+the latest after the next start. The key `rbmod_left` holds that the notice was
+shown; no settings file has it, and a reset of the settings leaves it.
 
 The schematic's net labels name the pins otherwise (GPIO 0 PROGP04, GPIO 13
 to 15 PROGP01 to PROGP03, GPIO 2 PWM01, GPIO 5 PWM03). The square pad of

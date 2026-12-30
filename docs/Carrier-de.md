@@ -99,7 +99,10 @@ dieselbe Leitung. Die Tabelle gilt für V2:
 Ein Panel, das seine Einstellungen von einem älteren Image behalten hat, sagt
 es einmal im Band: `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung
 geändert.` Jede gespeicherte Wahl bleibt auf ihrem GPIO und zeigt den Namen
-ihrer Position. Der Schlüssel `rbmod_left` hält fest, dass der Hinweis gezeigt
+ihrer Position. Der Hinweis gilt nach seinen 4s oder einem Tipp darauf als
+gezeigt. Beendet ihn eine Meldung, ein STOP oder ARM, kommt er wieder, sobald
+das Band frei und der Prüfstand bei SAFE mit ausgeschalteten Ausgängen ist,
+spätestens nach dem nächsten Start. Der Schlüssel `rbmod_left` hält fest, dass der Hinweis gezeigt
 wurde; er steht in keiner Einstellungsdatei, und ein Zurücksetzen der
 Einstellungen lässt ihn stehen.
 

@@ -740,8 +740,8 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      * Whether the panel has said that J1 and J2 count from the left
      * (carrier_rev_follow()).  1, the default: a new panel has no other count
      * to correct.  A store without the key is an older image's and gives 0
-     * (settings_init()); the first carrier read then shows the notice and
-     * sets 1.  In no category and in no settings file, and
+     * (settings_init()); the first carrier read then shows the notice, and
+     * its 4s or a tap on it set 1.  In no category and in no settings file, and
      * settings_reset_all() leaves it: it is what this panel has said.
      */
     [SET_RBMOD_LEFT] = {

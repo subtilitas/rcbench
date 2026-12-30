@@ -820,6 +820,17 @@ bool ui_router_alert_is_success(void);
 uint32_t ui_router_alert_number(void);
 
 /**
+ * @brief Whether the last passing text a person had the time to read was
+ *        number @p number (ui_router_alert_number()): it stood its whole
+ *        time, or a tap on the band took it away.  Not one that another
+ *        replaced, that a STOP, a fault or a switch to SAFE ended, or that
+ *        went with a press on a control under it.
+ * @param number the text's number
+ * @return true then; false for a number of 0
+ */
+bool ui_router_alert_was_read(uint32_t number);
+
+/**
  * @brief Clear the alert ui_router_set_alert() shows if it is still number
  * @p number (ui_router_alert_number()): for an alert whose cause is over
  * before its time is.  Another alert, a held one and a number of 0 are
