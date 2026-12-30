@@ -784,12 +784,13 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      * The map of the receiver pass-through (rx_pass_map.h) by its outputs:
      * rxp_out<n> is one output's entry, the GPIO in bits 9 to 14 over the
      * entry's bits 0 to 8, 0 for none; the place n means nothing.  rxp_sum
-     * and rxp_sum_end are the sum of rxp_map0 to rxp_map15, 0 for none.  In
-     * no category, as rxp_map<n>.
+     * and rxp_sum_end are the sum of rxp_map0 to rxp_map15 in bits 0 to 15,
+     * 0 for none, and in bit 16 a phase that changes with every save of the
+     * map.  In no category, as rxp_map<n>.
      */
     [SET_RXP_SUM] = {
         "rxp_sum", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 131072, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131071, 1, 0, NULL, 0 },
     [SET_RXP_OUT0] = {
         "rxp_out0", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
@@ -895,5 +896,5 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
     [SET_RXP_SUM_END] = {
         "rxp_sum_end", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 131072, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131071, 1, 0, NULL, 0 },
 };

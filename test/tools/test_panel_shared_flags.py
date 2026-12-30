@@ -34,6 +34,19 @@ def test_no_volatile_flag():
     assert bad == []
 
 
+def test_the_receiver_map_and_its_number_go_together():
+    """A reading of the outputs carries a new number, the map read its own."""
+    poll = _code(MAIN / "panel_poll.c")
+    assert len(re.findall(r"s_outputs_read\s*=\s*\*r;", poll)) == 1
+    assert re.search(r"s_outputs_read\s*=\s*\*r;\s*s_outputs_read\.number\s*=\s*"
+                     r"rx_pass_rebound\(\);", poll)
+    rx = _code(MAIN / "panel_rx.c")
+    assert "rx_pass_map_poll(" not in rx
+    assert re.search(r"rx_pass_link_take\(&s_rxp_link, map\);.*?"
+                     r"rx_pass_link_ask\(&s_rxp_link, cmd, cport, cbus, map,",
+                     rx, re.S)
+
+
 def test_flags_read_by_another_task_are_atomic():
     """One flash writer at a time, the IOmcu's minor, the last loss notice."""
     header = " ".join(_code(p) for p in sorted(MAIN.glob("*.h")))

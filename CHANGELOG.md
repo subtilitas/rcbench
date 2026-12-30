@@ -141,7 +141,8 @@ history is in git.
   A start after a power cut, LOAD SETTINGS and a discard on another binding
   than the map was saved with leave every output its own channel. An older
   release reads the map as before; what it changes counts after the next
-  update.
+  update. After a downgrade in which only the binding changed, each output has
+  its own channel again after the update.
 - On the rbmod carrier a choice nobody has made starts at the first position
   from the left. PLANE's PLUG marks J1-1 for a servo without a port, as its
   help says; it marked J1-4. YGE's PORT and RECEIVER's port start at J1-1, and

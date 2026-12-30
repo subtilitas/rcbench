@@ -243,11 +243,14 @@ static uint16_t out_find(uint8_t gpio, unsigned *at)
     return 0u;
 }
 
+/** @brief Bits of a kept sum under its phase (sum_kept()). */
+#define SUM_MASK 0xFFFF
+
 /**
  * @brief The sum of the channels' entries: an image that does not know the
  *        outputs' entries changes the channels and leaves it.
  * @param map ENTRIES entries.
- * @return 1 to 131072
+ * @return 1 to 65535
  */
 static int channels_sum(const int map[ENTRIES])
 {
@@ -256,7 +259,8 @@ static int channels_sum(const int map[ENTRIES])
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         h = (h ^ (uint32_t)map[k]) * 16777619u;
     }
-    return (int)((h ^ (h >> 17)) & 0x1FFFFu) + 1;
+    h = (h ^ (h >> 16)) & (uint32_t)SUM_MASK;
+    return h != 0u ? (int)h : 1;
 }
 
 /**
@@ -278,7 +282,7 @@ static bool by_outputs(void)
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         map[k] = settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0 + k));
     }
-    return last != 0 && (first != last || first == channels_sum(map));
+    return last != 0 && (first != last || (first & SUM_MASK) == channels_sum(map));
 }
 
 /**
@@ -316,6 +320,48 @@ static uint64_t servos_of(const outbind_t *b)
 }
 
 /**
+ * @brief The sum to keep: the channels' and a phase bit, the opposite of the
+ *        one the flash has behind the channels.
+ *
+ * The first sum of a save so differs from the last one in the flash until the
+ * save has written that too, whatever a save cut before it left there.
+ * @param map ENTRIES entries.
+ * @return The value of both sums.
+ */
+static int sum_kept(const int map[ENTRIES])
+{
+    const int flash = (int)settings_stored(SET_RXP_SUM_END);
+
+    return channels_sum(map) | ((flash ^ (SUM_MASK + 1)) & (SUM_MASK + 1));
+}
+
+/**
+ * @brief Whether the settings and the flash hold these channels and their
+ *        sums already, and no save is on its way.
+ * @param map ENTRIES entries.
+ * @return true then: there is nothing to write.
+ */
+static bool channels_stand(const int map[ENTRIES])
+{
+    const int first = settings_get_int(SET_RXP_SUM);
+
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        if (settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0 + k))
+            != map[k]) {
+            return false;
+        }
+    }
+    for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+        if (settings_differs((setting_id_t)i)) {
+            return false;
+        }
+    }
+    return !settings_save_asked()
+           && first == settings_get_int(SET_RXP_SUM_END)
+           && (first & SUM_MASK) == channels_sum(map);
+}
+
+/**
  * @brief Writes the channels, by the outputs' entries, between their sums.
  * @param b The binding that counts them.
  * @return true when the settings hold them.
@@ -333,8 +379,11 @@ static bool channels_lay(const outbind_t *b)
         any = any || map[k] != 0;
     }
     /* A panel that never mapped an output keeps no sum. */
-    const int sum = any ? channels_sum(map) : 0;
+    const int sum = any ? sum_kept(map) : 0;
 
+    if (any && channels_stand(map)) {
+        return true;
+    }
     if (!put(SET_RXP_SUM, sum)) {
         return false;
     }
@@ -373,14 +422,19 @@ static bool outputs_take(const outbind_t *b, unsigned *dropped)
         }
     }
     for (unsigned i = 0u; i < ENTRIES; ++i) {
+        bool differ = false;
+
+        /* The places of one output with the same entry are one; with two that
+         * differ among them there is none. */
         for (unsigned j = i + 1u; j < ENTRIES && entry[i] != 0u; ++j) {
-            if (entry[j] != 0u && gpio[j] == gpio[i]) {
-                /* The same twice is one; two that differ are none. */
-                *dropped += entry[i] != entry[j] ? 1u : 0u;
-                entry[i] = entry[i] != entry[j] ? 0u : entry[i];
-                entry[j] = 0u;
-            }
+            differ = differ || (entry[j] != 0u && gpio[j] == gpio[i]
+                                && entry[j] != entry[i]);
         }
+        for (unsigned j = i + 1u; j < ENTRIES && entry[i] != 0u; ++j) {
+            entry[j] = gpio[j] == gpio[i] ? 0u : entry[j];
+        }
+        *dropped += differ ? 1u : 0u;
+        entry[i] = differ ? 0u : entry[i];
     }
     for (unsigned i = 0u; i < ENTRIES; ++i) {
         if (!out_put(i, gpio[i], entry[i])) {

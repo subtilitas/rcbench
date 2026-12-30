@@ -31,17 +31,27 @@ static bool flash_load(float *values, int count)
     return any;
 }
 
-/** @brief One key after the other in the settings' order, as nvs_save(). */
+/** @brief The key the flash refuses; -1 none. */
+static int   g_refused = -1;
+
+/** @brief One key after the other in the settings' order, as nvs_save(): none
+ *         of the receiver map's after one that was refused. */
 static bool flash_save(const float *values, int count)
 {
+    bool wrote = true;
     for (int i = 0; i < count; ++i) {
         if (g_cut >= 0 && i >= g_cut) {
             return false;
         }
+        if (i == g_refused || (!wrote && i >= (int)SET_RXP_SUM
+                               && i <= (int)SET_RXP_SUM_END)) {
+            wrote = false;
+            continue;
+        }
         g_flash[i] = values[i];
         g_flash_has[i] = true;
     }
-    return true;
+    return wrote;
 }
 
 static const settings_store_t k_flash = { flash_load, flash_save, NULL, NULL };
@@ -58,6 +68,8 @@ static outbind_t j2(unsigned bound)
     }
     return servos(RBMOD, pin, n);
 }
+
+static bool armed_always(void) { return true; }
 
 /** @brief The panel starts on what its flash holds. */
 static void restart(void)
@@ -189,6 +201,14 @@ static void older_wrote(bool again)
     }
 }
 
+/** @brief The file of an older image: the channels of all four outputs. */
+static void older_file(void)
+{
+    (void)snprintf(g_file, sizeof(g_file), "%s",
+                   "rcbench settings, format 1\nrxp_map0 = 260\n"
+                   "rxp_map1 = 3\nrxp_map2 = 258\nrxp_map3 = 1\nend\n");
+}
+
 /* An older image's settings and files: each entry on its channel, as there. */
 TEST_CASE(an_older_images_map_keeps_its_channels)
 {
@@ -197,10 +217,7 @@ TEST_CASE(an_older_images_map_keeps_its_channels)
         if (way == 0u) {
             older_wrote(false);
         } else {
-            static const char k_text[] =
-                "rcbench settings, format 1\nrxp_map0 = 260\nrxp_map1 = 3\n"
-                "rxp_map2 = 258\nrxp_map3 = 1\nend\n";
-            (void)snprintf(g_file, sizeof(g_file), "%s", k_text);
+            older_file();
             for (unsigned k = 0u; k < 4u; ++k) {
                 CHECK(rxp_map_set(k, 9u));
             }
@@ -325,6 +342,193 @@ TEST_CASE(a_save_cut_after_any_key_gives_no_output_anothers_channel)
     kept_done();
 }
 
+/** @brief Outputs that follow another's channel once the panel has started on
+ *         its flash and read @p bound. */
+static unsigned wrong_after(unsigned bound)
+{
+    unsigned wrong = 0u;
+
+    restart();
+    const outbind_t b = j2(bound);
+    reads(&b);
+    for (unsigned n = 1u; n <= 4u; ++n) {
+        const uint16_t got = follows(k_j2[n - 1u]);
+        wrong += got != 0xFFFFu && got != 0u && got != own(n) ? 1u : 0u;
+    }
+    return wrong;
+}
+
+/* Two saves in a row, each cut after any key: that of an edit, and that of the
+ * start after it, which has the binding of the edit or the one before, or an
+ * edit of its own.  The IOmcu then has either binding. */
+TEST_CASE(two_cut_saves_in_a_row_give_no_output_anothers_channel)
+{
+    static const unsigned k_edit[][2] = {
+        { 0xFu, 0x7u }, { 0xFu, 0xEu }, { 0xFu, 0xBu }, { 0xFu, 0x5u },
+        { 0x7u, 0xFu }, { 0x5u, 0xAu },
+    };
+    const int end = (int)SET_RXP_SUM_END + 1;
+    unsigned runs = 0u, wrong = 0u;
+
+    for (unsigned at = 0u; at < 6u * 4u; ++at) {
+        const unsigned *e = k_edit[at / 4u];
+        const unsigned took = at & 1u, again = (at >> 1) & 1u;
+        for (int c1 = (int)SET_RXP_SUM; c1 <= end; ++c1) {
+            float kept[SETTING_COUNT];
+            bool has[SETTING_COUNT];
+            kept_bench(e[0]);
+            const outbind_t to = j2(e[1]);
+            reads(&to);
+            g_cut = c1;
+            (void)settings_save();
+            memcpy(kept, g_flash, sizeof(kept));
+            memcpy(has, g_flash_has, sizeof(has));
+            for (int c2 = (int)SET_RXP_SUM; c2 <= end; ++c2) {
+                memcpy(g_flash, kept, sizeof(kept));
+                memcpy(g_flash_has, has, sizeof(has));
+                unsigned bad = wrong_after(e[took]);
+                if (again != 0u) {
+                    const outbind_t back = j2(e[1u - took]);
+                    reads(&back);
+                }
+                g_cut = c2;
+                (void)settings_save();
+                float then[SETTING_COUNT];
+                memcpy(then, g_flash, sizeof(then));
+                bad += wrong_after(e[0]);
+                memcpy(g_flash, then, sizeof(then));
+                bad += wrong_after(e[1]);
+                ++runs;
+                wrong += bad != 0u ? 1u : 0u;
+            }
+        }
+    }
+    if (wrong != 0u) {
+        T_FAIL("%u of %u pairs of cuts", wrong, runs);
+    }
+    kept_done();
+}
+
+/* A save that failed after any key, the edit taken back or not, DISCARD, and
+ * the save DISCARD asks for cut as well. */
+TEST_CASE(a_cut_save_after_a_failed_one_and_a_discard_is_safe)
+{
+    const int end = (int)SET_RXP_SUM_END + 1;
+    unsigned wrong = 0u;
+
+    for (int c1 = (int)SET_RXP_SUM; c1 <= end; ++c1) {
+        for (int c2 = (int)SET_RXP_SUM; c2 <= end; ++c2) {
+            kept_bench(0xFu);
+            const outbind_t less = j2(0x7u);
+            reads(&less);
+            g_cut = c1;
+            (void)settings_save();
+            g_cut = -1;
+            if ((c1 & 1) != 0) {
+                const outbind_t all = j2(0xFu);
+                reads(&all);
+            }
+            (void)settings_discard();
+            rxp_ui_feed(NULL);
+            g_cut = c2;
+            (void)settings_save();
+            float then[SETTING_COUNT];
+            memcpy(then, g_flash, sizeof(then));
+            wrong += wrong_after(0xFu);
+            memcpy(g_flash, then, sizeof(then));
+            wrong += wrong_after(0x7u);
+        }
+    }
+    CHECK_EQ(wrong, 0u);
+    kept_done();
+}
+
+/* A start on a whole save, and the readings after it, write nothing. */
+TEST_CASE(a_saved_map_read_again_asks_for_no_save)
+{
+    kept_bench(0xFu);
+    restart();
+    settings_cancel_save();
+    const outbind_t b = j2(0xFu);
+    for (unsigned i = 0u; i < 3u; ++i) {
+        reads(&b);
+        rxp_ui_feed(NULL);
+        CHECK(!settings_save_asked());
+        CHECK_EQ(settings_changes(), 0);
+    }
+    kept_done();
+}
+
+/* The flash refuses one key of the map and takes the others. */
+TEST_CASE(a_refused_key_gives_no_output_anothers_channel)
+{
+    for (int key = (int)SET_RXP_SUM; key <= (int)SET_RXP_SUM_END; ++key) {
+        for (unsigned bound = 0u; bound < 2u; ++bound) {
+            for (unsigned less = 0u; less < 2u; ++less) {
+                kept_bench(less != 0u ? 0xFu : 0x7u);
+                const outbind_t to = j2(less != 0u ? 0x7u : 0xFu);
+                reads(&to);
+                g_refused = key;
+                (void)settings_save();
+                g_refused = -1;
+                const unsigned wrong = wrong_after(bound != 0u ? 0xFu : 0x7u);
+                if (wrong != 0u) {
+                    T_FAIL("key %d, bound %u, less %u: %u wrong",
+                           key - (int)SET_RXP_SUM, bound, less, wrong);
+                }
+            }
+        }
+    }
+    kept_done();
+}
+
+/* The map's settings are held as one while the bench is ARMED: a file cannot
+ * move the outputs' entries under channels that stay. */
+TEST_CASE(an_armed_bench_holds_every_key_of_the_map)
+{
+    kept_bench(0xFu);
+    settings_set_armed(armed_always);
+    for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+        const setting_id_t id = (setting_id_t)i;
+        const int was = settings_get_int(id);
+        CHECK(settings_safe_only(id));
+        settings_set(id, was == 5 ? 6.0f : 5.0f);
+        CHECK_EQ(settings_get_int(id), was);
+    }
+    settings_set_armed(NULL);
+    kept_done();
+}
+
+/* Channels alone are loaded and the next binding is read before the frame
+ * that follows the load: they are of the binding they met, not of that. */
+TEST_CASE(loaded_channels_are_of_the_binding_they_met)
+{
+    kept_bench(0xFu);
+    older_file();
+    file_load();
+    const outbind_t less = j2(0x7u);
+    reads(&less);
+    own_or_none(0x7u, 0u, "read after the load");
+    kept_done();
+}
+
+/* A load while an edit waits for its reading: the map waits with it, MAPPING
+ * stays closed, and a refused edit has its entry back. */
+TEST_CASE(a_load_during_an_edit_is_followed_with_the_reading)
+{
+    kept_bench(0xFu);
+    file_save();
+    const outbind_t less = j2(0x7u), all = j2(0xFu);
+    (void)rxp_map_rekey(&less, false);
+    file_load();
+    rxp_ui_feed(NULL);
+    CHECK(rxp_map_locked() != NULL);
+    reads(&all);
+    CHECK(rxp_map_locked() == NULL);
+    own_or_none(0xFu, 0u, "the edit refused");
+    kept_done();
+}
+
 /* A panel that never mapped an output: its first reading writes nothing. */
 TEST_CASE(a_panel_without_a_map_asks_for_no_save)
 {
@@ -345,6 +549,19 @@ TEST_CASE(a_panel_without_a_map_asks_for_no_save)
 /* An output twice in a file: one entry when both say the same, else none. */
 TEST_CASE(an_output_that_stands_twice_with_two_entries_has_none)
 {
+    /* Three places: any two that differ are enough for none. */
+    for (unsigned odd = 0u; odd < 3u; ++odd) {
+        kept_bench(0xFu);
+        for (unsigned i = 0u; i < 3u; ++i) {
+            for (unsigned k = 0u; k < 16u && i == 0u; ++k) {
+                settings_set((setting_id_t)((unsigned)SET_RXP_OUT0 + k), 0.0f);
+            }
+            settings_set((setting_id_t)((unsigned)SET_RXP_OUT5 + i),
+                         (float)((4u << 9) | (i == odd ? 8u : own(3u))));
+        }
+        rxp_ui_feed(NULL);
+        CHECK_EQ(follows(4u), 0u);
+    }
     for (unsigned same = 0u; same < 2u; ++same) {
         kept_bench(0xFu);
         settings_set(SET_RXP_OUT9, (float)((4u << 9) | (same != 0u ? own(3u)
@@ -485,6 +702,13 @@ int main(void)
     RUN(after_an_older_image_its_changes_of_the_map_win_and_nothing_else);
     RUN(an_older_image_finds_the_channels_of_the_binding);
     RUN(a_save_cut_after_any_key_gives_no_output_anothers_channel);
+    RUN(two_cut_saves_in_a_row_give_no_output_anothers_channel);
+    RUN(a_cut_save_after_a_failed_one_and_a_discard_is_safe);
+    RUN(a_saved_map_read_again_asks_for_no_save);
+    RUN(a_refused_key_gives_no_output_anothers_channel);
+    RUN(an_armed_bench_holds_every_key_of_the_map);
+    RUN(loaded_channels_are_of_the_binding_they_met);
+    RUN(a_load_during_an_edit_is_followed_with_the_reading);
     RUN(a_panel_without_a_map_asks_for_no_save);
     RUN(an_output_that_stands_twice_with_two_entries_has_none);
     RUN(a_load_takes_the_maps_number_back_before_an_entry_moves);

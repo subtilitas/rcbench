@@ -13,6 +13,7 @@
  * - a_save_without_a_move_writes_no_blob
  * - a_blob_that_does_not_go_writes_nothing
  * - a_save_writes_the_receiver_map_in_its_order
+ * - a_refused_key_ends_the_receiver_maps_save
  *
  * SPDX-License-Identifier: MIT
  */
@@ -42,6 +43,7 @@ static unsigned g_writes;   /* the writes that landed */
 static unsigned g_cut;      /* the power goes after this many; 0 never */
 static unsigned g_blobs;
 static bool     g_no_blob;  /* the flash has no room for a blob */
+static const char *g_refused;   /* the key it takes no value for; NULL none */
 
 static entry_t *find(const char *key)
 {
@@ -66,6 +68,9 @@ static esp_err_t put(const char *key, const void *data, size_t len)
 {
     CHECK(strlen(key) <= 15u);
     CHECK(len <= sizeof(g_nvs[0].data));
+    if (g_refused != NULL && strcmp(key, g_refused) == 0) {
+        return ESP_FAIL;
+    }
     if (!power()) {
         return ESP_FAIL;
     }
@@ -357,6 +362,27 @@ TEST_CASE(a_save_writes_the_receiver_map_in_its_order)
     panel_done();
 }
 
+/* One key refused, of the map or ahead of it: no key of the map goes after it,
+ * so the last sum vouches for no map that is not whole. */
+TEST_CASE(a_refused_key_ends_the_receiver_maps_save)
+{
+    for (int key = (int)SET_RXP_SUM - 1; key <= (int)SET_RXP_SUM_END; ++key) {
+        kept(1);
+        for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+            settings_set((setting_id_t)i, 7.0f);
+        }
+        g_refused = settings_def((setting_id_t)key)->key;
+        CHECK(!settings_save());
+        g_refused = NULL;
+        for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+            CHECK_EQ(nvs_int((setting_id_t)i), i < key ? 7 : 0);
+        }
+        CHECK(settings_save());                 /* and the next one is whole */
+        CHECK_EQ(nvs_int(SET_RXP_SUM_END), 7);
+    }
+    panel_done();
+}
+
 int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
@@ -366,5 +392,6 @@ int main(void)
     RUN(a_save_without_a_move_writes_no_blob);
     RUN(a_blob_that_does_not_go_writes_nothing);
     RUN(a_save_writes_the_receiver_map_in_its_order);
+    RUN(a_refused_key_ends_the_receiver_maps_save);
     return test_summary("settings_nvs");
 }

@@ -399,10 +399,9 @@ static void post_reading(const bind_reading_t *r)
                  known ? (unsigned)outbind_role_proto(r->slots, r->cfg,
                                                       OUT_ROLE_THROTTLE)
                        : 0u);
-    const uint32_t number = rx_pass_rebound();
     if (xSemaphoreTake(s_snap_lock, portMAX_DELAY) == pdTRUE) {
         s_outputs_read = *r;
-        s_outputs_read.number = number;
+        s_outputs_read.number = rx_pass_rebound();
         s_outputs_read_fresh = true;
         xSemaphoreGive(s_snap_lock);
     }
