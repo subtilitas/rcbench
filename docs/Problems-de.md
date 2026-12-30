@@ -143,13 +143,20 @@ Problem 8
 Problem 9
 
 - **Was du siehst:** diese Zeile im Alarmband, oder ein Servo an J1, das nicht
-  auf VERBINDEN antwortet.
+  auf VERBINDEN antwortet. Ein USB-C-PD-Ladegerät (Power Delivery) liefert am
+  Prüfstand keine 15V.
 - **Warum:** Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der
-  Programmierports hat dann zu wenig Eingangsspannung für seine 5V.
+  Programmierports hat dann zu wenig Eingangsspannung für seine 5V. Eine
+  Ursache, die an einem Prüfstand vorkam, ist die USB-C-Verlängerung im
+  Gehäuse: Sie leitete nicht alle Signale weiter. PD handelt die Spannung über
+  die Leitung CC (Configuration Channel) des Kabels aus.
 - **Was du tust:**
   1. Trenne den Prüfstand von der Versorgung.
   2. Stelle den DIP-Schalter des USB-C-Triggers auf 15V.
   3. Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.
+  4. Stecke das Ladegerät direkt in den USB-C-Trigger M6, ohne die Verlängerung
+     des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung durch eine,
+     die zu USB 3.1 oder 3.2 kompatibel ist.
 - **Grenze:** Die Zeile braucht einen PD mini, der in den Einstellungen
   eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.
 - **Mehr:** [Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)
@@ -214,8 +221,9 @@ Problem 12
 
 Problem 13
 
-- **Was du siehst:** `Dieser Browser hat weder Web Serial noch WebUSB.` oder
-  eine der beiden Zeilen, die nur eines davon nennen.
+- **Was du siehst:** `Dieser Browser kann keine Software auf eine Platine
+  spielen.` und unter Technische Details `Dieser Browser hat weder Web Serial
+  noch WebUSB.` Oder eine Aufgabe ist grau und nennt eines der beiden.
 - **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er
   läuft in Chrome oder Edge auf einem Desktop-Computer.
 - **Was du tust:** Öffne die Seite in Chrome oder Edge, oder flashe ohne
@@ -698,10 +706,10 @@ Problem 39
   Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des
   IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig
   ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis
-  es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird
-  aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil
-  bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V
-  bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
+  es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät
+  wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten
+  `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`,
+  `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und
   `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig
   ist.`
 - **Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des

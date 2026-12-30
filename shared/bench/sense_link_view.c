@@ -442,6 +442,25 @@ uint16_t sense_link_unheld(const sense_link_t *s)
     return rows;
 }
 
+void sense_link_i228_moves(const sense_link_t *s, uint8_t *from, uint8_t *to)
+{
+    *from = 0u;
+    *to   = 0u;
+    if (s == NULL || !s->up || !s->page || !s->known || !s->want_set) {
+        return;
+    }
+    const uint8_t was = (s->held[LINK_SN_ENABLE] & LINK_SN_EN_I228) != 0u
+                            ? (uint8_t)s->held[LINK_SN_I228_ADDR] : 0u;
+    const uint8_t next = (s->want[LINK_SN_ENABLE] & LINK_SN_EN_I228) != 0u
+                             ? (uint8_t)s->want[LINK_SN_I228_ADDR] : 0u;
+    uint16_t regs[FRAME_N];
+    /* A refused write is not owed: the INA228 stays as it is. */
+    if (was != next && sense_link_write_owed(s, regs) != SENSE_LINK_OP_NONE) {
+        *from = was;
+        *to   = next;
+    }
+}
+
 void sense_link_set_map(sense_link_t *s, bool map)
 {
     if (s != NULL) {
@@ -453,6 +472,13 @@ void sense_link_set_map_held(sense_link_t *s, bool held)
 {
     if (s != NULL) {
         s->map_held = held;
+    }
+}
+
+void sense_link_set_map_leaves(sense_link_t *s, uint8_t parts)
+{
+    if (s != NULL) {
+        s->map_leaves = parts;
     }
 }
 

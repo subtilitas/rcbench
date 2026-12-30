@@ -2,7 +2,9 @@
 // Connect, Check, Write, Done. Each returns the HTML of the step's section;
 // main.ts puts it in place and wires the buttons by id and data attributes.
 // The parts of Advanced mode come from advanced.ts through `st.adv`, which
-// the page loads before it turns Advanced on.
+// the page loads before it turns Advanced on. The everyday text of the panel
+// and the IOmcu in simple mode comes from plain.ts, which folds the technical
+// text of this file below it.
 
 import { boardById, chipLabel, linkOf } from './boards.ts';
 import type { Board } from './boards.ts';
@@ -10,7 +12,8 @@ import { hasKey, nextKey } from './i18n.ts';
 import type { Key } from './i18n.ts';
 import { hex } from './partitions.ts';
 import type { PlanVerdict } from './partitions.ts';
-import { boardHasRelease, espPlan, phasesOf, progressView } from './actions.ts';
+import { boardHasRelease, espPlan, phaseName, phasesOf, progressView } from './actions.ts';
+import { boardSub, fold, isPlain, plainNote, plainTitle, renderConnectPlain, renderIntro, renderKeepPlain, renderNextPlain, renderReady, renderSigPlain, tp } from './plain.ts';
 import { board, esc, fmtBytes, hasSerial, hasUsb, st, tr } from './state.ts';
 import type { Note } from './state.ts';
 import type { AdvKey } from './i18n_adv.ts';
@@ -26,11 +29,11 @@ const API = { serial: 'Web Serial', picoboot: 'WebUSB' } as const;
 const btn = (id: string, key: Key, on: boolean, cls = 'act', vars?: Record<string, string>): string =>
   `<button type="button" class="${cls}" id="${id}"${on ? '' : ' disabled'}>${esc(tr(key, vars))}</button>`;
 
-/** The markup of a note with the element id `id`; empty for no note. */
+/** The markup of a note with the element id `id`, its technical text folded; empty for no note. */
 export function renderNote(n: Note | null, id: string): string {
   if (!n) return '';
   return `<div class="note ${n.kind}" id="${id}" role="${n.kind === 'bad' ? 'alert' : 'status'}"><p>${esc(n.text)}</p>`
-    + `${n.hint ? `<p>${esc(n.hint)}</p>` : ''}</div>`;
+    + `${n.hint ? `<p>${esc(n.hint)}</p>` : ''}${n.tech ? fold(`${id}-tech`, `<p>${esc(n.tech)}</p>`) : ''}</div>`;
 }
 
 const boardName = (b: Board): string => tr(`b_${b.id}` as Key);
@@ -48,7 +51,7 @@ export function stepTitle(): string {
   const w = st.wiz;
   if (w.step === 'task') return tr('sTask');
   const { n, m } = stepNumber(w);
-  return tr('stepOf', { n, m, title: tr(TITLE[w.step]) });
+  return tr('stepOf', { n, m, title: plainTitle() ?? tr(TITLE[w.step]) });
 }
 
 /** BACK and CANCEL, inert while a connect or a write runs. */
@@ -73,7 +76,7 @@ function renderTask(): string {
       + `<span><b>${esc(tr(`task_${x.id}` as Key))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`
       + `${why ? `<small class="why">${esc(why)}</small>` : ''}</span><span class="chip">${TASK_CHIP[x.id]}</span></button>`;
   }).join('');
-  return `<div class="tiles" id="tiles">${tiles}</div><p class="muted small">${esc(tr('tasksNote'))}</p>`
+  return `${renderIntro()}<div class="tiles" id="tiles">${tiles}</div><p class="muted small">${esc(tr('tasksNote'))}</p>`
     + `<label class="opt"><input type="checkbox" id="adv"${st.wiz.advanced ? ' checked' : ''}${none ? ' disabled' : ''}>`
     + `<span>${esc(tr('advSwitch'))}</span></label>`;
 }
@@ -87,10 +90,11 @@ function renderBoard(): string {
   const adv = advanced();
   const tiles = boardsFor(task, st.wiz.advanced).map((b) => {
     const why = !boardUsable(b, LINKS) ? tr('unsupported', { api: API[linkOf(b.chip)] })
-      : !boardHasRelease(b.id) && !adv ? tr('noRelease') : '';
-    const sub = why ? '' : b.planned ? ta('planned') : adv && !boardHasRelease(b.id) ? ta('noReleaseFile') : '';
+      : !boardHasRelease(b.id) && !adv ? (isPlain(b) ? tp('noneYet') : tr('noRelease')) : '';
+    const own = boardSub(b);
+    const sub = why ? '' : own.sub ? own.sub : b.planned ? ta('planned') : adv && !boardHasRelease(b.id) ? ta('noReleaseFile') : '';
     return `<button type="button" class="tile" data-board="${b.id}"${why ? ' disabled' : ''}>`
-      + `<span><b>${esc(boardName(b))}</b>${why ? `<small class="why">${esc(why)}</small>` : ''}`
+      + `<span><b>${esc(boardName(b))}</b>${own.badge}${why ? `<small class="why">${esc(why)}</small>` : ''}`
       + `${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
       + `<span class="chip">${chipLabel(b.chip)}</span></button>`;
   }).join('');
@@ -130,28 +134,40 @@ const BOOT_SVG = '<svg class="boot" viewBox="0 0 120 56" role="img" aria-hidden=
   + '<path d="M30 2v12" stroke="currentColor" stroke-width="2"/><path d="M26 10l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '</svg>';
 
+const connectBtn = (b: Board): string => (linkOf(b.chip) === 'serial'
+  ? btn('connect-esp', 'connectEsp', !st.busy, 'act primary') : btn('connect-pico', 'connectPico', !st.busy, 'act primary'));
+
+const otherBoard = (): string => (st.chipRefused ? btn('other-board', 'chooseOther', !st.busy) : '');
+
+/** The restart of a running IOmcu into BOOTSEL, and the way with the BOOT button. */
+function bootselPart(): string {
+  return `<p class="muted">${esc(tr('bootselHint'))}</p>${btn('bootsel', 'bootselBtn', !st.busy && hasSerial)}`
+    + `${renderNote(st.bootselNote, 'bootsel-note')}<div class="manual">${BOOT_SVG}<p>${esc(tr('bootselManual'))}</p></div>`;
+}
+
+/** The technical text of Connect that the short path folds. */
+function connectTech(b: Board): string {
+  const line = `cn_${b.id}`;
+  return linkOf(b.chip) === 'serial'
+    ? `${hasKey(line) ? `<p>${esc(tr(line))}</p>` : ''}<p>${esc(tr('connectEspHint'))}</p><p>${esc(tr('try_connect_serial'))}</p>`
+    : `${bootselPart()}<p>${esc(tr('try_connect_pico'))}</p>`;
+}
+
 function renderConnect(b: Board): string {
   const on = !st.busy;
   let html = '';
   if (st.conn) {
-    html += `<p class="note ok" id="conn-state" role="status">${esc(tr('connected', { x: st.connLabel }))}</p>`;
+    html += `<p class="note ok" id="conn-state" role="status">${esc(isPlain(b) ? tp('connected') : tr('connected', { x: st.connLabel }))}</p>`;
     html += btn('next', 'next', on, 'act primary') + btn('disconnect', 'disconnect', on);
     return html + bar();
   }
+  if (isPlain(b)) return renderConnectPlain(b, connectBtn(b), renderNote(st.connNote, 'conn-note') + otherBoard(), connectTech(b)) + bar();
   const line = `cn_${b.id}`;
   if (hasKey(line)) html += `<p id="conn-lines">${esc(tr(line))}</p>`;
   if (linkOf(b.chip) === 'serial') {
     if (b.id !== 'c6') html += `<p class="muted">${esc(tr('connectEspHint'))}</p>`;
-    html += btn('connect-esp', 'connectEsp', on, 'act primary');
-  } else {
-    html += `<p class="muted">${esc(tr('bootselHint'))}</p>`;
-    html += btn('bootsel', 'bootselBtn', on && hasSerial);
-    html += renderNote(st.bootselNote, 'bootsel-note');
-    html += `<div class="manual">${BOOT_SVG}<p>${esc(tr('bootselManual'))}</p></div>`;
-    html += btn('connect-pico', 'connectPico', on, 'act primary');
-  }
-  html += renderNote(st.connNote, 'conn-note');
-  if (st.chipRefused) html += btn('other-board', 'chooseOther', on);
+  } else html += bootselPart();
+  html += connectBtn(b) + renderNote(st.connNote, 'conn-note') + otherBoard();
   return html + bar();
 }
 
@@ -183,6 +199,11 @@ function renderKeep(v: PlanVerdict): string {
     + `<ul id="keep-list">${items}</ul><p>${esc(tr('keepOta'))}</p></div>`;
 }
 
+/** The technical text of a "Keep settings" that refuses the image or keeps nothing, as markup. */
+const keepText = (v: PlanVerdict): string => (v.ok
+  ? `<p>${esc(tr('keepNone', { x: v.plan.table === null ? '' : hex(v.plan.table) }))}</p>`
+  : `<p>${esc(tr(`keep_${v.reason}` as Key, { x: v.detail }))}</p><p>${esc(tr('keepRefused'))}</p>`);
+
 /** The gate of WRITE from the page's state. */
 export function gate(): Gate {
   const plan = espPlan();
@@ -211,6 +232,7 @@ function renderSig(img: NonNullable<typeof st.image>): string {
     : state === 'unchecked' ? ta('sigLocal')
     : bad ? (advanced() ? ta('sigMismatch', { file: img.sig.file }) : tr('sigMismatch', { file: img.sig.file }))
       : tr('sigNone', { file: img.sig.file });
+  if (isPlain()) return renderSigPlain(state, text);
   return `<div class="note ${bad ? 'bad' : 'info'}" id="sig-state" data-state="${state}" role="${bad ? 'alert' : 'status'}">`
     + `<p>${esc(text)}</p></div>`;
 }
@@ -228,30 +250,37 @@ function renderCheck(b: Board): string {
     );
     for (const e of img.erase) rows.push(['imgErase', tr('imgEraseB', { x: `0x${e.offset.toString(16)}+0x${e.size.toString(16)}` })]);
   }
+  const plain = isPlain(b);
+  const plan = espPlan();
+  const g = gate();
   let html = advanced() ? st.adv!.renderSource(b) : '';
-  html += `<dl class="img" id="image">${rows.map(([k, v, cls]) => `<dt>${esc(tr(k))}</dt><dd${cls ? ` class="${cls}"` : ''}>${esc(v)}</dd>`).join('')}`;
+  // The short path folds the rows, the hints and what WRITE does; the notes that hold WRITE stay outside.
+  let tech = `<dl class="img" id="image">${rows.map(([k, v, cls]) => `<dt>${esc(tr(k))}</dt><dd${cls ? ` class="${cls}"` : ''}>${esc(v)}</dd>`).join('')}`;
   if (img?.sig.state === 'signed') {
-    html += `<dt>${esc(tr('rowSig'))}</dt><dd id="sig-state" data-state="signed">${esc(tr('sigSigned', { file: img.sig.file }))}</dd>`;
+    tech += `<dt>${esc(tr('rowSig'))}</dt><dd id="sig-state" data-state="signed">${esc(tr('sigSigned', { file: img.sig.file }))}</dd>`;
   }
-  if (st.inst) html += st.inst.row();
-  html += '</dl>';
+  if (st.inst) tech += st.inst.row();
+  tech += '</dl>';
+  if (plain) { if (img && plan?.ok && plan.plan.kept.length) tech += renderKeep(plan); } else html += tech;
   if (st.inst) html += st.inst.note(b);
   if (img) html += renderSig(img);
   if (img && b.chip === 'rp2350' && img.format === 'bin') html += `<p class="note info" id="bin-warn">${esc(ta('binWarn'))}</p>`;
-  const plan = espPlan();
-  if (plan) html += renderKeep(plan);
+  if (plan) html += plain ? renderKeepPlain(plan, keepText(plan)) : renderKeep(plan);
   const rel = st.source === 'release';
-  if (st.releasesError && rel) html += renderNote({ kind: 'bad', text: tr('noReleases', { x: st.releasesError }) }, 'releases-note');
-  else if (!img && !st.imageNote && (rel || st.loading)) html += `<p class="muted" id="image-wait">${esc(tr('loading'))}</p>`;
+  if (st.releasesError && rel) html += renderNote(plainNote({ kind: 'bad', text: tr('noReleases', { x: st.releasesError }) }, 'badList'), 'releases-note');
+  else if (!img && !st.imageNote && (rel || st.loading)) html += `<p class="muted" id="image-wait">${esc(plain ? tp('loading') : tr('loading'))}</p>`;
   html += renderNote(st.imageNote, 'image-note');
   if (st.imageNote?.retry && rel) html += btn('retry', 'retry', !st.loading);
-  const g = gate();
+  let hints = '';
   for (const n of g.notes) {
     const h = HINT[n];
-    if (h) html += `<p class="note info" id="${h[0]}">${esc(tr(h[1]))}</p>`;
+    if (h) hints += `<p class="note info" id="${h[0]}">${esc(tr(h[1]))}</p>`;
   }
-  html += `<p class="muted">${esc(tr('writeHint'))}</p>`;
+  hints += `<p class="muted">${esc(tr('writeHint'))}</p>`;
+  if (!plain) html += hints;
+  else if (g.write && img) html += renderReady(b, img, plan);
   html += `<button type="button" class="act primary" id="write" data-block="${g.block ?? ''}"${g.write ? '' : ' disabled'}>${esc(tr('write'))}</button>`;
+  if (plain) html += fold('check-tech', tech + hints);
   return html + bar();
 }
 
@@ -270,12 +299,15 @@ function renderWrite(): string {
   };
   const items = phases.map((ph, i) => {
     const state = stateOf(i);
-    return `<li data-state="${state}">${esc(hasKey(`step_${ph}`) ? tr(`step_${ph}` as Key) : ph)}</li>`;
+    return `<li data-state="${state}">${esc(phaseName(ph))}</li>`;
   }).join('');
   const view = progressView();
-  let html = `<p>${esc(tr('writeKeep'))}</p><ol class="phases" id="phases">${items}</ol>`;
+  const plain = isPlain();
+  let html = failed && plain ? '' : `<p>${esc(plain ? tp('writing') : tr('writeKeep'))}</p>`;
+  html += `<ol class="phases" id="phases">${items}</ol>`;
   html += `<div class="prog" id="prog-wrap"${st.writing ? '' : ' hidden'}><progress id="prog" max="100" value="${view.pct}"></progress>`
-    + `<p id="prog-text" aria-live="polite">${esc(view.text)}</p></div>`;
+    + `${plain ? `<p id="prog-short" aria-live="polite">${esc(view.short)}</p>${fold('prog-tech', `<p id="prog-text">${esc(view.text)}</p>`)}`
+      : `<p id="prog-text" aria-live="polite">${esc(view.text)}</p>`}</div>`;
   html += renderNote(st.result, 'result');
   if (failed) html += btn('connect-again', 'connectAgain', !st.busy, 'act primary');
   return html + bar();
@@ -283,11 +315,20 @@ function renderWrite(): string {
 
 // ---- Done ----
 
+function nextNote(b: Board, text: string): string {
+  const kept = st.keptNvs ? 'nvs' : 'none';
+  return isPlain(b) ? `<div class="note info" id="next" data-kept="${kept}">${renderNextPlain(b, text)}</div>`
+    : `<p class="note info" id="next" data-kept="${kept}">${esc(text)}</p>`;
+}
+
 function renderDone(b: Board): string {
   const next = nextKey(b.id, st.keptNvs);
+  const toIomcu = isPlain(b) && b.id === 'panel' && hasUsb;
   return renderNote(st.result, 'result')
-    + (next ? `<p class="note info" id="next" data-kept="${st.keptNvs ? 'nvs' : 'none'}">${esc(tr(next))}</p>` : '')
-    + `<div class="bar">${btn('again', 'writeAnother', true, 'act', { board: boardName(b) })}${btn('over', 'startOver', true, 'act primary')}</div>`;
+    + (next ? nextNote(b, tr(next)) : '')
+    // After the panel the IOmcu is next: its task is one press away while the browser can write it.
+    + (toIomcu ? `<button type="button" class="act primary" id="next-task" data-task="iomcu">${esc(tr('task_iomcu'))}</button>` : '')
+    + `<div class="bar">${btn('again', 'writeAnother', true, 'act', { board: boardName(b) })}${btn('over', 'startOver', true, isPlain(b) ? 'act' : 'act primary')}</div>`;
 }
 
 /** The body of the current step. */

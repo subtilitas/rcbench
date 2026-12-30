@@ -57,6 +57,11 @@ FULL_PATHS = (
     ".github/workflows/pages.yml",
     "help/",
     "docs/img/",
+    # The pages the configurator's first card links to (test/ways.test.ts).
+    "docs/BuildCarrier.md",
+    "docs/BuildCarrier-de.md",
+    "docs/Glossary.md",
+    "docs/Glossary-de.md",
     "tools/help_site.py",
     "tools/web_nav.py",
     "tools/render_ui.py",

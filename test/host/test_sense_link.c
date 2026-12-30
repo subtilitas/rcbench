@@ -612,17 +612,68 @@ TEST_CASE(an_unanswered_write_is_written_again)
     sense_link_done(&sl, SENSE_LINK_NO_ANSWER, NULL, now);
     CHECK(!sense_link_settled(&sl));
     CHECK_EQ(sense_link_events(&sl), 0u);
+    /* The page may have taken it: read again first. */
+    uint16_t regs[LINK_MAX_REGS];
+    CHECK(sense_link_next(&sl, now, true, &op));
+    CHECK_EQ(op.kind, SENSE_LINK_OP_READ_SETUP);
+    sense_link_done(&sl, far_exchange(&op, regs), regs, now);
     CHECK(sense_link_next(&sl, now, true, &op));
     CHECK_EQ(op.kind, SENSE_LINK_OP_BUS);
 
     /* An identity read nobody answered is asked again too. */
-    uint16_t regs[LINK_MAX_REGS];
     sense_link_done(&sl, far_exchange(&op, regs), NULL, now);
     CHECK(sense_link_next(&sl, now, true, &op));
     CHECK_EQ(op.kind, SENSE_LINK_OP_IDENTITY);
     sense_link_done(&sl, SENSE_LINK_NO_ANSWER, NULL, now);
     CHECK(sense_link_next(&sl, now, true, &op));
     CHECK_EQ(op.kind, SENSE_LINK_OP_IDENTITY);
+}
+
+/* Both parts on and one shunt edited: off, the part's frame, the bus frame.
+ * Each of the three lost, before the page took it or after: the page is read
+ * before anything else goes, and the set-up arrives. */
+TEST_CASE(a_lost_frame_of_either_part_reads_the_page_first)
+{
+    for (unsigned i = 0u; i < 2u * 3u * 2u; ++i) {
+        const bool i228 = i % 2u == 0u;
+        const unsigned nth = (i / 2u) % 3u;
+        const bool taken = i / 6u != 0u;
+        const sense_link_op_kind_t k_frames[3] = {
+            SENSE_LINK_OP_OFF,
+            i228 ? SENSE_LINK_OP_I228 : SENSE_LINK_OP_I3221,
+            SENSE_LINK_OP_BUS,
+        };
+        fresh(7u);
+        sense_setup_t w = setup_default();
+        w.i228 = true;
+        w.i3221 = true;
+        want(&w);
+        polls(14);
+        CHECK(sense_link_settled(&sl));
+        w.i228_uohm = i228 ? 250u : w.i228_uohm;
+        w.i3221_dmohm = i228 ? w.i3221_dmohm : 500u;
+        want(&w);
+        now += SENSE_LINK_SETTLE_MS;
+        sense_link_op_t op;
+        uint16_t regs[LINK_MAX_REGS];
+        for (unsigned k = 0u; k <= nth; ++k) {
+            CHECK(sense_link_next(&sl, now, true, &op));
+            CHECK_EQ(op.kind, k_frames[k]);
+            const bool lost = k == nth;
+            const int res = (lost && !taken) ? SENSE_LINK_NO_ANSWER
+                                             : far_exchange(&op, regs);
+            sense_link_done(&sl, lost ? SENSE_LINK_NO_ANSWER : res, NULL, now);
+        }
+        CHECK(sense_link_next(&sl, now, true, &op));
+        CHECK_EQ(op.kind, SENSE_LINK_OP_READ_SETUP);
+        polls(14);
+        CHECK(sense_link_settled(&sl));
+        CHECK_EQ(pg.sense[LINK_SN_ENABLE],
+                 (uint16_t)(LINK_SN_EN_I228 | LINK_SN_EN_I3221));
+        CHECK_EQ(pg.sense[LINK_SN_I228_SHUNT_UOHM], w.i228_uohm);
+        CHECK_EQ(pg.sense[LINK_SN_I3221_SHUNT_DMOHM], w.i3221_dmohm);
+        CHECK_EQ(sense_link_events(&sl), 0u);
+    }
 }
 
 TEST_CASE(a_lost_link_reads_the_page_again)
@@ -1023,6 +1074,7 @@ int main(void)
     RUN(a_waiting_refusal_goes_with_the_value_it_refused);
     RUN(writes_wait_for_an_idle_bank);
     RUN(an_unanswered_write_is_written_again);
+    RUN(a_lost_frame_of_either_part_reads_the_page_first);
     RUN(a_lost_link_reads_the_page_again);
     RUN(a_part_that_does_not_answer_is_said_once);
     RUN(another_identity_is_said_once_with_what_it_read);

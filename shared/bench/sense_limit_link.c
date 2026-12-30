@@ -194,6 +194,13 @@ void sense_limit_link_done(sense_limit_link_t *s, int result,
     const bool pre = s->pre_read;
     s->pending  = SENSE_LIMIT_LINK_OP_NONE;
     s->pre_read = false;
+    if (result != SENSE_LIMIT_LINK_ACK && op == SENSE_LIMIT_LINK_OP_WRITE) {
+        /* The limits go in frames of 4 registers: one refused or not
+         * answered leaves those before it in the page, and one not answered
+         * may be in it too.  Read again before the limits are compared. */
+        s->known   = false;
+        s->flushed = false;
+    }
     if (result == SENSE_LIMIT_LINK_NO_ANSWER
         || op == SENSE_LIMIT_LINK_OP_NONE) {
         return;                         /* owed still: asked again */

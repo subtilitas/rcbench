@@ -25,6 +25,8 @@ set(SRCS
     sense_link.c
     sense_link_view.c
     sense_map_link.c
+    sense_pass.c
+    sense_gate.c
     sense_win_link.c
     sense_limit_link.c
     servo_source.c

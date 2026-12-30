@@ -16,7 +16,8 @@
  *      something else.  While the page holds a limit, one OVER read goes
  *      first, so the bits judged under the old limits are taken with them.
  *      A refused write is said once and not written again until the next
- *      edit.
+ *      edit.  It goes in frames of 4 registers, so after one refused or not
+ *      answered the page is read again.
  *   3. While the page holds a limit that is not 0, OVER and OVER_COUNT
  *      (registers 12 and 13) are read every SENSE_LIMIT_LINK_READ_MS.  A
  *      read clears OVER on the IOmcu, so its bits are taken here once,

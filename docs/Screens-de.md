@@ -926,7 +926,7 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   also nie auf eine neuere Ablehnung. Was eine [Mitteilung](#halte-tasten)
   löscht, löscht auch sie, STOP schon beim Druck.
 - Das Ende eines gelungenen Updates, vom IOmcu, vom C6-Funk oder von einem
-  Funkgerät, steht 30s lang in Grün oder bis zu einem Tipp auf das Band. STOP,
+  Bluetooth-Gerät, steht 30s lang in Grün oder bis zu einem Tipp auf das Band. STOP,
   ein Fehlerbit und ein Seitenwechsel lassen es stehen. Eine Mitteilung
   verdeckt es für ihre 4s, danach steht es für den Rest seiner Zeit. Ein
   neuerer Alarm verwirft es.

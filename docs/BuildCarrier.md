@@ -27,8 +27,18 @@ order the board. A rev 1 (V1) board also needs the
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
+The [Parts on Amazon.de](AmazonParts.md#parts-of-the-rbmod-carrier) page
+lists M6, M7, M8, the USB-C extension and the XT60 socket of the case and the
+JST PH connectors with what to check before you order.
+
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
 Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
+
+The bench case also needs a USB-C extension, from the socket in its wall to the
+USB-C input of M6. Take one that is compatible with USB 3.1 or 3.2. With another
+extension USB-C PD supplies did not work on a bench: it did not forward all
+signals. PD agrees on the voltage over the cable's CC (Configuration Channel)
+line.
 
 ### Connectors
 
@@ -97,7 +107,7 @@ the top: on the solder side the numbers run mirrored.
 | --- | --- | --- |
 | 1 | Surface-mounted parts, if the board house has not fitted them. The cathode mark of D1 and D2 points to the edge with J6 and J8. | R10 lies between J3 and J4, and C1 to C3, R11 and R12 lie between M6 and M5. |
 | 2 | On M5, close the solder bridge A0 to GND. | The address is then 0x40, the one the image reads. As shipped all four A0 bridges are open, and the address changes between 0x40 and 0x41. |
-| 3 | On M6, set the DIP switch to 15V: S1 off, S2 off, S3 on. Connect the charger and measure 15V between VCC and GND of the module. Disconnect the charger. | The voltage and the polarity are known before M7 and M8 are connected to them. |
+| 3 | On M6, remove the protective film over the DIP switch, if there is one. Set the DIP switch to 15V: S1 off, S2 off, S3 on. Connect the charger and measure 15V between VCC and GND of the module. Disconnect the charger. | The voltage and the polarity are known before M7 and M8 are connected to them. |
 | 4 | M1 with its 2 pin headers | The JST PH connectors stand beside the row of pads 21 to 40 and are in the way of the iron. |
 | 5 | J3, J4, J5, J7, J9 | after M1, for the same reason |
 | 6 | M7 and M8 with their pin headers, and EN of M7 | any order from here on |
@@ -185,16 +195,50 @@ side. Measure from the connector to the pad on the module.
 | J5 pin 2, pin 3 | 22, 21 | direct |
 | J9 pin 1 | 29 | 4.7kΩ |
 
-Before the carrier is screwed into the case, look at the hole between J1
-and J2, 75mm from the left and 23mm from the upper edge. On the bottom side the
-VCC_PROGPORT track starts 2.0mm from its center. With the screw fitted,
-measure from the screw to the + pins of J1 and to GND: both must be open. An
-insulating washer keeps the threaded insert off the track. The
-[case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
-has holes of 2.5mm in place of the inserts. Cut the M3 threads with an M3
-tap. An M3 screw with 3 sharp-edged grooves ground along it cuts them too. In
-PLA (polylactic acid) cut very slowly, and cool with isopropanol or spirit where
-needed.
+### Screws for the case
+
+The table is for the bench case
+[`rcbench_case_body`](../hardware/mechanical/README.md#cases-and-printed-parts-modelscasing).
+An insert is a brass thread that you melt into the plastic with the soldering
+iron.
+
+The first picture shows the open case with every board labelled. The second
+shows all parts of the bench apart from each other.
+
+![The open bench case: the panel folded over, the carrier with the USB-C board, two voltage converters, the RP2350-CAN and the INA3221, the PD mini, the STOP button, the XT60 socket and the place of the USB-C socket, each with a label](img/gehaeuse-offen.png)
+
+![All parts of the bench apart from each other: panel, boards, carrier, PD mini, STOP button, case, XT60 socket and the place of the USB-C socket, each with a label](img/gehaeuse-teile.png)
+
+| Part | Screw | Length | Count | Insert |
+| --- | --- | --- | --- | --- |
+| Carrier, on its 6 posts | M3, pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
+| XT60 socket, from outside | M3, countersunk | 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
+| Panel, from the back | M2.5, countersunk | 16mm | 4 | none: the thread is in the panel |
+| PD mini, from the back | M2, countersunk, head at most 3.6mm | 4mm | 4 | none: the thread is in the PD mini |
+| USB-C socket | M3, countersunk | 6mm | 2 | none: the thread is in the socket |
+
+The socket is the end of the USB-C extension. Before you close it in, plug the
+charger into the socket and measure 15V at M6, as under
+[First power](#first-power).
+
+Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
+case under it. An M2.5 × 20mm screw hits the panel.
+
+The insulating washers keep metal off a track. On the underside of the
+carrier the 5V track of the programming ports (VCC_PROGPORT) starts 2.0mm from
+the center of the hole between J1 and J2, 75mm from the left and 23mm from the
+upper edge. The metal insert below would reach under it. All 6 posts get a
+washer, so the carrier lies flat.
+
+Look at that hole before you screw the carrier in. With the screw fitted,
+measure from the screw to the + pins of J1 and to GND: both must be open.
+
+The [case adapted by dschmibee](https://subtilitas.github.io/rcbench/contributions/#rcbench-case-dschmibee)
+takes the same screws, without inserts and without washers: its 8 holes for the
+carrier and the XT60 socket are 2.5mm wide, and you cut the M3 threads into
+the plastic. Use an M3 tap. An M3 screw with 3 sharp-edged grooves ground along
+it cuts them too. In PLA (polylactic acid) cut very slowly, and cool with
+isopropanol or spirit where needed.
 
 ## The first image
 
@@ -256,7 +300,7 @@ GND at the bottom.
 | `NO IOMCU` on the panel | no supply, no image, or the CAN wires do not reach M1 | Read the USB console of M1. No lines: load the image again. `requests served` at 0: check CANH, CANL and GND. `CAN did not answer on SPI`: the CAN controller on the module does not answer ([Bringing up the link](Bringup.md#iomcu)) |
 | `ARM refused: IOmcu gets no heartbeat` | the wire from J3 pin 1 to IO28 is open, or a stop button in it | Check the wire and the button |
 | No LAYOUT tile, pins can be edited, PD mini TX and RX read -1 | the image for a module wired by hand runs | Answer YES to `IS THE MODULE ON THE RBMOD CARRIER?`, or load `rcbench-iomcu-rbmod-install.uf2` ([The generic image on the carrier](Carrier.md#the-generic-image-on-the-carrier)) |
-| `INPUT 5.1V: NEEDS 15V`, or a servo on J1 does not answer CONNECT | the carrier gets 5V | DIP switch of M6 to 15V, a source that offers 15V ([The input supply](Carrier.md#the-input-supply)) |
+| `INPUT 5.1V: NEEDS 15V`, or a servo on J1 does not answer CONNECT | the carrier gets 5V | DIP switch of M6 to 15V, a source that offers 15V ([The input supply](Carrier.md#the-input-supply)). Plug the source directly into M6: if the 15V come then, take an extension compatible with USB 3.1 or 3.2 |
 | The PD mini stays offline | PD mini is OFF by default, or TX and RX are swapped | Switch it ON, baud AUTO, SAVE; check J6 pins 2 and 3 |
 | `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.` | solder bridge A0 of M5 is open | Close A0 to GND |
 | About 225kΩ between VCC PD and VIN3+ | as designed: channel 3 measures the output of M7 | none; measure VIN3+ against OUT+ of M7 |

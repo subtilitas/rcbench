@@ -1,5 +1,6 @@
-// The help text of the functions with a tick: one entry per such function,
-// none for another id, each under the text rules of the data.
+// The plain text and the technical data of the functions: one entry per
+// function in each table, none for another id, each under the text rules of
+// the data.
 
 import assert from 'node:assert/strict';
 import { dirname } from 'node:path';
@@ -7,22 +8,57 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE } from '../catalogue.ts';
 import { alwaysOn } from '../groups.ts';
-import { FUNCTION_HELP } from '../help.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN } from '../help.ts';
 import { RELEASE_TAG, checkAll, checkHelp, gitTree } from '../tools/check.ts';
 
 const TICKED = CATALOGUE.functions.filter((fn) => !alwaysOn(CATALOGUE, fn)).map((fn) => fn.id);
 
-test('the help text covers every function with a tick and no other', () => {
+test('the plain text and the technical data cover every function and no other id', () => {
   assert.equal(TICKED.length, 13);
-  assert.deepEqual(Object.keys(FUNCTION_HELP).sort(), [...TICKED].sort());
-  assert.deepEqual(checkHelp(CATALOGUE), []);
-  assert.ok(Object.isFrozen(FUNCTION_HELP));
+  const all = CATALOGUE.functions.map((fn) => fn.id).sort();
+  assert.equal(all.length, 25);
+  for (const table of [FUNCTION_PLAIN, FUNCTION_HELP]) {
+    assert.deepEqual(Object.keys(table).sort(), all);
+    assert.deepEqual(checkHelp(CATALOGUE, table), []);
+    assert.ok(Object.isFrozen(table));
+  }
 });
 
-test('the check finds a missing entry, an entry of a function without a tick and a text that breaks a rule', () => {
+test('a plain text is 1 to 3 sentences, and a name fits one line and says Motorregler, not ESC alone', () => {
+  for (const [id, text] of Object.entries(FUNCTION_PLAIN)) {
+    for (const said of [text!.en, text!.de]) {
+      const sentences = said.split(/(?<=[.])\s+/);
+      assert.ok(sentences.length >= 1 && sentences.length <= 3, `${id}: ${sentences.length} sentences`);
+      assert.match(said, /\.$/, id);
+      assert.ok(said.length <= 270, `${id}: ${said.length} characters`);
+    }
+    assert.doesNotMatch(text!.de, /\bPads?\b|Prüfling|Ruderhorn|GPIO|Heartbeat/, id);
+    assert.doesNotMatch(text!.en, /\bpads?\b|GPIO|heartbeat/i, id);
+  }
+  for (const fn of CATALOGUE.functions) {
+    assert.ok(fn.name.de.length <= 60 && fn.name.en.length <= 60, fn.id);
+    // The first name that says it carries the short form in brackets; the later ones say the word alone.
+    const first = CATALOGUE.functions.find((f) => /Motorregler/.test(f.name.de))!.id;
+    assert.equal(/\bESC\b/.test(fn.name.de), fn.id === first, fn.id);
+    assert.equal(/\bESC\b/.test(fn.name.en), fn.id === first, fn.id);
+    assert.doesNotMatch(fn.name.de, /\bPads?\b/, fn.id);
+  }
+  // The word of the first tick that drives one is explained there too.
+  assert.match(FUNCTION_PLAIN.esc!.de, /Motorregler \(ESC\)/);
+  assert.match(FUNCTION_PLAIN.esc!.en, /speed controller \(ESC\)/);
+});
+
+test('a plain text that names a switch-off names what stays connected', () => {
+  for (const id of ['stop', 'estop'] as const) {
+    assert.match(FUNCTION_PLAIN[id]!.de, /Akku/, id);
+    assert.match(FUNCTION_PLAIN[id]!.en, /battery/, id);
+  }
+});
+
+test('the check finds a missing entry, an entry of no function and a text that breaks a rule', () => {
   const { servo: _servo, ...missing } = FUNCTION_HELP;
   assert.deepEqual(checkHelp(CATALOGUE, missing).map((f) => f.id), ['help.servo']);
-  assert.deepEqual(checkHelp(CATALOGUE, { ...FUNCTION_HELP, link: { en: 'Links.', de: 'Verbindet.' } }).map((f) => f.id), ['help.link']);
+  assert.deepEqual(checkHelp(CATALOGUE, missing, 'plain').map((f) => f.id), ['plain.servo']);
   assert.deepEqual(checkHelp(CATALOGUE, { ...FUNCTION_HELP, nosuch: { en: 'x', de: 'x' } }).map((f) => f.id), ['help.nosuch']);
   const bad = checkHelp(CATALOGUE, {
     ...FUNCTION_HELP,
@@ -35,7 +71,7 @@ test('the check finds a missing entry, an entry of a function without a tick and
 
 test('the check of the data file runs the check of the help text', () => {
   const report = checkAll(CATALOGUE, null);
-  assert.deepEqual(report.findings.filter((f) => f.id.startsWith('help')), []);
+  assert.deepEqual(report.findings.filter((f) => /^(?:help|plain)/.test(f.id)), []);
 });
 
 const help = (id: string): { en: string; de: string } => FUNCTION_HELP[id as keyof typeof FUNCTION_HELP]!;
@@ -73,14 +109,17 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   assert.doesNotMatch('while the bench is ARMED or SAFE', stateEn);
   assert.doesNotMatch('solange der Prüfstand ARMED oder SAFE ist', stateDe);
   const parts = CATALOGUE.parts.filter((p) => p.selectable && p.role).map((p) => p.role!);
-  for (const text of [...Object.values(FUNCTION_HELP).map((x) => x!), ...parts]) {
+  // The entry on switching on and off names the key DISARM.
+  const { interlock: _keys, ...stated } = FUNCTION_HELP;
+  for (const text of [...Object.values(stated).map((x) => x!), ...Object.values(FUNCTION_PLAIN).map((x) => x!), ...parts]) {
     assert.doesNotMatch(text.en, stateEn, text.en);
     assert.doesNotMatch(text.de, stateDe, text.de);
   }
   // German: one word per English term, as the glossary of docs/Language-de.md and the German docs name it: Log,
   // Netzteil, Piepton, Servohorn, Lastwiderstand, and Pulsrate for the frame rate, as the German panel shows it.
-  const names = CATALOGUE.functions.filter((fn) => TICKED.includes(fn.id)).map((fn) => fn.name.de);
-  for (const text of [...Object.values(FUNCTION_HELP).map((x) => x!.de), ...parts.map((x) => x.de), ...names]) {
+  const names = CATALOGUE.functions.map((fn) => fn.name.de);
+  const plain = Object.values(FUNCTION_PLAIN).map((x) => x!.de);
+  for (const text of [...Object.values(FUNCTION_HELP).map((x) => x!.de), ...plain, ...parts.map((x) => x.de), ...names]) {
     assert.doesNotMatch(text, /Protokoll|Ausgang der Versorgung|Töne|Ruderhorn|Widerstandslast|Frame[- ]Rate/, text);
   }
   assert.doesNotMatch(help('esc').de, /Leistung/);

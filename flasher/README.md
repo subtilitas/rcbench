@@ -9,29 +9,60 @@ step. Simple mode writes release images only, with "Keep settings" always
 on. The Advanced switch on the first screen adds a local file, an older
 release, "Keep settings" off and the Core2350B (see "Advanced mode").
 
+For the panel and the IOmcu, on the rbmod carrier or wired by hand, simple
+mode shows the short path: everyday words in front, the technical text in
+the fold "Technical details" (see "The short path").
+
 ## Tasks and steps
 
 | Task | Boards | Chip, link | Steps |
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
-| Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier, IOmcu on the servo node(9x) | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
-| Set up a wireless device | display node, servo node, 1.85 round node, 1.69 node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
+| Install the IOmcu | IOmcu on the rbmod carrier (marked recommended), IOmcu wired by hand without a carrier, IOmcu on the servo node(9x) | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
+| Set up a Bluetooth device | display node, servo node, 1.85 round node, 1.69 node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
 | Write a file of my own (Advanced only) | all 14 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
 In Advanced the IOmcu task also lists the servo node(9x)'s console image and
 the Core2350B.
 
-Below the tasks the page says that a running bench updates the IOmcu, the
-C6 radio, the Dial and the nodes from the panel, and that this page is for
-a first install and for a board that does not start.
+Above the tasks the page says that nothing is installed on the computer and
+nothing is programmed, that each board needs this once, that the panel
+fetches later versions over Wi-Fi, and that it takes Chrome or Edge on a
+computer. Below the tasks it says that a running bench is updated on the
+panel, and that this page is for the first time, for a board that does not
+start, and for the servo node and the angle node.
+
+## The short path
+
+`src/plain.ts` and `src/i18n_plain.ts` hold the text that the panel and the
+IOmcu show in simple mode. The gate of WRITE and every check are the same as
+in the other views.
+
+| Screen | In front | In "Technical details" |
+| --- | --- | --- |
+| Board (IOmcu) | the question what the RP2350-CAN sits on, one line per board | - |
+| Connect | the steps in order, for the IOmcu the picture of the BOOT button (`public/boot-en.webp`, `public/boot-de.webp`), CONNECT, what to do when the browser's window is empty | the boot ROM, the bridge chip drivers, the access rights on Linux, the 1200 baud restart into BOOTSEL with its button |
+| Check | what the page has checked, once WRITE is enabled: the connection, the version, the signature, the kept settings; the time to allow | the rows, the kept NVS ranges, what WRITE does |
+| Write | the phases, the first one named Prepare; phase and percentage | bytes and seconds |
+| Done | what is done, the next step; after the panel the button "Install the IOmcu", after the IOmcu a link to the carrier's first power or to the configurator | file, time, kept ranges, the next step of the table below |
+
+A refusal or a failure is a plain sentence on what happened and what to do,
+with its reason in a fold of its own. A note that holds WRITE stands outside
+the folds. A fold that is open stays open while the step renders again.
+
+The time to allow is 1 to 2 minutes for the panel: 40s are measured over
+the ESP32-P4's own USB-Serial-JTAG, and the 4,216,445 compressed bytes take
+92s on the wire at 460800 baud behind a bridge. The minute for the IOmcu is
+an estimate from its 284,416 bytes and the erase of 2,084,864 bytes; it is
+not measured.
 
 | Screen | Shows | Moves on |
 | --- | --- | --- |
 | Task | 4 tiles, 5 in Advanced; a tile whose link the browser lacks is disabled and names the missing interface; the Advanced switch | a tap on a tile |
 | Board | the task's boards with their chip; a board no release on the page carries is disabled in simple mode and takes a local file in Advanced | a tap on a board; the download of its image starts here |
 | Prepare (C6 radio only) | 3 steps from [The ESP32-C6 radio](../docs/C6.md#recovery-over-header-h4) and a drawing of H4: TXD0, RXD0, GND, IO9 | NEXT |
-| Connect | lines per board (sockets, BOOT key, the pack off the XT60), CONNECT; for the IOmcu the 1200 baud restart into BOOTSEL and the BOOT drawing | a connection whose chip matches the board |
+| Connect | lines per board (sockets, BOOT key, the pack off the XT60, for the IOmcu the charger unplugged), CONNECT; for the IOmcu the 1200 baud restart into BOOTSEL and the BOOT drawing | a connection whose chip matches the board |
 | Check | board, connected chip, the firmware the board runs (see "Board check"), release with kind and date, file, size in bytes, SHA-256, the manifest check, the signature, the IOmcu's slot B erase, the kept NVS ranges, WRITE | WRITE |
 | Write | the phases of the board's flow (ESP: Write, Verify, Reset; RP2350: Exclusive access, Erase, Write, Verify, Reboot), progress bar and text | the end of the write |
 | Done | file, time, kept ranges, the next step on the bench (see "Next step on Done"), WRITE ANOTHER, START OVER | a button |
@@ -118,7 +149,7 @@ aborted). Without a valid entry the factory application counts, else ota_0.
 
 The head: the image header (chip ID at byte 12), `esp_app_desc_t` at byte 32
 (project name, version), and from v0.23.13 on the role record
-`bleota_role_t` of the wireless devices at byte 288
+`bleota_role_t` of the Bluetooth devices at byte 288
 (`protocols/bleota/include/bleota.h`). The firmware the page knows, from the
 repository's sources:
 
@@ -230,7 +261,7 @@ same site (see "How releases reach the page").
 | Board | Chip | Link | Image of a release | Written at |
 | --- | --- | --- | --- | --- |
 | Panel, Waveshare ESP32-P4 7-inch board | ESP32-P4 | Web Serial | `rcbench-panel-merged.bin` from `rcbench-panel-p4-<tag>.zip` | 0x0 |
-| IOmcu, Waveshare RP2350-CAN | RP2350 | WebUSB | `rcbench-iomcu-install.uf2` from `rcbench-iomcu-<tag>.zip` | its UF2 (USB Flashing Format) addresses |
+| IOmcu wired by hand, Waveshare RP2350-CAN | RP2350 | WebUSB | `rcbench-iomcu-install.uf2` from `rcbench-iomcu-<tag>.zip` | its UF2 (USB Flashing Format) addresses |
 | IOmcu, rbmod carrier | RP2350 | WebUSB | `rcbench-iomcu-rbmod-install.uf2` from `rcbench-iomcu-rbmod-<tag>.zip` | its UF2 addresses |
 | IOmcu, servo node(9x) (RP2354B, 2MB flash) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-install.uf2` from `rcbench-iomcu-rsn9-<tag>.zip` | its UF2 addresses, inside 2MB |
 | Servo node(9x), console image (Advanced only) | RP2350 | WebUSB | `rcbench-iomcu-rsn9-console-install.uf2` from `rcbench-iomcu-rsn9-console-<tag>.zip` | its UF2 addresses, inside 2MB |
@@ -559,6 +590,9 @@ rbmod image: they offer the IOmcu image alone.
 | `src/views.ts` | One render function per step: Task, Board, Prepare, Connect, Check, Write, Done. |
 | `src/advanced.ts` | Advanced on Check: release select, local file and .sig file, "Keep settings" checkbox. Loaded on the first switch to Advanced. |
 | `src/i18n.ts` | Strings in English and German. |
+| `src/plain.ts` | The short path of the panel and the IOmcu: steps, notes with their technical text folded, the next step. |
+| `src/i18n_plain.ts` | Strings of the short path in English and German. |
+| `public/boot-en.webp`, `public/boot-de.webp` | The RP2350-CAN with the BOOT button, the USB-C socket and the RESET button marked, 760 x 600px. |
 | `src/panel_words.ts` | Generated by `tools/gen_panel_words.py`: the words of the panel the texts quote, from the stable release the file names. |
 | `src/i18n_adv.ts` | Strings of Advanced mode in English and German, loaded with `src/advanced.ts`. |
 | `src/boards.ts` | The boards, their chips, the image and chip checks. |
@@ -585,6 +619,7 @@ rbmod image: they offer the IOmcu image alone.
 | `e2e/history.spec.ts` | BACK, CANCEL, the browser's back from Check, Connect, Write and Done, a pasted hash, a pasted hash with `adv=1`, a reload. |
 | `e2e/advanced.spec.ts` | The Advanced switch and "Write a file of my own", the release select per board and a picked release on the next board, a local file of the wrong and the right chip, a local file picked while the list loads, "Keep settings" off on the panel, the Dial and the display node with the next step on Done, a broken table written whole, the .sig states of a local file, WRITE on a mismatch, the Core2350B, the hints to Advanced in simple mode. |
 | `e2e/installed.spec.ts` | The board check: matches, another device, cannot tell (no role record, blank, another project, a read that fails, the RP2350), in simple mode and in Advanced, WRITE enabled in each; a slow first check, CANCEL and a new connect with one set of reads on the new connection. |
+| `e2e/plain.spec.ts` | The short path: no technical word outside the folds on any step, the folds complete, the order of the IOmcu's boards, the picture, refusals, the way from the panel to the IOmcu; Advanced without folds. |
 | `e2e/browser.spec.ts` | No Web Serial and no WebUSB, no WebUSB alone, the task list, the language, the footer links, the width of a phone. |
 | `e2e/fake-devices.js` | Fake Web Serial with an ESP32 boot ROM and flasher stub that erases the 4096-byte sectors it writes, an IOmcu port that leaves for BOOTSEL at 1200 baud, and a fake WebUSB RP2350 boot ROM; options for a write, an MD5 and a read back that fail, the flash contents before the connect (`esp.installed`), a flash read that fails, and for a browser without WebUSB. |
 | `tools/size.ts` | Size check of the build: the budgets of this page; the check is `web/shared/size.ts`. |
@@ -596,7 +631,7 @@ rbmod image: they offer the IOmcu image alone.
 a wizard: no browser code, unit tests in `test/tasks.test.ts`,
 `test/release.test.ts` and `test/wizard.test.ts`.
 
-- First screen: 4 tasks, panel, IOmcu, wireless device, and the C6 radio
+- First screen: 4 tasks, panel, IOmcu, Bluetooth device, and the C6 radio
   repair last. The Advanced switch adds "Write a file of my own" with all 14 boards.
 - Steps: Task, Board (tasks of several boards) or Prepare (C6 repair),
   Connect, Check, Write, Done.
@@ -633,7 +668,7 @@ python3 -m pytest ../test/tools/test_flash_manifest.py
 ```
 
 The size budget is the page's own; the configurator's budget does not count
-it. The build measures 79.9kB at the first load and 419.0kB in all, with
+it. The build measures 113.9kB at the first load and 546.7kB in all, with
 the flasher stubs of every chip esptool-js knows; the page loads the stub of
 the detected chip only.
 

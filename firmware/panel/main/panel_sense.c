@@ -34,8 +34,10 @@
 #include "panel_supply.h"
 #include "prog5v_box.h"
 #include "prog5v_lost.h"
+#include "sense_gate.h"
 #include "sense_link.h"
 #include "sense_map_link.h"
+#include "sense_pass.h"
 #include "sense_win_link.h"
 #include "settings.h"
 #include "sensors_rows.h"
@@ -64,6 +66,38 @@ static sense_map_want_t s_map_want;
  *        (settings_sensors.h); 0xFF until published.
  */
 static uint8_t          s_map_mirror = 0xFFu;
+/**
+ * @brief Whether those are of this link-up's board (sense_gate.h).
+ */
+static sense_gate_t     s_sense_gate;
+/** @brief The gate as this poll found it, for both pages.  Control task
+ *         only. */
+static bool             s_sense_ours;
+
+void sense_settings_owed(void)
+{
+    sense_gate_close(&s_sense_gate);
+}
+
+void sense_servo_pins_read(bool known)
+{
+    sense_gate_pins(&s_sense_gate, known);
+}
+
+unsigned sense_frame_begin(void)
+{
+    return sense_gate_frame_begin(&s_sense_gate);
+}
+
+void sense_frame_end(unsigned up)
+{
+    sense_gate_frame_end(&s_sense_gate, up);
+}
+
+bool sense_settings_ours(void)
+{
+    return s_sense_ours;
+}
 
 void publish_sense(void)
 {
@@ -272,7 +306,11 @@ void sense_map_came_up(uint16_t minor)
     taskENTER_CRITICAL(&s_sense_mux);
     w = s_map_want;
     taskEXIT_CRITICAL(&s_sense_mux);
-    sense_map_link_want(&s_sense_map, &w, now_ms());
+    /* An edit made while the link was down; at the panel's first link-up the
+     * map waits for the board (sense_gate.h). */
+    if (s_sense_map.want_set) {
+        sense_map_link_want(&s_sense_map, &w, now_ms());
+    }
     sense_map_link_came_up(&s_sense_map, minor, now_ms());
     sense_link_set_map(&s_sense_link, sense_map_link_page(&s_sense_map));
     sense_link_set_map_held(&s_sense_link, false);
@@ -294,50 +332,25 @@ void sense_map_lost(void)
 
 /*
  * The SENSE_MAP page, from the poll just before sense_link_service():
- * the map SENSORS asks for written while @p idle, IDs and FLAGS read,
+ * the map SENSORS asks for written while @p idle and once the settings are
+ * those of this link-up's board (sense_gate.h), IDs and FLAGS read,
  * SENSE read again after a write was taken, and the parts' states
  * published for SETUP.  An IOmcu older than 4.25 is sent nothing.
  */
 void sense_map_service(bool idle)
 {
     sense_map_want_t w;
+    sense_setup_t setup;
     uint8_t mirror;
+    /* The gate before the copy: a set-up published since is newer still. */
+    s_sense_ours = sense_gate_open(&s_sense_gate);
     taskENTER_CRITICAL(&s_sense_mux);
     w = s_map_want;
+    setup = s_sense_want;
     mirror = s_map_mirror;
     taskEXIT_CRITICAL(&s_sense_mux);
-    sense_map_link_want(&s_sense_map, &w, now_ms());
-    for (int k = 0; k < 2; ++k) {
-        sense_map_link_op_t op;
-        /* Pins the bus gets back are SENSE's to write first. */
-        const bool go = idle && !sense_map_link_waits_for_pins(&s_sense_map,
-                                                               &s_sense_link);
-        if (!sense_map_link_next(&s_sense_map, now_ms(), go, &op)) {
-            break;
-        }
-        link_msg_t reply = { 0 };
-        const bool answered =
-            op.write ? write_regs(&s_host, op.page, op.off, op.n, op.regs,
-                                  &reply)
-                     : read_regs(&s_host, op.page, op.off, op.n, &reply);
-        int result = SENSE_MAP_LINK_NO_ANSWER;
-        if (answered) {
-            result = (reply.op == LINK_OP_NACK) ? (int)reply.regs[0]
-                                                : SENSE_MAP_LINK_ACK;
-        }
-        sense_map_link_done(&s_sense_map, result,
-                            (answered && reply.op == LINK_OP_DATA)
-                                ? reply.regs : NULL,
-                            now_ms());
-        if (result == SENSE_MAP_LINK_NO_ANSWER) {
-            break;
-        }
-    }
-    sense_link_set_map(&s_sense_link, sense_map_link_page(&s_sense_map));
-    sense_link_set_map_held(&s_sense_link, sense_map_link_held(&s_sense_map));
-    if (sense_map_link_take_reread(&s_sense_map)) {
-        sense_link_reread(&s_sense_link);
-    }
+    sense_map_pass(&s_sense_map, &s_sense_link, s_sense_ours ? &w : NULL,
+                   s_sense_ours ? &setup : NULL, idle, &s_host, &k_port);
     map_alerts();
     publish_held();
     atomic_store(&s_sense_parts,

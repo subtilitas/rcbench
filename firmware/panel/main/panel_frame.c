@@ -233,6 +233,9 @@ void panel_frame_loop(void)
         bool     armed_now;
         bool     arm_wanted_now;
         bool     supply_now;
+        /* Before anything a link-up recorded is read: the monitors' set-up
+         * this frame publishes is of that link-up (sense_gate.h). */
+        const unsigned sense_up_now = sense_frame_begin();
         uint32_t supply_gen_now;
         uint32_t stops_now;
         uint32_t pressed_now;
@@ -1004,6 +1007,7 @@ void panel_frame_loop(void)
                                       settings_changed)) {
             settings_screen_invalidate();
         }
+        sense_frame_end(sense_up_now);
 
         /*
          * A link that was up and has been gone for LINK_LOST_SCREEN_MS says

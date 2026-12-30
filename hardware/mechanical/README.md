@@ -51,6 +51,9 @@ bounding box, x by y by z.
 
 ## Cases and printed parts (`models/casing/`)
 
+The screws, inserts and washers of the bench case are in
+[Build the carrier: Screws for the case](../../docs/BuildCarrier.md#screws-for-the-case).
+
 | Files | Content | Box, mm |
 | --- | --- | --- |
 | `balance_node_case.step`, `balance_node_case.stl` | base of the ADXL345 balance node's box, black PETG: ESP32-C6-Zero and CD42 module on 8 posts over the 300mAh cell, USB-C opening, CD42 button hole, lead entry 5.7mm; lies loose on the Extra's battery tray; 4.6cm3 | 49.3 x 49.6 x 8.7 |

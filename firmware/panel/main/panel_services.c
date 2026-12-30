@@ -51,6 +51,7 @@
 #include "sense_link.h"
 #include "sense_map_link.h"
 #include "sense_page.h"
+#include "sense_pass.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
 #include "servo_screen.h"
@@ -557,30 +558,8 @@ void hitec_rx_service(void)
 void sense_link_service(bool idle, bench_state_t *bench)
 {
     const sense_setup_t w = sense_wanted();
-    sense_link_want(&s_sense_link, &w, now_ms());
-    for (int k = 0; k < 6; ++k) {
-        sense_link_op_t op;
-        if (!sense_link_next(&s_sense_link, now_ms(), idle, &op)) {
-            break;
-        }
-        link_msg_t reply = { 0 };
-        const bool answered =
-            op.write ? write_regs(&s_host, op.page, op.off, op.n, op.regs,
-                                  &reply)
-                     : read_regs(&s_host, op.page, op.off, op.n, &reply);
-        int result = SENSE_LINK_NO_ANSWER;
-        if (answered) {
-            result = (reply.op == LINK_OP_NACK) ? (int)reply.regs[0]
-                                                : SENSE_LINK_ACK;
-        }
-        sense_link_done(&s_sense_link, result,
-                        (answered && reply.op == LINK_OP_DATA) ? reply.regs
-                                                               : NULL,
-                        now_ms());
-        if (result == SENSE_LINK_NO_ANSWER) {
-            break;
-        }
-    }
+    sense_link_pass(&s_sense_link, sense_settings_ours() ? &w : NULL, idle,
+                    &s_host, &k_port);
     uint16_t caps = 0u;
     if (sense_link_take_caps(&s_sense_link, &caps)) {
         atomic_store(&s_capabilities, (unsigned)caps);

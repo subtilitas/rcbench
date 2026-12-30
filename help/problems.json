@@ -445,24 +445,26 @@
    "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eingang-5-1v-benötigt-15v-versorgungsspannung-prüfen",
    "en": {
     "title": "`INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`",
-    "see": "this line in the alert band, or a servo on J1 that does not answer CONNECT.",
-    "why": "the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V.",
+    "see": "this line in the alert band, or a servo on J1 that does not answer CONNECT. A USB-C PD (Power Delivery) supply gives no 15V on the bench.",
+    "why": "the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V. A cause seen on a bench is the USB-C extension inside the case, which did not forward all signals. PD agrees on the voltage over the CC (Configuration Channel) line of the cable.",
     "steps": [
      "Disconnect the bench from its supply.",
      "Set the DIP switch of the USB-C trigger to 15V.",
-     "Use a USB-C PD charger of at least 45W that offers 15V at 3A."
+     "Use a USB-C PD charger of at least 45W that offers 15V at 3A.",
+     "Plug the charger directly into the USB-C trigger M6, without the extension of the case. If the 15V come then, replace the extension by one that is compatible with USB 3.1 or 3.2."
     ],
     "limit": "the line needs a PD mini that is switched on in the settings and answers. Without one there is no warning from the input.",
     "more": "[The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)"
    },
    "de": {
     "title": "`EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`",
-    "see": "diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet.",
-    "why": "Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports hat dann zu wenig Eingangsspannung für seine 5V.",
+    "see": "diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet. Ein USB-C-PD-Ladegerät (Power Delivery) liefert am Prüfstand keine 15V.",
+    "why": "Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports hat dann zu wenig Eingangsspannung für seine 5V. Eine Ursache, die an einem Prüfstand vorkam, ist die USB-C-Verlängerung im Gehäuse: Sie leitete nicht alle Signale weiter. PD handelt die Spannung über die Leitung CC (Configuration Channel) des Kabels aus.",
     "steps": [
      "Trenne den Prüfstand von der Versorgung.",
      "Stelle den DIP-Schalter des USB-C-Triggers auf 15V.",
-     "Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet."
+     "Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.",
+     "Stecke das Ladegerät direkt in den USB-C-Trigger M6, ohne die Verlängerung des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung durch eine, die zu USB 3.1 oder 3.2 kompatibel ist."
     ],
     "limit": "Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.",
     "more": "[Die Eingangsversorgung](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-eingangsversorgung)"
@@ -672,7 +674,7 @@
    "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-web-flasher-meldet-dass-der-browser-kein-web-serial-oder-kein-webusb-hat",
    "en": {
     "title": "The web flasher says that the browser has no Web Serial or no WebUSB",
-    "see": "`This browser has neither Web Serial nor WebUSB.` or one of the two lines that name only one of them.",
+    "see": "`This browser cannot put software on a board.`, and under Technical details `This browser has neither Web Serial nor WebUSB.` Or a task is greyed and names one of the two.",
     "why": "the web flasher writes through these two interfaces. It works in Chrome or Edge on a desktop computer.",
     "do": "open the page in Chrome or Edge, or flash without a browser:",
     "steps": [
@@ -683,7 +685,7 @@
    },
    "de": {
     "title": "Der Web-Flasher meldet, dass der Browser kein Web Serial oder kein WebUSB hat",
-    "see": "`Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden Zeilen, die nur eines davon nennen.",
+    "see": "`Dieser Browser kann keine Software auf eine Platine spielen.` und unter Technische Details `Dieser Browser hat weder Web Serial noch WebUSB.` Oder eine Aufgabe ist grau und nennt eines der beiden.",
     "why": "Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in Chrome oder Edge auf einem Desktop-Computer.",
     "do": "Öffne die Seite in Chrome oder Edge, oder flashe ohne Browser:",
     "steps": [
@@ -2116,7 +2118,7 @@
    },
    "de": {
     "title": "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
-    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
+    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
     "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
     "do": "Warte das Ende des Updates ab.",
     "steps": [
