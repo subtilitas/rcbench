@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- The models and pictures of the USB-C PD trigger board and of the rbmod
+  carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
+  showed all three off. The carrier's picture in the build guide is a
+  render with soldered parts.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6), the Mini560 buck converter (M7, M8),
   the USB-C extension and the XT60 socket of the case and the JST PH connectors of the rbmod carrier, the AS5600
   angle sensor, and the INA228 module with XT90 connectors and the XT60 plug of a power node, with what to check before ordering, and says that the PD mini is available on AliExpress.
