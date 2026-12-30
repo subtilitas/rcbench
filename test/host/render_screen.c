@@ -1613,7 +1613,7 @@ static void hub_view(const char *view)
  *
  * A view with a state before -rbmod, servo-kst-read-rbmod, is that state
  * on the rbmod carrier with an IOmcu of protocol 4.48: the PORT row names
- * J1-1 and the session switches PROG 5V.  The storyboard videos
+ * J1-4 and the session switches PROG 5V.  The storyboard videos
  * draw from these; no page shows them.  Four states exist for them
  * only: -idle before CONNECT, -portlist and -portlist-unread, the carrier's
  * version not read, with the READY card's PORT list
@@ -1679,7 +1679,7 @@ static void kst_view_steps(const char *view)
     }
     g_rig.load_ma = 37u;
     g_rig.no_pin = strcmp(v, "-nopin") == 0;
-    g_rig.pin_gp0 = on_carrier;     /* J1-1 is GPIO 0 there */
+    g_rig.pin_gp0 = on_carrier;     /* J1-4 is GPIO 0 there */
     if (strcmp(v, "-target") == 0) {
         g_rig.target = 0u;
     }
@@ -2316,7 +2316,7 @@ static void rauto_rbmod_view(void)
     s_lr.win_end = g_rig.ms + 50u;
     limrun_ms(400u);
     s_lr.prog = false;              /* PORT PWM off: no pulse */
-    servo_screen_set_drive(1u, 0u, false);  /* J1-1, GPIO 0 */
+    servo_screen_set_drive(1u, 0u, false);  /* J1-4, GPIO 0 */
     limrun_ms(40u);
 }
 
@@ -5163,7 +5163,13 @@ static void pose_analyser_map(const char *view)
             (void)outbind_toggle(&b, outbind_index_of(brd, few[i]));
         }
     }
+    /* No entry of the pose before is left for the new binding to drop. */
+    settings_set_armed(NULL);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
     outputs_screen_set_binding(&b);
+    settings_set_armed(router_armed);
     const bool odd = strcmp(view, "analyser-map-odd") == 0;
     if (odd || strcmp(view, "analyser-map-unread") == 0) {
         static bind_reading_t r;
@@ -5566,7 +5572,7 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
 /**
  * @brief The rbmod carrier's views: the board recorded and its interface
  *        pins held, before the screen is posed.  outputs-rbmod: SERVO PWM
- *        on J2-3 and J2-2, DSHOT300 on J2-4, MOTOR PWM picked and J2-1
+ *        on J2-2 and J2-3, DSHOT300 on J2-1, MOTOR PWM picked and J2-4
  *        tapped, refused for slice 2.  outputs-rbmod-port: PROG PORT 1 on
  *        GPIO 0, the tester's port, PORT PWM waiting for the PROG 5V.  setup-rbmod: the hub with LAYOUT as its last tile.
  *        supply-pdmini-rbmod: the SETTINGS list at the PD mini, its pins
@@ -5593,7 +5599,7 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     }
     const uint16_t brd = OUTBIND_BOARD_RBMOD;
     ui_board_set(brd);
-    /* An IOmcu of 4.48: the stored port numbers are in position order. */
+    /* An IOmcu of 4.48: the stored port numbers are in its order. */
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     (void)ui_board_apply_pins(NULL);
     /* -v1: the carrier's version read back as V1, else V2.  LAYOUT's choice
@@ -5619,7 +5625,7 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     outbind_set_proto(&b, proto_named("SERVO PWM"));
     (void)outbind_toggle(&b, outbind_index_of(brd, 2u));
     (void)outbind_toggle(&b, outbind_index_of(brd, 4u));
-    /* -refused: J2-4 a PWM output, which refuses J1-1 on slice 0.
+    /* -refused: J2-1 a PWM output, which refuses J1-4 on slice 0.
      * RECEIVER: every output of J2 a servo's, for the pass-through. */
     const bool servos = id == SCREEN_ANALYSER;
     outbind_set_proto(&b, proto_named(servos
@@ -5669,7 +5675,7 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     if (strcmp(view, "outputs-rbmod-port") == 0
         || strcmp(view, "outputs-rbmod-port-v1") == 0
         || strcmp(view, "outputs-rbmod-port-unread") == 0) {
-        /* An IOmcu of 4.48: the tester on J1-1, SERVO PWM there, PORT
+        /* An IOmcu of 4.48: the tester on J1-4, SERVO PWM there, PORT
          * PWM ON waiting for the PROG 5V. */
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
         settings_set(SET_SERVO_TARGET, 1.0f);
@@ -5682,10 +5688,10 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     }
     ui_router_goto(SCREEN_OUTPUTS);
     outputs_screen_select(proto_named("MOTOR PWM"));
-    /* J2-1, the grid's first cell. */
+    /* J2-4, the grid's last cell. */
     touch_event_t d = { TOUCH_EVENT_DOWN,
-                        { 0, (int16_t)(OU_CELL_X(0) + 60),
-                          (int16_t)(UI_BAND_H + OU_CELL_Y(0) + 26), 40 },
+                        { 0, (int16_t)(OU_CELL_X(3) + 60),
+                          (int16_t)(UI_BAND_H + OU_CELL_Y(3) + 26), 40 },
                         0u };
     touch_event_t u = d;
     u.type = TOUCH_EVENT_UP;

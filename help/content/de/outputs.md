@@ -230,11 +230,11 @@ Eine gespeicherte Ausgangszuordnung für GPIO 13 behält den Pin. Der Programmie
 
 ## Auf dem rbmod-Carrier
 
-![J2-1 bis J2-4, J2-1 wegen Slice 2 abgelehnt](view:outputs-rbmod)
+![J2-1 bis J2-4, J2-4 wegen Slice 2 abgelehnt](view:outputs-rbmod)
 
-Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) sind alle Leitungen fest verdrahtet. Du wählst daher Protokolle statt Pins. Das Raster zeigt J2-1 bis J2-4 auf GPIO 5, 4, 2 und 1, J2 Positionen 1 bis 4, mit dem jeweiligen GPIO unter dem Steckernamen. Rechts vom Raster stehen J2 und J1, wie die untere Wand des Gehäuses sie zeigt: Positionen 4 bis 1 von links nach rechts, das Signal beim Carrier V2 oben, beim V1 unten ([Layout](layout.md)), die Ausgänge des gewählten Protokolls hervorgehoben. Tippe auf einen Ausgang, um das Protokoll zuzuordnen. Die zugeordneten Ausgänge belegen Slots und Kanäle in der Reihenfolge J2-1 bis J2-4, ein nicht zugeordneter Ausgang belegt keinen: J2-1 ist Kanal 0, solange er zugeordnet ist, und ist nur J2-3 zugeordnet, ist J2-3 Kanal 0. Ein Protokoll nutzt höchstens diese 4 Ausgänge: `SERVO PWM BELEGT 4 PINS`.
+Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) sind alle Leitungen fest verdrahtet. Du wählst daher Protokolle statt Pins. Das Raster zeigt J2-1 bis J2-4 auf GPIO 1, 2, 4 und 5, J2 Positionen 1 bis 4, mit dem jeweiligen GPIO unter dem Steckernamen. Rechts vom Raster stehen J2 und J1, wie die untere Wand des Gehäuses sie zeigt: Positionen 1 bis 4 von links nach rechts, das Signal beim Carrier V2 oben, beim V1 unten ([Layout](layout.md)), die Ausgänge des gewählten Protokolls hervorgehoben. Tippe auf einen Ausgang, um das Protokoll zuzuordnen. Die zugeordneten Ausgänge belegen Slots und Kanäle in der Reihenfolge J2-4 bis J2-1, ein nicht zugeordneter Ausgang belegt keinen: J2-4 ist Kanal 0, solange er zugeordnet ist, und ist nur J2-3 zugeordnet, ist J2-3 Kanal 0. Ein Protokoll nutzt höchstens diese 4 Ausgänge: `SERVO PWM BELEGT 4 PINS`.
 
-J2-1 und J2-2 teilen sich einen PWM-Slice und damit eine Pulsrate. SERVO PWM und MOTOR PWM lassen sich dort nicht miteinander kombinieren. Die Zelle zeigt `SLICE VON J2-2`; ein Tipp meldet `J2-1 GPIO 5: GLEICHER PWM-SLICE WIE J2-2 GPIO 4`. DShot verwendet eine eigene Zustandsmaschine und lässt sich mit beiden kombinieren.
+J2-3 und J2-4 teilen sich einen PWM-Slice und damit eine Pulsrate. SERVO PWM und MOTOR PWM lassen sich dort nicht miteinander kombinieren. Die Zelle zeigt `SLICE VON J2-3`; ein Tipp meldet `J2-4 GPIO 5: GLEICHER PWM-SLICE WIE J2-3 GPIO 4`. DShot verwendet eine eigene Zustandsmaschine und lässt sich mit beiden kombinieren.
 
 ![J2-3 unter DSHOT300 angetippt](view:outputs-rbmod-take)
 
@@ -242,7 +242,7 @@ Ein Tipp auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem Vers
 
 ![PROG-PORT 1 auf dem Carrier](view:outputs-rbmod-port)
 
-Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` nennen ihren Pin, etwa `J1-1 AUF GPIO 0`. PIN und FUNKTION lassen sich nicht direkt ändern. FUNKTION zeigt SERVO PWM, wenn der Port den Tester bedient, sonst PROGRAMMIERUNG.
+Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` nennen ihren Pin, etwa `J1-4 AUF GPIO 0`. PIN und FUNKTION lassen sich nicht direkt ändern. FUNKTION zeigt SERVO PWM, wenn der Port den Tester bedient, sonst PROGRAMMIERUNG.
 
 Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl fordert die Servopulsfunktion an. Ein PWM-Ausgang auf demselben Slice sperrt die Wahl. PORT-PWM EIN wird auch bei ausgeschaltetem PROG 5V angenommen; der Puls startet, sobald PROG 5V EIN zeigt. ARM auf LIVE, SWEEP und RUDER von SERVO schaltet PROG 5V und PORT-PWM selbst ein. Das Verlassen von SERVO schaltet ein dort eingeschaltetes PROG 5V aus. Ältere Protokolle blenden die Testerzeilen aus und zeigen `PIN FEST. AKTUALISIERE DEN IOMCU (4.48) FÜR DEN TESTER`.
 

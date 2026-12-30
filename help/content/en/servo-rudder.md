@@ -82,7 +82,7 @@ The source in force is in the accent colour. With the IMU on and no sensor bound
 | `ANGLE: AS5600 NO READING`, `ANGLE: IMU X+ NO READING` | on, and no reading arrives; the IMU also while it is off or not connected |
 | `AS5600 SEES NO MAGNET: CHECK IT` | the sensor reports no magnet |
 | `ANGLE: NO LINK` | no link to the IOmcu, the RP2350 board |
-| `NO ZERO SET: HOLD SET ZERO AT CENTER` | ZERO not taken yet |
+| `NO ZERO SET: TAP ZERO AT CENTER` | ZERO not taken yet |
 | `ARM FIRST` | the bench is SAFE |
 
 ## RUDDER AUTO

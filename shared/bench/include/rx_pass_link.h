@@ -95,6 +95,8 @@ typedef enum {
                          (RXBUS_AUTO_ASK): refused at once                  */
     RXP_R_CLEAR,    /**< the ask was still waiting as a CLEAR was written:
                          not taken, nothing is enabled                      */
+    RXP_R_UNREAD,   /**< no reading of the outputs came within
+                         RXP_LINK_OPEN_MS: the map has no binding           */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -212,6 +214,10 @@ typedef struct {
     bool     map_refused;  /**< a map frame was refused for its values     */
     bool     armed;        /**< the bench was ARMED at the last call      */
     bool     own;          /**< the arm in force is the receiver's        */
+    uint32_t bind_no;      /**< the number of the binding the IOmcu holds as
+                                last read or written; not 0                  */
+    uint32_t map_no;       /**< the binding want_map is of; 0 while the
+                                screens move it                             */
     uint16_t want_map[LINK_RP_CHANNELS];    /**< the panel's map           */
     uint16_t refused_map[LINK_RP_CHANNELS]; /**< the map the IOmcu refused */
     uint16_t regs[LINK_RP_COUNT];           /**< RX_PASS as last read      */
@@ -280,7 +286,9 @@ bool rx_pass_link_unconfirmed(const rx_pass_link_t *l);
  *        wants: written and refused (a frame is refused whole), not yet
  *        written, or written and not yet read back.
  * @param l The module.
- * @return Bit k for output k; 0xFFFF while the page is not read; 0 for NULL.
+ * @return Bit k for output k; 0xFFFF while the page is not read or the map is
+ *         not of the binding the IOmcu holds (rx_pass_link_rebound()); 0 for
+ *         NULL.
  */
 uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l);
 
@@ -383,6 +391,35 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l);
 void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
                       uint8_t bus, const uint16_t *map, bool want_ends,
                       uint32_t now_ms);
+
+/**
+ * @brief The outputs' binding is another one from here, or was read anew: the
+ *        map waits for the screens to follow it.
+ *
+ * An entry of the map is a bank channel, and a binding counts the channels.
+ * Until the screens post the number this returns (rx_pass_map_of_post())
+ * no frame of the map and no ENABLE 1 is written and no ARM of the pass-through
+ * is taken: the IOmcu never drives an output by a map of another binding.  A
+ * pass-through that runs stays enabled; a binding changes on a SAFE bank
+ * alone, whose outputs carry no pulse.  An ON that waits longer than
+ * RXP_LINK_OPEN_MS ends with RXP_R_UNREAD.  A map the IOmcu refused is offered
+ * again.
+ *
+ * The control task calls it before it writes a binding and with every reading.
+ * A module waits from rx_pass_link_init() on.
+ * @param l The module.
+ * @return The number, not 0.
+ */
+uint32_t rx_pass_link_rebound(rx_pass_link_t *l);
+
+/**
+ * @brief The control task's read of the map with the number of the binding it
+ *        is of: rx_pass_map_poll() for rx_pass_link_ask(), whole or marked as
+ *        of none when the screens move it meanwhile.
+ * @param l   The module.
+ * @param map Receives LINK_RP_CHANNELS registers.
+ */
+void rx_pass_link_take(rx_pass_link_t *l, uint16_t *map);
 
 /**
  * @brief Whether the pass-through needs the receiver line open: it is asked
@@ -490,6 +527,14 @@ void rx_pass_map_post(const uint16_t *map);
  * @param entry LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE.
  */
 void rx_pass_map_set(unsigned k, uint16_t entry);
+
+/**
+ * @brief The binding the posted map is of; the UI task posts 0 before it moves
+ *        entries and the reading's number after.
+ *
+ * @param number rx_pass_link_rebound()'s; 0 for a map on the move.
+ */
+void rx_pass_map_of_post(uint32_t number);
 
 /**
  * @brief The control task's read of the map.

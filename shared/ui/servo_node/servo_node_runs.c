@@ -37,6 +37,8 @@
 #include <string.h>
 
 #include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "port_name.h"
 #include "port_ref.h"
 #include "prog_node.h"
 #include "rsn9_pins.h"
@@ -50,6 +52,7 @@
 #include "servo_node_target.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"
+#include "ui_board.h"
 #include "ui_text.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
@@ -523,6 +526,23 @@ void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
     }
     if (shunt != NULL) {
         *shunt = RSN9_SHUNT_DMOHM;
+    }
+}
+
+void nr_report_gpio(char *out, size_t on)
+{
+    const svs_told_t *told = svs_told();
+    char at[12], pin[16];
+    if (servo_node_target() != 0u || told->drive_target < 1u
+        || told->drive_target > LINK_PG_PORTS_MAX
+        || !port_name_place(ui_board(), told->drive_pin, at, sizeof(at))) {
+        return;
+    }
+    const size_t n = strlen(out);
+    const int k = snprintf(pin, sizeof(pin), ", GPIO %u",
+                           (unsigned)told->drive_pin);
+    if (n + (size_t)k < on) {
+        memcpy(out + n, pin, (size_t)k + 1u);
     }
 }
 

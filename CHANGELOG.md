@@ -81,6 +81,36 @@ history is in git.
 
 ### Changed
 
+- The positions of J1 and J2 on the rbmod carrier count 1, 2, 3, 4 from left
+  to right, seen from the front of the closed case. They counted 4, 3, 2, 1.
+  Only the shown numbers change: J1-1 to J1-4 are GPIO 15, 14, 13 and 0 on a
+  V2 and GPIO 14, 13, 0 and 15 on a V1, J2-1 to J2-4 are GPIO 1, 2, 4 and 5.
+  Every kept choice stays on its plug and shows the new number. The link, the
+  settings, the IOmcu's flash and the plane files (P1 to P4) are unchanged.
+- A panel whose settings an older image kept says once in the band `J1 and J2
+  now count 1 to 4 from the left. No setting changed.` A new panel does not.
+- Every list of ports and outputs and every drawing of J1 and J2 on the
+  carrier runs from position 1 to position 4: SERVO, KST, HITEC, YGE, the ESC
+  wire, PLANE, RECEIVER with MAPPING, OUTPUTS, MOTOR, LAYOUT and SENSORS. The
+  drawing on OUTPUTS adds `1 IS LEFT`.
+- A `watches` row of SENSORS names the plug on the carrier, `J1-4` or `J2-1`,
+  in place of PORT n and OUT n, and its keys step through the plugs in order.
+- While a programmer holds a port of the carrier, the band reads `SAFE J1-4`
+  with the plug in place of `SAFE PROG n`, and `SAFE GPIO 0` while the
+  carrier's version is not read. PLANE names a port by its GPIO then too, not
+  P1 to P4.
+- An output of the ESC wire on the carrier reads `J2-4` without its slot
+  number.
+- When an output stops being a servo PWM, the message says that its entry
+  left the receiver map and points to MAPPING. It named an output by a number
+  that could belong to another one.
+- An open port list on RECEIVER and PLANE closes when the names of the
+  carrier's ports change.
+- The settings file explains `PORT n` in a comment line.
+- The pictures of the carrier's pads name each row of J1 and J2 by position
+  and GPIO. `hardware/carrier/gen_pad_maps.py` draws them from the board file.
+- The report of a LIMIT RUN and of RUDDER AUTO writes the GPIO beside the
+  port on the carrier, `J1-4 PROG PORT, GPIO 0`.
 - LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the
   cursor, or removes it, and says which. The cursor touched last is the one
   `<`, `>`, the knob and the Dial move.
@@ -122,6 +152,37 @@ history is in git.
   and the panel showed the map as refused until the next edit or link-up.
   The two can also swap addresses, and take over new ones while SDA and SCL
   change.
+- An INA228 set to the address an INA3221 leaves is read, also when a message
+  between the panel and the IOmcu is lost during the change. The INA228 stayed
+  off and was shown as refused until the next edit.
+- The receiver channel of an output stays with its pin. After an output was
+  unbound or bound on OUTPUTS, the outputs behind it followed the channel of
+  their neighbor: with J2-1 to J2-4 mapped, unbinding J2-4 gave its channel to
+  J2-3. MAPPING showed it. Now each output keeps its channel and REVERSE, the
+  entry of an output that is gone leaves the map, and a new one starts with
+  none. No ARM of PASS-THROUGH is taken until the IOmcu has the new map, and
+  writing a binding on OUTPUTS ends an ARM of PASS-THROUGH. A map kept by an
+  older release means the same outputs as before.
+- The panel keeps each entry of the receiver map with the GPIO of its output.
+  A start after a power cut, LOAD SETTINGS and a discard on another binding
+  than the map was saved with leave every output its own channel. An older
+  release reads the map as before; what it changes counts after the next
+  update. After a downgrade in which only the binding changed, each output has
+  its own channel again after the update.
+- On the rbmod carrier a choice nobody has made starts at the first position
+  from the left. PLANE's PLUG marks J1-1 for a servo without a port, as its
+  help says; it marked J1-4. YGE's PORT and RECEIVER's port start at J1-1, and
+  the ESC programming's TARGET at the first of its list. A port chosen or
+  kept in the settings stays, and so do modules and servo nodes. A panel that
+  has saved its settings once keeps the receiver port it shows.
+- The ESC programming's TARGET stays on its pin when another output is bound
+  or unbound and when the link to the IOmcu was lost. It stayed at its number
+  in the list. A chosen output that is no motor output any more reads
+  `CHOOSE A TARGET`.
+- RUDDER's hint names the button as it reads: `NO ZERO SET: TAP ZERO AT
+  CENTER`.
+- A pin on COPY S.BUS is no longer offered on MAPPING. The IOmcu refused the
+  whole map with an entry for it.
 
 ## 0.24.2-rc2 - 2026-12-29
 

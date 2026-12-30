@@ -148,18 +148,18 @@ TEST_CASE(on_the_carrier_the_port_row_chooses_the_port)
     CHECK_EQ(kst_panel_editor(), 2);
     tap(kst_panel_choice_rect(1));
     CHECK_EQ(kst_panel_editor(), 0);
-    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 3);    /* GPIO 14 */
     /* Open again: J1-2 is marked as chosen when drawn. */
     tap_port_label();
     CHECK_EQ(kst_panel_editor(), 2);
     tap(kst_panel_choice_rect(3));
-    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 4);
-    /* The tester on J1-2: the head names it, at its fixed 5V. */
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);    /* J1-4, GPIO 0 */
+    /* The tester on J1-3: the head names it, at its fixed 5V. */
     settings_set(SET_SERVO_TARGET, 2.0f);
     g_rig.target = 2u;
     g_rig.pin_of[1] = 14u;
     settle();
-    CHECK_STR_EQ(kst_panel_label(PG_SERVO, 0, 0), "J1-2 PROG PORT");
+    CHECK_STR_EQ(kst_panel_label(PG_SERVO, 0, 0), "J1-3 PROG PORT");
     CHECK_STR_EQ(kst_panel_head_line(1), TR(HP_SUPPLY_5V_FIXED));
     /* The version moves under the open list: it closes, and a finger on an
      * entry chooses nothing. */

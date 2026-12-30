@@ -125,7 +125,7 @@ void pl_set_port(unsigned port)
     const plane_err_t e = plane_set_port(plane_ctl_edit(), pl_v.chosen, port,
                                          &who);
     if (e == PLANE_ERR_PORT_TAKEN) {
-        char name[48], text[8], buf[UI_ALERT_MAX];
+        char name[48], text[12], buf[UI_ALERT_MAX];
         (void)snprintf(buf, sizeof(buf), TR(PL_PORT_TAKEN),
                        pl_port_text(plane_ctl_plane(), port, text,
                                     sizeof(text)),

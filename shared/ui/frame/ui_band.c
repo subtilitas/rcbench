@@ -13,7 +13,9 @@
 
 #include "gfx_key.h"
 #include "link_pages_status.h"
+#include "port_name.h"
 #include "prog5v_box.h"
+#include "prog_choice.h"
 #include "servo_active.h"
 #include "settings.h"
 #include "srvn_model.h"
@@ -21,6 +23,7 @@
 #include "status_poll.h"
 #include "supply_screen.h"
 #include "rx_pass_map.h"
+#include "ui_board.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -169,6 +172,13 @@ static safe_word_t safe_word(const ui_bench_status_t *st)
            : st->prog_port != 0u         ? SAFE_PROG : SAFE_PLAIN;
 }
 
+bool ui_band_at_rest(const ui_bench_status_t *st)
+{
+    return !st->armed && !st->stop_latched && st->faults == 0u
+           && st->node != UI_NODE_LOST && safe_word(st) >= SAFE_PROG
+           && !band_supply_on(st->supply);
+}
+
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
  * @param st the bench status
@@ -198,9 +208,8 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
         }
-        /* What a SAFE bench still drives.  SAFE MOVE and SAFE P1 are 11
-         * cells at most, as ARMED MOTOR, so the row is no wider than an
-         * armed one. */
+        /* What a SAFE bench still drives.  SAFE MOVE and SAFE J1-4 are 9
+         * cells, SAFE GPIO 15 has 12, one more than ARMED MOTOR. */
         switch (safe_word(st)) {
         case SAFE_NODE:    return TR(BAND_ARMED_NODE);
         case SAFE_RAIL:    return TR(BAND_NODE_RAIL);
@@ -210,7 +219,16 @@ static const char *chip_label(const ui_bench_status_t *st,
         default:           break;
         }
         if (st->prog_port >= 1u && st->prog_port <= 4u) {
-            snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
+            /* By its plug or its GPIO on the carrier, as every screen names
+             * it: the number is the link's, which runs the other way. */
+            if (prog_choice_gpio(st->prog_port) != PORT_NAME_NO_PIN) {
+                char at[12];
+                port_name_bench_port(st->prog_port, PORT_NAME_NO_PIN,
+                                     PORT_NAME_SHORT, at, sizeof(at));
+                snprintf(buf, n, TR(BAND_SAFE_PLUG), at);
+            } else {
+                snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
+            }
             return buf;
         }
         if (st->prog_port == UI_PROG_PORT_SOME) {
@@ -236,6 +254,12 @@ static const char *chip_label(const ui_bench_status_t *st,
     default:
         return "";
     }
+}
+
+const char *ui_band_chip_text(const ui_bench_status_t *st, ui_band_chip_t chip,
+                              char *buf, size_t n)
+{
+    return chip_label(st, chip, buf, n);
 }
 
 /**

@@ -235,7 +235,17 @@ void port_name_session(port_place_t at, port_name_form_t form, char *buf,
                 (void)snprintf(buf, cap, "%s", pin);
             }
         } else {
-            (void)snprintf(buf, cap, TR(OUT_TESTER_PORT), (unsigned)at.port);
+            /* The link's number, as the record has it; beside it the plug
+             * that port of the bench is. */
+            const int n = snprintf(buf, cap, TR(OUT_TESTER_PORT),
+                                   (unsigned)at.port);
+            if (n > 0 && (size_t)n < cap
+                && prog_choice_gpio(at.port) != PORT_NAME_NO_PIN) {
+                char plug[PLACE_SIZE];
+                port_name_bench_port(at.port, PORT_NAME_NO_PIN,
+                                     PORT_NAME_SHORT, plug, sizeof(plug));
+                (void)snprintf(buf + n, cap - (size_t)n, " (%s)", plug);
+            }
         }
     } else if (at.node != 0u) {
         if (port_ref_node(at.node, &r)) {
@@ -254,7 +264,10 @@ void port_name_slot(unsigned slot, uint8_t gpio, char *buf, size_t cap)
     if (buf == NULL || cap == 0u) {
         return;
     }
-    if (port_name_bench_pin(gpio, at, sizeof(at)) > 0u) {
+    if (port_name_place(ui_board(), gpio, buf, cap)) {
+        return;         /* the plug alone: the slots count the other way */
+    }
+    if (ui_pin_name(at, sizeof(at), gpio) > 0u) {
         (void)snprintf(buf, cap, TR(EW_TARGET_SLOT), at, slot);
     } else {
         (void)snprintf(buf, cap, TR(EW_SLOT), slot);

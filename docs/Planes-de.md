@@ -154,7 +154,8 @@ Hitec-Servo unter SERVO > HITEC, bringt die alten zurück.
 ![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
 
 Sind noch Servos ohne Port übrig, ist alles aus, und die Karte sagt, welches Servo du
-einstecken sollst. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
+einstecken sollst. Für ein Servo ohne Port ist der erste markiert: J1-1 auf dem
+rbmod-Carrier, `P1` auf einem anderen Board. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
 auf EINGESTECKT. Nimm das Winkelmodul ab: Das neue Servo fährt mit einem eigenen Halten
 von 2s zur Mitte. Danach geht es weiter wie in Schritt 7. Bei RUDER AUTO kommen die
 Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt.
@@ -305,15 +306,16 @@ gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
 Ein Port heißt an einem Servo Modul `S4` und am rbmod-Carrier `J1-2`. An einem
 Board mit wählbaren Pins heißt er `P2`: PROG-PORT 2, sein GPIO steht auf
-[OUTPUTS](Screens-bench-de.md#portnamen). Am Carrier steht ebenfalls `P2`, solange seine Version
-nicht bekannt ist. Die Datei des Modells enthält immer die Nummer, `P2`.
+[OUTPUTS](Screens-bench-de.md#portnamen). Solange die Version des Carriers
+nicht ausgelesen ist, heißen seine Ports wie auf jedem Bildschirm nach ihrer Leitung, `GPIO 13`. Die Datei des Modells enthält immer die Nummer des Protokolls, `P1` bis `P4`: Am Carrier ist
+P n J1-(5 - n), `P1` also J1-4 ([Carrier: Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)).
 
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
 Gibt ein Port des Prüfstands gerade keinen Puls, steht der Grund in Gelb darunter. Er
 lässt sich trotzdem wählen: Das Modell wird gespeichert, und eine Serie läuft auf diesem
-Port nicht. Auf dem rbmod-Carrier steht an J1-1 `PWM-SLICE BELEGT`, solange J2-4 einen
+Port nicht. Auf dem rbmod-Carrier steht an J1-4 `PWM-SLICE BELEGT`, solange J2-1 einen
 PWM-Ausgang trägt, und mit einem IOmcu älter als Protokoll 4.48 an jedem Port
 `IOMCU ZU ALT`. Auf einem von Hand verdrahteten Board steht an einem Port `PORT OHNE PIN`
 oder `NICHT SERVO PWM`.
@@ -386,8 +388,8 @@ Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen. I
 Servo übrig, fehlt der Knopf; ein Tipp auf einen anderen Punkt nimmt dessen
 Servo wieder dazu. PORT schreibt die Ports eines Steckers des Carriers als `J1-1/2/3/4`.
 
-PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-4 des
-Carriers teilt sich PWM-Slice 0 mit J1-1, der IOmcu ist älter als Protokoll 4.48, oder
+PORT ist rot und das Halten grau, solange einer seiner Ports keinen Puls gibt: J2-1 des
+Carriers teilt sich PWM-Slice 0 mit J1-4, der IOmcu ist älter als Protokoll 4.48, oder
 auf einem von Hand verdrahteten Board hat der Port keinen Pin oder steht nicht auf SERVO PWM.
 Nach einem Wechsel des Ports steht in der Zeile des Messgeräts höchstens 3s lang
 `WIRD EINGESTELLT` in Rot, solange der Kanal des INA3221 dafür eingestellt wird; bis

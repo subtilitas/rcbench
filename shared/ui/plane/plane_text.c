@@ -244,7 +244,11 @@ const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
 {
     buf[0] = '\0';
     if (p->target != (uint8_t)PLANE_ON_NODE
-        && port_name_place(ui_board(), prog_choice_gpio(port), buf, n)) {
+        && prog_choice_gpio(port) != PORT_NAME_NO_PIN) {
+        /* A board with fixed pins: the plug, or the GPIO of its wire while
+         * the carrier's version is not known.  Never the link's number,
+         * which runs against the plugs. */
+        port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf, n);
         return buf;
     }
     if (port != PLANE_PORT_NONE) {
@@ -276,7 +280,10 @@ const char *pl_target_warn(const plane_t *p, char *buf, size_t n)
     for (size_t i = 0u; i < k; ++i) {
         const unsigned port = plane_pos(p, keys[i])->port;
         if (port > have) {
-            (void)snprintf(buf, n, TR(PL_PORT_GONE), port, have);
+            char at[16];
+            port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, at,
+                                 sizeof(at));
+            (void)snprintf(buf, n, TR(PL_PORT_GONE), at, have);
             return buf;
         }
     }

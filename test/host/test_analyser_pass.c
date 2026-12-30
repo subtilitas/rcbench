@@ -18,6 +18,7 @@
 #include "analyser_screen.h"
 #include "instruments_spots.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_map.h"
 #include "rxbus_auto.h"
 #include "servo_screen.h"
@@ -433,6 +434,7 @@ static const char *tap_through_link(uint16_t minor, bool armed, uint8_t bus,
     memset(map, 0, sizeof(map));
     g_link_writes = 0u;
     rx_pass_link_init(l);
+    rx_pass_told(l);
     rx_pass_link_set_stop_source(l, no_stops);
     rx_pass_link_came_up(l, minor, LINK_CAP_RECEIVER);
     rx_pass_link_set_armed(l, armed);
@@ -481,6 +483,7 @@ TEST_CASE(a_tap_on_ppm_with_an_iomcu_before_4_58_names_the_reason_in_the_footer_
 
         fresh();
         rx_pass_link_init(&l);
+        rx_pass_told(&l);
         rx_pass_link_set_stop_source(&l, no_stops);
         rx_pass_link_came_up(&l, 58u, LINK_CAP_RECEIVER);
         rx_pass_link_feed(&l, &f);

@@ -202,6 +202,18 @@ static void text_line(writer_t *w, setting_text_id_t id)
     put_line(w, line);
 }
 
+/**
+ * @brief Whether a setting is none of a file's: one that follows another, and
+ *        what this panel has said (SET_RBMOD_LEFT).
+ * @param id the setting
+ * @return true when no line is written for it, and a line with its key in a
+ *         file changes nothing
+ */
+static bool not_in_file(setting_id_t id)
+{
+    return settings_derived(id) || id == SET_RBMOD_LEFT;
+}
+
 size_t sf_format(char *out, size_t cap, const char *version,
                  const char *written)
 {
@@ -227,8 +239,9 @@ size_t sf_format(char *out, size_t cap, const char *version,
     put_line(&w, "# One line a setting: <key> = <value>.  A setting without "
                  "a line loads");
     put_line(&w, "# its default.  Keep the last line, end.");
+    put_line(&w, "# PORT n is the link's number. rbmod carrier: J1-(5 - n).");
     for (int i = 0; i < SETTING_COUNT; ++i) {
-        if (!settings_derived((setting_id_t)i)) {
+        if (!not_in_file((setting_id_t)i)) {
             setting_line(&w, (setting_id_t)i);
         }
     }
@@ -729,7 +742,7 @@ bool sf_differs(const sf_load_t *l)
     }
     for (int i = 0; i < SETTING_COUNT; ++i) {
         const setting_id_t id = (setting_id_t)i;
-        if (!settings_derived(id)
+        if (!not_in_file(id)
             && apart(id, l->values[i], settings_stored(id))) {
             return true;
         }
@@ -784,7 +797,7 @@ int sf_apply(sf_load_t *l)
     const bool other = other_order(l);
     for (int i = 0; i < SETTING_COUNT; ++i) {
         const setting_id_t id = (setting_id_t)i;
-        if (settings_derived(id)) {
+        if (not_in_file(id)) {
             continue;
         }
         const float before = settings_get(id);

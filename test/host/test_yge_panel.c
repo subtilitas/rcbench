@@ -13,6 +13,7 @@
  */
 #include "link_pages_identity.h"
 #include "link_pages_yge.h"
+#include "port_picks.h"
 #include "yge_panel_rig.h"
 
 /* A hold of the session's 2s control, the frames as the router gives them:
@@ -69,6 +70,33 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     CHECK(!yge_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, "GPIO 13 PROG PORT 1");
     CHECK_EQ(yge_pages.pin(), 13u);
+}
+
+/* No port chosen: J1-1 on the carrier, port 1 while its version is not read
+ * and on a module.  A choice stays. */
+TEST_CASE(the_port_is_the_lists_first_until_one_is_chosen)
+{
+    yge_prog_connect_t c;
+
+    session_up();
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        pick_carrier(rev);
+        ygp_connect_values(&c);
+        CHECK_EQ(pick_gpio(c.port + 1u), k_pick_j1[rev - 1u][0]);
+        ygp_connect_row(YGP_C_PORT);
+        CHECK_EQ(ygp_s.t.ch_values[0], c.port);
+        ef_editors_close(&ygp_s.t);
+        ygp_s.port = 0u;
+        ygp_connect_values(&c);
+        CHECK_EQ(c.port, 0u);
+        ygp_s.port = YGP_PORT_NONE;
+    }
+    rbmod_untold(BOARD_REV_NONE);
+    ygp_connect_values(&c);
+    CHECK_EQ(c.port, 0u);
+    pick_done();
+    ygp_connect_values(&c);
+    CHECK_EQ(c.port, 0u);
 }
 
 TEST_CASE(the_port_and_the_power_are_chosen_on_the_page)
@@ -318,6 +346,7 @@ TEST_CASE(the_row_dims_until_the_iomcu_reports_the_page)
 int main(void)
 {
     RUN(connect_names_the_port_and_takes_a_hold_of_2000ms);
+    RUN(the_port_is_the_lists_first_until_one_is_chosen);
     RUN(the_port_and_the_power_are_chosen_on_the_page);
     RUN(the_values_follow_supply_until_typed_and_boot_wait_keeps_its_limits);
     RUN(a_supply_value_that_moves_under_the_hold_ends_it);

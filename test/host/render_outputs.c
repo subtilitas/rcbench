@@ -402,8 +402,8 @@ bool render_outputs_pose(const char *view)
         return true;
     }
     if (strcmp(view, "outputs-rbmod-rx") == 0) {
-        /* The carrier in the overview: the second output follows receiver
-         * channel 5 reversed; the first is tapped for its list. */
+        /* The carrier in the overview: J2-2 follows receiver channel 5
+         * reversed and is tapped for its list. */
         outputs_screen_select(0u);
         ui_router_tick(0.0f);
         (void)rxp_map_set(1u, (uint16_t)(5u | LINK_RP_MAP_REVERSE));

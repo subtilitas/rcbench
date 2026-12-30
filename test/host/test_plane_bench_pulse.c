@@ -17,19 +17,21 @@
 #include "prog_choice.h"
 #include "sense_map_link.h"
 #include "servo_node_target.h"
+#include "../../shared/ui/servo_run/servo_limit_int.h"
 #include "../../shared/ui/servo_run/servo_ready_int.h"
+#include "port_name.h"
 #include "rbmod_told.h"
 #include "link_pages_prog.h"
 #include "link_pages_sense_map.h"
 
-/** @brief J2-4, which shares PWM slice 0 with J1-1. */
+/** @brief J2-1, which shares PWM slice 0 with J1-4. */
 #define PWM04_PIN 1u
 /** @brief A pin's bit of glue_pulsing(). */
 #define PIN_BIT(n) ((uint64_t)1u << (n))
 
 /** @brief The bench, PLANE open on RUNS.
- *  @param panel J2-4 bound in the panel's view.
- *  @param iomcu J2-4 bound in the IOmcu. */
+ *  @param panel J2-1 bound in the panel's view.
+ *  @param iomcu J2-1 bound in the IOmcu. */
 static void up(bool panel, bool iomcu)
 {
     glue_out = panel ? PWM04_PIN : 0xFFu;
@@ -145,13 +147,13 @@ TEST_CASE(a_batch_drives_the_pin_of_its_port)
     bp_down();
 }
 
-/* J2-4 bound as an output: J1-1 cannot give the pulse, the port list is
+/* J2-1 bound as an output: J1-4 cannot give the pulse, the port list is
  * grey, PORT is red before the hold and the hold does nothing. */
 TEST_CASE(a_port_on_a_taken_slice_is_red_before_the_hold)
 {
     char say[64];
     up(true, true);
-    (void)snprintf(say, sizeof(say), TR(PC_SLICE), "J1-1", 0u, "J2-4", 1u);
+    (void)snprintf(say, sizeof(say), TR(PC_SLICE), "J1-4", 0u, "J2-1", 1u);
     CHECK_STR_EQ(servo_run_port_refusal(1u), say);
     CHECK(servo_run_port_refusal(2u) == NULL);
     bp_start(PLANE_RUN_LIMIT_RUN, false);
@@ -263,10 +265,10 @@ TEST_CASE(the_port_list_names_a_taken_slice)
     CHECK_STR_EQ(ready_tag(pl_port_refusal(1u), tag, sizeof(tag)),
                  TR(RDY_TAG_SLICE));
     CHECK(pl_port_refusal(4u) == NULL && pl_port_refusal(0u) == NULL);
-    const char *t = pl_row_text(1, buf, sizeof(buf), &chosen, &taken);
+    const char *t = pl_row_text(4, buf, sizeof(buf), &chosen, &taken);
     (void)pl_pos_name(plane_ctl_plane(), PLANE_K_AILERON_L1, name,
                       sizeof(name));
-    CHECK(strncmp(t, "J1-1  ", 6u) == 0 && strncmp(t + 6, name, 6u) == 0);
+    CHECK(strncmp(t, "J1-4  ", 6u) == 0 && strncmp(t + 6, name, 6u) == 0);
     CHECK(chosen && !taken);
     pl_set_port(0u);
     pl_v.chosen = PLANE_K_ELEVATOR_1;
@@ -395,11 +397,13 @@ TEST_CASE(a_run_that_writes_needs_the_answer)
     bp_tap(PLANE_C_MAKER, PLANE_MAKER_KST);     /* no other one is asked */
     bp_go();
     CHECK(bp_run_out());
+    /* The report names the wire beside the position. */
+    CHECK_STR_EQ(svs_lim()->cfg.output, "J1-4 PROG PORT, GPIO 0");
     CHECK_EQ(pb.b.ended, PLANE_ENDED_FAIL);
     CHECK_EQ(pb_row_now()->code, SERVO_RUN_C_NO_SERVO);
     CHECK(!pb_unread(pb_row_now(), pb.run));
     CHECK(strstr(pb_why_check_at(SERVO_RUN_C_NO_SERVO, 1u, false, buf,
-                                 sizeof(buf)), "J1-1") != NULL);
+                                 sizeof(buf)), "J1-4") != NULL);
     bp_all_off("no answer");
     bp_down();
 }
@@ -587,7 +591,7 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
         for (unsigned i = 0u; i < 3u; ++i) {
             const char *t = pb_why_check_at(k_code[i], 3u, false, buf,
                                             sizeof(buf));
-            CHECK(strstr(t, lang == 0 ? "slot, J1-3" : "Platz, J1-3")
+            CHECK(strstr(t, lang == 0 ? "slot, J1-2" : "Platz, J1-2")
                   != NULL);
             CHECK(strlen(t) <= 84u);
             t = pb_why_check_at(k_code[i], 3u, true, buf, sizeof(buf));
@@ -600,14 +604,28 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
     /* The plane's own texts say the port the same way, a node's stays S3. */
     plane_t p = *plane_ctl_plane();
     p.target = (uint8_t)PLANE_ON_BENCH;
-    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "J1-3");
+    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "J1-2");
     p.target = (uint8_t)PLANE_ON_NODE;
     CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "S3");
     CHECK_STR_EQ(pl_port_text(&p, PLANE_PORT_NONE, buf, sizeof(buf)), "");
-    /* The version not known: the port's number, and no slot is named. */
+    /* The version not known: the wire, as SERVO, KST and RECEIVER say it,
+     * never the link's number, and no slot is named. */
     p.target = (uint8_t)PLANE_ON_BENCH;
     rbmod_untold(BOARD_REV_OLD);
-    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "P3");
+    static const char *const k_wire[4] = { "GPIO 0", "GPIO 13", "GPIO 14",
+                                           "GPIO 15" };
+    for (unsigned n = 1u; n <= 4u; ++n) {
+        char say[16];
+        CHECK_STR_EQ(pl_port_text(&p, n, buf, sizeof(buf)), k_wire[n - 1u]);
+        port_name_bench_port(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT, say,
+                             sizeof(say));
+        CHECK_STR_EQ(buf, say);
+    }
+    const uint8_t ports = pb.b.ports;
+    pb.b.ports = 4u;
+    pb_ports_text(0xFu, buf, sizeof(buf));
+    pb.b.ports = ports;
+    CHECK_STR_EQ(buf, "GPIO 0/13/14/15");
     CHECK_STR_EQ(pb_why_check_at(k_code[0], 3u, false, buf, sizeof(buf)),
                  pb_why_check(k_code[0]));
     rbmod_told();
@@ -626,7 +644,7 @@ TEST_CASE(the_ports_of_a_connector_are_one_word)
     CHECK(bp_ready());
     const pb_check_t *r = row_of_label(TR(PL_PORT));
     CHECK(r != NULL);
-    CHECK_STR_EQ(r != NULL ? r->value : "", "J1-1/2/3");
+    CHECK_STR_EQ(r != NULL ? r->value : "", "J1-2/3/4");
     bp_down();
 }
 

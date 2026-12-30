@@ -82,7 +82,7 @@ Ein als bestückt aktivierter Baustein zeigt für jeden seiner drei Kanäle drei
 | 0x40 CH1 Shunt | AUS, 5,0 bis 1000,0mΩ, Schritte von 0,1mΩ | 100,0 | AUS deaktiviert die Messung. Mit 100mΩ reicht der Messbereich bis 1,64A. |
 | 0x40 CH1 Grenze | AUS, 10 bis 32767mA, Pfeiltasten in Schritten von 10mA | AUS | Überschreitet der Spitzenstrom eines Fensters von 50ms die Grenze, meldet das Band dies. Der Prüfstand schaltet auf SAFE und den Netzteilausgang aus. |
 
-Am rbmod-Carrier ist PORT n J1-n. AUSGANG n ist der n-te auf [OUTPUTS](outputs.md) belegte Ausgang, nicht J2-n.
+Am rbmod-Carrier nennt die Zeile den Steckplatz, `J1-4` oder `J2-1`, und ihre Tasten gehen J2-1 bis J2-4 durch, dann J1-1 bis J1-4. AUSGANG n steht dort für einen Ausgangskanal, den kein auf [OUTPUTS](outputs.md) belegter Ausgang trägt.
 
 - `+` schaltet den Shunt von AUS auf 5,0mΩ; `-` bei 5,0mΩ zurück auf AUS.
 - Tippe auf den Shuntwert, um das Tastenfeld zu öffnen. Für 44,4mΩ statt der Vorgabe 100,0mΩ gib `4`, `4`, `.`, `4` und OK ein. Mit `-` wären 556 Schritte nötig. 0 bedeutet AUS. Werte von 0,1 bis 4,9 werden abgelehnt; das Tastenfeld bleibt mit `0 oder 5.0 bis 1000.0mΩ` bis zur nächsten Eingabe offen.
@@ -98,14 +98,14 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) s
 | Zeile | Zeigt | Shunt zwischen |
 |---|---|---|
 | 0x40 bestückt | EIN | |
-| 0x40 CH1 misst | SCHIENE B | dem PD mini und Servoschiene B: J2-1, J2-2 |
-| 0x40 CH2 misst | SCHIENE A | dem PD mini und Servoschiene A: J2-3, J2-4 |
+| 0x40 CH1 misst | SCHIENE B | dem PD mini und Servoschiene B: J2-3, J2-4 |
+| 0x40 CH2 misst | SCHIENE A | dem PD mini und Servoschiene A: J2-1, J2-2 |
 | 0x40 CH3 misst | PROG PORTS 5V | den 5V von GPIO 21 und den Programmierports |
 
 - Shunts und Grenzen bleiben mit den oben genannten Bereichen einstellbar.
 - 0x41 bis 0x43 sind für Bausteine am Sensorbus-Stecker J5 frei.
-- CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 4 bis 1, die zwei der Schiene umrahmt und rot unterstrichen. Sensor-SDA und -SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
-- Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für J2-3 (GPIO 2) oder J2-4 (GPIO 1), CH1 für J2-2 (GPIO 4) oder J2-1 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
+- CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 1 bis 4, die zwei der Schiene umrahmt und rot unterstrichen. Sensor-SDA und -SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
+- Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für J2-1 (GPIO 1) oder J2-2 (GPIO 2), CH1 für J2-3 (GPIO 4) oder J2-4 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
 - SERVO benennt das Messgerät nach der Schiene, etwa `INA SCHIENE A`. Eine Grenzmeldung lautet `INA3221 0x40 CH2 (SCHIENE A) ging über seine Grenze von 0.80A. Prüfe die Last.`.
 
 ## Grenzen

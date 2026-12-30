@@ -20,6 +20,7 @@
 #include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "port_view.h"
 #include "supply_refusal.h"
 #include "yge_panel_int.h"
@@ -256,6 +257,21 @@ void ygp_file_chosen(int value)
 
 /* ---------------------------------------------------------------- the hold */
 
+unsigned ygp_ports(void)
+{
+    const port_view_t *pv = port_view_get();
+
+    return pv->count != PORT_VIEW_UNKNOWN && pv->count != 0u
+                   && pv->count < YGE_PANEL_PORTS
+               ? pv->count : YGE_PANEL_PORTS;
+}
+
+unsigned ygp_port(void)
+{
+    return ygp_s.port < LINK_PG_PORTS_MAX
+               ? ygp_s.port : (unsigned)port_order_port(0u, ygp_ports()) - 1u;
+}
+
 void ygp_connect_values(yge_prog_connect_t *c)
 {
     const bool hand = ygp_s.t.power == (uint8_t)LINK_YGE_BY_HAND;
@@ -263,7 +279,7 @@ void ygp_connect_values(yge_prog_connect_t *c)
     memset(c, 0, sizeof(*c));
     c->port = esc_wire_node_k(true) != 0u
                   ? (uint8_t)(YGE_PROG_PORT_NODE + esc_wire_node_k(true))
-                  : ygp_s.port;
+                  : (uint8_t)ygp_port();
     c->power.power = ygp_s.t.power;
     c->power.mv = hand ? 0u : ygp_s.t.mv;
     c->power.ma = hand ? 0u : ygp_s.t.ma;
@@ -384,8 +400,7 @@ static void show_changes(void)
         rd->port, rd->result, rd->ses, rd->ses_state, rd->seen, rd->writing,
         rd->ro_why, m->f.image.gen, m->s.says, m->backup_state, ticks,
         m->f.stopped, m->f.armed, ygp_s.t.mv, ygp_s.t.ma, ygp_s.t.no_again,
-        ygp_s.t.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
-                                        ? pv->pin[ygp_s.port] : 0u,
+        ygp_s.t.held_stop, pv->count, pv->pin[ygp_port()],
         supply_refusal_no_beat(), ygp_hold_why() != NULL,
     };
 
@@ -466,7 +481,7 @@ bool yge_panel_target_text(char *out, size_t size)
 {
     const yge_link_readout_t *rd = &ygp_s.prog.f.rd;
     const port_view_t *pv = port_view_get();
-    unsigned port = ygp_s.port;
+    unsigned port = ygp_port();
     unsigned gpio = 0xFFu;
     bool warn = false;
 
@@ -503,6 +518,7 @@ static void ygp_ps_init(gfx_rect_t area)
     ef_init(&ygp_s.t, area, true);
     ygp_s.t.power = (uint8_t)LINK_YGE_SWITCHED;
     ygp_s.boot_ms = (uint16_t)OY_BOOT_MS;
+    ygp_s.port = YGP_PORT_NONE;
     yge_prog_init(&ygp_s.prog);
     yge_prog_gate_set(&ygp_s.prog, ygp_s.gate);
 }

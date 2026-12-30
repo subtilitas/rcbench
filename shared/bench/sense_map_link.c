@@ -70,6 +70,7 @@ void sense_map_link_lost(sense_map_link_t *s)
     s->up      = false;
     s->page    = false;
     s->known   = false;
+    s->unread  = 0u;
     s->forced  = false;
     s->refused = false;
     s->reread  = false;
@@ -447,6 +448,10 @@ void sense_map_link_done(sense_map_link_t *s, int result,
         s->reread = true;
         return;
     }
+    if (result == SENSE_MAP_LINK_NO_ANSWER && op == SENSE_MAP_LINK_OP_READ
+        && s->unread < SENSE_MAP_LINK_UNREAD_MAX) {
+        ++s->unread;
+    }
     if (result == SENSE_MAP_LINK_NO_ANSWER || op == SENSE_MAP_LINK_OP_NONE) {
         return;                         /* owed still: asked again */
     }
@@ -472,6 +477,7 @@ void sense_map_link_done(sense_map_link_t *s, int result,
     if (op == SENSE_MAP_LINK_OP_READ) {
         memcpy(s->held, regs, sizeof(s->held));
         s->known = true;
+        s->unread = 0u;
         forget_reads(s, now_ms);
         take_status(s, &regs[LINK_SM_ID_0]);
     } else {
@@ -493,9 +499,16 @@ bool sense_map_link_held(const sense_map_link_t *s)
 
 uint8_t sense_map_link_leaves(const sense_map_link_t *s)
 {
-    return (sense_map_link_page(s) && s->known && owes(s))
-               ? (uint8_t)(s->held[LINK_SM_ENABLE] & ~s->want[LINK_SM_ENABLE])
-               : 0u;
+    if (!sense_map_link_page(s)) {
+        return 0u;
+    }
+    if (!s->known) {
+        return (s->unread < SENSE_MAP_LINK_UNREAD_MAX)
+                   ? (uint8_t)LINK_SM_FIT_ALL : 0u;
+    }
+    return owes(s) ? (uint8_t)(s->held[LINK_SM_ENABLE]
+                               & ~s->want[LINK_SM_ENABLE])
+                   : 0u;
 }
 
 bool sense_map_link_in_force(const sense_map_link_t *s)

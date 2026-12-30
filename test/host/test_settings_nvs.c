@@ -12,6 +12,8 @@
  * - the_start_after_a_cut_asks_for_the_save_that_ends_it
  * - a_save_without_a_move_writes_no_blob
  * - a_blob_that_does_not_go_writes_nothing
+ * - a_save_writes_the_receiver_map_in_its_order
+ * - a_refused_key_ends_the_receiver_maps_save
  *
  * SPDX-License-Identifier: MIT
  */
@@ -41,6 +43,7 @@ static unsigned g_writes;   /* the writes that landed */
 static unsigned g_cut;      /* the power goes after this many; 0 never */
 static unsigned g_blobs;
 static bool     g_no_blob;  /* the flash has no room for a blob */
+static const char *g_refused;   /* the key it takes no value for; NULL none */
 
 static entry_t *find(const char *key)
 {
@@ -65,6 +68,9 @@ static esp_err_t put(const char *key, const void *data, size_t len)
 {
     CHECK(strlen(key) <= 15u);
     CHECK(len <= sizeof(g_nvs[0].data));
+    if (g_refused != NULL && strcmp(key, g_refused) == 0) {
+        return ESP_FAIL;
+    }
     if (!power()) {
         return ESP_FAIL;
     }
@@ -315,6 +321,68 @@ TEST_CASE(a_blob_that_does_not_go_writes_nothing)
     panel_done();
 }
 
+/** @brief What NVS holds under setting @p id, whole. */
+static int nvs_int(setting_id_t id)
+{
+    int32_t raw = -1;
+    (void)nvs_get_i32(1u, settings_def(id)->key, &raw);
+    return (int)(raw / 1000);
+}
+
+/* The receiver map leans on it (rx_pass_map.c, by_outputs()): a save writes
+ * the first sum, the outputs, the channels and the last sum in this order, and
+ * each value comes back as it was. */
+TEST_CASE(a_save_writes_the_receiver_map_in_its_order)
+{
+    kept(1);
+    for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+        settings_set((setting_id_t)i, settings_def((setting_id_t)i)->max);
+    }
+    g_writes = 0u;
+    CHECK(settings_save());
+    const unsigned all = g_writes;
+    for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+        CHECK_EQ(nvs_int((setting_id_t)i),
+                 (int)settings_def((setting_id_t)i)->max);
+    }
+    for (unsigned cut = 1u; cut <= all; ++cut) {
+        kept(1);
+        for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+            settings_set((setting_id_t)i, 7.0f);
+        }
+        g_writes = 0u;
+        g_cut = cut;
+        (void)settings_save();
+        for (int i = (int)SET_RXP_SUM; i < (int)SET_RXP_SUM_END; ++i) {
+            /* None is there before the one ahead of it. */
+            CHECK(nvs_int((setting_id_t)(i + 1)) != 7
+                  || nvs_int((setting_id_t)i) == 7);
+        }
+    }
+    panel_done();
+}
+
+/* One key refused, of the map or ahead of it: no key of the map goes after it,
+ * so the last sum vouches for no map that is not whole. */
+TEST_CASE(a_refused_key_ends_the_receiver_maps_save)
+{
+    for (int key = (int)SET_RXP_SUM - 1; key <= (int)SET_RXP_SUM_END; ++key) {
+        kept(1);
+        for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+            settings_set((setting_id_t)i, 7.0f);
+        }
+        g_refused = settings_def((setting_id_t)key)->key;
+        CHECK(!settings_save());
+        g_refused = NULL;
+        for (int i = (int)SET_RXP_SUM; i <= (int)SET_RXP_SUM_END; ++i) {
+            CHECK_EQ(nvs_int((setting_id_t)i), i < key ? 7 : 0);
+        }
+        CHECK(settings_save());                 /* and the next one is whole */
+        CHECK_EQ(nvs_int(SET_RXP_SUM_END), 7);
+    }
+    panel_done();
+}
+
 int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
@@ -323,5 +391,7 @@ int main(void)
     RUN(the_start_after_a_cut_asks_for_the_save_that_ends_it);
     RUN(a_save_without_a_move_writes_no_blob);
     RUN(a_blob_that_does_not_go_writes_nothing);
+    RUN(a_save_writes_the_receiver_map_in_its_order);
+    RUN(a_refused_key_ends_the_receiver_maps_save);
     return test_summary("settings_nvs");
 }

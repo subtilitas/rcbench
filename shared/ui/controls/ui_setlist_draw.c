@@ -211,7 +211,9 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
      * clipped value is worse than a small one; no value of the present
      * schema needs it (test_settings_rows). */
     char buf[32];
-    ui_setting_value(id, buf, sizeof(buf));
+    if (sl->host->value == NULL || !sl->host->value(id, buf, sizeof(buf))) {
+        ui_setting_value(id, buf, sizeof(buf));
+    }
     int ux = VALUE_R;
     const bool has_unit = d->unit && d->unit[0]
         && !(d->off_below > 0.0f && settings_get(id) == 0.0f);

@@ -186,6 +186,7 @@ static void ra_cfg(servo_rauto_cfg_t *c)
     snprintf(c->type, sizeof(c->type), "%s", type()->name);
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  NULL);
+    nr_report_gpio(c->output, sizeof(c->output));
     (void)enc_name(c->source, sizeof(c->source));
     snprintf(c->firmware, sizeof(c->firmware), "%s", RCBENCH_VERSION_STRING);
     run_info_servo(c->info, sizeof(c->info), c->type, c->meter, c->source,
@@ -634,6 +635,7 @@ static bool ra_start(void)
      * with the port's pulse the steps switched on. */
     servo_rauto_cfg_t c = s_ra.cfg;
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
+    nr_report_gpio(c.output, sizeof(c.output));
     c.from_us = svs_out_us();
     if (!servo_rauto_start(&s_ra.run, &c, test_now())) {
         s_ra.note = TR(RA_REFUSED);

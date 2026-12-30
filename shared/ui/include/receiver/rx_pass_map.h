@@ -6,10 +6,16 @@
  *
  * The map has one entry for each of the bank's channels 1 to 16, as the
  * RX_PASS page's MAP register (docs/LinkRx.md): receiver channel 1 to 16 in
- * bits 0 to 7, reverse in bit 8, 0 for the bench.  It is kept in the settings
- * rxp_map0 to rxp_map15, one entry a key, and posted to the control task
- * (rx_pass_map_post()) at every change and at the start.  The pass-through
- * itself is not kept: it starts OFF.
+ * bits 0 to 7, reverse in bit 8, 0 for the bench.  An entry belongs to the GPIO
+ * of its output: when the binding changes, it moves to the channel the output
+ * then has (rxp_map_rekey()).  The settings keep it twice: rxp_out0 to
+ * rxp_out15 by output, an entry and its GPIO in one value, and rxp_map0 to
+ * rxp_map15 by the bank channels of the binding, as an older image reads
+ * them.  The outputs' entries are the map's word, unless there are none or
+ * the sums around the channels say that an older image changed those since.
+ * The channels are posted to the control task (rx_pass_map_post()) at every
+ * change and at the start.  The pass-through itself is not kept: it starts
+ * OFF.
  *
  * RECEIVER's MAPPING tab and the OUTPUTS grid edit the map through rx_pick.h; the
  * RECEIVER screen lists it and holds the master switch; the band shows a chip while the
@@ -66,11 +72,11 @@ void rxp_map_publish(void);
 
 /**
  * @brief The settings observer's part: a change of any receiver-map setting,
- *        by whatever path (the list, LOAD SETTINGS, a discard after a failed
- *        save, a reset), posts that entry to the control task, so the
- *        published map follows the settings store. The settings are held
- *        while the bench is ARMED (settings_safe_only()), so no path moves
- *        the map then.
+ *        by LOAD SETTINGS, a discard, a reset or a start, takes the map's
+ *        number back from the control task (rx_pass_map_of_post()) and posts
+ *        that entry; the next rxp_ui_feed() lays the map out for the binding
+ *        read and confirms it.  The settings are held while the bench is
+ *        ARMED (settings_safe_only()), so no path moves the map then.
  * @param id The setting that changed; others are ignored.
  */
 void rxp_map_settings_changed(setting_id_t id);
@@ -86,14 +92,44 @@ void rxp_map_settings_changed(setting_id_t id);
 int rxp_cell_channel(const outbind_t *b, uint8_t index);
 
 /**
- * @brief Takes out of the map, and saves, every entry whose output the
- *        binding @p b no longer drives as a servo's PWM: the IOmcu drops such
- *        an entry, and a map the panel went on wanting would differ from the
- *        IOmcu's for ever.  Called when OUTPUTS changes the binding.
- * @param b The binding as it stands; NULL or no board changes nothing.
+ * @brief The map follows a change of the outputs' binding: an entry belongs to
+ *        the GPIO of its output, and the channels are counted anew.
+ *
+ * Every output that stays a servo's PWM keeps its receiver channel and its
+ * reverse at the channel it has now; the settings hold the result.  The entry
+ * of an output that is none any more leaves the map, and the band says so.
+ * A newly bound output has none.  An entry an edit took out comes back when
+ * the reading after it still has the output: the IOmcu did not take the edit,
+ * and the band's message goes.
+ *
+ * The first binding after a start can be any: the outputs' entries hold their
+ * GPIOs.  Channels alone, of an older image, are taken as that binding's, and
+ * an entry of a channel no servo is on leaves.
+ *
+ * Until rxp_map_confirm() the control task writes no map and arms no
+ * pass-through (rx_pass_link_take()).  On an ARMED bench the settings are
+ * held: the map follows once the bench is SAFE (rxp_ui_feed()).
+ *
+ * Called with every edit of the binding before it goes out, and with every
+ * reading.
+ * @param b    The binding as it stands; NULL or no board changes nothing.
+ * @param read true for the IOmcu's reading, false for a screen's edit.
  * @return The entries taken out.
  */
-unsigned rxp_map_prune(const outbind_t *b);
+unsigned rxp_map_rekey(const outbind_t *b, bool read);
+
+/**
+ * @brief The map follows the reading of this number: the control task may
+ *        write it and arm on it.  outputs_screen_set_reading() calls it with
+ *        a reading that named a binding.  A map held by an ARMED bench is
+ *        confirmed at SAFE (rxp_ui_feed()).
+ * @param number rx_pass_link_rebound()'s number of the reading; 0 confirms
+ *               none.
+ */
+void rxp_map_confirm(uint32_t number);
+
+/** @brief Forgets which binding the map is of, as at a start; for tests. */
+void rxp_map_reset(void);
 
 /**
  * @brief The name the screens give bank channel @p k's output: the role name
@@ -139,6 +175,8 @@ typedef struct {
  *
  * HOLD shows its word and no width: the IOmcu holds the last good frame's
  * value, and the panel's newest frame can be another one.
+ * The rows stand in the order of the outputs' positions on a board with
+ * connectors (port_order.h), else by channel.
  * @param rows Takes up to 16.
  * @return How many.
  */
@@ -183,10 +221,11 @@ bool rxp_ui_editable(void);
 
 /**
  * @brief Why the map takes no change from the screens now: the bench is
- *        ARMED, or an ARM of the RECEIVER screen is on its way
- *        (analyser_pass_arming()).  An entry whose output stops being a
+ *        ARMED, an ARM of the RECEIVER screen is on its way
+ *        (analyser_pass_arming()), or an edit of the binding or a load of the
+ *        settings waits for its reading.  An entry whose output stops being a
  *        servo's PWM still leaves the map on a SAFE bench
- *        (rxp_map_prune()).
+ *        (rxp_map_rekey()).
  * @return The text; NULL while it takes one.
  */
 const char *rxp_map_locked(void);

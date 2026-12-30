@@ -159,6 +159,18 @@ uint8_t ui_band_prog_port(uint8_t held);
 ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop);
 
 /**
+ * @brief Whether the bench is at rest, as the band knows it.
+ *
+ * SAFE with no STOP latched and no fault, no supply on, and neither MOVE SERVO
+ * nor the servo node with anything on or asked for.  A programmer that holds
+ * a port drives nothing and is at rest.
+ *
+ * @param st the bench status
+ * @return true at rest
+ */
+bool ui_band_at_rest(const ui_bench_status_t *st);
+
+/**
  * @brief Where @p chip is drawn for @p st, in panel coordinates, into @p out (which
  * may be NULL).  False when @p st draws no such chip: no FAULT chip while
  * the bitmap is 0, no clock before a run, no mode chip without a mode.

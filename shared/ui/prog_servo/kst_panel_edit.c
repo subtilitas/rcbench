@@ -22,6 +22,7 @@
 #include "link_pages_kst.h"
 #include "link_pages_prog.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "prog_choice.h"
 #include "link_pages_power.h"
 #include "prog_node.h"
@@ -669,7 +670,8 @@ void kpn_port_list(void)
         return;                 /* the state line says why */
     }
     choice_open(C_PORT, TR(PC_TITLE));
-    for (uint8_t port = 1u; port <= LINK_PG_PORTS_MAX; ++port) {
+    for (unsigned i = 0u; i < LINK_PG_PORTS_MAX; ++i) {
+        const uint8_t port = port_order_port(i, LINK_PG_PORTS_MAX);
         /* A port an output's slice holds says so in its entry. */
         if (!prog_choice_refusal(port, label, sizeof(label))) {
             port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, label,

@@ -13,6 +13,7 @@
 
 #include "out_bind.h"
 #include "settings.h"
+#include "ui_band.h"
 #include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_tabs.h"
@@ -33,6 +34,8 @@ static struct {
     ui_tabs_t        tabs;     /**< V1 and V2 as last drawn               */
     bool             placed;   /**< tabs holds rectangles                 */
     uint8_t          asked;    /**< the version tapped and not settled, or 0 */
+    uint32_t         left;     /**< the number of the notice about the count
+                                    from the left, 0 none shown yet */
 } s = { .live = true };     /**< the one row, on LAYOUT             */
 
 /** @brief carrier_rev_known(): the UI task writes it, any task reads it. */
@@ -50,6 +53,37 @@ bool carrier_rev_known(void)
     return atomic_load(&s_known);
 }
 
+/**
+ * @brief Say on the carrier that J1 and J2 count from the left: on a panel
+ *        whose settings an older image kept (SET_RBMOD_LEFT).
+ *
+ * Told once it stood its whole time or was tapped away.  A notice that an
+ * alert, a STOP or a run ended shows again when the band is free and the
+ * bench at rest, or after the next start.
+ */
+static void say_from_left(void)
+{
+    if (settings_get_int(SET_RBMOD_LEFT) != 0) {
+        return;
+    }
+    if (ui_router_alert_was_read(s.left)) {
+        settings_set(SET_RBMOD_LEFT, 1.0f);
+        settings_request_save();
+        return;
+    }
+    /* The notice covers the foot of a screen, where DISARM stands. */
+    if (!ui_band_at_rest(ui_router_status())) {
+        (void)ui_router_withdraw_alert(s.left);
+        return;
+    }
+    if (ui_board() != (uint16_t)OUTBIND_BOARD_RBMOD
+        || ui_router_current() == SCREEN_SPLASH || ui_router_alert() != NULL) {
+        return;
+    }
+    ui_router_set_notice(TR(CREV_FROM_LEFT));
+    s.left = ui_router_alert_number();
+}
+
 bool carrier_rev_follow(ui_board_changed_fn changed)
 {
     const int kept = settings_get_int(SET_RBMOD_REV);
@@ -64,6 +98,7 @@ bool carrier_rev_follow(ui_board_changed_fn changed)
         || s.v.state == BOARD_REV_REFUSED) {
         s.asked = 0u;                   /* settled, one way or the other */
     }
+    say_from_left();
     return moved;
 }
 

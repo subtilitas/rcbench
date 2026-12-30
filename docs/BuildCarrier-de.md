@@ -87,11 +87,14 @@ bestückt sie der Leiterplattenhersteller.
 
 Halte den Carrier so, dass J7, J3, J4, J5 und J9 an der oberen Kante liegen.
 Die beiden Bilder zeigen dieselbe Lage, von oben und nach links oder rechts
-umgedreht. Ein quadratisches Pad ist Pin 1.
+umgedreht. Ein quadratisches Pad ist Pin 1. An J1 und J2 ist das quadratische
+Pad (Pin 1) Position 4: Von vorn auf das geschlossene Gehäuse gesehen zählen
+die Positionen 1 bis 4 von links nach rechts. Die Bilder nennen jede Reihe nach
+Position und GPIO, `J1-4  GPIO 0`.
 
-![Pads und Netze von oben](../hardware/carrier/images/pads-top.png)
+![Pads und Netze von oben, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-top.png)
 
-![Pads und Netze von unten, links und rechts sind vertauscht](../hardware/carrier/images/pads-bottom.png)
+![Pads und Netze von unten, links und rechts sind vertauscht, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-bottom.png)
 
 | Modul | Von oben | Von unten |
 | --- | --- | --- |
@@ -194,8 +197,8 @@ Seite gezählt ist. Miss vom Stecker zum Pad auf dem Modul.
 
 | Von | Zum Pad von M1 | Erwartet |
 | --- | --- | --- |
-| J1 Signal, Positionen 1, 2, 3, 4 | 1, 17, 19, 20 | je 120Ω |
-| J2 Signal, Positionen 1, 2, 3, 4 | 7, 6, 4, 2 | je 120Ω |
+| J1 Signal, Positionen 1, 2, 3, 4 | 20, 19, 17, 1 | je 120Ω |
+| J2 Signal, Positionen 1, 2, 3, 4 | 2, 4, 6, 7 | je 120Ω |
 | J3 Pin 1 | 5 | direkt |
 | J5 Pin 2, Pin 3 | 22, 21 | direkt |
 | J9 Pin 1 | 29 | 4,7kΩ |
@@ -303,7 +306,7 @@ ein Abschluss fehlt.
 ![LAYOUT](img/de/layout-rbmod.png)
 
 Ein Servostecker kommt mit der Signalleitung nach oben in J1 und J2, + in der
-Mitte und GND unten.
+Mitte und GND unten. Die Positionen zählen 1 bis 4 von links nach rechts.
 
 ## Fehler und Abhilfe
 
@@ -320,7 +323,7 @@ Mitte und GND unten.
 | 5V an J1, während PROG 5V AUS ist | EN von M7 ist offen | EN verlöten; 2,2kΩ oder weniger nach GND messen |
 | Signale von J1 oder J2 am falschen Pad | M1 verdreht oder seine Pads von der Lötseite gezählt | mit den Bildern oben vergleichen; Pad 1 ist das quadratische |
 | Keine 15V von einer Quelle, die sie anbietet | der Elko mit 1500µF sitzt am Eingang | ausbauen |
-| Port n liegt nicht an Position n von J1 | ein Image 0.24.0 oder älter nummeriert die Positionen 1 bis 4 als PROG-PORT 4, 1, 2, 3; oder CARRIER auf SETUP > LAYOUT nennt die andere Version, V1 oder V2 | aktualisieren; die Version der Platine auf SETUP > LAYOUT wählen |
+| J1-n liegt nicht an Position n von J1 von links | ein Image `v0.24.2-rc2` oder älter zählt von rechts, eines 0.24.0 oder älter nummeriert die Ports anders ([Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)); oder CARRIER auf SETUP > LAYOUT nennt die andere Version, V1 oder V2 | aktualisieren; die Version der Platine auf SETUP > LAYOUT wählen |
 
 ## Lizenz
 

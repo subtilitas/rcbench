@@ -146,8 +146,11 @@ TEST_CASE(every_board_maps_an_output_on_receiver_whichever_view_outputs_has)
         CHECK(scr->covered());
         tap_rect(rx_pick_row(4u));
         CHECK(!rx_pick_is_open());
-        CHECK_EQ(rxp_map_get(n - 1u), 5u);
-        rxp_out_name(n - 1u, name, sizeof(name));
+        /* The last face: the last channel, on the rbmod carrier the one on
+         * J2-4, GPIO 5, the first. */
+        const unsigned ch = (id == (unsigned)OUTBIND_BOARD_RBMOD) ? 0u : n - 1u;
+        CHECK_EQ(rxp_map_get(ch), 5u);
+        rxp_out_name(ch, name, sizeof(name));
         snprintf(want, sizeof(want), "%s <- CH5", name);
         analyser_map_text(n - 1u, text, sizeof(text));
         CHECK_STR_EQ(text, want);
@@ -455,7 +458,7 @@ TEST_CASE(an_arm_closes_an_open_list_and_prune_still_drops_an_entry)
     CHECK(!rx_pick_is_open());
     outbind_init(&b);
     outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
-    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_rekey(&b, true), 1u);
     CHECK_EQ(rxp_map_get(0u), 0u);
     scr->cancel();
 }

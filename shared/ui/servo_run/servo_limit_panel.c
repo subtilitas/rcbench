@@ -464,6 +464,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     c->frame_hz = nr_rate_hz(s.frame_hz);
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
+    nr_report_gpio(c->output, sizeof(c->output));
     c->enc_on = enc_on_now() && !lim_center_only();
     c->enc_silent = enc_silent_now() && !lim_center_only();
     (void)enc_name(c->source, sizeof(c->source));
@@ -858,6 +859,7 @@ static bool lim_start(void)
     /* The output's line as it reads now, with the pulse the steps
      * switched on. */
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
+    nr_report_gpio(c.output, sizeof(c.output));
     c.from_us = svs_out_us();
     if (!servo_limrun_start(&s_lim.run, &c, test_now())) {
         s_lim.note = TR(SV_LIM_REFUSED);

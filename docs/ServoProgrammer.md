@@ -163,7 +163,7 @@ protocol 4.48 or later, the programmer chooses the port as well. Before
 **CONNECT**, a tap on the SERVO tab's head, left of **CONNECT**, opens
 **PROGRAMMING PORT** with
 `J1-1 PROG PORT`, `J1-2 PROG PORT`, `J1-3 PROG PORT` and
-`J1-4 PROG PORT`, J1 positions 1 to 4 (GPIO 0, 13, 14 and 15 on V2, 15, 0, 13 and 14 on V1,
+`J1-4 PROG PORT`, J1 positions 1 to 4 (GPIO 15, 14, 13 and 0 on V2, 14, 13, 0 and 15 on V1,
 [Carrier: V1 or V2](Carrier.md#v1-or-v2)), and draws J1 and J2 right of the
 entries as the case's bottom wall shows them, the chosen port's position
 lit ([Screens: The ports beside a pin](Screens-setup.md#the-ports-beside-a-pin)).
@@ -185,9 +185,9 @@ as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
 - The list does not open while ARMED or asked to arm, during a test, a
   sweep or a limit run, or while a programmer holds a port. The state line
   then says why: `LOCKED: DISARM, OR WAIT FOR THE TEST OR SWEEP TO END`.
-- While J2-4 carries a PWM output, the J1-1 entry reads
-  `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` and is not taken;
-  on V1 GPIO 0 is J1-2, and the line names it.
+- While J2-1 carries a PWM output, the J1-4 entry reads
+  `J1-4 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)` and is not taken;
+  on V1 GPIO 0 is J1-3, and the line names it.
 - The ports run from M7's fixed 5V on GPIO 21. The tester's pulse goes out
   only while PROG 5V reads ON; a limit run and a servo test say
   `PROG 5V OFF: START SWITCHES IT ON` while it is off. A servo

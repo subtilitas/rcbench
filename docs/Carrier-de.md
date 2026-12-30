@@ -37,7 +37,9 @@ Diese Nummern gelten ab Link-Protokoll 4.48 (erster Pre-Release
 `v0.24.1-rc1`). Release 0.24.0 und jedes Tag vor `v0.24.1-rc1` benennen die
 Ports anders: PROGP01 bis PROGP04 sind GPIO 13, 14, 15, 0 und PWM01 bis PWM04
 sind GPIO 2, 4, 5, 1. Die Tabelle unter [Die Stecker J1 und
-J2](#die-stecker-j1-und-j2) nennt die Namen nach Position.
+J2](#die-stecker-j1-und-j2) nennt die Namen nach Position. Das Protokoll, die
+Einstellungen und die Modelldateien nummerieren Ports und Ausgänge in dieser
+Reihenfolge: PROGP0n ist Port n, PWM0n ist Ausgang n.
 
 GPIO 26 bis GPIO 28 sind ADC-Pins (Analog-Digital-Wandler) und nicht 5V-fest.
 Keine Servoleitung liegt auf ihnen.
@@ -60,56 +62,66 @@ gesehen, das Display zu dir:
 Bei V2 steckst du ein Servo mit der Signalleitung nach oben, bei V1 mit der
 Signalleitung nach unten.
 
+Die Positionen zählen in derselben Ansicht 1, 2, 3, 4 von links nach rechts.
+
 | J1 Position | Signal | GPIO bei V2 | GPIO bei V1 | Schiene + |
 | --- | --- | --- | --- | --- |
-| 1 | PROGP01 | 0 | 15, nach der [Nacharbeit Rev 1](#nacharbeit-rev-1) | VCC_PROGPORT |
-| 2 | PROGP02 | 13 | 0 | VCC_PROGPORT |
-| 3 | PROGP03 | 14 | 13 | VCC_PROGPORT |
-| 4 | PROGP04 | 15 | 14 | VCC_PROGPORT |
+| 1 | PROGP04 | 15 | 14 | VCC_PROGPORT |
+| 2 | PROGP03 | 14 | 13 | VCC_PROGPORT |
+| 3 | PROGP02 | 13 | 0 | VCC_PROGPORT |
+| 4 | PROGP01 | 0 | 15, nach der [Nacharbeit Rev 1](#nacharbeit-rev-1) | VCC_PROGPORT |
 
 J2 ist bei beiden gleich.
 
 | J2 Position | Signal | GPIO | Schiene + |
 | --- | --- | --- | --- |
-| 1 | PWM01 | 5 | VCC_SERVOPORT_B |
-| 2 | PWM02 | 4 | VCC_SERVOPORT_B |
-| 3 | PWM03 | 2 | VCC_SERVOPORT_A |
-| 4 | PWM04 | 1 | VCC_SERVOPORT_A |
+| 1 | PWM04 | 1 | VCC_SERVOPORT_A |
+| 2 | PWM03 | 2 | VCC_SERVOPORT_A |
+| 3 | PWM02 | 4 | VCC_SERVOPORT_B |
+| 4 | PWM01 | 5 | VCC_SERVOPORT_B |
 
-Release 0.24.0 und jedes Tag vor `v0.24.1-rc1` (Link-Protokoll 4.47 oder
-älter) geben denselben Positionen andere Namen. Wer eines dieser Releases
-nutzt, steckt an die Position in der ersten Spalte:
+Das Panel nennt die Positionen selbst, `J1-1` bis `J1-4` und `J2-1` bis `J2-4`
+([Bildschirme: Portnamen](Screens-bench-de.md#portnamen)). SCHIENE A speist
+J2-1 und J2-2, SCHIENE B J2-3 und J2-4. Ein Port oder Ausgang des Protokolls zählt
+andersherum: Port n ist J1 Position 5 - n, Ausgang n ist J2 Position 5 - n.
 
-| Position | GPIO | J1 in 0.24.0 | J1 ab 4.48 | J2 in 0.24.0 | J2 ab 4.48 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | J1 0, J2 5 | PROGP04 | PROGP01 | PWM03 | PWM01 |
-| 2 | J1 13, J2 4 | PROGP01 | PROGP02 | PWM02 | PWM02 |
-| 3 | J1 14, J2 2 | PROGP02 | PROGP03 | PWM01 | PWM03 |
-| 4 | J1 15, J2 1 | PROGP03 | PROGP04 | PWM04 | PWM04 |
+Ältere Images geben denselben Steckplätzen andere Namen. Lies den Namen, den
+dein Panel zeigt, in der Spalte seiner Version; der GPIO ist in jeder Version
+dieselbe Leitung. Die Tabelle gilt für V2:
 
-In 0.24.0 ist J1 Position 1 der PROG-PORT 4 und J2 Position 1 der Ausgang 3.
-Die Servoschienen folgen in beiden den Positionen: SCHIENE B speist J2
-Position 1 und 2, SCHIENE A Position 3 und 4.
+| Position von links | GPIO von J1 | J1, `v0.24.1-rc1` bis `v0.24.2-rc2` | J1, 0.24.0 und älter | GPIO von J2 | J2, `v0.24.1-rc1` bis `v0.24.2-rc2` | J2, 0.24.0 und älter |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 15 | Position 4 | PROG-PORT 3 | 1 | Position 4 | Ausgang 4 |
+| 2 | 14 | Position 3 | PROG-PORT 2 | 2 | Position 3 | Ausgang 1 |
+| 3 | 13 | Position 2 | PROG-PORT 1 | 4 | Position 2 | Ausgang 2 |
+| 4 | 0 | Position 1 | PROG-PORT 4 | 5 | Position 1 | Ausgang 3 |
 
-Die Reihenfolge der Positionen folgt dem Layout. Jeder Name trägt seine
-Position: PROGP0n ist J1 Position n und PWM0n ist J2 Position n. Das Panel
-nennt die Positionen selbst, `J1-1` bis `J1-4` und `J2-1` bis `J2-4`
-([Bildschirme: Portnamen](Screens-bench-de.md#portnamen)). Die Netznamen im Schaltplan
-benennen die Pins anders (GPIO 0 PROGP04, GPIO 13 bis 15 PROGP01 bis
-PROGP03, GPIO 2 PWM01, GPIO 5 PWM03); die Quellen der Firmware und diese Seiten
-verwenden die Positionsnamen.
+Ein Panel, das seine Einstellungen von einem älteren Image behalten hat, sagt
+es einmal im Band: `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung
+geändert.` Jede gespeicherte Wahl bleibt auf ihrem GPIO und zeigt den Namen
+ihrer Position. Der Hinweis gilt nach seinen 4s oder einem Tipp darauf als
+gezeigt. Beendet ihn eine Meldung, ein STOP oder ARM, kommt er wieder, sobald
+das Band frei und der Prüfstand bei SAFE mit ausgeschalteten Ausgängen ist,
+spätestens nach dem nächsten Start. Der Schlüssel `rbmod_left` hält fest, dass der Hinweis gezeigt
+wurde; er steht in keiner Einstellungsdatei, und ein Zurücksetzen der
+Einstellungen lässt ihn stehen.
+
+Die Netznamen im Schaltplan benennen die Pins anders (GPIO 0 PROGP04, GPIO 13
+bis 15 PROGP01 bis PROGP03, GPIO 2 PWM01, GPIO 5 PWM03). Das quadratische Pad
+jeder Stiftleiste ist ihr Pin 1, das ist Position 4.
 
 Von vorn gesehen, das Display zu dir, sitzen J1 und J2 in der unteren Wand
 des Bankgehäuses, rechts. Von links nach rechts: XT60, USB-C-Eingang, J2
-Positionen 4, 3, 2, 1, dann J1 Positionen 4, 3, 2, 1.
+Positionen 1, 2, 3, 4, dann J1 Positionen 1, 2, 3, 4.
 
 ### V1 oder V2
 
 SETUP > LAYOUT hat die Wahl CARRIER, V1 oder V2. Der IOmcu speichert sie in
 seinem Flash, sie bleibt also bei der Platine; bis V1 gewählt ist, gilt V2.
-Port n, auf dem Panel `J1-n`, ist bei beiden J1 Position n: Der Puls, die Programmer für KST,
-Hitec und ESC (Motorregler), die Empfängerleitung und die Messzuordnungen
-auf PORT n nehmen alle den GPIO dieser Position.
+`J1-n` auf dem Panel ist bei beiden J1 Position n, der Port 5 - n des Protokolls:
+Der Puls, die Programmer für KST, Hitec und ESC (Motorregler), die
+Empfängerleitung und die Messzuordnungen dieses Ports nehmen alle den GPIO der
+Position.
 
 | Regel | Wert |
 | --- | --- |
@@ -121,18 +133,19 @@ auf PORT n nehmen alle den GPIO dieser Position.
 | Nach einem Wechsel | FUNC jedes Ports ist NONE, bis das Panel den gewählten Port erneut anfordert |
 
 Die Leitungen wandern mit der Wahl nicht, jeder gespeicherte Wert bleibt also
-auf seinem GPIO:
+auf seinem GPIO. PORT n ist die Nummer, die das Protokoll, die Einstellungen und der
+Flash speichern:
 
 | Was gespeichert ist | V2 nach V1 | V1 nach V2 |
 | --- | --- | --- |
 | Slew und Endpunkte der Ports und die Messzuordnungen auf PORT n, im IOmcu; SERVO-TESTER PORT n (`srv_target`), die Zeilen MISST von SENSORS auf PORT n und der Port von RECEIVER (`rx_port`), im Panel | PORT 1, 2, 3, 4 werden PORT 2, 3, 4, 1 | PORT 1, 2, 3, 4 werden PORT 4, 1, 2, 3 |
 | Zuordnung, Kanaleinstellungen und Schienen von J2 | unverändert | unverändert |
 | Die Datensätze eines unterbrochenen Schreibens an ein KST- oder Hitec-Servo | unverändert: Jeder nennt den GPIO seines Schreibens und zählt für den Port an diesem GPIO, gleich welche Nummer er hat. Ein Datensatz ohne GPIO, von Version 1, zählt für den Port seiner Nummer | unverändert |
-| Die Ports P1 bis P4 eines Flugzeugs auf der Karte (SERVO > MODELL) | unverändert: P n ist J1 Position n | unverändert |
+| Die Ports P1 bis P4 eines Flugzeugs auf der Karte (SERVO > MODELL) | unverändert: P n ist J1 Position 5 - n | unverändert |
 
 Ein Servo in Position 1 eines V1, für das unter V2 J1-1 gewählt ist,
 bekommt die 5V und keinen Puls. Nach dem Wechsel auf V1 zeigt das Panel
-J1-2, denselben GPIO wie zuvor; wähle für dieses Servo J1-1.
+J1-4, denselben GPIO wie zuvor; wähle für dieses Servo J1-1.
 
 Der Schlüssel `rbmod_rev` des Panels sagt, zu welcher Version seine Nummern
 gehören, 2 ohne den Schlüssel. Seine Nummern gehen einmal weiter, wenn der
@@ -157,22 +170,22 @@ bis sie neu gesetzt sind.
 
 ### PWM-Slices
 
-PWM01 (GPIO 5) und PWM02 (GPIO 4) teilen sich einen PWM-Slice
-(Pulsweitenmodulation) und verwenden dieselbe Pulsrate. PWM04 (GPIO 1) teilt
-Slice 0 mit GPIO 0, bei V2 PROGP01, bei V1 PROGP02. GPIO 14 und GPIO 15 teilen
-Slice 7: bei V2 PROGP03 und PROGP04, bei V1 PROGP04 und PROGP01. Ab
+J2-3 (GPIO 4) und J2-4 (GPIO 5) teilen sich einen PWM-Slice
+(Pulsweitenmodulation) und verwenden dieselbe Pulsrate. J2-1 (GPIO 1) teilt
+Slice 0 mit GPIO 0, bei V2 J1-4, bei V1 J1-3. GPIO 14 und GPIO 15 teilen
+Slice 7: bei V2 J1-2 und J1-1, bei V1 J1-1 und J1-4. Ab
 Protokoll 4.48 treibt der Servotester den Puls des gewählten
 Programmierports ([Der Programmierport](#der-programmierport)). Die
-Zuordnung von PWM01 bis PWM04 hat Vorrang: Ein PWM-Ausgang auf PWM04
-setzt den Port auf GPIO 0 auf FUNC NONE zurück. Solange PWM04 einen
+Zuordnung von J2 hat Vorrang: Ein PWM-Ausgang auf J2-1
+setzt den Port auf GPIO 0 auf FUNC NONE zurück. Solange J2-1 einen
 PWM-Ausgang trägt, gibt dieser Port keinen Puls aus. Nur der gewählte Port
 läuft als SERVO PWM, die zwei Ports von Slice 7 pulsen also nie zusammen.
 
 ### Gespeicherte Portnummern
 
 Das ist der Umzug von einem Image vor Link-Protokoll 4.48; der zwischen V1
-und V2 steht unter [V1 oder V2](#v1-oder-v2). Die Namen folgen den Positionen
-ab 4.48, denen von V2, bis V1 gewählt ist. Ein
+und V2 steht unter [V1 oder V2](#v1-oder-v2). Die Nummern folgen dem Stecker
+ab 4.48, dem von V2, bis V1 gewählt ist. Ein
 Carrier, der ein älteres Image lief, behält nach dem Update seine
 Zuordnung, seine Kanaleinstellungen, seine Messzuordnungen und seine
 Porteinstellungen auf demselben GPIO:
@@ -198,7 +211,7 @@ bis der IOmcu das Image läuft, das das Panel trägt.
 Die Servoprogrammierung für KST und Hitec teilt sich einen
 Programmierport mit dem Servotester. Das Panel speichert die Auswahl
 über Neustarts hinweg in SERVO-TESTER (SET_SERVO_TARGET): 1 bis 4 wählen
-PROGP01 bis PROGP04, 0 wählt die Servoausgänge. Wähle den Port an einer
+PROGP01 bis PROGP04, J1-4 bis J1-1, 0 wählt die Servoausgänge. Wähle den Port an einer
 dieser Stellen:
 
 - in der Zeile PORT der Programmer, vor VERBINDEN: ein Tipp auf die
@@ -217,7 +230,7 @@ dieser Stellen:
 | FUNC, die der IOmcu nimmt | NONE oder SERVO PWM; DShot wird mit BAD_VALUE abgelehnt |
 | FUNC beim Start des IOmcu | NONE auf jedem Port; das Panel bittet erneut um SERVO PWM |
 | Gesperrt | ARMED oder ARMED angefordert, ein Test, ein Sweep oder ein Endlagenlauf, ein Programmer, der einen Port hält |
-| PROGP01 bei V2, PROGP02 bei V1 | nicht angeboten, solange PWM04 einen PWM-Ausgang trägt: `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)`, bei V1 mit J1-2. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, ARM ebenso |
+| J1-4 bei V2, J1-3 bei V1 | nicht angeboten, solange J2-1 einen PWM-Ausgang trägt: `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`, bei V1 mit J1-3. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, ARM ebenso |
 | Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: ARM SCHALTET ES EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET ES EIN` |
 | Versorgung | die festen 5V von M7 an GPIO 21; die Spannungsstufen eines Servotests erreichen die Servoschienen, nicht den Port, ein Test dort wird also mit `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` abgelehnt |
 | Strom | INA3221 0x40 CH3 misst alle vier Ports zusammen |
@@ -243,7 +256,7 @@ Sitzung der Servoprogrammierung, die es aus- und eingeschaltet hat.
 
 Auf LIVE, SWEEP und RUDER tragen die Zeilen PORT und PROG 5V der Karte
 BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus einen grünen Pfeil: PORT
-zeigt `J1-1 PWM AUS`, PROG 5V `ARM SCHALTET EIN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
+zeigt `J1-4 PWM AUS`, PROG 5V `ARM SCHALTET EIN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
 wartet bis zu 1000ms auf ihre Rückmeldung, schaltet auf ARMED und wartet
 bis zu 500ms auf ARMED. Ein Schritt, der scheitert, nennt sich im
 Alarmband und schaltet alle Ausgänge aus. DISARM schaltet den Prüfstand
@@ -263,7 +276,7 @@ Prüfstand SAFE, PROG 5V aus.
 
 ## S.BUS-Servos an J2
 
-Eine J2-Position trägt eine S.BUS-Leitung: OUTPUTS belegt PWM01 bis PWM04 als
+Eine J2-Position trägt eine S.BUS-Leitung: OUTPUTS belegt J2-1 bis J2-4 als
 S.BUS oder S.BUS FAST, und der Signalpin ist die Leitung, 100.000 Baud, 8 Bit,
 gerade Parität, 2 Stoppbits, invertiert, im Ruhezustand low, über den 120Ω
 Widerstand der Position ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)). Bis zu 8
@@ -271,7 +284,7 @@ S.BUS-Servos hängen an diesem einen Pin, jedes auf seinen eigenen Kanal 1 bis 8
 eingestellt (an dem Servo selbst oder mit seinem Programmiergerät); die
 Signaldrähte der Servos sind an einem Punkt oder an einem Hub verbunden, und +
 und GND gehen an die Schiene der Position (J2-Positionen 1 und 2
-VCC_SERVOPORT_B, 3 und 4 VCC_SERVOPORT_A), die das PD mini speist. Die
+VCC_SERVOPORT_A, 3 und 4 VCC_SERVOPORT_B), die das PD mini speist. Die
 anderen drei J2-Positionen führen keinen eigenen PWM-Ausgang, solange der
 S.BUS-Slot belegt ist: der Slot nimmt alle 8 Kanäle der Bank, wie PPM. Eine
 Position lässt sich stattdessen als COPY S.BUS belegen: Ihr PWM-Pin trägt dann
@@ -523,8 +536,8 @@ Pad-Pulls des RP2350.
 
 | Kanal | Von | Nach |
 | --- | --- | --- |
-| CH1 | VCC_PDMINI | VCC_SERVOPORT_B, J2 Positionen 1 und 2 |
-| CH2 | VCC_PDMINI | VCC_SERVOPORT_A, J2 Positionen 3 und 4 |
+| CH1 | VCC_PDMINI | VCC_SERVOPORT_B, J2 Positionen 3 und 4 |
+| CH2 | VCC_PDMINI | VCC_SERVOPORT_A, J2 Positionen 1 und 2 |
 | CH3 | VCC_PROGPORT_DCDC (M7) | VCC_PROGPORT, J1 |
 
 Bauteil und Kanalzuordnungen sind fest. Auf SENSE_MAP hält der IOmcu
@@ -536,9 +549,9 @@ SETUP > SENSORS zeigt diese Zeilen ohne Tasten zum Bearbeiten:
 | Zeile | Zeigt |
 | --- | --- |
 | 0x40 bestückt | EIN |
-| 0x40 CH1 misst | SCHIENE B (PWM01, PWM02) |
-| 0x40 CH2 misst | SCHIENE A (PWM03, PWM04) |
-| 0x40 CH3 misst | PROG PORTS 5V (PROGP01 bis PROGP04) |
+| 0x40 CH1 misst | SCHIENE B (J2-3, J2-4) |
+| 0x40 CH2 misst | SCHIENE A (J2-1, J2-2) |
+| 0x40 CH3 misst | PROG PORTS 5V (J1-1 bis J1-4) |
 
 ![SENSORS auf dem Carrier](img/de/setup-sensors-rbmod.png)
 
@@ -718,9 +731,9 @@ Das Panel liest Board 2 vom IOmcu und zeigt die Pins des Carriers als
 fest:
 
 - SETUP > OUTPUTS zeigt J2-1 bis J2-4 als die vier Zellen des Rasters.
-  Ein Flächen- und ein Gasprotokoll auf J2-1 und J2-2 zusammen werden
-  mit Namen abgelehnt. Die Einträge PROG-PORT nennen PROGP01 bis PROGP04
-  und ihren GPIO, bieten keinen Pin und keine Funktion an und bieten ab
+  Ein Flächen- und ein Gasprotokoll auf J2-3 und J2-4 zusammen werden
+  mit Namen abgelehnt. Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT`
+  nennen ihren GPIO, bieten keinen Pin und keine Funktion an und bieten ab
   Protokoll 4.48 SERVO-TESTER und PORT-PWM an
   ([Der Programmierport](#der-programmierport);
   [Bildschirme: Auf dem rbmod-Carrier](Screens-setup-de.md#auf-dem-rbmod-carrier)).
@@ -730,7 +743,7 @@ fest:
   den Schienen, ohne Tasten ([Der Strommonitor](#der-strommonitor)).
 - Der Abschnitt PD MINI der SUPPLY-Optionen zeigt PD mini TX und RX auf den Pins des Carriers, ohne
   Tasten und ohne Tastenfeld.
-- Eine Kachel LAYOUT öffnet LAYOUT: J2, dann J1, Positionen 4 bis 1 von
+- Eine Kachel LAYOUT öffnet LAYOUT: J2, dann J1, Positionen 1 bis 4 von
   links nach rechts, wie die untere Wand sie zeigt, mit Rolle, GPIO, Netz
   am + und dem gebundenen Protokoll jeder Position, die weiteren Stecker,
   die Wahl CARRIER, V1 oder V2, und die untere Wand maßstäblich mit 5,6px/mm
@@ -771,7 +784,7 @@ Warnung aus dem Eingangsmesswert des PD mini
 
 | # | Änderung | Grund | Die Firmware verlässt sich darauf |
 | --- | --- | --- | --- |
-| 1 | J1 Position 1, über R1, wechselt von GPIO 26 auf GPIO 15: die Leiterbahn wird unter dem Serienwiderstand R1 getrennt, und ein Fädeldraht läuft von R1 zu GPIO 15. Bis dahin kommt nichts in Position 1, das 5V auf sein Signal legt. | GPIO 26 ist ein ADC-Pin und nicht 5V-fest. Ein Pull-up von Hitec oder KST legt die Servoversorgung auf die Programmierleitung. | PROG-PORT 1 ist bei V1 GPIO 15. GPIO 26 bleibt unbenutzt. |
+| 1 | J1 Position 4, über R1, wechselt von GPIO 26 auf GPIO 15: die Leiterbahn wird unter dem Serienwiderstand R1 getrennt, und ein Fädeldraht läuft von R1 zu GPIO 15. Bis dahin kommt nichts in Position 4, das 5V auf sein Signal legt. | GPIO 26 ist ein ADC-Pin und nicht 5V-fest. Ein Pull-up von Hitec oder KST legt die Servoversorgung auf die Programmierleitung. | J1-4 ist bei V1 GPIO 15. GPIO 26 bleibt unbenutzt. |
 | 2 | Ein Pull-down von 2kΩ bis 5kΩ von EN an M7 (das Netz von GPIO 21) nach GND. | EN des Buck-Moduls liest offen als an. Ohne den Pull-down sind die 5V der Programmierports an, solange der IOmcu im Reset, im BOOTSEL oder ohne Versorgung ist. | Die Versorgung der Programmierports ist aus, solange GPIO 21 nicht high getrieben wird. |
 | 3 | Eine Z-Diode 5,6V mit 2W oder 5W vom Ausgang von M7 (VCC_PROGPORT_DCDC) nach GND, Kathode an der Schiene, zum Beispiel SMBJ5339B-TP (5,6V 5W, Gehäuse SMB). | Ein bremsendes Servo speist Energie in PROG 5V zurück. M7 kann keinen Strom aufnehmen und schaltet ab, wenn sein Ausgang etwa 6,0V für 20us überschreitet. Die Z-Diode nimmt die Rückspeisung auf. V2 trägt sie als D2. | Nein. Der Fehler PROG 5V ausgefallen ([PROG 5V fehlt oder ausgefallen](#prog-5v-fehlt-oder-ausgefallen)) meldet ein abgeschaltetes M7 mit oder ohne die Z-Diode. |
 
