@@ -186,3 +186,6 @@ help/content/de/servo.md: word: BOUND
 # (DK_K_EVENT, protocols/dialknob).
 help/content/de/setup-wireless.md: word: SAVE
 help/content/de/setup-wireless.md: word: EVENT
+
+# The maker and the charging protocols in the trade name of a module.
+docs/AmazonParts-de.md: word: ARCELI PD/QC/AFC
