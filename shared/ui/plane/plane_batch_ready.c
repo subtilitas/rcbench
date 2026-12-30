@@ -334,20 +334,20 @@ static void run_rows(void)
     }
 }
 
-/** @brief How many characters of a port's name are its connector: "J1-" of
- *         "J1-4".
- *  @param name The name.  @return 0 for one that names no connector. */
+/** @brief How many characters of a port's name stand once before several:
+ *         "J1-" of "J1-4", "GPIO " of "GPIO 13".
+ *  @param name The name.  @return 0 for one without such a word. */
 static size_t connector(const char *name)
 {
-    const char *dash = strrchr(name, '-');
-    return dash != NULL ? (size_t)(dash - name) + 1u : 0u;
+    const char *end = strpbrk(name, "- ");
+    return end != NULL ? (size_t)(end - name) + 1u : 0u;
 }
 
 void pb_ports_text(uint16_t ports, char *b, size_t n)
 {
     size_t at = 0u;
     unsigned from = 0u;             /* the first of a run of ports, 0 none */
-    char last[8] = "";              /* the name written last */
+    char last[12] = "";             /* the name written last */
     b[0] = '\0';
     for (unsigned row = 0u; row <= pb.b.ports; ++row) {
         /* One past the last: ends a run. */
@@ -363,7 +363,7 @@ void pb_ports_text(uint16_t ports, char *b, size_t n)
             continue;
         }
         const unsigned to = pb_on_node() ? port - 1u : port;
-        char a[8], z[8];
+        char a[12], z[12];
         (void)pl_port_text(plane_ctl_plane(), from, a, sizeof(a));
         (void)pl_port_text(plane_ctl_plane(), to, z, sizeof(z));
         const size_t same = pb_on_node() ? 0u : connector(a);

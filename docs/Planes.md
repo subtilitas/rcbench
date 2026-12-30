@@ -291,8 +291,8 @@ bound one, or a port the bench does not have.
 
 A port reads `S4` on a servo node and `J1-2` on the rbmod carrier. On a board
 whose pins are chosen it reads `P2`: PROG PORT 2, whose GPIO is on
-[OUTPUTS](Screens-bench.md#port-names). The carrier's ports read `P2` too while its version is not
-known. The plane's file always holds the number of the link, `P1` to `P4`: on the carrier
+[OUTPUTS](Screens-bench.md#port-names). While the version of the carrier is not
+read, its ports read as on every screen by their wire, `GPIO 13`. The plane's file always holds the number of the link, `P1` to `P4`: on the carrier
 P n is J1-(5 - n), so `P1` is J1-4 ([Carrier: Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)).
 
 An id and a port stand at one position at a time. One that is taken is refused,

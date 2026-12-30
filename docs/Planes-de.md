@@ -305,8 +305,8 @@ gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
 Ein Port heißt an einem Servo Modul `S4` und am rbmod-Carrier `J1-2`. An einem
 Board mit wählbaren Pins heißt er `P2`: PROG-PORT 2, sein GPIO steht auf
-[OUTPUTS](Screens-bench-de.md#portnamen). Am Carrier steht ebenfalls `P2`, solange seine Version
-nicht bekannt ist. Die Datei des Modells enthält immer die Nummer des Protokolls, `P1` bis `P4`: Am Carrier ist
+[OUTPUTS](Screens-bench-de.md#portnamen). Solange die Version des Carriers
+nicht ausgelesen ist, heißen seine Ports wie auf jedem Bildschirm nach ihrer Leitung, `GPIO 13`. Die Datei des Modells enthält immer die Nummer des Protokolls, `P1` bis `P4`: Am Carrier ist
 P n J1-(5 - n), `P1` also J1-4 ([Carrier: Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)).
 
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er

@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "plane_page_rig.h"
+#include "port_picks.h"
 #include "ready_sign_at.h"
 #include "../../shared/ui/plane/plane_sum_int.h"
 
@@ -779,6 +780,38 @@ TEST_CASE(wire_lists_the_ports_to_look_at)
     }
 }
 
+/* The carrier's version not read: the widest port and the widest name stand
+ * whole on PLUG and on WIRE. */
+TEST_CASE(a_gpio_and_the_widest_name_stand_whole)
+{
+    static const char k_line[] = "GPIO 15: QUERRUDER RECHTS AUSSEN";
+    pick_carrier(OUTBIND_RBMOD_V2);
+    rbmod_untold(BOARD_REV_NONE);
+    pg_place(false);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_EQ(plane_set_count(plane_ctl_edit(), PLANE_ASK_AILERONS, 2u),
+             PLANE_OK);
+    pg_pose(PLANE_STEP_PLUG, PLANE_RUN_LIMIT_RUN, AIL);
+    pb.b.at[3] = PLANE_K_AILERON_R1;
+    pg_tap(PLANE_C_PLUG, 4);
+    pg_draw();
+    CHECK(pg_says(PG_CARD, k_line, UI_FONT_LABEL, UI_TEXT_DIM));
+    char buf[16];
+    for (int p = 1; p <= 4; ++p) {
+        CHECK(pg_says(plane_screen_part(PLANE_C_PLUG, p),
+                      pb_label(PLANE_C_PLUG, p, buf, sizeof(buf)),
+                      p == 1 ? UI_FONT_BODY : UI_FONT_BAND,
+                      p == 4 ? UI_ACCENT : UI_TEXT_DIM));
+    }
+    pg_pose(PLANE_STEP_WIRE, PLANE_RUN_LIMIT_RUN, AIL);
+    pb.b.at[3] = PLANE_K_AILERON_R1;
+    pb.b.due = 0x8u;
+    pg_draw();
+    CHECK(pg_says(PG_CARD, k_line, UI_FONT_LABEL, UI_TEXT));
+    ui_text_set_language(UI_LANG_EN);
+    pick_done();
+}
+
 /* ------------------------------------------------------------------ END */
 
 /** @brief The END step on LIST: it opens on SUMMARY.  @param run its run */
@@ -995,6 +1028,7 @@ int main(void)
     RUN(the_cards_row_says_what_is_not_saved);
     RUN(what_a_person_does_by_hand_is_on_the_card);
     RUN(wire_lists_the_ports_to_look_at);
+    RUN(a_gpio_and_the_widest_name_stand_whole);
     RUN(the_list_tells_the_states_apart);
     RUN(the_list_names_what_takes_no_part);
     RUN(the_lists_head_counts_and_names_what_is_open);

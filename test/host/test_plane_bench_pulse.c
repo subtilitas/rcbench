@@ -19,6 +19,7 @@
 #include "servo_node_target.h"
 #include "../../shared/ui/servo_run/servo_limit_int.h"
 #include "../../shared/ui/servo_run/servo_ready_int.h"
+#include "port_name.h"
 #include "rbmod_told.h"
 #include "link_pages_prog.h"
 #include "link_pages_sense_map.h"
@@ -607,10 +608,24 @@ TEST_CASE(a_servo_in_the_wrong_slot_is_a_cause)
     p.target = (uint8_t)PLANE_ON_NODE;
     CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "S3");
     CHECK_STR_EQ(pl_port_text(&p, PLANE_PORT_NONE, buf, sizeof(buf)), "");
-    /* The version not known: the port's number, and no slot is named. */
+    /* The version not known: the wire, as SERVO, KST and RECEIVER say it,
+     * never the link's number, and no slot is named. */
     p.target = (uint8_t)PLANE_ON_BENCH;
     rbmod_untold(BOARD_REV_OLD);
-    CHECK_STR_EQ(pl_port_text(&p, 3u, buf, sizeof(buf)), "P3");
+    static const char *const k_wire[4] = { "GPIO 0", "GPIO 13", "GPIO 14",
+                                           "GPIO 15" };
+    for (unsigned n = 1u; n <= 4u; ++n) {
+        char say[16];
+        CHECK_STR_EQ(pl_port_text(&p, n, buf, sizeof(buf)), k_wire[n - 1u]);
+        port_name_bench_port(n, PORT_NAME_NO_PIN, PORT_NAME_SHORT, say,
+                             sizeof(say));
+        CHECK_STR_EQ(buf, say);
+    }
+    const uint8_t ports = pb.b.ports;
+    pb.b.ports = 4u;
+    pb_ports_text(0xFu, buf, sizeof(buf));
+    pb.b.ports = ports;
+    CHECK_STR_EQ(buf, "GPIO 0/13/14/15");
     CHECK_STR_EQ(pb_why_check_at(k_code[0], 3u, false, buf, sizeof(buf)),
                  pb_why_check(k_code[0]));
     rbmod_told();

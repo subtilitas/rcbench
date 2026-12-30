@@ -244,7 +244,11 @@ const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
 {
     buf[0] = '\0';
     if (p->target != (uint8_t)PLANE_ON_NODE
-        && port_name_place(ui_board(), prog_choice_gpio(port), buf, n)) {
+        && prog_choice_gpio(port) != PORT_NAME_NO_PIN) {
+        /* A board with fixed pins: the plug, or the GPIO of its wire while
+         * the carrier's version is not known.  Never the link's number,
+         * which runs against the plugs. */
+        port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_SHORT, buf, n);
         return buf;
     }
     if (port != PLANE_PORT_NONE) {

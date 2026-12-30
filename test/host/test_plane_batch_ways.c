@@ -109,11 +109,11 @@ TEST_CASE(a_servo_left_out_is_not_driven)
     bp_up();
     bp_open();
     bp_start(PLANE_RUN_LIMIT_RUN, false);
-    CHECK_STR_EQ(pb.row[0].value, "P1 P2 P3");
+    CHECK_STR_EQ(pb.row[0].value, "GPIO 0/13/14");
     bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
-    CHECK_STR_EQ(pb.row[0].value, "P1 P3");
+    CHECK_STR_EQ(pb.row[0].value, "GPIO 0/14");
     bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
-    CHECK_STR_EQ(pb.row[0].value, "P1 P2 P3");
+    CHECK_STR_EQ(pb.row[0].value, "GPIO 0/13/14");
     bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
     CHECK(bp_ready());
     bp_hold();
@@ -317,7 +317,7 @@ TEST_CASE(a_maker_nobody_knows_is_asked_once)
     bp_tap(PLANE_C_START, 0);
     bp_ms(500u);
     CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
-    CHECK_STR_EQ(pb.row[0].value, "P1 P3");
+    CHECK_STR_EQ(pb.row[0].value, "GPIO 0/14");
     CHECK(bp_batch(2u, &g_d));
     CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].code, PLANE_WHY_NO_PROG);
     CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].maker, PLANE_MAKER_KST);

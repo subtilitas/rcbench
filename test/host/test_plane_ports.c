@@ -14,8 +14,7 @@
 
 #include "link_pages_prog.h"
 #include "prog_choice.h"
-#include "rbmod_told.h"
-#include "ui_board.h"
+#include "port_picks.h"
 
 /* Pixels of one colour in a rectangle of the body. */
 static unsigned ink_in(gfx_rect_t r, int dy, gfx_color_t ink)
@@ -144,7 +143,9 @@ TEST_CASE(a_wide_name_and_the_reason_stand_whole_in_the_benchs_list)
     CHECK(taken);
     const gfx_rect_t r = plane_screen_part(PLANE_C_POP_ROW, 1);
     (void)pl_port_text(plane_ctl_plane(), 1u, port, sizeof(port));
-    const int x = r.x + 12 + gfx_text_width(UI_FONT_BAND, port, 1)
+    /* Older than 4.48 the port is its GPIO, in the name's face. */
+    CHECK_STR_EQ(port, "GPIO 13");
+    const int x = r.x + 12 + gfx_text_width(UI_FONT_LABEL, port, 1)
                   + PL_POP_NAME_GAP;
     const int end = x + gfx_text_width(UI_FONT_LABEL, k_name, 1);
     /* Its last letter is drawn inside the row, and nothing follows it. */
@@ -174,10 +175,35 @@ TEST_CASE(a_wide_name_and_the_reason_stand_whole_in_the_benchs_list)
     rbmod_untold(BOARD_REV_NONE);
 }
 
+/* Beside GPIO 13 a name of 17 cells ends inside the row in 10 x 20 and one of
+ * 18 is written small; beside J1-3 20 cells fit. */
+TEST_CASE(a_name_beside_a_gpio_has_three_cells_less)
+{
+    static const char *const k_name[3] = { "ABCDEFGHIJKLMNOPQ",
+                                           "ABCDEFGHIJKLMNOPQR",
+                                           "ABCDEFGHIJKLMNOPQRST" };
+    for (int told = 0; told < 2; ++told) {
+        pick_carrier(OUTBIND_RBMOD_V2);
+        if (told == 0) {
+            rbmod_untold(BOARD_REV_OLD);
+        }
+        for (int i = 0; i < 3; ++i) {
+            bench_ports(false);
+            plane_t *p = plane_ctl_edit();
+            CHECK_EQ(plane_set_port(p, PLANE_K_RUDDER_1, 2u, NULL), PLANE_OK);
+            CHECK_EQ(plane_set_name(p, PLANE_K_RUDDER_1, k_name[i]), PLANE_OK);
+            CHECK_EQ(pl_pop_small(), told == 0 && i > 0);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    pick_done();
+}
+
 int main(void)
 {
     RUN(the_ports_of_a_node_name_their_servos_whole);
     RUN(a_name_too_long_for_its_column_starts_beside_the_port);
     RUN(a_wide_name_and_the_reason_stand_whole_in_the_benchs_list);
+    RUN(a_name_beside_a_gpio_has_three_cells_less);
     return test_summary("plane_ports");
 }
