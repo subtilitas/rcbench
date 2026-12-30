@@ -16,7 +16,7 @@
 #include "supply_screen.h"
 #include "ui_board.h"
 
-#include "rbmod_told.h"
+#include "port_picks.h"
 
 /** @brief The node half's judgment of both pages. */
 static void judge(uint8_t why, uint16_t pins)
@@ -76,6 +76,26 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     CHECK_EQ(esc_wire_node_k(true), 0u);
     CHECK_EQ(ygp_s.port, 2u);
     esc_wire_node_pick(true, 0u);
+}
+
+/* Row n of the PORT list is J1-n, and OPEN takes that plug's port. */
+TEST_CASE(a_row_of_the_port_list_is_its_plug)
+{
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        session_up();
+        pick_carrier(rev);
+        for (int row = 0; row < 4; ++row) {
+            char want[24];
+            yge_prog_connect_t c;
+            ygp_connect_row(YGP_C_PORT);
+            (void)snprintf(want, sizeof(want), "J1-%d PROG PORT", row + 1);
+            CHECK_STR_EQ(ygp_s.t.ch_labels[row], want);
+            ygp_choice_done(row);
+            ygp_connect_values(&c);
+            CHECK_EQ(pick_gpio(c.port + 1u), k_pick_j1[rev - 1u][row]);
+        }
+    }
+    pick_done();
 }
 
 /* The PORT list closes when what names a port moves. */
@@ -138,6 +158,7 @@ TEST_CASE(a_node_port_session_does_not_follow_supply)
 int main(void)
 {
     RUN(the_port_row_lists_node_ports_after_the_local_ports);
+    RUN(a_row_of_the_port_list_is_its_plug);
     RUN(the_port_list_closes_when_a_name_moves);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(a_node_port_session_does_not_follow_supply);

@@ -199,6 +199,32 @@ TEST_CASE(a_name_beside_a_gpio_has_three_cells_less)
     pick_done();
 }
 
+/* Row n of the bench's list is J1-n (row 0 is none), and the pick gives the
+ * position that plug's port. */
+TEST_CASE(a_row_of_the_benchs_list_is_its_plug)
+{
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        pick_carrier(rev);
+        with_glider();
+        tap(PLANE_C_ROW, 0);
+        tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
+        for (int row = 0; row < 4; ++row) {
+            tap(PLANE_C_PORT, 0);
+            draw();
+            char buf[96], want[8];
+            bool chosen, taken;
+            const char *t = pl_row_text(row + 1, buf, sizeof(buf), &chosen,
+                                        &taken);
+            (void)snprintf(want, sizeof(want), "J1-%d", row + 1);
+            CHECK(strncmp(t, want, strlen(want)) == 0);
+            tap(PLANE_C_POP_ROW, row + 1);
+            CHECK_EQ(pick_gpio(plane_ctl_plane()->pos[PLANE_K_AILERON_L1].port),
+                     k_pick_j1[rev - 1u][row]);
+        }
+    }
+    pick_done();
+}
+
 /* The names move under the open list: it closes. */
 TEST_CASE(the_port_list_closes_when_a_name_moves)
 {
@@ -222,6 +248,7 @@ int main(void)
     RUN(a_name_too_long_for_its_column_starts_beside_the_port);
     RUN(a_wide_name_and_the_reason_stand_whole_in_the_benchs_list);
     RUN(a_name_beside_a_gpio_has_three_cells_less);
+    RUN(a_row_of_the_benchs_list_is_its_plug);
     RUN(the_port_list_closes_when_a_name_moves);
     return test_summary("plane_ports");
 }

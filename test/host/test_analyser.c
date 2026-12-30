@@ -878,6 +878,69 @@ static bool list_shows(void)
     return v.list;
 }
 
+/** @brief Whether the text @p t stands in the port list's row @p row. */
+static bool row_says(int row, const char *t)
+{
+    static gfx_color_t want[W * 24];
+    gfx_canvas_t m;
+    analyser_help_view_t v;
+    analyser_help_view(&v);
+    const gfx_rect_t r = { v.port.x, (int16_t)(64 + row * 48), v.port.w, 48 };
+    const gfx_font_t *f = ui_choice_text_font(48, r.w - 8 - 24, t);
+    const int w = gfx_text_width(f, t, 1), h = gfx_text_height(f, 1);
+    gfx_canvas_init(&m, want, w, h, w);
+    memset(want, 0, sizeof(want));
+    gfx_text(&m, 0, 0, t, f, 0xFFFFu, 1);
+    for (int y = r.y; y + h <= r.y + r.h; ++y) {
+        for (int x = r.x; x + w <= r.x + r.w; ++x) {
+            bool same = true, any = false;
+            gfx_color_t on = 0u;
+            for (int i = 0; same && i < w * h; ++i) {
+                const gfx_color_t p = fb[(y + i / w) * W + x + i % w];
+                if (want[i] == 0xFFFFu) {
+                    same = !any || p == on;
+                    on = p;
+                    any = true;
+                }
+            }
+            for (int i = 0; same && i < w * h; ++i) {
+                same = want[i] != 0u
+                       || fb[(y + i / w) * W + x + i % w] != on;
+            }
+            if (same && any) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Row n of the port list is J1-n, in its words and in what it chooses. */
+TEST_CASE(a_row_of_the_port_list_is_its_plug)
+{
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        fresh();
+        pick_carrier(rev);
+        push(false, false);
+        scr->tick(0.016f);
+        for (int row = 0; row < 4; ++row) {
+            char name[24];
+            tap_body(600, 30);
+            scr->render(&cv, 0);
+            (void)snprintf(name, sizeof(name), "J1-%d PROG PORT", row + 1);
+            for (int at = 0; at < 4; ++at) {
+                CHECK_EQ(row_says(at, name), at == row);
+            }
+            tap_body(600, 64 + row * 48 + 24);
+            const unsigned port = (unsigned)settings_get_int(SET_RX_PORT) + 1u;
+            CHECK_EQ(pick_gpio(port), k_pick_j1[rev - 1u][row]);
+        }
+    }
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_cancel_save();
+    pick_done();
+}
+
 /* The names move under the open port list: it closes, and the finger on it
  * chooses nothing.  The bus list stays. */
 TEST_CASE(the_port_list_closes_when_a_name_moves)
@@ -1133,6 +1196,7 @@ int main(void)
     RUN(a_line_that_does_not_listen_shows_no_counts);
     RUN(an_unsafe_refusal_says_which_of_its_two_causes_it_is);
     RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
+    RUN(a_row_of_the_port_list_is_its_plug);
     RUN(the_port_list_closes_when_a_name_moves);
     RUN(every_pick_on_receiver_asks_for_a_save);
     RUN(a_bus_with_no_scale_has_a_shorter_list);
