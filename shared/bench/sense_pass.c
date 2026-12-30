@@ -47,8 +47,24 @@ static int carry(link_host_t *host, const link_port_t *port, uint8_t page,
     return (reply->op == LINK_OP_NACK) ? (int)reply->regs[0] : SENSE_LINK_ACK;
 }
 
+/**
+ * @brief The caller's other work after an exchange, as between two frames of
+ *        one long write: the panel's STOP check and heartbeat.
+ *
+ * The exchange is accounted for and no request stands on the link.
+ *
+ * @param port The link's transport and clock.
+ */
+static void breathe(const link_port_t *port)
+{
+    if (port->between != NULL) {
+        port->between(port->ctx);
+    }
+}
+
 void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
-                    const sense_map_want_t *want, bool idle,
+                    const sense_map_want_t *want,
+                    const sense_setup_t *setup, bool idle,
                     link_host_t *host, const link_port_t *port)
 {
     if (ml == NULL || sl == NULL || host == NULL || port == NULL) {
@@ -57,12 +73,17 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
     if (want != NULL) {
         sense_map_link_want(ml, want, port->now_ms(port->ctx));
     }
+    if (setup != NULL) {
+        /* What SENSE is to change is asked below. */
+        sense_link_want(sl, setup, port->now_ms(port->ctx));
+    }
+    /* Pins the bus gets back, and an address the INA228 leaves to a part,
+     * are SENSE's to write first. */
+    sense_map_link_yield(ml, sl);
     for (int k = 0; k < MAP_OPS; ++k) {
         sense_map_link_op_t op;
-        /* Pins the bus gets back are SENSE's to write first. */
-        const bool go = want != NULL && idle
-                        && !sense_map_link_waits_for_pins(ml, sl);
-        if (!sense_map_link_next(ml, port->now_ms(port->ctx), go, &op)) {
+        if (!sense_map_link_next(ml, port->now_ms(port->ctx),
+                                 want != NULL && idle, &op)) {
             break;
         }
         link_msg_t reply = { 0 };
@@ -71,12 +92,14 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
         sense_map_link_done(ml, result,
                             (reply.op == LINK_OP_DATA) ? reply.regs : NULL,
                             port->now_ms(port->ctx));
+        breathe(port);
         if (result == SENSE_MAP_LINK_NO_ANSWER) {
             break;
         }
     }
     sense_link_set_map(sl, sense_map_link_page(ml));
     sense_link_set_map_held(sl, sense_map_link_held(ml));
+    sense_link_set_map_leaves(sl, sense_map_link_leaves(ml));
     if (sense_map_link_take_reread(ml)) {
         sense_link_reread(sl);
     }
@@ -103,6 +126,7 @@ void sense_link_pass(sense_link_t *sl, const sense_setup_t *want, bool idle,
         sense_link_done(sl, result,
                         (reply.op == LINK_OP_DATA) ? reply.regs : NULL,
                         port->now_ms(port->ctx));
+        breathe(port);
         if (result == SENSE_LINK_NO_ANSWER) {
             break;
         }

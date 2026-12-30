@@ -446,6 +446,7 @@ void read_outputs_binding(void)
         atomic_store(&s_servo_pins,
                      outputs_role_pins(r.slots, r.cfg, OUT_ROLE_SURFACE));
         atomic_store(&s_servo_pins_known, true);
+        sense_servo_pins_read(true);
         atomic_store(&s_servo_proto,
                      (unsigned)outbind_role_proto(r.slots, r.cfg,
                                                   OUT_ROLE_SURFACE));
@@ -474,6 +475,9 @@ void read_outputs_binding(void)
      */
     atomic_store(&s_servo_pins, 0u);
     atomic_store(&s_servo_pins_known, false);
+    /* Pages no binding describes are read all the same: they name no servo
+     * output, and stay so until they are written. */
+    sense_servo_pins_read(r.state != BIND_READ_NONE);
     atomic_store(&s_servo_proto, 0u);
     servo_link_binding(0u, false);
     servo_link_sbus(0u, 0u);

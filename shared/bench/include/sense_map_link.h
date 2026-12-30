@@ -17,7 +17,9 @@
  *      and only while the caller says the bank is idle: the page refuses
  *      any change while it drives.  ENABLE and FAST go last; before the
  *      shunts and WATCH values, a part the map asked does not fit leaves
- *      ENABLE and FAST leaves a channel it cannot stay on;
+ *      ENABLE and FAST leaves a channel it cannot stay on.  A part at an
+ *      address the INA228 is to leave waits until SENSE has written that
+ *      (sense_map_link_yield());
  *   3. a frame the page refuses ends the write, and nothing goes again until
  *      the map asked changes; it says so once (SENSE_MAP_LINK_EV_REFUSED).
  *      The frames taken before it stand on the page and count as held.  A
@@ -162,6 +164,11 @@ typedef struct {
     uint8_t  clash;           /**< parts left out for the INA228's address  */
     uint8_t  fitted;          /**< parts fitted, enabled or not             */
     bool     nobus;           /**< every part left out: no sensor bus       */
+    bool     no_pins;         /**< SENSE is to write its pins first         */
+    uint8_t  yields;          /**< the part, as its bit, whose address the
+                                   INA228 is to leave first; 0 for none     */
+    uint8_t  gives;           /**< the part whose address the INA228 is to
+                                   take; 0 for none                         */
     uint32_t want_ms;                   /**< when want was set, ms */
 
     uint16_t held[LINK_SM_KEPT];  /**< the page's registers as read, and as
@@ -293,6 +300,23 @@ bool sense_map_link_waits_for_pins(const sense_map_link_t *s,
                                    const sense_link_t *sl);
 
 /**
+ * @brief Takes from SENSE what the map waits for: the pins
+ *        (sense_map_link_waits_for_pins()), and the address the INA228 is to
+ *        leave to a part (sense_link_i228_moves()).
+ *
+ * The page refuses a part at the address of an INA228 that is on, and the
+ * INA228 at a part's.  Called once a pass, before its first
+ * sense_map_link_next().  A part whose address the INA228 is to take leaves
+ * during either wait: that is all SENSE waits for
+ * (sense_link_set_map_leaves()), so the two never wait for each other, and can
+ * swap addresses.
+ *
+ * @param s  The link state.
+ * @param sl The SENSE link; NULL for nothing to wait for.
+ */
+void sense_map_link_yield(sense_map_link_t *s, const sense_link_t *sl);
+
+/**
  * @brief Whether the page holds the map asked: read since link-up, not
  *        refused, and nothing owed.
  *
@@ -302,6 +326,15 @@ bool sense_map_link_waits_for_pins(const sense_map_link_t *s,
  * @return true when the page holds the map asked.
  */
 bool sense_map_link_held(const sense_map_link_t *s);
+
+/**
+ * @brief The parts the page holds and a map still to be written takes out.
+ *
+ * @param s The link state.
+ * @return Bit a for the part at 0x40 + a; 0 when no write is owed: the map is
+ *         held, dark or refused, or the page is not read.
+ */
+uint8_t sense_map_link_leaves(const sense_map_link_t *s);
 
 /**
  * @brief Whether the IOmcu goes by a map written to it, not the one derived

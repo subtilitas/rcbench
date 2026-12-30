@@ -39,6 +39,14 @@ sense_setup_t   sense_wanted(void);
 void            sense_settings_owed(void);
 
 /**
+ * @brief The output pages were read, or did not read, and s_servo_pins says
+ *        so: SENSE and SENSE_MAP are not written while the servo outputs' pins
+ *        are not known (sense_gate.h).  Control task.
+ * @param known true when the pages were read, with no servo output as well
+ */
+void            sense_servo_pins_read(bool known);
+
+/**
  * @brief A frame begins, before it reads what a link-up recorded.  app_main.
  * @return the link-up it sees, for sense_frame_end()
  */

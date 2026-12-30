@@ -83,6 +83,7 @@ void sense_link_lost(sense_link_t *s)
     s->events &= (uint32_t)(SENSE_LINK_EV_PINS_UNSET
                             | SENSE_LINK_EV_SAME_ADDR);
     s->clip_pending = 0u;
+    s->map_leaves = 0u;
     forget_reads(s);
     /* Another IOmcu may answer next, or the same one restarted: its
      * magnet is news. */
@@ -340,6 +341,20 @@ sense_link_op_kind_t sense_link_write_owed(const sense_link_t *s,
 }
 
 /**
+ * @brief Whether the INA228 is to take the address of a part that the map
+ *        asked takes out and the page still holds: the page refuses it there.
+ *
+ * @param s The link state.
+ * @return true while SENSE's writes wait for the map.
+ */
+static bool waits_for_map(const sense_link_t *s)
+{
+    return (s->want[LINK_SN_ENABLE] & LINK_SN_EN_I228) != 0u
+           && s->map_leaves != 0u
+           && one_address(s->want[LINK_SN_I228_ADDR], 0u, s->map_leaves);
+}
+
+/**
  * @brief Sets up a read operation.
  *
  * @param op   Receives the operation.
@@ -423,7 +438,8 @@ bool sense_link_next(sense_link_t *s, uint32_t now_ms, bool idle,
         const sense_link_op_kind_t w = sense_link_write_owed(s, regs);
         const bool rested =
             (uint32_t)(now_ms - s->want_ms) >= SENSE_LINK_SETTLE_MS;
-        if (w != SENSE_LINK_OP_NONE && idle && rested) {
+        if (w != SENSE_LINK_OP_NONE && idle && rested
+            && !waits_for_map(s)) {
             op->kind  = w;
             op->write = true;
             op->page  = (uint8_t)LINK_PAGE_SENSE;
