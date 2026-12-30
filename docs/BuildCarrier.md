@@ -27,8 +27,9 @@ order the board. A rev 1 (V1) board also needs the
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
-The [Parts on Amazon.de](AmazonParts.md#modules-of-the-rbmod-carrier) page
-lists M6, M7 and M8 with what to check before you order.
+The [Parts on Amazon.de](AmazonParts.md#parts-of-the-rbmod-carrier) page
+lists M6, M7, M8 and the USB-C extension for the case with what to check before
+you order.
 
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
 Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
