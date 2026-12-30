@@ -255,6 +255,41 @@ TEST_CASE(a_binding_read_on_an_armed_bench_is_followed_at_safe)
     own_all(0x7u, "SAFE again");
 }
 
+/** @brief The bench turns ARMED after this many looks; 0 is SAFE. */
+static unsigned s_looks;
+
+static bool armed_in_a_while(void)
+{
+    return s_looks != 0u && --s_looks == 0u ? (s_looks = 1u, true) : false;
+}
+
+/* An ARM lands while the entries are being moved: what is left of the move is
+ * made at SAFE, from the map as it was. */
+TEST_CASE(an_arm_in_the_middle_of_the_move_mixes_no_two_maps)
+{
+    const outbind_t less = servos(RBMOD, (const uint8_t[]){ 1u, 2u, 4u }, 3u);
+    unsigned split = 0u;
+
+    settings_set_armed(armed_in_a_while);
+    for (unsigned n = 1u; n < 24u; ++n) {
+        s_looks = 0u;
+        four(OUTBIND_RBMOD_V2);
+        rx_pass_feed_t f;
+        memset(&f, 0, sizeof(f));
+        s_looks = n;
+        reads(&less);
+        const unsigned moved = (rxp_map_get(0u) == own(3u) ? 1u : 0u)
+                               + (rxp_map_get(3u) == 0u ? 1u : 0u);
+        split += moved == 1u ? 1u : 0u;
+        s_looks = 0u;
+        rxp_ui_feed(&f);
+        own_all(0x7u, "ARMED in between");
+        CHECK_EQ(rxp_map_get(3u), 0u);
+    }
+    CHECK(split > 0u);          /* and a move was cut in two */
+    settings_set_armed(NULL);
+}
+
 /* The kept map: a start, an image or a file from before has the entries at the
  * channels of the IOmcu's binding.  The first reading moves none. */
 TEST_CASE(a_kept_map_means_the_same_outputs_after_a_start)
@@ -675,6 +710,7 @@ int main(void)
     RUN(several_changes_in_one_write_keep_each_entry_on_its_output);
     RUN(an_edit_the_iomcu_refuses_gives_the_entry_back);
     RUN(a_binding_read_on_an_armed_bench_is_followed_at_safe);
+    RUN(an_arm_in_the_middle_of_the_move_mixes_no_two_maps);
     RUN(a_kept_map_means_the_same_outputs_after_a_start);
     RUN(the_receiver_list_closes_when_the_channels_move);
     RUN(an_entry_of_no_output_leaves_with_the_next_binding);

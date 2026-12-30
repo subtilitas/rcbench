@@ -173,9 +173,18 @@ static struct {
                             reading has confirmed yet; 0 for none              */
     outbind_t next;    /**< a binding that came while the map was held         */
     bool      waits;   /**< there is one                                       */
+    uint16_t  held[ENTRIES]; /**< while one waits: the entries at the channels
+                            of `keyed`; the settings can hold a part of the
+                            move, as an ARM can land in the middle of it       */
     bool      next_read; /**< and it is a reading                              */
     uint32_t  number;  /**< the reading the map follows; 0 after an edit       */
 } s_of;
+
+/** @brief Entry @p k at the channels of the binding the map is of. */
+static uint16_t keyed_entry(unsigned k)
+{
+    return s_of.waits ? s_of.held[k] : rxp_map_get(k);
+}
 
 /**
  * @brief The map for binding @p b: each entry from its output's channel in
@@ -202,7 +211,7 @@ static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
             const uint8_t g = outbind_pins(s_of.keyed.board)[i].gpio;
 
             if (k >= 0 && g < GPIOS) {
-                by_gpio[g] = rxp_map_get((unsigned)k);
+                by_gpio[g] = keyed_entry((unsigned)k);
                 was[g] = true;
                 placed[k] = true;
             }
@@ -217,7 +226,7 @@ static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
         }
         if (!s_of.have) {
             /* The first binding since the start: the map was kept for it. */
-            out[k] = rxp_map_get((unsigned)k);
+            out[k] = keyed_entry((unsigned)k);
             placed[k] = true;
         } else if (was[g]) {
             out[k] = by_gpio[g];
@@ -228,7 +237,7 @@ static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
         gone[g] = 0u;
     }
     for (unsigned k = 0u; k < ENTRIES; ++k) {
-        dropped += rxp_map_get(k) != 0u && !placed[k] ? 1u : 0u;
+        dropped += keyed_entry(k) != 0u && !placed[k] ? 1u : 0u;
     }
     for (unsigned g = 0u; g < GPIOS; ++g) {
         if (by_gpio[g] != 0u) {
@@ -255,6 +264,9 @@ unsigned rxp_map_rekey(const outbind_t *b, bool read)
     rx_pass_map_of_post(0u);
     const unsigned dropped = carried(b, read, map, gone);
 
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        s_of.held[k] = keyed_entry(k);
+    }
     s_of.waits = false;
     for (unsigned k = 0u; k < ENTRIES; ++k) {
         if (map[k] != rxp_map_get(k) && !store(k, map[k])) {
