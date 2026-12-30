@@ -852,6 +852,12 @@ TEST_CASE(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing)
             CHECK_STR_EQ(band(), TR(RXP_REFUSE_ARMED));
         } else if (why == 2) {
             /* No reading of the outputs: no output has a name. */
+            static bind_reading_t r;
+            memset(&r, 0, sizeof(r));
+            r.state = BIND_READ_NONE;
+            outputs_screen_set_reading(&r);
+            ui_router_set_alert(NULL);
+            CHECK(analyser_pass_event(&d, 0u, 0u));
             CHECK_STR_EQ(band(), TR(RXP_MAP_UNREAD));
         }
         for (int i = 0; i < 25; ++i) {
