@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+### Fixed
+
+- The models and pictures of the USB-C PD trigger board and of the rbmod
+  carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
+  showed all three off. The carrier's picture in the build guide is a
+  render with soldered parts.
+
 ## 0.24.2-rc2 - 2026-12-29
 
 0.24.2-rc2 is a release candidate of 0.24.2, a testing release: GitHub
