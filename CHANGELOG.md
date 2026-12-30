@@ -10,6 +10,9 @@ history is in git.
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
   render with soldered parts.
+- The privacy page of the Android app has a section on deleting data, with the
+  email address, what is deleted, what is kept and the limit of 30 days, in
+  English and German.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) is ordered by what a
   builder needs: the parts for the bench with their numbers, a shopping list of
   the screws, washers and inserts with spare parts, and the extras. Each part
