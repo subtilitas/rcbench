@@ -27,6 +27,9 @@ order the board. A rev 1 (V1) board also needs the
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
+The [Parts on Amazon.de](AmazonParts.md#modules-of-the-rbmod-carrier) page
+lists M6, M7 and M8 with what to check before you order.
+
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
 Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
 
@@ -103,7 +106,7 @@ the top: on the solder side the numbers run mirrored.
 | --- | --- | --- |
 | 1 | Surface-mounted parts, if the board house has not fitted them. The cathode mark of D1 and D2 points to the edge with J6 and J8. | R10 lies between J3 and J4, and C1 to C3, R11 and R12 lie between M6 and M5. |
 | 2 | On M5, close the solder bridge A0 to GND. | The address is then 0x40, the one the image reads. As shipped all four A0 bridges are open, and the address changes between 0x40 and 0x41. |
-| 3 | On M6, set the DIP switch to 15V: S1 off, S2 off, S3 on. Connect the charger and measure 15V between VCC and GND of the module. Disconnect the charger. | The voltage and the polarity are known before M7 and M8 are connected to them. |
+| 3 | On M6, remove the protective film over the DIP switch, if there is one. Set the DIP switch to 15V: S1 off, S2 off, S3 on. Connect the charger and measure 15V between VCC and GND of the module. Disconnect the charger. | The voltage and the polarity are known before M7 and M8 are connected to them. |
 | 4 | M1 with its 2 pin headers | The JST PH connectors stand beside the row of pads 21 to 40 and are in the way of the iron. |
 | 5 | J3, J4, J5, J7, J9 | after M1, for the same reason |
 | 6 | M7 and M8 with their pin headers, and EN of M7 | any order from here on |

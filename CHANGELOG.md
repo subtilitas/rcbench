@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6) and the Mini560 buck converter (M7, M8)
+  of the rbmod carrier with what to check before ordering, and says that the PD mini is available on AliExpress.
+  [Build the carrier](docs/BuildCarrier.md) links to it and says to remove a protective film over the DIP switch first.
+
 - Bench configurator: the 25 functions have short names in everyday words, in English and German, and each explains in 1 to 3
   sentences what it is good for; the technical data stands below that text. The 12 functions of the base setup open on a tap.
   The page says what the base setup is, what is in it and what is not.
