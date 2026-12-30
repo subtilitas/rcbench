@@ -83,14 +83,14 @@ bestückt sie der Leiterplattenhersteller.
 
 Halte den Carrier so, dass J7, J3, J4, J5 und J9 an der oberen Kante liegen.
 Die beiden Bilder zeigen dieselbe Lage, von oben und nach links oder rechts
-umgedreht. Ein quadratisches Pad ist Pin 1. An J1 und J2 markiert das
-quadratische Pad Pin 1 der Stiftleiste, das ist Position 4: Von vorn auf das
-geschlossene Gehäuse gesehen zählen die Positionen 1 bis 4 von links nach rechts.
-Die Zahlen 1 bis 4 neben den Stiftleisten in den Bildern zählen die Pins.
+umgedreht. Ein quadratisches Pad ist Pin 1. An J1 und J2 ist das quadratische
+Pad (Pin 1) Position 4: Von vorn auf das geschlossene Gehäuse gesehen zählen
+die Positionen 1 bis 4 von links nach rechts. Die Bilder nennen jede Reihe nach
+Position und GPIO, `J1-4  GPIO 0`.
 
-![Pads und Netze von oben](../hardware/carrier/images/pads-top.png)
+![Pads und Netze von oben, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-top.png)
 
-![Pads und Netze von unten, links und rechts sind vertauscht](../hardware/carrier/images/pads-bottom.png)
+![Pads und Netze von unten, links und rechts sind vertauscht, J1 und J2 nach Position und GPIO](../hardware/carrier/images/pads-bottom.png)
 
 | Modul | Von oben | Von unten |
 | --- | --- | --- |

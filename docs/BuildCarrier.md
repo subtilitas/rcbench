@@ -81,14 +81,14 @@ fit them.
 
 Hold the carrier with J7, J3, J4, J5 and J9 at the upper edge. The two
 pictures show the same position, from the top and turned over to the left
-or right. A square pad is pin 1. On J1 and J2 the square pad marks pin 1 of the
-header, which is position 4: seen from the front of the closed case the
-positions count 1 to 4 from left to right, and the numbers 1 to 4 beside the
-headers in the pictures count the pins.
+or right. A square pad is pin 1. On J1 and J2 the square pad (pin 1) is
+position 4: seen from the front of the closed case the positions count 1 to 4
+from left to right. The pictures name each row by its position and GPIO,
+`J1-4  GPIO 0`.
 
-![Pads and nets from the top](../hardware/carrier/images/pads-top.png)
+![Pads and nets from the top, J1 and J2 by position and GPIO](../hardware/carrier/images/pads-top.png)
 
-![Pads and nets from the bottom, left and right are swapped](../hardware/carrier/images/pads-bottom.png)
+![Pads and nets from the bottom, left and right are swapped, J1 and J2 by position and GPIO](../hardware/carrier/images/pads-bottom.png)
 
 | Module | From the top | From the bottom |
 | --- | --- | --- |
