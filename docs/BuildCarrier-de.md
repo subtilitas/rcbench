@@ -28,7 +28,7 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | M6 | USB-C-PD-Trigger, 30mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
-Die Seite [Teile bei Amazon.de](AmazonParts-de.md#teile-des-rbmod-carriers)
+Die Seite [Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)
 nennt M6, M7, M8, die USB-C-Verlängerung und die XT60-Buchse des Gehäuses
 und die JST-PH-Stecker mit dem, was du vor der Bestellung prüfst.
 
@@ -227,7 +227,7 @@ endgültigen Einbau in die Buchse und miss 15V an M6, wie unter
 [Erstes Einschalten](#erstes-einschalten).
 
 Zwei Sorten Schrauben genügen: 10 Senkkopfschrauben M3 × 6mm und 4
-Senkkopfschrauben M2,5 × 16mm ([Einkaufsliste mit Reserve](AmazonParts-de.md#schrauben-des-gehäuses)).
+Senkkopfschrauben M2,5 × 16mm ([Einkaufsliste mit Reserve](AmazonParts-de.md#schrauben-der-einkaufszettel)).
 
 Nimm keine längeren Schrauben. Eine Linsenkopfschraube M3 × 8mm im Carrier stößt
 auf den Gehäuseboden darunter. Eine Senkkopfschraube M3 × 8mm endet mit der

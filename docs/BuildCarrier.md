@@ -27,7 +27,7 @@ order the board. A rev 1 (V1) board also needs the
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
-The [Parts on Amazon.de](AmazonParts.md#parts-of-the-rbmod-carrier) page
+The [Parts on Amazon.de](AmazonParts.md#what-you-need-for-the-bench) page
 lists M6, M7, M8, the USB-C extension and the XT60 socket of the case and the
 JST PH connectors with what to check before you order.
 
@@ -222,7 +222,7 @@ charger into the socket and measure 15V at M6, as under
 [First power](#first-power).
 
 Two kinds of screw are enough: 10 countersunk M3 × 6mm and 4 countersunk
-M2.5 × 16mm ([shopping list with spare parts](AmazonParts.md#screws-of-the-bench-case)).
+M2.5 × 16mm ([shopping list with spare parts](AmazonParts.md#screws-the-shopping-list)).
 
 Longer screws do not fit. A pan head M3 × 8mm screw in the carrier hits the floor
 of the case under it. A countersunk one ends about 0.5mm above the floor by
