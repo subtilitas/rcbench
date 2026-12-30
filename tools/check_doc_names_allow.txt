@@ -192,3 +192,4 @@ docs/AmazonParts-de.md: word: QWORK JST-PH
 docs/AmazonParts-de.md: word: RUNCCI-YUN XT60
 # The maker and the charging protocols in the trade name of a module.
 docs/AmazonParts-de.md: word: ARCELI PD/QC/AFC
+docs/AmazonParts-de.md: word: AYWHP AS5600
