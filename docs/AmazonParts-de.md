@@ -37,7 +37,7 @@ Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
 
 ## Teile des rbmod-Carriers
 
-Diese fünf Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
+Diese sechs Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
 Prüfstand braucht sie nicht. Der Carrier holt 15V von einem USB-C-Ladegerät und
 macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 
@@ -47,6 +47,7 @@ macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/dcdc_buck_mini.png" alt="Render: Buck-Wandler Mini560" width="160"><br>Yneagin Mini560, Buck-Wandler, 6 Stück | M7 und M8, 2 nötig: macht aus den 15V 5V. Einer versorgt das Panel, einer die Programmierports. | Die Version mit 5V: Andere Versionen haben 3,3V, 9V oder 12V. Eingang 7V bis 20V, Platine von 30mm x 18mm und das Pad EN. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HQ5S4YC2?tag=rcbench-21) |
 | HuaLiSiJi USB-C-Verlängerung zum Einbau, Winkelstecker 90° | Bringt den USB-C-Eingang von M6 an die Wand des Gehäuses. | USB 3.1 oder 3.2: Ein Kabel, das nicht alle Signale weiterleitet, lässt manche Netzteile nicht auf 15V schalten. Die Buchse wird mit zwei Schrauben M3x6 befestigt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
 | QWORK JST-PH-Steckersatz mit Crimpkontakten | Die Buchsen J3, J4, J5, J7 und J9 des Carriers und die Stecker ihrer Kabel. | Rastermaß 2,0mm (PH), nicht 2,5mm (XH). Der Carrier braucht 2 Buchsen mit 2 Pins und 3 mit 4 Pins, alle stehend. Prüfe, ob Litze im Satz ist: Die Stecker brauchen Litze und eine Crimpzange. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
+| QWORK Silikonlitze | Die Leitungen im Gehäuse des Prüfstands. An einem Prüfstand in Gebrauch. | Zwei Stärken: 1 bis 1,5mm² für die Leitungen von PD mini und XT60-Buchse, 0,3 bis 0,4mm² für die Kabel mit JST-PH-Steckern. Wähle die Stärke im Angebot aus. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Buchse zum Einbau, mit Gummikappe | Die Ausgangsbuchse in der Wand des Gehäuses. Sie führt den Ausgang des PD mini. Stecke keinen Akku an. | XT60E-F: die Buchse mit den weiblichen Kontakten und ein Flansch mit 2 Löchern für M3-Schrauben. Zwei Senkkopfschrauben M3x8 halten sie. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 
 ## Drehknopf und Funkmodule
