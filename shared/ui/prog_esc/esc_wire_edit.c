@@ -540,7 +540,7 @@ void ewp_keypad_done(float v)
 
 /**
  * @brief A bench target of the ESC wire by its place: `J1-1 PROG PORT`,
- *        `J2-3 SLOT 3`; on a module `GPIO 13 PROG PORT 1`, `GPIO 2 SLOT 1`.
+ *        `J2-3`; on a module `GPIO 13 PROG PORT 1`, `GPIO 2 SLOT 1`.
  * @param target LINK_EW_TARGET's value
  * @param gpio   its pin
  * @param out    takes the text

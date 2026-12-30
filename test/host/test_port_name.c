@@ -272,7 +272,7 @@ TEST_CASE(an_esc_slot_is_named_with_its_place)
     char b[24];
     carrier(OUTBIND_RBMOD_V2);
     port_name_slot(1u, 2u, b, sizeof(b));
-    CHECK_STR_EQ(b, "J2-2 SLOT 1");
+    CHECK_STR_EQ(b, "J2-2");
     port_name_slot(4u, PORT_NAME_NO_PIN, b, sizeof(b));
     CHECK_STR_EQ(b, "SLOT 4");
     module();

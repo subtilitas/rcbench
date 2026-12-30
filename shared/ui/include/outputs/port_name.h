@@ -146,8 +146,9 @@ void port_name_session(port_place_t at, port_name_form_t form, char *buf,
                        size_t cap);
 
 /**
- * @brief An output slot of the ESC wire with its place: `J2-2 SLOT 1`,
- *        `GPIO 2 SLOT 1`, or `SLOT 1` without a pin.
+ * @brief An output slot of the ESC wire: its plug, `J2-2`, on a board that
+ *        has one for it; on a module `GPIO 2 SLOT 1`, or `SLOT 1` without a
+ *        pin.
  * @param slot from 1
  * @param gpio its pin, PORT_NAME_NO_PIN for none
  * @param buf  takes it

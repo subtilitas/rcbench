@@ -254,7 +254,10 @@ void port_name_slot(unsigned slot, uint8_t gpio, char *buf, size_t cap)
     if (buf == NULL || cap == 0u) {
         return;
     }
-    if (port_name_bench_pin(gpio, at, sizeof(at)) > 0u) {
+    if (port_name_place(ui_board(), gpio, buf, cap)) {
+        return;         /* the plug alone: the slots count the other way */
+    }
+    if (ui_pin_name(at, sizeof(at), gpio) > 0u) {
         (void)snprintf(buf, cap, TR(EW_TARGET_SLOT), at, slot);
     } else {
         (void)snprintf(buf, cap, TR(EW_SLOT), slot);

@@ -74,6 +74,8 @@ history is in git.
   in place of PORT n and OUT n, and its keys step through the plugs in order.
 - While a programmer holds a port of the carrier, the band reads `SAFE J1-4`
   with the plug in place of `SAFE PROG n`.
+- An output of the ESC wire on the carrier reads `J2-4` without its slot
+  number.
 - The report of a LIMIT RUN and of RUDDER AUTO writes the GPIO beside the
   port on the carrier, `J1-4 PROG PORT, GPIO 0`.
 - LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the
