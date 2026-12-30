@@ -222,8 +222,9 @@ uint32_t port_now(void *ctx)
 /*
  * Between two frames of a write wider than one, and after each exchange of
  * the current monitors' passes (sense_pass.h).  A page is 8 exchanges back
- * to back, a binding 17 and an INA3221 map up to 11, and an exchange answered inside its first 5ms
- * receive window returns without a pump.  The safety loop runs here once
+ * to back, a binding 17 and an INA3221 map up to 11, and an exchange
+ * answered inside its first 5ms receive window returns without a pump.  The
+ * safety loop runs here once
  * 5ms have passed since it last did: the heartbeat keeps its 20ms edges
  * and STOP is read inside a frame of the press for as long as the write
  * takes.  Any other write of one frame never comes here.

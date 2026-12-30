@@ -34,7 +34,8 @@
  * refuses any change while it drives -- and only once the set-up has rested
  * SENSE_LINK_SETTLE_MS since its last edit, because the IOmcu keeps
  * each change in flash.  An INA228 asked at the address of an INA3221 part
- * waits until SENSE_MAP no longer holds that part (sense_link_set_map_leaves()).  A frame the page refuses is not written again
+ * waits until SENSE_MAP no longer holds that part
+ * (sense_link_set_map_leaves()).  A frame the page refuses is not written again
  * until the set-up changes -- except a bus frame whose SDA and SCL are one
  * I2C block's pair, refused for pins something else holds, which is
  * offered again every SENSE_LINK_BUS_RETRY_MS and said once.  A frame not
