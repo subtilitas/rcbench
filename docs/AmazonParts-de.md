@@ -14,8 +14,7 @@ vollständige Teileliste: Der
 [Konfigurator](https://subtilitas.github.io/rcbench/) nennt alle Teile
 des gewählten Aufbaus mit Herstellerseiten. Kein Teil muss von Amazon kommen.
 
-Die Angebote wurden am 26. Dezember 2026 gefunden, außer den fünf Teilen des
-rbmod-Carriers und den letzten zwei Teilen der Module: Sie wurden am 30. Dezember 2026 gefunden. Ein Verkäufer kann sein
+Die Angebote wurden am 26. und 30. Dezember 2026 gefunden. Ein Verkäufer kann sein
 Angebot ändern. Vergleiche vor der Bestellung die Modellbezeichnung im Angebot
 mit dem Namen in der Tabelle. Preise und Verfügbarkeit stehen bei Amazon.de.
 Die Bilder sind Renderings der [mechanischen Modelle](../hardware/mechanical/README.md)
@@ -24,13 +23,14 @@ von rcbench, keine Produktfotos: Das gelieferte Teil kann anders aussehen.
 ## Der Prüfstand
 
 Jeder Prüfstand braucht das Panel und den IOmcu. Die INA3221-Platine gehört zum
-rbmod-Carrier und ist an einem Prüfstand ohne ihn optional.
+rbmod-Carrier und ist an einem Prüfstand ohne ihn optional. Der AS5600 ist optional.
 
 | Platine | Aufgabe | Vor der Bestellung prüfen | Bestellen |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/panel_7b.png" alt="Render: Waveshare ESP32-P4-WIFI6-Touch-LCD-7B" width="160"><br>Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | Das Panel: 7-Zoll-Touch-Display mit 1024 × 600 Pixeln, Bedienoberfläche, Einstellungen, SD-Karte und WLAN | Die Platine braucht einen ESP32-P4 mit Chip-Revision 3.2. Frage den Verkäufer nach der Revision: Ältere Ware kann eine frühere haben. Die Kamera wird nicht gebraucht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Render: Waveshare RP2350-CAN" width="160"><br>Waveshare RP2350-CAN | Der IOmcu (Input/Output-Mikrocontroller): Ausgänge für Servo und ESC (Electronic Speed Controller, Motorregler), Messungen, Protokolle und die CAN-Verbindung (Controller Area Network) zum Panel | Die Platine hat den CAN-Controller XL2515 und eine 3-polige Schraubklemme. Ein Pico mit CAN-Zusatzplatine ersetzt sie nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Render: DAOKAI INA3221" width="160"><br>DAOKAI INA3221, 3 Kanäle | Misst Spannung und Strom der Versorgung von Servos und Programmierports | Shunts mit 0,1Ω, Aufdruck R100, und eine Reihe mit 8 Löchern von VS bis TC. Der Prüfstand lehnt einen Chip mit der Die-ID 0x1408 statt 0x3220 ab. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
+| AYWHP AS5600, magnetischer Winkelsensor | Misst am Prüfstand den Winkel eines Servohorns oder eines Ruders, 12 Bit, 0,09° je Schritt | An einem Prüfstand in Gebrauch. Der Magnet muss diametral magnetisiert sein, Nord und Süd nebeneinander: Ein axial magnetisierter liefert keinen Winkel. Prüfe, ob der Magnet dabei ist. Die Platine hat die Pads VCC, GND, SDA, SCL, DIR, GPO und OUT. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
 
 Verdrahtung und erster Start: [Erster Lauf auf der Hardware](FirstRun-de.md).
 Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
@@ -79,5 +79,5 @@ Herstellerseiten oder eine Websuche.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.

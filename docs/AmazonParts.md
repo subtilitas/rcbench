@@ -13,8 +13,7 @@ list: the [bench configurator](https://subtilitas.github.io/rcbench/) lists
 every part of the setup you select, with manufacturer pages. No part has to
 come from Amazon.
 
-The listings were found on 26 December 2026, except the five parts of the
-rbmod carrier and the last two parts of the nodes, which were found on 30 December 2026. A seller can change a listing.
+The listings were found on 26 and 30 December 2026. A seller can change a listing.
 Compare the model name in the listing with the name in the table before you
 order. Prices and availability are on Amazon.de. The pictures are renders of
 the [mechanical models](../hardware/mechanical/README.md) of rcbench, not
@@ -23,13 +22,14 @@ product photos: the delivered part can look different.
 ## The bench
 
 Every bench needs the panel and the IOmcu. The INA3221 board belongs to the
-rbmod carrier and is optional on a bench without it.
+rbmod carrier and is optional on a bench without it. The AS5600 is optional.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/panel_7b.png" alt="Render of the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B" width="160"><br>Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | The panel: 7-inch touch display with 1024 × 600 pixels, user interface, settings, SD card and Wi-Fi | The board needs ESP32-P4 chip revision 3.2. Ask the seller for the revision: older stock can carry an earlier one. The camera is not needed. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Render of the Waveshare RP2350-CAN" width="160"><br>Waveshare RP2350-CAN | The IOmcu (input/output microcontroller): servo and ESC (electronic speed controller) outputs, measurements, protocols, and the CAN (Controller Area Network) link to the panel | The board has the CAN controller XL2515 and a 3-pole screw terminal. A Pico with a CAN add-on board does not replace it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Render of the DAOKAI INA3221" width="160"><br>DAOKAI INA3221, 3 channels | Measures the voltage and current of the servo and programming port supplies | Shunts of 0.1Ω, marked R100, and a row of 8 holes from VS to TC. The bench rejects a chip that reports the die ID 0x1408 instead of 0x3220. | [Amazon.de (ad)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
+| AYWHP AS5600 magnetic angle sensor | Measures the angle of a servo horn or a control surface on the bench, 12 bit, 0.09° per step | In use on a bench. The magnet must be magnetised diametrically, north and south side by side: an axially magnetised one gives no angle. Check whether the magnet is in the pack. The board has the pads VCC, GND, SDA, SCL, DIR, GPO and OUT. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
 
 Wiring and first start: [First run on hardware](FirstRun.md). Carrier board
 for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
@@ -78,5 +78,5 @@ pages or web search links for them.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.
