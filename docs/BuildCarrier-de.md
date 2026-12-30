@@ -219,7 +219,7 @@ zweite zeigt alle Teile des Prüfstands auseinandergezogen.
 | Carrier, auf seinen 6 Pfosten | M3, Linsenkopf | 6mm | 6 | 6 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm; auf jedem Pfosten unter dem Carrier eine isolierende M3-Scheibe, 7,0mm × 0,5mm |
 | XT60-Buchse, von außen | M3, Senkkopf | 8mm | 2 | 2 × M3, 4,0mm lang, in Löchern von 4,0mm × 5,0mm |
 | Panel, von hinten | M2,5, Senkkopf | 16mm | 4 | keiner: Das Gewinde ist im Panel |
-| PD mini, von hinten | M2, Senkkopf, Kopf höchstens 3,6mm | 4mm | 4 | keiner: Das Gewinde ist im PD mini |
+| PD mini, von hinten | die 4 Schrauben, die am PD mini dabei sind; als Ersatz M2, Senkkopf, Kopf höchstens 3,6mm | Ersatz: 4mm, höchstens 5mm | 4 | keiner: Das Gewinde ist im PD mini |
 | USB-C-Buchse | M3, Senkkopf | 6mm | 2 | keiner: Das Gewinde ist in der Buchse |
 
 Die Buchse ist das Ende der USB-C-Verlängerung. Stecke das Ladegerät vor dem
