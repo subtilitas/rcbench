@@ -12,8 +12,8 @@ const P = {
     'Hier bekommt dein RCbench seine Software. Am PC musst du nichts installieren, und programmieren musst du auch nichts: Kabel einstecken, anklicken, warten.',
   ],
   intro2: [
-    'You do this once per board: first the panel, then the IOmcu. Later the panel fetches new versions over Wi-Fi and passes the IOmcu its part.',
-    'Das machst du einmal für jede Platine: zuerst für das Panel, dann für den IOmcu. Später holt sich das Panel neue Versionen über WLAN und gibt dem IOmcu seinen Teil weiter.',
+    'You do this once per board: first the panel, then the RP2350-CAN. Later the panel fetches new versions over Wi-Fi and passes the RP2350-CAN its part.',
+    'Das machst du einmal für jede Platine: zuerst für das Panel, dann für das RP2350-CAN. Später holt sich das Panel neue Versionen über WLAN und gibt dem RP2350-CAN seinen Teil weiter.',
   ],
   intro3: [
     'You need a computer with Chrome or Edge and a USB-C cable that also carries data. Firefox and Safari cannot do it.',
@@ -30,7 +30,7 @@ const P = {
   recommended: ['recommended', 'empfohlen'],
   'bsub_iomcu-rbmod': [
     'The carrier is the circuit board that you solder the modules of the RCbench onto. There is only this one choice for it.',
-    'Der Carrier ist die Trägerplatine, auf die du die Module des RCbench lötest. Für ihn gibt es nur diese eine Auswahl.',
+    'Der Carrier ist die Grundplatine, auf die du die Module des RCbench lötest. Für ihn gibt es nur diese eine Auswahl.',
   ],
   bsub_iomcu: [
     'You connected the RP2350-CAN with single wires, without a carrier.',
@@ -45,7 +45,7 @@ const P = {
 
   // Connect.
   tConnect_panel: ['Connect the panel', 'Panel verbinden'],
-  tConnect_iomcu: ['Connect the IOmcu', 'IOmcu verbinden'],
+  tConnect_iomcu: ['Connect the RP2350-CAN', 'RP2350-CAN verbinden'],
   panel1: [
     'Plug the USB cable into the panel and into the computer. The panel has 2 USB-C sockets and both work.',
     'Stecke das USB-Kabel in das Panel und in den Computer. Das Panel hat 2 USB-C-Buchsen, beide gehen.',
@@ -63,12 +63,12 @@ const P = {
     'Das Fenster ist leer? Nimm die andere USB-C-Buchse des Panels und ein Kabel, das auch Daten überträgt. Ein reines Ladekabel geht nicht.',
   ],
   'power_iomcu-rbmod': [
-    'Unplug the charger and the panel from the carrier. The USB cable of the computer now supplies the power.',
-    'Zieh das Ladegerät und das Panel vom Carrier ab. Den Strom liefert jetzt das USB-Kabel vom Computer.',
+    'Unplug the charger and the panel from the carrier. The supply voltage now comes over the USB cable from the computer.',
+    'Zieh das Ladegerät und das Panel vom Carrier ab. Die Versorgungsspannung kommt jetzt über das USB-Kabel vom Computer.',
   ],
   power_iomcu: [
-    'Unplug the charger of the RCbench. The USB cable of the computer now supplies the power.',
-    'Zieh das Ladegerät des RCbench ab. Den Strom liefert jetzt das USB-Kabel vom Computer.',
+    'Unplug the charger of the RCbench. The supply voltage now comes over the USB cable from the computer.',
+    'Zieh das Ladegerät des RCbench ab. Die Versorgungsspannung kommt jetzt über das USB-Kabel vom Computer.',
   ],
   iomcu1: [
     'Find the BOOT button on the RP2350-CAN. It sits next to the USB-C socket and BOOT is printed beside it.',
@@ -104,7 +104,7 @@ const P = {
   // Check.
   loading: ['The software is loading.', 'Die Software wird geladen.'],
   ready_panel: ['The panel is connected.', 'Das Panel ist verbunden.'],
-  ready_iomcu: ['The IOmcu is connected.', 'Der IOmcu ist verbunden.'],
+  ready_iomcu: ['The RP2350-CAN is connected.', 'Das RP2350-CAN ist verbunden.'],
   readyImage: ['The software is loaded and complete: version {tag}.', 'Die Software ist geladen und vollständig: Version {tag}.'],
   readySigned: ['It is genuine: the RCbench project signed it.', 'Sie ist echt: Das RCbench-Projekt hat sie unterschrieben.'],
   readyKept: ['Settings that the panel already has stay.', 'Einstellungen, die das Panel schon hat, bleiben erhalten.'],
@@ -129,14 +129,14 @@ const P = {
   prepare: ['Prepare', 'Vorbereiten'],
   progress: ['{step}: {pct}%', '{step}: {pct}%'],
   done_panel: ['Done. The panel has its software and restarts by itself.', 'Fertig. Das Panel hat seine Software und startet von selbst neu.'],
-  done_iomcu: ['Done. The IOmcu has its software and restarts by itself.', 'Fertig. Der IOmcu hat seine Software und startet von selbst neu.'],
+  done_iomcu: ['Done. The RP2350-CAN has its software and restarts by itself.', 'Fertig. Das RP2350-CAN hat seine Software und startet von selbst neu.'],
   doneReset: [
     'Done. The software is on the board, only the restart is missing: unplug the USB cable and plug it in again.',
     'Fertig. Die Software ist auf der Platine, nur der Neustart fehlt: Zieh das USB-Kabel ab und stecke es wieder ein.',
   ],
   next_panel: [
-    'Unplug the cable. Next is the IOmcu, the small board RP2350-CAN. Until then the panel reports that no IOmcu answers. That is as it should be.',
-    'Zieh das Kabel ab. Als Nächstes ist der IOmcu dran, die kleine Platine RP2350-CAN. Bis dahin meldet das Panel, dass kein IOmcu antwortet. Das ist richtig so.',
+    'Unplug the cable. Next is the RP2350-CAN; the panel calls it IOmcu. Until then the panel reports that no IOmcu answers. That is as it should be.',
+    'Zieh das Kabel ab. Als Nächstes ist das RP2350-CAN dran; das Panel nennt es IOmcu. Bis dahin meldet das Panel, dass kein IOmcu antwortet. Das ist richtig so.',
   ],
   next_iomcu: [
     'Unplug the cable. When the panel has its software too, this part is finished, and you do not need this page again for either board. Go on with the wiring that the configurator draws:',

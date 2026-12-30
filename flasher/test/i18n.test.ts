@@ -52,6 +52,8 @@ test('the short path has both languages, the same placeholders and none of the t
     assert.deepEqual(vars(en), vars(de), key);
     assert.doesNotMatch(en + de, /!/, `${key} carries an exclamation mark`);
     if (key !== 'bootAlt') assert.doesNotMatch(en + de, TECHNICAL, key);
+    // One name per part, and current only where current is meant.
+    assert.doesNotMatch(de, /Bildschirm|Display|Touchpad|Strom/, key);
   }
   assert.equal(tPlain('de', 'progress', { step: 'Schreiben', pct: 40 }), 'Schreiben: 40%');
 });

@@ -16,7 +16,7 @@ history is in git.
 - Web flasher: the panel and the IOmcu show their steps in everyday words, in English and German: what to plug in, what to
   press, what the browser asks, how long it takes and what comes next. The first screen says that nothing is installed on the
   computer and nothing is programmed. The technical text stands folded in "Technical details"; every check stays. The IOmcu
-  task asks what the RP2350-CAN sits on, with the rbmod carrier first and recommended, and a picture shows the BOOT button.
+  task says that this is the RP2350-CAN and asks what it sits on, with the rbmod carrier first and recommended, and a picture shows the BOOT button.
   "IOmcu on the Waveshare RP2350-CAN" is now "IOmcu wired by hand, without a carrier", and "Set up a wireless device" is
   "Set up a Bluetooth device" (German: Bluetooth-Gerät einrichten). The German documents and help say Bluetooth-Gerät for the
   Dial and the nodes; the panel's own texts keep FUNKGERÄTE.
