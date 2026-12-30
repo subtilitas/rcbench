@@ -36,7 +36,7 @@ for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 
 ## Parts of the rbmod carrier
 
-These six parts belong to the rbmod carrier only. A bench wired by hand does
+These seven parts belong to the rbmod carrier only. A bench wired by hand does
 not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 ([Build the carrier](BuildCarrier.md)).
 
@@ -44,6 +44,7 @@ not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_pd_trigger.png" alt="Render of the USB-C PD trigger" width="160"><br>ARCELI PD/QC/AFC decoy trigger module, 3 pieces | M6: the USB-C PD (Power Delivery) trigger. It takes 15V from the USB-C charger. The guide sets it to 15V: S1 off, S2 off, S3 on. | A DIP switch with 3 positions (S1 to S3), a board of 31mm x 20mm, and large holes GND and VCC. The listing names the voltages 5V, 9V, 12V, 15V and 20V. | [Amazon.de (ad)](https://www.amazon.de/dp/B0CH37FZ9N?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/dcdc_buck_mini.png" alt="Render of the Mini560 buck converter" width="160"><br>Yneagin Mini560 buck converter, 6 pieces | M7 and M8, 2 needed: makes 5V from the 15V. One feeds the panel, one the programming ports. | The 5V version: other versions have 3.3V, 9V or 12V. Input 7V to 20V, board of 30mm x 18mm, and the pad EN. | [Amazon.de (ad)](https://www.amazon.de/dp/B0HQ5S4YC2?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_plug_breakout.png" alt="Render of the USB-C plug on a breakout board" width="160"><br>USB-C plug on a breakout board with solder pads | Connects the PD mini to the carrier: it plugs into the USB-C input of the PD mini, and 4 wires go to J6 ([Build the carrier](BuildCarrier.md)). | In use on a bench. A plug, not a socket, with pads for V, G, D+ and D-. The carrier puts 15V on V: before you plug it in, check with a multimeter which pad is V and that V and G are not joined. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GRGNBBYY?tag=rcbench-21) |
 | HuaLiSiJi USB-C extension for panel mounting, angled plug 90° | Brings the USB-C input of M6 to the wall of the case. | USB 3.1 or 3.2: with a cable that does not pass on all signals, some supplies do not switch to 15V. Two M3x6 screws hold the socket. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
 | QWORK JST PH connector kit with crimp contacts | Sockets J3, J4, J5, J7 and J9 of the carrier and the plugs of their cables. | Pitch 2.0mm (PH), not 2.5mm (XH). The carrier takes 2 sockets with 2 pins and 3 with 4 pins, all upright. Check whether the kit has wire: the plugs need wire and a crimp tool. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
 | QWORK silicone wire, stranded | The leads inside the bench case. In use on a bench. | Two thicknesses: 1 to 1.5mm² for the leads of the PD mini and the XT60 socket, and 0.3 to 0.4mm² for the cables with JST PH plugs. Choose the thickness in the listing. | [Amazon.de (ad)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
