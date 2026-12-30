@@ -107,7 +107,7 @@ static void sequence(uint8_t seq[SENS_W_OFFERED])
             unsigned before = 0u;
             for (unsigned o = 0u; o < OUTS; ++o) {
                 before += (ranks[o] < ranks[ch]
-                           || (ranks[o] == ranks[ch] && o < ch)) ? 1u : 0u;
+                           || (o < ch && ranks[o] == ranks[ch])) ? 1u : 0u;
             }
             if (before == place) {
                 seq[k++] = (uint8_t)((unsigned)SENS_W_OUT_1 + ch);

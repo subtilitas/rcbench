@@ -59,7 +59,7 @@ static const settings_store_t k_flash = { flash_load, flash_save, NULL, NULL };
 /** @brief J2's outputs in @p bound (bit n, J2-n+1) as SERVO PWM. */
 static outbind_t j2(unsigned bound)
 {
-    uint8_t pin[4];
+    uint8_t pin[4] = { 0u };
     unsigned n = 0u;
     for (unsigned i = 0u; i < 4u; ++i) {
         if ((bound >> i & 1u) != 0u) {
