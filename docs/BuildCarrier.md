@@ -222,7 +222,7 @@ charger into the socket and measure 15V at M6, as under
 [First power](#first-power).
 
 Two kinds of screw are enough: 10 countersunk M3 × 6mm and 4 countersunk
-M2.5 × 16mm.
+M2.5 × 16mm ([shopping list with spare parts](AmazonParts.md#screws-of-the-bench-case)).
 
 Longer screws do not fit. A pan head M3 × 8mm screw in the carrier hits the floor
 of the case under it. A countersunk one ends about 0.5mm above the floor by

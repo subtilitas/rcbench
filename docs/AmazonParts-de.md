@@ -38,7 +38,7 @@ Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
 
 ## Teile des rbmod-Carriers
 
-Diese zwölf Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
+Diese neun Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
 Prüfstand braucht sie nicht. Der Carrier holt 15V von einem USB-C-Ladegerät und
 macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 
@@ -53,9 +53,31 @@ macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 | QWORK Silikonlitze | Die Leitungen im Gehäuse des Prüfstands. An einem Prüfstand in Gebrauch. | Zwei Stärken: 1 bis 1,5mm² für die Leitungen von PD mini und XT60-Buchse, 0,3 bis 0,4mm² für die Kabel mit JST-PH-Steckern. Wähle die Stärke im Angebot aus. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
 | Leloco Not-Aus-Taster, 16mm, rastend | Der STOP-Taster in der Wand des Gehäuses. Gedrückt öffnet er die Sicherheitsleitung an J3: Der Prüfstand geht auf SAFE und schaltet seine Ausgänge aus. | Für ein Loch von 16mm, rastend, mit einem Öffner (NC). Ein Taster nur mit Schließer (NO) wirkt nicht als Stopp. Suche vor dem Einbau mit dem Multimeter die zwei Fahnen: nahe 0Ω losgelassen, offen gedrückt. Prüfe ihn nach dem Einbau, mit Hardware-STOP auf EIN unter SETUP > PANEL: Gedrückt zeigt der Prüfstand HWSTOP. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4CTNY2Q?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Buchse zum Einbau, mit Gummikappe | Die Ausgangsbuchse in der Wand des Gehäuses. Sie führt den Ausgang des PD mini. Stecke keinen Akku an. | XT60E-F: die Buchse mit den weiblichen Kontakten und ein Flansch mit 2 Löchern für M3-Schrauben. Zwei Senkkopfschrauben M3x8 halten sie. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
-| ruthex Gewindeeinsätze M3 | Die Gewinde im gedruckten Gehäuse: 6 für den Carrier, 2 für die XT60-Buchse. Du schmilzt sie mit dem Lötkolben ein. Die Klammer eines Winkelmoduls braucht denselben Einsatz. | Die kurze Ausführung RX-M3Sx4.0, 4,0mm lang. Die Löcher sind 5,0mm tief, die übliche Ausführung RX-M3x5.7 ist also zu lang. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
+
+## Schrauben des Gehäuses
+
+Die Einkaufsliste für den Baumarkt, zum Beispiel Hornbach oder Bauhaus. Bei jeder
+Zahl sind mindestens 2 Stück Reserve dabei.
+
+| Kaufen | Teil | Wofür |
+| --- | --- | --- |
+| 12 | Senkkopfschraube M3 × 6mm (DIN 965 oder DIN 7991) | Carrier 6, XT60-Buchse 2, USB-C-Buchse 2 |
+| 6 | Senkkopfschraube M2,5 × 16mm (DIN 965 oder DIN 7991) | Panel 4 |
+| 8 | Kunststoffscheibe M3, außen 7mm, 0,5mm dick | unter dem Carrier 6 |
+| 10 | Gewindeeinsatz M3 zum Einschmelzen, 4mm lang | Carrier 6, XT60-Buchse 2 |
+
+Den PD mini halten die 4 Schrauben, die bei ihm dabei sind. Nimm die Schrauben
+genau in diesen Längen: Eine längere stößt an das Panel oder auf den Gehäuseboden.
+Das von dschmibee angepasste Gehäuse braucht keine Einsätze und keine Scheiben
+([Schrauben für das Gehäuse](BuildCarrier-de.md#schrauben-für-das-gehäuse)).
+
+Was der Baumarkt nicht hat, gibt es in diesen Packungen:
+
+| Packung | Wofür | Vor der Bestellung prüfen | Bestellen |
+| --- | --- | --- | --- |
 | FandWay Senkkopfschrauben M2, M2,5 und M3, 900 Teile mit Muttern und Scheiben | Die Schrauben des Gehäuses: 4 × M2,5 × 16mm für das Panel, M3 × 8mm für XT60-Buchse, USB-C-Buchse und Carrier ([Den Carrier aufbauen](BuildCarrier-de.md)) | Die kürzeste M3-Schraube im Kasten ist 8mm lang. Das Gehäuse ist für M3 × 6mm gemacht: An der USB-C-Buchse steht die 8mm-Schraube innen 1mm vor, am Carrier passt sie nur mit Senkkopf und den isolierenden Scheiben. Die Metallscheiben aus dem Kasten ersetzen diese nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
 | Jeboler Kunststoffscheiben | Isolierende M3-Scheiben unter dem Carrier, eine auf jedem seiner 6 Pfosten | M3, 7,0mm × 0,5mm. Kunststoff, kein Metall: Sie halten das Metall der Gewindeeinsätze von einer 5V-Leiterbahn fern. Eine dickere Scheibe lässt der Schraube weniger Gewinde. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D4952M2T?tag=rcbench-21) |
+| ruthex Gewindeeinsätze M3 | Die Gewinde im gedruckten Gehäuse: 6 für den Carrier, 2 für die XT60-Buchse. Du schmilzt sie mit dem Lötkolben ein. Die Klammer eines Winkelmoduls braucht denselben Einsatz. | Die kurze Ausführung RX-M3Sx4.0, 4,0mm lang. Die Löcher sind 5,0mm tief, die übliche Ausführung RX-M3x5.7 ist also zu lang. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
 
 ## Drehknopf und Funkmodule
 

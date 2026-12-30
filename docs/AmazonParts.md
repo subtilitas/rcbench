@@ -37,7 +37,7 @@ for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 
 ## Parts of the rbmod carrier
 
-These twelve parts belong to the rbmod carrier only. A bench wired by hand does
+These nine parts belong to the rbmod carrier only. A bench wired by hand does
 not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 ([Build the carrier](BuildCarrier.md)).
 
@@ -52,9 +52,31 @@ not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 | QWORK silicone wire, stranded | The leads inside the bench case. In use on a bench. | Two thicknesses: 1 to 1.5mm² for the leads of the PD mini and the XT60 socket, and 0.3 to 0.4mm² for the cables with JST PH plugs. Choose the thickness in the listing. | [Amazon.de (ad)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
 | Leloco emergency stop button, 16mm, latching | The STOP button in the wall of the case. Pressed, it opens the safety line at J3: the bench goes to SAFE and switches its outputs off. | For a hole of 16mm, latching, with an NC contact (normally closed). A button with an NO contact (normally open) alone does not work as a stop. Before you fit it, find the two tabs with a multimeter: near 0Ω released, open when pressed. After fitting it, test it with SETUP > PANEL, HARDWARE STOP on: pressed, the bench shows HWSTOP. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4CTNY2Q?tag=rcbench-21) |
 | RUNCCI-YUN XT60 socket for panel mounting, with rubber cap | The output socket in the wall of the case. It carries the output of the PD mini. Do not connect a battery to it. | XT60E-F: the socket with the female contacts, and a flange with 2 holes for M3 screws. Two countersunk M3x8 screws hold it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
-| ruthex M3 threaded inserts | The threads in the printed case: 6 for the carrier, 2 for the XT60 socket. A soldering iron melts them in. The clip of an angle node takes the same insert. | The short type RX-M3Sx4.0, 4.0mm long. The holes are 5.0mm deep, so the common type RX-M3x5.7 is too long. | [Amazon.de (ad)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
+
+## Screws of the bench case
+
+The shopping list for a DIY store, for example Hornbach or Bauhaus. Each number
+has at least 2 spare parts.
+
+| Buy | Part | Used for |
+| --- | --- | --- |
+| 12 | countersunk screw M3 × 6mm (DIN 965 or DIN 7991) | carrier 6, XT60 socket 2, USB-C socket 2 |
+| 6 | countersunk screw M2.5 × 16mm (DIN 965 or DIN 7991) | panel 4 |
+| 8 | plastic washer M3, 7mm outside, 0.5mm thick | under the carrier 6 |
+| 10 | threaded insert M3 for melting in, 4mm long | carrier 6, XT60 socket 2 |
+
+The PD mini is held by the 4 screws it comes with. Take the screws in exactly
+these lengths: a longer one hits the panel or the floor of the case. The case
+adapted by dschmibee needs no inserts and no washers
+([Screws for the case](BuildCarrier.md#screws-for-the-case)).
+
+What the store does not have is in these packs:
+
+| Pack | What it is for | Check before you order | Link |
+| --- | --- | --- | --- |
 | FandWay countersunk screws M2, M2.5 and M3, 900 pieces with nuts and washers | The screws of the bench case: 4 × M2.5 × 16mm for the panel, M3 × 8mm for the XT60 socket, the USB-C socket and the carrier ([Build the carrier](BuildCarrier.md)) | The shortest M3 screw in the box is 8mm. The case is made for M3 × 6mm: at the USB-C socket the 8mm screw stands out 1mm inside, on the carrier it fits only with a countersunk head and the insulating washers. The metal washers of the box do not replace those. | [Amazon.de (ad)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
 | Jeboler plastic washers | Insulating washers M3 under the carrier, one on each of its 6 posts | M3, 7.0mm × 0.5mm. Plastic, not metal: they keep the metal of the inserts off a 5V track. A thicker one leaves the screw less thread. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D4952M2T?tag=rcbench-21) |
+| ruthex M3 threaded inserts | The threads in the printed case: 6 for the carrier, 2 for the XT60 socket. A soldering iron melts them in. The clip of an angle node takes the same insert. | The short type RX-M3Sx4.0, 4.0mm long. The holes are 5.0mm deep, so the common type RX-M3x5.7 is too long. | [Amazon.de (ad)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
 
 ## Wireless knob and nodes
 
