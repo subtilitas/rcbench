@@ -13,6 +13,11 @@ history is in git.
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
   render with soldered parts.
+- The model of the 7-inch panel board shows its 3 solder jumpers with 3 pads
+  each, the resistor on the 120R side at CAN and RS485. The models of the
+  RP2350-CAN, alone and on the rbmod carrier V2, show the ramp at the print
+  ON of the 120Ω switch and the colours of the real board. On 6 boards the
+  resistors' codes lie on the resistors instead of 0.01mm above them.
 - The privacy page of the Android app has a section on deleting data, with the
   email address, what is deleted, what is kept and the limit of 30 days, in
   English and German.
