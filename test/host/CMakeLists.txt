@@ -916,6 +916,7 @@ foreach(suite
     rx_link_buses
     rx_link_script
     rx_link_split
+    rx_map_rekey
     rx_pass
     rx_pass_line
     rx_pass_link

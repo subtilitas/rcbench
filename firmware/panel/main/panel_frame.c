@@ -39,6 +39,7 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"
+#include "rx_pass_map.h"
 #include "overview_screen.h"
 #include "panel.h"
 #include "panel_arm.h"
@@ -695,11 +696,13 @@ void panel_frame_loop(void)
         static bind_reading_t got;      /* app_main only */
         static bool got_read;           /* app_main only */
         static uint8_t got_throttle;    /* app_main only */
+        static uint32_t got_no;         /* app_main only */
         bool have = false;
         if (xSemaphoreTake(s_snap_lock, 0) == pdTRUE) {
             have = s_outputs_read_fresh;
             if (have) {
                 got = s_outputs_read;
+                got_no = s_outputs_read_no;
                 s_outputs_read_fresh = false;
             }
             xSemaphoreGive(s_snap_lock);
@@ -718,6 +721,9 @@ void panel_frame_loop(void)
              * reconciled it.
              */
             outputs_screen_set_reading(&got);
+            if (got.state == BIND_READ_OK) {
+                rxp_map_confirm(got_no);
+            }
             picker_screen_set_binding(outputs_screen_binding());
             /* RUN on ESC STICK moves the throttle pins: none bound, or
              * no binding read, is a run refused with the reason. */

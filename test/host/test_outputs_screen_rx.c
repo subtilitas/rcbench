@@ -122,6 +122,13 @@ TEST_CASE(a_binding_read_back_that_drives_a_mapped_output_as_dshot_takes_its_ent
             dshot = p;
         }
     }
+    outbind_init(&b);
+    outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
+    outbind_set_proto(&b, servo);
+    CHECK(outbind_toggle(&b, idx(0)));
+    CHECK(outbind_toggle(&b, idx(1)));
+    read_back(&b, &r);
+    outputs_screen_set_reading(&r);
     CHECK(rxp_map_set(0u, 3u));
     CHECK(rxp_map_set(1u, 4u));
     /* The board answers: output 0 is a DShot pin now, output 1 a servo's. */

@@ -6,7 +6,9 @@
  *
  * The map has one entry for each of the bank's channels 1 to 16, as the
  * RX_PASS page's MAP register (docs/LinkRx.md): receiver channel 1 to 16 in
- * bits 0 to 7, reverse in bit 8, 0 for the bench.  It is kept in the settings
+ * bits 0 to 7, reverse in bit 8, 0 for the bench.  An entry belongs to the GPIO
+ * of its output: when the binding changes, it moves to the channel the output
+ * then has (rxp_map_rekey()).  The map is kept in the settings
  * rxp_map0 to rxp_map15, one entry a key, and posted to the control task
  * (rx_pass_map_post()) at every change and at the start.  The pass-through
  * itself is not kept: it starts OFF.
@@ -86,14 +88,40 @@ void rxp_map_settings_changed(setting_id_t id);
 int rxp_cell_channel(const outbind_t *b, uint8_t index);
 
 /**
- * @brief Takes out of the map, and saves, every entry whose output the
- *        binding @p b no longer drives as a servo's PWM: the IOmcu drops such
- *        an entry, and a map the panel went on wanting would differ from the
- *        IOmcu's for ever.  Called when OUTPUTS changes the binding.
- * @param b The binding as it stands; NULL or no board changes nothing.
+ * @brief The map follows a change of the outputs' binding: an entry belongs to
+ *        the GPIO of its output, and the channels are counted anew.
+ *
+ * Every output that stays a servo's PWM keeps its receiver channel and its
+ * reverse at the channel it has now; the settings hold the result.  The entry
+ * of an output that is none any more leaves the map, and the band says so.
+ * A newly bound output has none.  An entry an edit took out comes back when
+ * the reading after it still has the output: the IOmcu did not take the edit.
+ *
+ * The first binding after a start is the one the kept map is of: its entries
+ * stay at their channels, and one of a channel no servo is on leaves.
+ *
+ * Until rxp_map_confirm() the control task writes no map and arms no
+ * pass-through (rx_pass_link_take()).  On an ARMED bench the settings are
+ * held: the map follows once the bench is SAFE (rxp_ui_feed()).
+ *
+ * Called with every edit of the binding before it goes out, and with every
+ * reading.
+ * @param b    The binding as it stands; NULL or no board changes nothing.
+ * @param read true for the IOmcu's reading, false for a screen's edit.
  * @return The entries taken out.
  */
-unsigned rxp_map_prune(const outbind_t *b);
+unsigned rxp_map_rekey(const outbind_t *b, bool read);
+
+/**
+ * @brief The map follows the reading of this number: the control task may
+ *        write it and arm on it.  After outputs_screen_set_reading() with a
+ *        reading that named the binding.
+ * @param number rx_pass_link_rebound()'s number of the reading.
+ */
+void rxp_map_confirm(uint32_t number);
+
+/** @brief Forgets which binding the map is of, as at a start; for tests. */
+void rxp_map_reset(void);
 
 /**
  * @brief The name the screens give bank channel @p k's output: the role name
@@ -188,7 +216,7 @@ bool rxp_ui_editable(void);
  *        ARMED, or an ARM of the RECEIVER screen is on its way
  *        (analyser_pass_arming()).  An entry whose output stops being a
  *        servo's PWM still leaves the map on a SAFE bench
- *        (rxp_map_prune()).
+ *        (rxp_map_rekey()).
  * @return The text; NULL while it takes one.
  */
 const char *rxp_map_locked(void);

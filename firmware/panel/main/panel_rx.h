@@ -44,6 +44,13 @@ void rx_pass(bool link_up);
 void rx_publish(rx_link_feed_t *f, rx_pass_feed_t *p);
 
 /**
+ * @brief The outputs' binding changes or was read: the receiver map waits for
+ *        the screens to follow it (rx_pass_link_rebound()).  Control task.
+ * @return the number the screens confirm (rxp_map_confirm())
+ */
+uint32_t rx_pass_rebound(void);
+
+/**
  * @brief Whether the receiver pass-through may be armed now
  *        (rx_pass_link_arm_ok()); the control task asks it as it applies the
  *        RECEIVER screen's ARM.

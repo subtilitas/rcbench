@@ -850,6 +850,9 @@ TEST_CASE(arm_is_grey_with_its_reason_while_the_hold_would_do_nothing)
         CHECK_EQ(band()[0] != '\0', why != 0);
         if (why == 1) {
             CHECK_STR_EQ(band(), TR(RXP_REFUSE_ARMED));
+        } else if (why == 2) {
+            /* No reading of the outputs: no output has a name. */
+            CHECK_STR_EQ(band(), TR(RXP_MAP_UNREAD));
         }
         for (int i = 0; i < 25; ++i) {
             analyser_pass_tick(0.1f);

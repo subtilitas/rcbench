@@ -17,6 +17,7 @@
 #include "port_name.h"
 #include "port_order.h"
 #include "rx_pass_cmd.h"
+#include "rx_pick.h"
 #include "settings.h"
 #include "ui_pinlist.h"
 #include "ui_screen.h"
@@ -138,8 +139,9 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
     }
     const uint8_t held = outbind_group_of(b, index);
 
-    /* Only a servo's PWM: a throttle channel cannot be mapped. */
-    if (held == 0u || held >= OUTBIND_PROTOS
+    /* Only a servo's PWM: a throttle channel cannot be mapped, nor one the
+     * S.BUS line renders, whose copy the pin carries. */
+    if (held == 0u || held >= OUTBIND_PROTOS || held == OUTBIND_PROTO_COPY
         || outbind_protos()[held].driver != OUT_DRIVER_PWM
         || outbind_protos()[held].role != OUT_ROLE_SURFACE) {
         return -1;
@@ -160,32 +162,136 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
     return -1;
 }
 
-unsigned rxp_map_prune(const outbind_t *b)
+/** @brief GPIOs a binding can name: the RP2350B's 48, and room. */
+#define GPIOS 64u
+
+/** @brief Which outputs the kept map is of. */
+static struct {
+    outbind_t keyed;   /**< the binding whose channels the entries stand at    */
+    bool      have;    /**< there is one: a binding was read since the start   */
+    uint16_t  gone[GPIOS]; /**< by GPIO: the entry an edit took out that no
+                            reading has confirmed yet; 0 for none              */
+    outbind_t next;    /**< a binding that came while the map was held         */
+    bool      waits;   /**< there is one                                       */
+    bool      next_read; /**< and it is a reading                              */
+    uint32_t  number;  /**< the reading the map follows; 0 after an edit       */
+} s_of;
+
+/**
+ * @brief The map for binding @p b: each entry from its output's channel in
+ *        the binding it stands at to its channel in @p b.
+ * @param b      The binding.
+ * @param read   The IOmcu has it; else a screen's edit.
+ * @param out    Receives the map.
+ * @param gone   Receives what is kept for a reading that takes the edit back.
+ * @return The outputs with an entry that @p b does not drive as a servo's PWM.
+ */
+static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
+                        uint16_t gone[GPIOS])
 {
-    bool takes[ENTRIES] = { false };
+    uint16_t by_gpio[GPIOS] = { 0u };
+    bool was[GPIOS] = { false };
+    bool placed[ENTRIES] = { false };   /* the entry is some output's */
     unsigned dropped = 0u;
+
+    memset(out, 0, ENTRIES * sizeof(out[0]));
+    memcpy(gone, s_of.gone, sizeof(s_of.gone));
+    if (s_of.have) {
+        for (uint8_t i = 0u; i < outbind_pin_count(s_of.keyed.board); ++i) {
+            const int k = rxp_cell_channel(&s_of.keyed, i);
+            const uint8_t g = outbind_pins(s_of.keyed.board)[i].gpio;
+
+            if (k >= 0 && g < GPIOS) {
+                by_gpio[g] = rxp_map_get((unsigned)k);
+                was[g] = true;
+                placed[k] = true;
+            }
+        }
+    }
+    for (uint8_t i = 0u; i < outbind_pin_count(b->board); ++i) {
+        const int k = rxp_cell_channel(b, i);
+        const uint8_t g = outbind_pins(b->board)[i].gpio;
+
+        if (k < 0 || g >= GPIOS) {
+            continue;
+        }
+        if (!s_of.have) {
+            /* The first binding since the start: the map was kept for it. */
+            out[k] = rxp_map_get((unsigned)k);
+            placed[k] = true;
+        } else if (was[g]) {
+            out[k] = by_gpio[g];
+        } else if (read) {
+            out[k] = gone[g];       /* the edit that took it was not taken */
+        }
+        by_gpio[g] = 0u;
+        gone[g] = 0u;
+    }
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        dropped += rxp_map_get(k) != 0u && !placed[k] ? 1u : 0u;
+    }
+    for (unsigned g = 0u; g < GPIOS; ++g) {
+        if (by_gpio[g] != 0u) {
+            gone[g] = by_gpio[g];
+            ++dropped;
+        }
+    }
+    if (read) {
+        memset(gone, 0, sizeof(s_of.gone));
+    }
+    return dropped;
+}
+
+unsigned rxp_map_rekey(const outbind_t *b, bool read)
+{
+    uint16_t map[ENTRIES], gone[GPIOS];
 
     if (b == NULL || b->board == 0u) {
         return 0u;
     }
-    for (uint8_t i = 0u; i < outbind_pin_count(b->board); ++i) {
-        const int k = rxp_cell_channel(b, i);
+    /* Until the IOmcu's reading of this binding is followed, the control
+     * task neither writes the map nor arms on it. */
+    s_of.number = 0u;
+    rx_pass_map_of_post(0u);
+    const unsigned dropped = carried(b, read, map, gone);
 
-        if (k >= 0 && (unsigned)k < ENTRIES) {
-            takes[k] = true;
-        }
-    }
+    s_of.waits = false;
     for (unsigned k = 0u; k < ENTRIES; ++k) {
-        if (!takes[k] && rxp_map_get(k) != 0u && store(k, 0u)) {
-            ++dropped;
+        if (map[k] != rxp_map_get(k) && !store(k, map[k])) {
+            /* The settings are held while the bench is ARMED, all of them:
+             * the map stays with the binding it is of until SAFE. */
+            s_of.next = *b;
+            s_of.next_read = read;
+            s_of.waits = true;
+            return 0u;
         }
     }
+    if (!s_of.have || s_of.keyed.board != b->board
+        || memcmp(s_of.keyed.pins, b->pins, sizeof(b->pins)) != 0) {
+        rx_pick_close();            /* its channel can be another output's */
+    }
+    s_of.keyed = *b;
+    s_of.have = true;
+    memcpy(s_of.gone, gone, sizeof(s_of.gone));
     if (dropped != 0u) {
-        /* No output by name: the binding that had it is gone, and the
-         * channels are counted anew. */
+        /* No output by name: the binding that had it is gone. */
         ui_router_set_alert(TR(RXP_PRUNED));
     }
     return dropped;
+}
+
+void rxp_map_confirm(uint32_t number)
+{
+    s_of.number = number;
+    if (!s_of.waits) {
+        rx_pass_map_of_post(number);
+    }
+}
+
+void rxp_map_reset(void)
+{
+    memset(&s_of, 0, sizeof(s_of));
+    rx_pass_map_of_post(0u);
 }
 
 void rxp_out_name(unsigned k, char *buf, size_t cap)
@@ -320,6 +426,16 @@ void rxp_ui_feed(const rx_pass_feed_t *f)
         memset(&s_feed, 0, sizeof(s_feed));
     } else {
         s_feed = *f;
+    }
+    if (s_of.waits && rxp_ui_editable()) {
+        /* SAFE again: the map follows the binding that came meanwhile. */
+        const outbind_t b = s_of.next;
+        const uint32_t number = s_of.number;
+
+        (void)rxp_map_rekey(&b, s_of.next_read);
+        if (number != 0u) {
+            rxp_map_confirm(number);
+        }
     }
 }
 

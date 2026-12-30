@@ -224,6 +224,46 @@ bool rx_pass_link_servo_block(const rx_pass_link_t *l)
                || (l->up && l->has_page && l->fed_may != 0u));
 }
 
+/** @brief rx_pass_map_of_post()'s number. */
+static atomic_uint_least32_t s_map_of;
+
+/**
+ * @brief Whether the map is of the binding the IOmcu holds, and the screens
+ *        are not moving it.
+ * @param l The module.
+ * @return true then, and for a module never told a binding.
+ */
+static bool bound(const rx_pass_link_t *l)
+{
+    return l->bind_no == 0u
+           || (l->map_no == l->bind_no
+               && atomic_load(&s_map_of) == l->bind_no);
+}
+
+uint32_t rx_pass_link_rebound(rx_pass_link_t *l)
+{
+    if (l == NULL) {
+        return 0u;
+    }
+    if (++l->bind_no == 0u) {
+        l->bind_no = 1u;
+    }
+    l->map_refused = false;
+    l->poll_now = true;
+    return l->bind_no;
+}
+
+void rx_pass_link_take(rx_pass_link_t *l, uint16_t *map)
+{
+    if (l == NULL || map == NULL) {
+        return;
+    }
+    /* Before the entries: a map that moves while it is read is of the number
+     * the screens took back, and bound() sees that. */
+    l->map_no = atomic_load(&s_map_of);
+    rx_pass_map_poll(map);
+}
+
 uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l)
 {
     uint16_t diff = 0u;
@@ -231,7 +271,7 @@ uint16_t rx_pass_link_map_diff(const rx_pass_link_t *l)
     if (l == NULL) {
         return 0u;
     }
-    if (!l->known) {
+    if (!l->known || !bound(l)) {
         return 0xFFFFu;
     }
     for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
@@ -637,6 +677,10 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
     if (l->want_on && !line_run && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
         drop(l, RXP_R_LINE);
     }
+    if (l->want_on && !enabled(l) && !bound(l)
+        && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
+        drop(l, RXP_R_MAP);     /* no reading of the outputs came */
+    }
     n += rx_pass_link_urgent(l, now_ms, xchg, ctx);
     while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {
         unsigned ends;
@@ -654,7 +698,8 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             ++n;
             continue;
         }
-        if (safe && !l->busy && map_frame_due(l) < LINK_RP_CHANNELS / FRAME_REGS
+        if (safe && !l->busy && bound(l)
+            && map_frame_due(l) < LINK_RP_CHANNELS / FRAME_REGS
             && !(l->map_refused
                  && memcmp(l->want_map, l->refused_map,
                            sizeof(l->want_map)) == 0)) {
@@ -663,7 +708,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
             continue;
         }
         if (l->want_on && !on_stale(l) && !enabled(l) && line_run && safe
-            && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
+            && bound(l) && map_frame_due(l) == LINK_RP_CHANNELS / FRAME_REGS) {
             const bool was_on = l->may_on;
             const uint16_t was_fed = l->fed_may;
             int r;
@@ -817,6 +862,11 @@ void rx_pass_map_set(unsigned k, uint16_t entry)
     if (k < LINK_RP_CHANNELS) {
         atomic_store(&s_map[k], entry);
     }
+}
+
+void rx_pass_map_of_post(uint32_t number)
+{
+    atomic_store(&s_map_of, number);
 }
 
 void rx_pass_map_poll(uint16_t *map)

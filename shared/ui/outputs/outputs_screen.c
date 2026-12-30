@@ -170,10 +170,10 @@ void outputs_screen_set_binding(const outbind_t *b)
     }
     s.confirmed = s.bind;
     s.read      = BIND_READ_OK;
-    /* A binding the IOmcu holds -- a replacement board, a restore -- may
-     * drive a mapped output as something else: its entries leave the
-     * map, so the IOmcu is not offered a frame it refuses whole. */
-    (void)rxp_map_prune(&s.bind);
+    /* A binding the IOmcu holds -- a replacement board, a restore, an edit it
+     * did not take -- can count the outputs otherwise: the receiver map
+     * follows each output. */
+    (void)rxp_map_rekey(&s.bind, true);
     drop_clear_hold();
     pin_take_follow(PIN_TAKE_GRID, &s.bind, true);
     copy_pick_follow(COPY_PICK_GRID, &s.bind, true);
@@ -262,9 +262,8 @@ void outputs_screen_select(uint8_t proto)
 static void changed(void)
 {
     ou_touched();
-    /* An output the binding no longer drives as a servo's PWM leaves the
-     * receiver map: the IOmcu drops its entry. */
-    (void)rxp_map_prune(&s.bind);
+    /* The receiver map follows its outputs before the binding goes out. */
+    (void)rxp_map_rekey(&s.bind, false);
     if (s.apply != NULL) {
         s.apply(&s.bind);
     }

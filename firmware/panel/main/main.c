@@ -264,7 +264,8 @@ atomic_int s_outputs_result;
  * bench now.  The IOmcu keeps it in its own flash, and this asks.
  */
 bind_reading_t s_outputs_read;
-bool           s_outputs_read_fresh;    /* both under s_snap_lock */
+bool           s_outputs_read_fresh;
+uint32_t       s_outputs_read_no;       /* all three under s_snap_lock */
 /*
  * The state of the last reading, for the control task alone: a binding a
  * screen queued is written only over pages that were read

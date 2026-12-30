@@ -4356,7 +4356,11 @@ list. The board view has no list; there the map is edited on RECEIVER's tab MAPP
 opens the same list on every board ([Receiver](Screens-bench.md#pass-through-to-the-pwm-outputs)). The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
 reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
-at start).
+at start). When the binding changes, each entry moves to the channel its output then has, so
+`rxp_map0` to `rxp_map15` always fit the binding on the IOmcu. A settings file does not hold the
+binding: load one on the binding it was saved with, or check MAPPING after it. The IOmcu saves the
+binding and the panel saves the map, each on its own: after a power cut right after a change,
+check MAPPING.
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 

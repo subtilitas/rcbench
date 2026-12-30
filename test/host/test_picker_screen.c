@@ -43,6 +43,8 @@
 #include "link_pages_artwork.h"
 #include "link_pages_pins.h"
 #include "picker_screen_rig.h"
+#include "rx_pass_map.h"
+#include "settings.h"
 #include "../../shared/ui/outputs/outputs_screen_test.h"
 
 /* The button belonging to a pad is on the pad's own side, straight out from
@@ -109,6 +111,34 @@ TEST_CASE(a_button_binds_the_pad_it_is_wired_to)
 
 /* A second finger on another button takes no press over: the first one's
  * release binds its own pin, once. */
+/* The board view writes a binding too: the receiver map moves with the
+ * outputs before it goes out. */
+TEST_CASE(a_pin_taken_off_leaves_the_others_receiver_channels)
+{
+    int x, y;
+    static const uint8_t k_pin[] = { 0u, 1u, 2u };
+    fresh();
+    rxp_ui_feed(NULL);
+    rxp_map_reset();
+    for (unsigned k = 0u; k < 16u; ++k) {
+        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
+    }
+    bind_more("SERVO PWM", k_pin, 3u, "SERVO PWM");
+    CHECK_EQ(rxp_map_rekey(picker_screen_binding(), true), 0u);
+    for (unsigned k = 0u; k < 3u; ++k) {
+        CHECK(rxp_map_set(k, (uint16_t)(k + 5u)));
+    }
+    render();
+    CHECK(button_point(0u, &x, &y));        /* and presses it */
+    CHECK_EQ(rxp_cell_channel(&s_last, idx(1u)), 0);
+    CHECK_EQ(rxp_map_get(0u), 6u);
+    CHECK_EQ(rxp_map_get(1u), 7u);
+    CHECK_EQ(rxp_map_get(2u), 0u);
+    CHECK(settings_save_asked());
+    settings_cancel_save();
+    rxp_map_reset();
+}
+
 TEST_CASE(a_second_finger_leaves_the_pressed_button_alone)
 {
     fresh();
@@ -739,6 +769,7 @@ int main(void)
     RUN(the_picker_follows_the_protocol_chosen_on_the_outputs_screen);
     RUN(the_protocol_list_covers_the_screen_while_open);
     RUN(a_button_binds_the_pad_it_is_wired_to);
+    RUN(a_pin_taken_off_leaves_the_others_receiver_channels);
     RUN(a_second_finger_leaves_the_pressed_button_alone);
     RUN(every_button_binds_its_own_pin_and_no_other);
     RUN(a_reserved_pin_has_no_button_to_press);

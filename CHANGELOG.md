@@ -130,6 +130,16 @@ history is in git.
   The two can also swap addresses, and take over new ones while SDA and SCL
   change.
 
+- The receiver channel of an output stays with its pin. After an output was
+  unbound or bound on OUTPUTS, the outputs behind it followed the channel of
+  their neighbor: with J2-1 to J2-4 mapped, unbinding J2-4 gave its channel to
+  J2-3. MAPPING showed it. Now each output keeps its channel and REVERSE, the
+  entry of an output that is gone leaves the map, and a new one starts with
+  none. No ARM of PASS-THROUGH is taken until the IOmcu has the new map. A map
+  kept by an older release means the same outputs as before.
+- A pin on COPY S.BUS is no longer offered on MAPPING. The IOmcu refused the
+  whole map with an entry for it.
+
 ## 0.24.2-rc2 - 2026-12-29
 
 0.24.2-rc2 is a release candidate of 0.24.2, a testing release: GitHub

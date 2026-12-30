@@ -424,7 +424,8 @@ the map and the switch; the pulse does not pass through the panel.
    output and a PPM output take no channel and are not on the tab. On a board whose OUTPUTS
    screen shows the grid, a tap on the output in the overview (protocol OFF)
    opens the same list. The map is kept in the panel's
-   settings and stays after a restart.
+   settings and stays after a restart. Binding or unbinding another output on OUTPUTS leaves
+   the channel of this one as it is; an output bound anew has none.
 3. On RECEIVER, tap PASS-THROUGH ON. It is grey while no output is mapped or
    the outputs are not read, and the footer says so. It turns to PASS-THROUGH OFF in red;
    the footer shows the state and, where there is one, why it is not

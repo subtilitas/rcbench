@@ -26,6 +26,7 @@ static void fresh(void)
     }
     rxp_ui_feed(NULL);
     rxp_ui_line(NULL, 0u);
+    rxp_map_reset();
 }
 
 /* The receiver line's newest frame: 16 good channels of @p us on S.BUS. */
@@ -487,21 +488,23 @@ TEST_CASE(a_binding_change_takes_the_entries_of_outputs_it_no_longer_drives_out_
     CHECK(rxp_map_set(0u, 3u));
     CHECK(rxp_map_set(2u, 5u));
     CHECK(rxp_map_set(7u, 9u));                 /* an output nothing drives */
-    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_rekey(&b, true), 1u);
     CHECK_EQ(rxp_map_get(0u), 3u);
     CHECK_EQ(rxp_map_get(2u), 5u);
     CHECK_EQ(rxp_map_get(7u), 0u);              /* taken out, and saved */
     /* The servo pin goes: its entry goes with it. */
     outbind_set_proto(&b, servo);
     CHECK(outbind_toggle(&b, i0));
-    /* Its channel and the one after the motor's move up: both entries go. */
-    CHECK_EQ(rxp_map_prune(&b), 2u);
+    /* The other servo moves up a channel, and its entry with it. */
+    CHECK_EQ(rxp_map_rekey(&b, true), 1u);
+    CHECK_EQ(rxp_map_get(1u), 5u);
+    CHECK_EQ(rxp_map_get(2u), 0u);
     /* No output by number: the binding that named it is gone. */
     CHECK_STR_EQ(ui_router_alert() != NULL ? ui_router_alert() : "",
                  "An output is no servo PWM any more, so its entry left the "
                  "receiver map. Check MAPPING.");
     CHECK_EQ(rxp_map_get(0u), 0u);
-    CHECK_EQ(rxp_map_prune(NULL), 0u);
+    CHECK_EQ(rxp_map_rekey(NULL, true), 0u);
 }
 
 TEST_CASE(an_armed_bench_prunes_nothing_and_a_board_unknown_prunes_nothing)
@@ -515,15 +518,17 @@ TEST_CASE(an_armed_bench_prunes_nothing_and_a_board_unknown_prunes_nothing)
     CHECK(rxp_map_set(7u, 9u));                 /* an output nothing drives */
     f.armed = true;
     rxp_ui_feed(&f);
-    CHECK_EQ(rxp_map_prune(&b), 0u);            /* the map is held */
+    CHECK_EQ(rxp_map_rekey(&b, true), 0u);            /* the map is held */
     CHECK_EQ(rxp_map_get(7u), 9u);
     f.armed = false;
-    rxp_ui_feed(&f);
+    rxp_ui_feed(&f);                            /* SAFE: it goes now */
+    CHECK_EQ(rxp_map_get(7u), 0u);
+    CHECK(rxp_map_set(7u, 9u));
     outbind_init(&b);                           /* no board */
-    CHECK_EQ(rxp_map_prune(&b), 0u);
+    CHECK_EQ(rxp_map_rekey(&b, true), 0u);
     CHECK_EQ(rxp_map_get(7u), 9u);
     outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
-    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_rekey(&b, true), 1u);
     CHECK_EQ(rxp_map_get(7u), 0u);
 }
 

@@ -1223,6 +1223,13 @@ void drain_commands(bool link_up, bench_state_t *bench)
                                                      (int)OUTPUTS_IDLE);
                 continue;
             }
+            /* The receiver map is of the binding before until the screens
+             * have followed the reading below.  An ARM of the pass-through
+             * that still waits for the line was asked on that map: it ends. */
+            (void)rx_pass_rebound();
+            if (arming_owner(&s_arm) == ARMING_OWNER_RECEIVER) {
+                (void)disarm_here(link_up);
+            }
             /* The sequence leads with the SERVO rate reset and writes
              * nothing over a rate that did not go back: a refusal is told
              * as REFUSED, no answer as NO LINK. */

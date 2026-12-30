@@ -458,7 +458,7 @@ TEST_CASE(an_arm_closes_an_open_list_and_prune_still_drops_an_entry)
     CHECK(!rx_pick_is_open());
     outbind_init(&b);
     outbind_set_board(&b, OUTBIND_BOARD_PICO_HEADER);
-    CHECK_EQ(rxp_map_prune(&b), 1u);
+    CHECK_EQ(rxp_map_rekey(&b, true), 1u);
     CHECK_EQ(rxp_map_get(0u), 0u);
     scr->cancel();
 }

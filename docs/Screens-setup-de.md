@@ -4665,7 +4665,12 @@ ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
 jedem Board dieselbe Liste öffnet ([Receiver](Screens-bench-de.md#durchleitung-auf-die-pwm-ausgänge)). Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS). Ändert sich die Belegung, wandert jeder
+Eintrag zu dem Kanal, den sein Ausgang dann hat; `rxp_map0` bis `rxp_map15` passen so immer zur
+Belegung auf dem IOmcu. Eine Einstellungsdatei enthält die Belegung nicht: Lade sie bei der
+Belegung, mit der sie gespeichert wurde, oder prüfe danach ZUORDNEN. Der IOmcu speichert die
+Belegung, das Panel die Zuordnung, jeder für sich: Ist direkt nach einer Änderung der Strom
+ausgefallen, prüfe ZUORDNEN.
 
 ![Ein Eintrag PROG-PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

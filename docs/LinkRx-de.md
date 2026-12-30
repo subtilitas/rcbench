@@ -660,7 +660,13 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Prüfstand SAFE ist, auch bei ausgeschalteter Durchleitung. Einen Frame, den
   der IOmcu mit `BUSY` beantwortet, sendet das Panel nach 1000ms erneut. Ein
   Frame mit der Antwort `BAD_VALUE` wird nicht erneut gesendet, bis sich die
-  Zuordnung ändert, und ein EIN auf dieser Zuordnung endet sofort.
+  Zuordnung ändert oder die Ausgänge neu belegt werden, und ein EIN auf dieser Zuordnung
+  endet sofort.
+- `MAP` zählt Bankkanäle, und die Belegung der Ausgänge zählt sie. Ab einem Schreiben
+  der Belegung sendet das Panel keinen Frame der Zuordnung und kein `ENABLE` 1 und nimmt
+  kein ARM der Durchleitung an, bis es die Ausgänge zurückgelesen und jeden Eintrag mit
+  seinem Ausgang verschoben hat. Ein EIN, das darauf wartet, endet nach 3000ms. `ENABLE`
+  bleibt 1 über eine neue Belegung, die der IOmcu nur bei SAFE annimmt.
 - Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
   steht oder `ENABLE` 1 liest, sonst alle 500ms. Nach 3 Austauschen ohne
   Antwort in Folge gilt die Seite als unbekannt und wird alle 100ms versucht.

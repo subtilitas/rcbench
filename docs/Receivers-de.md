@@ -456,7 +456,8 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    keinen Kanal und stehen nicht auf dem Reiter. Auf einem Board, dessen Bildschirm OUTPUTS
    das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
-   bleibt nach einem Neustart.
+   bleibt nach einem Neustart. Wird unter OUTPUTS ein anderer Ausgang belegt oder
+   freigegeben, behält dieser seinen Kanal; ein neu belegter Ausgang hat keinen.
 3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein Ausgang
    zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile sagt es.
    Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
