@@ -214,7 +214,7 @@ TEST_CASE(the_carrier_shows_the_ports_5v_as_fixed)
         link_up();
         ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
         rbmod_told();
-        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), "J1-1",
+        snprintf(want, sizeof(want), TR(KP_STATE_PWM_5V), "J1-4",
                  21u);
         CHECK_STR_EQ(status(0), want);
         tap(val(PG_SERVO, 2, 1));

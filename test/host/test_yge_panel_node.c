@@ -65,7 +65,7 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     CHECK_STR_EQ(text, "NODE S5 LISTENING");
     esc_wire_node_pick(true, 0u);
     ygp_line_text(text, sizeof(text));
-    CHECK_STR_EQ(text, "J1-2 LISTENING");
+    CHECK_STR_EQ(text, "J1-3 LISTENING");
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
     ygp_line_text(text, sizeof(text));
     CHECK_STR_EQ(text, "GPIO 13 LISTENING");

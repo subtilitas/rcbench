@@ -425,7 +425,7 @@ static void all_messages(void)
     ewp_s.prog.f.rd.line = LINK_ESC_LINE_LOW;
     ewp_s.prog.f.rd.gpio = 2u;
     ewp_line_text(why, sizeof(why));
-    CHECK_STR_EQ(why, "J2-3 LOW");
+    CHECK_STR_EQ(why, "J2-2 LOW");
     esc_wire_node_pick(false, 5u);
     ewp_line_text(why, sizeof(why));
     CHECK_STR_EQ(why, "NODE S5 LOW");

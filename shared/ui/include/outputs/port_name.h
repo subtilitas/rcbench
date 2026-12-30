@@ -10,8 +10,8 @@
  *
  * `J1-1` is the connector as the board prints it and the position in it,
  * from the board's connector table (outbind_roles_t::conns), so on the
- * carrier it follows the version chosen on LAYOUT: GPIO 0 is J1-1 on V2 and
- * J1-2 on V1.  J1 position n is port n of the IOmcu on both versions once the
+ * carrier it follows the version chosen on LAYOUT: GPIO 0 is J1-4 on V2 and
+ * J1-3 on V1.  J1-n is port 5 - n of the IOmcu on both versions once the
  * IOmcu has told its version (carrier_rev_known()).  Until then, as on an
  * IOmcu older than link 4.61, a port of J1 is named by its GPIO: `GPIO 15
  * PROG PORT 4`, `GPIO 15`.  J2 is the same on both versions and always has
@@ -146,7 +146,7 @@ void port_name_session(port_place_t at, port_name_form_t form, char *buf,
                        size_t cap);
 
 /**
- * @brief An output slot of the ESC wire with its place: `J2-3 SLOT 1`,
+ * @brief An output slot of the ESC wire with its place: `J2-2 SLOT 1`,
  *        `GPIO 2 SLOT 1`, or `SLOT 1` without a pin.
  * @param slot from 1
  * @param gpio its pin, PORT_NAME_NO_PIN for none

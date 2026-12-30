@@ -9,14 +9,15 @@
  *
  *
  * Under test: with V1 set, PROG PORT 1 chosen on the panel puts a pulse on
- * GPIO 15 and on no other pin, and on V2 on GPIO 0; a KST and a HITEC session
- * on it take GPIO 15; a change to V1 and back keeps each port's slew and
+ * GPIO 15 and on no other pin, and on V2 on GPIO 0; the row J1-n of the
+ * panel's list pulses the nth plug from the left and no other pin; a KST and
+ * a HITEC session on it take GPIO 15; a change to V1 and back keeps each port's slew and
  * endpoints and each watch on its GPIO, sets every FUNC to NONE and is saved;
  * V1 comes back from the kept record; the page refuses with BUSY while the
  * bank is ARMED or asked to arm, a session or the receiver line holds a port,
  * a supply is asked on or an update runs, and changes nothing then; pins the
  * silicon refuses leave the version and drive nothing; on V1 a
- * PWM output on J2-4 refuses PROG PORT 2, on V2 PROG PORT 1.
+ * PWM output on J2-1 refuses PROG PORT 2, on V2 PROG PORT 1.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -47,8 +48,11 @@
 #include "outputs_hw.h"
 #include "outputs_pages.h"
 #include "pico/stdlib.h"
+#include "port_name.h"
+#include "port_order.h"
 #include "port_park.h"
 #include "port_view.h"
+#include "ports_view.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_port.h"
@@ -370,7 +374,7 @@ static void view(void)
     port_view_set(&v);
 }
 
-/* A new panel linked to the IOmcu, PROG 5V on, @p proto on J2-4 or none. */
+/* A new panel linked to the IOmcu, PROG 5V on, @p proto on J2-1 or none. */
 static void panel_start(const char *proto)
 {
     fresh();
@@ -472,6 +476,35 @@ TEST_CASE(prog_port_1_pulses_on_gpio_15_on_v1_and_nowhere_else)
         drive(p);
         pulses_only_on(k_v2[p - 1u]);
     }
+}
+
+/* What a person reads, sees lit and taps on the panel, and the pin that then
+ * pulses on the IOmcu: row n of the list is J1-n, the position the drawing
+ * lights, and the GPIO of the nth plug from the left. */
+TEST_CASE(the_row_named_j1_n_pulses_the_nth_plug_from_the_left_alone)
+{
+    static const uint8_t k_left[2][4] = { { 14u, 13u, 0u, 15u },
+                                          { 15u, 14u, 13u, 0u } };
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        for (unsigned row = 0u; row < 4u; ++row) {
+            char want[24], got[24];
+            iomcu_new();
+            if (rev == OUTBIND_RBMOD_V1) {
+                CHECK_EQ(set_rev(LINK_BR_V1), 0u);
+            }
+            panel_start(NULL);
+            rbmod_told();
+            const uint8_t port = port_order_port(row, LINK_PG_PORTS_MAX);
+            port_name_listed(port, got, sizeof(got));
+            (void)snprintf(want, sizeof(want), "J1-%u PROG PORT", row + 1u);
+            CHECK_STR_EQ(got, want);
+            CHECK_EQ(ports_view_lit_port(port), PORTS_J1(row + 1u));
+            choose(port);
+            drive(port);
+            pulses_only_on(k_left[rev - 1u][row]);
+        }
+    }
+    outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
 }
 
 /* The wire drivers: what they took, and a clock. */
@@ -797,14 +830,14 @@ TEST_CASE(pwm04_refuses_the_port_on_gpio_0_whatever_its_number)
     panel_start("SERVO PWM");
     rbmod_told();
     CHECK(prog_choice_refusal(1u, why, sizeof(why)));
-    CHECK_STR_EQ(why, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
+    CHECK_STR_EQ(why, "J1-4 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)");
     CHECK(!prog_choice_refusal(2u, NULL, 0u));
     CHECK_EQ(set_rev(LINK_BR_V1), 0u);
     panel_start("SERVO PWM");
     rbmod_told();
     CHECK(!prog_choice_refusal(1u, NULL, 0u));
     CHECK(prog_choice_refusal(2u, why, sizeof(why)));
-    CHECK_STR_EQ(why, "J1-2 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
+    CHECK_STR_EQ(why, "J1-3 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)");
     CHECK(!prog_choice_pick(2u));
     /* GPIO 14 and 15 are slice 7, ports 1 and 4 here: one is chosen. */
     choose(1u);
@@ -819,6 +852,7 @@ int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
     RUN(prog_port_1_pulses_on_gpio_15_on_v1_and_nowhere_else);
+    RUN(the_row_named_j1_n_pulses_the_nth_plug_from_the_left_alone);
     RUN(a_kst_session_on_prog_port_1_takes_gpio_15_on_v1);
     RUN(a_hitec_session_on_prog_port_1_takes_gpio_15_on_v1);
     RUN(a_change_and_back_keeps_every_value_on_its_gpio);

@@ -2498,6 +2498,12 @@ UI_TEXT(CREV_UNREAD_OLD, 66,
 UI_TEXT(CREV_FOLLOWED, 0,
     "The port numbers now follow carrier V%u, each on its GPIO.",
     "Die Portnummern folgen jetzt Carrier V%u, jede auf ihrem GPIO.")
+/* A notice in the band, once on a panel whose settings an image before
+ * 0.24.2 kept: the positions are counted from the left, and no kept number
+ * moves. */
+UI_TEXT(CREV_FROM_LEFT, 94,
+    "J1 and J2 now count 1 to 4 from the left. No setting changed.",
+    "J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung geändert.")
 UI_TEXT(CREV_WHY_LOCKED, 0,
     "The carrier's version changes on SAFE only: DISARM and switch every supply off.",
     "Die Carrier-Version wechselt nur bei SAFE: DISARM und alle Versorgungen ausschalten.")
@@ -2535,8 +2541,8 @@ UI_TEXT(PV_RAIL_B, 0,
     "+ RAIL B",
     "+ SCHIENE B")
 UI_TEXT(PV_WHERE, 0,
-    "J1, J2: BOTTOM WALL, RIGHT",
-    "J1, J2: UNTERE WAND, RECHTS")
+    "J1, J2: BOTTOM WALL, RIGHT. 1 IS LEFT",
+    "J1, J2: UNTERE WAND, RECHTS. 1 IST LINKS")
 UI_TEXT(PV_RAILS, 0,
     "RAILS A AND B: PD MINI ON J8",
     "SCHIENEN A UND B: PD MINI AN J8")
@@ -19727,6 +19733,12 @@ UI_SETTING_LABEL(SET_RBMOD_REV,
 UI_SETTING_HELP(SET_RBMOD_REV,
     "The carrier's version the port numbers are of: 1 V1, 2 V2",
     "Carrier-Version, zu der die Portnummern gehören: 1 V1, 2 V2")
+UI_SETTING_LABEL(SET_RBMOD_LEFT,
+    "rbmod count from the left told",
+    "rbmod-Zählung von links gemeldet")
+UI_SETTING_HELP(SET_RBMOD_LEFT,
+    "0: the panel still has to say so, 1: said, or a new panel",
+    "0: das Panel meldet es noch, 1: gemeldet oder neues Panel")
 UI_SETTING_LABEL(SET_RBMOD_SAID,
     "On the rbmod carrier",
     "Auf dem rbmod-Carrier")

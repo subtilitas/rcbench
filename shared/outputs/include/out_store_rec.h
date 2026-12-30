@@ -89,10 +89,10 @@ extern "C" {
 #define OUT_STORE_VERSION_V3 3u   /**< version 3, one-page slots */
 
 /** @brief out_store_t::order of a record whose port numbers follow the
- *         rbmod carrier's J1 positions. */
+ *         rbmod carrier's J1, port n on position 5 - n. */
 #define OUT_STORE_ORDER_POSITIONS 1u
-/** @brief out_store_t::order of a record of a V1 carrier: J1's positions as
- *         V1 wires them (link 4.61).  An image before 4.61 takes it for a
+/** @brief out_store_t::order of a record of a V1 carrier: J1 as V1 wires it
+ *         (link 4.61).  An image before 4.61 takes it for a
  *         record of the order before 4.48. */
 #define OUT_STORE_ORDER_V1 2u
 

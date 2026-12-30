@@ -4,7 +4,7 @@
  *
  * The carrier's signal connectors as the bottom wall of the bench case
  * shows them, the operator facing the display: J2, then J1, each position
- * a card, positions 4 to 1 left to right.  A card is 115 x 120px: its
+ * a card, positions 1 to 4 left to right.  A card is 115 x 120px: its
  * number in 10 x 20, its role in 12 x 24, the GPIO in 8 x 16 and what it
  * carries now in 8 x 16, or 6 x 12 where that is too wide.  Under each run
  * of positions on one + net a bracket names the net.  Under them the other

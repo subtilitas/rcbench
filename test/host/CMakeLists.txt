@@ -2816,6 +2816,9 @@ rcbench_suite(port_ref)
 rcbench_suite(port_name)
 # The order of ports and outputs in lists and in the grid (port_order.h).
 rcbench_suite(port_order)
+# The carrier's wires against the names of its positions, and the notice that
+# the count is from the left (carrier_rev.h, sensors_watch.h).
+rcbench_suite(port_wires)
 rcbench_suite(servo_node_target)
 # LIVE, SWEEP and RUDDER on a servo node port: the session on the node's
 # controller (servo_node_link.h) and the port's checks, readings and READY

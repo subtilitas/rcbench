@@ -99,7 +99,7 @@ TEST_CASE(a_name_too_long_for_its_column_starts_beside_the_port)
 
 /** @brief The bench's port list on the rbmod carrier, open for the left
  *         aileron, in German: P1 of the right outer one, or no wide name.
- *  @param wide QUERRUDER RECHTS AUSSEN on J1-1, else RUDDER. */
+ *  @param wide QUERRUDER RECHTS AUSSEN on J1-4, else RUDDER. */
 static void bench_ports(bool wide)
 {
     with_glider();

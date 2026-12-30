@@ -535,8 +535,10 @@ static void defaults(bool held)
     bool moved = false;
     for (int i = 0; i < SETTING_COUNT; ++i) {
         if (!held && (settings_held((setting_id_t)i)
-                      || i == (int)SET_RBMOD_REV)) {
-            continue;       /* the carrier's version is no preference */
+                      || i == (int)SET_RBMOD_REV
+                      || i == (int)SET_RBMOD_LEFT)) {
+            continue;       /* the carrier's version and what the panel has
+                             * said of it are no preference */
         }
         float before = s.values[i];
         s.values[i] = DEF(i).def;
@@ -586,7 +588,12 @@ void settings_init(void)
      * every start until a save writes it (settings_sensors.h). */
     settings_sensors_unset(s.values);
     if (s.store && s.store->load) {
-        if (s.store->load(s.values, SETTING_COUNT)) {
+        /* Only a store that holds settings can lack this key: an older
+         * image's, whose panel has not said it yet. */
+        s.values[SET_RBMOD_LEFT] = 0.0f;
+        if (!s.store->load(s.values, SETTING_COUNT)) {
+            s.values[SET_RBMOD_LEFT] = DEF(SET_RBMOD_LEFT).def;
+        } else {
             /* Whatever came back has to satisfy the schema: a stored value
              * from an older build may be out of today's range.  One that is
              * no number is none: the default, in SENSORS the seed. */

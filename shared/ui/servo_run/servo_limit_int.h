@@ -561,6 +561,15 @@ void nr_port_line(unsigned k, char *out, size_t on);
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt);
 /**
+ * @brief The GPIO beside a programming port named by its position, for a
+ *        report: `J1-4 PROG PORT, GPIO 0`.  A report then says which wire it
+ *        was whatever the position is called.
+ *
+ * A line that names its GPIO, and one with no room for it, stays.
+ * @param out nr_run_lines()'s output line; follows.  @param on Its size.
+ */
+void nr_report_gpio(char *out, size_t on);
+/**
  * @brief The pulse rate a run records: on a node port the programming
  *        port's 50Hz, which the node runs whatever the local profile's
  *        rate; else @p local_hz.

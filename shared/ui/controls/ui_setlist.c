@@ -472,7 +472,7 @@ static void step_row(ui_setlist_t *sl, int index, int steps)
     }
     if (r.id == SET_OUT_MIN_US || r.id == SET_OUT_MAX_US) {
         step_pulse(r.id, steps);
-    } else {
+    } else if (sl->host->step == NULL || !sl->host->step(r.id, steps)) {
         settings_adjust(r.id, steps);
     }
     value_changed(sl, r.id);

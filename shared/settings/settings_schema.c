@@ -737,6 +737,17 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rbmod_rev", "",
         SET_CAT_COUNT, SET_TYPE_INT, 1, 2, 1, 2, NULL, 0 },
     /*
+     * Whether the panel has said that J1 and J2 count from the left
+     * (carrier_rev_follow()).  1, the default: a new panel has no other count
+     * to correct.  A store without the key is an older image's and gives 0
+     * (settings_init()); the first carrier read then shows the notice and
+     * sets 1.  In no category and in no settings file, and
+     * settings_reset_all() leaves it: it is what this panel has said.
+     */
+    [SET_RBMOD_LEFT] = {
+        "rbmod_left", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 1, 1, 1, NULL, 0 },
+    /*
      * The answer to IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h), a
      * board_ask_said_t: 0 none, 1 NO, 2 YES.  Either ends the question for
      * every IOmcu that reports board 1; YES has the carrier's image offered

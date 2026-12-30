@@ -106,7 +106,9 @@ TEST_CASE(every_setting_and_string_goes_out_and_comes_back)
     CHECK_EQ(sf_parse(g_text, n, &g_l, &line), SF_OK);
     CHECK_EQ(line, 0u);
     CHECK_EQ(g_l.refused_n, 0);
-    CHECK_EQ(g_l.taken, SETTING_COUNT - 1 + SETTING_TEXT_COUNT);
+    /* All but the derived SCL and what this panel has said (rbmod_left). */
+    CHECK_EQ(g_l.taken, SETTING_COUNT - 2 + SETTING_TEXT_COUNT);
+    g_want[SET_RBMOD_LEFT] = settings_def(SET_RBMOD_LEFT)->def;
     CHECK_EQ(g_l.head.format, 1u);
     CHECK_STR_EQ(g_l.head.version, "0.23.15");
     CHECK_STR_EQ(g_l.head.written, "2026-11-21 14:05:33 UTC");

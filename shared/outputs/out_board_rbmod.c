@@ -9,12 +9,18 @@
  * take it.  A pin a role uses is free in the catalogue; which role may use
  * it is the role table's to say (board_fix.h).
  *
- * The map.  PROGP0n is J1 position n and PWM0n is J2 position n, so a
- * name is the position the lead plugs into (the carrier's netlist):
+ * The map.  A position is counted from the left, as the closed case shows
+ * its bottom wall with the display towards the operator.  PROGP0n is the
+ * link's programming port n and PWM0n its output cell n: an order of its own,
+ * which the IOmcu's flash, the panel's settings and the plane files keep.
+ * Only the names, the drawings and the lists of the screens go by position:
  *
- *   PROGP01 to PROGP04   GP0, GP13, GP14, GP15   (J1 positions 1 to 4, V2)
+ *   J1 positions 1 to 4  GP15, GP14, GP13, GP0   (V2)
+ *                        GP14, GP13, GP0, GP15   (V1)
+ *   J2 positions 1 to 4  GP1, GP2, GP4, GP5
+ *   PROGP01 to PROGP04   GP0, GP13, GP14, GP15   (J1 positions 4 to 1, V2)
  *                        GP15, GP0, GP13, GP14   (the same, V1)
- *   PWM01 to PWM04       GP5, GP4, GP2, GP1      (J2 positions 1 to 4)
+ *   PWM01 to PWM04       GP5, GP4, GP2, GP1      (J2 positions 4 to 1)
  *   SDA01 / SCL01        GP16 / GP17 (I2C0, the sensor bus)
  *   SDA02 / SCL02        GP18 / GP19 (I2C1, not driven yet)
  *   PDMINI TX / RX       GP7 / GP6
@@ -29,11 +35,12 @@
  *   unused               GP20, GP26, GP27, GP28
  *
  * The schematic's net labels name the pins otherwise: GP0 PROGP04, GP13
- * to GP15 PROGP01 to PROGP03, GP2 PWM01 and GP5 PWM03.
+ * to GP15 PROGP01 to PROGP03, GP2 PWM01 and GP5 PWM03.  Pad 1 of either
+ * header, the square one, is position 4.
  *
  * The board exists as V1 (rev 1) and V2 (rev 2).  They differ in J1's order
  * and in the rows of J1 and J2: V2 has the signal on top and GND at the
- * bottom, V1 the other way round.  V1 routes J1 position 1 to GP26, an ADC
+ * bottom, V1 the other way round.  V1 routes J1 position 4 to GP26, an ADC
  * (analog-to-digital converter) pin that is not 5V tolerant, through R1; its
  * rework takes the lead to GP15.  GP26 is reserved as unused on both.
  * outbind_rbmod_rev_set() says which board it is.
@@ -77,27 +84,27 @@ const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
     { 28, 34, true,  OUTBIND_HOLD_NAMED, "unused" },
 };
 
-/** @brief J2, the same on V1 and V2: the servo outputs PWM01 to PWM04 on
+/** @brief J2, the same on V1 and V2: the servo outputs PWM04 to PWM01 on
  *         the PD mini's two rails. */
 #define RBMOD_J2                                                           \
-    { "J2", (uint8_t)OUTBIND_CONN_OUT, 4u, { 5u, 4u, 2u, 1u },              \
-      { "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",           \
-        "VCC_SERVOPORT_A" } }
+    { "J2", (uint8_t)OUTBIND_CONN_OUT, 4u, { 1u, 2u, 4u, 5u },              \
+      { "VCC_SERVOPORT_A", "VCC_SERVOPORT_A", "VCC_SERVOPORT_B",           \
+        "VCC_SERVOPORT_B" } }
 
 /** @brief J1 with position 1 to 4 on the GPIOs given: the programming ports
- *         PROGP01 to PROGP04 on the 5V of M7. */
+ *         PROGP04 to PROGP01 on the 5V of M7. */
 #define RBMOD_J1(...)                                                      \
     { "J1", (uint8_t)OUTBIND_CONN_PROG, 4u, { __VA_ARGS__ },               \
       { "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT", "VCC_PROGPORT" } }
 
-/** @brief J1 and J2 in their position order (the carrier's netlist), V2. */
+/** @brief J1 and J2, position 1 the leftmost from the front, V2. */
 static const outbind_conn_t k_conns[] = {
-    RBMOD_J1(0u, 13u, 14u, 15u), RBMOD_J2,
+    RBMOD_J1(15u, 14u, 13u, 0u), RBMOD_J2,
 };
 
 /** @brief The same on V1, its rework done. */
 static const outbind_conn_t k_conns_v1[] = {
-    RBMOD_J1(15u, 0u, 13u, 14u), RBMOD_J2,
+    RBMOD_J1(14u, 13u, 0u, 15u), RBMOD_J2,
 };
 
 /** @brief The other connectors, and GPIO 21, which is on none. */

@@ -44,7 +44,8 @@ TEST_CASE(every_schema_row_is_internally_consistent)
          * carrier's port order and stored NO, and the RECEIVER screen's bus and port, kept. */
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
                           || i == SET_RBMOD_PORTS
-                          || i == SET_RBMOD_SAID || i == SET_RBMOD_REV || i == SET_RX_BUS
+                          || i == SET_RBMOD_SAID || i == SET_RBMOD_REV
+                          || i == SET_RBMOD_LEFT || i == SET_RX_BUS
                           || i == SET_RX_PORT || i == SET_SBUS_IN_SCALE
                           || (i >= SET_RXP_MAP0 && i <= SET_RXP_MAP15);
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
@@ -187,8 +188,9 @@ TEST_CASE(a_store_holding_a_retired_key_loads_and_ignores_it)
     CHECK(!settings_dirty());
     for (int i = 0; i < SETTING_COUNT; ++i) {
         const setting_id_t id = (setting_id_t)i;
-        if (id == SET_BRIGHTNESS || id == SET_THEME || id == SET_PACK_CELLS) {
-            continue;
+        if (id == SET_BRIGHTNESS || id == SET_THEME || id == SET_PACK_CELLS
+            || id == SET_RBMOD_LEFT) {
+            continue;       /* the last: 0 of an older image's store */
         }
         /* Within 1e-5: coercion to the step can move a float's last bits. */
         if (fabsf(settings_get(id) - plain[i])
@@ -312,9 +314,9 @@ TEST_CASE(categories_partition_every_setting)
         total += n;
     }
     /* And the four INA3221 keys of 0.21 (settings_sensors.h), the
-     * rbmod carrier's port order, version and stored NO, the receiver's bus, port and S.BUS scale and the 16
-     * keys of the pass-through's map, in none. */
-    CHECK_EQ(total + 26, SETTING_COUNT);
+     * rbmod carrier's port order, version, count from the left and stored NO, the
+     * receiver's bus, port and S.BUS scale and the 16 keys of the pass-through's map, in none. */
+    CHECK_EQ(total + 27, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);

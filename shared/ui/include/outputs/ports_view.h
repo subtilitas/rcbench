@@ -6,7 +6,7 @@
  *
  * The view is the case in front of the operator, display towards them.
  * The connector wall is the bottom wall; left to right it holds the XT60,
- * the USB-C input, J2 and J1.  Each connector's positions run 4, 3, 2, 1
+ * the USB-C input, J2 and J1.  Each connector's positions run 1, 2, 3, 4
  * left to right, and a position's three pins stand signal on top (the
  * display side), + in the middle and GND at the bottom on V2, GND on top and
  * the signal at the bottom on V1 (outbind_roles_t::gnd_top).  A position is
@@ -53,7 +53,7 @@ extern "C" {
  */
 static inline int ports_view_pos(int i)
 {
-    return 4 - i;
+    return i + 1;
 }
 
 /** @brief Every J2 position. */
@@ -136,8 +136,8 @@ void ports_view_band_size(int px100, int *w, int *h);
  * @brief An entry of a port list beside J1 and J2: a key with its label in
  *        10 x 20 where it fits within 10px of either end, otherwise in
  *        8 x 16 broken at spaces over as many lines as it takes, centered
- *        in the key's height.  A refusal (J1-1 SHARES PWM SLICE 0 WITH
- *        J2-4 (GPIO 1)) keeps its port's name in the half-width key.
+ *        in the key's height.  A refusal (J1-4 SHARES PWM SLICE 0 WITH
+ *        J2-1 (GPIO 1)) keeps its port's name in the half-width key.
  * @param c the canvas, or NULL to measure only
  * @param r the key
  * @param label its label

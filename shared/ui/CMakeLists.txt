@@ -237,6 +237,7 @@ set(SRCS
     setup/sbk_rows.c
     setup/settings_panes.c
     setup/sensors_rows.c
+    setup/sensors_watch.c
     outputs/outputs_screen.c
     outputs/outputs_grid_draw.c
     outputs/outputs_node.c

@@ -384,8 +384,8 @@ TEST_CASE(a_node_session_on_the_carrier_names_the_node)
         ui_text_set_language(k[l].lang);
         settings_set(SET_SERVO_TARGET, 1.0f);
         show();
-        CHECK(stands("J1-1"));
-        CHECK(strstr(hitec_panel_port_line(0), "J1-1") != NULL);
+        CHECK(stands("J1-4"));
+        CHECK(strstr(hitec_panel_port_line(0), "J1-4") != NULL);
         on_node(0u, 5000u, RIO_PROG_OK);
         show();
         CHECK(stands(k[l].node));
@@ -459,7 +459,7 @@ TEST_CASE(a_release_of_anothers_session_names_its_board)
         CHECK_EQ(msg(), HITEC_PROG_MSG_RELEASED);
         char t[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
         CHECK_EQ(hitec_panel_message_lines(hitec_prog_message(model()), t), 2);
-        CHECK(strstr(t[0], node != 0 ? "NODE S3" : "J1-1") != NULL);
+        CHECK(strstr(t[0], node != 0 ? "NODE S3" : "J1-4") != NULL);
     }
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }

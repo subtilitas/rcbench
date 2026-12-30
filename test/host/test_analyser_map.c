@@ -146,8 +146,11 @@ TEST_CASE(every_board_maps_an_output_on_receiver_whichever_view_outputs_has)
         CHECK(scr->covered());
         tap_rect(rx_pick_row(4u));
         CHECK(!rx_pick_is_open());
-        CHECK_EQ(rxp_map_get(n - 1u), 5u);
-        rxp_out_name(n - 1u, name, sizeof(name));
+        /* The last face: the last channel, on the rbmod carrier the one on
+         * J2-4, GPIO 5, the first. */
+        const unsigned ch = (id == (unsigned)OUTBIND_BOARD_RBMOD) ? 0u : n - 1u;
+        CHECK_EQ(rxp_map_get(ch), 5u);
+        rxp_out_name(ch, name, sizeof(name));
         snprintf(want, sizeof(want), "%s <- CH5", name);
         analyser_map_text(n - 1u, text, sizeof(text));
         CHECK_STR_EQ(text, want);

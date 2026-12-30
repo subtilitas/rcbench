@@ -33,10 +33,10 @@
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 
 /** @brief The GPIO of J1's positions 1 to 4, by the version less 1. */
-static const uint8_t k_j1[2][4] = { { 15u, 0u, 13u, 14u },
-                                    { 0u, 13u, 14u, 15u } };
+static const uint8_t k_j1[2][4] = { { 14u, 13u, 0u, 15u },
+                                    { 15u, 14u, 13u, 0u } };
 /** @brief The GPIO of J2's positions 1 to 4, on both versions. */
-static const uint8_t k_j2[4] = { 5u, 4u, 2u, 1u };
+static const uint8_t k_j2[4] = { 1u, 2u, 4u, 5u };
 /** @brief The GPIO of the link's ports 1 to 4, by the version less 1. */
 static const uint8_t k_port[2][4] = { { 15u, 0u, 13u, 14u },
                                       { 0u, 13u, 14u, 15u } };
