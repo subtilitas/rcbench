@@ -36,7 +36,7 @@ with `TARGET`. The port's FUNC does not change. Only this pin moves. While the p
 the port, a write of the PROG page that changes that port's PIN or FUNC is
 refused with `BUSY` until CLOSE; writes to the other ports are not refused.
 
-On the rbmod carrier the ports are J1 positions 1 to 4, GPIO 0, 13, 14 and 15 on V2
+On the rbmod carrier the ports 1 to 4 are J1 positions 4 to 1, GPIO 0, 13, 14 and 15 on V2
 and GPIO 15, 0, 13 and 14 on V1 ([BOARD](Link.md#board)).
 Wiring: the receiver's signal to the signal pin of a position, its ground to the
 position's ground, its supply to the position's supply pin, which PROG_SUPPLY
@@ -615,7 +615,12 @@ and the OUTPUTS screen only post what the user taps.
   the frames that differ from the IOmcu's own `MAP`, only while the bench is
   SAFE, also with the pass-through off. A frame the IOmcu answers `BUSY` is
   sent again after 1000ms. A frame answered `BAD_VALUE` is not sent again until
-  the map changes, and an ON on that map ends at once.
+  the map changes or the outputs are bound anew, and an ON on that map ends at once.
+- `MAP` counts bank channels, and a binding of the outputs counts them. From a
+  write of the binding on, the panel sends no frame of the map and no `ENABLE` 1
+  and arms no pass-through until it has read the outputs back and moved each
+  entry with its output. An ON that waits for that ends after 3000ms with `OUTPUTS NOT READ: CHECK THE CAN`. `ENABLE`
+  stays 1 over a new binding, which the IOmcu takes only while SAFE.
 - `RX_PASS` registers 0 to 25 are read every 100ms while the ask stands or
   `ENABLE` reads 1, every 500ms otherwise. After 3 exchanges in a row without
   an answer the page counts as unknown and is tried every 100ms.

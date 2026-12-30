@@ -31,6 +31,28 @@ void pb_line(gfx_canvas_t *c, int x, int y, int w, const char *t,
                 1, GFX_ALIGN_LEFT);
 }
 
+/**
+ * @brief A port and the position there, whole in the largest face that takes
+ *        it: `GPIO 13: QUERRUDER RECHTS AUSSEN` has 32 cells.
+ * @param c    The canvas.
+ * @param y    Its top.
+ * @param t    The line.
+ * @param most The largest face: UI_FONT_BODY or UI_FONT_BAND.
+ * @param ink  Its colour.
+ */
+static void port_line(gfx_canvas_t *c, int y, const char *t,
+                      const gfx_font_t *most, gfx_color_t ink)
+{
+    const gfx_font_t *f = most;
+    if (gfx_text_width(f, t, 1) > CW) {
+        f = UI_FONT_BAND;
+    }
+    if (gfx_text_width(f, t, 1) > CW) {
+        f = UI_FONT_LABEL;
+    }
+    pb_line(c, CX, y, CW, t, f, ink);
+}
+
 /** @brief Text broken at spaces, 22px a row in the label face.
  *  @return The y under it. */
 int pb_para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
@@ -584,7 +606,7 @@ static void draw_other(gfx_canvas_t *c)
  */
 static void draw_running(gfx_canvas_t *c)
 {
-    char buf[80], port[8];
+    char buf[80], port[12];
     if (pb.over) {
         pf_draw_over(c, &pb.fine);
         if (pb_row_goes_on()) {     /* the next servo needs no hold */
@@ -842,6 +864,13 @@ static void draw_result(gfx_canvas_t *c)
     button(c, PLANE_C_GO_ON, 0, true, true);
 }
 
+/** @brief PLUG: the port of the button in place @p k, from 0.
+ *  @param k The place, under the batch's ports.  @return from 1 */
+static int plug_port(int k)
+{
+    return (int)pl_port_at((unsigned)k, pb.b.ports);
+}
+
 /**
  * @brief LOOK, PLUG and SIDE: what a person does by hand.
  * @param c The canvas.
@@ -867,28 +896,33 @@ static void draw_by_hand(gfx_canvas_t *c)
              : plug     ? TR(PB_PLUG_HOW)
              : pb.b.side ? ""
                          : TR(PB_SIDE_HOW), UI_TEXT);
-    for (int i = 1; plug && i <= (int)pb.b.ports; ++i) {
+    for (int k = 0; plug && k < (int)pb.b.ports; ++k) {
         char buf[32];
+        const int i = plug_port(k);
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
-        if (i == 1 || r.y != pl_rect(PLANE_C_PLUG, i - 1).y) {
-            int end = i;        /* the row's last part */
-            while (end < (int)pb.b.ports
-                   && pl_rect(PLANE_C_PLUG, end + 1).y == r.y) {
+        if (k == 0 || r.y != pl_rect(PLANE_C_PLUG, plug_port(k - 1)).y) {
+            int end = k;        /* the row's last part */
+            while (end + 1 < (int)pb.b.ports
+                   && pl_rect(PLANE_C_PLUG, plug_port(end + 1)).y == r.y) {
                 ++end;
             }
-            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, end), true);
+            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, plug_port(end)), true);
         }
-        ui_seg(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)), pb.plug == i,
-               UI_ACCENT, pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
+        /* GPIO 13 is wider than one of 4 buttons in 12 x 24. */
+        const char *at = pb_label(PLANE_C_PLUG, i, buf, sizeof(buf));
+        ui_seg(c, r, at, pb.plug == i, UI_ACCENT,
+               pl_pressed(PLANE_C_PLUG, i), true,
+               gfx_text_width(UI_FONT_BODY, at, 1) <= r.w ? UI_FONT_BODY
+                                                          : UI_FONT_BAND);
         if (pb.plug == i && who < PLANE_KEYS) {
             char name[48], line[80];
             (void)snprintf(line, sizeof(line), "%s: %s", buf,
                            pl_pos_name(plane_ctl_plane(), who, name,
                                        sizeof(name)));
-            pb_line(c, CX, pl_rect(PLANE_C_PLUG, (int)pb.b.ports).y + r.h + 10,
-                    CW, line, UI_FONT_BAND,
-                    UI_TEXT_DIM);
+            const int last = plug_port((int)pb.b.ports - 1);
+            port_line(c, pl_rect(PLANE_C_PLUG, last).y + r.h + 10, line,
+                      UI_FONT_BAND, UI_TEXT_DIM);
         }
     }
     button(c, PLANE_C_SKIP, 0, true, false);
@@ -911,20 +945,21 @@ static void draw_wire(gfx_canvas_t *c)
     }
     const bool tight = due > 4u;    /* a node's 9: a line each */
     y = pb_para(c, CX, y, CW, 5, TR(PB_WIRE_HOW), UI_TEXT) + 10;
-    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+    for (unsigned k = 0u; k < pb.b.ports; ++k) {
+        const unsigned i = pl_port_at(k, pb.b.ports) - 1u;
         if ((pb.b.due & (1u << i)) == 0u) {
             continue;
         }
-        char name[48], port[8], line[64];
+        char name[48], port[12], line[64];
         (void)snprintf(line, sizeof(line), "%s: %s",
                        pl_port_text(p, i + 1u, port, sizeof(port)),
                        pl_pos_name(p, pb.b.at[i], name, sizeof(name)));
         if (tight) {
-            pb_line(c, CX, y, CW, line, UI_FONT_BAND, UI_TEXT);
+            port_line(c, y, line, UI_FONT_BAND, UI_TEXT);
             y += 22;
             continue;
         }
-        pb_line(c, CX, y, CW, line, UI_FONT_BODY, UI_TEXT);
+        port_line(c, y, line, UI_FONT_BODY, UI_TEXT);
         pb_line(c, CX + 48, y + 26, CW - 48, p->pos[pb.b.at[i]].servo,
                 UI_FONT_BAND, UI_TEXT_DIM);
         y += 52;

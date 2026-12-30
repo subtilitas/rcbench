@@ -23,8 +23,8 @@
 #include "analyser_why_int.h"
 #include "link_pages_prog.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "port_view.h"
-#include "prog_choice.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
@@ -367,13 +367,14 @@ static uint8_t ask_bus(void)
 
 /**
  * @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1.
- * @return the port; 0 for a setting out of range
+ * @return the port; the list's first while none was chosen
  */
 static uint8_t port_id(void)
 {
     const int v = settings_get_int(SET_RX_PORT);
 
-    return (uint8_t)((v < 0 || v >= (int)LINK_PG_PORTS_MAX) ? 0 : v);
+    return (uint8_t)(v >= 0 && v < (int)LINK_PG_PORTS_MAX
+                         ? v : port_order_port(0u, LINK_PG_PORTS_MAX) - 1);
 }
 
 /**
@@ -421,18 +422,6 @@ static void bus_label(char *buf, size_t n)
 static void want_post(bool open)
 {
     rx_want_post(open, port_id(), ask_bus());
-}
-
-/**
- * @brief A port's name as the SERVO page gives it, `J1-2 PROG PORT`; a
- *        module `GPIO 14 PROG PORT 2`, `PROG PORT 2` while its pin is not known.
- * @param port 0 to LINK_PG_PORTS_MAX - 1
- * @param buf  Takes the name.
- * @param n    Its size.
- */
-static void port_text(uint8_t port, char *buf, size_t n)
-{
-    port_name_listed((unsigned)port + 1u, buf, n);
 }
 
 /**
@@ -526,6 +515,16 @@ static gfx_rect_t list_row(int i)
 }
 
 /**
+ * @brief The port in row @p i of the open port list.
+ * @param i the row, from 0
+ * @return the port, 0 to LINK_PG_PORTS_MAX - 1
+ */
+static uint8_t list_port_at(int i)
+{
+    return (uint8_t)(port_order_port((unsigned)i, LINK_PG_PORTS_MAX) - 1u);
+}
+
+/**
  * @brief The text of entry @p i of the open list.
  * @param i the entry, from 0
  * @param buf room for a port's name
@@ -537,7 +536,7 @@ static const char *list_text(int i, char *buf, size_t n)
     rxbus_id_t ids[RXBUS_COUNT];
 
     if (s.list_port) {
-        port_text((uint8_t)i, buf, n);
+        port_name_listed(list_port_at(i) + 1u, buf, n);
         return buf;
     }
     if (i == 0) {
@@ -572,7 +571,7 @@ static bool list_chosen(int i)
     rxbus_id_t ids[RXBUS_COUNT];
 
     if (s.list_port) {
-        return i == (int)port_id();
+        return list_port_at(i) == port_id();
     }
     if (i == 0) {
         return auto_chosen();
@@ -612,7 +611,7 @@ static void list_pick(int i)
     /* A pick is the user's choice, kept over a restart: each asks for a
      * save, as the picks of the SERVO screen do. */
     if (s.list_port) {
-        settings_set(SET_RX_PORT, (float)i);
+        settings_set(SET_RX_PORT, (float)list_port_at(i));
     } else if (i >= scale_first() && i < list_count()) {
         /* The scale changes how counts read, not the line: nothing is
          * asked of the control task, which reads the setting. */
@@ -1017,8 +1016,14 @@ static void leave(void)
  */
 static void tick(float dt_s)
 {
-    if (port_view_revision() != s.ports_rev || port_name_moved(&s.names)) {
+    const bool moved = port_name_moved(&s.names);
+    if (moved && s.list_open && s.list_port) {
+        list_set(false, false);     /* its rows name other ports now */
+        let_go();                   /* a finger on it chooses nothing */
+    }
+    if (moved || port_view_revision() != s.ports_rev) {
         s.ports_rev = port_view_revision();
+        want_post(true);            /* the list's first can be another port */
         ++s.rev;                    /* the port face names the port */
     }
     if (analyser_supply_tick(dt_s,
@@ -1035,20 +1040,6 @@ static void tick(float dt_s)
 }
 
 /* ----------------------------------------------------------------- drawing */
-
-/**
- * @brief The label of the decoder's last counter: wrong footers for S.BUS,
- *        wrong CRCs for the buses that carry one.
- * @return The label.
- */
-static const char *tail_label(void)
-{
-    if (shown_bus() == RXBUS_PPM) {
-        return TR(AN_STAT_BAD_SLOT);
-    }
-    return rxbus_tail_is_crc(shown_bus()) ? TR(AN_STAT_BAD_CRC)
-                                          : TR(AN_STAT_BAD_TAIL);
-}
 
 /**
  * @brief RAW DATA: the blocks stand where analyser_screen_raw_layout()
@@ -1273,7 +1264,7 @@ static void draw_right(gfx_canvas_t *c)
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.resyncs);
     stat_row(c, 3, TR(AN_STAT_RESYNC), s.have ? buf : "---");
     snprintf(buf, sizeof(buf), "%u", (unsigned)s.stats.bad_tail);
-    stat_row(c, 4, tail_label(), s.have ? buf : "---");
+    stat_row(c, 4, analyser_tail_label(shown_bus()), s.have ? buf : "---");
 
     snprintf(buf, sizeof(buf), "%u",
              (unsigned)(s.line.parity + s.line.framing + s.line.lost
@@ -1327,7 +1318,7 @@ static void draw_faces(gfx_canvas_t *c)
     } else {
         ui_choice_face_locked(c, bus_face(), rxbus_name(bus_id()));
     }
-    port_text(port_id(), buf, sizeof(buf));
+    port_name_listed(port_id() + 1u, buf, sizeof(buf));
     ui_choice_face(c, port_face(), buf, press_port,
                    s.list_open && s.list_port);
 }

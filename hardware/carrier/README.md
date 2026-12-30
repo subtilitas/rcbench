@@ -33,6 +33,7 @@ connectors and supplies.
 | `fabrication/rbmod-bom.csv` | the parts list: 17 rows, 31 parts, with the LCSC number of each surface-mounted part |
 | `fabrication/rbmod-cpl.csv` | the placement of the 17 surface-mounted parts, in mm |
 | `images/` | the board from both sides, the copper layers, and the pads by net from both sides |
+| `gen_pad_maps.py` | draws `images/pads-top.png` and `images/pads-bottom.png` from the board file |
 
 ![The four copper layers](images/copper-layers.png)
 
@@ -81,6 +82,18 @@ kicad-cli sch erc --severity-all -o out/erc.rpt kicad/rbmod.kicad_sch
 kicad-cli pcb drc --severity-all --schematic-parity -o out/drc.rpt \
   kicad/rbmod.kicad_pcb
 ```
+
+The two pad pictures need Python with matplotlib 3.10.8 and no KiCad. From the
+top of the repository:
+
+```bash
+uv run --with matplotlib==3.10.8 python hardware/carrier/gen_pad_maps.py
+uv run --with matplotlib==3.10.8 python hardware/carrier/gen_pad_maps.py --check
+```
+
+The script prints the position and the GPIO of each row of J1 and J2. `--check`
+writes nothing and ends with 1 where a picture differs from its file. A
+machine with another font renderer can draw the text differently.
 
 The files in `fabrication/` are exported from the files in `kicad/`. In the two
 tables the column names are those of a board house, and the parts list has an

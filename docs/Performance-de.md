@@ -440,7 +440,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.608 | 544 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.640 | 512 |
 | `control` | `control_task` | 6.144 | 4.256 | 848 |
 | `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
@@ -552,7 +552,7 @@ oben ist deshalb eine Untergrenze:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  525
+  527
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion

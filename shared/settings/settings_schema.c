@@ -737,6 +737,17 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rbmod_rev", "",
         SET_CAT_COUNT, SET_TYPE_INT, 1, 2, 1, 2, NULL, 0 },
     /*
+     * Whether the panel has said that J1 and J2 count from the left
+     * (carrier_rev_follow()).  1, the default: a new panel has no other count
+     * to correct.  A store without the key is an older image's and gives 0
+     * (settings_init()); the first carrier read then shows the notice, and
+     * its 4s or a tap on it set 1.  In no category and in no settings file, and
+     * settings_reset_all() leaves it: it is what this panel has said.
+     */
+    [SET_RBMOD_LEFT] = {
+        "rbmod_left", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 1, 1, 1, NULL, 0 },
+    /*
      * The answer to IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h), a
      * board_ask_said_t: 0 none, 1 NO, 2 YES.  Either ends the question for
      * every IOmcu that reports board 1; YES has the carrier's image offered
@@ -750,7 +761,8 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     /*
      * The RECEIVER screen's bus and programming port, chosen on that screen:
      * rx_bus 0 is AUTO, n is the bus with id n - 1 (rxbus.h), up to 8, PPM; rx_port is
-     * 0 to 3, the programming port the receiver is on.  AUTO opens S.BUS
+     * 0 to 3, the programming port the receiver is on, or 4 while none was
+     * chosen: the screen then takes the first of its list.  AUTO opens S.BUS
      * until the panel can find a bus.  In no category: on no SETUP screen
      * and in no category's reset.
      */
@@ -759,7 +771,7 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         SET_CAT_COUNT, SET_TYPE_INT, 0, 8, 1, 1, NULL, 0 },
     [SET_RX_PORT] = {
         "rx_port", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 4, 1, 4, NULL, 0 },
     /*
      * The S.BUS scale the RECEIVER screen reads counts with, chosen on that
      * screen: an sbus_scale_t, 0 FUTABA, 1 FRSKY, 2 RADIOLINK.  In no
@@ -768,6 +780,65 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_SBUS_IN_SCALE] = {
         "sbus_in_scale", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
+    /*
+     * The map of the receiver pass-through (rx_pass_map.h) by its outputs:
+     * rxp_out<n> is one output's entry, the GPIO in bits 9 to 14 over the
+     * entry's bits 0 to 8, 0 for none; the place n means nothing.  rxp_sum
+     * and rxp_sum_end are the sum of rxp_map0 to rxp_map15 in bits 0 to 15,
+     * 0 for none, and in bit 16 a phase that changes with every save of the
+     * map.  In no category, as rxp_map<n>.
+     */
+    [SET_RXP_SUM] = {
+        "rxp_sum", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131071, 1, 0, NULL, 0 },
+    [SET_RXP_OUT0] = {
+        "rxp_out0", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT1] = {
+        "rxp_out1", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT2] = {
+        "rxp_out2", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT3] = {
+        "rxp_out3", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT4] = {
+        "rxp_out4", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT5] = {
+        "rxp_out5", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT6] = {
+        "rxp_out6", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT7] = {
+        "rxp_out7", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT8] = {
+        "rxp_out8", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT9] = {
+        "rxp_out9", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT10] = {
+        "rxp_out10", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT11] = {
+        "rxp_out11", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT12] = {
+        "rxp_out12", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT13] = {
+        "rxp_out13", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT14] = {
+        "rxp_out14", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
+    [SET_RXP_OUT15] = {
+        "rxp_out15", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 32767, 1, 0, NULL, 0 },
     /*
      * The map of the receiver pass-through (rx_pass_map.h): rxp_map<n> is
      * bank channel n + 1's entry, as the RX_PASS page's MAP register
@@ -823,4 +894,7 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_RXP_MAP15] = {
         "rxp_map15", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 511, 1, 0, NULL, 0 },
+    [SET_RXP_SUM_END] = {
+        "rxp_sum_end", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 131071, 1, 0, NULL, 0 },
 };

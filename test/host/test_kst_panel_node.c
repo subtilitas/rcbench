@@ -264,7 +264,7 @@ static bool stands(const char *s)
 
 /* On the rbmod carrier the page before CONNECT, the session and its record
  * name the node's port, never a connector of the bench; the bench's own
- * session names J1-1. */
+ * session names J1-4. */
 TEST_CASE(a_node_session_on_the_carrier_names_the_node)
 {
     static const struct {
@@ -284,7 +284,7 @@ TEST_CASE(a_node_session_on_the_carrier_names_the_node)
             prog_choice_set_far_minor(LINK_MINOR_BOARD_REV);
             rbmod_told();
             ui_text_set_language(k[l].lang);
-            const char *want = node ? k[l].node : "J1-1";
+            const char *want = node ? k[l].node : "J1-4";
             if (node) {
                 on_node(0u, 5000u, RIO_PROG_OK);
             } else {
@@ -304,7 +304,7 @@ TEST_CASE(a_node_session_on_the_carrier_names_the_node)
             /* The record of a write there, by its own node. */
             kst_prog_t *p = kst_panel_model();
             p->journal_port = 0u;
-            p->journal_pin = 0u;    /* GPIO 0: J1-1 of the bench */
+            p->journal_pin = 0u;    /* GPIO 0: J1-4 of the bench */
             p->journal_node = node ? 3u : 0u;
             m.arg = (uint16_t)kst_prog_journal_arg(p);
             CHECK_EQ(kst_panel_message_lines(&m, t), 2);

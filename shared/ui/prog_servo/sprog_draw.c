@@ -927,9 +927,7 @@ static void draw_list(sprog_t *f, gfx_canvas_t *c)
     if (f->list.ports) {
         /* J1 and J2 right of the entries, the marked port's position lit,
          * the outputs' J2 when the mark is 0. */
-        const int32_t m = f->list.current;
-        const uint8_t lit = (m >= 1 && m <= 4) ? PORTS_J1(m)
-                            : (m == 0) ? PORTS_J2_ALL : 0u;
+        const uint8_t lit = ports_view_lit_port((int)f->list.current);
         const int px = f->area.x + 20 + (f->area.w - 30) / 2;
         const int py = ports_view_conn(c, px, f->area.y + LIST_TOP, true, 64,
                                        lit);

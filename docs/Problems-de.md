@@ -730,7 +730,7 @@ Problem 40
 - **Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt
   aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn
   PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE
-  PROG 2`, mit der Nummer des Ports.
+  PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`.
 - **Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport
   und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus,
   solange das gilt. Das Verlassen von SERVO behält den belegten Port.
@@ -819,18 +819,19 @@ Problem 45
 - **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1
   PROG-PORT`, und eine andere Position bewegt sich.
 - **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder
-  V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines älteren
-  Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:
+  V2](Carrier-de.md#v1-oder-v2)), oder auf dem Panel läuft ein älteres Image.
+  Ein Image `v0.24.2-rc2` oder älter zählt von rechts, eines 0.24.0 oder älter
+  gibt den Ports andere Nummern; bei einem V2:
 
-| Position an J1 | GPIO | Ab `v0.24.1-rc1` | 0.24.0 und älter |
-| --- | --- | --- | --- |
-| 1 | 0 | J1-1 | PROG-PORT 4 |
-| 2 | 13 | J1-2 | PROG-PORT 1 |
-| 3 | 14 | J1-3 | PROG-PORT 2 |
-| 4 | 15 | J1-4 | PROG-PORT 3 |
+| J1 von links | GPIO | Nach `v0.24.2-rc2` | `v0.24.1-rc1` bis `v0.24.2-rc2` | 0.24.0 und älter |
+| --- | --- | --- | --- | --- |
+| 1 | 15 | J1-1 | J1-4 | PROG-PORT 3 |
+| 2 | 14 | J1-2 | J1-3 | PROG-PORT 2 |
+| 3 | 13 | J1-3 | J1-2 | PROG-PORT 1 |
+| 4 | 0 | J1-4 | J1-1 | PROG-PORT 4 |
 
 - **Was du tust:** Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den
-  Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 rechts.
+  Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 links.
 - **Mehr:** [Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)
 
 ### Wie herum ein Servostecker an J1 und J2 gehört

@@ -26,7 +26,8 @@
 #include "link_pages_rx.h"
 #include "link_pages_status.h"
 
-#include "rbmod_told.h"
+#include "port_picks.h"
+#include "../../shared/ui/receiver/analyser_help_int.h"
 #include "../../shared/ui/receiver/analyser_screen_test.h"
 #include "../../shared/ui/supply/prog5v_box_test.h"
 
@@ -869,6 +870,115 @@ TEST_CASE(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one)
     settings_set(SET_SBUS_IN_SCALE, 0.0f);
 }
 
+/** @brief Whether one of the screen's lists is open. */
+static bool list_shows(void)
+{
+    analyser_help_view_t v;
+    analyser_help_view(&v);
+    return v.list;
+}
+
+/** @brief Whether the text @p t stands in the port list's row @p row. */
+static bool row_says(int row, const char *t)
+{
+    static gfx_color_t want[W * 24];
+    gfx_canvas_t m;
+    analyser_help_view_t v;
+    analyser_help_view(&v);
+    const gfx_rect_t r = { v.port.x, (int16_t)(64 + row * 48), v.port.w, 48 };
+    const gfx_font_t *f = ui_choice_text_font(48, r.w - 8 - 24, t);
+    const int w = gfx_text_width(f, t, 1), h = gfx_text_height(f, 1);
+    gfx_canvas_init(&m, want, w, h, w);
+    memset(want, 0, sizeof(want));
+    gfx_text(&m, 0, 0, t, f, 0xFFFFu, 1);
+    for (int y = r.y; y + h <= r.y + r.h; ++y) {
+        for (int x = r.x; x + w <= r.x + r.w; ++x) {
+            bool same = true, any = false;
+            gfx_color_t on = 0u;
+            for (int i = 0; same && i < w * h; ++i) {
+                const gfx_color_t p = fb[(y + i / w) * W + x + i % w];
+                if (want[i] == 0xFFFFu) {
+                    same = !any || p == on;
+                    on = p;
+                    any = true;
+                }
+            }
+            for (int i = 0; same && i < w * h; ++i) {
+                same = want[i] != 0u
+                       || fb[(y + i / w) * W + x + i % w] != on;
+            }
+            if (same && any) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Row n of the port list is J1-n, in its words and in what it chooses. */
+TEST_CASE(a_row_of_the_port_list_is_its_plug)
+{
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        fresh();
+        pick_carrier(rev);
+        push(false, false);
+        scr->tick(0.016f);
+        for (int row = 0; row < 4; ++row) {
+            char name[24];
+            tap_body(600, 30);
+            scr->render(&cv, 0);
+            (void)snprintf(name, sizeof(name), "J1-%d PROG PORT", row + 1);
+            for (int at = 0; at < 4; ++at) {
+                CHECK_EQ(row_says(at, name), at == row);
+            }
+            tap_body(600, 64 + row * 48 + 24);
+            const unsigned port = (unsigned)settings_get_int(SET_RX_PORT) + 1u;
+            CHECK_EQ(pick_gpio(port), k_pick_j1[rev - 1u][row]);
+        }
+    }
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_cancel_save();
+    pick_done();
+}
+
+/* The names move under the open port list: it closes, and the finger on it
+ * chooses nothing.  The bus list stays. */
+TEST_CASE(the_port_list_closes_when_a_name_moves)
+{
+    fresh();
+    settings_set(SET_RX_PORT, 2.0f);
+    settings_set(SET_SBUS_IN_SCALE, 2.0f);
+    pick_carrier(OUTBIND_RBMOD_V2);
+    push(false, false);
+    scr->tick(0.016f);
+    tap_body(600, 30);
+    CHECK(list_shows());
+    scr->tick(0.016f);
+    CHECK(list_shows());
+    /* Where the bus list has its first scale. */
+    touch_event_t e = { TOUCH_EVENT_DOWN,
+                        { 1u, SCALE_X, SCALE_ROW_Y(0), 40 }, 0u };
+    scr->event(&e);
+    rbmod_untold(BOARD_REV_NONE);
+    scr->tick(0.016f);
+    CHECK(!list_shows());
+    e.type = TOUCH_EVENT_MOVE;
+    scr->event(&e);
+    e.type = TOUCH_EVENT_UP;
+    scr->event(&e);
+    CHECK_EQ(settings_get_int(SET_RX_PORT), 2);
+    CHECK_EQ(settings_get_int(SET_SBUS_IN_SCALE), 2);
+    tap_body(BUS_FACE_X, BUS_FACE_Y);
+    CHECK(list_shows());
+    rbmod_told();
+    scr->tick(0.016f);
+    CHECK(list_shows());
+    settings_set(SET_RX_PORT, 0.0f);
+    settings_set(SET_SBUS_IN_SCALE, 0.0f);
+    settings_cancel_save();
+    pick_done();
+}
+
 /* Pins: each setting a tap on RECEIVER writes asks for a save, so a restart
  * keeps it: the port list, a bus row, AUTO and the three scale rows.  A tap
  * that writes nothing (outside a list) asks for nothing. */
@@ -1091,6 +1201,8 @@ int main(void)
     RUN(a_line_that_does_not_listen_shows_no_counts);
     RUN(an_unsafe_refusal_says_which_of_its_two_causes_it_is);
     RUN(the_sbus_bus_list_ends_with_the_scale_rows_and_a_tap_sets_one);
+    RUN(a_row_of_the_port_list_is_its_plug);
+    RUN(the_port_list_closes_when_a_name_moves);
     RUN(every_pick_on_receiver_asks_for_a_save);
     RUN(a_bus_with_no_scale_has_a_shorter_list);
     RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);

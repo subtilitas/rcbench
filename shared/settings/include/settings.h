@@ -291,14 +291,34 @@ typedef enum {
                                    too: 2 */
     SET_RBMOD_REV,            /**< the carrier's version the port numbers
                                    are of: 1 V1, 2 V2 */
+    SET_RBMOD_LEFT,           /**< the count of J1 and J2 from the left has
+                                   been told: 0 not yet, 1 yes */
     /* --- the question about the rbmod carrier (board_ask.h) ------------ */
     SET_RBMOD_SAID,           /**< the answer: 0 none, 1 NO, 2 YES */
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,               /**< 0 AUTO, else a bus's number + 1 */
-    SET_RX_PORT,              /**< the programming port it is on, 0 to 3 */
+    SET_RX_PORT,              /**< the programming port it is on, 0 to 3; 4 none chosen */
     SET_SBUS_IN_SCALE,        /**< 0 FUTABA, 1 FRSKY, 2 RADIOLINK */
-    /* --- the receiver pass-through's map, one bank channel a key
-     *     (rx_pass_map.h) ----------------------------------------------- */
+    /* --- the receiver pass-through's map (rx_pass_map.h): one output a
+     *     key, then one bank channel a key, between two sums of the second.
+     *     A save writes them in this order ------------------------------- */
+    SET_RXP_SUM,              /**< the channels' sum, written before them */
+    SET_RXP_OUT0,
+    SET_RXP_OUT1,
+    SET_RXP_OUT2,
+    SET_RXP_OUT3,
+    SET_RXP_OUT4,
+    SET_RXP_OUT5,
+    SET_RXP_OUT6,
+    SET_RXP_OUT7,
+    SET_RXP_OUT8,
+    SET_RXP_OUT9,
+    SET_RXP_OUT10,
+    SET_RXP_OUT11,
+    SET_RXP_OUT12,
+    SET_RXP_OUT13,
+    SET_RXP_OUT14,
+    SET_RXP_OUT15,
     SET_RXP_MAP0,
     SET_RXP_MAP1,
     SET_RXP_MAP2,
@@ -315,6 +335,7 @@ typedef enum {
     SET_RXP_MAP13,
     SET_RXP_MAP14,
     SET_RXP_MAP15,
+    SET_RXP_SUM_END,          /**< the channels' sum, written after them */
 
     SETTING_COUNT
 } setting_id_t;
@@ -559,7 +580,7 @@ void settings_set_armed(settings_armed_fn fn);
  * @param id The setting.
  * @return True for SET_SCREEN_ROT, SET_PDMINI_EN, SET_PDMINI_TX, SET_PDMINI_RX,
  *         SET_PDMINI_BAUD, SET_I228_SRC, SET_PNODE_UOHM, SET_SBUS_OUT_SCALE and
- *         SET_RXP_MAP0 to SET_RXP_MAP15.
+ *         SET_RXP_SUM to SET_RXP_SUM_END.
  */
 bool settings_safe_only(setting_id_t id);
 

@@ -20,6 +20,7 @@
 #include "link_version.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_map.h"
 #include "ui_text.h"
 
@@ -75,6 +76,7 @@ static void fresh_link(uint16_t minor)
     g_hw_line = true;
     g_minor = minor;
     rx_pass_link_init(&g_l);
+    rx_pass_told(&g_l);
     rx_pass_link_set_stop_source(&g_l, stops_now);
     rx_pass_link_came_up(&g_l, minor, LINK_CAP_RECEIVER);
 }

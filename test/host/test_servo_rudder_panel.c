@@ -498,7 +498,7 @@ TEST_CASE(the_state_line_names_no_source_stale_and_connected)
     to_rudder();
     CHECK_STR_EQ(rudder_line(1, line, sizeof(line)), "PULSE 1500us");
     CHECK_STR_EQ(rudder_line(2, line, sizeof(line)),
-                 "NO ZERO SET: HOLD SET ZERO AT CENTER");
+                 "NO ZERO SET: TAP ZERO AT CENTER");
     CHECK_STR_EQ(rudder_line(3, line, sizeof(line)), "ARM FIRST");
     CHECK_STR_EQ(rudder_line(4, line, sizeof(line)), "");
     CHECK_STR_EQ(rudder_line(-1, line, sizeof(line)), "");
@@ -643,7 +643,7 @@ static void dropped(void)
     CHECK(!g->have[0]);
     CHECK(!g->have[1]);
     CHECK_STR_EQ(rudder_line(2, line, sizeof(line)),
-                 "NO ZERO SET: HOLD SET ZERO AT CENTER");
+                 "NO ZERO SET: TAP ZERO AT CENTER");
 }
 
 /* A zero and a MAX taken on the AS5600 are dropped when ANGLE SOURCE turns

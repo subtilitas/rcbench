@@ -562,7 +562,7 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
 {
     const plane_sum_side_t *e = &s->row[ps.row].side[i];
     card_t k = { c, ps_card_rect(i), 0 };
-    char buf[64], name[48], port[8];
+    char buf[64], name[48], port[12];
     ui_card(c, k.r, UI_PANEL);
     const plane_row_t *r = &ps_data()->row[e->key];
     const int w = k.r.w - 20;

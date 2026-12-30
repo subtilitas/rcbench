@@ -19,6 +19,7 @@
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "port_name.h"
+#include "port_order.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
 #include "ports_view.h"
@@ -525,10 +526,12 @@ static void draw_popup(gfx_canvas_t *c)
     }
     for (int n = 0; n < (int)outputs_screen_port_entries(); ++n) {
         const int i = (int)OUTBIND_PROTOS + n;
+        const int port = port_order_port((unsigned)n,
+                                         outputs_screen_port_entries()) - 1;
         char name[24];
-        outputs_port_name((uint8_t)n, name, sizeof(name));
+        outputs_port_name((uint8_t)port, name, sizeof(name));
         ui_choice_row(c, ou_pop_row_rect(i), name,
-                      outputs_screen_port_shown() == n,
+                      outputs_screen_port_shown() == port,
                       ui_press_on(&s.press, HIT_POP)
                           && s.hit_index == i);
     }
@@ -547,7 +550,7 @@ static void draw_ports(gfx_canvas_t *c)
     uint8_t lit = 0u;
     const int port = outputs_screen_port_shown();
     if (port >= 0 && port < 4) {
-        lit = PORTS_J1(port + 1);
+        lit = ports_view_lit_port(port + 1);
     } else {
         const outbind_proto_t *p = ou_chosen_proto();
         const outbind_proto_t *all = outbind_protos();

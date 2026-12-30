@@ -15,6 +15,7 @@
 
 #include "esc_wire_node.h"
 #include "link_pages_esc.h"
+#include "port_picks.h"
 #include "link_pages_power.h"
 #include "port_ref.h"
 #include "rio_esc.h"
@@ -198,10 +199,50 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_targets)
     ewp_connect_row(0);
     ewp_choice_done(1);
     CHECK_EQ(esc_wire_node_k(false), 0u);
-    CHECK_EQ(ewp_s.target_at, 1u);
+    CHECK_EQ(ewp_target(), 1u);
     ewp_connect_values(&c);
     CHECK_EQ(c.target, LINK_EW_TARGET_PORT);
     node_clear();
+}
+
+/* On the carrier the list runs J2-1 to J2-4, then J1-1 to J1-4, whatever the
+ * order the IOmcu's binding has, and CONNECT takes that plug's target. */
+TEST_CASE(a_row_of_the_port_list_is_its_plug)
+{
+    static const uint8_t k_j2[4] = { 1u, 2u, 4u, 5u };
+    static const uint8_t k_slot[4] = { 5u, 4u, 2u, 1u };  /* slots 1 to 4 */
+    session_up(up_am_rig);
+    node_clear();
+    for (uint8_t rev = OUTBIND_RBMOD_V1; rev <= OUTBIND_RBMOD_V2; ++rev) {
+        esc_wire_target_t t[8];
+        pick_carrier(rev);
+        for (unsigned i = 0u; i < 4u; ++i) {
+            t[i] = (esc_wire_target_t){ (uint16_t)i, k_slot[i] };
+            t[4u + i] = (esc_wire_target_t){
+                (uint16_t)(LINK_EW_TARGET_PORT | i), pick_gpio(i + 1u) };
+        }
+        esc_wire_panel_set_targets(t, 8u, true);
+        for (int row = 0; row < 8; ++row) {
+            char want[24];
+            esc_prog_connect_t c;
+            ewp_connect_row(0);
+            CHECK_EQ(ewp_s.t.ch_count, 8);
+            if (row < 4) {
+                (void)snprintf(want, sizeof(want), "J2-%d", row + 1);
+            } else {
+                (void)snprintf(want, sizeof(want), "J1-%d PROG PORT", row - 3);
+            }
+            CHECK_STR_EQ(ewp_s.t.ch_labels[row], want);
+            ewp_choice_done(row);
+            ewp_connect_values(&c);
+            const bool port = (c.target & LINK_EW_TARGET_PORT) != 0u;
+            const unsigned at = c.target & 3u;
+            CHECK_EQ(port, row >= 4);
+            CHECK_EQ(port ? pick_gpio(at + 1u) : k_slot[at],
+                     row < 4 ? k_j2[row] : k_pick_j1[rev - 1u][row - 4]);
+        }
+    }
+    pick_done();
 }
 
 /** @brief @p s of a hold of CONNECT, the feed kept as it is. */
@@ -370,6 +411,7 @@ int main(void)
     RUN(every_reason_names_the_port);
     RUN(a_switched_supply_that_switches_other_ports_off_is_refused);
     RUN(the_port_row_lists_node_ports_after_the_local_targets);
+    RUN(a_row_of_the_port_list_is_its_plug);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(the_port_row_keeps_every_node_port_reachable);
     RUN(a_node_port_takes_the_node_rails_limits);

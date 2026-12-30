@@ -29,6 +29,7 @@
 #include "link_pages_rx.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_rig.h"
 
 static rx_pass_link_t g_l;
@@ -110,6 +111,7 @@ static void fresh_link(void)
     g_stops = 0u;
     g_deaf_after_en1 = false;
     rx_pass_link_init(&g_l);
+    rx_pass_told(&g_l);
     rx_pass_link_set_stop_source(&g_l, stops_now);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX_PASS, LINK_CAP_RECEIVER);
 }

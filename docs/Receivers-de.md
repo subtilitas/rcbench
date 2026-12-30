@@ -24,8 +24,8 @@ und 4 bedienen die Empfänger-Pages nicht.
 ## Einen Empfänger anschließen
 
 Der Empfänger hängt an einer Position von J1 auf dem rbmod-Carrier. Die
-Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 0,
-13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
+Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 15,
+14, 13 und 0, bei V1 GPIO 14, 13, 0 und 15, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
 | Empfänger | J1, Position n |
 | --- | --- |
@@ -42,7 +42,8 @@ eingestellte Spannung muss für beide passen
 1. Öffne RECEIVER im Menü. Der IOmcu öffnet die Leitung auf dem Port, der im
    Port-Feld rechts der Reiter gewählt ist, und hält sie, solange die Seite oben ist.
 2. Wähle den Port im Port-Feld. Es nennt ihn wie die Seite SERVO,
-   `J1-2 PROG-PORT`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
+   `J1-2 PROG-PORT`. Solange keiner gewählt ist, gilt der erste der Liste: J1-1 auf
+   dem rbmod-Carrier, Port 1 auf einem anderen Board. Ein Portwechsel schließt die Leitung und öffnet sie neu.
 3. Schalte die Versorgung des Empfängers mit PROG 5V EIN ein, ein 2s-Halten im
    linken Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
    Versorgung aller vier Ports gemeinsam; beim Verlassen von RECEIVER wird sie
@@ -54,7 +55,7 @@ Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM, ein Tipp auf 
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
 oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), `rx_port` den Port, 0 bis
-3. Jede Wahl im Bus-Feld und im Port-Feld bittet um ein Speichern.
+3, oder 4, solange keiner gewählt ist. Jede Wahl im Bus-Feld und im Port-Feld bittet um ein Speichern.
 
 ### AUTO
 
@@ -456,7 +457,8 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    keinen Kanal und stehen nicht auf dem Reiter. Auf einem Board, dessen Bildschirm OUTPUTS
    das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
-   bleibt nach einem Neustart.
+   bleibt nach einem Neustart. Wird unter OUTPUTS ein anderer Ausgang belegt oder
+   freigegeben, behält dieser seinen Kanal; ein neu belegter Ausgang hat keinen.
 3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein Ausgang
    zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile sagt es.
    Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
@@ -604,7 +606,7 @@ und IOmcu aus main 0e3e9444b.
 | Graupner GR-16 | S.BUS | 100Hz; DROPPED, PARITY und LOST 0 |
 | RadioLink R8XM | S.BUS | 124Hz; DROPPED, PARITY und LOST 0, FRAMING 1 |
 
-Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an J2-2: das Servo
+Der GR-16 an PPM steuerte aus Kanal 3 ein Servo 1102HB an J2-3 (GPIO 4): das Servo
 lief ruhig, die Breiten in ROHDATEN stimmten mit dem Knüppel überein, und die
 Laufrichtung war richtig. Bei ausgeschaltetem Sender sendet der GR-16 an PPM
 seine Failsafe-Werte weiter: das Servo folgt ihnen, und der Zustand bleibt LIVE,

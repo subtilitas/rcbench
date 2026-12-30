@@ -196,7 +196,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         uint16_t map[LINK_RP_CHANNELS];
         const unsigned cmd = rx_pass_cmd_poll(&cport, &cbus);
 
-        rx_pass_map_poll(map);
+        rx_pass_link_take(&s_rxp_link, map);
         /* Before the ask, so an ON takes the scale shown now, and a change
          * since the ON ends it before anything else of the pass. */
         rx_pass_link_set_scale(&s_rxp_link,
@@ -301,6 +301,11 @@ bool rx_pass_servo_block(void)
 bool rx_pass_unconfirmed(void)
 {
     return rx_pass_link_unconfirmed(&s_rxp_link);
+}
+
+uint32_t rx_pass_rebound(void)
+{
+    return rx_pass_link_rebound(&s_rxp_link);
 }
 
 bool rx_pass_arm_ok(void)

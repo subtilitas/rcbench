@@ -13,7 +13,7 @@
 #include "out_bind.h"
 
 /**
- * @brief Draws the carrier's LAYOUT: J2 then J1, positions 4 to 1, the +
+ * @brief Draws the carrier's LAYOUT: J2 then J1, positions 1 to 4, the +
  *        nets, the other connectors, the carrier's version and the bottom wall.
  * @param c the canvas, the body under the band, cleared
  * @param r the carrier's roles; nothing for NULL

@@ -209,7 +209,7 @@ TEST_CASE(each_of_the_four_ports_is_chosen_and_kept_over_a_restart)
         port_name_bench_port(port, PORT_NAME_NO_PIN, PORT_NAME_LONG, line,
                        sizeof(line));
         char want[32];
-        snprintf(want, sizeof(want), "J1-%u PROG PORT", (unsigned)port);
+        snprintf(want, sizeof(want), "J1-%u PROG PORT", 5u - port);
         CHECK_STR_EQ(line, want);
     }
     /* OUTPUTS again, and past the last port nothing. */
@@ -321,7 +321,7 @@ TEST_CASE(the_funcs_follow_the_choice_one_ask_at_a_time)
      * takes no command but a release, so nothing reaches the outputs. */
     CHECK_EQ(prog_choice_want_target(), 3u);
     CHECK(!command_taken(prog_choice_want_target()));
-    /* J1-1 back to NONE first, so no two ports hold a slice. */
+    /* J1-4 back to NONE first, so no two ports hold a slice. */
     prog_choice_tick(g_ms);
     CHECK_EQ(g_asks, 1);
     CHECK_EQ(g_ask_port, 0u);
@@ -419,7 +419,7 @@ TEST_CASE(a_port_the_iomcu_cannot_drive_is_refused_once_settled)
     port_view_set_ask_state(port_view_ask_seq(), PROG_LINK_ASK_REFUSED);
     prog_choice_tick(g_ms);
     CHECK(prog_choice_no_drive(1u, b, sizeof(b)));
-    CHECK_STR_EQ(b, "J1-1 PROG PORT TAKES NO SERVO PWM: CHOOSE ANOTHER PORT");
+    CHECK_STR_EQ(b, "J1-4 PROG PORT TAKES NO SERVO PWM: CHOOSE ANOTHER PORT");
     CHECK(!prog_choice_no_drive(2u, b, sizeof(b)));
     CHECK_STR_EQ(b, "");
     view(pwm1);
@@ -471,31 +471,31 @@ TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
     view(on1);
     CHECK_EQ(prog_choice_want_target(), 1u);
 
-    /* J2-4 (GPIO 1) bound as a servo output: slice 0 is the binding's. */
+    /* J2-1 (GPIO 1) bound as a servo output: slice 0 is the binding's. */
     choose_named("SERVO PWM");
-    const int pos = 3;                       /* J2-4 (J2-1 is 0) */
+    const int pos = 0;                       /* J2-1 */
     tap(OU_GRID_X + (pos / OU_GRID_ROWS) * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2,
         OU_GRID_Y + (pos % OU_GRID_ROWS) * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2);
     CHECK_EQ(s_applied, 1);
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
-    CHECK_STR_EQ(line, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
+    CHECK_STR_EQ(line, "J1-4 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)");
     ui_text_set_language(UI_LANG_DE);
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
-    CHECK_STR_EQ(line, "J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)");
+    CHECK_STR_EQ(line, "J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)");
     ui_text_set_language(UI_LANG_EN);
     /* The order before 4.48: GPIO 0 is port 4, and the names say the GPIO. */
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS - 1u);
     CHECK(!prog_choice_refusal(1u, line, sizeof(line)));
     CHECK(prog_choice_refusal(4u, line, sizeof(line)));
-    CHECK_STR_EQ(line, "GPIO 0 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
+    CHECK_STR_EQ(line, "GPIO 0 SHARES PWM SLICE 0 WITH J2-1 (GPIO 1)");
     prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
-    /* The other ports are free; J1-1 takes no choice, has no TARGET,
+    /* The other ports are free; J1-4 takes no choice, has no TARGET,
      * and is asked back to NONE. */
     for (uint8_t port = 2u; port <= 4u; ++port) {
         CHECK(!prog_choice_refusal(port, NULL, 0u));
     }
     CHECK(!prog_choice_pick(1u));
-    /* J1-1 stays the destination, without a pulse: no command reaches
+    /* J1-4 stays the destination, without a pulse: no command reaches
      * the outputs in its place. */
     CHECK_EQ(prog_choice_want_target(), 1u);
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
@@ -536,14 +536,14 @@ static int warn_px_in(const gfx_color_t *px, gfx_rect_t r)
 }
 
 /* SERVO's PORT button on the carrier: each port's entry as OUTPUTS names
- * it, J1-1 beside a bound J2-4 with its refusal line and no pick, and
+ * it, J1-4 beside a bound J2-1 with its refusal line and no pick, and
  * a free port picked through prog_choice_pick().  The refused entry's
  * line is drawn in the warning colour. */
 TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
 {
     carrier(LINK_MINOR_RBMOD_PORTS);
     choose_named("SERVO PWM");
-    const int pos = 3;                       /* J2-4 (J2-1 is 0) */
+    const int pos = 0;                       /* J2-1 */
     tap(OU_GRID_X + (pos / OU_GRID_ROWS) * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2,
         OU_GRID_Y + (pos % OU_GRID_ROWS) * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2);
     CHECK_EQ(s_applied, 1);
@@ -555,11 +555,11 @@ TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
     char want[64];
     bool refused = false;
     CHECK(prog_choice_refusal(1u, want, sizeof(want)));
-    CHECK_STR_EQ(servo_screen_port_choice(1, &refused), want);
+    CHECK_STR_EQ(servo_screen_port_choice(4, &refused), want);
     CHECK(refused);
-    for (uint8_t port = 2u; port <= 4u; ++port) {
-        snprintf(want, sizeof(want), "J1-%u PROG PORT", (unsigned)port);
-        CHECK_STR_EQ(servo_screen_port_choice(port, &refused), want);
+    for (int row = 1; row <= 3; ++row) {
+        snprintf(want, sizeof(want), "J1-%d PROG PORT", row);
+        CHECK_STR_EQ(servo_screen_port_choice(row, &refused), want);
         CHECK(!refused);
     }
     /* The version moves under the open list, a finger on its last entry:
@@ -591,16 +591,16 @@ TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
     gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
     sv->tick(0.025f);
     sv->render(&c, 0);
-    CHECK(warn_px_in(px, servo_screen_port_choice_rect(1)) > 0);
+    CHECK(warn_px_in(px, servo_screen_port_choice_rect(4)) > 0);
     CHECK_EQ(warn_px_in(px, servo_screen_port_choice_rect(2)), 0);
     /* The refused entry takes no pick and leaves the list open. */
-    gfx_rect_t r = servo_screen_port_choice_rect(1);
+    gfx_rect_t r = servo_screen_port_choice_rect(4);
     sv_tap(sv, r.x + r.w / 2, r.y + r.h / 2);
     CHECK_EQ(prog_choice_port(), 0u);
     CHECK_EQ(servo_screen_port_choices(), 5);
-    r = servo_screen_port_choice_rect(2);
+    r = servo_screen_port_choice_rect(2);          /* J1-2, GPIO 14 */
     sv_tap(sv, r.x + r.w / 2, r.y + r.h / 2);
-    CHECK_EQ(prog_choice_port(), 2u);
+    CHECK_EQ(prog_choice_port(), 3u);
     CHECK_EQ(servo_screen_port_choices(), -1);
     done();
 }
@@ -628,12 +628,12 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     /* PORT PWM OFF is OFF whatever the 5V. */
     settings_set(SET_SERVO_PORT_PWM, 0.0f);
     CHECK(!prog_choice_want_pwm());
-    /* J1-2's entry with the box off, which is on SERVO and not here:
+    /* J1-3's entry with the box off, which is on SERVO and not here:
      * PORT PWM ON is taken and saved, the line says the pulse waits for
      * the box on SERVO, and no pulse is asked until the box reads ON. */
     prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
     tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
-    tap(OU_POP_X(1), OU_POP_ROW_Y(1));       /* PROG PORT 2 */
+    tap(OU_POP_X(1), OU_POP_ROW_Y(2));       /* J1-3, PROG PORT 2 */
     CHECK_EQ(outputs_screen_port_shown(), 1);
     CHECK_STR_EQ(reason(), "");
     (void)settings_save();
@@ -661,7 +661,7 @@ TEST_CASE(no_pulse_without_the_prog_5v)
     CHECK_STR_EQ(reason(), TR(OUT_PORT_PWM_NEEDS));
     CHECK(prog_choice_pick(1u));             /* another port */
     char on[64];
-    snprintf(on, sizeof(on), TR(OUT_PORT_TESTER_ON), "J1-1 PROG PORT");
+    snprintf(on, sizeof(on), TR(OUT_PORT_TESTER_ON), "J1-4 PROG PORT");
     CHECK_STR_EQ(reason(), on);
     /* The version not told: the port's GPIO. */
     rbmod_untold(BOARD_REV_OLD);
@@ -713,7 +713,7 @@ TEST_CASE(the_edges_take_no_buffer_and_ask_nothing_unread)
 }
 
 /* From a stored servo node target (NODE S1 to S9, 5 to 13) the carrier's
- * choice writes the setting again: OUTPUTS is 0 and PROG PORT n is n, both
+ * choice writes the setting again: OUTPUTS is 0 and port n is n, both
  * through prog_choice_pick() and through the PORT list's entries, though
  * prog_choice_port() reads every node target as 0. */
 TEST_CASE(a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier)
@@ -739,7 +739,9 @@ TEST_CASE(a_node_target_goes_back_to_outputs_and_each_port_on_the_carrier)
         CHECK_EQ(servo_screen_port_choices(), 1 + (int)LINK_PG_PORTS_MAX);
         const gfx_rect_t r = servo_screen_port_choice_rect(entry);
         sv_tap(sv, r.x + r.w / 2, r.y + r.h / 2);
-        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), entry);
+        /* J2, then J1-1 to J1-4: GPIO 15, 14, 13 and 0, ports 4 to 1. */
+        static const int k_port[5] = { 0, 4, 3, 2, 1 };
+        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), k_port[entry]);
         CHECK_EQ(servo_screen_port_choices(), -1);
         done();
     }

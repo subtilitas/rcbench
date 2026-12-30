@@ -205,7 +205,8 @@ static void page_step(ui_help_page_t *p)
         item(p, TR(PB_FORGET), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
         break;
     case PLANE_STEP_PLUG:
-        item(p, TR(PL_PORT), TX_HG_PB_PLUG, PLANE_C_PLUG, 1);
+        item(p, TR(PL_PORT), TX_HG_PB_PLUG, PLANE_C_PLUG,
+             (int)pl_port_at(0u, pb.b.ports));
         break;
     case PLANE_STEP_END:
         if (ps_shows()) {

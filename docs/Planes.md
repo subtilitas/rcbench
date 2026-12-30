@@ -146,7 +146,8 @@ so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old on
 ![Plug the next servo in](img/plane-batch-plug.png)
 
 When servos without a port are left, everything is off and the card says which servo to
-plug in. Choose the port, unplug the servo there, plug the new one in and tap PLUGGED
+plug in. The first port is marked for a servo without one: J1-1 on the rbmod carrier,
+`P1` on another board. Choose the port, unplug the servo there, plug the new one in and tap PLUGGED
 IN. Take the angle node off: the new servo goes to its center with a 2s hold of its own.
 After that, go on as in step 7. The rudders come last with RUDDER AUTO: lay the plane on
 its side for them, as the card says.
@@ -291,15 +292,16 @@ bound one, or a port the bench does not have.
 
 A port reads `S4` on a servo node and `J1-2` on the rbmod carrier. On a board
 whose pins are chosen it reads `P2`: PROG PORT 2, whose GPIO is on
-[OUTPUTS](Screens-bench.md#port-names). The carrier's ports read `P2` too while its version is not
-known. The plane's file always holds the number, `P2`.
+[OUTPUTS](Screens-bench.md#port-names). While the version of the carrier is not
+read, its ports read as on every screen by their wire, `GPIO 13`. The plane's file always holds the number of the link, `P1` to `P4`: on the carrier
+P n is J1-(5 - n), so `P1` is J1-4 ([Carrier: Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)).
 
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
 A port of the bench that cannot give the pulse has the reason in amber under it, and can be
 chosen all the same: the plane is stored, and a batch refuses to run on that port. On the
-rbmod carrier J1-1 reads `PWM SLICE IN USE` while J2-4 carries a PWM output, and every
+rbmod carrier J1-4 reads `PWM SLICE IN USE` while J2-1 carries a PWM output, and every
 port `IOMCU TOO OLD` with an IOmcu older than protocol 4.48. On a board wired by hand a
 port reads `PORT WITHOUT A PIN` or `NOT ON SERVO PWM`.
 
@@ -368,8 +370,8 @@ ONE SERVO and then a tap on a dot runs that servo alone and leaves the others ou
 servo left the button is gone; a tap on another dot takes that servo in again. PORT writes the
 ports of one connector of the carrier as `J1-1/2/3/4`.
 
-PORT is red, and the hold grey, while one of its ports gives no pulse: J2-4 of the
-carrier shares PWM slice 0 with J1-1, the IOmcu is older than protocol 4.48, or on a
+PORT is red, and the hold grey, while one of its ports gives no pulse: J2-1 of the
+carrier shares PWM slice 0 with J1-4, the IOmcu is older than protocol 4.48, or on a
 board wired by hand the port has no pin or is not on SERVO PWM. After
 a change of the port the meter's row is red with `BEING SET` for 3s at most, while
 the INA3221's channel is set for it; the hold is grey until it is over.

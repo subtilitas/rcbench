@@ -54,12 +54,12 @@ TEST_CASE(j1_and_j2_follow_the_connectors_position_order)
     /* Each name is its position. */
     static const char *const j1[4] = { "J1-1", "J1-2", "J1-3",
                                        "J1-4" };
-    static const uint8_t j1_gpio[4] = { 0u, 13u, 14u, 15u };
+    static const uint8_t j1_gpio[4] = { 15u, 14u, 13u, 0u };
     static const char *const j2[4] = { "J2-1", "J2-2", "J2-3", "J2-4" };
-    static const uint8_t j2_gpio[4] = { 5u, 4u, 2u, 1u };
+    static const uint8_t j2_gpio[4] = { 1u, 2u, 4u, 5u };
     static const char *const j2_rail[4] = {
-        "VCC_SERVOPORT_B", "VCC_SERVOPORT_B", "VCC_SERVOPORT_A",
-        "VCC_SERVOPORT_A" };
+        "VCC_SERVOPORT_A", "VCC_SERVOPORT_A", "VCC_SERVOPORT_B",
+        "VCC_SERVOPORT_B" };
     layout_pos_t p;
     for (int n = 0; n < 4; ++n) {
         CHECK(layout_screen_pos(0, n, &p));
@@ -100,11 +100,11 @@ TEST_CASE(a_servo_output_shows_the_protocol_bound_on_it)
     CHECK(outbind_toggle(&b, outbind_index_of(RBMOD, 1u)));
     outputs_screen_set_binding(&b);
     layout_pos_t p;
-    CHECK(layout_screen_pos(1, 2, &p));          /* J2 3: J2-1, GPIO 2 */
+    CHECK(layout_screen_pos(1, 1, &p));          /* J2-2, GPIO 2 */
     CHECK_STR_EQ(p.state, "SERVO PWM");
-    CHECK(layout_screen_pos(1, 3, &p));          /* J2 4: J2-4, GPIO 1 */
+    CHECK(layout_screen_pos(1, 0, &p));          /* J2-1, GPIO 1 */
     CHECK_STR_EQ(p.state, "DSHOT600 BIDIR");
-    CHECK(layout_screen_pos(1, 0, &p));
+    CHECK(layout_screen_pos(1, 3, &p));
     CHECK_STR_EQ(p.state, "OFF");
     CHECK(draw_guarded(-1));
 }

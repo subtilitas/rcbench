@@ -6,6 +6,7 @@
  */
 
 #include "sensors_rows.h"
+#include "sensors_watch.h"
 #include "sensors_rows_test.h"
 
 #include <math.h>
@@ -258,8 +259,10 @@ const char *sensors_rows_alert(char *buf, size_t n, sense_limit_link_ev_t ev,
         }
         char target[24] = "";
         if (watch > SENS_W_NONE && watch < SENS_W_COUNT) {
+            char at[16];
+            const bool place = sensors_watch_place(watch, at, sizeof(at));
             snprintf(target, sizeof(target), " (%s)",
-                     ui_setting_option(SET_INA_W(ch), watch));
+                     place ? at : ui_setting_option(SET_INA_W(ch), watch));
         }
         const unsigned ca = ((unsigned)ma + 5u) / 10u;
         snprintf(buf, n, TR(ALERT_SENSE_OVER),
@@ -306,12 +309,16 @@ const char *sensors_rows_trip_line(char *buf, size_t n, unsigned ch,
     if (ch >= (unsigned)SET_INA_CHANNELS) {
         return buf;
     }
-    /* The settings' own option names: the console is English. */
+    /* The settings' own option names: the console is English.  A place,
+     * J1-4, is the same in every language. */
     const setting_def_t *d = settings_def(SET_INA_W(ch));
     char target[24] = "";
     if (watch > SENS_W_NONE && watch < SENS_W_COUNT && d != NULL
         && d->options != NULL && watch < d->option_count) {
-        snprintf(target, sizeof(target), " (%s)", d->options[watch]);
+        char at[16];
+        const bool place = sensors_watch_place(watch, at, sizeof(at));
+        snprintf(target, sizeof(target), " (%s)",
+                 place ? at : d->options[watch]);
     }
     char peak[40] = "no window read";
     if (have) {

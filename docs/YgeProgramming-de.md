@@ -31,7 +31,7 @@ Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-POR
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
-| PORT | Programmier-Ports 1 bis 4, dann die Ports des Servo Moduls mit einem Programmierport (`MODUL S1` bis `MODUL S9`) | der erste |
+| PORT | Programmier-Ports 1 bis 4, dann die Ports des Servo Moduls mit einem Programmierport (`MODUL S1` bis `MODUL S9`) | der erste der Liste, J1-1 auf dem rbmod-Carrier |
 | VERSORGUNG | GESCHALTET, VON HAND | GESCHALTET |
 | SPANNUNG | 3.00V, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY für dieses Board, höchstens 20.00V | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0.05A, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY, höchstens 3.00A | Sollwert von SUPPLY |

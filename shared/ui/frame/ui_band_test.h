@@ -64,6 +64,17 @@ const char *ui_band_help_line(const ui_bench_status_t *st, ui_band_chip_t chip,
                               int i);
 
 /**
+ * @brief A chip's label for @p st.
+ * @param st the bench status
+ * @param chip the chip
+ * @param buf room for a formatted label
+ * @param n its size, bytes
+ * @return the label; "" for a chip with none
+ */
+const char *ui_band_chip_text(const ui_bench_status_t *st, ui_band_chip_t chip,
+                              char *buf, size_t n);
+
+/**
  * @brief The fill and the text colour ui_band_render() draws @p chip in for
  *        @p st, in the theme in force.
  *

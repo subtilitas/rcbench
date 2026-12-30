@@ -759,6 +759,7 @@ einer aus SENSE abgeleiteten Zuordnung behält die Datei `ch1` bis `ch3`.
 Solange die Ausgangsgruppe angesteuert wird, lässt sich die Zuordnung
 nicht schreiben; die Spalten bleiben daher über den gesamten Lauf gleich.
 LOGS gruppiert `out`, `port` und `supply` unter INA3221.
+Am rbmod-Carrier ist port n J1-(5 - n); out n ist der n-te belegte Ausgang, gezählt ab J2-4.
 
 ### WUCHTEN, die Läufe des Auswuchtmoduls
 
@@ -2241,8 +2242,8 @@ und `Tippe auf PORT und wähle einen PROG-PORT.`
 Am rbmod-Carrier mit IOmcu-Protokoll ab 4.48 kannst du vor VERBINDEN auf
 den Kopf des Reiters SERVO von KST (die Beschriftung PORT bei HITEC)
 tippen und einen Programmierport wählen. Die Pins
-sind fest: J1-1 GPIO 0, J1-2 GPIO 13, J1-3 GPIO 14, J1-4
-GPIO 15, J1 Positionen 1 bis 4 bei V2; bei V1 GPIO 15, 0, 13 und 14
+sind fest: J1-1 GPIO 15, J1-2 GPIO 14, J1-3 GPIO 13, J1-4
+GPIO 0 bei V2; bei V1 GPIO 14, 13, 0 und 15
 ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Die Liste zeichnet J1 und J2 rechts ihrer
 Einträge ([Die Ports neben einem Pin](Screens-setup-de.md#die-ports-neben-einem-pin)).
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
@@ -2252,7 +2253,7 @@ Solange ein Port gehalten wird, öffnet das Home-Feld
 PROGRAMMIERMODUS VERLASSEN. Während des Wechsels in den Programmiermodus
 oder zurück hat es keine Wirkung. Das Verlassen von SERVO erhält den
 gehaltenen Port, und der Arm-Chip des Bands nennt ihn auf jeder Seite:
-`SAFE PROG 2` in Bernsteinfarbe. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet
+`SAFE PROG 2` in Bernsteinfarbe, auf dem rbmod-Carrier `SAFE J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet
 auf ihrem eigenen Bildschirm wieder: von einem anderen
 SERVO-Funktionsbildschirm wechselt das Panel dorthin. KST und HITEC haben
 kein ARM. Auf den anderen SERVO-Bildschirmen und auf MOTOR & ESC ist ARM
@@ -2714,9 +2715,10 @@ der Port tut:
 | ein Modul mit wählbaren Pins | `GPIO 2 GPIO 4 SERVO PWM` | `GPIO 13 PROG-PORT 1` | `GPIO 13 PORT 1 PWM AUS` |
 | ein Modul, Pin nicht bekannt | `OUTPUTS` | `PROG-PORT 1` | `PROG-PORT 1 PWM AUS` |
 
-`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Port n
-ist bei beiden Versionen J1 Position n; der GPIO dahinter folgt der Version, die
-auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
+`J1-1` ist Position 1 des Steckers, den die Platine mit J1 beschriftet. Von
+vorn auf das geschlossene Gehäuse gesehen zählen die Positionen 1 bis 4 von links
+nach rechts, und jede Liste bietet sie in dieser Reihenfolge an. Der GPIO hinter
+einer Position folgt der Version, die auf LAYOUT gewählt ist ([Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)). Eine
 Textzeile nennt den Platz allein, `J1-1`, an einem Modul `PORT 1`. In die 20
 Zeichen einer Karte BEREIT passen `J1-1 PWM AUS` und `PROG-PORT 1 PWM AUS`. Der
 GPIO steht in den Zeichnungen von J1 und J2, auf LAYOUT und auf OUTPUTS.
@@ -2744,8 +2746,19 @@ der Zeit vor der Modulzeile ebenso. Am Carrier ist ein anderer GPIO als 0, 13, 1
 und 15 kein Programmierport des Prüfstands: Die Zeile lautet
 `GPIO 18 des Servo Moduls`.
 
-PORT n in einer Zeile „misst“ von SENSORS ist am Carrier J1-n; AUSGANG n dort und OUT n bei
-ZUORDNEN ist der n-te belegte Ausgang, nicht J2-n.
+Eine Zeile „misst“ von SENSORS nennt am Carrier dieselben Plätze, `J1-4` oder `J2-1`,
+und ihre Tasten gehen sie der Reihe nach durch: J2-1 bis J2-4, dann J1-1 bis J1-4.
+AUSGANG n steht dort für einen Ausgangskanal, den kein gebundener Pin von J2 trägt.
+
+Die Einstellungen, die Modelldateien, der Flash des IOmcu und das Protokoll halten
+stattdessen eine Nummer: Port n ist J1-(5 - n), Ausgang n
+J2-(5 - n) ([Carrier: Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)). Der
+Bericht eines Endlagenlaufs und von RUDER AUTO schreibt den GPIO neben den Port,
+`J1-4 PROG-PORT, GPIO 0`.
+
+Ein Panel, dessen Einstellungen von einem Image stammen, das von rechts zählte, sagt
+einmal im Band `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung geändert.`
+Es verlangt keine Antwort, und ein neues Panel zeigt es nicht.
 
 Ein Modulport heißt `MODUL S3` (höchstens 8 Zeichen) auf der Taste PORT, in
 der Fußleiste, in der Liste und im Alarmband, und
@@ -3434,7 +3447,7 @@ Bereich den Befehl auf ihre Mitte, so dass eine Oberfläche, die die Zuordnung
 auslässt, keinen Befehl aus der Zeit vor einem Neustart des Panels wieder
 aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen schaltet nichts auf ARMED und lehnt das ARM unter seinem Stempel ab, mit dem Grund im Band (`Kein ARM: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.`, `Kein ARM: Ein Pin teilt den Takt mit anderer Pulsrate. Senke PULSRATE oder gleiche sie an.`, `Kein ARM: Der IOmcu nahm PULS MIN und MAX nicht an. Ändere sie in OPTIONEN.`, `Kein ARM: Der IOmcu zentrierte die Ausgänge nicht. Halte ARM noch einmal.`); der Bildschirm liest die Ablehnung und beendet das Eigentum. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
 Profils, die Ruhe nach einer Profiländerung) wirken nicht auf ein ARM von
-RECEIVER. ARM wartet, bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist, den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab, etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende Ausgang genannt (`Kein ARM: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.`); die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Eine Änderung in OUTPUTS und eine vom IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung), die einen Ausgang ohne PWM eines Servos zurücklässt, nimmt seinen Eintrag aus der Zuordnung, speichert das und sagt es im Band (`OUT03 ist kein Servo-PWM mehr und nicht mehr zugeordnet. Ordne ihn bei Bedarf neu zu.`). Die Arming-Logik hält fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet, und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
+RECEIVER. ARM wartet, bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist, den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab, etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende Ausgang genannt (`Kein ARM: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.`); die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Ein Eintrag der Zuordnung gehört zum Pin seines Ausgangs. Eine Änderung in OUTPUTS und eine vom IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung) zählen die Bankkanäle neu: Jeder Ausgang, der ein Servo-PWM bleibt, behält seinen Empfängerkanal und UMKEHREN, und das Panel speichert die Zuordnung. Ein neu belegter Ausgang beginnt ohne Kanal. Der Eintrag eines Ausgangs, der kein Servo-PWM mehr ist, verlässt die Zuordnung, und das Band sagt es (`Ein Ausgang ist kein Servo-PWM mehr, sein Eintrag ist aus der Zuordnung entfernt. Prüfe ZUORDNEN.`); er kommt zurück, wenn der IOmcu die Änderung ablehnt. Der IOmcu nimmt eine neue Belegung nur bei SAFE an, wenn kein Ausgang einen Puls trägt. DURCHLEITUNG bleibt dabei EIN. Von der Änderung an, bis das Panel die Ausgänge zurückgelesen und der IOmcu die neue Zuordnung hat, wird ARM abgelehnt; solange die Ausgänge ungelesen sind, mit `Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.`, und ZUORDNEN nimmt aus demselben Grund keinen Kanal an. Ein noch unbeantwortetes ARM von RECEIVER endet, sobald eine Belegung geschrieben wird. Die Arming-Logik hält fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet, und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
 der Prüfstand ihn annimmt oder ablehnt; eine späte Ablehnung beendet daher das
 Eigentum.
 AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
@@ -3458,7 +3471,7 @@ Liste nimmt keinen Tipp; die Zuordnung wird auf dem Reiter ZUORDNEN bearbeitet.
 ![Der Reiter ZUORDNEN am Board RP2350-CAN](img/de/analyser-map.png)
 
 ZUORDNEN zeigt jeden Servo-PWM-Ausgang der ersten 8 Bankkanäle als Feld von
-348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf jedem Board:
+348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf dem rbmod-Carrier J2-1 bis J2-4:
 `GPIO 0 <- CH1`, auf dem rbmod-Carrier `J2-1 <- CH1` ([Portnamen](#portnamen)), bei einem umgekehrten mit `REV` dahinter, `GPIO 13 <- KEINER`
 bei einem Ausgang, den der Prüfstand treibt. Die Felder kommen aus der Belegung,
 die das Panel vom IOmcu gelesen hat, gleich welche Ansicht OUTPUTS hat. Ein Tipp

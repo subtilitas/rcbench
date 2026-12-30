@@ -519,8 +519,8 @@ void ewp_connect_values(esc_prog_connect_t *c)
     memset(c, 0, sizeof(*c));
     if (esc_wire_node_k(false) != 0u) {
         c->target = (uint16_t)(ESC_PROG_TARGET_NODE | esc_wire_node_k(false));
-    } else if (ewp_s.target_at < ewp_s.target_count) {
-        c->target = ewp_s.targets[ewp_s.target_at].target;
+    } else if (ewp_target() < ewp_s.target_count) {
+        c->target = ewp_s.targets[ewp_target()].target;
     }
     c->power.power = ewp_s.t.power;
     c->power.mv = hand ? 0u : ewp_s.t.mv;
@@ -540,8 +540,9 @@ const char *ewp_hold_why(void)
     }
     ewp_connect_values(&c);
     if (st == ESC_STAGE_CONNECT) {
-        if (esc_wire_node_k(false) == 0u && ewp_s.target_at >= ewp_s.target_count) {
-            return TR(EW_NO_TARGET);
+        if (esc_wire_node_k(false) == 0u && ewp_target() >= ewp_s.target_count) {
+            return ewp_s.target_count != 0u ? TR(EW_CHOOSE_WHY)
+                                            : TR(EW_NO_TARGET);
         }
         /* A servo node port: nothing is sent while a reason holds. */
         const char *why = esc_wire_node_refusal(
@@ -771,9 +772,6 @@ void esc_wire_panel_set_targets(const esc_wire_target_t *t, unsigned n, bool kno
         }
         ewp_s.target_count = (uint8_t)count;
         ewp_s.targets_known = known;
-        if (ewp_s.target_at >= count) {
-            ewp_s.target_at = 0u;
-        }
         ++ewp_s.t.rev;
     }
 }
@@ -828,6 +826,7 @@ static void esc_wire_ps_init(gfx_rect_t area)
     ewp_s.hold_ms = ESC_WIRE_HOLD_DEFAULT_MS;
     ewp_s.off_ms = ESC_WIRE_OFF_DEFAULT_MS;
     ewp_s.tab_set = -1;
+    ewp_s.target_gpio = EWP_GPIO_NONE;
     esc_prog_init(&ewp_s.prog);
     esc_prog_gate_set(&ewp_s.prog, ewp_s.gate);
 }

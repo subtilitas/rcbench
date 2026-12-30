@@ -1,10 +1,10 @@
 /**
  * @file
  * @brief The rbmod carrier's outputs and programming ports kept in the order
- *        before link protocol 4.48, moved to their connector position order.
+ *        before link protocol 4.48, moved to the order of their connector.
  *
- * From 4.48 PWM0n is J2 position n (GPIO 5, 4, 2, 1) and PROGP0n is J1
- * position n (GPIO 0, 13, 14, 15).  Before it the outputs rendered in the
+ * From 4.48 PWM0n is J2 position 5 - n (GPIO 5, 4, 2, 1) and PROGP0n is J1
+ * position 5 - n (GPIO 0, 13, 14, 15).  Before it the outputs rendered in the
  * order GPIO 2, 4, 5, 1 and the ports were numbered GPIO 13, 14, 15, 0.
  * What was kept by that order moves here, each item to the same GPIO:
  *
@@ -21,7 +21,7 @@
  * channel to itself.  The ports' move runs once, while the record's order
  * field (out_store_t::order) is 0.
  *
- * A V1 carrier wires J1's positions to GPIO 15, 0, 13 and 14.  A port number
+ * A V1 carrier has PROGP01 to PROGP04 on GPIO 15, 0, 13 and 14.  A port number
  * kept under one version names the same GPIO under the other after
  * rbmod_order_port().
  *

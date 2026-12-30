@@ -13,8 +13,9 @@
  * IOmcu's flash; V2 with nothing kept.
  *
  * A write of the value in force is taken and changes nothing.  Another value
- * moves programming port n to the GPIO of J1 position n on that version, with
- * its slew and endpoints and a SENSE_MAP watch of it staying on their GPIO;
+ * moves programming port n to the GPIO of J1 position 5 - n on that version,
+ * with its slew and endpoints and a SENSE_MAP watch of it staying on their
+ * GPIO;
  * it sets every FUNC to NONE, and PROG's PWM and TARGET to 0.  It is refused
  * with LINK_NACK_BUSY while the bank is ARMED or asked to arm, while a
  * programmer or the receiver line holds a port, while the PD mini's output or
@@ -38,7 +39,7 @@ enum {
     LINK_BR_COUNT      /**< registers                                       */
 };
 
-#define LINK_BR_V1 1u  /**< J1 positions 1 to 4 on GPIO 15, 0, 13, 14 */
-#define LINK_BR_V2 2u  /**< J1 positions 1 to 4 on GPIO 0, 13, 14, 15 */
+#define LINK_BR_V1 1u  /**< ports 1 to 4 on GPIO 15, 0, 13, 14 */
+#define LINK_BR_V2 2u  /**< ports 1 to 4 on GPIO 0, 13, 14, 15 */
 
 #endif /* LINK_PAGES_BOARD_H */

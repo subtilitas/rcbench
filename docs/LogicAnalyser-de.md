@@ -421,7 +421,7 @@ edge oder raw eines Captures in die Samples der Datei umsetzt
 
 - Probes: 1 bis 8. Ein Probe-Name hat 1 bis 31 druckbare ASCII-Zeichen:
   kein Backslash, kein Leerzeichen am Anfang oder Ende. Beispiel:
-  `GP13 J1.2`.
+  `GP13 J1.3`.
 - Die Chunks werden über einen Kompressor-Callback komprimiert oder
   unkomprimiert gespeichert. `version` und `metadata` sind unkomprimiert.
 - Der Modus raw schreibt jedes Sample, wie es aufgenommen wurde. Bei 1 bis

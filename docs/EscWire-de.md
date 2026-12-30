@@ -62,11 +62,11 @@ Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei
 
 ## Verbinden
 
-Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am rbmod-Carrier `ZIEL J2-3 SLOT 1`, gefolgt vom Netzteil und SAFE oder ARMED. Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
+Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am rbmod-Carrier `ZIEL J2-3`, gefolgt vom Netzteil und SAFE oder ARMED. Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
-| ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servo Moduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste |
+| ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servo Moduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste der Liste; auf dem rbmod-Carrier die niedrigste J2-Position mit Gas, sonst die niedrigste J1-Position mit DShot. Ein gewähltes Ziel bleibt bei seinem Pin, auch über einen Verbindungsausfall. Solange sein Ausgang kein Gas-Ausgang ist, steht in der Zeile `ZIEL WÄHLEN`, und VERBINDEN wird abgelehnt |
 | VERSORGUNG | GESCHALTET, VON HAND | GESCHALTET |
 | SPANNUNG | 3,00V, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0,05A, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |

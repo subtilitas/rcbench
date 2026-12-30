@@ -16,6 +16,7 @@
 #include "rx_pass_link.h"
 #include "servo_screen.h"
 #include "ui_value_gate.h"
+#include "outputs_screen.h"
 #include "rx_pass_map.h"
 #include "rxbus.h"
 #include "rxbus_auto.h"
@@ -151,6 +152,9 @@ static const char *map_mismatch(void)
 
     if (f->map_diff == 0u) {
         return NULL;
+    }
+    if (outputs_screen_read_state() != BIND_READ_OK) {
+        return TR(RXP_MAP_UNREAD);
     }
     for (unsigned k = 0u; k < 16u; ++k) {
         if ((f->map_diff & (1u << k)) != 0u) {
