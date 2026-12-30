@@ -74,9 +74,9 @@ test('the short path names the buttons as the page does, and has every text of i
 });
 
 test('the link after the carrier leads to a heading of the guide in both languages', () => {
-  const read = (f: string): string => readFileSync(new URL(`../../docs/${f}`, import.meta.url), 'utf8');
-  assert.match(read('BuildCarrier.md'), /^## First power$/m);
-  assert.match(read('BuildCarrier-de.md'), /^## Erstes Einschalten$/m);
+  const read = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('../../docs/BuildCarrier.md'), /^## First power$/m);
+  assert.match(read('../../docs/BuildCarrier-de.md'), /^## Erstes Einschalten$/m);
 });
 
 test('every board has a name in both languages', () => {
