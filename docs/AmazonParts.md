@@ -59,8 +59,9 @@ the XT60 plug, which are wired to a node.
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/m5dial.png" alt="Render of the M5Stack Dial v1.1" width="160"><br>M5Stack Dial v1.1 | A wireless knob for the panel; its round display shows what the knob acts on ([The M5Stack Dial](Dial.md)) | Version 1.1 | [Amazon.de (ad)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_185.png" alt="Render of the Waveshare ESP32-S3-Touch-LCD-1.85" width="160"><br>Waveshare ESP32-S3-Touch-LCD-1.85 | The round node: measures power, or the angle of a control surface ([The round node's screens](Nodes-round.md)) | The version with touch. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
-| RmtcBal LiPo cell, type 102540, 3.7V, 1100mAh, 1.25mm plug | The cell of the round node in its printed case | 25mm x 41.2mm x 9.8mm with a 2-pin 1.25mm plug. **Check the polarity before you plug it in:** hold the plug in front of the socket BAT with its nub up, towards the slot of the socket. The red wire must be on the side of the + print, next to the PWR button. The seller's drawing shows it that way. A board without 2.0 or 2.1 on its back has no protection against reversed polarity. | [Amazon.de (ad)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
+| RmtcBal LiPo cell, type 102540, 3.7V, 1100mAh, 1.25mm plug | The cell of the round node in its printed case | 25mm x 41.2mm x 9.8mm with a 2-pin 1.25mm plug. **Check the polarity before you plug it in:** hold the plug in front of the socket BAT with its nub up, towards the slot of the socket. The red wire must be on the side of the + print, next to the PWR button. The seller's drawing shows it that way. If it is on the other side, [swap the two wires](#swap-the-wires-of-a-cell). A board without 2.0 or 2.1 on its back has no protection against reversed polarity. | [Amazon.de (ad)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_169.png" alt="Render of the Waveshare ESP32-S3-Touch-LCD-1.69" width="160"><br>Waveshare ESP32-S3-Touch-LCD-1.69 | The 1.69 node: measures the angle of a control surface, or power ([The 1.69 node](Nodes-ws169.md)) | The version with touch. It charges the cell of the printed case, type 702030 (380mAh), over USB-C. The power role also needs an INA228 board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
+| Sunkoo LiPo cell, type 702030, 3.7V, 380mAh, 1.25mm plug | The cell of the 1.69 node in its printed case | **Check the polarity before you plug it in: this board has no protection against reversed polarity.** The cells in use had the right polarity; the seller's picture shows the wires the other way round. Hold the plug in front of the socket BAT with its nub up, towards the slot of the socket: the red wire must be on the side of the + print. If it is on the side of the - print, [swap the two wires](#swap-the-wires-of-a-cell). | [Amazon.de (ad)](https://www.amazon.de/dp/B0GJSCC92V?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/es3c28p.png" alt="Render of the LCDWIKI ES3C28P" width="160"><br>LCDWIKI ES3C28P | The display node, and the screen of the servo node ([The display node](Nodes.md#the-display-node)) | 2.8 inches, ESP32-S3 with 16MB flash and capacitive touch. The image does not run on a board with an ESP32-WROOM-32 or a resistive touch screen. | [Hosyond at Amazon.de (ad)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21), [Ulegqin at Amazon.de (ad)](https://www.amazon.de/dp/B0HJZ3S26Q?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/matek_mbec12s.png" alt="Render of the Matek mBEC12S" width="160"><br>Matek mBEC12S buck converter | Makes 5V for the display node from the pack ([The display node](Nodes.md#the-display-node)) | Input 6V to 60V. The output is 5V as delivered; solder pads change it to 9V or 12V. The input has no protection against reversed polarity. Matek warns of counterfeits: measure 5V before you connect a board. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D459FGTY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Render of the Waveshare ESP32-C6-Zero" width="160"><br>Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | At least 4MB flash | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
@@ -68,6 +69,21 @@ the XT60 plug, which are wired to a node.
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Render of the Waveshare Core2350B" width="160"><br>Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs the ES3C28P display board above. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Render of the INA228 module with XT90 connectors" width="160"><br>INA228 module with 2 XT90 connectors, sold by Momfin | The current and voltage sensor of a power node: it sits between the pack and the ESC ([The sensor nodes](Nodes.md)) | The print BIFRC V1.1 on the board and 0m50 on the shunt: that is 0.5mΩ, so set NODE SHUNT to 500µΩ. With the default of 200µΩ the current reads 2.5 times too high. The supply is 3.3V on V, not 5V. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | RUNCCI-YUN XT60 plug for panel mounting | The input of a power node built from an INA228 breakout board: the pack plugs in here. | XT60E-M: the plug with the male contacts, for the pack side. The output to the ESC takes the XT60E-F socket listed under the carrier. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
+
+### Swap the wires of a cell
+
+The contacts of the 1.25mm plug can be taken out and put back in the other place.
+The cell is always live: its two contacts must never touch each other or the same
+piece of metal.
+
+1. Lift the small plastic tab over the first contact with a needle and pull the
+   wire out to the back.
+2. Wrap this contact in insulating tape at once.
+3. Take the second contact out the same way and push it into the empty place of
+   the first until it clicks.
+4. Remove the tape and push the first contact into the other place.
+5. Hold the plug in front of the socket again: red is on the side of the + print.
+   With a multimeter, check about 3.7V between the contacts, plus on red.
 
 ## Parts without a link
 
@@ -80,5 +96,5 @@ pages or web search links for them.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.

@@ -60,8 +60,9 @@ werden an ein Modul verdrahtet.
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/m5dial.png" alt="Render: M5Stack Dial v1.1" width="160"><br>M5Stack Dial v1.1 | Ein Funk-Drehknopf für das Panel; sein rundes Display zeigt, worauf der Knopf wirkt ([Das M5Stack Dial](Dial-de.md)) | Version 1.1 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FDK21R1P?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_185.png" alt="Render: Waveshare ESP32-S3-Touch-LCD-1.85" width="160"><br>Waveshare ESP32-S3-Touch-LCD-1.85 | Das runde Modul: misst die Leistung oder den Winkel eines Ruders ([Die Bildschirme des runden Moduls](Nodes-round-de.md)) | Die Version mit Touch. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DK9FZ72X?tag=rcbench-21) |
-| RmtcBal LiPo-Zelle, Typ 102540, 3,7V, 1100mAh, 1,25mm-Stecker | Die Zelle des runden Moduls im gedruckten Gehäuse | 25mm x 41,2mm x 9,8mm mit 2-poligem 1,25mm-Stecker. **Prüfe die Polung vor dem Anstecken:** Halte den Stecker mit der Nase nach oben vor die Buchse BAT, die Nase zeigt zum Schlitz der Buchse. Das rote Kabel muss auf der Seite mit dem Aufdruck + liegen, neben der Taste PWR. So zeigt es die Zeichnung des Verkäufers. Eine Platine ohne 2.0 oder 2.1 auf der Rückseite hat keinen Verpolungsschutz. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
+| RmtcBal LiPo-Zelle, Typ 102540, 3,7V, 1100mAh, 1,25mm-Stecker | Die Zelle des runden Moduls im gedruckten Gehäuse | 25mm x 41,2mm x 9,8mm mit 2-poligem 1,25mm-Stecker. **Prüfe die Polung vor dem Anstecken:** Halte den Stecker mit der Nase nach oben vor die Buchse BAT, die Nase zeigt zum Schlitz der Buchse. Das rote Kabel muss auf der Seite mit dem Aufdruck + liegen, neben der Taste PWR. So zeigt es die Zeichnung des Verkäufers. Liegt es auf der anderen Seite, [tausche die zwei Kabel](#die-kabel-einer-zelle-tauschen). Eine Platine ohne 2.0 oder 2.1 auf der Rückseite hat keinen Verpolungsschutz. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_169.png" alt="Render: Waveshare ESP32-S3-Touch-LCD-1.69" width="160"><br>Waveshare ESP32-S3-Touch-LCD-1.69 | Das 1.69-Modul: misst den Winkel eines Ruders oder die Leistung ([Das 1.69-Modul](Nodes-ws169-de.md)) | Die Version mit Touch. Sie lädt die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), über USB-C. Für die Leistungsmessung kommt eine INA228-Platine dazu. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
+| Sunkoo LiPo-Zelle, Typ 702030, 3,7V, 380mAh, 1,25mm-Stecker | Die Zelle des 1.69-Moduls im gedruckten Gehäuse | **Prüfe die Polung vor dem Anstecken: Diese Platine hat keinen Verpolungsschutz.** Die Zellen in Gebrauch waren richtig gepolt, das Bild des Verkäufers zeigt die Kabel andersherum. Halte den Stecker mit der Nase nach oben vor die Buchse BAT, die Nase zeigt zum Schlitz der Buchse: Das rote Kabel muss auf der Seite mit dem Aufdruck + liegen. Liegt es auf der Seite mit dem -, [tausche die zwei Kabel](#die-kabel-einer-zelle-tauschen). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GJSCC92V?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/es3c28p.png" alt="Render: LCDWIKI ES3C28P" width="160"><br>LCDWIKI ES3C28P | Das Anzeigemodul und der Bildschirm des Servo Moduls ([Die Sensormodule](Nodes-de.md)) | 2,8 Zoll, ESP32-S3 mit 16MB Flash und kapazitivem Touch. Auf einer Platine mit ESP32-WROOM-32 oder resistivem Touchscreen läuft das Image nicht. | [Hosyond bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GL1HHQF4?tag=rcbench-21), [Ulegqin bei Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HJZ3S26Q?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/matek_mbec12s.png" alt="Render: Matek mBEC12S" width="160"><br>Matek mBEC12S, Buck-Wandler | Macht aus der Akkuspannung 5V für das Anzeigemodul ([Die Sensormodule](Nodes-de.md)) | Eingang 6V bis 60V. Der Ausgang liefert ab Werk 5V; Lötpads stellen ihn auf 9V oder 12V. Der Eingang hat keinen Verpolschutz. Matek warnt vor Fälschungen: Miss die 5V, bevor du eine Platine anschließt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D459FGTY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Render: Waveshare ESP32-C6-Zero" width="160"><br>Waveshare ESP32-C6-Zero, 2 Stück | Der Controller des Leistungsmoduls und des Auswuchtmoduls ([Die Sensormodule](Nodes-de.md)) | Mindestens 4MB Flash | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
@@ -69,6 +70,21 @@ werden an ein Modul verdrahtet.
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Render: Waveshare Core2350B" width="160"><br>Waveshare Core2350B | Der IOmcu des Servo Moduls mit 9 Servoports ([Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)) | Das Servo Modul braucht zusätzlich die Display-Platine ES3C28P aus dieser Tabelle. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Render: INA228-Modul mit XT90-Steckern" width="160"><br>INA228-Modul mit 2 XT90-Steckern, verkauft von Momfin | Der Sensor für Strom und Spannung eines Leistungsmoduls: Er sitzt zwischen Akku und ESC ([Die Sensormodule](Nodes-de.md)) | Der Aufdruck BIFRC V1.1 auf der Platine und 0m50 auf dem Shunt: Das sind 0,5mΩ, stelle also MODUL-SHUNT auf 500µΩ. Mit den voreingestellten 200µΩ zeigt der Strom das 2,5-Fache. Die Versorgung ist 3,3V an V, nicht 5V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Stecker zum Einbau | Der Eingang eines Leistungsmoduls, das aus einer INA228-Platine selbst gebaut ist: Hier steckst du den Akku an. | XT60E-M: der Stecker mit den männlichen Kontakten, für die Akkuseite. Der Ausgang zum ESC braucht die Buchse XT60E-F, sie steht beim Carrier. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
+
+### Die Kabel einer Zelle tauschen
+
+Die Kontakte im 1,25mm-Stecker lassen sich herausziehen und am anderen Platz
+wieder einstecken. Die Zelle steht immer unter Spannung: Ihre zwei Kontakte dürfen
+sich nie berühren, auch nicht über ein gemeinsames Stück Metall.
+
+1. Hebe die kleine Plastikzunge über dem ersten Kontakt mit einer Nadel an und
+   ziehe das Kabel nach hinten heraus.
+2. Umwickle diesen Kontakt sofort mit Isolierband.
+3. Ziehe den zweiten Kontakt genauso heraus und stecke ihn auf den leeren Platz
+   des ersten, bis er einrastet.
+4. Entferne das Isolierband und stecke den ersten Kontakt auf den anderen Platz.
+5. Halte den Stecker wieder vor die Buchse: Rot liegt auf der Seite mit dem +.
+   Prüfe mit dem Multimeter: etwa 3,7V zwischen den Kontakten, Plus an Rot.
 
 ## Teile ohne Angebot
 
@@ -81,5 +97,5 @@ Herstellerseiten oder eine Websuche.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.
