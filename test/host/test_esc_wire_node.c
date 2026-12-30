@@ -199,7 +199,7 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_targets)
     ewp_connect_row(0);
     ewp_choice_done(1);
     CHECK_EQ(esc_wire_node_k(false), 0u);
-    CHECK_EQ(ewp_s.target_at, 1u);
+    CHECK_EQ(ewp_target(), 1u);
     ewp_connect_values(&c);
     CHECK_EQ(c.target, LINK_EW_TARGET_PORT);
     node_clear();

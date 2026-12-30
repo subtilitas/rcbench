@@ -165,8 +165,8 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
 /** @brief GPIOs a binding can name: the RP2350B's 48, and room. */
 #define GPIOS 64u
 
-/** @brief Which outputs the kept map is of. */
-static struct {
+/** @brief The type of s_of. */
+typedef struct {
     outbind_t keyed;   /**< the binding whose channels the entries stand at    */
     bool      have;    /**< there is one: a binding was read since the start   */
     uint16_t  gone[GPIOS]; /**< by GPIO: the entry an edit took out that no
@@ -178,9 +178,16 @@ static struct {
                             move, as an ARM can land in the middle of it       */
     bool      next_read; /**< and it is a reading                              */
     uint32_t  number;  /**< the reading the map follows; 0 after an edit       */
-} s_of;
+} map_of_t;
 
-/** @brief Entry @p k at the channels of the binding the map is of. */
+/** @brief Which outputs the kept map is of. */
+static map_of_t s_of;
+
+/**
+ * @brief An entry at the channels of the binding the map is of.
+ * @param k Bank channel, 0 to ENTRIES - 1.
+ * @return The entry.
+ */
 static uint16_t keyed_entry(unsigned k)
 {
     return s_of.waits ? s_of.held[k] : rxp_map_get(k);
