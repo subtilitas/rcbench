@@ -14,7 +14,7 @@ every part of the setup you select, with manufacturer pages. No part has to
 come from Amazon.
 
 The listings were found on 26 December 2026, except the five parts of the
-rbmod carrier and the XT60 plug of the power node, which were found on 30 December 2026. A seller can change a listing.
+rbmod carrier and the last two parts of the nodes, which were found on 30 December 2026. A seller can change a listing.
 Compare the model name in the listing with the name in the table before you
 order. Prices and availability are on Amazon.de. The pictures are renders of
 the [mechanical models](../hardware/mechanical/README.md) of rcbench, not
@@ -51,8 +51,8 @@ not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 ## Wireless knob and nodes
 
 These boards are optional. Each one connects to the panel over Bluetooth LE
-(Low Energy), except the Core2350B, the ADXL345, the buck converter and the XT60 plug, which are
-wired to a node.
+(Low Energy), except the Core2350B, the ADXL345, the buck converter, the INA228 module and
+the XT60 plug, which are wired to a node.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
@@ -64,6 +64,7 @@ wired to a node.
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Render of the Waveshare ESP32-C6-Zero" width="160"><br>Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | At least 4MB flash | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="Render of the GY-291" width="160"><br>GY-291 breakout with ADXL345, 2 pieces | The vibration sensor of the ADXL345 balance node ([The ADXL345 balance node](Nodes-adxl345.md)) | CS and SDO must be on the header: the node reads the sensor over SPI (Serial Peripheral Interface). | [Amazon.de (ad)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Render of the Waveshare Core2350B" width="160"><br>Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs the ES3C28P display board above. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Render of the INA228 module with XT90 connectors" width="160"><br>INA228 module with 2 XT90 connectors, sold by Momfin | The current and voltage sensor of a power node: it sits between the pack and the ESC ([The sensor nodes](Nodes.md)) | The print BIFRC V1.1 on the board and 0m50 on the shunt: that is 0.5mΩ, so set NODE SHUNT to 500µΩ. With the default of 200µΩ the current reads 2.5 times too high. The supply is 3.3V on V, not 5V. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | RUNCCI-YUN XT60 plug for panel mounting | The input of a power node built from an INA228 breakout board: the pack plugs in here. | XT60E-M: the plug with the male contacts, for the pack side. The output to the ESC takes the XT60E-F socket listed under the carrier. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
 
 ## Parts without a link
@@ -77,5 +78,5 @@ pages or web search links for them.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
+Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.

@@ -15,7 +15,7 @@ vollständige Teileliste: Der
 des gewählten Aufbaus mit Herstellerseiten. Kein Teil muss von Amazon kommen.
 
 Die Angebote wurden am 26. Dezember 2026 gefunden, außer den fünf Teilen des
-rbmod-Carriers und dem XT60-Stecker des Leistungsmoduls: Sie wurden am 30. Dezember 2026 gefunden. Ein Verkäufer kann sein
+rbmod-Carriers und den letzten zwei Teilen der Module: Sie wurden am 30. Dezember 2026 gefunden. Ein Verkäufer kann sein
 Angebot ändern. Vergleiche vor der Bestellung die Modellbezeichnung im Angebot
 mit dem Namen in der Tabelle. Preise und Verfügbarkeit stehen bei Amazon.de.
 Die Bilder sind Renderings der [mechanischen Modelle](../hardware/mechanical/README.md)
@@ -52,7 +52,7 @@ macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 ## Drehknopf und Funkmodule
 
 Diese Platinen sind optional. Jede verbindet sich über Bluetooth LE (Low
-Energy) mit dem Panel. Ausnahmen sind die Core2350B, der ADXL345, der Buck-Wandler und der XT60-Stecker: Sie
+Energy) mit dem Panel. Ausnahmen sind die Core2350B, der ADXL345, der Buck-Wandler, das INA228-Modul und der XT60-Stecker: Sie
 werden an ein Modul verdrahtet.
 
 | Platine | Aufgabe | Vor der Bestellung prüfen | Bestellen |
@@ -65,6 +65,7 @@ werden an ein Modul verdrahtet.
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Render: Waveshare ESP32-C6-Zero" width="160"><br>Waveshare ESP32-C6-Zero, 2 Stück | Der Controller des Leistungsmoduls und des Auswuchtmoduls ([Die Sensormodule](Nodes-de.md)) | Mindestens 4MB Flash | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="Render: GY-291" width="160"><br>GY-291-Breakout mit ADXL345, 2 Stück | Der Vibrationssensor des ADXL345-Auswuchtmoduls ([Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)) | CS und SDO müssen auf der Stiftleiste liegen: Das Modul liest den Sensor über SPI (Serial Peripheral Interface). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Render: Waveshare Core2350B" width="160"><br>Waveshare Core2350B | Der IOmcu des Servo Moduls mit 9 Servoports ([Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)) | Das Servo Modul braucht zusätzlich die Display-Platine ES3C28P aus dieser Tabelle. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Render: INA228-Modul mit XT90-Steckern" width="160"><br>INA228-Modul mit 2 XT90-Steckern, verkauft von Momfin | Der Sensor für Strom und Spannung eines Leistungsmoduls: Er sitzt zwischen Akku und ESC ([Die Sensormodule](Nodes-de.md)) | Der Aufdruck BIFRC V1.1 auf der Platine und 0m50 auf dem Shunt: Das sind 0,5mΩ, stelle also MODUL-SHUNT auf 500µΩ. Mit den voreingestellten 200µΩ zeigt der Strom das 2,5-Fache. Die Versorgung ist 3,3V an V, nicht 5V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Stecker zum Einbau | Der Eingang eines Leistungsmoduls, das aus einer INA228-Platine selbst gebaut ist: Hier steckst du den Akku an. | XT60E-M: der Stecker mit den männlichen Kontakten, für die Akkuseite. Der Ausgang zum ESC braucht die Buchse XT60E-F, sie steht beim Carrier. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
 
 ## Teile ohne Angebot
@@ -78,5 +79,5 @@ Herstellerseiten oder eine Websuche.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.
