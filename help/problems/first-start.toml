@@ -50,8 +50,9 @@ texts = ["flasher/src/i18n.ts:noBrowser"]
 [problem.en]
 title = "The web flasher says that the browser has no Web Serial or no WebUSB"
 see = """\
-  `This browser has neither Web Serial nor WebUSB.` or one of the two \
-  lines that name only one of them."""
+  `This browser cannot put software on a board.`, and under Technical \
+  details `This browser has neither Web Serial nor WebUSB.` Or a task is \
+  greyed and names one of the two."""
 why = """\
   the web flasher writes through these two interfaces. It works in Chrome \
   or Edge on a desktop computer."""
@@ -71,8 +72,9 @@ title = """\
   Der Web-Flasher meldet, dass der Browser kein Web Serial oder kein \
   WebUSB hat"""
 see = """\
-  `Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden \
-  Zeilen, die nur eines davon nennen."""
+  `Dieser Browser kann keine Software auf eine Platine spielen.` und unter \
+  Technische Details `Dieser Browser hat weder Web Serial noch WebUSB.` \
+  Oder eine Aufgabe ist grau und nennt eines der beiden."""
 why = """\
   Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in \
   Chrome oder Edge auf einem Desktop-Computer."""

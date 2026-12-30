@@ -21,7 +21,7 @@ name: Configurator
 #   of package.json against the firmware header rcbench_version.h, and the
 #   coverage figure in configurator/core/README.md.
 # - build: type check and unit tests of the page, the check of the part
-#   drawings against the data file, the Vite build, the size budget (310kB
+#   drawings against the data file, the Vite build, the size budget (330kB
 #   initial, 1MB total). The built page is an artifact of every run; a run
 #   that is not a full one builds it without the checks.
 # - smoke: Playwright against the built page at 360px and 1280px width.
@@ -46,10 +46,10 @@ name: Configurator
 # - viewer: the check of the log viewer's tables against the C sources
 #   (tools/gen_log_presets.py and gen_plane_tables.py --check), type check, unit tests (the reader
 #   against the C reader's figures), the Vite build and the size budget
-#   (84kB initial, 158kB total) of the browser log viewer under viewer/.
+#   (92kB initial, 175kB total) of the browser log viewer under viewer/.
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
-#   and 360px in German: a file picked and dropped, cursor, zoom, columns.
+#   and 360px in German: a file picked and dropped, one and two cursors, zoom, columns.
 # - inlay: the check of the inlay creator's catalogue against the CAD models
 #   (tools/inlay_catalogue.py --check), type check, unit tests (the STEP and
 #   STL writers, the triangulator, the checks, the hash), the Vite build, the
@@ -119,6 +119,10 @@ on:
       - '.github/workflows/pages.yml'
       - 'help/**'
       - 'docs/img/**'
+      - 'docs/BuildCarrier.md'
+      - 'docs/BuildCarrier-de.md'
+      - 'docs/Glossary.md'
+      - 'docs/Glossary-de.md'
       - 'tools/help_site.py'
       - 'tools/web_nav.py'
       - 'tools/render_ui.py'

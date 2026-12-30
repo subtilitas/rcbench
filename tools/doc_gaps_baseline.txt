@@ -797,7 +797,6 @@ shared/ui/include/frame/ui_text.h	long_brief	1
 shared/ui/include/frame/ui_text.h	type_param	1
 shared/ui/include/logs/graph_key.h	long_brief	1
 shared/ui/include/logs/log_compare.h	long_brief	1
-shared/ui/include/logs/log_cursors.h	long_brief	1
 shared/ui/include/logs/log_graph.h	long_brief	1
 shared/ui/include/logs/log_table.h	long_brief	1
 shared/ui/include/logs/log_viewer_screen.h	long_brief	10
@@ -898,7 +897,6 @@ shared/ui/logs/log_compare_events.c	long_brief	2
 shared/ui/logs/log_compare_int.h	long_brief	2
 shared/ui/logs/log_compare_int.h	type_param	1
 shared/ui/logs/log_compare_test.h	type_param	1
-shared/ui/logs/log_cursors_test.h	long_brief	1
 shared/ui/logs/log_graph.c	long_brief	1
 shared/ui/logs/log_graph_draw.c	long_brief	3
 shared/ui/logs/log_graph_draw.c	type_param	1
@@ -909,7 +907,7 @@ shared/ui/logs/log_graph_time.c	long_brief	1
 shared/ui/logs/log_select.c	type_param	4
 shared/ui/logs/log_viewer_draw.c	long_brief	2
 shared/ui/logs/log_viewer_events.c	long_brief	2
-shared/ui/logs/log_viewer_int.h	long_brief	6
+shared/ui/logs/log_viewer_int.h	long_brief	5
 shared/ui/logs/log_viewer_int.h	same_field	1
 shared/ui/logs/log_viewer_load.c	long_brief	3
 shared/ui/logs/log_viewer_screen.c	long_brief	1

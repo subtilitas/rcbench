@@ -48,3 +48,13 @@ summary { cursor: pointer; min-height: 32px; }
   .sigpick { margin-left: 0; }
 }
 .note ul { margin: 4px 0; padding-left: 20px; }
+/* The short path: the fold with the technical text, the picture of the BOOT button, what the page has checked. */
+.tech { margin: 10px 0; }
+.tech > summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 14px; }
+.tech > summary::before { content: "\25B8"; margin-right: 8px; }
+.tech[open] > summary::before { content: "\25BE"; }
+.bootpic { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 8px; }
+.ready { list-style: none; padding: 0; margin: 8px 0; }
+.ready li { margin: 4px 0; padding-left: 1.4em; text-indent: -1.4em; }
+.ready li::before { content: "\2713"; color: var(--ok); display: inline-block; width: 1.4em; text-indent: 0; }
+.badge { align-self: flex-start; font-style: normal; font-size: 13px; font-weight: 700; padding: 1px 8px; margin: 2px 0; border-radius: 8px; color: var(--ok); border: 1px solid var(--ok); }

@@ -4,7 +4,7 @@
 
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { CATALOGUE, FUNCTION_HELP, alwaysOn } from '../src/core.ts';
+import { CATALOGUE, FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn } from '../src/core.ts';
 import { t } from '../src/i18n.ts';
 import { watchErrors as watch } from './lib/watch.ts';
 
@@ -37,7 +37,8 @@ const mark = (page: Page, input: string): Locator => page.locator(`.row:has(#${i
 
 /**
  * The document is not wider than the viewport, the bubble lies inside it from left to right, and from top to
- * bottom between the top of the viewport and the top of the bar of the narrow layout.
+ * bottom between the top of the viewport and the top of the bar of the narrow layout, to the rounding of the
+ * scroll position (under 1px).
  */
 async function onScreen(page: Page, bubble: Locator): Promise<void> {
   const [scroll, width, barTop] = await page.evaluate(() => [
@@ -50,8 +51,8 @@ async function onScreen(page: Page, bubble: Locator): Promise<void> {
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-  expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(barTop + 0.5);
+  expect(box!.y).toBeGreaterThan(-1);
+  expect(box!.y + box!.height).toBeLessThan(barTop + 1);
 }
 
 /**
@@ -71,7 +72,10 @@ const cut = (bubble: Locator): Promise<{ top: number; bottom: number }> => bubbl
   return { top: Math.max(0, top - b.top), bottom: Math.max(0, b.bottom - bottom) };
 });
 
-/** The sum of both parts of `cut`: 0 when the whole bubble shows. */
+/**
+ * The sum of both parts of `cut`: 0 when the whole bubble shows. A scroll position is a whole number of pixels and
+ * the height of a text is not: after a scroll up to 1px (not included) stays cut.
+ */
 const cutOff = async (bubble: Locator): Promise<number> => {
   const c = await cut(bubble);
   return c.top + c.bottom;
@@ -119,7 +123,8 @@ test.describe('1280 px, keyboard and pointer', () => {
     await expect(page.locator('#choose .info[tabindex], #choose .bubble [tabindex], #choose .bubble a, #choose .bubble button')).toHaveCount(0);
     await tabTo(page, 'f-servo');
     await expect(bubble).toBeVisible();
-    await expect(bubble).toContainText(FUNCTION_HELP.servo!.en);
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.servo!.en);
+    await expect(bubble.locator('p').last()).toHaveText(t('en', 'hData') + FUNCTION_HELP.servo!.en);
     await expect(bubble).toContainText('Connects: Servo.');
     await expect(page.locator('#choose .bubble:visible')).toHaveCount(1);
 
@@ -217,10 +222,10 @@ test.describe('1280 px, keyboard and pointer', () => {
   test('the focus of one tick and the pointer on the mark of another show one bubble, the latest', async ({ page }) => {
     await open(page, '#v=1');
     const shown = page.locator('#choose .bubble:visible');
-    const far = 'f-servocur';
     await tabTo(page, 'f-servo');
-    // The row of f-servo at the top of the chooser: the mark of f-servocur shows in the chooser, clear of the
-    // bubbles of f-servo and f-servoprog, and nothing scrolls while the pointer rests on it.
+    // The row of f-servo at the top of the chooser. The second mark is the first one that stands clear of the
+    // bubbles of f-servo and f-servoprog and whole in the part of the chooser that shows: which row that is
+    // depends on the length of the texts and on the fonts. Nothing scrolls while the pointer rests on it.
     await page.locator('.row:has(#f-servo)').evaluate((row) => {
       const c = document.getElementById('choose')!;
       c.scrollTop += row.getBoundingClientRect().top - (c.getBoundingClientRect().top + c.clientTop);
@@ -229,23 +234,35 @@ test.describe('1280 px, keyboard and pointer', () => {
     });
     const chooseTop = (): Promise<number> => page.evaluate(() => document.getElementById('choose')!.scrollTop);
     const top = await chooseTop();
+    const { far, clearOf, showsTo } = await page.evaluate(() => {
+      const bottomOf = (id: string): number => {
+        const box = document.getElementById(id)!;
+        box.style.setProperty('display', 'block', 'important');
+        const { bottom } = box.getBoundingClientRect();
+        box.style.removeProperty('display');
+        return bottom;
+      };
+      const clearOf = Math.max(bottomOf('hb-f-servo'), bottomOf('hb-f-servoprog'));
+      const c = document.getElementById('choose')!;
+      const showsTo = Math.min(window.innerHeight, c.getBoundingClientRect().top + c.clientTop + c.clientHeight);
+      const input = [...c.querySelectorAll<HTMLElement>('.row:has(> .info) input')].find((el) => {
+        const m = el.closest('.row')!.querySelector('.info')!.getBoundingClientRect();
+        return m.height > 0 && m.top > clearOf && m.bottom < showsTo;
+      });
+      return { far: input?.id ?? '', clearOf, showsTo };
+    });
+    expect(far, `a mark between ${clearOf} px and ${showsTo} px`).toMatch(/^f-/);
     const markBox = (await mark(page, far).boundingBox())!;
-    const servoprog = (await page.locator('#hb-f-servoprog').evaluate((box) => {
-      box.style.setProperty('display', 'block', 'important');
-      const r = box.getBoundingClientRect();
-      box.style.removeProperty('display');
-      return r.bottom;
-    }));
-    expect(markBox.y).toBeGreaterThan(servoprog);
-    expect(markBox.y + markBox.height).toBeLessThan(800);
+    expect(markBox.y).toBeGreaterThan(clearOf);
+    expect(markBox.y + markBox.height).toBeLessThan(showsTo);
     await expect(page.locator('#hb-f-servo')).toBeVisible();
 
     // Focus first, then the pointer: the bubble of the mark under the pointer shows alone.
     await page.mouse.move(markBox.x + markBox.width / 2, markBox.y + markBox.height / 2);
     await expect(page.locator(`#hb-${far}`)).toBeVisible();
     await expect(shown).toHaveCount(1);
-    // Pointer first, then the focus: Tab moves the focus while the pointer rests on the mark of f-servocur, and
-    // the bubble of the newly focused tick shows alone.
+    // Pointer first, then the focus: Tab moves the focus while the pointer rests on the second mark, and the
+    // bubble of the newly focused tick shows alone.
     await page.keyboard.press('Tab');
     await expect(page.locator('#f-servoprog')).toBeFocused();
     await expect(page.locator('#hb-f-servoprog')).toBeVisible();
@@ -305,6 +322,7 @@ test.describe('1280 px, keyboard and pointer', () => {
     await tabTo(page, 'f-esc');
     const bubble = page.locator('#hb-f-esc');
     await expect(bubble).toBeVisible();
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.esc!.de);
     await expect(bubble).toContainText(FUNCTION_HELP.esc!.de);
     await expect(bubble).toContainText(`${t('de', 'gNeeds')}ESC-Akku.`);
     await expect(bubble).toContainText('Schließt an: ESC.');
@@ -333,7 +351,7 @@ test.describe('1280 px, keyboard and pointer', () => {
     await page.waitForTimeout(1500);
     const bubble = page.locator('#hb-f-stick');
     await expect(bubble).toBeVisible();
-    expect(await cutOff(bubble)).toBe(0);
+    expect(await cutOff(bubble)).toBeLessThan(1);
     expect(await row.evaluate((r) => r.getBoundingClientRect().bottom)).toBeLessThanOrEqual(800);
   });
 
@@ -342,7 +360,7 @@ test.describe('1280 px, keyboard and pointer', () => {
       // #choose scrolls at this width and clips its content: a bubble under a row at the lower edge opens over it.
       await open(page, `#v=1&l=${lang}`);
       await tabSweep(page, async (id, bubble) => {
-        await expect.poll(() => cutOff(bubble), { message: `the bubble of #${id} is cut off` }).toBe(0);
+        await expect.poll(() => cutOff(bubble), { message: `the bubble of #${id} is cut off` }).toBeLessThan(1);
       });
     });
   }
@@ -362,7 +380,7 @@ test.describe('1280 px, keyboard and pointer', () => {
     await mark(page, last).hover();
     const bubble = page.locator(`#hb-${last}`);
     await expect(bubble).toBeVisible();
-    await expect.poll(() => cutOff(bubble)).toBe(0);
+    await expect.poll(() => cutOff(bubble)).toBeLessThan(1);
   });
 });
 
@@ -377,7 +395,7 @@ for (const viewport of [{ width: 1100, height: 450 }, { width: 1024, height: 500
         await open(page, `#v=1&l=${lang}`);
         let tall = 0;
         await tabSweep(page, async (id, bubble) => {
-          await expect.poll(async () => (await cut(bubble)).top, { message: `the top of the bubble of #${id} is cut off` }).toBe(0);
+          await expect.poll(async () => (await cut(bubble)).top, { message: `the top of the bubble of #${id} is cut off` }).toBeLessThan(1);
           // A bubble taller than half the room #choose shows: under a row in the middle of that room it fits
           // neither under nor over the row.
           if (await bubble.evaluate((box) => {
@@ -385,11 +403,18 @@ for (const viewport of [{ width: 1100, height: 450 }, { width: 1024, height: 500
             const room = Math.min(c.bottom, window.innerHeight) - Math.max(c.top, 0);
             return 2 * (box as HTMLElement).offsetHeight > room;
           })) tall++;
-          // Scrolled into view, the whole bubble shows, to the rounding of the scroll position (under 1px). The
-          // scroll repeats on each poll: a smooth scroll that the focus started can still run and move the row.
+          // Scrolled into view, the whole bubble shows, to the rounding of the scroll position (under 1px); of one
+          // taller than the room of #choose, as much as the room holds. The scroll repeats on each poll: a smooth
+          // scroll that the focus started can still run and move the row.
           await expect.poll(async () => {
-            await bubble.evaluate((box) => box.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
-            return cutOff(bubble);
+            const over = await bubble.evaluate((box) => {
+              box.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+              const c = document.getElementById('choose')!;
+              const top = c.getBoundingClientRect().top + c.clientTop;
+              const room = Math.min(top + c.clientHeight, window.innerHeight) - Math.max(top, 0);
+              return Math.max(0, box.getBoundingClientRect().height - room);
+            });
+            return await cutOff(bubble) - over;
           }, { message: `the bubble of #${id} is cut off after a scroll` }).toBeLessThan(1);
         });
         // The case this window is for: at least one bubble that fits neither way under a row in the middle.

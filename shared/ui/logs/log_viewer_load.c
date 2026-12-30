@@ -355,6 +355,23 @@ void lv_compute_spans(void)
     }
 }
 
+/**
+ * @brief The last row in which a series holds a number: the run's last
+ *        sample, before an END row that holds none.
+ * @return the row; the last one when no cell is a number.
+ */
+static int last_with_number(void)
+{
+    for (int i = s.data.count - 1; i >= 0; --i) {
+        for (int k = 0; k < s.data.n_fields; ++k) {
+            if (log_data_have(&s.data, k, i)) {
+                return i;
+            }
+        }
+    }
+    return s.data.count - 1;
+}
+
 void lv_load_data(void)
 {
     lv_drop_data();
@@ -382,7 +399,7 @@ void lv_load_data(void)
     }
 
     s.have_data = true;
-    s.cursor = s.data.count - 1;
+    s.cursor = last_with_number();
     s.win0 = 0;
     s.win_n = s.data.count;
     s.pinch = false;

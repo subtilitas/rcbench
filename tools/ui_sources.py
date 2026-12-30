@@ -216,6 +216,7 @@ SOURCES = [
     "shared/logfile/log_fig_read.c",
     "shared/logfile/log_fig_kinds.c",
     "shared/logfile/log_span.c",
+    "shared/logfile/log_meas.c",
     "shared/logfile/log_sweep.c",
     "shared/logfile/log_name.c",
     "shared/logfile/log_info.c",

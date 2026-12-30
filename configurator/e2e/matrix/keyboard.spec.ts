@@ -28,10 +28,10 @@ for (const setup of SETUPS) {
     expect(ids.filter((what) => what === 'g').length).toBe(await page.locator(SEL.pictureWire).count() > 0 ? 1 : 0);
     // Both languages are buttons with a name.
     expect(walk.stops.filter((s) => s.region === 'header' && s.role === 'button').length).toBe(2);
-    // The links to the other pages follow the header. The chooser comes before the result, the footer with the link to the trademark notice ends the result,
+    // The links to the other pages follow the header, then the card of the 2 ways. The chooser comes before the result, the footer with the link to the trademark notice ends the result,
     // the bar of the phone layout comes last.
     const regions = [...new Set(walk.stops.map((s) => s.region))];
-    expect(regions).toEqual(cellOf(info).phone ? ['header', 'nav', 'choose', 'result', 'footer', 'bar'] : ['header', 'nav', 'choose', 'result', 'footer']);
+    expect(regions).toEqual(cellOf(info).phone ? ['header', 'nav', 'ways', 'choose', 'result', 'footer', 'bar'] : ['header', 'nav', 'ways', 'choose', 'result', 'footer']);
     expect(ids, 'the link to the trademark notice is no stop').toContain(`a${SEL.noticeLink}`);
   });
 

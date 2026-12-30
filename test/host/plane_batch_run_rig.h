@@ -27,8 +27,14 @@ static const uint8_t k_bp_pin[4] = { 0u, 13u, 14u, 15u };
 
 /** @brief What the other servos plugged in draw with the 5V on, A. */
 static float bp_others_a;
+/** @brief The meter's current now, A. */
+static float bp_meter_a;
 /** @brief The meter's current with it.  @param a The target's servo, A */
-static inline float ra_video_amps(float a) { return a + bp_others_a; }
+static inline float ra_video_amps(float a)
+{
+    bp_meter_a = a + bp_others_a;
+    return bp_meter_a;
+}
 /** @brief The rail as it is.  @param mv It.  @param ma Not used. */
 #define ra_video_mv(mv, ma) ((void)(ma), (mv))
 #define RA_VIDEO_METER
@@ -174,6 +180,11 @@ static inline void bp_node(void)
     }
 }
 
+/** @brief What a suite runs beside the bench each ms; plane_sense_rig.h. */
+#ifndef BP_EACH_MS
+#define BP_EACH_MS()
+#endif
+
 /** @brief @p ms of the bench, the screen and the card. */
 static inline void bp_ms(uint32_t ms)
 {
@@ -190,6 +201,7 @@ static inline void bp_ms(uint32_t ms)
             ra_pd_reading(g_rig.sup_on);    /* the PD mini reads itself */
         }
         bp_node();
+        BP_EACH_MS();
         if (g_rig.ms % 20u == 0u) {
             pcard_frame();
         }

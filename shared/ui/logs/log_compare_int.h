@@ -403,6 +403,15 @@ int lc_trace_of(int f, int i);
 float lc_value(int f, int i);
 
 /**
+ * @brief As lc_value(), of a cell that is a number only: the value at the
+ *        cursor.
+ * @param f  The file.
+ * @param i  The row.
+ * @return the value; NAN where the trace holds the value before it.
+ */
+float lc_measured(int f, int i);
+
+/**
  * @brief The row of file @p f whose x stands nearest @p x, of its rows
  *        drawn; the first in the file's order of equals.
  * @param f  The file.
@@ -444,7 +453,7 @@ void lc_render(gfx_canvas_t *c);
 /**
  * @brief The cursor's line of the footer: the x column's name and value on
  *        an XY file, the time on a time file, the row's number on a time
- *        file without a time column (lg_has_time()).
+ *        file without a time column (log_has_time()).
  * @param line  Takes the line.
  * @param n     Bytes at @p line.
  */

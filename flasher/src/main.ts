@@ -10,6 +10,7 @@ import {
 } from './actions.ts';
 import { browserStore, langOf, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
 import { $, board, errText, facts, hasSerial, hasUsb, log, st, tr, ui } from './state.ts';
+import { renderNotice } from './plain.ts';
 import type { TaskId } from './tasks.ts';
 import { renderFooter, renderStep, stepTitle } from './views.ts';
 import {
@@ -26,15 +27,19 @@ const langStore = browserStore();
  * dialog open across a render, such as the board check's two renders after
  * CONNECT, then delivers its pick to an input on the page, not to a
  * detached one whose change event never reaches the page's listener.
+ * `same`: the body belongs to the step already shown, so a fold that is open
+ * stays open.
  */
-function setStepBody(html: string): void {
+function setStepBody(html: string, same: boolean): void {
   const body = $('step-body');
+  const open = same ? [...body.querySelectorAll<HTMLDetailsElement>('details[id][open]')].map((d) => d.id) : [];
   const kept = [...body.querySelectorAll<HTMLInputElement>('input[type="file"][id]:not(:disabled)')].map((el) => [el, el.outerHTML] as const);
   body.innerHTML = html;
   for (const [old, markup] of kept) {
     const now = body.querySelector<HTMLInputElement>(`input[type="file"]#${old.id}`);
     if (now && now.outerHTML === markup) now.replaceWith(old);
   }
+  for (const id of open) body.querySelector(`details#${id}`)?.setAttribute('open', '');
 }
 
 function render(): void {
@@ -44,16 +49,16 @@ function render(): void {
   $('title').textContent = tr('title');
   $('sub').textContent = tr('sub');
   const none = !hasSerial && !hasUsb;
-  $('notice').innerHTML = none ? `<p>${tr('noBrowser')}</p>` : '';
+  $('notice').innerHTML = none ? renderNotice(tr('noBrowser')) : '';
   $('notice').hidden = !none;
   $('step').dataset.step = st.wiz.step;
   $('step-title').textContent = stepTitle();
-  setStepBody(renderStep());
+  const key = `${st.wiz.task}/${st.wiz.step}`;
+  setStepBody(renderStep(), key === shown);
   $('log-sum').textContent = tr('log');
   $('log').textContent = st.log.join('\n');
   $('foot').innerHTML = renderFooter();
   // Focus moves to the heading on each step change, else stays where it was.
-  const key = `${st.wiz.task}/${st.wiz.step}`;
   if (key !== shown && shown) $('step-title').focus();
   else if (focus) document.getElementById(focus)?.focus();
   shown = key;
@@ -176,7 +181,12 @@ function onClick(ev: Event): void {
     if (w.board) chooseImage();
     go(w, 'push');
   };
-  if (el.dataset.task) { pick(chooseTask(st.wiz, el.dataset.task as TaskId)); return; }
+  if (el.dataset.task) {
+    // From Done: Task first, as START OVER does, so that BACK leads there.
+    move(startOver(st.wiz));
+    pick(chooseTask(st.wiz, el.dataset.task as TaskId));
+    return;
+  }
   if (el.dataset.board) { pick(chooseBoard(st.wiz, el.dataset.board)); return; }
   switch (el.id) {
     case 'back': onBack(); break;

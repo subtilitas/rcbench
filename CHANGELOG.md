@@ -12,6 +12,111 @@ history is in git.
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
   render with soldered parts.
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) lists the USB-C PD trigger (M6), the Mini560 buck converter (M7, M8),
+  the USB-C extension and the XT60 socket of the case and the JST PH connectors of the rbmod carrier, the AS5600
+  angle sensor, and the INA228 module with XT90 connectors and the XT60 plug of a power node, with what to check before ordering, and says that the PD mini is available on AliExpress.
+  [Build the carrier](docs/BuildCarrier.md) links to it and says to remove a protective film over the DIP switch first.
+
+- Bench configurator: the 25 functions have short names in everyday words, in English and German, and each explains in 1 to 3
+  sentences what it is good for; the technical data stands below that text. The 12 functions of the base setup open on a tap.
+  The page says what the base setup is, what is in it and what is not.
+- Bench configurator: a card at the top names the two ways to a bench, the carrier (recommended) and wiring by hand, says that
+  the page draws the second, and links to the carrier's page and parts. The Osoyoo board is marked as a part of wiring by hand.
+- Bench configurator and [glossary](docs/Glossary.md): the power node is the recommended way to measure the voltage and current of
+  a motor, because it keeps the high current away from the bench; the INA228 on the bench is the second way.
+- Web flasher: the panel and the IOmcu show their steps in everyday words, in English and German: what to plug in, what to
+  press, what the browser asks, how long it takes and what comes next. The first screen says that nothing is installed on the
+  computer and nothing is programmed. The technical text stands folded in "Technical details"; every check stays. The IOmcu
+  task says that this is the RP2350-CAN and asks what it sits on, with the rbmod carrier first and recommended, and a picture shows the BOOT button.
+  "IOmcu on the Waveshare RP2350-CAN" is now "IOmcu wired by hand, without a carrier", and "Set up a wireless device" is
+  "Set up a Bluetooth device" (German: Bluetooth-Gerät einrichten). The German documents and help say Bluetooth-Gerät for the
+  Dial and the nodes; the panel's own texts keep FUNKGERÄTE.
+- Documentation: the rbmod carrier is the recommended way in [Home](docs/Home.md), the README and
+  [First run on hardware](docs/FirstRun.md); wiring by hand is the option for tinkerers.
+- Documentation: [Build the carrier](docs/BuildCarrier.md#screws-for-the-case) lists the screws, inserts and washers of the
+  bench case with length and count, and says why longer screws do not fit and what the insulating washers are for. Two pictures,
+  in English and German, show the case open with every board labelled and all its parts apart.
+- Documentation and bench configurator: the USB-C extension inside the bench case has to be compatible with USB 3.1 or 3.2.
+  With an extension that did not forward all signals, USB-C PD supplies did not work on a bench.
+  [Problems](docs/Problems.md) names the check: the charger directly in the USB-C trigger, without the extension.
+- Documentation: [The words of RCbench](docs/Glossary.md) explains 27 words for beginners, with pictures, among them the open
+  bench case with every board labelled.
+- Beginner texts: the bench configurator's chrome and function texts and the glossary, in English and German, say once that RCbench
+  is a test bench for the electronics in RC models (German: Prüfstand) and call it RCbench from then on. The technical
+  pages keep Prüfstand. The glossary and the configurator give the PD mini's range by its input: the output stays 0.7V below it,
+  so 20V need a charger that offers 20V on RCbench wired by hand, and the carrier's 15V input gives 1 to about 14V.
+- German texts: the lever on a servo's output shaft is the Servohorn on the panel, in the nodes' texts, the web pages and
+  the documents; 118 uses of Ruderhorn, Ruderhornwinkel and Ruderhörner in 21 files change, and the 12 screenshots that
+  show them are drawn again. Ruderhorn names the horn glued to a control surface
+  ([Language](docs/Language-de.md)). `tools/check_texts.py --check` fails on Ruderhorn, its compounds and Ruderhörner in a
+  text or a page.
+- Documentation: [Build the carrier](docs/BuildCarrier.md) says how the M3 threads are cut in the 2.5mm holes of the case
+  adapted by dschmibee: with an M3 tap, or with an M3 screw that has 3 sharp-edged grooves ground along it; in PLA cut very
+  slowly and cool with isopropanol or spirit where needed. The page said an M3 screw cuts them.
+- Log viewer: a second cursor. CURSOR sets B and takes it away; mouse, finger and pen drag either one, MOVES and the
+  arrow keys move the one marked. The page gives each column's value at A, at B and the difference, the time between them
+  and its frequency, minimum, maximum, mean, P-P and slope over the rows between, and a current's charge in mAh and,
+  with the voltage of its source, the energy in Wh and the mean power. SAVE PNG holds both cursors and the figures.
+- Log viewer: in a comparison a file that has ended at the cursor, or has rows missing there, gives no value. It gave the
+  value of its nearest row, however far away.
+
+### Added
+
+- LOGS measures between two cursors. With cursor B set, each chip is a card
+  with its series' value at A, at B and `B-A`, and the line under the plot
+  adds the frequency to the distance. The key ANALYSIS turns the cards to
+  minimum, maximum, mean, peak to peak and slope, and for a current to its
+  charge in mAh, its energy in Wh and its mean power; a figure that leaves
+  a gap out says `GAPS`.
+- A finger within 24px of a cursor in LOGS takes it and drags it; at the
+  edge of a zoomed plot the window follows. A cursor off the plot has its
+  tag at the edge, and a press on the tag goes to it.
+- `cursor_figures`, a host test, holds `viewer/test/cursor-figures.json`,
+  the figures between two cursors of 16 files, for the browser log viewer.
+
+### Changed
+
+- LOGS' key A|B is CURSOR: it sets cursor B a quarter of the plot from the
+  cursor, or removes it, and says which. The cursor touched last is the one
+  `<`, `>`, the knob and the Dial move.
+- A zoom in LOGS moves neither of two cursors, and its first finger puts no
+  cursor under itself.
+- Between two cursors on a graph over the pulse, LOGS takes every row drawn
+  between the two lines, not the rows between in the file's order.
+
+### Fixed
+
+- An empty or unreadable cell in LOGS showed the value of the row before it
+  at the cursor and counted in MIN, MAX and MEAN. It shows `---` and does
+  not count. A run opens with its cursor on its last sample, not on the
+  `END` row, which holds no number.
+- On the rbmod carrier, METER on LIMIT RUN and RUDDER AUTO could stay on
+  `NO WINDOWS YET` after a start of the panel with a programming port kept
+  as PORT, until PORT was changed and set back. TEST, LIVE and a PLANE
+  batch then had no INA3221 as the servo's meter either. With SETUP >
+  SENSORS set for the port by an earlier build, the meter could read CH1,
+  servo rail B, in place of the PROG 5V. The panel wrote its map of the
+  INA3221 before it had taken over the carrier's channels, the IOmcu
+  refused it halfway, and the panel took the page for unchanged. Every
+  register the IOmcu has taken now counts as held.
+- The panel writes the set-up of the current sensors after a link-up only
+  once SETUP has taken over the pins and channels of the board that
+  answered. A start of the panel alone on the rbmod carrier could write the
+  set-up of the panel's own rows first and the carrier's after it: up to
+  one save to the IOmcu's flash per write, and an alert for a refused
+  set-up. It writes nothing when the IOmcu holds the set-up already.
+- After a write of the current sensors' set-up, the INA3221 map or the
+  INA3221 limits that the IOmcu did not answer, the panel reads the page
+  again. It took the page for unchanged, though the IOmcu could have taken
+  the write.
+- A map of the INA3221 channels that is valid as a whole is no longer
+  refused because of the order of its registers: a channel read at 1kHz
+  that gets its shunt in the same edit, for one.
+- An INA3221 set to the address the INA228 leaves in the same edit is read.
+  The IOmcu refused the INA3221 map, because it still had the INA228 there,
+  and the panel showed the map as refused until the next edit or link-up.
+  The two can also swap addresses, and take over new ones while SDA and SCL
+  change.
 
 ## 0.24.2-rc2 - 2026-12-29
 

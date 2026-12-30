@@ -13,7 +13,7 @@ list: the [bench configurator](https://subtilitas.github.io/rcbench/) lists
 every part of the setup you select, with manufacturer pages. No part has to
 come from Amazon.
 
-The listings were found on 26 December 2026. A seller can change a listing.
+The listings were found on 26 and 30 December 2026. A seller can change a listing.
 Compare the model name in the listing with the name in the table before you
 order. Prices and availability are on Amazon.de. The pictures are renders of
 the [mechanical models](../hardware/mechanical/README.md) of rcbench, not
@@ -22,21 +22,37 @@ product photos: the delivered part can look different.
 ## The bench
 
 Every bench needs the panel and the IOmcu. The INA3221 board belongs to the
-rbmod carrier and is optional on a bench without it.
+rbmod carrier and is optional on a bench without it. The AS5600 is optional.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/panel_7b.png" alt="Render of the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B" width="160"><br>Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | The panel: 7-inch touch display with 1024 × 600 pixels, user interface, settings, SD card and Wi-Fi | The board needs ESP32-P4 chip revision 3.2. Ask the seller for the revision: older stock can carry an earlier one. The camera is not needed. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSXGK4TG?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/rp2350_can.png" alt="Render of the Waveshare RP2350-CAN" width="160"><br>Waveshare RP2350-CAN | The IOmcu (input/output microcontroller): servo and ESC (electronic speed controller) outputs, measurements, protocols, and the CAN (Controller Area Network) link to the panel | The board has the CAN controller XL2515 and a 3-pole screw terminal. A Pico with a CAN add-on board does not replace it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0F4JH65HY?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Render of the DAOKAI INA3221" width="160"><br>DAOKAI INA3221, 3 channels | Measures the voltage and current of the servo and programming port supplies | Shunts of 0.1Ω, marked R100, and a row of 8 holes from VS to TC. The bench rejects a chip that reports the die ID 0x1408 instead of 0x3220. | [Amazon.de (ad)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
+| AYWHP AS5600 magnetic angle sensor | Measures the angle of a servo horn or a control surface on the bench, 12 bit, 0.09° per step | In use on a bench. The magnet must be magnetised diametrically, north and south side by side: an axially magnetised one gives no angle. Check whether the magnet is in the pack. The board has the pads VCC, GND, SDA, SCL, DIR, GPO and OUT. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
 
 Wiring and first start: [First run on hardware](FirstRun.md). Carrier board
 for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 
+## Parts of the rbmod carrier
+
+These five parts belong to the rbmod carrier only. A bench wired by hand does
+not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
+([Build the carrier](BuildCarrier.md)).
+
+| Module | What it does | Check before you order | Link |
+| --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_pd_trigger.png" alt="Render of the USB-C PD trigger" width="160"><br>ARCELI PD/QC/AFC decoy trigger module, 3 pieces | M6: the USB-C PD (Power Delivery) trigger. It takes 15V from the USB-C charger. The guide sets it to 15V: S1 off, S2 off, S3 on. | A DIP switch with 3 positions (S1 to S3), a board of 31mm x 20mm, and large holes GND and VCC. The listing names the voltages 5V, 9V, 12V, 15V and 20V. | [Amazon.de (ad)](https://www.amazon.de/dp/B0CH37FZ9N?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/dcdc_buck_mini.png" alt="Render of the Mini560 buck converter" width="160"><br>Yneagin Mini560 buck converter, 6 pieces | M7 and M8, 2 needed: makes 5V from the 15V. One feeds the panel, one the programming ports. | The 5V version: other versions have 3.3V, 9V or 12V. Input 7V to 20V, board of 30mm x 18mm, and the pad EN. | [Amazon.de (ad)](https://www.amazon.de/dp/B0HQ5S4YC2?tag=rcbench-21) |
+| HuaLiSiJi USB-C extension for panel mounting, angled plug 90° | Brings the USB-C input of M6 to the wall of the case. | USB 3.1 or 3.2: with a cable that does not pass on all signals, some supplies do not switch to 15V. Two M3x6 screws hold the socket. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
+| QWORK JST PH connector kit with crimp contacts | Sockets J3, J4, J5, J7 and J9 of the carrier and the plugs of their cables. | Pitch 2.0mm (PH), not 2.5mm (XH). The carrier takes 2 sockets with 2 pins and 3 with 4 pins, all upright. Check whether the kit has wire: the plugs need wire and a crimp tool. | [Amazon.de (ad)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
+| RUNCCI-YUN XT60 socket for panel mounting, with rubber cap | The output socket in the wall of the case. It carries the output of the PD mini. Do not connect a battery to it. | XT60E-F: the socket with the female contacts, and a flange with 2 holes for M3 screws. Two countersunk M3x8 screws hold it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
+
 ## Wireless knob and nodes
 
 These boards are optional. Each one connects to the panel over Bluetooth LE
-(Low Energy), except the Core2350B, the ADXL345 and the buck converter, which are wired to a node.
+(Low Energy), except the Core2350B, the ADXL345, the buck converter, the INA228 module and
+the XT60 plug, which are wired to a node.
 
 | Board | What it does | Check before you order | Link |
 | --- | --- | --- | --- |
@@ -48,6 +64,8 @@ These boards are optional. Each one connects to the panel over Bluetooth LE
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Render of the Waveshare ESP32-C6-Zero" width="160"><br>Waveshare ESP32-C6-Zero, 2 pieces | The controller of the power node and of the balance node ([The sensor nodes](Nodes.md)) | At least 4MB flash | [Amazon.de (ad)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="Render of the GY-291" width="160"><br>GY-291 breakout with ADXL345, 2 pieces | The vibration sensor of the ADXL345 balance node ([The ADXL345 balance node](Nodes-adxl345.md)) | CS and SDO must be on the header: the node reads the sensor over SPI (Serial Peripheral Interface). | [Amazon.de (ad)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/core2350b.png" alt="Render of the Waveshare Core2350B" width="160"><br>Waveshare Core2350B | The IOmcu of the servo node, with 9 servo ports ([The servo node](Nodes.md#the-servo-node)) | The servo node also needs the ES3C28P display board above. | [Amazon.de (ad)](https://www.amazon.de/dp/B0FHHD3VRX?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Render of the INA228 module with XT90 connectors" width="160"><br>INA228 module with 2 XT90 connectors, sold by Momfin | The current and voltage sensor of a power node: it sits between the pack and the ESC ([The sensor nodes](Nodes.md)) | The print BIFRC V1.1 on the board and 0m50 on the shunt: that is 0.5mΩ, so set NODE SHUNT to 500µΩ. With the default of 200µΩ the current reads 2.5 times too high. The supply is 3.3V on V, not 5V. | [Amazon.de (ad)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
+| RUNCCI-YUN XT60 plug for panel mounting | The input of a power node built from an INA228 breakout board: the pack plugs in here. | XT60E-M: the plug with the male contacts, for the pack side. The output to the ESC takes the XT60E-F socket listed under the carrier. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
 
 ## Parts without a link
 
@@ -55,9 +73,10 @@ No listing on Amazon.de was found for these parts. The
 [bench configurator](https://subtilitas.github.io/rcbench/) has manufacturer
 pages or web search links for them.
 
-- WeAct Studio PD Power Mini V1 Buck, the programmable supply
+- WeAct Studio PD Power Mini V1 Buck, the programmable supply. The board is
+  available on AliExpress.
 - MATEK I2C-INA-BM
 
-Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK and Amazon are names
-of their owners. rcbench is independent: it is not endorsed or sponsored by
+Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.

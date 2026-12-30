@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { pageOrigin } from './lib/watch.ts';
 import type { Page } from '@playwright/test';
 import type { Lang, OptionKey } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, groups, resolve, alwaysOn } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, groups, resolve, alwaysOn } from '../src/core.ts';
 import { STRINGS, t } from '../src/i18n.ts';
 import { variantShort } from '../src/view/chooser.ts';
 
@@ -183,7 +183,7 @@ for (const size of SIZES) {
       expect(seen).toEqual({ foreign: [], errors: [] });
     });
 
-    test('the list of the base setup holds no control, and the keyboard passes it', async ({ page }) => {
+    test('the list of the base setup holds no tick, and the keyboard opens the text of a row', async ({ page }) => {
       // 6 page loads and a Tab walk per language: 13s alone, up to 30s on a CI runner beside 3 other workers.
       test.slow();
       const seen = watch(page);
@@ -198,11 +198,12 @@ for (const size of SIZES) {
           expect(await page.locator('fieldset.grp').first().getAttribute('id')).toBe('g-base');
           await expect(box.locator('legend')).toHaveText(STRINGS.gBase[col(lang)]);
           await expect(box.locator('legend .tag')).toHaveCount(0);
-          await expect(box.locator('> .hint')).toHaveText([STRINGS.baseHint[col(lang)], STRINGS.baseTick[col(lang)]]);
-          // The list holds no control and nothing that takes the focus, in any setup. The group holds the 3 ticks alone.
-          await expect(box.locator('ul.base').locator('input, button, select, textarea, a, summary, [tabindex], [contenteditable]')).toHaveCount(0);
+          await expect(box.locator('> .hint')).toHaveText((['baseWhat', 'baseIn', 'baseOut', 'baseMore', 'baseHint', 'baseTick'] as const).map((key) => STRINGS[key][col(lang)]));
+          // Each row of the list opens its text and holds no other control, in any setup. The group holds the 3 ticks beside them.
+          await expect(box.locator('ul.base').locator('input, button, select, textarea, a, [tabindex], [contenteditable]')).toHaveCount(0);
+          await expect(box.locator('ul.base details[open]')).toHaveCount(0);
           expect(await box.locator('input, button, select, textarea, a, summary, [tabindex], [contenteditable]').evaluateAll((list) => list.map((el) => el.id)))
-            .toEqual(PLAIN.map((id) => `f-${id}`));
+            .toEqual([...ON_BASE.map((id) => `s-${id}`), ...PLAIN.map((id) => `f-${id}`)]);
           await expect(box.locator('ul.base > li')).toHaveCount(ON_BASE.length);
           for (const f of CATALOGUE.functions.filter((x) => ON_BASE.includes(x.id))) {
             const row = page.locator(`#b-${f.id}`);
@@ -226,7 +227,7 @@ for (const size of SIZES) {
           expect(cut).toEqual([]);
         }
 
-        // Tab walks the chooser in document order: it skips no control and stops on nothing in the list of the base setup.
+        // Tab walks the chooser in document order: the rows of the base setup, then the ticks. It skips no control.
         await open(page, `#v=1&f=servotest&l=${lang}`);
         const wanted = await page.evaluate(() => {
           const out: string[] = [];
@@ -241,29 +242,37 @@ for (const size of SIZES) {
           return out;
         });
         expect(wanted.length).toBeGreaterThan(FUNCTIONS.length);
-        expect(wanted.slice(0, PLAIN.length + 1)).toEqual([...PLAIN, GROUPS[1]?.functions[0]].map((id) => `f-${id}`));
+        expect(wanted.slice(0, ON_BASE.length + PLAIN.length + 1))
+          .toEqual([...ON_BASE.map((id) => `s-${id}`), ...[...PLAIN, GROUPS[1]?.functions[0]].map((id) => `f-${id}`)]);
         await tabTo(page, wanted[0] as string);
         const walked: string[] = [];
         for (let i = 0; i < wanted.length + 5; i++) {
           const at = await page.evaluate(() => {
             const el = document.activeElement as HTMLElement | null;
             if (!el || !el.closest('#choose')) return null;
-            return { key: el instanceof HTMLInputElement && el.type === 'radio' ? `radio:${el.name}` : el.id, inBase: el.closest('ul.base') !== null };
+            return { key: el instanceof HTMLInputElement && el.type === 'radio' ? `radio:${el.name}` : el.id };
           });
           if (at === null) break;
-          expect(at.inBase, at.key).toBe(false);
           walked.push(at.key);
           await page.keyboard.press('Tab');
         }
         expect(walked).toEqual(wanted);
-        // Backwards from the first tick the focus leaves the chooser: nothing in the list takes it.
+        // Backwards from the first row the focus leaves the chooser.
         await tabTo(page, wanted[0] as string);
         await page.keyboard.press('Shift+Tab');
         expect(await page.evaluate(() => document.activeElement?.closest('#g-base') === null && document.activeElement?.closest('#choose') === null)).toBe(true);
         // A click on a row changes nothing.
         const before = [new URL(page.url()).hash, await page.locator('#result').innerHTML()];
-        await page.locator(`#b-${ON_BASE[0]}`).click();
+        const row = page.locator(`#b-${ON_BASE[0]}`);
+        await page.locator(`#s-${ON_BASE[0]}`).click();
         expect([new URL(page.url()).hash, await page.locator('#result').innerHTML()]).toEqual(before);
+        // It opens the plain text and the technical data, which stay open when a tick draws the page again.
+        await expect(row.locator('p')).toHaveText([FUNCTION_PLAIN[ON_BASE[0]!]![lang], t(lang, 'hData') + FUNCTION_HELP[ON_BASE[0]!]![lang]]);
+        await expect(row.locator('p').first()).toBeVisible();
+        await page.locator(`#f-${PLAIN[0]}`).check();
+        await expect(row.locator('p').first()).toBeVisible();
+        await expect(page.locator('ul.base details[open]')).toHaveCount(1);
+        await fits(page);
       }
 
       // A part that leaves takes no function of the base setup with it.
@@ -431,7 +440,7 @@ for (const size of SIZES) {
       await page.keyboard.press('Enter');
       await expect(page.locator('#rmwarn')).toHaveCount(0);
       await expect(page.locator('#rm-pdmini')).toHaveCount(0);
-      // The servo stays connected: the tick of "Drive a servo" holds it.
+      // The servo stays connected: the tick of "Move a servo" holds it.
       await expect(page).toHaveURL(/#v=1&f=servo$/);
       await expect(page.locator('#h-parts')).toBeFocused();
       await expect(page.locator('#live')).toHaveText(new RegExp(`^PD mini removed\\. ${sumEnd(['servo']).source}`));

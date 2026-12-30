@@ -33,10 +33,13 @@
  * Writes go out only while the caller says the bank is idle -- the page
  * refuses any change while it drives -- and only once the set-up has rested
  * SENSE_LINK_SETTLE_MS since its last edit, because the IOmcu keeps
- * each change in flash.  A frame the page refuses is not written again
+ * each change in flash.  An INA228 asked at the address of an INA3221 part
+ * waits until SENSE_MAP no longer holds that part
+ * (sense_link_set_map_leaves()).  A frame the page refuses is not written again
  * until the set-up changes -- except a bus frame whose SDA and SCL are one
  * I2C block's pair, refused for pins something else holds, which is
- * offered again every SENSE_LINK_BUS_RETRY_MS and said once.  Two set-ups are not written at all, and said
+ * offered again every SENSE_LINK_BUS_RETRY_MS and said once.  A frame not
+ * answered may have been taken: the page is read again first.  Two set-ups are not written at all, and said
  * once per edit: a part enabled with SDA or SCL unset, and both parts
  * enabled on one address; neither part is enabled on the page then.
  *
@@ -427,6 +430,9 @@ typedef struct {
      *        its shunt are the ones SETUP names (sense_link_set_map_held()).
      */
     bool     map_held;
+    /** @brief The parts the map is still to take out, bit a for 0x40 + a
+     *         (sense_link_set_map_leaves()). */
+    uint8_t  map_leaves;
 
     /* What is asked, as the page is to hold it. */
     bool     want_set;  /**< a set-up is asked */
@@ -710,6 +716,17 @@ enum {
 uint16_t sense_link_unheld(const sense_link_t *s);
 
 /**
+ * @brief The addresses a write still owed takes the INA228 from and to.
+ *
+ * Both 0 while it is to stay as the page holds it, or its write was refused.
+ *
+ * @param s    The link state.
+ * @param from Receives the address the page reads it at, 0 while it is off.
+ * @param to   Receives the address asked, 0 for off.
+ */
+void sense_link_i228_moves(const sense_link_t *s, uint8_t *from, uint8_t *to);
+
+/**
  * @brief Whether the INA3221 parts go by SENSE_MAP (sense_map_link_page()):
  *        then ENABLE bit 1 and the INA3221's frame are the IOmcu's mirror of
  *        the map, kept as read and never written, and refuse nothing.
@@ -727,6 +744,16 @@ void sense_link_set_map(sense_link_t *s, bool map);
  * @param held true while SENSE_MAP holds the map SETUP asks.
  */
 void sense_link_set_map_held(sense_link_t *s, bool held);
+
+/**
+ * @brief The INA3221 parts the map is still to take out
+ *        (sense_map_link_leaves()): an INA228 asked at the address of one is
+ *        not written before.
+ *
+ * @param s     The link state.
+ * @param parts Bit a for the part at 0x40 + a.
+ */
+void sense_link_set_map_leaves(sense_link_t *s, uint8_t parts);
 
 /**
  * @brief Read SENSE's set-up again, and the identity after it: a SENSE_MAP

@@ -35,7 +35,7 @@ rcbench/
     esc/                  ESC-Programmierprofile, ihr JSON-Leser und die Registry
     sense/                Sensoren am I2C-Bus und ihr Zeitplan: Strommonitore INA228 und INA3221 · Winkel AS5600 · Beschleunigung QMI8658 und ADXL345 · Temperatur TMP1075 · Port-Expander TCA9554
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
-    devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
+    devupd/               das Update der Bluetooth-Geräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
     plane/                die Einrichtung eines Modells: Typen und Anzahlen, die Servopositionen mit ID, Port, Zielen und Ergebnis · die Datei plane.csv, ihr Lesen und Schreiben auf der Karte
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
@@ -602,7 +602,7 @@ idf.py -C firmware/panel -B firmware/panel/build-bars -D RCBENCH_DISPLAY_BARS=ON
 idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-iomcu.bin \
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
-# die Images der Funkgeräte, die ein Panel über Bluetooth LE sendet, das
+# die Images der Bluetooth-Geräte, die ein Panel über Bluetooth LE sendet, das
 # des Dial und die von fünf Modul-Builds (Leistung, Auswuchten, Anzeige,
 # rundes Modul 1.85, 1.69-Modul), geprüft und so benannt wie im Release, für
 # BENCH/UPDATES der SD-Karte (Bildschirme: Geräte-Images)
@@ -735,7 +735,7 @@ Standardwert erzeugt ein darauf lauffähiges Image. Überschreibe ihn bei Bedarf
 IO-Board braucht den RP2350B: der Entwurf seiner Pinbelegung nutzt 44 und 32 von 48 GPIO
 (General-Purpose Input/Output) auf seinen zwei IOmcu ([Pins](../hardware/docs/Pins.md)).
 
-`tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
+`tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Bluetooth-Geräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
 (der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr` und
 `node-bal`, ESP32-S3 für `node-display`, `node-srv`, `node-ws185` und
@@ -801,7 +801,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_wifi_secrets.py` | schlägt fehl, wenn die Namen von HOTSPOT-PASSWORT oder WEB-CODE in einer Quelle von `firmware/panel/` oder `shared/` vorkommen, die nicht auf der Liste des Werkzeugs steht, und bei einem Log- oder Konsolenaufruf, dessen Argumente einen davon nennen |
 | `tools/gen_cats.py` | erzeugt die Katzenzeichnungen der Panel-Seiten als lauflängenkodierte Tabellen; `--check` schlägt fehl, wenn die eingecheckten Dateien abweichen, `--preview DIR` schreibt jede Pose als PNG; braucht Pillow 12.3.0, die Version, die CI festlegt |
 | `tools/gen_scanner_codes.py` | schreibt `shared/scanner/scanner_codes.c`, den Einstellcode "Serial Output" des QR-Scanners als Matrix von 21 x 21 Modulen, und prüft ihn als QR-Code: Finder- und Timing-Muster, das dunkle Modul, die Formatbits, die Reed-Solomon-Prüfung; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht oder eine Prüfung fehlschlägt, `--from-png IMAGE` gibt die Matrix eines Bildes aus (braucht Pillow) |
-| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/theme/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)) |
+| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/theme/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)). Der Host-Test `cursor_figures` hält `viewer/test/cursor-figures.json`, die Zahlen zwischen den zwei Cursorn von LOGS zu 16 Dateien, an `shared/logfile/log_meas.c`; `cursor_figures --write` mit diesem Pfad schreibt sie neu |
 | `tools/gen_plane_tables.py` | erzeugt `viewer/src/gen/plane_tables.ts` und `plane_words.ts`, was der Log-Viewer im Browser von einem [Modell](Planes-de.md) weiß: die Positionen, die Anzahlen eines Typs, Köpfe und Wörter der Dateien, die Gründe nach Nummer und die Wörter der ÜBERSICHT, aus `shared/plane`, `shared/ui/plane/plane_batch_why.c` und `ui_text.def`; `--check` schlägt fehl, wenn eine der Dateien abweicht. Der Host-Test `plane_web` hält `viewer/test/plane-sums.json`, 51 Serien mit der Übersicht des Panels und 54 Dateien mit je einer Änderung, an den C-Code; die Unit-Tests des Viewers halten `viewer/src/plane` an diese Datei |
 | `tools/inlay_catalogue.py` | erzeugt `inlay/src/catalogue.json`, die Elemente des Inlay-Creators (Namen, Quelldateien, Höhe und den Umriss von oben mit 0,5mm Spiel), aus den STL- und STEP-Modellen von `hardware/mechanical/models`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht ([inlay/README.md](../inlay/README.md)) |
 | `tools/inlay_assembly_stl.py` | schreibt `hardware/mechanical/models/casing/rcbench_case_assembly.stl` mit Open CASCADE: die Baugruppe `rcbench_case.step` mit dem M16-Not-Aus von `estop_m16_assembly.step` in ihrer Bohrung, vernetzt mit 0,1mm linearer Abweichung; `--check` vergleicht die eingecheckte Datei mit den STEP-Dateien (Box innerhalb 0,1mm, Silhouettenfläche innerhalb 0,5%) |

@@ -13,6 +13,7 @@ import { readIndex, readManifest } from './manifest.ts';
 import type { Manifest } from './manifest.ts';
 import { hex, planWrite } from './partitions.ts';
 import type { PlanVerdict } from './partitions.ts';
+import { doneNote, failKey, isPlain, plainNote, tp } from './plain.ts';
 import { Picoboot } from './picoboot.ts';
 import { releaseFor, visitRelease } from './release.ts';
 import { RELEASE_KEY_PEM } from './release_key.ts';
@@ -151,7 +152,7 @@ export function imageVerdict(bytes: Uint8Array, name: string): Note | null {
   if (!b) return null;
   const v = checkImage(b.chip, bytes, name);
   if (v.ok) return null;
-  return { kind: 'bad', text: tr(`bad_${v.reason}` as Key, { x: v.detail }) };
+  return plainNote({ kind: 'bad', text: tr(`bad_${v.reason}` as Key, { x: v.detail }) }, 'badImage');
 }
 
 let loadSeq = 0;
@@ -171,7 +172,7 @@ export async function loadReleaseImage(): Promise<void> {
   if (!b || !st.releases || st.source !== 'release') { ui.render(); return; }
   const tag = st.tag;
   if (!tag) {
-    st.imageNote = { kind: 'info', text: tr('noRelease') };
+    st.imageNote = plainNote({ kind: 'info', text: tr('noRelease') }, 'badNone');
     ui.render();
     return;
   }
@@ -187,8 +188,8 @@ export async function loadReleaseImage(): Promise<void> {
     const m = await manifestFor(tag);
     const entry = m.images.find((i) => i.board === b.id);
     if (seq !== loadSeq) return;
-    if (!entry) { done({ kind: 'info', text: tr('noImage', { tag }) }); return; }
-    st.imageNote = { kind: 'info', text: tr('fetching', { file: entry.file }) };
+    if (!entry) { done(plainNote({ kind: 'info', text: tr('noImage', { tag }) }, 'badNone')); return; }
+    st.imageNote = plainNote({ kind: 'info', text: tr('fetching', { file: entry.file }) }, 'loading');
     ui.render();
     let bytes: Uint8Array;
     try {
@@ -196,13 +197,13 @@ export async function loadReleaseImage(): Promise<void> {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       bytes = new Uint8Array(await r.arrayBuffer());
     } catch (e) {
-      done({ kind: 'bad', text: tr('fetchBad', { file: entry.file, x: errText(e) }), retry: true });
+      done(plainNote({ kind: 'bad', text: tr('fetchBad', { file: entry.file, x: errText(e) }), retry: true }, 'badFetch'));
       return;
     }
     const sha = await sha256Hex(bytes);
     if (seq !== loadSeq) return;
     if (sha !== entry.sha256 || bytes.length !== entry.size) {
-      done({ kind: 'bad', text: tr('hashBad', { got: sha, want: entry.sha256 }), retry: true });
+      done(plainNote({ kind: 'bad', text: tr('hashBad', { got: sha, want: entry.sha256 }), retry: true }, 'badHash'));
       return;
     }
     const bad = imageVerdict(bytes, entry.file);
@@ -214,7 +215,7 @@ export async function loadReleaseImage(): Promise<void> {
     st.image = { bytes, name: entry.file, tag, sha256: sha, format: entry.format, entry, erase: entry.erase ?? [], sig: { state, file: sigName } };
     done(null);
   } catch (e) {
-    done({ kind: 'bad', text: tr('noReleases', { x: errText(e) }) });
+    done(plainNote({ kind: 'bad', text: tr('noReleases', { x: errText(e) }) }, 'badList'));
   }
 }
 
@@ -300,7 +301,7 @@ export function resetConnect(): void {
 
 /**
  * The note for a failed step: the step in the language, the cause and a hint on what to try, by
- * step and link.
+ * step and link. On the short path a plain sentence stands in front and the rest is folded.
  */
 export function failNote(e: unknown): Note {
   const step = e instanceof StepError ? e.step : 'connect';
@@ -313,7 +314,9 @@ export function failNote(e: unknown): Note {
           : step === 'flash' ? 'try_board'
             : step === 'exclusive' || step === 'partition' ? 'try_rom' : 'try_transfer';
   const cause = e instanceof StepError ? e.cause : e;
-  return { kind: 'bad', text: tr('failed', { step: stepName, x: errText(cause) }), hint: tr(hintKey) };
+  const note: Note = { kind: 'bad', text: tr('failed', { step: stepName, x: errText(cause) }), hint: tr(hintKey) };
+  // The BOOTSEL request stands in the technical details: its note stays technical.
+  return step === 'bootsel' ? note : plainNote(note, failKey(e));
 }
 
 /** Asks for a serial port, connects the ESP chip on it and runs the board check. */
@@ -331,7 +334,8 @@ export async function connectSerial(): Promise<void> {
     if (!chipMatches(b.chip, session.chip)) {
       await session.close();
       st.chipRefused = true;
-      st.connNote = { kind: 'bad', text: tr('chipBad', { want: chipLabel(b.chip), got: session.chip ? chipLabel(session.chip) : `${tr('chipUnknown')} (${session.description})` }) };
+      const got = session.chip ? chipLabel(session.chip) : `${tr('chipUnknown')} (${session.description})`;
+      st.connNote = plainNote({ kind: 'bad', text: tr('chipBad', { want: chipLabel(b.chip), got }) }, 'badChip');
     } else {
       st.conn = { kind: 'esp', session };
       st.connLabel = session.description;
@@ -391,13 +395,23 @@ export function phasesOf(conn: 'esp' | 'pico'): string[] {
   return conn === 'esp' ? ['write', 'verify', 'reset'] : ['exclusive', 'erase', 'write', 'verify', 'reboot'];
 }
 
-/** Percentage and text of the progress in hand, in the language of the page. */
-export function progressView(): { pct: number; text: string } {
+/** The name of a phase of a write in the language of the page; the short path names what comes before the erase "Prepare". */
+export function phaseName(ph: string): string {
+  if (isPlain() && (ph === 'exclusive' || ph === 'flash' || ph === 'partition')) return tp('prepare');
+  return hasKey(`step_${ph}`) ? tr(`step_${ph}` as Key) : ph;
+}
+
+/**
+ * Percentage and text of the progress in hand, in the language of the page: `text` with bytes and
+ * seconds, `short` with the phase and the percentage.
+ */
+export function progressView(): { pct: number; text: string; short: string } {
   const p = st.progress;
-  if (!p) return { pct: 0, text: '' };
+  if (!p) return { pct: 0, text: '', short: '' };
   const pct = p.total > 0 ? Math.floor((100 * p.done) / p.total) : 0;
   return {
     pct,
+    short: tp('progress', { step: phaseName(p.step), pct }),
     text: tr('progress', {
       step: hasKey(`step_${p.step}`) ? tr(`step_${p.step}` as Key) : p.step,
       pct, done: fmtBytes(p.done), total: fmtBytes(p.total), s: ((performance.now() - p.t0) / 1000).toFixed(1),
@@ -438,8 +452,10 @@ export async function write(): Promise<void> {
     const view = progressView();
     const bar = document.getElementById('prog') as HTMLProgressElement | null;
     const text = document.getElementById('prog-text');
+    const short = document.getElementById('prog-short');
     if (bar) bar.value = view.pct;
     if (text) text.textContent = view.text;
+    if (short) short.textContent = view.short;
   };
   let resetHint = '';
   try {
@@ -493,11 +509,11 @@ export async function write(): Promise<void> {
     const kept = keptText(done);
     st.keptNvs = !!done?.ok && done.plan.kept.some((k) => k.subtype === 'nvs');
     st.outcome = 'ok';
-    st.result = {
+    st.result = doneNote({
       kind: 'ok',
       text: tr('done', { file: img.name, s: ((performance.now() - t0) / 1000).toFixed(1) }) + (kept ? ` ${tr('doneKept', { x: kept })}` : ''),
       ...(resetHint ? { hint: resetHint } : {}),
-    };
+    }, !!resetHint);
   } catch (e) {
     st.outcome = 'failed';
     st.failedStep = e instanceof StepError ? e.step : st.progress?.step ?? null;

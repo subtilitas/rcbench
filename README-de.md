@@ -35,6 +35,9 @@ und unter welcher Bedingung.
 | den Prüfstand benutzen | [Benutzen](#benutzen) |
 | am Code arbeiten | [Entwickeln](#entwickeln) |
 
+Neu in der Elektronik? [Die Begriffe des RCbench](docs/Glossary-de.md)
+erklärt die Wörter, denen du zuerst begegnest.
+
 Wenn etwas nicht funktioniert: [Probleme und Lösungen](docs/Problems-de.md)
 nennt, was das Panel zeigt, die Ursache und die Schritte.
 
@@ -44,13 +47,18 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 
 ### Aufbauen
 
+Empfohlen ist der rbmod-Carrier, eine Trägerplatine, auf die du die Module
+lötest: Er hat weniger Drähte und damit weniger Fehlerquellen
+([Den Carrier aufbauen](docs/BuildCarrier-de.md)). Die Platinen von Hand zu
+verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
+
 | Schritt | Seite |
 | --- | --- |
-| Die Teile auswählen und die Verdrahtung bekommen | [Bench configurator](https://subtilitas.github.io/rcbench/): Webseite mit Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für die gewählten Funktionen oder Teile |
+| Die Funktionen auswählen und die Teile zum Verdrahten von Hand bekommen | [Bench configurator](https://subtilitas.github.io/rcbench/): Webseite mit Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für die gewählten Funktionen oder Teile |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](docs/AmazonParts-de.md) (Affiliate-Links, Werbung) |
-| Die Firmware auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/): Webseite für Chrome oder Edge auf einem Desktop-Computer; schreibt ein Release oder eine lokale Datei über Web Serial auf das Panel und die Funkgeräte und über WebUSB auf den IOmcu, mit Prüfung durch Zurücklesen |
+| Die Firmware auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/): Webseite für Chrome oder Edge auf einem Desktop-Computer; schreibt ein Release oder eine lokale Datei über Web Serial auf das Panel und die Bluetooth-Geräte und über WebUSB auf den IOmcu, mit Prüfung durch Zurücklesen |
 | Ohne Messgerät von den Teilen bis zum Menü kommen | [Schnellstart](docs/FirstRun-de.md#schnellstart): flasht beide Platinen mit dem Web-Flasher; Release-Dateien mit `sha256sum`, wo kein Chrome oder Edge zur Hand ist |
-| Die Trägerplatine für den IOmcu verwenden | [Der rbmod-Carrier](docs/Carrier-de.md) |
+| Den Prüfstand mit dem Carrier aufbauen (empfohlen) | [Den Carrier aufbauen](docs/BuildCarrier-de.md); Pins und Grenzwerte: [Der rbmod-Carrier](docs/Carrier-de.md) |
 | Die beiden Platinen verbinden und den Bus prüfen | [Den Link in Betrieb nehmen](docs/Bringup-de.md) |
 | Den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](docs/FirstRun-de.md) |
 | Das Gehäuse drucken | [Mechanische Modelle](hardware/mechanical/README.md) (englisch) oder eine Variante aus den [Modellen von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/) |

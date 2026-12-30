@@ -307,7 +307,7 @@ jede Änderung daran bestätigen.
 ## SERVO BEWEGEN
 
 SERVO BEWEGEN, die Zeile unter DREHRICHTUNG auf WEG eines Servos der
-D-Serie, fährt das Ruderhorn auf das bearbeitete NEUTRAL, ENDE LINKS oder
+D-Serie, fährt das Servohorn auf das bearbeitete NEUTRAL, ENDE LINKS oder
 ENDE RECHTS, in der gehaltenen Sitzung, während der Prüfstand SAFE bleibt.
 Es braucht ein PD mini mit eingeschaltetem Ausgang und DREHRICHTUNG CW,
 und 2s Halten schaltet es ein. Es speichert nie.
@@ -872,7 +872,7 @@ darüber, am Prüfstand am 18.10.2026 für das HS-5645MG und das HS-7955TG
 mitgeschnitten. WERKSEINSTELLUNG unter WEITERES plant dieselbe Kopie aus
 den eigenen Werkszellen des Servos, wie gelesen, mit berechnetem
 Ausgleich, und öffnet eine Seite mit `Alle Einstellungen werden auf die Werkswerte zurückgesetzt.`, `Quelle sind die im Servo gespeicherten Werkswerte 0x30-0x53.`, den Werten, die sich ändern, der Zahl der Zellen ohne
-Einstellung, die sie schreibt, `Werte außerhalb der Einstellungen, auch geschrieben: 1.`, der Zeile zum Ruderhorn und den Zeilen der Backup-Datei. **2s HALTEN ZUM SCHREIBEN** schreibt sie als
+Einstellung, die sie schreibt, `Werte außerhalb der Einstellungen, auch geschrieben: 1.`, der Zeile zum Servohorn und den Zeilen der Backup-Datei. **2s HALTEN ZUM SCHREIBEN** schreibt sie als
 Schreiben und endet mit `Werkswerte geschrieben und geprüft.` Sie braucht
 keine offene Änderung und keinen Vermerk. Sie wird
 angeboten, solange eine Zelle von 0x00 bis 0x23, die ein Schreiben sendet,

@@ -679,7 +679,11 @@ SENSE-Page des IOmcu (Protokoll 4.7), nur bei einem Prüfstand in SAFE,
 und nur, was von dem abweicht, was die Page hält: der IOmcu lehnt eine
 Änderung ab, solange er Ausgänge treibt, und legt jede Änderung im Flash ab.
 Bei jedem Verbindungsaufbau liest das Panel die Page zunächst aus.
-Bereits übernommene Einstellungen werden daher nicht erneut geschrieben. Ändern sich die eigenen Werte eines Monitors, während beide eingeschaltet
+Bereits übernommene Einstellungen werden daher nicht erneut geschrieben.
+Nach einem Verbindungsaufbau schreibt es erst, wenn SETUP die Pins und Kanäle
+des antwortenden Boards übernommen hat. Bleibt die Antwort auf ein Schreiben
+aus, kann der IOmcu es trotzdem übernommen haben: Das Panel liest die Page
+erneut, bevor es vergleicht. Ändern sich die eigenen Werte eines Monitors, während beide eingeschaltet
 sind, werden zunächst beide auf der Page aus- und danach wieder eingeschaltet.
 So liegen die Bauteile auch während der Änderung nicht auf derselben Adresse. Einem IOmcu älter als 4.7 wird nichts
 gesendet. Nachdem ein Schreiben angenommen ist, liest das Panel die Identität
@@ -865,7 +869,8 @@ Das Panel schreibt die Grenzen in die Page SENSE_LIMIT des IOmcu
 (Protokoll 4.27), in einem Schreiben von 12 Registern, LIMIT_MA in mA,
 500ms nach der letzten Änderung. Das gilt in jedem Zustand des Prüfstands
 und nur für abweichende Werte auf der Page. Bei jedem Verbindungsaufbau
-liest das Panel die gesamte Page aus.
+liest das Panel die gesamte Page aus, ebenso nach einem Schreiben, das
+abgelehnt wurde oder ohne Antwort blieb.
 Solange die Page eine Grenze hält, die nicht AUS ist, liest es alle 200ms
 OVER und OVER_COUNT, in ARMED wie in SAFE; dieses Lesen löscht OVER im
 IOmcu. Der IOmcu prüft jedes 50ms-Fenster eines Kanals einmal, wenn es
@@ -910,11 +915,13 @@ wo das Panel keines gelesen hat. Bei anhaltender Überschreitung wird die Zeile 
 alle 200ms ausgegeben; das Band meldet denselben Kanal nur alle 30s.
 
 Das Panel schreibt die Zuordnung in die Page SENSE_MAP des IOmcu
-(Protokoll 4.25), in einem Schreiben von 26 Registern: die bestückten
+(Protokoll 4.25), die abweichenden Register in Frames von 2 bis 4: die bestückten
 Bausteine, den Kanal, der mit 1kHz gelesen wird, die zwölf Shunts und was
 jeder Kanal misst. Wie bei SENSE liest es die Page bei jedem Verbindungsaufbau zunächst aus.
 Es schreibt nur abweichende Werte, 500ms nach der letzten Änderung und nur
-bei einem Prüfstand in SAFE. Eine abgelehnte
+bei einem Prüfstand in SAFE. Nach einem Verbindungsaufbau und nach einem
+Schreiben ohne Antwort wartet und liest es wie bei SENSE. Der IOmcu prüft jeden Frame einzeln; für das
+Panel gilt ein Frame als übernommen, sobald der IOmcu ihn annimmt. Eine abgelehnte
 Zuordnung wird erst wieder geschrieben, wenn sie sich ändert. Solange ein
 Baustein bestückt ist, liest das Panel alle 500ms die IDs und Zustände der
 Bausteine. Bleibt die Antwort eines Bausteins aus oder meldet er eine andere Identität,
@@ -3165,11 +3172,11 @@ dem ESP32-P4-Panel wird jedes neuere Release angeboten
 
 UPDATES führt durch sechs Schritte in fester Reihe: PANEL, IOMCU, C6-FUNK,
 DIAL, LEISTUNGSMODUL und AUSWUCHTMODUL. Das Panel-Image bringt die
-IOmcu-Images mit; die Images des C6-Funks und der Funkgeräte sind Dateien
+IOmcu-Images mit; die Images des C6-Funks und der Bluetooth-Geräte sind Dateien
 des Release, das das Panel ausführt, und das Halten ihres Schritts holt
 sie ([Geräte-Images](#geräte-images)). Ein neueres Panel-Release bringt
 neuere Images für jeden späteren Schritt, darum kommt PANEL zuerst. Der C6-Funk kommt vor den
-Funkgeräten: Ihre Übertragung läuft über seinen Bluetooth-LE-Controller
+Bluetooth-Geräten: Ihre Übertragung läuft über seinen Bluetooth-LE-Controller
 (Low Energy), und sein Update startet das Panel neu. Nur der aktuelle
 Schritt hat ein Bedienelement ([Die Schritte](#die-schritte)).
 
@@ -3190,13 +3197,13 @@ und Ergebnisse bleiben. Die Fußleiste
 ([Die Fußleiste und die Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste))
 lautet `[UPDATES] [UPDATE ABBRECHEN] [OPTIONEN]`; der mittlere Platz
 bleibt leer, außer während der Übertragung eines Geräts. Die Updates und
-Neuinstallationen des IOmcu, des C6-Funks und der Funkgeräte außerhalb der
+Neuinstallationen des IOmcu, des C6-Funks und der Bluetooth-Geräte außerhalb der
 Reihe stehen auf EINZELNE UPDATES, einer Seite, die die Zeile Einzelne
 Updates der OPTIONEN öffnet ([Einzelne Updates](#einzelne-updates)).
 
 | Bedienelement | Wirkung |
 | --- | --- |
-| `NACH UPDATES SUCHEN` | Fragt GitHub einmal. `ABBRECHEN` auf derselben Taste, solange die Suche läuft. In der Akzentfarbe nur, solange kein Schritt aktuell ist. Grau, solange ein Update des IOmcu, des C6-Funks oder eines Funkgeräts läuft. |
+| `NACH UPDATES SUCHEN` | Fragt GitHub einmal. `ABBRECHEN` auf derselben Taste, solange die Suche läuft. In der Akzentfarbe nur, solange kein Schritt aktuell ist. Grau, solange ein Update des IOmcu, des C6-Funks oder eines Bluetooth-Geräts läuft. |
 | Das Bedienelement des aktuellen Schritts | 2s Halten startet das Update des Schritts ([Die Schritte](#die-schritte)). Grau, solange eine Sperre den Schritt hält; ein Druck beliebiger Länge zeigt dann den Grund im Meldeband. |
 | `SCHRITT ÜBERSPRINGEN` | Ein Tippen übergeht den aktuellen Schritt bis zum Neustart des Panels; der nächste sperrende Schritt wird aktuell. |
 | `ÜBERSPRUNGENE SCHRITTE ZEIGEN` | Auf der letzten Karte, solange ein Schritt übersprungen ist. Ein Tippen holt jeden übersprungenen Schritt zurück. |
@@ -3232,7 +3239,7 @@ das gespeicherte Heimnetz. Suche und Download brauchen:
   offenen Aufzeichnungslauf.
   Sonst ist die Taste grau, und die Karte sagt
   `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`;
-- kein laufendes Update des IOmcu, des C6-Funks oder eines Funkgeräts und
+- kein laufendes Update des IOmcu, des C6-Funks oder eines Bluetooth-Geräts und
   keine Panel-Installation im Gang. Während der Übertragung eines Geräts
   ist die Taste grau, und die Karte sagt
   `Wartet auf das Ende des Funkgeräte-Updates.`; die Suche beim Start
@@ -3450,7 +3457,7 @@ und die Notiz wird gelöscht, wenn:
   Liste OPTIONEN, EINZELNE UPDATES oder der Seite der Funkgeräte schließt
   zuerst diese und beendet nichts;
 - kein Schritt mehr sperrt, sobald der Bluetooth-LE-Client die Zeilen der
-  Funkgeräte veröffentlicht hat: Vorher gilt jedes Gerät als nicht
+  Bluetooth-Geräte veröffentlicht hat: Vorher gilt jedes Gerät als nicht
   gebunden. Dieses Ende kommt vor dem Öffnen: Ein Start, der keinen
   offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen, etwa
   nach einer Neuinstallation des C6 mit allen Schritten aktuell.
@@ -3538,7 +3545,7 @@ WLAN-Seite hochgeladen ([WLAN: Die Seite](#die-seite)), oder der
 [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) über USB
 ([FirstRun-de.md](FirstRun-de.md)). Für das Panel-Image gibt es keinen Weg
 über die SD-Karte: `BENCH/UPDATES` der Karte hält nur Images der
-Funkgeräte.
+Bluetooth-Geräte.
 
 Aktuelle Einschränkung von Panels auf 0.23.18 und älter: Ihre Suche unter
 `TESTING` verwirft die ganze Release-Liste, sobald ein Tag darin nicht
@@ -3691,7 +3698,7 @@ Releases veröffentlicht wurden, wird in keiner Einstellung gefunden.
 ### Einzelne Updates
 
 EINZELNE UPDATES startet ein Update oder eine Neuinstallation zur Zeit:
-des IOmcu, des C6-Funks oder eines Funkgeräts. Die Seite öffnet über die
+des IOmcu, des C6-Funks oder eines Bluetooth-Geräts. Die Seite öffnet über die
 Zeile Einzelne Updates der OPTIONEN und bedeckt den Körper von UPDATES.
 Jeder Start ist ein Halten von 2s.
 
@@ -3827,14 +3834,14 @@ Ein Build, der sie erzwingt, lehnt das Image mit `V07` ab.
 
 Das Bedienelement zeigt, was läuft: `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT`,
 `SD-KARTE WIRD GELESEN`. UPDATE ABBRECHEN während des Downloads, des
-Lesens der Karte oder der Prüfung eines Funkgeräts verwirft das Update,
+Lesens der Karte oder der Prüfung eines Bluetooth-Geräts verwirft das Update,
 das das Halten angefordert hat, und beendet den Download; ein Image, das
 danach noch besteht, bleibt für das nächste Halten im Speicher. Hat das Image bestanden, startet das Update, das das Halten
 angefordert hat, von selbst, wenn sein Gate offen ist; es wartet bis zu
 20.000ms, bis der Funk nach dem Download aus ist, und das Panel beendet
 dafür die Zeitabfrage des Funks. Bis zum Start zeigen Zeile und Schritt
 das Update als laufend: kein SCHRITT ÜBERSPRINGEN und kein anderes
-Halten; auf dem Schritt eines Funkgeräts verwirft UPDATE ABBRECHEN den
+Halten; auf dem Schritt eines Bluetooth-Geräts verwirft UPDATE ABBRECHEN den
 Start. Jedes andere geschlossene Gate verwirft
 den Start: Das Band nennt den Grund, und das nächste Halten startet das
 Update aus dem Image im Speicher.

@@ -208,7 +208,7 @@ const parts: Part[] = [
         'The RP2350 board with the CAN controller XL2515 and a 3-pole CAN screw terminal. Not a Pico with a CAN add-on board.',
         'Die RP2350-Platine mit dem CAN-Controller XL2515 und einer 3-poligen CAN-Schraubklemme. Kein Pico mit CAN-Zusatzplatine.',
       ), { page: 'https://www.waveshare.com/rp2350-can.htm' }),
-      buy('Osoyoo', same('Breakout Board for Pico series'), t('The board with a V Selector jumper and a DC jack. It has no microcontroller; the RP2350-CAN plugs into the Pico socket. The Nano and UNO versions are unsuitable.', 'Die Platine mit dem Jumper V Selector und einer DC-Buchse. Sie enthält keinen Mikrocontroller. Die RP2350-CAN wird in den Pico-Steckplatz eingesetzt. Die Varianten für Nano und UNO sind nicht geeignet.'), { id: 'osoyoo', page: 'https://osoyoo.com/2024/12/02/osoyoo-breakout-board-for-pico-series/', only: { connection: 'osoyoo' } }),
+      buy('Osoyoo', same('Breakout Board for Pico series'), t('Only for RCbench wired by hand; the carrier does not need it. The board with a V Selector jumper and a DC jack. It has no microcontroller; the RP2350-CAN plugs into the Pico socket. The Nano and UNO versions are unsuitable.', 'Nur für den von Hand verdrahteten RCbench; der Carrier braucht sie nicht. Die Platine mit dem Jumper V Selector und einer DC-Buchse. Sie enthält keinen Mikrocontroller. Die RP2350-CAN wird in den Pico-Steckplatz eingesetzt. Die Varianten für Nano und UNO sind nicht geeignet.'), { id: 'osoyoo', page: 'https://osoyoo.com/2024/12/02/osoyoo-breakout-board-for-pico-series/', only: { connection: 'osoyoo' } }),
     ],
     src: guide('parts'),
   },
@@ -411,7 +411,7 @@ const parts: Part[] = [
     slot: { column: 'L', order: 8 },
     pins: [pin('USB', same('USB-C'), guide('wires'))],
     buy: [
-      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner.')),
+      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the case of RCbench, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
     ],
     src: guide('also-needed'),
   },
@@ -471,7 +471,7 @@ const parts: Part[] = [
     short: same('AS5600'),
     role: t(
       'Angle of the servo horn, 12 bit. I2C 0x36, fixed.',
-      'Winkel des Ruderhorns, 12 Bit. I2C 0x36, fest.',
+      'Winkel des Servohorns, 12 Bit. I2C 0x36, fest.',
     ),
     locked: false,
     selectable: true,
@@ -1628,97 +1628,97 @@ const wires: Wire[] = [
 const functions: Fn[] = [
   {
     id: 'link', group: 'bench',
-    name: t('CAN link at 1Mbit/s with an echo self-test at every start', 'CAN-Verbindung mit 1Mbit/s und Echo-Selbsttest bei jedem Start'),
+    name: t('Check the connection between panel and IOmcu', 'Verbindung zwischen Panel und IOmcu prüfen'),
     needs: [], src: repo('docs/Link.md', 13, 'TWAI controller on GPIO21 (RX) and GPIO22 (TX)'),
   },
   {
     id: 'interlock', group: 'bench',
-    name: t('ARM by a 2s hold, DISARM and the heartbeat interlock', 'ARM durch 2s Halten, DISARM und Heartbeat-Verriegelung'),
+    name: t('Switch on and off safely', 'Sicher ein- und ausschalten'),
     // Arming works on the bring-up bench. The decision to arm is tested on
     // the host only.
     needs: [], src: repo('docs/Link.md', 1724, 'is `shared/safety/safety_gate.c`'),
   },
   {
     id: 'stop', group: 'bench',
-    name: t('STOP command over the link', 'STOP-Befehl über die Verbindung'),
+    name: t('Stop with the STOP key', 'Mit der STOP-Taste anhalten'),
     needs: [], src: repo('README.md', 125, 'receives a STOP command'),
   },
   {
     id: 'bind', group: 'bench',
-    name: t('Assign protocols to pads on the OUTPUTS screen', 'Protokolle auf der Seite OUTPUTS den Pads zuordnen'),
+    name: t('Choose the port for each servo and speed controller (ESC)', 'Anschluss für Servo und Motorregler (ESC) festlegen'),
     needs: [], src: repo('STATUS.md', 123, 'Output binding in the IOmcu\'s flash'),
   },
   {
     id: 'signals', group: 'bench',
-    name: t('Send PWM and DShot signals on assigned pads', 'PWM- und DShot-Signale auf zugeordneten Pads ausgeben'),
+    name: t('Send signals to servos and speed controllers', 'Signale an Servos und Motorregler senden'),
     needs: [], src: repo('STATUS.md', 77, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'sweep', group: 'bench',
-    name: t('Servo signal: sweep (square, sine, triangle) and frame rates other than 50Hz', 'Servosignal: Sweep (Rechteck, Sinus, Dreieck) und eine andere Pulsrate als 50Hz'),
+    name: t('Let a servo move back and forth by itself', 'Servo von allein hin und her fahren lassen'),
     needs: [],
     src: repo('docs/Screens-bench.md', 1721, 'sets CURVE (square, sine or triangle) and SPEED'),
   },
   {
     id: 'ppm', group: 'bench',
-    name: t('Send a PPM signal with 8 channels on 1 pad', 'PPM-Signal mit 8 Kanälen auf 1 Pad ausgeben'),
+    name: t('Send 8 channels over 1 wire (PPM)', '8 Kanäle über 1 Leitung senden (PPM)'),
     needs: [], src: repo('STATUS.md', 77, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'settings', group: 'bench',
-    name: t('Settings on the SETUP screen, stored in the panel flash', 'Einstellungen auf der Seite SETUP, im Flash des Panels gespeichert'),
+    name: t('Save your settings', 'Einstellungen speichern'),
     needs: [],
     src: repo('STATUS.md', 134, '[Settings and their backup]'),
   },
   {
     id: 'language', group: 'bench',
-    name: t('User interface in English or German', 'Bedienoberfläche auf Englisch oder Deutsch'),
+    name: t('Choose English or German', 'Deutsch oder Englisch wählen'),
     needs: [], src: repo('STATUS.md', 129, 'Screens in English and German'),
   },
   {
     id: 'profiles', group: 'bench',
-    name: t('Browse and search the ESC profiles: 74 families, 462 models', 'ESC-Profile durchsuchen: 74 Familien, 462 Modelle'),
+    name: t('Look up the settings of 462 speed controllers', 'Einstellungen von 462 Motorreglern nachschlagen'),
     // No statement of a run of the list on a panel.
     needs: [], src: repo('STATUS.md', 80, '74 families, 462 models, from 155 manuals'),
   },
   {
     id: 'wifi', group: 'bench',
-    name: t('Panel update and card files in a browser over Wi-Fi', 'Panel-Update und Kartendateien im Browser über WLAN'),
+    name: t('Update the panel and fetch files over Wi-Fi', 'Panel über WLAN aktualisieren und Dateien holen'),
     // The WI-FI screen. The upload works with no card; the file
     // list then says the card is missing (docs/Screens-setup.md, "Wi-Fi").
     needs: [], src: repo('STATUS.md', 146, 'card files and panel image in a browser'),
   },
   {
     id: 'canupdate', group: 'bench',
-    name: t('IOmcu firmware update over CAN from the panel', 'Firmware-Update des IOmcu über CAN vom Panel'),
+    name: t('Update the IOmcu from the panel', 'IOmcu vom Panel aus aktualisieren'),
     needs: [], src: repo('STATUS.md', 148, 'IOmcu firmware update over CAN'),
   },
   {
     id: 'servo', group: 'servo',
-    name: t('Drive a servo', 'Servo ansteuern'),
+    name: t('Move a servo', 'Servo bewegen'),
     needs: [], drives: 'servo', src: repo('STATUS.md', 77, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'servotest', group: 'servo',
-    name: t('Automatic servo test', 'Automatischer Servotest'),
+    name: t('Test a servo automatically', 'Servo automatisch testen'),
     // The test reads the current of the PD mini (docs/Servo.md, line 606).
     needs: ['pdmini'], drives: 'servo', src: repo('docs/Servo.md', 1028, 'the supply feeding the servo: the PD mini'),
   },
   {
     id: 'servocur', group: 'servo',
-    name: t('Servo current from 1ms samples', 'Servostrom aus 1-ms-Abtastwerten'),
+    name: t('Measure the current of a servo', 'Strom eines Servos messen'),
     needs: ['ina3221'], drives: 'servo', src: repo('STATUS.md', 107, 'Current monitors (INA228, INA3221)'),
   },
   {
     id: 'angle', group: 'servo',
-    name: t('Angle of the servo horn', 'Winkel des Ruderhorns'),
+    name: t('Measure the angle of the servo horn', 'Winkel des Servohorns messen'),
     needs: ['as5600'], drives: 'servo', src: repo('STATUS.md', 108, 'Output encoder (AS5600)'),
   },
   {
     // The angle node replaces the AS5600 as the source of the angle: the servo
     // test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read it with ANGLE SOURCE NODE.
     id: 'anglenode', group: 'servo',
-    name: t('Angle of a control surface from an angle node', 'Winkel eines Ruders von einem Winkelmodul'),
+    name: t('Measure the angle of a control surface', 'Winkel eines Ruders messen'),
     needs: ['anode'], drives: 'servo',
     src: repo('docs/Nodes-angle.md', 32, 'With ANGLE SOURCE NODE the servo test'),
   },
@@ -1734,17 +1734,17 @@ const functions: Fn[] = [
   },
   {
     id: 'esc', group: 'esc',
-    name: t('Drive an ESC and motor', 'ESC und Motor ansteuern'),
+    name: t('Run a speed controller and motor', 'Motorregler und Motor ansteuern'),
     needs: [], drives: 'esc', src: repo('STATUS.md', 77, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
     id: 'escpow', group: 'esc',
-    name: t('ESC voltage, current, energy', 'Spannung, Strom, Energie des ESC'),
+    name: t('Measure the voltage and current of a speed controller', 'Spannung und Strom eines Motorreglers messen'),
     needs: ['ina228'], drives: 'esc', src: repo('STATUS.md', 107, 'Current monitors (INA228, INA3221)'),
   },
   {
     id: 'stick', group: 'esc',
-    name: t('ESC STICK programming', 'ESC-STICK-Programmierung'),
+    name: t('Program a speed controller through its throttle stick menu', 'Motorregler über sein Gasknüppelmenü programmieren'),
     // The bench powers the ESC from the PD mini. It counts the beeps from the
     // phase tap while the tap's capture runs, else from an INA3221 channel
     // set to SUPPLY in the ESC supply line, and refuses a run with neither.
@@ -1757,22 +1757,22 @@ const functions: Fn[] = [
   },
   {
     id: 'tap', group: 'esc',
-    name: t('Detect ESC beeps with the phase tap', 'ESC-Pieptöne mit dem Phasenabgriff erfassen'),
+    name: t('Listen to the beeps of a speed controller', 'Pieptöne eines Motorreglers mithören'),
     needs: ['sim', 'tap'], drives: 'esc', src: repo('STATUS.md', 82, 'Phase tap (ESC tones)'),
   },
   {
     id: 'supply', group: 'bench',
-    name: t('Bench-controlled power supply, 1 to 20V', 'Vom Prüfstand gesteuertes Netzteil, 1 bis 20V'),
+    name: t('Set the supply voltage on the panel', 'Versorgungsspannung am Panel einstellen'),
     needs: ['pdmini'], src: repo('STATUS.md', 106, '[SUPPLY](docs/Screens-bench.md#supply) with the PD mini'),
   },
   {
     id: 'logs', group: 'bench',
-    name: t('Record runs on a card', 'Läufe auf einer Karte aufzeichnen'),
+    name: t('Save measurements on a card', 'Messungen auf einer Karte speichern'),
     needs: ['sd'], src: repo('STATUS.md', 132, '[LOGS and the logger]'),
   },
   {
     id: 'estop', group: 'bench',
-    name: t('Emergency stop button', 'Not-Aus-Taster'),
+    name: t('Stop with the emergency stop button', 'Mit dem Not-Aus-Taster anhalten'),
     // The docs of the release hold no statement of a run with the button.
     needs: ['estop'], src: guide('stage-5'),
   },
@@ -2381,7 +2381,7 @@ const stages: Stage[] = [
     n: 4,
     title: t(
       "Stage 4: AS5600, the angle of the servo's horn",
-      'Stufe 4: AS5600, der Winkel des Ruderhorns',
+      'Stufe 4: AS5600, der Winkel des Servohorns',
     ),
     src: guide('stage-4'),
   },

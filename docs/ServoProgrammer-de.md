@@ -317,7 +317,7 @@ Chaservo, als V6 gelesen, zeigte beides am Prüfstand (2026-10-16):
 | --- | --- |
 | Das Servo im Leerlauf, der Ausgang des PD mini an mit 5,00V | **VERBINDEN** nahm den Port; **ALLES AUSLESEN** las nichts: `Servo nicht im Programmiermodus.` |
 | Der Ausgang aus, **VERBINDEN** schaltet ihn ein | das Servo trat in den Programmiermodus ein; alle 32 Register gelesen |
-| LEFT ANGLE und RIGHT ANGLE geschrieben und geprüft, **VERLASSEN** | das Servo folgte keinem PWM: das Ruderhorn blieb bei Pulsen von 1000us und 2000us innerhalb von 0,6deg |
+| LEFT ANGLE und RIGHT ANGLE geschrieben und geprüft, **VERLASSEN** | das Servo folgte keinem PWM: das Servohorn blieb bei Pulsen von 1000us und 2000us innerhalb von 0,6deg |
 | Der Ausgang 4s oder länger aus, dann an | das Servo folgte PWM mit den geschriebenen Werten: etwa 52deg Weg; der Weg vor dem Schreiben ist nicht gemessen |
 | Die alten Werte zurückgeschrieben, der Ausgang aus und an | etwa 149deg Weg |
 

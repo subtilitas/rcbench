@@ -19,8 +19,7 @@ import { ANCHOR_TEXTS, CATALOGUE } from '../catalogue.ts';
 import type { AnchorText } from '../catalogue.ts';
 import { ROW_ID, brought, buyRows } from '../buy.ts';
 import { optionsIn, partsIn, requiresOption } from '../cond.ts';
-import { alwaysOn } from '../groups.ts';
-import { FUNCTION_HELP } from '../help.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN } from '../help.ts';
 import { DEFAULT_OPTIONS, OPTION_KEYS, OPTION_VALUES, resolve } from '../resolve.ts';
 import { PICTURE_DIR, checkPictures, pictureFolder } from './pictures.ts';
 import type { PictureFolder } from './pictures.ts';
@@ -581,7 +580,7 @@ export function checkCounts(c: Catalogue): Finding[] {
 // Invariant 7: every function resolves on its own
 // ---------------------------------------------------------------------------
 
-/** Invariant 7: every function chosen alone is enabled by its own parts, and exactly the functions with a tick have a help text. */
+/** Invariant 7: every function chosen alone is enabled by its own parts, and every function has a plain text and a help text. */
 export function checkFunctions(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   for (const fn of c.functions) {
@@ -595,23 +594,23 @@ export function checkFunctions(c: Catalogue): Finding[] {
 }
 
 /**
- * The help text of each function with a tick: one entry per such function, in
- * both languages, under the text rules of the data. A function every setup
- * runs has no tick and no entry.
+ * One table of help texts, `FUNCTION_PLAIN` or `FUNCTION_HELP`: one entry per function of the
+ * catalogue and no other, in both languages, under the text rules of the data. `at` names the
+ * table in a finding.
  */
-export function checkHelp(c: Catalogue, help: Readonly<Record<string, unknown>> = FUNCTION_HELP): Finding[] {
+export function checkHelp(c: Catalogue, help: Readonly<Record<string, unknown>> = FUNCTION_HELP, at = 'help'): Finding[] {
   const out: Finding[] = [];
-  const ticked = new Set(c.functions.filter((fn) => !alwaysOn(c, fn)).map((fn) => fn.id));
-  for (const id of ticked) {
+  const ids = new Set<string>(c.functions.map((fn) => fn.id));
+  for (const id of ids) {
     const text = help[id];
     if (!isTextLike(text)) {
-      out.push(err(`help.${id}`, 'the function has a tick and no help text'));
+      out.push(err(`${at}.${id}`, 'the function has no help text'));
       continue;
     }
-    out.push(...checkString(`help.${id}.en`, text.en, false), ...checkString(`help.${id}.de`, text.de, false));
+    out.push(...checkString(`${at}.${id}.en`, text.en, false), ...checkString(`${at}.${id}.de`, text.de, false));
   }
   for (const id of Object.keys(help)) {
-    if (!ticked.has(id)) out.push(err(`help.${id}`, 'no function with a tick has this id'));
+    if (!ids.has(id)) out.push(err(`${at}.${id}`, 'no function has this id'));
   }
   return out;
 }
@@ -1053,6 +1052,7 @@ export function checkAll(
     ...guarded('counts', () => checkCounts(c)),
     ...guarded('functions', () => checkFunctions(c)),
     ...guarded('help', () => checkHelp(c)),
+    ...guarded('plain', () => checkHelp(c, FUNCTION_PLAIN, 'plain')),
     ...guarded('pins', () => checkPins(c)),
     ...guarded('routes', () => checkRoutes(c)),
     ...guarded('buy', () => checkBuy(c)),

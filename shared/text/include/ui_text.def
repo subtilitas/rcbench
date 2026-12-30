@@ -482,7 +482,7 @@ UI_TEXT(PAIR_ERR_WIN_LATE, 94,
     "KANÄLE DES MODULS ZWEIMAL ZU SPÄT: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM")
 UI_TEXT(PAIR_ERR_STALL, 94,
     "A SERVO ON THE NODE STALLED: ALL OFF. FREE ITS HORN. PRESS STOP, THEN HOLD IT 2s, THEN ARM",
-    "SERVO AM MODUL BLOCKIERT: MACHE DAS RUDERHORN FREI. DRÜCKE STOP, HALTE IHN 2s, DANN ARM")
+    "SERVO AM MODUL BLOCKIERT: MACHE DAS SERVOHORN FREI. DRÜCKE STOP, HALTE IHN 2s, DANN ARM")
 UI_TEXT(PAIR_ERR_THR_AGED, 94,
     "THROTTLE TOO LATE AT THE SERVO NODE: ALL OFF. MOVE IT CLOSER. PRESS STOP, HOLD IT 2s, THEN ARM",
     "GAS KAM ZU SPÄT AM MODUL AN: ALLES AUS. HOLE ES NÄHER, DRÜCKE STOP, HALTE IHN 2s, DANN ARM")
@@ -4153,28 +4153,88 @@ UI_TEXT(LOG_AT_X, 0,
     "%s %s   row %d of %d",
     "%s %s   Zeile %d von %d")
 /* The plot's keys and two cursors (log_graph_events.c, log_cursors.c):
- * FIT the whole run, A|B the other cursor; the label row's line with
- * two cursors, over the time or the x column, or over the rows of a file
- * without a time column; a chip's mean, minimum and maximum between the
- * cursors. */
+ * FIT the whole run; CURSOR and ANALYSIS with what a tap does under the
+ * name, 11 and 10 cells of 8 x 16, or on a grey key why it takes none; the
+ * label row's line with two cursors, over the time or the x column, or over
+ * the rows of a file without a time column. */
 UI_TEXT(LOG_KEY_FIT, 0,
     "FIT",
     "ALLES")
-UI_TEXT(LOG_KEY_AB, 0,
-    "A|B",
-    "A|B")
+UI_TEXT(LOG_KEY_CURSOR, 0,
+    "CURSOR",
+    "CURSOR")
+UI_TEXT(LOG_CUR_SET, 0,
+    "SET B",
+    "B SETZEN")
+UI_TEXT(LOG_CUR_REMOVE, 0,
+    "REMOVE B",
+    "B WEG")
+UI_TEXT(LOG_CUR_GRAPH, 0,
+    "GRAPH ONLY",
+    "NUR GRAFIK")
+UI_TEXT(LOG_CUR_ONE_FILE, 0,
+    "1 FILE ONLY",
+    "NUR 1 DATEI")
+UI_TEXT(LOG_CUR_ONE_ROW, 11,
+    "ONE ROW",
+    "EINE ZEILE")
+UI_TEXT(LOG_KEY_ANALYSIS, 0,
+    "ANALYSIS",
+    "ANALYSE")
+UI_TEXT(LOG_ANA_SHOW, 0,
+    "SHOW",
+    "ZEIGEN")
+UI_TEXT(LOG_ANA_HIDE, 0,
+    "HIDE",
+    "SCHLIESSEN")
+UI_TEXT(LOG_ANA_NEEDS, 0,
+    "NEEDS B",
+    "NUR MIT B")
 UI_TEXT(LOG_CURSORS, 0,
     "A %s  |  B %s  |  B-A %s",
     "A %s  |  B %s  |  B-A %s")
+UI_TEXT(LOG_CURSORS_HZ, 0,
+    "A %s  |  B %s  |  B-A %s  |  %s",
+    "A %s  |  B %s  |  B-A %s  |  %s")
 UI_TEXT(LOG_CURSORS_ROWS, 70,
     "A row %d  |  B row %d  |  B-A %d rows",
     "A Zeile %d  |  B Zeile %d  |  B-A %d Zeilen")
-UI_TEXT(LOG_SPAN_MEAN, 0,
-    "MEAN %s",
-    "MITTEL %s")
-UI_TEXT(LOG_SPAN_MINMAX, 0,
-    "MIN %s  MAX %s",
-    "MIN %s  MAX %s")
+/* A series' card with two cursors (log_cards.c): the difference of its
+ * values, and with ANALYSIS on its figures between the cursors, 27 cells of
+ * 8 x 16 a line. */
+UI_TEXT(LOG_CARD_DIFF, 0,
+    "B-A",
+    "B-A")
+UI_TEXT(LOG_CARD_MIN, 0,
+    "MIN",
+    "MIN")
+UI_TEXT(LOG_CARD_MAX, 0,
+    "MAX",
+    "MAX")
+UI_TEXT(LOG_CARD_MEAN, 0,
+    "MEAN",
+    "MITTEL")
+UI_TEXT(LOG_CARD_PP, 0,
+    "P-P",
+    "S-S")
+UI_TEXT(LOG_CARD_SLOPE, 0,
+    "SLOPE",
+    "ANSTIEG")
+UI_TEXT(LOG_CARD_GAPS, 6,
+    "GAPS",
+    "LÜCKEN")
+UI_TEXT(LOG_CARD_NO_TIME, 0,
+    "NO TIME AXIS",
+    "KEINE ZEITACHSE")
+UI_TEXT(LOG_CARD_NO_SLOPE, 0,
+    "NO SLOPE",
+    "KEIN ANSTIEG")
+UI_TEXT(LOG_CARD_NO_CHARGE, 0,
+    "NO SLOPE, mAh, Wh",
+    "KEIN ANSTIEG, mAh, Wh")
+UI_TEXT(LOG_CARD_NO_VOLT, 27,
+    "Wh: NO VOLTAGE",
+    "Wh: SPANNUNG FEHLT")
 UI_TEXT(LOG_MK_CENTER, 0,
     "C",
     "M")
@@ -4715,8 +4775,11 @@ UI_TEXT(HG_LOG_FIT, 0,
     "The whole run across the plot.",
     "Der ganze Lauf über die Grafik.")
 UI_TEXT(HG_LOG_AB, 0,
-    "A second cursor B. Each tap moves the other one. Chips: MIN, MAX, MEAN between A and B.",
-    "Ein zweiter Cursor B. Jedes Tippen bewegt den anderen. Chips: MIN, MAX, MITTEL zwischen A und B.")
+    "Sets cursor B, a second tap removes it. Drag a cursor by its line; the one touched last moves.",
+    "Setzt Cursor B, erneut entfernt ihn. Cursor an der Linie ziehen; der zuletzt berührte bewegt sich.")
+UI_TEXT(HG_LOG_ANA, 0,
+    "The chips between A and B: MIN, MAX, MEAN, peak to peak, slope; a current's mAh, Wh, W.",
+    "Die Chips zwischen A und B: MIN, MAX, MITTEL, Spitze-Spitze, Anstieg; beim Strom mAh, Wh, W.")
 /* GRAPH on the result cards (graph_key.h): the key, and why a tap opens
  * nothing, in the card's line (LIMIT RUN, RUDDER AUTO, TEST: TEST's state
  * line is one row of 58 cells of the 10 x 20 face) or the alert band
@@ -5984,7 +6047,7 @@ UI_TEXT(PF_NO_TOUCH, 0,
     "10min ohne Berührung: Alles ist aus.")
 UI_TEXT(PF_PUSHED, 0,
     "The servo pushed too hard, everything is off: free its horn first.",
-    "Das Servo drückte zu stark, alles ist aus: Mache zuerst sein Ruderhorn frei.")
+    "Das Servo drückte zu stark, alles ist aus: Mache zuerst sein Servohorn frei.")
 UI_TEXT(PF_HOLDS, 0,
     "IT HOLDS: SET THE LINKAGE",
     "ES HÄLT: ANLENKUNG EINSTELLEN")
@@ -6747,7 +6810,7 @@ UI_TEXT(PBW_BOTH_LEFT, 60,
     "BEIDE ENDEN NICHT GESCHRIEBEN, %u%% / %u%%")
 UI_TEXT(PBC_CHOICE, 0,
     "You chose this. Check horn and linkage, then REPEAT.",
-    "Das war deine Wahl. Prüfe Ruderhorn und Gestänge, dann WIEDERHOLEN.")
+    "Das war deine Wahl. Prüfe Servohorn und Gestänge, dann WIEDERHOLEN.")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6828,7 +6891,7 @@ UI_TEXT(PBC_LINKAGE, 84,
     "Prüfe die Anlenkung: Stößt oder klemmt etwas?")
 UI_TEXT(PBC_HORN, 84,
     "Move the linkage at the servo horn, or ask for smaller angles.",
-    "Hänge die Anlenkung am Ruderhorn um oder wähle kleinere Ausschläge.")
+    "Hänge die Anlenkung am Servohorn um oder wähle kleinere Ausschläge.")
 UI_TEXT(PBC_NODEON, 84,
     "Is the node firm on this surface, and does the servo move it? Then repeat.",
     "Sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es? Dann wiederhole.")
@@ -9760,7 +9823,7 @@ UI_TEXT(SV_LIM_NO_WORD, 58,
     "%s NICHT GESCHRIEBEN, %u%%: KEINE ANTWORT")
 UI_TEXT(SV_LIM_NEAR_CHECK, 58,
     "CHECK HORN AND LINKAGE",
-    "PRÜFE RUDERHORN UND GESTÄNGE")
+    "PRÜFE SERVOHORN UND GESTÄNGE")
 /* LIMIT RUN's question on an end near the center (servo_end_ask.c). */
 UI_TEXT(EA_TITLE, 29,
     "WRITE THIS END?",
@@ -9770,7 +9833,7 @@ UI_TEXT(EA_TITLE_TWO, 29,
     "DIESE ENDEN SCHREIBEN?")
 UI_TEXT(EA_CHECK, 0,
     "A jam or a turned horn looks the same. Check horn and linkage. Do not change the servo.",
-    "Ein Klemmen oder ein verdrehtes Ruderhorn sieht genauso aus. Prüfe Ruderhorn und Gestänge. Tausche das Servo nicht.")
+    "Ein Klemmen oder ein verdrehtes Servohorn sieht genauso aus. Prüfe Servohorn und Gestänge. Tausche das Servo nicht.")
 UI_TEXT(EA_ALL_OR_NONE, 0,
     "The panel does not know yet which value limits which side. With one end left, nothing is written.",
     "Das Panel weiß noch nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.")
@@ -9982,7 +10045,7 @@ UI_TEXT(HG_SV_MARGIN_NAME, 0,
     "RESERVE")
 UI_TEXT(HG_SV_ANGLE, 0,
     "Where the horn is drawn: the measured angle with an angle source, else the commanded one.",
-    "Wo das Ruderhorn steht: mit Winkelquelle der gemessene Winkel, sonst der Sollwinkel.")
+    "Wo das Servohorn steht: mit Winkelquelle der gemessene Winkel, sonst der Sollwinkel.")
 UI_TEXT(HG_SV_DIAL, 0,
     "While ARMED, drag on the arc to command a position. It stays when you lift. The knob moves it too.",
     "Ziehe bei ARMED auf dem Bogen, um eine Position vorzugeben. Sie bleibt beim Loslassen, auch per Drehknopf.")
@@ -10157,7 +10220,7 @@ UI_TEXT(SVL_TRIM_HELP, 0,
     "Zu PULS MITTE addiert, -200 bis +200us in 5us-Schritten")
 UI_TEXT(SVL_TRAVEL_HELP, 0,
     "How far each way the horn goes, 10 to 90° in 5° steps",
-    "Wie weit das Ruderhorn je Seite fährt, 10 bis 90° in 5°-Schritten")
+    "Wie weit das Servohorn je Seite fährt, 10 bis 90° in 5°-Schritten")
 UI_TEXT(SVL_REVERSE_HELP, 0,
     "Turns the direction of every command",
     "Kehrt die Richtung jedes Befehls um")
@@ -11455,7 +11518,7 @@ UI_TEXT(KP_HOLD_LEAVE_DROP, 38,
     "2s HALTEN: OHNE SCHREIBEN VERLASSEN")
 UI_TEXT(KP_HORN_FREE, 116,
     "Keep the servo horn clear. Disconnect the linkage.",
-    "Halte das Ruderhorn frei. Löse das Gestänge.")
+    "Halte das Servohorn frei. Löse das Gestänge.")
 UI_TEXT(KP_BENCH_FIRST, 116,
     "Test the servo on the bench before fitting it to a model.",
     "Teste das Servo am Prüfstand, bevor du es ins Modell einbaust.")
@@ -11762,7 +11825,7 @@ UI_TEXT(HG_HT_ABORT, 0,
     "Druck beendet Einstieg, Lesen oder Schreiben. Die Hinweise nennen den Stand des Ports.")
 UI_TEXT(HG_HT_WAIT, 0,
     "The port is leaving, being released, going on after a stop or moving the horn. It takes no tap.",
-    "Der Port wird verlassen, freigegeben, setzt nach Stopp fort oder bewegt das Ruderhorn. Warte.")
+    "Der Port wird verlassen, freigegeben, setzt nach Stopp fort oder bewegt das Servohorn. Warte.")
 UI_TEXT(HG_HT_RELEASE, 0,
     "Another session holds the port. Its page's 2s hold gives it to the tester; the supply stays.",
     "Eine andere Sitzung hält den Port. 2s Halten auf seiner Seite gibt ihn an den Tester; Versorgung bleibt.")
@@ -11774,7 +11837,7 @@ UI_TEXT(HG_HT_RESTORE, 0,
     "Spielt die Sicherung der Sitzung zurück, solange sie abweicht, oder den Stand vor einem Abbruch.")
 UI_TEXT(HG_HT_MOVE, 0,
     "OFF: a tap opens its page, whose 2s hold moves the horn to the position edited. ON: a press stops it.",
-    "AUS: Tippen öffnet die Seite, 2s Halten fährt das Ruderhorn auf die Position. EIN: Drücken stoppt.")
+    "AUS: Tippen öffnet die Seite, 2s Halten fährt das Servohorn auf die Position. EIN: Drücken stoppt.")
 UI_TEXT(HG_WF_TITLE_START, 0,
     "WI-FI: NETWORKS",
     "WI-FI: NETZWERKE")
@@ -13129,10 +13192,10 @@ UI_TEXT(HP_MOVE_HOLD, 0,
     "2s HALTEN: BEWEGEN")
 UI_TEXT(HP_MOVE_1, 0,
     "The horn moves to the value being edited: NEUTRAL first, then the row whose - or + you tap.",
-    "Das Ruderhorn fährt auf den bearbeiteten Wert: zuerst NEUTRAL, dann die Zeile, deren - oder + du tippst.")
+    "Das Servohorn fährt auf den bearbeiteten Wert: zuerst NEUTRAL, dann die Zeile, deren - oder + du tippst.")
 UI_TEXT(HP_MOVE_2, 0,
     "The bench stays SAFE. Keep hands clear of the horn.",
-    "Der Prüfstand bleibt SAFE. Halte die Hände vom Ruderhorn fern.")
+    "Der Prüfstand bleibt SAFE. Halte die Hände vom Servohorn fern.")
 UI_TEXT(HP_MOVE_3, 0,
     "STOP switches the servo supply off.",
     "STOP schaltet die Servoversorgung aus.")
@@ -13141,7 +13204,7 @@ UI_TEXT(HP_MOVE_4, 0,
     "Bis n WERTE SCHREIBEN wird nichts im Servo gespeichert.")
 UI_TEXT(HP_MOVE_5, 0,
     "The horn moves back when the current stays at %umA or more for 0.4s.",
-    "Das Ruderhorn fährt zurück, wenn der Strom 0.4s lang bei %umA oder mehr bleibt.")
+    "Das Servohorn fährt zurück, wenn der Strom 0.4s lang bei %umA oder mehr bleibt.")
 UI_TEXT(HP_MOVE_6, 0,
     "The hold confirms CHECK THIS CHANGE for NEUTRAL and both ends while MOVE SERVO is ON:",
     "Das Halten bestätigt ÄNDERUNG PRÜFEN für NEUTRAL und beide Endlagen, solange SERVO BEWEGEN auf EIN steht:")
@@ -13168,22 +13231,22 @@ UI_TEXT(HP_LIVE_POS, 0,
     "POSITION %u (%s)")
 UI_TEXT(HP_LIVE_NOTE, 116,
     "Tap - or + to move the horn. It follows the row whose label is in the accent colour.",
-    "Tippe - oder +, um das Ruderhorn zu bewegen. Es folgt der Zeile mit dem Namen in der Akzentfarbe.")
+    "Tippe - oder +, um das Servohorn zu bewegen. Es folgt der Zeile mit dem Namen in der Akzentfarbe.")
 UI_TEXT(HP_LIVE_END, 116,
     "%s: the horn stands where %uus puts it. At %uus it stops at %u%% of that side.",
-    "%s: Das Ruderhorn steht, wo %uus es hinstellt. Bei %uus hält es bei %u%% dieser Seite.")
+    "%s: Das Servohorn steht, wo %uus es hinstellt. Bei %uus hält es bei %u%% dieser Seite.")
 UI_TEXT(HP_LIVE_REACH, 116,
     "Reach without a write: %u to %u. The horn stops at its edge.",
-    "Reichweite ohne Schreiben: %u bis %u. Das Ruderhorn hält an ihrem Rand.")
+    "Reichweite ohne Schreiben: %u bis %u. Das Servohorn hält an ihrem Rand.")
 UI_TEXT(HP_LIVE_BLOCKED, 0,
     "Servo blocked at %u, moved back to %u. Press STOP before you touch the horn.",
-    "Servo bei %u blockiert, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst.")
+    "Servo bei %u blockiert, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst.")
 UI_TEXT(HP_LIVE_CURRENT, 116,
     "%umA or more for 0.4s, moved back to %u. Press STOP before you touch the horn.",
-    "0.4s lang %umA oder mehr, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst.")
+    "0.4s lang %umA oder mehr, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst.")
 UI_TEXT(HP_LIVE_ENC, 116,
     "The AS5600 angle does not follow, moved back to %u. Press STOP before you touch the horn.",
-    "Der AS5600-Winkel folgt nicht, zurück auf %u. Drücke STOP, bevor du das Ruderhorn anfasst.")
+    "Der AS5600-Winkel folgt nicht, zurück auf %u. Drücke STOP, bevor du das Servohorn anfasst.")
 UI_TEXT(HP_LIVE_CHANGED, 116,
     "Servo values changed during MOVE SERVO. Tap READ ALL.",
     "Servowerte haben sich bei SERVO BEWEGEN geändert. Tippe auf ALLES AUSLESEN.")
@@ -13221,7 +13284,7 @@ UI_TEXT(HP_FIND_HALT, 116,
     "ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.")
 UI_TEXT(HP_FIND_NEAR, 116,
     "Stop at %u, too close to NEUTRAL, edits unchanged: check the horn and the linkage.",
-    "Anschlag bei %u, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.")
+    "Anschlag bei %u, zu nah an NEUTRAL, nichts geändert: Prüfe Servohorn und Gestänge.")
 UI_TEXT(HP_BACKUP_UNIT, 116,
     "RESTORE not started, this is not surely the backup's servo: connect that one, read it.",
     "Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.")
@@ -16641,7 +16704,7 @@ UI_SERVO_TEXT(SERVO_STR_R_UNM_HEAD,
 UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION,
     "Position: the horn position is not measured. "
     "All results are based on the supply's current.",
-    "Position: Die Lage des Ruderhorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Netzteilstrom.")
+    "Position: Die Lage des Servohorns wird nicht gemessen. Alle Ergebnisse beruhen auf dem Netzteilstrom.")
 UI_SERVO_TEXT(SERVO_STR_R_UNM_PEAKS,
     "Current peaks between two readings: the "
     "supply reports one value a reading.",
@@ -16658,7 +16721,7 @@ UI_SERVO_TEXT(SERVO_STR_R_ENC_DEVICE,
     "Encoder:        AS5600 on the horn shaft, "
     "center count %u, %lu angle readings",
     "Encoder:         AS5600 an der Welle des "
-    "Ruderhorns, Mittenwert %u, %lu Winkelmesswerte")
+    "Servohorns, Mittenwert %u, %lu Winkelmesswerte")
 UI_SERVO_TEXT(SERVO_STR_R_ENC_HEAD,
     "ENCODER (angles in degrees from the center "
     "count, times in ms)",
@@ -16740,7 +16803,7 @@ UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION_ENC,
     "the current's travel time is reported "
     "beside the angle's.",
     "Position: der AS5600 misst das "
-    "Ruderhorn; die Stellzeit aus dem Strom "
+    "Servohorn; die Stellzeit aus dem Strom "
     "steht neben der aus dem Winkel.")
 /* The meter. */
 UI_SERVO_TEXT(SERVO_STR_R_LOG_WIN,
@@ -16855,7 +16918,7 @@ UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION_INA,
     "Position: the horn position is not "
     "measured. All results are based on current "
     "from the INA3221 channel named above.",
-    "Position: Die Lage des Ruderhorns wird nicht "
+    "Position: Die Lage des Servohorns wird nicht "
     "gemessen. Alle Ergebnisse beruhen auf dem "
     "Strom des oben genannten INA3221-Kanals.")
 UI_SERVO_TEXT(SERVO_STR_R_UNM_PEAKS_INA,
@@ -17624,7 +17687,7 @@ UI_SERVO_TEXT(SERVO_STR_R_UNM_POSITION_IMU,
     "Travel time from current is shown beside "
     "travel time from angle.",
     "Position: Die IMU misst die "
-    "Ruderhornbewegung. Die Stellzeiten aus Strom "
+    "Servohornbewegung. Die Stellzeiten aus Strom "
     "und Winkel stehen nebeneinander.")
 UI_SERVO_TEXT(SERVO_STR_R_IMU_GAPS,
     "IMU gaps: %lu, longest %lums. The run "
@@ -20679,7 +20742,7 @@ UI_TEXT(SNT_END_TRIP, 58,
     "SCHIENE AUS: PRÜFE SERVOS. DRÜCKE STOP, HALTE IHN 2s")
 UI_TEXT(SNT_END_STALL, 58,
     "A SERVO STALLED: FREE ITS HORN, PRESS STOP, HOLD IT 2s",
-    "BLOCKIERT: MACHE RUDERHORN FREI, DRÜCKE STOP, HALTE IHN 2s")
+    "BLOCKIERT: MACHE SERVOHORN FREI, DRÜCKE STOP, HALTE IHN 2s")
 UI_TEXT(SNT_END_STALL_P, 58,
     "STALLED, NODE DID NOT STOP: PRESS STOP, HOLD IT 2s",
     "BLOCKIERT, OHNE MODULSTOPP: DRÜCKE STOP, HALTE IHN 2s")

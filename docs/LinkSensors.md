@@ -35,7 +35,9 @@ is CH1 of the part at 0x40, channel 11 is CH3 of the part at 0x43.
 Registers 0 to 25 are stored in the IOmcu's flash. A write must remain
 within this range; reaching register 26 gives READ_ONLY. The proposed
 values are merged into the map, then the entire map is checked. If it
-is refused, every register remains unchanged. BAD_VALUE is returned for:
+is refused, every register remains unchanged. A CAN frame carries 4
+registers, and each frame is such a write of its own: a frame refused
+leaves the frames taken before it in the map. BAD_VALUE is returned for:
 
 - `ENABLE` above 15;
 - `FAST` not 0xFF and past 11, on a part not fitted, or on a channel whose
@@ -255,7 +257,7 @@ reads no version 9 record and starts as from an empty store.
 
 | Panel | IOmcu | SENSE_MAP, SENSE_WIN_A, SENSE_WIN_B and SENSE_LIMIT |
 | --- | --- | --- |
-| 4.25 or later | 4.27 or later | served. The panel reads SENSE_MAP whole at every link-up, writes registers 0 to 25 in one write as SETUP > SENSORS sets them, and reads registers 26 to 30 every 500ms while a part is fitted. After a write taken it reads SENSE and IDENTITY again: capability bit 3 can change with `WATCH` alone. It reads SENSE_WIN_A whole while 0x40 or 0x41 is fitted in the map in force, and SENSE_WIN_B while 0x42 or 0x43 is, each on every poll after SERVO_WIN and at most every 40ms, ARMED or SAFE, for the run log's columns ([Screens](Screens-bench.md#table-and-what-the-esc-says)). It reads SENSE_LIMIT whole at every link-up, writes registers 0 to 11 in one write 500ms after the last limit edit in any bank state and only where the page differs, and reads registers 12 and 13 every 200ms while the page holds a limit that is not 0 ([Screens](Screens-setup.md#sensors-the-ina3221-parts)) |
+| 4.25 or later | 4.27 or later | served. The panel reads SENSE_MAP whole at every link-up, writes the registers of 0 to 25 that differ as SETUP > SENSORS sets them, in 1 to 9 frames with `ENABLE` and `FAST` last, and reads registers 26 to 30 every 500ms while a part is fitted. After a write taken it reads SENSE and IDENTITY again: capability bit 3 can change with `WATCH` alone. It reads SENSE_WIN_A whole while 0x40 or 0x41 is fitted in the map in force, and SENSE_WIN_B while 0x42 or 0x43 is, each on every poll after SERVO_WIN and at most every 40ms, ARMED or SAFE, for the run log's columns ([Screens](Screens-bench.md#table-and-what-the-esc-says)). It reads SENSE_LIMIT whole at every link-up, writes registers 0 to 11 in one write 500ms after the last limit edit in any bank state and only where the page differs, and reads registers 12 and 13 every 200ms while the page holds a limit that is not 0 ([Screens](Screens-setup.md#sensors-the-ina3221-parts)) |
 | 4.33 or later | 4.32 or older, on the rbmod carrier | SENSE_MAP refuses the carrier's map: its `WATCH` values 0x30 to 0x32 are not in that IOmcu's list. SETUP > SENSORS marks 0x40 `NOT ACCEPTED BY THE IOMCU` until the IOmcu runs the panel's image |
 | 4.25 or later | 4.25 or 4.26 | SENSE_MAP and SENSE_WIN as above; the panel sends nothing to SENSE_LIMIT, and SETUP > SENSORS marks every limit that is not OFF as not judged |
 | 4.25 or later | 4.24 or older | the panel sends nothing to the four pages and sets SENSE's one INA3221 to one fitted part ([Screens](Screens-setup.md#sensors-the-current-monitors)) |

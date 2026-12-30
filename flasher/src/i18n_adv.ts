@@ -17,7 +17,7 @@ const A = {
   imgLocal: ['local file, no manifest to compare', 'lokale Datei, kein Manifest zum Vergleich'],
   binWarn: [
     'A .bin goes to 0x10000000, the start of the flash, over the partition table of an IOmcu. A UF2 file keeps the layout.',
-    'Eine .bin landet bei 0x10000000, am Anfang des Flashs, über der Partitionstabelle einer IOmcu. Eine UF2-Datei behält die Aufteilung.',
+    'Eine .bin landet bei 0x10000000, am Anfang des Flashs, über der Partitionstabelle eines IOmcu. Eine UF2-Datei behält die Aufteilung.',
   ],
   sigLocal: [
     'Signature: local file, signature not checked. Choose its .sig file as well to check it. WRITE stays possible.',

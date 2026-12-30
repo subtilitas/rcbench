@@ -606,7 +606,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 | OUTPUTS, Rasteransicht | 1 | die Fläche der Protokollliste, das erste Feld, LETZTER SCHREIBVORGANG; bei einem Eintrag PROG PORT seine Fläche und Zeilen |
 | LOGS, Dateiliste | 2 | die Ordner-Tabs, eine Zeile, AKTUALISIEREN, WI-FI; FILES, VORIGE und NÄCHSTE bei mehreren Seiten, die Scrollleiste, LÖSCHEN, ÖFFNEN |
 | LOGS, Importansicht | 2 | ERKANNT, TRENNZ., ZAHLEN; die Spalten, ZURÜCK, GRAFIK |
-| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`, `-` und `+` (nicht bei einer XY-Grafik); MEHR, ALLES (nicht bei einer XY-Grafik), A\|B |
+| LOGS, Grafik | 2 | ein Reihen-Chip, die Grafik, ZURÜCK, `<` und `>`, `-` und `+` (nicht bei einer XY-Grafik); MEHR, ALLES (nicht bei einer XY-Grafik), CURSOR, ANALYSE |
 | FILES, Spalten | 3 | LOGS, Ordner, Zeile und Scrollleiste der linken Spalte; AKTUALISIEREN, KOPIEREN, VERSCHIEBEN, UMBENENNEN; die rechte Spalte, LÖSCHEN, NEU, INFO, ÖFFNEN |
 | WI-FI, WLAN aus | 3 | WLAN-HOTSPOT, MIT HEIMNETZ VERBINDEN, HEIMNETZ WÄHLEN, HEIMNETZ LÖSCHEN, ZUGANGSCODE EIN oder AUS; HOTSPOT-PASSWORT und ZUGANGSCODE, ZUFALL oder FEST; die Karte |
 | WI-FI, WLAN an | 1, 2 mit der Taste für Browser-Schreibzugriffe | die Zeilen, solange die Seite erreichbar ist, die Zeilen darunter, WLAN AUS; die Taste für Browser-Schreibzugriffe |
@@ -674,7 +674,7 @@ Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
 | --- | --- |
 | SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); MODELL, eine Kachel und OPTIONEN (3) |
 | MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1), die Wahl des Laufs einer Serie (1), ihre Schritte (2) und ihr Ende (1) |
-| SERVO LIVE und SWEEP | der Winkel des Ruderhorns, die Skala und die Messwerte (3) |
+| SERVO LIVE und SWEEP | der Winkel des Servohorns, die Skala und die Messwerte (3) |
 | SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
 | SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
 | SERVO RUDER | LÄNGE, die Fahrtasten, NULLPUNKT, MAX LÖSCHEN und ohne antwortenden Drehknopf -10us und +10us (4 oder 5); AUSSCHLAG, HINTERKANTE und die Statuszeilen (3) |
@@ -696,7 +696,7 @@ Ausgangs verdecken würde, fehlt, solange dieses Element sichtbar ist:
   der Sitzung docken rechts an, über der Karte: Sie fehlen, solange die
   Zeile der Versorgung EIN zeigt, der Ausgang der Versorgung oder PROG 5V
   eingeschaltet ist. Auf HITEC gibt es keine Hilfeseite, solange SERVO
-  BEWEGEN das Ruderhorn fährt: Sein EIN, x 468 bis 618, liegt ab x 536
+  BEWEGEN das Servohorn fährt: Sein EIN, x 468 bis 618, liegt ab x 536
   unter dem rechten Hilfefeld und mit 20px unter dem linken. LIVE, SWEEP und RUDER
   bieten ihre Hilfeseiten auch bei eingeschaltetem Ausgang, aber keine,
   solange die Schritte von ARM laufen. AUSGANG AUS von SUPPLY, das mittlere Feld
@@ -926,7 +926,7 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   also nie auf eine neuere Ablehnung. Was eine [Mitteilung](#halte-tasten)
   löscht, löscht auch sie, STOP schon beim Druck.
 - Das Ende eines gelungenen Updates, vom IOmcu, vom C6-Funk oder von einem
-  Funkgerät, steht 30s lang in Grün oder bis zu einem Tipp auf das Band. STOP,
+  Bluetooth-Gerät, steht 30s lang in Grün oder bis zu einem Tipp auf das Band. STOP,
   ein Fehlerbit und ein Seitenwechsel lassen es stehen. Eine Mitteilung
   verdeckt es für ihre 4s, danach steht es für den Rest seiner Zeit. Ein
   neuerer Alarm verwirft es.
