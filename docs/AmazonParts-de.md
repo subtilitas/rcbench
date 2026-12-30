@@ -14,7 +14,8 @@ vollständige Teileliste: Der
 [Konfigurator](https://subtilitas.github.io/rcbench/) nennt alle Teile
 des gewählten Aufbaus mit Herstellerseiten. Kein Teil muss von Amazon kommen.
 
-Die Angebote wurden am 26. Dezember 2026 gefunden. Ein Verkäufer kann sein
+Die Angebote wurden am 26. Dezember 2026 gefunden, außer den zwei Modulen des
+rbmod-Carriers: Sie wurden am 30. Dezember 2026 gefunden. Ein Verkäufer kann sein
 Angebot ändern. Vergleiche vor der Bestellung die Modellbezeichnung im Angebot
 mit dem Namen in der Tabelle. Preise und Verfügbarkeit stehen bei Amazon.de.
 Die Bilder sind Renderings der [mechanischen Modelle](../hardware/mechanical/README.md)
@@ -33,6 +34,17 @@ rbmod-Carrier und ist an einem Prüfstand ohne ihn optional.
 
 Verdrahtung und erster Start: [Erster Lauf auf der Hardware](FirstRun-de.md).
 Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
+
+## Module des rbmod-Carriers
+
+Diese zwei Module gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
+Prüfstand braucht sie nicht. Der Carrier holt 15V von einem USB-C-Ladegerät und
+macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
+
+| Modul | Aufgabe | Vor der Bestellung prüfen | Bestellen |
+| --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_pd_trigger.png" alt="Render: USB-C-PD-Trigger" width="160"><br>ARCELI PD/QC/AFC-Schnelllade-Decoy-Trigger-Modul, 3 Stück | M6: der USB-C-PD-Trigger (Power Delivery). Er holt 15V vom USB-C-Ladegerät. Die Anleitung stellt ihn auf 15V: S1 aus, S2 aus, S3 ein. | Ein DIP-Schalter mit 3 Stellen (S1 bis S3), eine Platine von 31mm x 20mm und große Löcher GND und VCC. Das Angebot nennt die Spannungen 5V, 9V, 12V, 15V und 20V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0CH37FZ9N?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/dcdc_buck_mini.png" alt="Render: Buck-Wandler Mini560" width="160"><br>Yneagin Mini560, Buck-Wandler, 6 Stück | M7 und M8, 2 nötig: macht aus den 15V 5V. Einer versorgt das Panel, einer die Programmierports. | Die Version mit 5V: Andere Versionen haben 3,3V, 9V oder 12V. Eingang 7V bis 20V, Platine von 30mm x 18mm und das Pad EN. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HQ5S4YC2?tag=rcbench-21) |
 
 ## Drehknopf und Funkmodule
 
@@ -57,9 +69,10 @@ Für diese Teile wurde bei Amazon.de kein Angebot gefunden. Der
 [Konfigurator](https://subtilitas.github.io/rcbench/) hat dafür
 Herstellerseiten oder eine Websuche.
 
-- WeAct Studio PD Power Mini V1 Buck, die programmierbare Versorgung
+- WeAct Studio PD Power Mini V1 Buck, die programmierbare Versorgung. Die
+  Platine gibt es bei AliExpress.
 - MATEK I2C-INA-BM
 
-Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK und Amazon sind Namen
-ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
+Yneagin, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.

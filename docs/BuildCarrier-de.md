@@ -28,6 +28,9 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | M6 | USB-C-PD-Trigger, 30mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
+Die Seite [Teile bei Amazon.de](AmazonParts-de.md#module-des-rbmod-carriers)
+nennt M6, M7 und M8 mit dem, was du vor der Bestellung prüfst.
+
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
 WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
 
@@ -105,7 +108,7 @@ gezählt: Auf der Lötseite laufen die Nummern spiegelverkehrt.
 | --- | --- | --- |
 | 1 | SMD-Teile, falls der Leiterplattenhersteller sie nicht bestückt hat. Die Kathodenmarke von D1 und D2 zeigt zur Kante mit J6 und J8. | R10 liegt zwischen J3 und J4; C1 bis C3, R11 und R12 liegen zwischen M6 und M5. |
 | 2 | An M5 die Lötbrücke A0 nach GND schließen. | Die Adresse ist dann 0x40, die das Image liest. Im Lieferzustand sind alle vier A0-Brücken offen, und die Adresse wechselt zwischen 0x40 und 0x41. |
-| 3 | An M6 den DIP-Schalter auf 15V stellen: S1 aus, S2 aus, S3 ein. Ladegerät anschließen und 15V zwischen VCC und GND des Moduls messen. Ladegerät trennen. | Spannung und Polung sind bekannt, bevor M7 und M8 daran hängen. |
+| 3 | An M6 die Schutzfolie über dem DIP-Schalter abziehen, falls eine darauf liegt. Den DIP-Schalter auf 15V stellen: S1 aus, S2 aus, S3 ein. Ladegerät anschließen und 15V zwischen VCC und GND des Moduls messen. Ladegerät trennen. | Spannung und Polung sind bekannt, bevor M7 und M8 daran hängen. |
 | 4 | M1 mit seinen 2 Stiftleisten | Die JST-PH-Stecker stehen neben der Reihe der Pads 21 bis 40 und sind dem Lötkolben im Weg. |
 | 5 | J3, J4, J5, J7, J9 | nach M1, aus demselben Grund |
 | 6 | M7 und M8 mit ihren Stiftleisten und EN von M7 | ab hier in beliebiger Reihenfolge |
