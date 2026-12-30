@@ -377,7 +377,8 @@ static void frame(void)
 static void band(bool notice)
 {
     if (notice) {
-        CHECK_STR_EQ(ui_router_alert(), TR(CREV_FROM_LEFT));
+        const char *say = ui_router_alert();
+        CHECK_STR_EQ(say != NULL ? say : "", TR(CREV_FROM_LEFT));
         CHECK(ui_router_alert_is_notice());
     } else {
         CHECK(ui_router_alert() == NULL);
