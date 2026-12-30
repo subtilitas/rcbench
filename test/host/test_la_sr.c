@@ -52,7 +52,7 @@ static void save(const sink_t *s, const char *name)
 /* ------------------------------------------------------------ helpers */
 
 static const char *const NAMES8[8] = {
-    "GP13 J1.2", "GP14 J1.3", "GP15", "GP16", "GP17", "GP18", "GP19",
+    "GP13 J1.3", "GP14 J1.2", "GP15", "GP16", "GP17", "GP18", "GP19",
     "GP20 J9 TAP",
 };
 
@@ -174,7 +174,7 @@ TEST_CASE(raw_bytes_cross_chunks_and_read_back_through_zlib)
     const char *meta =
         "[global]\nsigrok version=" LA_SR_SIGROK_VERSION "\n\n[device 1]\n"
         "capturefile=logic-1\ntotal probes=8\nsamplerate=12 MHz\n"
-        "total analog=0\nprobe1=GP13 J1.2\nprobe2=GP14 J1.3\nprobe3=GP15\n"
+        "total analog=0\nprobe1=GP13 J1.3\nprobe2=GP14 J1.2\nprobe3=GP15\n"
         "probe4=GP16\nprobe5=GP17\nprobe6=GP18\nprobe7=GP19\n"
         "probe8=GP20 J9 TAP\nunitsize=1\n";
     CHECK_EQ(r.e[1].usize, strlen(meta));
@@ -268,7 +268,7 @@ TEST_CASE(the_rate_is_spelled_as_sigrok_spells_it)
             memcpy(meta, r.e[1].data, m);
             meta[m] = '\0';
             CHECK(strstr(meta, rates[i].text) != NULL);
-            CHECK(strstr(meta, "probe2=GP14 J1.3\nunitsize=1\n") != NULL);
+            CHECK(strstr(meta, "probe2=GP14 J1.2\nunitsize=1\n") != NULL);
         }
         rd_free(&r);
         free(s.b);

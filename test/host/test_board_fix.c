@@ -61,8 +61,8 @@ TEST_CASE(the_carrier_is_a_board_with_its_role_pins)
     CHECK(outbind_roles(OUTBIND_BOARD_UNKNOWN) == NULL);
     CHECK(outbind_roles(5u) == NULL);   /* past the last board */
 
-    /* The owner's map, each name its position: PWM0n J2 position n,
-     * PROGP0n J1 position n, PROGP04 on GP15 on every carrier. */
+    /* The link's numbers: PWM0n is J2 position 5 - n, PROGP0n J1 position
+     * 5 - n from the left on a V2, PROGP04 on GP15. */
     static const uint8_t k_out[4]  = { 5u, 4u, 2u, 1u };
     static const uint8_t k_prog[4] = { 0u, 13u, 14u, 15u };
     CHECK_EQ(memcmp(r->out, k_out, sizeof(k_out)), 0);
@@ -126,10 +126,10 @@ TEST_CASE(every_role_pin_is_free_and_every_other_pin_reserved)
 TEST_CASE(an_output_index_is_the_carriers_numbering)
 {
     const outbind_roles_t *r = roles();
-    CHECK_EQ(board_fix_out_index(r, 5u), 0);   /* PWM01, J2 position 1 */
+    CHECK_EQ(board_fix_out_index(r, 5u), 0);   /* PWM01, J2 position 4 */
     CHECK_EQ(board_fix_out_index(r, 4u), 1);
     CHECK_EQ(board_fix_out_index(r, 2u), 2);
-    CHECK_EQ(board_fix_out_index(r, 1u), 3);   /* PWM04, J2 position 4 */
+    CHECK_EQ(board_fix_out_index(r, 1u), 3);   /* PWM04, J2 position 1 */
     CHECK_EQ(board_fix_out_index(r, 0u), -1);  /* PROGP01 */
     CHECK_EQ(board_fix_out_index(r, 3u), -1);
     CHECK_EQ(board_fix_out_index(r, 6u), -1);

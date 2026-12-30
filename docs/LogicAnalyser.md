@@ -394,7 +394,7 @@ edge or raw layout into the file's samples ([The panel](#the-panel)).
 | `logic-1-1`, `logic-1-2`, ... | the samples, 1 byte each, 4MiB a chunk; bit 0 is probe 1, bit 7 is probe 8 |
 
 - Probes: 1 to 8. A probe name is 1 to 31 printable ASCII characters: no
-  backslash, no leading or trailing space. Example: `GP13 J1.2`.
+  backslash, no leading or trailing space. Example: `GP13 J1.3`.
 - The chunks are deflated through a compressor callback, or stored.
   `version` and `metadata` are stored.
 - Raw mode writes every sample as captured. With 1 to 4 pins, each 4-bit

@@ -206,7 +206,8 @@ static void text_line(writer_t *w, setting_text_id_t id)
  * @brief Whether a setting is none of a file's: one that follows another, and
  *        what this panel has said (SET_RBMOD_LEFT).
  * @param id the setting
- * @return true when no line is written for it and none is taken
+ * @return true when no line is written for it, and a line with its key in a
+ *         file changes nothing
  */
 static bool not_in_file(setting_id_t id)
 {
