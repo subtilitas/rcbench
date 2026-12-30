@@ -129,14 +129,19 @@ history is in git.
   and the panel showed the map as refused until the next edit or link-up.
   The two can also swap addresses, and take over new ones while SDA and SCL
   change.
-
 - The receiver channel of an output stays with its pin. After an output was
   unbound or bound on OUTPUTS, the outputs behind it followed the channel of
   their neighbor: with J2-1 to J2-4 mapped, unbinding J2-4 gave its channel to
   J2-3. MAPPING showed it. Now each output keeps its channel and REVERSE, the
   entry of an output that is gone leaves the map, and a new one starts with
-  none. No ARM of PASS-THROUGH is taken until the IOmcu has the new map. A map
-  kept by an older release means the same outputs as before.
+  none. No ARM of PASS-THROUGH is taken until the IOmcu has the new map, and
+  writing a binding on OUTPUTS ends an ARM of PASS-THROUGH. A map kept by an
+  older release means the same outputs as before.
+- The panel keeps each entry of the receiver map with the GPIO of its output.
+  A start after a power cut, LOAD SETTINGS and a discard on another binding
+  than the map was saved with leave every output its own channel. An older
+  release reads the map as before; what it changes counts after the next
+  update.
 - On the rbmod carrier a choice nobody has made starts at the first position
   from the left. PLANE's PLUG marks J1-1 for a servo without a port, as its
   help says; it marked J1-4. YGE's PORT and RECEIVER's port start at J1-1, and
@@ -144,7 +149,9 @@ history is in git.
   kept in the settings stays, and so do modules and servo nodes. A panel that
   has saved its settings once keeps the receiver port it shows.
 - The ESC programming's TARGET stays on its pin when another output is bound
-  or unbound. It stayed at its number in the list.
+  or unbound and when the link to the IOmcu was lost. It stayed at its number
+  in the list. A chosen output that is no motor output any more reads
+  `CHOOSE A TARGET`.
 - RUDDER's hint names the button as it reads: `NO ZERO SET: TAP ZERO AT
   CENTER`.
 - A pin on COPY S.BUS is no longer offered on MAPPING. The IOmcu refused the

@@ -13,6 +13,7 @@
  * - a_stop_after_the_press_refuses_without_the_targets_word
  * - the_receivers_bank_names_no_target
  * - an_order_is_judged_by_a_target_no_older_than_itself
+ * - a_binding_write_takes_the_receiver_map_back_first
  * - a_binding_written_ends_an_arm_of_the_pass_through_alone
  *
  * SPDX-License-Identifier: MIT
@@ -23,6 +24,7 @@
 #include "greatest.h"
 
 #include "arming.h"
+#include "bind_link.h"
 #include "bench_state.h"
 #include "control_aim.h"
 #include "esp_timer.h"
@@ -42,6 +44,12 @@
 #include "settings.h"
 #include "telemetry_sim.h"
 #include "ui_text.h"
+
+/** @brief panel_stub's count of rx_pass_rebound(). */
+extern uint32_t stub_rebounds;
+
+static uint32_t g_told_at;  /* the count as the binding is written */
+static unsigned g_wrote;
 
 const link_port_t k_port = { 0 };
 
@@ -84,6 +92,23 @@ void __wrap_servo_link_apply(servo_cmd_t c, bool link_up, uint32_t asked)
 }
 void __wrap_servo_link_hold_sweep(void);
 void __wrap_servo_link_hold_sweep(void) { ++g_held; }
+bind_write_t __wrap_bind_link_write(link_host_t *h, const link_port_t *port,
+                                    uint16_t minor, const uint16_t *cfg,
+                                    const uint16_t *slots, bind_rate_t *rate);
+bind_write_t __wrap_bind_link_write(link_host_t *h, const link_port_t *port,
+                                    uint16_t minor, const uint16_t *cfg,
+                                    const uint16_t *slots, bind_rate_t *rate)
+{
+    (void)h;
+    (void)port;
+    (void)minor;
+    (void)cfg;
+    (void)slots;
+    *rate = BIND_RATE_NOT_SENT;
+    ++g_wrote;
+    g_told_at = stub_rebounds;
+    return BIND_NO_LINK;
+}
 /* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
 static bench_state_t g_bench;
@@ -300,6 +325,26 @@ TEST_CASE(a_binding_written_ends_an_arm_of_the_pass_through_alone)
     }
 }
 
+/* The receiver map is of the binding before as soon as another is written: the
+ * control task says so before the write. */
+TEST_CASE(a_binding_write_takes_the_receiver_map_back_first)
+{
+    panel_cmd_t pc;
+    memset(&pc, 0, sizeof pc);
+    bench();
+    pc.kind = PANEL_CMD_OUTPUTS;
+    outbind_init(&pc.bind);
+    outbind_set_board(&pc.bind, OUTBIND_BOARD_RBMOD);
+    s_board = OUTBIND_BOARD_RBMOD;
+    s_bind_read = BIND_READ_OK;
+    g_wrote = 0u;
+    stub_rebounds = 0u;
+    g_q[g_n++] = pc;
+    drain_commands(true, &g_bench);
+    CHECK_EQ(g_wrote, 1u);
+    CHECK_EQ(g_told_at, 1u);
+}
+
 int main(void)
 {
     RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
@@ -310,6 +355,7 @@ int main(void)
     RUN(a_stop_after_the_press_refuses_without_the_targets_word);
     RUN(the_receivers_bank_names_no_target);
     RUN(a_port_bound_to_another_pin_since_is_moved);
+    RUN(a_binding_write_takes_the_receiver_map_back_first);
     RUN(a_binding_written_ends_an_arm_of_the_pass_through_alone);
     return test_summary("panel_arm_order");
 }

@@ -79,7 +79,8 @@ void prog5v_off_service(void) { }
 void read_outputs_binding(void) { }
 void rx_init(void) { }
 bool rx_pass_arm_ok(void) { return true; }
-uint32_t rx_pass_rebound(void) { static uint32_t s_no; return ++s_no; }
+uint32_t stub_rebounds;
+uint32_t rx_pass_rebound(void) { return ++stub_rebounds; }
 bool rx_pass_servo_block(void) { return false; }
 bool rx_pass_unconfirmed(void) { return false; }
 arming_t s_arm;

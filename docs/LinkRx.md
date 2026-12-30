@@ -619,7 +619,7 @@ and the OUTPUTS screen only post what the user taps.
 - `MAP` counts bank channels, and a binding of the outputs counts them. From a
   write of the binding on, the panel sends no frame of the map and no `ENABLE` 1
   and arms no pass-through until it has read the outputs back and moved each
-  entry with its output. An ON that waits for that ends after 3000ms. `ENABLE`
+  entry with its output. An ON that waits for that ends after 3000ms with `OUTPUTS NOT READ: CHECK THE CAN`. `ENABLE`
   stays 1 over a new binding, which the IOmcu takes only while SAFE.
 - `RX_PASS` registers 0 to 25 are read every 100ms while the ask stands or
   `ENABLE` reads 1, every 500ms otherwise. After 3 exchanges in a row without

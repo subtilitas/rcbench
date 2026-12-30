@@ -4665,12 +4665,17 @@ ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
 jedem Board dieselbe Liste öffnet ([Receiver](Screens-bench-de.md#durchleitung-auf-die-pwm-ausgänge)). Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS). Ändert sich die Belegung, wandert jeder
-Eintrag zu dem Kanal, den sein Ausgang dann hat; `rxp_map0` bis `rxp_map15` passen so immer zur
-Belegung auf dem IOmcu. Eine Einstellungsdatei enthält die Belegung nicht: Lade sie bei der
-Belegung, mit der sie gespeichert wurde, oder prüfe danach ZUORDNEN. Der IOmcu speichert die
-Belegung, das Panel die Zuordnung, jeder für sich: Ist direkt nach einer Änderung der Strom
-ausgefallen, prüfe ZUORDNEN.
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS). Die Einstellungen
+`rxp_out0` bis `rxp_out15` halten dieselben Einträge mit dem GPIO ihres Ausgangs, je Ausgang eine
+(GPIO in Bits 9 bis 14, der Eintrag in Bits 0 bis 8). Nach einem Start, einem Stromausfall, dem Laden
+von Einstellungen oder einem Verwerfen legt das Panel die Zuordnung daraus für die Belegung an, die
+der IOmcu meldet: Ein Ausgang behält seinen Empfängerkanal, was auch sonst belegt ist, und der Eintrag
+eines Ausgangs ohne Servo-PWM verlässt die Zuordnung mit der Meldung im Band. `rxp_sum` und
+`rxp_sum_end`, die Summe von `rxp_map0` bis `rxp_map15` vor und hinter ihnen, zeigen dem Panel, ob ein
+älteres Image die Zuordnung danach geändert hat; dann gelten die Kanäle in `rxp_map0` bis `rxp_map15`
+bei der Belegung, die der IOmcu meldet. Einstellungen und Dateien eines älteren Images haben nur diese
+Kanäle: Prüfe ZUORDNEN, wenn du eine solche Datei bei einer anderen Belegung lädst als der, mit der sie
+gespeichert wurde.
 
 ![Ein Eintrag PROG-PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 

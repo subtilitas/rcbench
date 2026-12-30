@@ -86,42 +86,47 @@ static void post_all(void)
     rx_pass_map_post(m);
 }
 
+/** @brief This module writes the settings itself: the observer is not told. */
+static bool s_writing;
+
 /**
- * @brief Keeps and posts an entry on a SAFE bench.
- * @param k     The channel.
- * @param entry The entry.
- * @return true when it is the channel's now.
+ * @brief Sets a setting of the map and asks for a save when it moved.
+ * @param id The setting.
+ * @param v  The value.
+ * @return true when the setting has it; false while it is held (ARMED).
  */
-static bool store(unsigned k, uint16_t entry)
+static bool put(setting_id_t id, int v)
 {
-    if (k >= ENTRIES || !entry_ok(entry) || !rxp_ui_editable()) {
+    if (settings_get_int(id) == v) {
+        return true;
+    }
+    if (!rxp_ui_editable()) {
         return false;
     }
-    const setting_id_t id = (setting_id_t)((unsigned)SET_RXP_MAP0 + k);
-
-    settings_set(id, (float)entry);
-    if (settings_get_int(id) != (int)entry) {
-        return false;                  /* held: the bench is ARMED */
+    s_writing = true;
+    settings_set(id, (float)v);
+    s_writing = false;
+    if (settings_get_int(id) != v) {
+        return false;
     }
     settings_request_save();
-    rx_pass_map_set(k, entry);
     ++s_map_rev;
     return true;
 }
 
-bool rxp_map_set(unsigned k, uint16_t entry)
+/**
+ * @brief Keeps and posts the entry of a bank channel.
+ * @param k     The channel.
+ * @param entry The entry.
+ * @return true when it is the channel's now.
+ */
+static bool channel_put(unsigned k, uint16_t entry)
 {
-    return rxp_map_locked() == NULL && store(k, entry);
-}
-
-void rxp_map_settings_changed(setting_id_t id)
-{
-    if (id >= SET_RXP_MAP0 && id <= SET_RXP_MAP15) {
-        const unsigned k = (unsigned)id - (unsigned)SET_RXP_MAP0;
-
-        rx_pass_map_set(k, rxp_map_get(k));
-        ++s_map_rev;
+    if (!put((setting_id_t)((unsigned)SET_RXP_MAP0 + k), (int)entry)) {
+        return false;
     }
+    rx_pass_map_set(k, entry);
+    return true;
 }
 
 void rxp_map_publish(void)
@@ -162,20 +167,21 @@ int rxp_cell_channel(const outbind_t *b, uint8_t index)
     return -1;
 }
 
-/** @brief GPIOs a binding can name: the RP2350B's 48, and room. */
-#define GPIOS 64u
+/** @brief Bits of an output's entry under its GPIO (SET_RXP_OUT0). */
+#define OUT_SHIFT 9
+/** @brief The largest GPIO an output's entry can name. */
+#define OUT_GPIO_MAX 63u
 
 /** @brief The type of s_of. */
 typedef struct {
-    outbind_t keyed;   /**< the binding whose channels the entries stand at    */
+    outbind_t keyed;   /**< the binding whose channels rxp_map<n> counts       */
     bool      have;    /**< there is one: a binding was read since the start   */
-    uint16_t  gone[GPIOS]; /**< by GPIO: the entry an edit took out that no
-                            reading has confirmed yet; 0 for none              */
+    bool      loaded;  /**< the settings changed from outside this module      */
+    bool      edited;  /**< `keyed` is an edit no reading has answered         */
+    uint64_t  cut;     /**< bit GPIO: an edit took the output, its entry waits
+                            for the reading                                    */
     outbind_t next;    /**< a binding that came while the map was held         */
     bool      waits;   /**< there is one                                       */
-    uint16_t  held[ENTRIES]; /**< while one waits: the entries at the channels
-                            of `keyed`; the settings can hold a part of the
-                            move, as an ARM can land in the middle of it       */
     bool      next_read; /**< and it is a reading                              */
     uint32_t  number;  /**< the reading the map follows; 0 after an edit       */
 } map_of_t;
@@ -184,83 +190,245 @@ typedef struct {
 static map_of_t s_of;
 
 /**
- * @brief An entry at the channels of the binding the map is of.
- * @param k Bank channel, 0 to ENTRIES - 1.
- * @return The entry.
+ * @brief What an output's place holds.
+ * @param i    The place, 0 to ENTRIES - 1.
+ * @param gpio Receives the output's GPIO.
+ * @return Its entry; 0 for an empty place and for a value that is none.
  */
-static uint16_t keyed_entry(unsigned k)
+static uint16_t out_get(unsigned i, uint8_t *gpio)
 {
-    return s_of.waits ? s_of.held[k] : rxp_map_get(k);
+    const unsigned v = (unsigned)settings_get_int(
+        (setting_id_t)((unsigned)SET_RXP_OUT0 + i));
+    const uint16_t e = (uint16_t)(v & ENTRY_MASK);
+
+    *gpio = (uint8_t)((v >> OUT_SHIFT) & OUT_GPIO_MAX);
+    return entry_ok(e) ? e : 0u;
 }
 
 /**
- * @brief The map for binding @p b: each entry from its output's channel in
- *        the binding it stands at to its channel in @p b.
- * @param b      The binding.
- * @param read   The IOmcu has it; else a screen's edit.
- * @param out    Receives the map.
- * @param gone   Receives what is kept for a reading that takes the edit back.
- * @return The outputs with an entry that @p b does not drive as a servo's PWM.
+ * @brief Writes an output's place.
+ * @param i     The place.
+ * @param gpio  The output's GPIO.
+ * @param entry Its entry; 0 empties the place.
+ * @return true when the setting has it.
  */
-static unsigned carried(const outbind_t *b, bool read, uint16_t out[ENTRIES],
-                        uint16_t gone[GPIOS])
+static bool out_put(unsigned i, uint8_t gpio, uint16_t entry)
 {
-    uint16_t by_gpio[GPIOS] = { 0u };
-    bool was[GPIOS] = { false };
-    bool placed[ENTRIES] = { false };   /* the entry is some output's */
-    unsigned dropped = 0u;
+    return put((setting_id_t)((unsigned)SET_RXP_OUT0 + i),
+               entry == 0u ? 0 : (int)(((unsigned)gpio << OUT_SHIFT) | entry));
+}
 
-    memset(out, 0, ENTRIES * sizeof(out[0]));
-    memcpy(gone, s_of.gone, sizeof(s_of.gone));
-    if (s_of.have) {
-        for (uint8_t i = 0u; i < outbind_pin_count(s_of.keyed.board); ++i) {
-            const int k = rxp_cell_channel(&s_of.keyed, i);
-            const uint8_t g = outbind_pins(s_of.keyed.board)[i].gpio;
+/**
+ * @brief The entry of the output on a GPIO.
+ * @param gpio The GPIO.
+ * @param at   Receives its place, or a free one; ENTRIES for neither.
+ * @return The entry, 0 for none.
+ */
+static uint16_t out_find(uint8_t gpio, unsigned *at)
+{
+    unsigned room = ENTRIES;
 
-            if (k >= 0 && k < (int)ENTRIES && g < GPIOS) {
-                by_gpio[g] = keyed_entry((unsigned)k);
-                was[g] = true;
-                placed[k] = true;
+    for (unsigned i = 0u; i < ENTRIES; ++i) {
+        uint8_t g = 0u;
+        const uint16_t e = out_get(i, &g);
+
+        if (e != 0u && g == gpio) {
+            *at = i;
+            return e;
+        }
+        room = e == 0u && room == ENTRIES ? i : room;
+    }
+    *at = room;
+    return 0u;
+}
+
+/**
+ * @brief The sum of the channels' entries: an image that does not know the
+ *        outputs' entries changes the channels and leaves it.
+ * @param map ENTRIES entries.
+ * @return 1 to 262144
+ */
+static int channels_sum(const int map[ENTRIES])
+{
+    uint32_t h = 2166136261u;
+
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        h = (h ^ (uint32_t)map[k]) * 16777619u;
+    }
+    return (int)((h ^ (h >> 18)) & 0x3FFFFu) + 1;
+}
+
+/**
+ * @brief Whether the outputs' entries are the map's word, or the channels'.
+ *
+ * The channels are for one without entries by output, an older image's or its
+ * file's, and for one whose channels an older image changed since.  A save
+ * writes the first sum, the outputs, the channels and the last sum in this
+ * order: two sums that differ are a save the power cut, and each output's
+ * entry is whole then, while the channels can be a mix of two bindings.
+ * @return true for the outputs' entries.
+ */
+static bool by_outputs(void)
+{
+    const int first = settings_get_int(SET_RXP_SUM);
+    const int last = settings_get_int(SET_RXP_SUM_END);
+    int map[ENTRIES];
+
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        map[k] = settings_get_int((setting_id_t)((unsigned)SET_RXP_MAP0 + k));
+    }
+    return last != 0 && (first != last || first == channels_sum(map));
+}
+
+/**
+ * @brief The GPIO of the output on a bank channel of a binding.
+ * @param b The binding.
+ * @param k The channel.
+ * @return The GPIO; -1 for a channel that is no servo's PWM.
+ */
+static int channel_gpio(const outbind_t *b, unsigned k)
+{
+    for (uint8_t i = 0u; i < outbind_pin_count(b->board); ++i) {
+        if (rxp_cell_channel(b, i) == (int)k) {
+            return (int)outbind_pins(b->board)[i].gpio;
+        }
+    }
+    return -1;
+}
+
+/**
+ * @brief The outputs of a binding that take an entry.
+ * @param b The binding.
+ * @return Bit GPIO for each servo's PWM.
+ */
+static uint64_t servos_of(const outbind_t *b)
+{
+    uint64_t m = 0u;
+
+    for (unsigned k = 0u; k < RXP_UI_CHANNELS; ++k) {
+        const int g = channel_gpio(b, k);
+
+        m |= g >= 0 && g <= (int)OUT_GPIO_MAX ? (uint64_t)1u << (unsigned)g
+                                              : 0u;
+    }
+    return m;
+}
+
+/**
+ * @brief Writes the channels, by the outputs' entries, between their sums.
+ * @param b The binding that counts them.
+ * @return true when the settings hold them.
+ */
+static bool channels_lay(const outbind_t *b)
+{
+    int map[ENTRIES] = { 0 };
+    bool any = settings_get_int(SET_RXP_SUM_END) != 0;
+    unsigned at;
+
+    for (unsigned k = 0u; k < RXP_UI_CHANNELS; ++k) {
+        const int g = channel_gpio(b, k);
+
+        map[k] = g >= 0 ? (int)out_find((uint8_t)g, &at) : 0;
+        any = any || map[k] != 0;
+    }
+    /* A panel that never mapped an output keeps no sum. */
+    const int sum = any ? channels_sum(map) : 0;
+
+    if (!put(SET_RXP_SUM, sum)) {
+        return false;
+    }
+    for (unsigned k = 0u; k < ENTRIES; ++k) {
+        if (!channel_put(k, (uint16_t)map[k])) {
+            return false;
+        }
+    }
+    return put(SET_RXP_SUM_END, sum);
+}
+
+/**
+ * @brief Makes the outputs' entries the map's word: from the channels when
+ *        those are, and without an output that stands there twice.
+ * @param b       The binding that counts the channels.
+ * @param dropped Counts the entries that go.
+ * @return true when the settings hold them.
+ */
+static bool outputs_take(const outbind_t *b, unsigned *dropped)
+{
+    uint16_t entry[ENTRIES] = { 0u };
+    uint8_t gpio[ENTRIES] = { 0u };
+    const bool own = by_outputs();
+
+    for (unsigned i = 0u; i < ENTRIES; ++i) {
+        const uint16_t e = rxp_map_get(i);
+        const int g = e != 0u ? channel_gpio(b, i) : -1;
+
+        if (own) {
+            entry[i] = out_get(i, &gpio[i]);
+        } else if (g >= 0) {
+            entry[i] = e;
+            gpio[i] = (uint8_t)g;
+        } else if (e != 0u) {
+            ++*dropped;             /* a channel no servo is on */
+        }
+    }
+    for (unsigned i = 0u; i < ENTRIES; ++i) {
+        for (unsigned j = i + 1u; j < ENTRIES && entry[i] != 0u; ++j) {
+            if (entry[j] != 0u && gpio[j] == gpio[i]) {
+                /* The same twice is one; two that differ are none. */
+                *dropped += entry[i] != entry[j] ? 1u : 0u;
+                entry[i] = entry[i] != entry[j] ? 0u : entry[i];
+                entry[j] = 0u;
             }
         }
     }
-    for (uint8_t i = 0u; i < outbind_pin_count(b->board); ++i) {
-        const int k = rxp_cell_channel(b, i);
-        const uint8_t g = outbind_pins(b->board)[i].gpio;
+    for (unsigned i = 0u; i < ENTRIES; ++i) {
+        if (!out_put(i, gpio[i], entry[i])) {
+            return false;
+        }
+    }
+    return true;
+}
 
-        if (k < 0 || k >= (int)ENTRIES || g >= GPIOS) {
+/**
+ * @brief The outputs' entries follow a binding: one that is no servo's PWM
+ *        any more leaves, at once with a reading and with the reading after
+ *        it for an edit; one an edit binds has none.
+ * @param now     The binding's servos, servos_of().
+ * @param read    It is a reading.
+ * @param cut     The outputs edits took out; moves with the call.
+ * @param dropped Counts the entries that go.
+ * @return true when the settings hold it.
+ */
+static bool outputs_follow(uint64_t now, bool read, uint64_t *cut,
+                           unsigned *dropped)
+{
+    const uint64_t was = s_of.have ? servos_of(&s_of.keyed) : now;
+
+    for (unsigned i = 0u; i < ENTRIES; ++i) {
+        uint8_t g = 0u;
+        const uint16_t e = out_get(i, &g);
+        const uint64_t bit = (uint64_t)1u << g;
+        const bool there = (now & bit) != 0u;
+
+        if (e == 0u || (there && (read || (was & bit) != 0u))) {
+            continue;       /* it stays */
+        }
+        *dropped += !there && (*cut & bit) == 0u ? 1u : 0u;
+        if (!there && !read) {
+            *cut |= bit;    /* it leaves with the reading */
             continue;
         }
-        if (!s_of.have) {
-            /* The first binding since the start: the map was kept for it. */
-            out[k] = keyed_entry((unsigned)k);
-            placed[k] = true;
-        } else if (was[g]) {
-            out[k] = by_gpio[g];
-        } else if (read) {
-            out[k] = gone[g];       /* the edit that took it was not taken */
+        if (!out_put(i, g, 0u)) {
+            return false;
         }
-        by_gpio[g] = 0u;
-        gone[g] = 0u;
+        *cut &= ~bit;
     }
-    for (unsigned k = 0u; k < ENTRIES; ++k) {
-        dropped += keyed_entry(k) != 0u && !placed[k] ? 1u : 0u;
-    }
-    for (unsigned g = 0u; g < GPIOS; ++g) {
-        if (by_gpio[g] != 0u) {
-            gone[g] = by_gpio[g];
-            ++dropped;
-        }
-    }
-    if (read) {
-        memset(gone, 0, sizeof(s_of.gone));
-    }
-    return dropped;
+    return true;
 }
 
 unsigned rxp_map_rekey(const outbind_t *b, bool read)
 {
-    uint16_t map[ENTRIES], gone[GPIOS];
+    unsigned dropped = 0u;
 
     if (b == NULL || b->board == 0u) {
         return 0u;
@@ -269,21 +437,21 @@ unsigned rxp_map_rekey(const outbind_t *b, bool read)
      * task neither writes the map nor arms on it. */
     s_of.number = 0u;
     rx_pass_map_of_post(0u);
-    const unsigned dropped = carried(b, read, map, gone);
+    const uint64_t now = servos_of(b);
+    const uint64_t cut_before = s_of.cut;
+    uint64_t cut = s_of.cut;
+    const outbind_t from = s_of.have ? s_of.keyed : *b;
 
-    for (unsigned k = 0u; k < ENTRIES; ++k) {
-        s_of.held[k] = keyed_entry(k);
-    }
-    s_of.waits = false;
-    for (unsigned k = 0u; k < ENTRIES; ++k) {
-        if (map[k] != rxp_map_get(k) && !store(k, map[k])) {
-            /* The settings are held while the bench is ARMED, all of them:
-             * the map stays with the binding it is of until SAFE. */
-            s_of.next = *b;
-            s_of.next_read = read;
-            s_of.waits = true;
-            return 0u;
-        }
+    const bool done = outputs_take(&from, &dropped)
+                      && outputs_follow(now, read, &cut, &dropped)
+                      && channels_lay(b);
+    s_of.waits = !done;
+    if (!done) {
+        /* The settings are held while the bench is ARMED, all of them: the
+         * map follows at SAFE. */
+        s_of.next = *b;
+        s_of.next_read = read;
+        return 0u;
     }
     if (!s_of.have || s_of.keyed.board != b->board
         || memcmp(s_of.keyed.pins, b->pins, sizeof(b->pins)) != 0) {
@@ -291,10 +459,16 @@ unsigned rxp_map_rekey(const outbind_t *b, bool read)
     }
     s_of.keyed = *b;
     s_of.have = true;
-    memcpy(s_of.gone, gone, sizeof(s_of.gone));
+    s_of.loaded = false;
+    s_of.edited = !read;
+    s_of.cut = read ? 0u : cut;
     if (dropped != 0u) {
         /* No output by name: the binding that had it is gone. */
         ui_router_set_alert(TR(RXP_PRUNED));
+    } else if (read && cut_before != 0u && (cut_before & ~now) == 0u
+               && ui_router_alert() != NULL
+               && strcmp(ui_router_alert(), TR(RXP_PRUNED)) == 0) {
+        ui_router_set_alert(NULL);  /* the IOmcu did not take the edit */
     }
     return dropped;
 }
@@ -311,6 +485,41 @@ void rxp_map_reset(void)
 {
     memset(&s_of, 0, sizeof(s_of));
     rx_pass_map_of_post(0u);
+}
+
+bool rxp_map_set(unsigned k, uint16_t entry)
+{
+    if (k >= ENTRIES || !entry_ok(entry) || rxp_map_locked() != NULL) {
+        return false;
+    }
+    const int g = s_of.have ? channel_gpio(&s_of.keyed, k) : -1;
+    unsigned at = ENTRIES;
+
+    if (g < 0) {
+        /* No binding read, or no servo there: the next one read says what
+         * the channel is. */
+        return channel_put(k, entry);
+    }
+    (void)out_find((uint8_t)g, &at);
+    return at < ENTRIES && out_put(at, (uint8_t)g, entry)
+           && channels_lay(&s_of.keyed);
+}
+
+void rxp_map_settings_changed(setting_id_t id)
+{
+    if (s_writing || id < SET_RXP_SUM || id > SET_RXP_SUM_END) {
+        return;
+    }
+    /* A start, LOAD SETTINGS, DISCARD: no binding is known to be this map's.
+     * The control task leaves it until rxp_ui_feed() has laid it out. */
+    rx_pass_map_of_post(0u);
+    s_of.loaded = true;
+    ++s_map_rev;
+    if (id >= SET_RXP_MAP0 && id <= SET_RXP_MAP15) {
+        const unsigned k = (unsigned)id - (unsigned)SET_RXP_MAP0;
+
+        rx_pass_map_set(k, rxp_map_get(k));
+    }
 }
 
 void rxp_out_name(unsigned k, char *buf, size_t cap)
@@ -446,12 +655,14 @@ void rxp_ui_feed(const rx_pass_feed_t *f)
     } else {
         s_feed = *f;
     }
-    if (s_of.waits && rxp_ui_editable()) {
-        /* SAFE again: the map follows the binding that came meanwhile. */
-        const outbind_t b = s_of.next;
+    if ((s_of.waits || (s_of.loaded && s_of.have && !s_of.edited))
+        && rxp_ui_editable()) {
+        /* SAFE again: the map follows the binding that came meanwhile.  Or
+         * the settings were loaded: the binding is the one read. */
+        const outbind_t b = s_of.waits ? s_of.next : s_of.keyed;
         const uint32_t number = s_of.number;
 
-        (void)rxp_map_rekey(&b, s_of.next_read);
+        (void)rxp_map_rekey(&b, s_of.waits ? s_of.next_read : true);
         if (number != 0u) {
             rxp_map_confirm(number);
         }
@@ -494,6 +705,10 @@ const char *rxp_map_locked(void)
 {
     if (!rxp_ui_editable()) {
         return TR(RXP_PICK_LOCKED);
+    }
+    /* A channel is an output's only by the binding a reading confirmed. */
+    if (s_of.have && (s_of.edited || s_of.waits || s_of.loaded)) {
+        return TR(RXP_MAP_UNREAD);
     }
     return analyser_pass_arming() ? TR(RXP_PICK_ARMING) : NULL;
 }
@@ -566,6 +781,7 @@ bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap)
         case RXP_R_PPM_OLD: t = TR(RXP_WHY_PPM_OLD); break;
         case RXP_R_CRSF_OLD: t = TR(RXP_WHY_CRSF_OLD); break;
         case RXP_R_NO_BUS:  t = TR(RXP_WHY_NO_BUS); break;
+        case RXP_R_UNREAD:  t = TR(RXP_WHY_UNREAD); break;
         case RXP_R_CLEAR:   t = TR(RXP_WHY_CLEAR); break;
         default:            t = f->scale_old ? TR(RXP_WHY_SCALE_OLD)
                                              : TR(RXP_WHY_IDLE);

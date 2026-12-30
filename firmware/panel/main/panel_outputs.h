@@ -28,14 +28,6 @@ extern bind_reading_t s_outputs_read;
 extern bool s_outputs_read_fresh;
 
 /**
- * @brief The number of s_outputs_read (rx_pass_rebound()), for
- *        rxp_map_confirm().
- *
- * Set by the control task, read by the render loop; s_snap_lock.
- */
-extern uint32_t s_outputs_read_no;
-
-/**
  * @brief State of the last reading of the output pages.
  *
  * Control task only.

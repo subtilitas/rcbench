@@ -187,6 +187,7 @@ void outputs_screen_set_reading(const bind_reading_t *r)
     }
     if (r->state == BIND_READ_OK) {
         outputs_screen_set_binding(&r->bind);
+        rxp_map_confirm(r->number);     /* the map has followed it */
         return;
     }
     if (r->bind.board != s.bind.board || r->state == BIND_READ_NO_BOARD) {

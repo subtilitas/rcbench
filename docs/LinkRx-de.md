@@ -665,7 +665,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 - `MAP` zählt Bankkanäle, und die Belegung der Ausgänge zählt sie. Ab einem Schreiben
   der Belegung sendet das Panel keinen Frame der Zuordnung und kein `ENABLE` 1 und nimmt
   kein ARM der Durchleitung an, bis es die Ausgänge zurückgelesen und jeden Eintrag mit
-  seinem Ausgang verschoben hat. Ein EIN, das darauf wartet, endet nach 3000ms. `ENABLE`
+  seinem Ausgang verschoben hat. Ein EIN, das darauf wartet, endet nach 3000ms mit `AUSGÄNGE UNGELESEN: PRÜFE CAN`. `ENABLE`
   bleibt 1 über eine neue Belegung, die der IOmcu nur bei SAFE annimmt.
 - Die `RX_PASS`-Register 0 bis 25 werden alle 100ms gelesen, solange die Anfrage
   steht oder `ENABLE` 1 liest, sonst alle 500ms. Nach 3 Austauschen ohne

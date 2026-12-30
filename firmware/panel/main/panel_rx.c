@@ -103,7 +103,6 @@ void rx_init(void)
     rx_link_set_halt(&s_rx_link, drain_halt, NULL);
     rx_pass_link_init(&s_rxp_link);
     rx_pass_link_set_stop_source(&s_rxp_link, stops_now);
-    (void)rx_pass_link_rebound(&s_rxp_link);    /* no binding is read yet */
     s_rx_stops = arming_stop_count(&s_arm);
     s_rx_up = false;
 }

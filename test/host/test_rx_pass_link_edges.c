@@ -40,6 +40,7 @@
 #include "link_pages_outputs.h"
 #include "link_pages_rx.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 
 /** @brief The scripted page: what a read returns and what a write answers. */
 static struct {
@@ -131,6 +132,7 @@ static void fresh(void)
     g_bump_call = 0u;
     g_t = 100000u;
     rx_pass_link_init(&g_l);
+    rx_pass_told(&g_l);
     rx_pass_link_set_stop_source(&g_l, count_fn);
     rx_pass_link_came_up(&g_l, RXP_LINK_MINOR, LINK_CAP_RECEIVER);
 }

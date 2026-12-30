@@ -917,6 +917,7 @@ foreach(suite
     rx_link_buses
     rx_link_script
     rx_link_split
+    rx_map_kept
     rx_map_rekey
     rx_pass
     rx_pass_line
@@ -3034,7 +3035,8 @@ endforeach()
 target_sources(test_panel_arm_order PRIVATE
     "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
 target_link_options(test_panel_arm_order PRIVATE
-    -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep)
+    -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep
+    -Wl,--wrap=bind_link_write)
 target_sources(test_panel_prog_order PRIVATE
     "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
     "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"

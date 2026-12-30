@@ -19774,6 +19774,108 @@ UI_SETTING_LABEL(SET_SBUS_IN_SCALE,
 UI_SETTING_HELP(SET_SBUS_IN_SCALE,
     "The S.BUS convention of counts to pulses: 0 FUTABA, 1 FRSKY, 2 RADIOLINK",
     "Die S.BUS-Zuordnung von Zählwert zu Puls: 0 FUTABA, 1 FRSKY, 2 RADIOLINK")
+UI_SETTING_LABEL(SET_RXP_SUM,
+    "Receiver map sum",
+    "Summe Empfängerzuordnung")
+UI_SETTING_HELP(SET_RXP_SUM,
+    "The sum of the receiver map, written before it",
+    "Die Summe der Empfängerzuordnung, davor geschrieben")
+UI_SETTING_LABEL(SET_RXP_OUT0,
+    "Receiver output 1",
+    "Empfängerausgang 1")
+UI_SETTING_HELP(SET_RXP_OUT0,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT1,
+    "Receiver output 2",
+    "Empfängerausgang 2")
+UI_SETTING_HELP(SET_RXP_OUT1,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT2,
+    "Receiver output 3",
+    "Empfängerausgang 3")
+UI_SETTING_HELP(SET_RXP_OUT2,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT3,
+    "Receiver output 4",
+    "Empfängerausgang 4")
+UI_SETTING_HELP(SET_RXP_OUT3,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT4,
+    "Receiver output 5",
+    "Empfängerausgang 5")
+UI_SETTING_HELP(SET_RXP_OUT4,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT5,
+    "Receiver output 6",
+    "Empfängerausgang 6")
+UI_SETTING_HELP(SET_RXP_OUT5,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT6,
+    "Receiver output 7",
+    "Empfängerausgang 7")
+UI_SETTING_HELP(SET_RXP_OUT6,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT7,
+    "Receiver output 8",
+    "Empfängerausgang 8")
+UI_SETTING_HELP(SET_RXP_OUT7,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT8,
+    "Receiver output 9",
+    "Empfängerausgang 9")
+UI_SETTING_HELP(SET_RXP_OUT8,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT9,
+    "Receiver output 10",
+    "Empfängerausgang 10")
+UI_SETTING_HELP(SET_RXP_OUT9,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT10,
+    "Receiver output 11",
+    "Empfängerausgang 11")
+UI_SETTING_HELP(SET_RXP_OUT10,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT11,
+    "Receiver output 12",
+    "Empfängerausgang 12")
+UI_SETTING_HELP(SET_RXP_OUT11,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT12,
+    "Receiver output 13",
+    "Empfängerausgang 13")
+UI_SETTING_HELP(SET_RXP_OUT12,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT13,
+    "Receiver output 14",
+    "Empfängerausgang 14")
+UI_SETTING_HELP(SET_RXP_OUT13,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT14,
+    "Receiver output 15",
+    "Empfängerausgang 15")
+UI_SETTING_HELP(SET_RXP_OUT14,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
+UI_SETTING_LABEL(SET_RXP_OUT15,
+    "Receiver output 16",
+    "Empfängerausgang 16")
+UI_SETTING_HELP(SET_RXP_OUT15,
+    "One output of the receiver pass-through with its GPIO",
+    "Ein Ausgang der Empfängerdurchleitung mit seinem GPIO")
 UI_SETTING_LABEL(SET_RXP_MAP0,
     "Receiver map 1",
     "Empfängerzuordnung 1")
@@ -19870,6 +19972,12 @@ UI_SETTING_LABEL(SET_RXP_MAP15,
 UI_SETTING_HELP(SET_RXP_MAP15,
     "Bank channel 16 of the receiver pass-through",
     "Bankkanal 16 der Empfängerdurchleitung")
+UI_SETTING_LABEL(SET_RXP_SUM_END,
+    "Receiver map end",
+    "Ende Empfängerzuordnung")
+UI_SETTING_HELP(SET_RXP_SUM_END,
+    "The sum of the receiver map, written after it",
+    "Die Summe der Empfängerzuordnung, danach geschrieben")
 UI_TEXT(SNODE_ENTRY, 16,
     "SERVO NODE",
     "SERVO MODUL")

@@ -32,6 +32,7 @@ void rx_pass_link_init(rx_pass_link_t *l)
 {
     if (l != NULL) {
         memset(l, 0, sizeof(*l));
+        l->bind_no = 1u;        /* no binding is read, no map is of one */
     }
 }
 
@@ -231,13 +232,11 @@ static atomic_uint_least32_t s_map_of;
  * @brief Whether the map is of the binding the IOmcu holds, and the screens
  *        are not moving it.
  * @param l The module.
- * @return true then, and for a module never told a binding.
+ * @return true then; false until the first reading is followed.
  */
 static bool bound(const rx_pass_link_t *l)
 {
-    return l->bind_no == 0u
-           || (l->map_no == l->bind_no
-               && atomic_load(&s_map_of) == l->bind_no);
+    return l->map_no == l->bind_no && atomic_load(&s_map_of) == l->bind_no;
 }
 
 uint32_t rx_pass_link_rebound(rx_pass_link_t *l)
@@ -679,7 +678,7 @@ unsigned rx_pass_link_service(rx_pass_link_t *l, uint32_t now_ms, bool safe,
     }
     if (l->want_on && !enabled(l) && !bound(l)
         && DUE(now_ms, l->ask_ms, RXP_LINK_OPEN_MS)) {
-        drop(l, RXP_R_MAP);     /* no reading of the outputs came */
+        drop(l, RXP_R_UNREAD);  /* no reading of the outputs came */
     }
     n += rx_pass_link_urgent(l, now_ms, xchg, ctx);
     while (n < RXP_LINK_PASS_MAX && l->up && l->has_page) {

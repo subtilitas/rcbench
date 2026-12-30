@@ -109,8 +109,6 @@ TEST_CASE(a_button_binds_the_pad_it_is_wired_to)
     CHECK_EQ(outbind_chosen(&s_last), 0);
 }
 
-/* A second finger on another button takes no press over: the first one's
- * release binds its own pin, once. */
 /* The board view writes a binding too: the receiver map moves with the
  * outputs before it goes out. */
 TEST_CASE(a_pin_taken_off_leaves_the_others_receiver_channels)
@@ -139,6 +137,8 @@ TEST_CASE(a_pin_taken_off_leaves_the_others_receiver_channels)
     rxp_map_reset();
 }
 
+/* A second finger on another button takes no press over: the first one's
+ * release binds its own pin, once. */
 TEST_CASE(a_second_finger_leaves_the_pressed_button_alone)
 {
     fresh();

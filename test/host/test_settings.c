@@ -47,7 +47,7 @@ TEST_CASE(every_schema_row_is_internally_consistent)
                           || i == SET_RBMOD_SAID || i == SET_RBMOD_REV
                           || i == SET_RBMOD_LEFT || i == SET_RX_BUS
                           || i == SET_RX_PORT || i == SET_SBUS_IN_SCALE
-                          || (i >= SET_RXP_MAP0 && i <= SET_RXP_MAP15);
+                          || (i >= SET_RXP_SUM && i <= SET_RXP_SUM_END);
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
             || (d->cat == SET_CAT_COUNT) != kept) {
             T_FAIL("%s: category %d out of range", d->key, (int)d->cat);
@@ -315,8 +315,8 @@ TEST_CASE(categories_partition_every_setting)
     }
     /* And the four INA3221 keys of 0.21 (settings_sensors.h), the
      * rbmod carrier's port order, version, count from the left and stored NO, the
-     * receiver's bus, port and S.BUS scale and the 16 keys of the pass-through's map, in none. */
-    CHECK_EQ(total + 27, SETTING_COUNT);
+     * receiver's bus, port and S.BUS scale and the 34 keys of the pass-through's map, in none. */
+    CHECK_EQ(total + 45, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);

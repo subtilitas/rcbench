@@ -239,7 +239,7 @@ bool settings_safe_only(setting_id_t id)
            || id == SET_PDMINI_RX || id == SET_PDMINI_BAUD
            || id == SET_I228_SRC || id == SET_PNODE_UOHM
            || id == SET_SBUS_OUT_SCALE
-           || (id >= SET_RXP_MAP0 && id <= SET_RXP_MAP15);
+           || (id >= SET_RXP_SUM && id <= SET_RXP_SUM_END);
 }
 
 /**

@@ -13,128 +13,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include <string.h>
+#include <pthread.h>
 
-#include "link_page_ids.h"
-#include "link_pages_identity.h"
-#include "link_pages_outputs.h"
-#include "link_pages_rx.h"
-#include "link_version.h"
-#include "outputs.h"
-#include "outputs_screen_rig.h"
-#include "rx_pass.h"
-#include "rx_pass_link.h"
-#include "rbmod_told.h"
-#include "rx_pass_map.h"
-#include "rx_pick.h"
-#include "ui_board.h"
-
-#define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
-#define REV LINK_RP_MAP_REVERSE
-
-/** @brief J2-1 to J2-4. */
-static const uint8_t k_j2[4] = { 1u, 2u, 4u, 5u };
-
-/** @brief @p n pins of @p board as SERVO PWM. */
-static outbind_t servos(uint16_t board, const uint8_t *gpio, unsigned n)
-{
-    outbind_t b;
-    outbind_init(&b);
-    outbind_set_board(&b, board);
-    outbind_set_proto(&b, (uint8_t)proto_row("SERVO PWM"));
-    for (unsigned i = 0u; i < n; ++i) {
-        CHECK(outbind_toggle(&b, outbind_index_of(board, gpio[i])));
-    }
-    return b;
-}
-
-/** @brief What the IOmcu holds, read by the screen. */
-static void reads(const outbind_t *b)
-{
-    bind_reading_t r;
-    read_back(b, &r);
-    CHECK_EQ(r.state, BIND_READ_OK);
-    outputs_screen_set_reading(&r);
-}
-
-/** @brief The map's entry of the output on @p gpio, by the slots of the
- *         binding @p b; 0xFFFF for a pin no servo is on. */
-static uint16_t follows_in(const outbind_t *b, uint8_t gpio)
-{
-    uint16_t slots[LINK_OS_ALL] = { 0 };
-    (void)outbind_to_slots(b, slots);
-    for (unsigned s = 0u; s < LINK_OUT_SLOTS; ++s) {
-        const uint16_t *r = &slots[(size_t)s * LINK_OS_STRIDE];
-        if (r[LINK_OS_DRIVER] == (uint16_t)LINK_DRIVER_PWM
-            && r[LINK_OS_PIN] == gpio) {
-            return rxp_map_get(LINK_OS_FIRST(r[LINK_OS_RANGE]));
-        }
-    }
-    return 0xFFFFu;
-}
-
-/** @brief The same for the binding on the screen. */
-static uint16_t follows(uint8_t gpio)
-{
-    return follows_in(outputs_screen_binding(), gpio);
-}
-
-/** @brief Gives the output on @p gpio its entry. */
-static void map(uint8_t gpio, uint16_t entry)
-{
-    const outbind_t *b = outputs_screen_binding();
-    const int k = rxp_cell_channel(b, outbind_index_of(b->board, gpio));
-    CHECK(k >= 0);
-    CHECK(rxp_map_set((unsigned)k, entry));
-}
-
-/** @brief The carrier of version @p rev, its four outputs bound and mapped:
- *         J2-n follows CHn, J2-2 and J2-4 reversed. */
-static void four(uint8_t rev)
-{
-    fresh();
-    rxp_ui_feed(NULL);
-    rxp_map_reset();
-    outbind_rbmod_rev_set(rev);
-    ui_board_set(RBMOD);
-    rbmod_told();
-    for (unsigned k = 0u; k < 16u; ++k) {
-        settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
-    }
-    const outbind_t b = servos(RBMOD, k_j2, 4u);
-    reads(&b);
-    for (unsigned n = 0u; n < 4u; ++n) {
-        map(k_j2[n], (uint16_t)((n + 1u) | ((n & 1u) != 0u ? REV : 0u)));
-    }
-    ui_router_set_alert(NULL);
-}
-
-/** @brief Entry J2-@p n was given. */
-static uint16_t own(unsigned n)
-{
-    return (uint16_t)(n | ((n & 1u) == 0u ? REV : 0u));
-}
-
-/** @brief A tap on the grid cell of J2-@p n. */
-static void tap_j2(unsigned n)
-{
-    const int col = (int)(n - 1u) / OU_GRID_ROWS;
-    const int row = (int)(n - 1u) % OU_GRID_ROWS;
-    tap(OU_GRID_X + col * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2,
-        OU_GRID_Y + row * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2);
-}
-
-/** @brief The outputs of @p bound (bit n, J2-n+1) follow their own channel. */
-static void own_all(unsigned bound, const char *what)
-{
-    for (unsigned n = 1u; n <= 4u; ++n) {
-        const uint16_t want = (bound >> (n - 1u) & 1u) != 0u ? own(n) : 0xFFFFu;
-        const uint16_t got = follows(k_j2[n - 1u]);
-        if (got != want) {
-            T_FAIL("%s: J2-%u follows 0x%X, want 0x%X", what, n, got, want);
-        }
-    }
-}
+#include "rx_map_rig.h"
 
 TEST_CASE(unbinding_one_output_leaves_the_others_on_their_channels)
 {
@@ -222,6 +103,7 @@ TEST_CASE(an_edit_the_iomcu_refuses_gives_the_entry_back)
         tap_j2(gone);
         CHECK(ui_router_alert() != NULL);
         reads(&before);
+        CHECK(ui_router_alert() == NULL);       /* its entry is back */
         own_all(0xFu, "refused");
         /* What a later reading binds again is new. */
         const outbind_t less = servos(RBMOD, (const uint8_t[]){ 1u, 2u, 4u },
@@ -230,6 +112,41 @@ TEST_CASE(an_edit_the_iomcu_refuses_gives_the_entry_back)
         reads(&before);
         CHECK_EQ(follows(5u), 0u);
         CHECK_EQ(follows(1u), own(1u));
+    }
+}
+
+/* The board view's edit is on its way: a channel picked now would be another
+ * output's, as MAPPING still lists the binding before. */
+TEST_CASE(the_map_takes_no_pick_between_an_edit_and_its_reading)
+{
+    four(OUTBIND_RBMOD_V2);
+    const outbind_t less = servos(RBMOD, (const uint8_t[]){ 1u, 2u, 4u }, 3u);
+    CHECK(rxp_map_locked() == NULL);
+    (void)rxp_map_rekey(&less, false);          /* picker_screen.c's send() */
+    CHECK_STR_EQ(rxp_map_locked() != NULL ? rxp_map_locked() : "",
+                 TR(RXP_MAP_UNREAD));
+    CHECK(!rxp_map_set(0u, 9u));
+    reads(&less);
+    CHECK(rxp_map_locked() == NULL);
+    own_all(0x7u, "after the edit");
+}
+
+/* Bound again before the reading: a new output, whatever the reading after it
+ * says, and the entry's alert stands. */
+TEST_CASE(an_output_bound_again_before_the_reading_starts_without_an_entry)
+{
+    for (unsigned n = 1u; n <= 4u; ++n) {
+        four(OUTBIND_RBMOD_V2);
+        choose_named("SERVO PWM");
+        tap_j2(n);
+        tap_j2(n);
+        CHECK_EQ(follows(k_j2[n - 1u]), 0u);
+        const outbind_t now = s_last;
+        reads(&now);
+        for (unsigned i = 1u; i <= 4u; ++i) {
+            CHECK_EQ(follows(k_j2[i - 1u]), i == n ? 0u : own(i));
+        }
+        CHECK(ui_router_alert() != NULL);
     }
 }
 
@@ -364,187 +281,6 @@ TEST_CASE(an_output_that_becomes_a_copy_of_the_s_bus_line_leaves_the_map)
     outbind_set_sbus(false);
 }
 
-/* ------------------------------------------------------------- both ends */
-
-/** @brief The IOmcu. */
-static struct {
-    outputs_t o;
-    rx_pass_t p;
-    outbind_t b;            /**< the binding in force */
-} far;
-
-/** @brief The panel's control task. */
-static struct {
-    rx_pass_link_t l;
-    outbind_t queue[16];    /**< the edits on their way */
-    unsigned  queued;
-    bool      refuse;       /**< the IOmcu takes no binding */
-    bool      mute;         /**< a reading of the binding fails */
-    bool      fresh;        /**< a reading the screens have not taken */
-    bind_reading_t r;
-    uint32_t  no;
-    uint32_t  ms;
-} ctl;
-
-/** @brief The page as the IOmcu serves it. */
-static int xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
-{
-    const rx_pass_ctx_t c = { false, true, (uint8_t)RXBUS_SBUS };
-    (void)ctx;
-    if (x->page != LINK_PAGE_RX_PASS) {
-        return (int)LINK_NACK_BAD_PAGE;
-    }
-    if (x->write) {
-        const uint8_t nack = rx_pass_write(&far.p, x->off, x->n, x->regs, &c,
-                                           ctl.ms);
-        return nack == 0u ? RX_LINK_ACK : (int)nack;
-    }
-    rx_pass_read(&far.p, x->off, x->n, regs, ctl.ms);
-    return RX_LINK_ACK;
-}
-
-/** @brief The binding put into the bank. */
-static void far_bind(const outbind_t *b)
-{
-    uint16_t slots[LINK_OS_ALL] = { 0 }, cc[LINK_CC_ALL] = { 0 };
-    far.b = *b;
-    outbind_to_chan_cfg(b, cc, 1000u, 2000u);
-    (void)outbind_to_slots(b, slots);
-    outputs_chan_cfg_apply(&far.o, cc);
-    outputs_slots_apply(&far.o, slots);
-}
-
-/** @brief The outputs read back, as read_outputs_binding() posts them. */
-static void ctl_read(void)
-{
-    ctl.no = rx_pass_link_rebound(&ctl.l);
-    if (ctl.mute) {
-        (void)bind_link_classify(&ctl.r, RBMOD, NULL, NULL);
-    } else {
-        read_back(&far.b, &ctl.r);
-    }
-    ctl.fresh = true;
-}
-
-/** @brief The screens' binding to the control task. */
-static void queue(const outbind_t *b)
-{
-    if (ctl.queued < sizeof(ctl.queue) / sizeof(ctl.queue[0])) {
-        ctl.queue[ctl.queued++] = *b;
-    }
-}
-
-/** @brief What each output the IOmcu drives follows is its own channel or
- *         none, whenever an ARM would be taken now. */
-static void armed_is_right(const char *what)
-{
-    if (!rx_pass_link_arm_ok(&ctl.l)) {
-        return;
-    }
-    for (unsigned s = 0u; s < OUT_MAX_SLOTS; ++s) {
-        const out_slot_t *o = &far.o.slot[s];
-        if (o->driver != OUT_DRIVER_PWM || o->first_channel >= 16u) {
-            continue;
-        }
-        const uint16_t e = far.p.map[o->first_channel];
-        unsigned n = 1u;
-        while (n < 4u && k_j2[n - 1u] != o->pin) {
-            ++n;
-        }
-        if (e != 0u && e != own(n)) {
-            T_FAIL("%s, %ums: J2-%u would follow 0x%X", what, ctl.ms, n, e);
-        }
-    }
-}
-
-/** @brief One pass of the control task, in panel_rx.c's order.  @param drain
- *         it takes the edits queued. */
-static void ctl_pass(bool drain, const char *what)
-{
-    uint16_t map[LINK_RP_CHANNELS];
-    ctl.ms += 5u;
-    rx_pass_link_take(&ctl.l, map);
-    rx_pass_link_ask(&ctl.l, 0u, 0u, (uint8_t)RXBUS_SBUS, map, false, ctl.ms);
-    armed_is_right(what);
-    for (unsigned i = 0u; drain && i < ctl.queued; ++i) {
-        (void)rx_pass_link_rebound(&ctl.l);
-        if (!ctl.refuse) {
-            far_bind(&ctl.queue[i]);
-        }
-        armed_is_right(what);
-        ctl_read();
-        armed_is_right(what);
-    }
-    ctl.queued = drain ? 0u : ctl.queued;
-    rx_pass_step(&far.p, true, ctl.ms);
-    (void)rx_pass_link_service(&ctl.l, ctl.ms, true, true, xchg, NULL);
-    armed_is_right(what);
-}
-
-/** @brief One frame of the screens: the reading taken. */
-static void ui_frame(void)
-{
-    rx_pass_feed_t f;
-    rx_pass_link_feed(&ctl.l, &f);
-    rxp_ui_feed(&f);
-    if (ctl.fresh) {
-        ctl.fresh = false;
-        outputs_screen_set_reading(&ctl.r);
-        if (ctl.r.state == BIND_READ_OK) {
-            rxp_map_confirm(ctl.no);
-        }
-    }
-}
-
-static uint32_t no_stops(void) { return 0u; }
-
-/** @brief Both ends up, four outputs mapped, the pass-through on. */
-static void bench(void)
-{
-    four(OUTBIND_RBMOD_V2);
-    memset(&far, 0, sizeof(far));
-    memset(&ctl, 0, sizeof(ctl));
-    ctl.ms = 1000u;
-    outputs_init(&far.o, ctl.ms);
-    rx_pass_init(&far.p, &far.o);
-    far_bind(outputs_screen_binding());
-    rx_pass_link_init(&ctl.l);
-    rx_pass_link_set_stop_source(&ctl.l, no_stops);
-    rx_pass_link_came_up(&ctl.l, LINK_PROTOCOL_MINOR, LINK_CAP_RECEIVER);
-    outputs_screen_set_apply(queue);
-    rxp_map_publish();
-    ctl_read();
-    uint16_t map[LINK_RP_CHANNELS];
-    rx_pass_link_take(&ctl.l, map);
-    rx_pass_link_ask(&ctl.l, 1u, 0u, (uint8_t)RXBUS_SBUS, map, false, ctl.ms);
-    ctl_pass(true, "start");
-    CHECK(!rx_pass_link_arm_ok(&ctl.l));    /* the screens have not read */
-    ui_frame();
-    for (int i = 0; i < 40; ++i) {
-        ctl_pass(true, "start");
-    }
-    CHECK(rx_pass_link_arm_ok(&ctl.l));
-    choose_named("SERVO PWM");
-}
-
-/** @brief Passes and frames until the ends agree. */
-static void settle(const char *what)
-{
-    ctl.refuse = false;
-    ctl.mute = false;
-    ctl_read();
-    for (int i = 0; i < 60; ++i) {
-        ctl_pass(true, what);
-        ui_frame();
-    }
-    if (!rx_pass_link_arm_ok(&ctl.l)) {
-        T_FAIL("%s: no ARM after 300ms", what);
-    }
-    for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
-        CHECK_EQ(far.p.map[k], rxp_map_get(k));
-    }
-}
-
 /* Unbinding J2-4 with the pass-through on, step by step. */
 TEST_CASE(no_arm_is_taken_between_the_new_binding_and_the_new_map)
 {
@@ -575,6 +311,81 @@ TEST_CASE(no_arm_is_taken_between_the_new_binding_and_the_new_map)
     CHECK_EQ(far.p.map[2], own(1u));
     CHECK_EQ(far.p.map[3], 0u);
     settle("done");
+}
+
+/* A reading that comes on an ARMED bench: neither its number nor the map is
+ * taken before SAFE, and both are then. */
+TEST_CASE(a_reading_the_map_waits_with_is_confirmed_at_safe_and_not_before)
+{
+    bench();
+    rx_pass_feed_t f;
+    rx_pass_link_feed(&ctl.l, &f);
+    f.armed = true;
+    rxp_ui_feed(&f);
+    const outbind_t less = servos(RBMOD, (const uint8_t[]){ 1u, 2u, 4u }, 3u);
+    far_bind(&less);
+    ctl_read();
+    ctl.r.number = ctl.no;
+    outputs_screen_set_reading(&ctl.r);
+    ctl.fresh = false;
+    for (int i = 0; i < 10; ++i) {
+        ctl_pass(true, "held");
+        CHECK_EQ(rx_pass_link_map_diff(&ctl.l), 0xFFFFu);
+    }
+    CHECK_EQ(far.p.map[1], own(3u));        /* no frame of it went */
+    for (int i = 0; i < 10; ++i) {
+        ui_frame();                         /* SAFE */
+        ctl_pass(true, "SAFE");
+    }
+    CHECK(rx_pass_link_arm_ok(&ctl.l));
+    CHECK_EQ(far.p.map[0], own(3u));
+}
+
+/** @brief The screens' side of the race: map after map, each entry of map n
+ *         n mod 16 + 1, its number n after it. */
+static void *race_screens(void *arg)
+{
+    (void)arg;
+    for (uint32_t n = 1u; n <= 60000u; ++n) {
+        rx_pass_map_of_post(0u);
+        for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+            rx_pass_map_set(k, (uint16_t)(n % 16u + 1u));
+        }
+        rx_pass_map_of_post(n);
+    }
+    return NULL;
+}
+
+/* Two tasks: a map the control task takes for number n is map n, whole. */
+TEST_CASE(a_map_read_while_it_moves_is_of_no_binding)
+{
+    static rx_pass_link_t l;
+    uint16_t map[LINK_RP_CHANNELS];
+    unsigned whole = 0u, wrong = 0u;
+    pthread_t screens;
+
+    rx_pass_link_init(&l);
+    l.known = true;
+    rx_pass_map_of_post(0u);
+    if (pthread_create(&screens, NULL, race_screens, NULL) != 0) {
+        T_FAIL("no thread");
+        return;
+    }
+    while (l.map_no != 60000u) {
+        rx_pass_link_take(&l, map);
+        l.bind_no = l.map_no != 0u ? l.map_no : 1u;
+        if (rx_pass_link_map_diff(&l) == 0xFFFFu) {
+            continue;
+        }
+        ++whole;
+        for (unsigned k = 0u; k < LINK_RP_CHANNELS; ++k) {
+            wrong += map[k] != l.map_no % 16u + 1u ? 1u : 0u;
+        }
+    }
+    (void)pthread_join(screens, NULL);
+    CHECK(whole > 0u);
+    CHECK_EQ(wrong, 0u);
+    rxp_map_reset();
 }
 
 /* A binding the IOmcu refuses: the map before is right again. */
@@ -618,7 +429,7 @@ TEST_CASE(without_a_reading_no_arm_and_an_on_ends)
     CHECK(!far.p.enabled);
     ctl_pass(true, "on");
     CHECK(!rx_pass_link_wants_line(&ctl.l));
-    CHECK_EQ(ctl.l.reason, RXP_R_MAP);
+    CHECK_EQ(ctl.l.reason, RXP_R_UNREAD);
 }
 
 /* The outputs read anew and the map the same: an ON waits for the screens. */
@@ -710,6 +521,8 @@ int main(void)
     RUN(a_change_of_protocol_drops_that_output_alone);
     RUN(several_changes_in_one_write_keep_each_entry_on_its_output);
     RUN(an_edit_the_iomcu_refuses_gives_the_entry_back);
+    RUN(the_map_takes_no_pick_between_an_edit_and_its_reading);
+    RUN(an_output_bound_again_before_the_reading_starts_without_an_entry);
     RUN(a_binding_read_on_an_armed_bench_is_followed_at_safe);
     RUN(an_arm_in_the_middle_of_the_move_mixes_no_two_maps);
     RUN(a_kept_map_means_the_same_outputs_after_a_start);
@@ -717,6 +530,8 @@ int main(void)
     RUN(an_entry_of_no_output_leaves_with_the_next_binding);
     RUN(an_output_that_becomes_a_copy_of_the_s_bus_line_leaves_the_map);
     RUN(no_arm_is_taken_between_the_new_binding_and_the_new_map);
+    RUN(a_reading_the_map_waits_with_is_confirmed_at_safe_and_not_before);
+    RUN(a_map_read_while_it_moves_is_of_no_binding);
     RUN(a_refused_binding_keeps_the_map_the_iomcu_has);
     RUN(without_a_reading_no_arm_and_an_on_ends);
     RUN(an_on_waits_until_the_screens_have_taken_the_reading);

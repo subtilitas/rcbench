@@ -192,6 +192,10 @@ typedef struct {
     bool        pages;
     uint16_t    slots[LINK_OS_ALL];   /**< OUTPUTS, then OUTPUTS_HI   */
     uint16_t    cfg[LINK_CC_ALL];     /**< CHAN_CFG, then CHAN_CFG_HI */
+    /** @brief rx_pass_link_rebound()'s number of the reading, for the receiver
+     *         map (rxp_map_confirm()); 0 for none: no map is confirmed by
+     *         it, and the pass-through takes no ARM. */
+    uint32_t    number;
 } bind_reading_t;
 
 /**

@@ -4356,11 +4356,15 @@ list. The board view has no list; there the map is edited on RECEIVER's tab MAPP
 opens the same list on every board ([Receiver](Screens-bench.md#pass-through-to-the-pwm-outputs)). The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
 reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
-at start). When the binding changes, each entry moves to the channel its output then has, so
-`rxp_map0` to `rxp_map15` always fit the binding on the IOmcu. A settings file does not hold the
-binding: load one on the binding it was saved with, or check MAPPING after it. The IOmcu saves the
-binding and the panel saves the map, each on its own: after a power cut right after a change,
-check MAPPING.
+at start). The settings `rxp_out0` to `rxp_out15` hold the same entries with the GPIO of their output, one
+output each (GPIO in bits 9 to 14, the entry in bits 0 to 8). After a start, a power cut, LOAD
+SETTINGS or a discard the panel lays the map out from them for the binding the IOmcu reports: an
+output keeps its receiver channel whatever else is bound, and the entry of an output that is no servo
+PWM leaves the map with the message in the band. `rxp_sum` and `rxp_sum_end`, the sum of `rxp_map0` to
+`rxp_map15` in front of and behind them, show the panel whether an older image changed the map
+afterwards; then the channels in `rxp_map0` to `rxp_map15` count, by the binding the IOmcu reports.
+Settings and files of an older image have those channels alone: check MAPPING after you load such a
+file on another binding than it was saved with.
 
 ![A PROG PORT entry on the carrier](img/outputs-rbmod-port.png)
 

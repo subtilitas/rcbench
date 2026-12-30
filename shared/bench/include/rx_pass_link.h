@@ -95,6 +95,8 @@ typedef enum {
                          (RXBUS_AUTO_ASK): refused at once                  */
     RXP_R_CLEAR,    /**< the ask was still waiting as a CLEAR was written:
                          not taken, nothing is enabled                      */
+    RXP_R_UNREAD,   /**< no reading of the outputs came within
+                         RXP_LINK_OPEN_MS: the map has no binding           */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -213,7 +215,7 @@ typedef struct {
     bool     armed;        /**< the bench was ARMED at the last call      */
     bool     own;          /**< the arm in force is the receiver's        */
     uint32_t bind_no;      /**< the number of the binding the IOmcu holds as
-                                last read or written; 0 while none was told  */
+                                last read or written; not 0                  */
     uint32_t map_no;       /**< the binding want_map is of; 0 while the
                                 screens move it                             */
     uint16_t want_map[LINK_RP_CHANNELS];    /**< the panel's map           */
@@ -400,11 +402,11 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
  * is taken: the IOmcu never drives an output by a map of another binding.  A
  * pass-through that runs stays enabled; a binding changes on a SAFE bank
  * alone, whose outputs carry no pulse.  An ON that waits longer than
- * RXP_LINK_OPEN_MS ends with RXP_R_MAP.  A map the IOmcu refused is offered
+ * RXP_LINK_OPEN_MS ends with RXP_R_UNREAD.  A map the IOmcu refused is offered
  * again.
  *
  * The control task calls it before it writes a binding and with every reading.
- * A module never told one does not wait.
+ * A module waits from rx_pass_link_init() on.
  * @param l The module.
  * @return The number, not 0.
  */

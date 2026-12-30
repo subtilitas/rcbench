@@ -32,6 +32,7 @@
 #include "link_version.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
+#include "rx_pass_told.h"
 #include "rx_pass_rig.h"
 
 /** @brief ENABLE as a panel of 4.56 writes it. */
@@ -289,6 +290,7 @@ static void fresh_panel(unsigned minor)
     g_lose_en_ack = 0u;
     g_reads_dead = false;
     rx_pass_link_init(&g_l);
+    rx_pass_told(&g_l);
     rx_pass_link_set_stop_source(&g_l, stops_stub);
     rx_pass_link_came_up(&g_l, (uint16_t)minor, LINK_CAP_RECEIVER);
 }
@@ -381,6 +383,7 @@ TEST_CASE(the_warning_shows_without_an_ask_and_goes_with_futaba)
     CHECK(!feed().scale_old);
     /* An IOmcu without the page has nothing to warn about. */
     rx_pass_link_init(&g_l);
+    rx_pass_told(&g_l);
     rx_pass_link_came_up(&g_l, LINK_MINOR_RX, LINK_CAP_RECEIVER);
     rx_pass_link_set_scale(&g_l, 2u);
     CHECK(!feed().scale_old);
