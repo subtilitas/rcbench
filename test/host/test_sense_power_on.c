@@ -18,6 +18,8 @@
  * - a_panel_restart_writes_nothing
  * - another_board_is_written_from_its_own_rows
  * - a_link_lost_before_the_board_is_applied_blocks_nothing
+ * - nothing_is_written_while_the_servo_outputs_are_not_known
+ * - a_board_without_a_servo_output_is_written
  * - a_lost_answer_is_settled_by_the_page
  * - a_kept_port_has_its_meter_after_power_on
  * - a_kept_port_has_its_meter_after_the_link_comes_back
@@ -105,6 +107,7 @@ static struct {
     unsigned         wins;    /**< windows handed to the screens            */
     unsigned         other;   /**< writes to a page that is not a monitor's */
     sense_gate_t     gate;    /**< the board applied, by link-up            */
+    uint64_t         pins;    /**< the servo outputs' pins, as recorded     */
     uint16_t         board;   /**< the board the IOmcu runs on              */
     unsigned         writes;  /**< write frames to SENSE and SENSE_MAP      */
     unsigned         saves;   /**< of them, those that moved a register: a
@@ -340,6 +343,14 @@ static void link_up(void)
     sense_gate_close(&rig.gate);
 }
 
+/* read_outputs_binding(): the servo outputs' pins, or pages that did not
+ * read. */
+static void outputs_read(uint64_t pins, bool known)
+{
+    rig.pins = known ? pins : 0u;
+    sense_gate_pins(&rig.gate, known);
+}
+
 /* One frame of the UI, for what the monitors follow. */
 static void frame(void)
 {
@@ -347,6 +358,9 @@ static void frame(void)
     ui_board_set(rig.board);
     (void)ui_board_rev_step(rig.board == (uint16_t)OUTBIND_BOARD_RBMOD
                                 ? outbind_rbmod_rev() : 0u, changed);
+    if (settings_sensors_set_tester_rail(ui_board_tester_rail(rig.pins))) {
+        publish();
+    }
     (void)ui_board_apply_pins(changed);
     sense_gate_frame_end(&rig.gate, up);
 }
@@ -644,6 +658,77 @@ TEST_CASE(a_link_lost_before_the_board_is_applied_blocks_nothing)
     check_metered(&t);
 }
 
+/* The servo outputs are the 1kHz channel's, @p pins their GPIOs: a start on
+ * the carrier with OUTPUTS as SERVO's target, until the map stands. */
+static void start_on_outputs(uint64_t pins)
+{
+    const boot_t t = { OUTBIND_RBMOD_V1, 1, 2, 0u, 0u, 0u, ROWS_PORT };
+    start(&t);
+    settings_set(SET_SERVO_TARGET, 0.0f);
+    publish();
+    outputs_read(pins, true);
+    for (unsigned k = 0u; k < READY_POLLS; ++k) {
+        frame();
+        poll();
+        far_ms(POLL_MS);
+    }
+    CHECK_EQ(rig.page.map[LINK_SM_FAST], rig.map.regs[LINK_SM_FAST]);
+}
+
+/* The output pages do not read at a link-up, and do 60 polls later: no
+ * channel, for the pins nobody knows, is not written in between, and the
+ * channel the flash holds stays. */
+TEST_CASE(nothing_is_written_while_the_servo_outputs_are_not_known)
+{
+    const uint64_t pin = (uint64_t)1u << 1;     /* GPIO 1: rail A */
+    start_on_outputs(pin);
+    const uint16_t fast = rig.page.map[LINK_SM_FAST];
+    CHECK(fast != (uint16_t)LINK_SM_FAST_NONE);
+    link_down();
+    link_up();
+    outputs_read(0u, false);
+    rig.writes = rig.saves = 0u;
+    for (unsigned k = 0u; k < 60u; ++k) {
+        frame();
+        CHECK(!sense_gate_open(&rig.gate));
+        poll();
+        far_ms(POLL_MS);
+    }
+    CHECK(rig.sl.known && rig.ml.known);        /* read all the same */
+    /* Read now, in the middle of a frame that began without the pins. */
+    const unsigned early = sense_gate_frame_begin(&rig.gate);
+    outputs_read(pin, true);
+    sense_gate_frame_end(&rig.gate, early);
+    CHECK(!sense_gate_open(&rig.gate));
+    for (unsigned k = 0u; k < READY_POLLS; ++k) {
+        frame();
+        CHECK(sense_gate_open(&rig.gate));
+        poll();
+        far_ms(POLL_MS);
+    }
+    CHECK_EQ(rig.saves, 0u);
+    CHECK_EQ(rig.writes, 0u);
+    CHECK_EQ(rig.page.map[LINK_SM_FAST], fast);
+}
+
+/* The pages read and no output is a servo: that is known, and no channel at
+ * 1kHz is written. */
+TEST_CASE(a_board_without_a_servo_output_is_written)
+{
+    start_on_outputs((uint64_t)1u << 1);
+    link_down();
+    link_up();
+    outputs_read(0u, false);
+    outputs_read(0u, true);
+    for (unsigned k = 0u; k < READY_POLLS; ++k) {
+        frame();
+        CHECK(sense_gate_open(&rig.gate));
+        poll();
+        far_ms(POLL_MS);
+    }
+    CHECK_EQ(rig.page.map[LINK_SM_FAST], (uint16_t)LINK_SM_FAST_NONE);
+}
+
 /* A write the IOmcu took and whose answer was lost, and the settings back at
  * what the panel had last known held: the page is read, and written back. */
 TEST_CASE(a_lost_answer_is_settled_by_the_page)
@@ -728,6 +813,8 @@ int main(void)
     RUN(a_panel_restart_writes_nothing);
     RUN(another_board_is_written_from_its_own_rows);
     RUN(a_link_lost_before_the_board_is_applied_blocks_nothing);
+    RUN(nothing_is_written_while_the_servo_outputs_are_not_known);
+    RUN(a_board_without_a_servo_output_is_written);
     RUN(a_lost_answer_is_settled_by_the_page);
     RUN(a_kept_port_has_its_meter_after_power_on);
     RUN(a_kept_port_has_its_meter_after_the_link_comes_back);

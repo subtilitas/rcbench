@@ -79,6 +79,11 @@ void sense_settings_owed(void)
     sense_gate_close(&s_sense_gate);
 }
 
+void sense_servo_pins_read(bool known)
+{
+    sense_gate_pins(&s_sense_gate, known);
+}
+
 unsigned sense_frame_begin(void)
 {
     return sense_gate_frame_begin(&s_sense_gate);

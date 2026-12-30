@@ -13,6 +13,10 @@
  * Any board opens it, known or not, as every frame answers: nothing here asks
  * which board it is.  A frame begun before a link-up does not open it.
  *
+ * The servo outputs' pins choose the INA3221 channel read at 1kHz on a board
+ * that solders the part.  While the output pages have not been read the pins
+ * are not known, which is not the same as none, and the gate stays shut.
+ *
  * The control task closes and asks; the UI's task begins and ends its frames.
  *
  * SPDX-License-Identifier: MIT
@@ -32,6 +36,8 @@ typedef struct {
     atomic_uint ups;     /**< link-ups so far; the control task's       */
     atomic_uint seen;    /**< the link-up a whole frame has seen; the
                               UI task's                                 */
+    atomic_bool no_pins; /**< the output pages did not read: the servo
+                              outputs' pins are not known               */
 } sense_gate_t;
 
 /**
@@ -42,6 +48,16 @@ typedef struct {
  * @param g The gate.
  */
 void sense_gate_close(sense_gate_t *g);
+
+/**
+ * @brief Whether the output pages have been read, once their pins, none
+ *        included, are recorded for the UI.  Not read: shut.  Read after that:
+ *        shut until a frame begun from here on has ended.
+ *
+ * @param g     The gate.
+ * @param known true when the pages were read.
+ */
+void sense_gate_pins(sense_gate_t *g, bool known);
 
 /**
  * @brief A frame of the UI begins, before it reads what a link-up recorded.
