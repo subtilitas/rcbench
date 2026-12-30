@@ -47,6 +47,21 @@ static int carry(link_host_t *host, const link_port_t *port, uint8_t page,
     return (reply->op == LINK_OP_NACK) ? (int)reply->regs[0] : SENSE_LINK_ACK;
 }
 
+/**
+ * @brief The caller's other work after an exchange, as between two frames of
+ *        one long write: the panel's STOP check and heartbeat.
+ *
+ * The exchange is accounted for and no request stands on the link.
+ *
+ * @param port The link's transport and clock.
+ */
+static void breathe(const link_port_t *port)
+{
+    if (port->between != NULL) {
+        port->between(port->ctx);
+    }
+}
+
 void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
                     const sense_map_want_t *want, bool idle,
                     link_host_t *host, const link_port_t *port)
@@ -71,6 +86,7 @@ void sense_map_pass(sense_map_link_t *ml, sense_link_t *sl,
         sense_map_link_done(ml, result,
                             (reply.op == LINK_OP_DATA) ? reply.regs : NULL,
                             port->now_ms(port->ctx));
+        breathe(port);
         if (result == SENSE_MAP_LINK_NO_ANSWER) {
             break;
         }
@@ -103,6 +119,7 @@ void sense_link_pass(sense_link_t *sl, const sense_setup_t *want, bool idle,
         sense_link_done(sl, result,
                         (reply.op == LINK_OP_DATA) ? reply.regs : NULL,
                         port->now_ms(port->ctx));
+        breathe(port);
         if (result == SENSE_LINK_NO_ANSWER) {
             break;
         }

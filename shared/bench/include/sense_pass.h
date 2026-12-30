@@ -9,6 +9,10 @@
  * link_read_split() cuts it, a write as link_write_acked() does: at most 4
  * registers a frame, each frame judged and answered by the IOmcu.
  *
+ * The port's `between` runs after each exchange, up to 11 in a pass of the
+ * map.  It may stop the bench; it makes no exchange and leaves both halves and
+ * the set-ups asked alone.
+ *
  * While the settings published are not those of this link-up's board
  * (sense_gate.h) the caller has no set-up to ask for: nothing is written then,
  * and the reads go on.
