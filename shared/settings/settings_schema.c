@@ -761,7 +761,8 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     /*
      * The RECEIVER screen's bus and programming port, chosen on that screen:
      * rx_bus 0 is AUTO, n is the bus with id n - 1 (rxbus.h), up to 8, PPM; rx_port is
-     * 0 to 3, the programming port the receiver is on.  AUTO opens S.BUS
+     * 0 to 3, the programming port the receiver is on, or 4 while none was
+     * chosen: the screen then takes the first of its list.  AUTO opens S.BUS
      * until the panel can find a bus.  In no category: on no SETUP screen
      * and in no category's reset.
      */
@@ -770,7 +771,7 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         SET_CAT_COUNT, SET_TYPE_INT, 0, 8, 1, 1, NULL, 0 },
     [SET_RX_PORT] = {
         "rx_port", "",
-        SET_CAT_COUNT, SET_TYPE_INT, 0, 3, 1, 0, NULL, 0 },
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 4, 1, 4, NULL, 0 },
     /*
      * The S.BUS scale the RECEIVER screen reads counts with, chosen on that
      * screen: an sbus_scale_t, 0 FUTABA, 1 FRSKY, 2 RADIOLINK.  In no

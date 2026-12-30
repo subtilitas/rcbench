@@ -68,6 +68,9 @@ enum {
 /** @brief Files of this session's own the list keeps from a delete. */
 #define EWP_OWN_MAX 4u
 
+/** @brief target_gpio while the operator chose no target. */
+#define EWP_GPIO_NONE 0xFFu
+
 /** @brief The state. */
 typedef struct {
     esc_frame_t t;        /**< the frame: stage, press, editors, pages, note  */
@@ -80,7 +83,8 @@ typedef struct {
     esc_wire_target_t targets[ESC_WIRE_TARGETS]; /**< what can be programmed  */
     uint8_t    target_count; /**< entries of @c targets                       */
     bool       targets_known; /**< the binding was read                       */
-    uint8_t    target_at; /**< the chosen entry                               */
+    uint8_t    target_gpio; /**< the chosen one's GPIO; EWP_GPIO_NONE none:
+                                 read ewp_target()                            */
     uint32_t   hold_ms;   /**< ENTRY HOLD                                     */
     uint16_t   off_ms;    /**< OFF TIME                                       */
     /* The session. */
@@ -339,6 +343,13 @@ void ewp_choice_done(int i);
  * @param v The value.
  */
 void ewp_keypad_done(float v);
+
+/**
+ * @brief The target the session takes: the chosen one, or the first of the list
+ *        while the operator chose none.
+ * @return its index in ewp_s.targets; target_count or above for none
+ */
+unsigned ewp_target(void);
 
 /**
  * @brief The connect page's row tapped.

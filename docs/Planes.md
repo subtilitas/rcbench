@@ -146,7 +146,8 @@ so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old on
 ![Plug the next servo in](img/plane-batch-plug.png)
 
 When servos without a port are left, everything is off and the card says which servo to
-plug in. Choose the port, unplug the servo there, plug the new one in and tap PLUGGED
+plug in. The first port is marked for a servo without one: J1-1 on the rbmod carrier,
+`P1` on another board. Choose the port, unplug the servo there, plug the new one in and tap PLUGGED
 IN. Take the angle node off: the new servo goes to its center with a 2s hold of its own.
 After that, go on as in step 7. The rudders come last with RUDDER AUTO: lay the plane on
 its side for them, as the card says.

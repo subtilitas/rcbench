@@ -154,7 +154,8 @@ Hitec-Servo unter SERVO > HITEC, bringt die alten zurück.
 ![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
 
 Sind noch Servos ohne Port übrig, ist alles aus, und die Karte sagt, welches Servo du
-einstecken sollst. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
+einstecken sollst. Für ein Servo ohne Port ist der erste markiert: J1-1 auf dem
+rbmod-Carrier, `P1` auf einem anderen Board. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
 auf EINGESTECKT. Nimm das Winkelmodul ab: Das neue Servo fährt mit einem eigenen Halten
 von 2s zur Mitte. Danach geht es weiter wie in Schritt 7. Bei RUDER AUTO kommen die
 Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt.

@@ -297,7 +297,7 @@ typedef enum {
     SET_RBMOD_SAID,           /**< the answer: 0 none, 1 NO, 2 YES */
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,               /**< 0 AUTO, else a bus's number + 1 */
-    SET_RX_PORT,              /**< the programming port it is on, 0 to 3 */
+    SET_RX_PORT,              /**< the programming port it is on, 0 to 3; 4 none chosen */
     SET_SBUS_IN_SCALE,        /**< 0 FUTABA, 1 FRSKY, 2 RADIOLINK */
     /* --- the receiver pass-through's map, one bank channel a key
      *     (rx_pass_map.h) ----------------------------------------------- */

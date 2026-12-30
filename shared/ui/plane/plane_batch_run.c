@@ -583,7 +583,9 @@ void pb_tick(float dt_s)
     servo_run_status(&pb.st);
     if (pb_step() == PLANE_STEP_PLUG && pb.plug == 0u) {
         const unsigned own = plane_ctl_plane()->pos[pb.b.key].port;
-        pb_plug_choose((own != 0u && own <= pb.b.ports) ? own : 1u);
+        /* A servo without a port: the first one shown, as the guide says. */
+        pb_plug_choose((own != 0u && own <= pb.b.ports)
+                           ? own : pl_port_at(0u, pb.b.ports));
     }
     chain_tick(dt_s);
     pb_rows_tick();

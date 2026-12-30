@@ -513,14 +513,11 @@ void ygp_connect_row(int row)
 {
     const gfx_rect_t area = ef_editor_area(&ygp_s.t);
     const supply_caps_t lim = esc_wire_node_caps(true);
-    const port_view_t *pv = port_view_get();
 
     ef_editors_close(&ygp_s.t);
     switch (row) {
     case YGP_C_PORT: {
-        const unsigned n = pv->count != PORT_VIEW_UNKNOWN && pv->count != 0u
-                                   && pv->count < YGE_PANEL_PORTS
-                               ? pv->count : YGE_PANEL_PORTS;
+        const unsigned n = ygp_ports();
 
         ygp_s.t.ch_what = EF_CH_TARGET;
         (void)port_name_moved(&ygp_s.t.port_names);

@@ -66,7 +66,7 @@ Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am r
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
-| ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servo Moduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste |
+| ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servo Moduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste der Liste; auf dem rbmod-Carrier die niedrigste J2-Position mit Gas, sonst die niedrigste J1-Position mit DShot |
 | VERSORGUNG | GESCHALTET, VON HAND | GESCHALTET |
 | SPANNUNG | 3,00V, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0,05A, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |

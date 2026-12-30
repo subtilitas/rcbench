@@ -137,6 +137,14 @@ history is in git.
   entry of an output that is gone leaves the map, and a new one starts with
   none. No ARM of PASS-THROUGH is taken until the IOmcu has the new map. A map
   kept by an older release means the same outputs as before.
+- On the rbmod carrier a choice nobody has made starts at the first position
+  from the left. PLANE's PLUG marks J1-1 for a servo without a port, as its
+  help says; it marked J1-4. YGE's PORT and RECEIVER's port start at J1-1, and
+  the ESC programming's TARGET at the first of its list. A port chosen or
+  kept in the settings stays, and so do modules and servo nodes. A panel that
+  has saved its settings once keeps the receiver port it shows.
+- The ESC programming's TARGET stays on its pin when another output is bound
+  or unbound. It stayed at its number in the list.
 - A pin on COPY S.BUS is no longer offered on MAPPING. The IOmcu refused the
   whole map with an entry for it.
 

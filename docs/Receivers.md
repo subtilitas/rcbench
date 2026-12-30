@@ -41,7 +41,8 @@ both ([The servo supply](#the-servo-supply)).
 1. Open RECEIVER from the menu. The IOmcu opens the line on the port chosen
    in the port face right of the tabs and holds it while the screen is on top.
 2. Choose the port in the port face. The face names it as the SERVO page does,
-   `J1-2 PROG PORT`. A change of port closes the line and opens it again.
+   `J1-2 PROG PORT`. Until a port is chosen it is the first of the list: J1-1 on
+   the rbmod carrier, port 1 on another board. A change of port closes the line and opens it again.
 3. Switch the receiver's supply on with PROG 5V ON, a 2s hold in the left box
    under the lanes. PROG 5V OFF acts on the press. The box switches the supply of all
    four ports together; leaving RECEIVER switches it off if this screen
@@ -52,7 +53,7 @@ both ([The servo supply](#the-servo-supply)).
 The bus face lists AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM, and a tap on a row chooses the bus. PPM is offered only to an IOmcu of link 4.57 or later: with an older one the row is set apart in a dim colour, a tap on it chooses nothing and the notice reads `PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.` While the bus is S.BUS the list ends with the S.BUS scale ([Scale](#scale)). A change
 of bus closes the line and opens it again with the new bus's baud, character
 format and input level. The setting `rx_bus` holds 0 for AUTO or a bus's
-number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), and `rx_port` holds the port, 0 to 3. Every choice in the bus face and the port face asks for a save.
+number plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), and `rx_port` holds the port, 0 to 3, or 4 while none was chosen. Every choice in the bus face and the port face asks for a save.
 
 ### AUTO
 

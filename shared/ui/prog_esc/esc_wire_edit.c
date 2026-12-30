@@ -459,7 +459,8 @@ void ewp_choice_done(int i)
         if (v > ESC_WIRE_NODE_CHOICE) {
             esc_wire_node_pick(false, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
         } else {
-            ewp_s.target_at = (uint8_t)v;
+            ewp_s.target_gpio = v < (int)ewp_s.target_count
+                                    ? ewp_s.targets[v].gpio : EWP_GPIO_NONE;
             esc_wire_node_pick(false, 0u);
         }
         break;
@@ -596,6 +597,17 @@ static unsigned target_at(unsigned row)
         }
     }
     return row;
+}
+
+unsigned ewp_target(void)
+{
+    for (unsigned i = 0u; ewp_s.target_gpio != EWP_GPIO_NONE
+                          && i < ewp_s.target_count; ++i) {
+        if (ewp_s.targets[i].gpio == ewp_s.target_gpio) {
+            return i;
+        }
+    }
+    return target_at(0u);
 }
 
 void ewp_connect_row(int row)
@@ -809,9 +821,9 @@ bool esc_wire_panel_target_text(char *out, size_t size)
     if (rd->known && rd->held && rd->gpio != 0xFFu) {
         target = rd->target;
         gpio = rd->gpio;
-    } else if (ewp_s.target_at < ewp_s.target_count) {
-        target = ewp_s.targets[ewp_s.target_at].target;
-        gpio = ewp_s.targets[ewp_s.target_at].gpio;
+    } else if (ewp_target() < ewp_s.target_count) {
+        target = ewp_s.targets[ewp_target()].target;
+        gpio = ewp_s.targets[ewp_target()].gpio;
     } else {
         snprintf(out, size, "%s", ewp_s.targets_known ? TR(EW_NO_PIN)
                                                       : TR(EW_NOT_READ_YET));

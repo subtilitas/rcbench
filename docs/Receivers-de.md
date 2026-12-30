@@ -42,7 +42,8 @@ eingestellte Spannung muss für beide passen
 1. Öffne RECEIVER im Menü. Der IOmcu öffnet die Leitung auf dem Port, der im
    Port-Feld rechts der Reiter gewählt ist, und hält sie, solange die Seite oben ist.
 2. Wähle den Port im Port-Feld. Es nennt ihn wie die Seite SERVO,
-   `J1-2 PROG-PORT`. Ein Portwechsel schließt die Leitung und öffnet sie neu.
+   `J1-2 PROG-PORT`. Solange keiner gewählt ist, gilt der erste der Liste: J1-1 auf
+   dem rbmod-Carrier, Port 1 auf einem anderen Board. Ein Portwechsel schließt die Leitung und öffnet sie neu.
 3. Schalte die Versorgung des Empfängers mit PROG 5V EIN ein, ein 2s-Halten im
    linken Feld unter den Spuren. PROG 5V AUS wirkt beim Drücken. Das Feld schaltet die
    Versorgung aller vier Ports gemeinsam; beim Verlassen von RECEIVER wird sie
@@ -54,7 +55,7 @@ Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM, ein Tipp auf 
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
 oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), `rx_port` den Port, 0 bis
-3. Jede Wahl im Bus-Feld und im Port-Feld bittet um ein Speichern.
+3, oder 4, solange keiner gewählt ist. Jede Wahl im Bus-Feld und im Port-Feld bittet um ein Speichern.
 
 ### AUTO
 

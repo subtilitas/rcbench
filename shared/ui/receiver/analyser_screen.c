@@ -367,13 +367,14 @@ static uint8_t ask_bus(void)
 
 /**
  * @brief The programming port chosen, 0 to LINK_PG_PORTS_MAX - 1.
- * @return the port; 0 for a setting out of range
+ * @return the port; the list's first while none was chosen
  */
 static uint8_t port_id(void)
 {
     const int v = settings_get_int(SET_RX_PORT);
 
-    return (uint8_t)((v < 0 || v >= (int)LINK_PG_PORTS_MAX) ? 0 : v);
+    return (uint8_t)(v >= 0 && v < (int)LINK_PG_PORTS_MAX
+                         ? v : port_order_port(0u, LINK_PG_PORTS_MAX) - 1);
 }
 
 /**
@@ -1022,6 +1023,7 @@ static void tick(float dt_s)
     }
     if (moved || port_view_revision() != s.ports_rev) {
         s.ports_rev = port_view_revision();
+        want_post(true);            /* the list's first can be another port */
         ++s.rev;                    /* the port face names the port */
     }
     if (analyser_supply_tick(dt_s,

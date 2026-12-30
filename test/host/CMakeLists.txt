@@ -820,6 +820,7 @@ foreach(suite
     pnode_ctl
     pnode_meter
     pnode_shunt
+    port_first
     port_mail
     port_screens
     ports_view
