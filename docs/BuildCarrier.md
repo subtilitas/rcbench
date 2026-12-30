@@ -27,7 +27,7 @@ order the board. A rev 1 (V1) board also needs the
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
-The [Parts on Amazon.de](AmazonParts.md#parts-of-the-rbmod-carrier) page
+The [Parts on Amazon.de](AmazonParts.md#what-you-need-for-the-bench) page
 lists M6, M7, M8, the USB-C extension and the XT60 socket of the case and the
 JST PH connectors with what to check before you order.
 
@@ -214,18 +214,23 @@ shows all parts of the bench apart from each other.
 
 | Part | Screw | Length | Count | Insert |
 | --- | --- | --- | --- | --- |
-| Carrier, on its 6 posts | M3, pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
-| XT60 socket, from outside | M3, countersunk | 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
+| Carrier, on its 6 posts | M3, countersunk or pan head | 6mm | 6 | 6 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm; an insulating M3 washer, 7.0mm × 0.5mm, on each post under the carrier |
+| XT60 socket, from outside | M3, countersunk | 6mm or 8mm | 2 | 2 × M3, 4.0mm long, in holes of 4.0mm × 5.0mm |
 | Panel, from the back | M2.5, countersunk | 16mm | 4 | none: the thread is in the panel |
-| PD mini, from the back | M2, countersunk, head at most 3.6mm | 4mm | 4 | none: the thread is in the PD mini |
+| PD mini, from the back | the 4 screws the PD mini comes with; as a spare M2, countersunk, head at most 3.6mm | spare: 4mm, at most 5mm | 4 | none: the thread is in the PD mini |
 | USB-C socket | M3, countersunk | 6mm | 2 | none: the thread is in the socket |
 
 The socket is the end of the USB-C extension. Before you close it in, plug the
 charger into the socket and measure 15V at M6, as under
 [First power](#first-power).
 
-Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
-case under it. An M2.5 × 20mm screw hits the panel.
+Two kinds of screw are enough: 10 countersunk M3 × 6mm and 4 countersunk
+M2.5 × 16mm ([shopping list with spare parts](AmazonParts.md#screws-the-shopping-list)).
+
+Longer screws do not fit. A pan head M3 × 8mm screw in the carrier hits the floor
+of the case under it. A countersunk one ends about 0.5mm above the floor by
+calculation, with the washer: turn it in by hand and stop if it blocks before it
+clamps. An M2.5 × 20mm screw hits the panel.
 
 The insulating washers keep metal off a track. On the underside of the
 carrier the 5V track of the programming ports (VCC_PROGPORT) starts 2.0mm from
