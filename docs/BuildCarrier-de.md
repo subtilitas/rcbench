@@ -29,8 +29,8 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
 Die Seite [Teile bei Amazon.de](AmazonParts-de.md#teile-des-rbmod-carriers)
-nennt M6, M7, M8 und die USB-C-Verlängerung für das Gehäuse mit dem, was du vor
-der Bestellung prüfst.
+nennt M6, M7, M8, die USB-C-Verlängerung für das Gehäuse und die
+JST-PH-Stecker mit dem, was du vor der Bestellung prüfst.
 
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
 WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
