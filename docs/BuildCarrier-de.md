@@ -226,8 +226,13 @@ Die Buchse ist das Ende der USB-C-Verlängerung. Stecke das Ladegerät vor dem
 endgültigen Einbau in die Buchse und miss 15V an M6, wie unter
 [Erstes Einschalten](#erstes-einschalten).
 
-Nimm keine längeren Schrauben. Eine Schraube M3 × 8mm im Carrier stößt auf den
-Gehäuseboden darunter. Eine Schraube M2,5 × 20mm stößt an das Panel.
+Zwei Sorten Schrauben genügen: 10 Senkkopfschrauben M3 × 6mm und 4
+Senkkopfschrauben M2,5 × 16mm.
+
+Nimm keine längeren Schrauben. Eine Linsenkopfschraube M3 × 8mm im Carrier stößt
+auf den Gehäuseboden darunter. Eine Senkkopfschraube M3 × 8mm endet mit der
+Scheibe rechnerisch etwa 0,5mm über dem Boden: Dreh sie von Hand ein und hör auf,
+wenn sie blockiert, bevor sie klemmt. Eine Schraube M2,5 × 20mm stößt an das Panel.
 
 Die isolierenden Scheiben halten Metall von einer Leiterbahn fern. Auf der
 Unterseite des Carriers beginnt die 5V-Leiterbahn der Programmierports

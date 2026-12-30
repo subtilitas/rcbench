@@ -36,7 +36,7 @@ for the RP2350-CAN: [Build the carrier](BuildCarrier.md).
 
 ## Parts of the rbmod carrier
 
-These eight parts belong to the rbmod carrier only. A bench wired by hand does
+These nine parts belong to the rbmod carrier only. A bench wired by hand does
 not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 ([Build the carrier](BuildCarrier.md)).
 
@@ -50,6 +50,7 @@ not use them. The carrier takes 15V from a USB-C charger and makes 5V from it
 | QWORK silicone wire, stranded | The leads inside the bench case. In use on a bench. | Two thicknesses: 1 to 1.5mm² for the leads of the PD mini and the XT60 socket, and 0.3 to 0.4mm² for the cables with JST PH plugs. Choose the thickness in the listing. | [Amazon.de (ad)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
 | RUNCCI-YUN XT60 socket for panel mounting, with rubber cap | The output socket in the wall of the case. It carries the output of the PD mini. Do not connect a battery to it. | XT60E-F: the socket with the female contacts, and a flange with 2 holes for M3 screws. Two countersunk M3x8 screws hold it. | [Amazon.de (ad)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 | ruthex M3 threaded inserts | The threads in the printed case: 6 for the carrier, 2 for the XT60 socket. A soldering iron melts them in. The clip of an angle node takes the same insert. | The short type RX-M3Sx4.0, 4.0mm long. The holes are 5.0mm deep, so the common type RX-M3x5.7 is too long. | [Amazon.de (ad)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
+| FandWay countersunk screws M2, M2.5 and M3, 900 pieces with nuts and washers | The screws of the bench case: 4 × M2.5 × 16mm for the panel, M3 × 8mm for the XT60 socket, the USB-C socket and the carrier ([Build the carrier](BuildCarrier.md)) | The shortest M3 screw in the box is 8mm. The case is made for M3 × 6mm: at the USB-C socket the 8mm screw stands out 1mm inside, on the carrier it fits only with a countersunk head and the insulating washers. The metal washers of the box do not replace those. | [Amazon.de (ad)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
 
 ## Wireless knob and nodes
 
@@ -98,5 +99,5 @@ pages or web search links for them.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, AliExpress and Amazon are names of their owners. rcbench is independent: it is not endorsed or sponsored by
 them. The commission above is the only connection to Amazon.

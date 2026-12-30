@@ -224,8 +224,10 @@ charger into the socket and measure 15V at M6, as under
 Two kinds of screw are enough: 10 countersunk M3 × 6mm and 4 countersunk
 M2.5 × 16mm.
 
-Longer screws do not fit. An M3 × 8mm screw in the carrier hits the floor of the
-case under it. An M2.5 × 20mm screw hits the panel.
+Longer screws do not fit. A pan head M3 × 8mm screw in the carrier hits the floor
+of the case under it. A countersunk one ends about 0.5mm above the floor by
+calculation, with the washer: turn it in by hand and stop if it blocks before it
+clamps. An M2.5 × 20mm screw hits the panel.
 
 The insulating washers keep metal off a track. On the underside of the
 carrier the 5V track of the programming ports (VCC_PROGPORT) starts 2.0mm from

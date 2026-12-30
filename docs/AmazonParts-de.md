@@ -37,7 +37,7 @@ Trägerplatine für die RP2350-CAN: [Den Carrier aufbauen](BuildCarrier-de.md).
 
 ## Teile des rbmod-Carriers
 
-Diese acht Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
+Diese neun Teile gehören nur zum rbmod-Carrier. Ein von Hand verdrahteter
 Prüfstand braucht sie nicht. Der Carrier holt 15V von einem USB-C-Ladegerät und
 macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 
@@ -51,6 +51,7 @@ macht daraus 5V ([Den Carrier aufbauen](BuildCarrier-de.md)).
 | QWORK Silikonlitze | Die Leitungen im Gehäuse des Prüfstands. An einem Prüfstand in Gebrauch. | Zwei Stärken: 1 bis 1,5mm² für die Leitungen von PD mini und XT60-Buchse, 0,3 bis 0,4mm² für die Kabel mit JST-PH-Steckern. Wähle die Stärke im Angebot aus. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
 | RUNCCI-YUN XT60-Buchse zum Einbau, mit Gummikappe | Die Ausgangsbuchse in der Wand des Gehäuses. Sie führt den Ausgang des PD mini. Stecke keinen Akku an. | XT60E-F: die Buchse mit den weiblichen Kontakten und ein Flansch mit 2 Löchern für M3-Schrauben. Zwei Senkkopfschrauben M3x8 halten sie. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 | ruthex Gewindeeinsätze M3 | Die Gewinde im gedruckten Gehäuse: 6 für den Carrier, 2 für die XT60-Buchse. Du schmilzt sie mit dem Lötkolben ein. Die Klammer eines Winkelmoduls braucht denselben Einsatz. | Die kurze Ausführung RX-M3Sx4.0, 4,0mm lang. Die Löcher sind 5,0mm tief, die übliche Ausführung RX-M3x5.7 ist also zu lang. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B09ZHSGHXD?tag=rcbench-21) |
+| FandWay Senkkopfschrauben M2, M2,5 und M3, 900 Teile mit Muttern und Scheiben | Die Schrauben des Gehäuses: 4 × M2,5 × 16mm für das Panel, M3 × 8mm für XT60-Buchse, USB-C-Buchse und Carrier ([Den Carrier aufbauen](BuildCarrier-de.md)) | Die kürzeste M3-Schraube im Kasten ist 8mm lang. Das Gehäuse ist für M3 × 6mm gemacht: An der USB-C-Buchse steht die 8mm-Schraube innen 1mm vor, am Carrier passt sie nur mit Senkkopf und den isolierenden Scheiben. Die Metallscheiben aus dem Kasten ersetzen diese nicht. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B08CXDXYJY?tag=rcbench-21) |
 
 ## Drehknopf und Funkmodule
 
@@ -99,5 +100,5 @@ Herstellerseiten oder eine Websuche.
 - MATEK I2C-INA-BM
 
 Waveshare, M5Stack, WeAct Studio, DAOKAI, LCDWIKI, Hosyond, MATEK, ARCELI,
-AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
+AYWHP, Momfin, Yneagin, HuaLiSiJi, QWORK, RUNCCI-YUN, RmtcBal, Sunkoo, ruthex, FandWay, AliExpress und Amazon sind Namen ihrer Inhaber. rcbench ist unabhängig: nicht von ihnen unterstützt oder
 gesponsert. Die oben genannte Provision ist die einzige Verbindung zu Amazon.
