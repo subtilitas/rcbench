@@ -689,7 +689,7 @@ Problem 43
 
 1. Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position, J2-1 bis J2-4.
 2. Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.
-3. J2 bekommt seinen Strom vom PD mini. Richte ihn ein ([`ANTWORTET NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
+3. J2 bekommt seine Versorgungsspannung vom PD mini. Richte ihn ein ([`ANTWORTET NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
 4. Halte ARM 2s.
 
 **Mehr:** [Carrier: Am Panel](https://github.com/subtilitas/rcbench/wiki/Carrier-de#am-panel)

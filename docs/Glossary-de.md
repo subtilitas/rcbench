@@ -50,7 +50,7 @@ Servohebel oder Servoarm. Der Hebel am Ruder ist ein anderes Teil.
 ### PD mini
 
 Der PD mini ist ein kleines Netzteil, das der RCbench selbst einstellt: 1
-bis 20V und bis 3A. Seinen Strom bekommt er von einem USB-C-Ladegerät mit PD
+bis 20V und bis 3A. Ihn versorgt ein USB-C-Ladegerät mit PD
 (Power Delivery). Damit fordert ein Gerät vom Ladegerät eine höhere Spannung
 an. Sein Ausgang bleibt 0,7V unter der Eingangsspannung. Beim von Hand
 verdrahteten RCbench reichen die 20V nur mit einem Ladegerät, das 20V
