@@ -2,7 +2,19 @@
 
 <sub>**English** · [Deutsch](EscWire-de.md)</sub>
 
-Under MOTOR & ESC > PROGRAM, the row `AM32, Bluejay, BLHeli_S, ESCape32` has `SIGNAL WIRE` on its right. It opens a session that reads and writes an electronic speed controller's (ESC's) settings over its signal wire, using a throttle slot or a DShot port. The row stays dimmed until the IOmcu reports `LINK_CAP_PROGRAM`. The data layouts are described in [The ESC settings pages](LinkEsc.md).
+Here you change the settings of an ESC (electronic speed controller) with the
+software AM32, Bluejay, BLHeli_S or ESCape32 over its signal cable. You need
+the ESC, with no propeller on the motor, and an SD card in the panel for the
+backup of the old values. Plug only signal and ground into J2, the middle wire
+stays free. Assign the place on [OUTPUTS](Screens-setup.md#outputs) before
+that, for example as MOTOR PWM.
+
+Open MOTOR & ESC from the menu, then PROGRAM, then the row `AM32, Bluejay,
+BLHeli_S, ESCape32`. First choose under TARGET the place on J2, and under POWER
+where the ESC gets its voltage: SWITCHED from the PD mini, BY HAND from its
+battery. Go on: [Connect](#connect).
+
+The row has `SIGNAL WIRE` on its right. Its session uses a throttle slot or a DShot port. The row stays dimmed until the IOmcu reports `LINK_CAP_PROGRAM`. The data layouts are described in [The ESC settings pages](LinkEsc.md).
 
 This code was written from a behavioural specification, without access to the firmware sources.
 

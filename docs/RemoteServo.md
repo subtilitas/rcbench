@@ -2,7 +2,17 @@
 
 <sub>**English** · [Deutsch](RemoteServo-de.md)</sub>
 
-The servo node adds 9 servo ports, S1 to S9, to the bench. It is an
+The servo node gives you 9 more places for servos, S1 to S9, with no cable to
+the RCbench. It pays off when many servos are plugged in at once, for example
+those of a whole model. You need the servo node with a supply of its own. All 9
+places get the same voltage.
+
+First connect it to the panel once: SETUP > WIRELESS > SERVO NODE
+([The link](#the-link)). After that, S1 to S9 are in the same PORT list on
+SERVO as J1 and J2. You confirm switching on at the node itself too:
+[What a task takes](#what-a-task-takes).
+
+The servo node is an
 ES3C28P display board beside a second IOmcu: board 4, the servo node(9x)'s
 RP2354B, or board 3, the Core2350B. The panel reaches the node over
 Bluetooth LE (low energy); the node polls its IOmcu over a UART (universal

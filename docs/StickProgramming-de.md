@@ -2,10 +2,19 @@
 
 [English](StickProgramming.md)
 
-Die Stick-Programmierung stellt einen ESC (Electronic Speed Controller) über
-sein Gasknüppel-Menü ein. Der Prüfstand versorgt den ESC aus dem PD mini,
-mit einem Lastwiderstand anstelle des Motors oder einem fest montierten
-Motor ohne Propeller. Er bewegt das Gas in die
+ESC STICK stellt einen Motorregler (ESC) so ein, wie du es sonst mit dem
+Gasknüppel am Sender machst: Die RCbench bewegt das Gas und zählt die Pieptöne
+mit. Du brauchst den Motorregler mit fest montiertem Motor, ohne Propeller. Er
+bekommt seine Spannung vom PD mini, dem Netzteil der RCbench. Dazu brauchst du
+den Phasenabgriff, eine kleine Zusatzschaltung an einer Motorleitung: Damit
+hört die RCbench die Pieptöne.
+
+Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann `ESCs per Gasknüppel`.
+Wähle zuerst den Hersteller und das Modell deines Reglers. Was vorher
+angeschlossen sein muss, steht unter [Vor einem Lauf](#vor-einem-lauf).
+
+Anstelle des Motors geht auch ein Lastwiderstand am ESC (Electronic Speed
+Controller). Der Prüfstand bewegt das Gas in die
 Stellungen, die das [ESC-Profil](EscProfiles-de.md) nennt, und zählt die
 Pieptöne des Menüs am Phasenabgriff oder an einem INA3221-Kanal in der
 Versorgungsleitung des ESC

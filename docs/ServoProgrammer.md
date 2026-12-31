@@ -2,11 +2,22 @@
 
 <sub>**English** · [Deutsch](ServoProgrammer-de.md)</sub>
 
+On the KST screen you change the settings stored in a KST or Chaservo servo,
+for example center, speed and direction. You need the servo and an SD card in
+the panel: the RCbench saves the old values on it before the first write. On
+the carrier the servo goes to J1, an HV (high-voltage) servo too, and only one
+at a time.
+
+Open SERVO from the menu, then KST. First tap the PORT row and choose the place
+on J1, for example J1-1. Then hold CONNECT for 2s: the panel switches the 5V on
+and reads the servo. Until you hold WRITE n VALUES, nothing changes in the servo.
+Go on: [the port on the carrier](#the-port-on-the-rbmod-carrier) and
+[Editing](#editing).
+
 The programmer reads the 32 registers of a KST or Chaservo servo over its
 signal wire, shows them as settings, and writes changed settings back. The
-servos of the two brands share one protocol and one register set. It opens
-from the KST tile of the [SERVO hub](Screens-bench.md#servo) on a screen of its
-own, KST, and covers the left card. The home tag returns to the
+servos of the two brands share one protocol and one register set. The KST
+screen covers the left card of [SERVO](Screens-bench.md#servo). The home tag returns to the
 hub; the session has no CLOSE. The right card is the READY card with
 PORT, the supply **CONNECT** switches and the servo read, and the footer's
 middle slot is the session's **WRITE n VALUES**; the KST screen has no

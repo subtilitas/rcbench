@@ -2,12 +2,24 @@
 
 <sub>[English](ServoProgrammer.md) · **Deutsch**</sub>
 
+Auf der Seite KST änderst du die Einstellungen, die in einem Servo von KST oder
+Chaservo gespeichert sind, zum Beispiel Mitte, Tempo und Drehrichtung. Du
+brauchst das Servo und eine SD-Speicherkarte im Panel: Darauf sichert die
+RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst du
+das Servo an J1, auch ein HV-Servo (Hochvolt), und immer nur eines.
+
+Öffne im Menü SERVO, dann KST. Tippe zuerst auf die Zeile PORT und wähle den
+Platz an J1, zum Beispiel J1-1. Halte dann VERBINDEN 2s: Das Panel schaltet
+die 5V ein und liest das Servo aus. Bis du n WERTE SCHREIBEN hältst, ändert sich
+im Servo nichts. Weiter:
+[Der Port auf dem Carrier](#der-port-auf-dem-rbmod-carrier) und
+[Ändern](#ändern).
+
 Die Servoprogrammierung liest die 32 Register eines KST- oder
 Chaservo-Servos über dessen Signalleitung aus, zeigt sie als Einstellungen
 und schreibt geänderte Werte zurück. Die Servos beider Marken verwenden
-dasselbe Protokoll und denselben Registersatz. Die Kachel KST im
-[SERVO-Hub](Screens-bench-de.md#servo) öffnet sie auf einer eigenen Seite,
-KST, über der linken Karte. Das Home-Feld führt zurück zum Hub;
+dasselbe Protokoll und denselben Registersatz. Die Seite KST liegt über der
+linken Karte von [SERVO](Screens-bench-de.md#servo). Das Home-Feld führt zurück zum Hub;
 die Sitzung hat kein SCHLIESSEN. Die rechte Karte ist die Karte BEREIT
 mit PORT, der Versorgung, die **VERBINDEN** schaltet, und dem gelesenen
 Servo; die Mitte der Fußleiste ist **WERTE SCHREIBEN** der Sitzung. Die

@@ -2,7 +2,16 @@
 
 <sub>**English** · [Deutsch](YgeProgramming-de.md)</sub>
 
-Under MOTOR & ESC > PROGRAM, the row `YGE ESCs` has `OPENYGE` on its right. It opens a session that reads and writes the parameter table of a YGE electronic speed controller (ESC) over its telemetry wire, on the pin of a programming port. The row stays dimmed until the IOmcu reports `LINK_CAP_YGE` (bit 9). The link pages are described in [Programming for YGE ESCs](LinkYge.md), the wire and the table in [OpenYGE](OpenYGE.md).
+Here you change single settings of a YGE ESC (electronic speed controller) over
+its telemetry cable. You need the ESC with no propeller on the motor, its own
+battery and an SD card in the panel for the backup of the old values. Plug only
+telemetry signal and ground into J1. Unplug the throttle lead.
+
+Open MOTOR & ESC from the menu, then PROGRAM, then `YGE ESCs`. First choose
+under PORT the place on J1 and under POWER `BY HAND`: YGE allows batteries
+only. Go on: [Connect](#connect).
+
+The row has `OPENYGE` on its right. Its session reads and writes the ESC's parameter table on the pin of a programming port. The row stays dimmed until the IOmcu reports `LINK_CAP_YGE` (bit 9). The link pages are described in [Programming for YGE ESCs](LinkYge.md), the wire and the table in [OpenYGE](OpenYGE.md).
 
 YGE is a name or trademark of its owner. It is used here only to say which ESCs this works with.
 
