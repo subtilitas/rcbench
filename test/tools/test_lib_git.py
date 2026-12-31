@@ -98,7 +98,10 @@ def test_an_exit_code_is_an_answer_with_completed(tree):
     assert done.returncode != 0 and "none" in done.stderr
     assert git.completed("show", "HEAD:a.h", root=tree).stdout == "int a;\n"
     done = git.completed("var", "GIT_AUTHOR_IDENT", root=tree,
-                         env={"GIT_AUTHOR_NAME": "Some One"})
+                         env={"GIT_AUTHOR_NAME": "Some One",
+                              # git guesses it from the host's name else,
+                              # and fails where that has no domain.
+                              "GIT_AUTHOR_EMAIL": "one@example.org"})
     assert done.stdout.startswith("Some One <")
 
 
