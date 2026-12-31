@@ -4202,6 +4202,49 @@ static bool motor_linked(const char *view)
 /** @brief The rpm of the last sample a view of MOTOR & ESC was fed ARMED. */
 static float s_motor_rpm;
 
+/** @brief The pin a programmer's view of MOTOR & ESC has its ESC on: GPIO 0,
+ *         on the carrier GPIO 2, J2-2. */
+static uint8_t s_motor_gpio;
+
+/** @brief The driving views of motor_first_view() are ARMED. */
+static bool s_motor_first_armed;
+
+/**
+ * @brief The views of the page "Your first motor" on the rbmod carrier, an
+ *        ESC on J2-2.
+ *        motor-first: MOTOR PWM and no meter, before ARM is held;
+ *        motor-first-armed: the same, ARMED at 12% throttle;
+ *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%.
+ * @param view The golden's name without its -rbmod.
+ */
+static void motor_first_view(const char *view)
+{
+    const bool meter = strcmp(view, "motor-first-meter") == 0;
+    telemetry_sim_t tsim;
+    bench_state_t bench;
+    bench_totals_t totals;
+
+    s_motor_first_armed = strcmp(view, "motor-first") != 0;
+    memset(&bench, 0, sizeof(bench));
+    telemetry_sim_init(&tsim, NULL);
+    bench_totals_reset(&totals);
+    motor_screen_set_armed(s_motor_first_armed);
+    for (int i = 0; meter && i < 600; ++i) {
+        telemetry_sim_step(&tsim, i < 100 ? 0.0f : i < 340 ? 18.0f : 30.0f,
+                           0.05f, &bench);
+        bench.flags = (uint16_t)((bench.flags & (uint16_t)~LINK_BN_SIMULATED)
+                                 | LINK_BN_SENSED);
+        bench_totals_count(&totals, &bench, 0.05f, true);
+        bench_totals_show(&totals, &bench);
+        motor_screen_push(&bench);
+    }
+    motor_screen_set_throttle(meter ? 30.0f
+                              : s_motor_first_armed ? 12.0f : 0.0f);
+    motor_screen_set_throttle_pins((uint64_t)1u << 2, true);
+    motor_screen_set_throttle_protocol(proto_named(meter ? "DSHOT300 BIDIR"
+                                                         : "MOTOR PWM"));
+}
+
 /**
  * @brief MOTOR's run and SUPPLY's offline views: the samples, the bindings and
  *        the PD mini.
@@ -4238,8 +4281,11 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         }
     } else if (mo_prog) {
         motor_screen_set_armed(false);
-        motor_screen_set_throttle_pins(1u, true);
-        motor_screen_set_throttle_protocol(proto_named("DSHOT300"));
+        motor_screen_set_throttle_pins((uint64_t)1u << s_motor_gpio, true);
+        motor_screen_set_throttle_protocol(
+            proto_named(s_motor_gpio == 0u ? "DSHOT300" : "MOTOR PWM"));
+    } else if (id == SCREEN_MOTOR && strncmp(view, "motor-first", 11) == 0) {
+        motor_first_view(view);
     } else if (id == SCREEN_MOTOR && strcmp(view, "motor-live") == 0) {
         pose_motor_live();
     } else if (id == SCREEN_MOTOR) {
@@ -5826,6 +5872,18 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
         outputs_screen_select(proto_named("SERVO PWM"));
         return true;
     }
+    if (strcmp(view, "outputs-motor-rbmod") == 0) {
+        /* The first motor: the first servo's J2-1, and J2-2 as MOTOR PWM. */
+        outbind_init(&b);
+        outbind_set_board(&b, brd);
+        outbind_set_proto(&b, proto_named("SERVO PWM"));
+        (void)outbind_toggle(&b, outbind_index_of(brd, 1u));
+        outbind_set_proto(&b, proto_named("MOTOR PWM"));
+        (void)outbind_toggle(&b, outbind_index_of(brd, 2u));
+        outputs_screen_set_binding(&b);
+        outputs_screen_select(proto_named("MOTOR PWM"));
+        return true;
+    }
     outputs_screen_select(proto_named("MOTOR PWM"));
     /* J2-4, the grid's last cell. */
     touch_event_t d = { TOUCH_EVENT_DOWN,
@@ -5837,6 +5895,30 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     ui_router_event(&d);
     ui_router_event(&u);
     return true;
+}
+
+/**
+ * @brief A view of MOTOR & ESC named -rbmod: the carrier recorded before the
+ *        poses, the ESC on J2-2.
+ * @param id   The screen of the shot.
+ * @param view The golden's name.
+ * @return The view to pose, without its -rbmod; any other view as it is.
+ */
+static const char *motor_carrier_view(ui_screen_id_t id, const char *view)
+{
+    static char base[40];
+    const size_t n = strlen(view);
+    const size_t end = sizeof("-rbmod") - 1u;
+
+    if (id != SCREEN_MOTOR || n <= end || n - end >= sizeof(base)
+        || strcmp(view + n - end, "-rbmod") != 0) {
+        return view;
+    }
+    (void)pose_carrier_views(id, view);
+    s_motor_gpio = 2u;
+    memcpy(base, view, n - end);
+    base[n - end] = '\0';
+    return base;
 }
 
 /**
@@ -7172,6 +7254,7 @@ int main(int argc, char **argv)
 #endif
     ui_router_init();
     pose_splash();
+    view = motor_carrier_view(id, view);
     /* PROGRAM's views: a SAFE bench before a run, DSHOT300 on GP0 as the
      * output strip names it. */
     const bool mo_prog = id == SCREEN_MOTOR
@@ -7230,6 +7313,8 @@ int main(int argc, char **argv)
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
                     && strcmp(view, "motor-port") != 0
+                    && (strncmp(view, "motor-first", 11) != 0
+                        || s_motor_first_armed)
                     && !mo_prog
                     && strncmp(view, "motor-settings", 14) != 0)
                    || strcmp(view, "servo-armed") == 0

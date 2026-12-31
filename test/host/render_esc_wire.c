@@ -20,6 +20,7 @@
 #include "motor_screen.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"
+#include "ui_board.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
@@ -103,6 +104,15 @@ static void feed_free(void)
 }
 
 /**
+ * @brief The pin the views' ESC is on.
+ * @return GPIO 0, on the rbmod carrier GPIO 2, which is J2-2.
+ */
+static uint8_t esc_gpio(void)
+{
+    return ui_board() == OUTBIND_BOARD_RBMOD ? 2u : 0u;
+}
+
+/**
  * @brief The page held by this panel, in a state.
  * @param state A link_esc_state_t.
  * @param line  A link_esc_line_t.
@@ -113,7 +123,7 @@ static void feed_state(uint8_t state, uint8_t line, uint16_t t_ms)
     s_f.rd.state = state;
     s_f.rd.held = true;
     s_f.rd.ours = true;
-    s_f.rd.gpio = 0u;
+    s_f.rd.gpio = esc_gpio();
     s_f.rd.line = line;
     s_f.rd.t_ms = t_ms;
     /* SWITCHED, but for the views that chose BY HAND: the supply feeds the
@@ -270,7 +280,7 @@ static void card_answer(uint8_t result)
  */
 static void view_up(const char *view)
 {
-    const esc_wire_target_t targets[2] = { { 0u, 0u },
+    const esc_wire_target_t targets[2] = { { 0u, esc_gpio() },
                                            { LINK_EW_TARGET_PORT | 1u, 14u } };
 
     supply_screen_put(7.4f, 1.0f);
