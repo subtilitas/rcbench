@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) says that the INA228
+  board with XT90 shows about a third of the real voltage, and power and energy
+  too low by the same factor.
 - The models and pictures of the USB-C PD trigger board and of the rbmod
   carrier V2 show the DIP switch at 15V: S1 off, S2 off, S3 on. They
   showed all three off. The carrier's picture in the build guide is a
