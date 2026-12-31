@@ -2,16 +2,54 @@
 
 [Deutsch](StickProgramming-de.md)
 
-ESC STICK sets up an ESC (electronic speed controller) the way you do it with
-the throttle stick of a transmitter: the RCbench moves the throttle and counts
-the beeps. You need the ESC with a motor mounted solid and no propeller. Its
-voltage comes from the PD mini, the supply unit of the RCbench. You also need
-the phase tap, a small extra circuit on one motor lead: the RCbench hears the
-beeps with it.
+![ESC STICK with 3 numbers: the path with maker and model, the values with - and +, START](img/menu-stick.png)
 
-Open MOTOR & ESC from the menu, then PROGRAM, then `ESCs via throttle stick`.
-First choose the maker and the model of your ESC. What has to be connected
-before that is under [Before a run](#before-a-run).
+ESC STICK sets up an ESC (electronic speed controller) the way you do it with the
+throttle stick of a transmitter. The RCbench moves the throttle and counts the
+beeps for you.
+
+## What you need
+
+- the ESC with a motor mounted solid, **without a propeller**
+- the phase tap, a small extra circuit on one motor lead. The RCbench hears the beeps
+  with it ([parts and wiring](Screens-setup.md#sensors-the-phase-tap)).
+- the supply unit enabled: under SUPPLY > OPTIONS, PD mini reads ON.
+
+**How to plug it in:**
+
+- The signal cable goes to the servo port (J2), place 2, as for [your first
+  motor](FirstMotor.md). The middle wire stays free and insulated.
+- The battery plug of the ESC goes to the XT60 socket of the RCbench, not to a
+  battery. The RCbench can then switch the ESC on and off itself.
+- Unplug servos from J2: the same voltage is on it during the run.
+
+## Change the first value
+
+1. Open MOTOR & ESC, then PROGRAM, then `ESCs via throttle stick`.
+2. Choose the maker, then the model of your ESC.
+3. Change a value with `-` and `+`. KEEP means: it stays as it is.
+4. Tap START. The number beside it says how many values change.
+5. Read the warning. When the propeller is off and the motor is fixed, hold HOLD 2s:
+   RUN for 2 seconds.
+6. Wait. The RCbench switches the ESC on and moves the throttle. The lamp turns green
+   on every beep it recognizes.
+7. When it reads DONE, tap OK.
+8. Check on the motor that the setting is right: the RCbench cannot see whether the
+   ESC has stored it.
+
+CANCEL and STOP end the run at once. The ESC has no voltage then.
+
+If nothing starts, the reason stands beside START:
+[RUN is refused](Problems.md#run-on-esc-stick-programming-is-refused).
+
+## Extras
+
+- **SEARCH** finds a model in the long list.
+- **MANUAL** stands at ESCs on which you have to do something yourself, for example
+  plug a jumper. The panel tells you when ([manual steps](#manual-steps)).
+- **OPTIONS** changes voltage, current limit and the times of the beeps.
+
+## Details
 
 A resistor load on the ESC can stand in place of the motor. The bench moves the throttle to the positions the
 [ESC profile](EscProfiles.md) names, and counts the menu's beeps from the
