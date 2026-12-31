@@ -6,7 +6,8 @@ is compiled to WebAssembly with Emscripten and draws its 1024 x 600 frame to a
 canvas. A pointer on the canvas is a finger on the panel's glass. The page
 opens an example bench; one button shows the panel alone, with nothing
 connected. No IOmcu runs behind either: the numbers are the panel's own
-simulation, and its watermark covers every screen.
+simulation. The chip SIM in the panel's header and the text beside the picture
+say so.
 
 | File | Content |
 |---|---|
@@ -72,7 +73,8 @@ The canvas keeps 1024:600 and fits the window at every size: beside the
 switches when the window is wider than high, above them otherwise. It fits
 again on every resize, turn of a phone and change of the visual viewport, and
 when the page is first opened upright. The title and its sentence stand over
-the panel in a tall window and at the top of the switches in a wide one. The sizes come from the root element's
+the panel in a tall window and at the top of the switches in a wide one. The line that names the values as
+calculated is part of the title block: it stands in the window at every size. The sizes come from the root element's
 `clientWidth` and `clientHeight`, which keep a phone's width while a wider
 canvas overflows it, and the canvas has a CSS `max-width` of 100%. The browser
 test holds the panel inside the window, without a sideways scroll, at
@@ -102,7 +104,8 @@ fault, an update's progress, the questions at start) have none.
 | Part | As on the panel |
 |---|---|
 | Splash | Panel only: the steps of a panel whose CAN (Controller Area Network) link did not open, with no card; STORAGE, LINK and IOMCU warn. Example: the card, the link and the IOmcu answer. |
-| Settings | The defaults, on every load. SAVE keeps a change until the page loads again. Demo mode stays off, so the watermark stays. |
+| Settings | The defaults, on every load. SAVE keeps a change until the page loads again. SETUP > PANEL > Demo mode starts ON, where the firmware's default is OFF: no SIMULATION watermark. OFF brings it back. |
+| SIM | The chip in the header of every screen that has a header; the splash has none. |
 | Touch | Up to 5 contacts. A queue of 64 events a frame; on a full one the oldest goes and every gesture is dropped, as on the panel. A window that loses the focus lifts every contact. |
 | STOP | Applied at the press, as `control_pump()` applies it, behind a full queue as well. The router's own STOP is the backstop. Every stop switches the supply's output off. |
 | STOP reset | The 2s hold on STOP, through `stop_latch.c` with the link down. |
@@ -120,7 +123,6 @@ einer echten RCbench.") for 6s after each try of:
 - a TEST or LIMIT RUN run's files for the card;
 - MOTOR & ESC's ARM, which is refused back to the screen
   (`motor_screen_arm_refused()`), as the panel's bench refuses one;
-- Demo mode, which takes the watermark off a real panel;
 - a request or a command of SERVO NODE; its OFFs say nothing;
 - a command of KST or HITEC; ABORT and CLOSE say nothing.
 

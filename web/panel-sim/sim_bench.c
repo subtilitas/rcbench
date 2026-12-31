@@ -250,8 +250,8 @@ void sim_bench_init(uint32_t now_ms)
     s_now = now_ms;
     memset(&s_bench, 0, sizeof(s_bench));
     telemetry_sim_init(&s_sim, NULL);
-    /* A sample from the start: its SIMULATED flag is the watermark, which
-     * covers the first frame too. */
+    /* A sample from the start: its SIMULATED flag marks the first frame
+     * too. */
     telemetry_sim_step(&s_sim, 0.0f, 0.0f, &s_bench);
     sim_supply_init(now_ms);
     log_cadence_init(&s_cad, now_ms);

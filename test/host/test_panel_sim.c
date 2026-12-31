@@ -6,10 +6,10 @@
  *
  * What the page may not get wrong beside the panel: STOP acts on the press,
  * voltage and ARM need their 2s hold, an error switches every output off,
- * the SIMULATION watermark stays, and an address opens its own screen.
+ * the band says SIM without a watermark, and an address opens its own screen.
  *
  * Cases, in the order they run on one bench:
- * - the_watermark_is_on_the_first_frame
+ * - the_first_frame_is_marked_simulated
  * - the_language_changes_the_splash
  * - every_address_opens_its_own_screen_from_every_other
  * - setup_is_left_without_a_question_and_saves
@@ -20,7 +20,7 @@
  * - an_event_that_is_none_changes_nothing
  * - a_trip_disarms_the_bench
  * - setup_switches_the_supply_and_cuts_its_output
- * - demo_mode_does_not_take_the_watermark_off
+ * - the_band_says_sim_and_no_watermark_is_drawn
  *
  * SPDX-License-Identifier: MIT
  */
@@ -120,10 +120,11 @@ static uint32_t picture(void)
 
 /* A page opened on an address draws its first frame before a sample of the
  * model is due. */
-TEST_CASE(the_watermark_is_on_the_first_frame)
+TEST_CASE(the_first_frame_is_marked_simulated)
 {
     run(FRAME_MS);
     CHECK(ui_router_status()->simulated);
+    CHECK(settings_get_bool(SET_DEMO_MODE));
 }
 
 /* A pick while the splash shows changes its lines too. */
@@ -345,22 +346,29 @@ TEST_CASE(setup_switches_the_supply_and_cuts_its_output)
     CHECK_EQ(sim_state(), 0u);
 }
 
-TEST_CASE(demo_mode_does_not_take_the_watermark_off)
+/* The page starts with Demo mode on: the band says SIM and no watermark lies
+ * over the screen.  SETUP's switch is the panel's own: off, the mark is
+ * drawn. */
+TEST_CASE(the_band_says_sim_and_no_watermark_is_drawn)
 {
     CHECK_EQ(sim_go("setup/about"), 1);
     run(500.0);
-    const uint32_t marked = picture();
-    const uint32_t tried = sim_real();
+    CHECK(settings_get_bool(SET_DEMO_MODE));
+    CHECK(ui_router_status()->simulated);
+    CHECK_STR_EQ(ui_router_status()->mode, "SIM");
+    const uint32_t clear = picture();
+    settings_set(SET_DEMO_MODE, 0.0f);
+    run(100.0);
+    CHECK(picture() != clear);
     settings_set(SET_DEMO_MODE, 1.0f);
     run(100.0);
-    CHECK_EQ(picture(), marked);
-    CHECK_EQ(sim_real(), tried + 1u);
+    CHECK_EQ(picture(), clear);
 }
 
 int main(void)
 {
     sim_init(g_now, 0, 1);
-    RUN(the_watermark_is_on_the_first_frame);
+    RUN(the_first_frame_is_marked_simulated);
     RUN(the_language_changes_the_splash);
     RUN(every_address_opens_its_own_screen_from_every_other);
     RUN(setup_is_left_without_a_question_and_saves);
@@ -371,6 +379,6 @@ int main(void)
     RUN(an_event_that_is_none_changes_nothing);
     RUN(a_trip_disarms_the_bench);
     RUN(setup_switches_the_supply_and_cuts_its_output);
-    RUN(demo_mode_does_not_take_the_watermark_off);
+    RUN(the_band_says_sim_and_no_watermark_is_drawn);
     return test_summary("panel_sim");
 }

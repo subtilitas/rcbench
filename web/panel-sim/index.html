@@ -65,7 +65,14 @@
   button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent);
                                 border-color: var(--accent); }
   p { margin: 0 0 8px; color: var(--muted); }
+  #head { display: flex; flex-direction: column; flex: none; }
   #example { color: var(--warn); }
+  /* A phone on its side: what the values are before the sentence. */
+  @media (max-height: 480px) {
+    .wide h1 { font-size: 1em; }
+    .wide #head p { font-size: 12px; }
+    .wide #what { order: 1; }
+  }
   h1 { margin: 0 0 4px; font-size: 1.2em; line-height: 1.2; }
   #real { color: var(--warn); font-weight: 600; min-height: 1.4em; }
   details { margin: 0 0 8px; }
@@ -94,6 +101,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
   <header id="head">
     <h1 id="title"></h1>
     <p id="what"></p>
+    <p id="example"></p>
     <p id="err" role="alert"></p>
   </header>
   <canvas id="panel" width="1024" height="600" role="img"></canvas>
@@ -108,7 +116,6 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
       <button id="mode-panel" type="button"></button>
       <button id="mode-example" type="button"></button>
     </div>
-    <p id="example"></p>
     <p id="about"></p>
     <details id="screens"><summary id="screens-title"></summary><ul id="list"></ul></details>
     <p id="perf" hidden></p>

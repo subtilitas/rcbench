@@ -82,6 +82,11 @@ async function expectFits(page: Page): Promise<void> {
     .toBe('fits');
 }
 
+/** The line that names the values as calculated is in the window, unscrolled. */
+async function expectNote(page: Page): Promise<void> {
+  await expect(page.locator('#example')).toBeInViewport({ ratio: 1 });
+}
+
 const TEXTS = {
   en: { title: 'Try RCbench in the browser', what: 'nothing can break', example: 'Example:', panel: 'Panel only:', screen: 'RUDDER' },
   de: { title: 'RCbench im Browser ausprobieren', what: 'Kaputtgehen kann nichts', example: 'Beispiel:', panel: 'Nur das Panel:', screen: 'RUDER' },
@@ -103,6 +108,7 @@ test('the page opens the example bench from its own folder, without an error, an
   await expect(page.locator('#mode-example')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#example')).toContainText(info.project.name === 'phone' ? TEXTS.de.example : TEXTS.en.example);
   await expectFits(page);
+  await expectNote(page);
   expect(seen.errors).toEqual([]);
   const folder = new URL('./', info.project.use.baseURL).href;
   expect(seen.requests.length).toBeGreaterThanOrEqual(3);
@@ -196,16 +202,43 @@ test('the panel alone is one click away, and the way back', async ({ page }) => 
 
 test('the panel fits after a turn of the phone, both ways', async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
-  await open(page, './#menu', 'menu');
+  await open(page, './?lang=de#menu', 'menu');
   await expectFits(page);
+  await expectNote(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await expectFits(page);
+  await expectNote(page);
   const box = await page.locator('#panel').boundingBox();
   expect(box?.width).toBeGreaterThan(330);
-  await page.setViewportSize({ width: 740, height: 360 });
-  await expectFits(page);
-  await page.setViewportSize({ width: 320, height: 568 });
-  await expectFits(page);
+  for (const size of [{ width: 740, height: 360 }, { width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(size);
+    await expectFits(page);
+    await expectNote(page);
+  }
+});
+
+test('the header says SIM and no watermark lies over the screen, in both modes', async ({ page }) => {
+  for (const mode of ['', 'mode=panel&']) {
+    await open(page, `./?${mode}lang=en#setup/about`, 'setup/about');
+    // The white letters of the SIM chip, and the watermark's raster: lit pixels with none beside them.
+    const seen = await page.locator('#panel').evaluate((c) => {
+      const { data } = ((c as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, 1024, 600);
+      const lit = (x: number, y: number): boolean => (data[(y * 1024 + x) * 4] ?? 0) > 200;
+      let letters = 0;
+      for (let y = 20; y < 44; y++) for (let x = 684; x < 720; x++) if (lit(x, y)) letters++;
+      let raster = 0;
+      for (let y = 61; y < 599; y++) {
+        for (let x = 1; x < 1023; x++) {
+          let around = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (lit(x + dx, y + dy)) around++;
+          if (lit(x, y) && around === 1) raster++;
+        }
+      }
+      return { letters, raster };
+    });
+    expect(seen.letters).toBeGreaterThan(50);
+    expect(seen.raster).toBeLessThan(50);
+  }
 });
 
 test('a simulation that does not load says so', async ({ page }) => {

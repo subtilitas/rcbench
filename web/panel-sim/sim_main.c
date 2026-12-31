@@ -198,6 +198,10 @@ SIM_EXPORT void sim_init(double now_ms, int de, int example)
     settings_set_armed(router_armed);
     settings_init();
     settings_set(SET_LANGUAGE, (float)(de != 0 ? UI_LANG_DE : UI_LANG_EN));
+    /* The page starts with Demo mode on, the firmware with it off: no
+     * SIMULATION watermark.  The band says SIM, and the page's text names
+     * the values as calculated. */
+    settings_set(SET_DEMO_MODE, 1.0f);
     settings_apply_ui();
     sim_card_backup_init(example != 0);
     sim_plane_init(example != 0);
@@ -447,12 +451,6 @@ SIM_EXPORT void sim_frame(double now_ms)
     }
     (void)settings_save_tick(!sn.armed && !sn.arm_wanted
                              && !sim_supply_live_or_coming());
-    /* Demo mode takes the watermark off a real panel's screen.  Here it
-     * stays: a picture of this page must not pass for a measurement. */
-    if (settings_get_bool(SET_DEMO_MODE)) {
-        settings_set(SET_DEMO_MODE, 0.0f);
-        sim_real_tried();
-    }
     band_status(&sn);
     if (splash_screen_done() && ui_router_current() == SCREEN_SPLASH) {
         ui_router_goto(SCREEN_OVERVIEW);
