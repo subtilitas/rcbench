@@ -2,10 +2,10 @@
 """The links between the web pages of the project, from one list.
 
 Eight pages lie on one site: the configurator, the panel in the browser, the
-web flasher, the log viewer, the inlay creator, the panel help, the models
-from users and "What belongs to the bench", a page of the help.  PAGES names
-them once.  Every page carries the list under its header: open on a wide screen, behind "All
-rcbench pages" on a narrow one.  It needs no script.
+web flasher, the log viewer, the inlay creator, the panel help, the models from
+users and "What belongs to the bench", a page of the help. PAGES names them
+once. Every page carries the list under its header: open on a wide screen,
+behind "All rcbench pages" on a narrow one. It needs no script.
 
     tools/web_nav.py           write the block into the five tools' pages
     tools/web_nav.py --check   exit 1 when a block differs from the list

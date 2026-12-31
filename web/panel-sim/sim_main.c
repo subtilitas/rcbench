@@ -98,14 +98,6 @@ static uint32_t clock_ms(double now_ms)
     return (uint32_t)(uint64_t)(now_ms > 0.0 ? now_ms : 0.0);
 }
 
-/** @brief settings_store_t.load: nothing is kept from an earlier visit. */
-static bool store_load(float *values, int count)
-{
-    (void)values;
-    (void)count;
-    return false;
-}
-
 /** @brief settings_store_t.save: taken, and gone when the page loads
  *         again; the page's text says so. */
 static bool store_save(const float *values, int count)
@@ -115,9 +107,9 @@ static bool store_save(const float *values, int count)
     return true;
 }
 
-/** @brief SETUP's SAVE for the length of the visit. */
-static const settings_store_t k_store = { store_load, store_save, NULL,
-                                          NULL };
+/** @brief SETUP's SAVE for the length of the visit; nothing is loaded from
+ *         an earlier one. */
+static const settings_store_t k_store = { .save = store_save };
 
 /** @brief The settings model's ARMED source, as panel_boot.c sets it. */
 static bool router_armed(void)
