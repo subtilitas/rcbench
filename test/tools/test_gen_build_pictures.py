@@ -20,7 +20,7 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
-       "first_servo_pictures")
+       "first_servo_pictures", "menu_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -131,6 +131,38 @@ def test_the_first_servo_has_a_line_for_each_number(gen):
     assert set(first.MARKS) == set(first.STEPS["en"])
     for what, (name, marks) in first.MARKS.items():
         assert len(marks) == len(first.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+MENU_PAGES = {
+    "first-motor-": ("FirstMotor",),
+    "menu-": ("Screens-bench", "StickProgramming", "EscWire",
+              "YgeProgramming", "Receivers"),
+}
+
+
+def test_the_menu_pages_show_their_pictures(gen):
+    """Each picture of menu_pictures.py stands on a page, in its language."""
+    own = set(gen.menu_pictures.PICTURES)
+    for start, pages in MENU_PAGES.items():
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            shown = {name for page in pages for name in re.findall(
+                rf"\]\({folder}({start}[\w-]+)\.png\)",
+                (ROOT / "docs" / f"{page}{end}").read_text("utf-8"))}
+            assert shown == {n for n in own if n.startswith(start)}
+
+
+def test_the_menu_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, on a real screen, and no arrows cross."""
+    menu = gen.menu_pictures
+    for table in (menu.WIRING, menu.WAY, menu.TEXTS):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(menu.MARKS) == set(menu.TEXTS["en"])
+    for what, (name, marks) in menu.MARKS.items():
+        assert len(marks) == len(menu.TEXTS["en"][what][1])
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
         for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
 

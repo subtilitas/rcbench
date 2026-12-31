@@ -2,10 +2,13 @@
 
 <sub>[English](Screens-bench.md) · **Deutsch**</sub>
 
-Die Seiten hinter den Kacheln des Menüs, die ansteuern, messen und
-aufzeichnen. Das Band, die Halte-Tasten und die anderen gemeinsamen Teile
-stehen in [Bildschirme](Screens-de.md), die Seiten hinter den Kacheln von
-SETUP in [Bildschirme: SETUP](Screens-setup-de.md).
+Hier steht zu jeder Kachel der Startseite, was du damit tun kannst. Jeder
+Abschnitt beginnt mit einem Bild und den ersten Schritten. Unter „genauer“ folgen
+alle Einzelheiten. Neu hier? Beginne mit [dem ersten Servo](FirstServo-de.md) oder
+[dem ersten Motor](FirstMotor-de.md).
+
+Die obere Leiste und die Halte-Tasten erklärt [Bildschirme](Screens-de.md), die
+Kacheln von SETUP [Bildschirme: SETUP](Screens-setup-de.md).
 
 - [Motor & ESC](#motor--esc)
 - [Servo](#servo)
@@ -17,23 +20,69 @@ SETUP in [Bildschirme: SETUP](Screens-setup-de.md).
 
 ## Motor & ESC
 
+![MOTOR & ESC mit 7 Nummern: LIVE und PROGRAMMIEREN, Grafik, Gas, DISARM, Messwerte, ZIEL, OPTIONEN](img/de/menu-motor.png)
+
+MOTOR & ESC lässt einen Motor laufen und zeigt dabei seine Werte. Unter
+PROGRAMMIEREN stellst du den ESC ein, das ist der Motorregler.
+
+**Das brauchst du:** einen fest montierten Motor ohne Propeller, seinen
+Motorregler und dessen Akku. Der Regler steckt am Servo-Port (J2), das ist der
+linke. Nur Signal und Minus kommen an die RCbench, die mittlere Ader bleibt
+frei.
+
+**Zum ersten Mal hier?** [Der erste Motor](FirstMotor-de.md) führt dich mit
+Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
+
+1. Tippe auf MOTOR & ESC. Bei ZIEL steht der Platz deines Reglers.
+2. Stecke zuletzt den Akku an den Regler.
+3. Halte ARM (einschalten) 2 Sekunden. Oben steht ARMED (eingeschaltet).
+4. Ziehe den Balken bei GAS.
+5. Tippe auf DISARM (ausschalten). Oben steht wieder SAFE (Ruhezustand, kein
+   Signal).
+6. Ziehe zuerst den Akku ab.
+
+**Was du hier tun kannst:**
+
+- **LIVE:** den Motor laufen lassen.
+- **GRAFIK:** sehen, wie sich die Werte in den letzten 30 Sekunden verändert
+  haben.
+- **TABELLE:** alle Werte als Zahlen, mit dem höchsten oder niedrigsten Wert.
+- **SPITZENWERTE ZURÜCKSETZEN:** die gemerkten Höchstwerte löschen, zum Beispiel
+  vor dem Vergleich zweier Propeller.
+- **LOG UMBENENNEN:** der letzten Aufzeichnung einen Namen geben, zum Beispiel den
+  des Motors.
+- **OPTIONEN:** Angaben zu Akku und Motor eintragen und den Gasweg einstellen.
+- **PROGRAMMIEREN:** die Einstellungen im Motorregler ändern.
+
+### Den Motorregler einstellen
+
+![PROGRAMMIEREN mit 3 Zeilen: Regler per Gasknüppel, Regler mit AM32, Bluejay, BLHeli_S oder ESCape32, Regler von YGE](img/de/menu-program.png)
+
+Tippe oben auf PROGRAMMIEREN und wähle die Zeile, die zu deinem Regler passt:
+
+- **AM32, Bluejay, BLHeli_S, ESCape32:** Die RCbench liest die Einstellungen über
+  das Signalkabel aus. Du änderst sie am Panel.
+  [So geht es](EscWire-de.md)
+- **YGE-ESCs:** Dasselbe für Regler von YGE, über das Telemetriekabel.
+  [So geht es](YgeProgramming-de.md)
+- **ESCs per Gasknüppel:** Für Regler, die du sonst mit dem Sender und Pieptönen
+  einstellst. Die RCbench übernimmt den Knüppel und zählt mit. Dafür brauchst du
+  eine kleine Zusatzschaltung.
+  [So geht es](StickProgramming-de.md)
+
+### Extras für Motoren
+
+- **Spannung, Strom und Leistung** misst das [Leistungsmodul](Nodes-de.md), ein
+  kleines Messgerät zwischen Akku und Regler. Es sendet per Bluetooth. Ohne das
+  Modul stehen dort Striche, außer dein Regler meldet die Werte selbst.
+- **Die Drehzahl** meldet ein Regler, der DShot kann. Wähle dafür auf
+  [OUTPUTS](Screens-setup-de.md#outputs) DSHOT300 BIDIR statt MOTOR PWM.
+- **WUCHTEN** hilft beim Auswuchten. Dafür brauchst du das
+  [Auswuchtmodul](Balance-de.md).
+
+### MOTOR & ESC genauer
+
 ![Motor und ESC](img/de/motor-plot.png)
-
-MOTOR & ESC lässt einen Motor laufen und zeichnet Spannung, Strom, Leistung und
-Drehzahl auf. Unter PROGRAMMIEREN stellst du den ESC ein, das ist der
-Motorregler. Du brauchst einen fest montierten Motor, seinen Motorregler und
-dessen Akku: Den Strom für den Motor liefert der Akku, nicht die RCbench. Für
-Spannung, Strom und Leistung brauchst du zusätzlich das
-[Leistungsmodul](Nodes-de.md), ein kleines Messgerät in der Akkuleitung, das
-seine Werte per Bluetooth sendet. Nimm für die ersten Versuche den Propeller
-ab.
-
-Wähle zuerst auf [OUTPUTS](Screens-setup-de.md#outputs), an welchem Platz von
-J2 der Motorregler steckt und welche Signalart er versteht, zum Beispiel MOTOR
-PWM. Für die Drehzahl nimmst du DSHOT300 BIDIR, wenn dein Regler das kann.
-Stecke nur Signal und Masse an, die mittlere Ader des Reglers bleibt frei. Dann
-hältst du ARM (einschalten) 2s und bewegst den Gasregler. DISARM (ausschalten)
-hält den Motor an.
 
 MOTOR & ESC hat oben zwei Aufgaben: LIVE und PROGRAMMIEREN. Jede
 Registerkarte ist 150 x 40px groß und beginnt bei y 8 des Inhalts; die
@@ -2923,18 +2972,46 @@ Aktuelle Einschränkungen:
 
 ## Netzteil
 
-![Netzteil](img/de/supply.png)
+![SUPPLY mit 5 Nummern: Spannung, Strombegrenzung, Ausgang, Messwerte, OPTIONEN](img/de/menu-supply.png)
 
 SUPPLY ist das einstellbare Netzteil der RCbench. Du stellst Spannung und
-höchsten Strom ein und siehst, was fließt. Auf dem Carrier versorgt es J2 und
-die XT60-Buchse mit 1V bis etwa 14V und höchstens 3A. Die XT60-Buchse ist nur
-ein Ausgang: Stecke dort nie einen Akku an. J1 hat eigene, feste 5V.
+höchsten Strom ein und siehst, was wirklich anliegt und fließt.
 
-Zuerst schaltest du das Netzteil einmal frei: OPTIONEN öffnen, unter PD MINI
-die Zeile PD mini auf EIN stellen, SPEICHERN. Dann stellst du die Spannung ein,
-steckst dein Gerät an und hältst AUSGANG EIN 2s. Für ein Servo geht es auf
-[SERVO weiter](FirstServo-de.md#das-servo-anstecken-und-bewegen): Dort schaltet ARM
+**Das brauchst du:** ein Gerät, dessen Versorgungsspannung du kennst. Es kommt an
+die XT60-Buchse. Dort gibt es 1V bis etwa 14V und höchstens 3A. Die Buchse ist nur
+ein Ausgang: Stecke dort nie einen Akku an.
+
+**Einmal vorbereiten:** Öffne SUPPLY, dann OPTIONEN. Stelle unter PD MINI die Zeile
+PD mini auf EIN und tippe auf SPEICHERN. Tippe links oben auf SUPPLY.
+
+**So schaltest du ein Gerät ein:**
+
+1. Ziehe Servos und Regler vom Servo-Port (J2) ab. Er bekommt dieselbe Spannung.
+2. Tippe bei SPANNUNG auf die Zahl, gib die Spannung ein und tippe auf OK.
+3. Stelle bei STROMBEGRENZUNG ein, wie viel Strom höchstens fließen darf.
+4. Stecke das Gerät an. Noch liegt keine Spannung an.
+5. Halte AUSGANG EIN 2 Sekunden.
+6. Zum Ausschalten tippst du auf AUSGANG AUS.
+
+**Was du hier tun kannst:**
+
+- **GRAFIK:** Spannung, Strom und Leistung der letzten 30 Sekunden.
+- **TABELLE:** eingestellte und gemessene Werte nebeneinander.
+- **MODUS:** zeigt CV, wenn deine Spannung anliegt. Bei CC will das Gerät mehr Strom,
+  als du erlaubst, und die Spannung sinkt.
+- **SPITZENWERTE ZURÜCKSETZEN:** die gemerkten Höchstwerte löschen.
+- **OPTIONEN:** Grenzen festlegen, die niemand aus Versehen überschreitet.
+
+Verlässt du die Seite, geht der Ausgang aus. Für ein Servo nimmst du
+[SERVO](FirstServo-de.md#das-servo-anstecken-und-bewegen): Dort schaltet ARM
 (einschalten) die Spannung mit ein. Über 6,0V fragt SERVO vorher nach.
+
+**Extra:** PROG 5V EIN schaltet die festen 5V am Programmierport (J1) von Hand ein.
+Beim Einstellen eines Servos macht die RCbench das selbst.
+
+### SUPPLY genauer
+
+![Netzteil](img/de/supply.png)
 
 SUPPLY stellt den PD mini ein, schaltet ihn und zeichnet seine Messwerte
 auf. Der PD mini ist ein programmierbares Netzteil und USB-PD-Trigger
@@ -3427,10 +3504,20 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ## Receiver
 
-![Receiver](img/de/analyser.png)
+![RECEIVER mit 5 Nummern: Signalart, Platz, PROG 5V EIN, LIVE, Kanäle](img/de/menu-receiver.png)
 
-RECEIVER zeigt, welche Kanäle dein Empfänger ausgibt. Was du brauchst und wo er
-angesteckt wird: [Empfängerbusse](Receivers-de.md).
+RECEIVER zeigt, was dein Empfänger ausgibt. Bewegst du am Sender einen Knüppel,
+bewegt sich hier die Linie des Kanals mit. Was du brauchst und wie du ihn
+ansteckst, Schritt für Schritt: [Empfänger](Receivers-de.md).
+
+- **KANÄLE:** alle Kanäle auf einen Blick.
+- **ROHDATEN:** was genau auf dem Kabel ankommt, für die Fehlersuche.
+- **ZUORDNEN:** festlegen, welcher Kanal welches Servo am Servo-Port (J2) bewegt.
+- **DURCHLEITUNG EIN:** Der Empfänger bewegt die zugeordneten Servos, wie im Modell.
+
+### RECEIVER genauer
+
+![Receiver](img/de/analyser.png)
 
 ### Durchleitung auf die PWM-Ausgänge
 
@@ -3662,19 +3749,39 @@ Kanäle sind dann keine gültigen Steuereingaben.
 
 ## Logs
 
+![LOGS mit 5 Nummern: Ordner, Aufzeichnung, ÖFFNEN, FILES, OPTIONEN](img/de/menu-logs.png)
+
+LOGS zeigt, was die RCbench aufgezeichnet hat. Du siehst jeden Lauf als Grafik und
+kannst bis zu 4 Läufe vergleichen, zum Beispiel ein Servo vor und nach dem Fetten.
+
+**Das brauchst du:** eine SD-Speicherkarte (FAT32 oder exFAT) im Panel. Dann wird
+jeder Lauf von selbst als CSV-Datei gespeichert.
+
+**So siehst du dir einen Lauf an:**
+
+1. Wähle oben den Ordner: BENCH für Läufe mit ARM (einschalten) und mit dem Netzteil,
+   USER für TEST, LIMIT RUN und RUDER AUTO.
+2. Tippe auf eine Datei. MOTOR, SERVO oder SUPPL am Anfang des Namens sagt, was lief.
+   Die höchste Nummer ist der neueste Lauf.
+3. Tippe auf ÖFFNEN. Die Grafik erscheint.
+4. Tippe in die Grafik: Oben stehen die Werte an dieser Stelle.
+5. ZURÜCK führt wieder zur Liste.
+
+**Was du hier tun kannst:**
+
+- **MEHR > VERGLEICH:** bis zu 4 Läufe übereinanderlegen.
+- **CURSOR und ANALYSE:** zwei Stellen markieren und sehen, was dazwischen geschah.
+- **LÖSCHEN:** die gewählte Datei löschen. Das Panel fragt vorher.
+- **WI-FI:** das WLAN einrichten, um die Dateien am Computer zu holen.
+- **OPTIONEN:** einstellen, was aufgezeichnet wird und in welchen Ordner.
+- **FILES:** Dateien kopieren und umbenennen ([FILES](#files)).
+
+**Extra:** Am Computer zeigt der [Log-Viewer im
+Browser](#log-viewer-im-browser) dieselben Dateien.
+
+### LOGS genauer
+
 ![Der Dateibrowser](img/de/logs.png)
-
-LOGS zeigt, was die RCbench aufgezeichnet hat. Jeder Lauf ist eine CSV-Datei
-auf der SD-Speicherkarte. Du siehst ihn als Grafik und kannst bis zu 4 Läufe
-vergleichen, zum Beispiel ein Servo vor und nach dem Fetten. Du brauchst nur
-eine SD-Speicherkarte mit FAT32 oder exFAT im Panel: Aufgezeichnet wird dann von
-selbst.
-
-Wähle zuerst oben den Ordner: BENCH für Läufe mit ARM (einschalten) und mit dem
-Netzteil, USER für TEST, LIMIT RUN und RUDER AUTO. Tippe auf eine Datei, dann
-auf ÖFFNEN. Am Computer geht es mit dem
-[Log-Viewer im Browser](#log-viewer-im-browser). Kopieren und umbenennen kannst
-du unter [FILES](#files).
 
 Öffne eine Datei auf der Karte. Eine Laufdatei des Prüfstands öffnet die
 Grafik mit den Spalten ihrer Art; jede andere CSV öffnet zuerst die
@@ -4869,6 +4976,33 @@ von dort aus ihre Läufe.
 
 ## Files
 
+![FILES mit 4 Nummern: linker Bereich, rechter Bereich, KOPIEREN, ÖFFNEN](img/de/menu-files.png)
+
+Mit FILES räumst du die SD-Speicherkarte auf, ohne Computer. Links und rechts siehst
+du je einen Ordner. **Das brauchst du:** eine SD-Speicherkarte im Panel.
+
+**So kopierst du eine Datei:**
+
+1. Tippe auf LOGS, dann oben auf FILES.
+2. Öffne rechts den Ordner, in den die Datei soll: Tippe zweimal auf ihn. Der Knopf
+   darüber führt einen Ordner zurück.
+3. Suche links die Datei und tippe auf sie.
+4. Tippe auf KOPIEREN. Danach liegt die Datei in beiden Ordnern.
+
+**Was du hier tun kannst:**
+
+- **ÖFFNEN:** einen Bericht oder eine Textdatei lesen und ändern.
+- **KOPIEREN, VERSCHIEBEN:** die gewählte Datei in den anderen Bereich legen.
+- **UMBENENNEN:** einen Namen geben, den du wiederfindest.
+- **LÖSCHEN:** die gewählte Datei löschen. Das Panel fragt vorher.
+- **NEU:** einen Ordner oder eine leere Textdatei anlegen.
+- **INFO:** Größe und Datum ansehen.
+
+Steht FEST neben einem Ordner, braucht ihn die RCbench. Er behält seinen Namen und
+seinen Platz.
+
+### FILES genauer
+
 FILES zeigt die SD-Karte (Secure Digital) in zwei Bereichen. Die Seite
 kopiert, verschiebt, benennt um und löscht Dateien, legt Ordner und leere
 Textdateien an und öffnet Dateien im [Textbetrachter](#der-textbetrachter).
@@ -5472,7 +5606,11 @@ nicht gemessen.
 
 ## Auswuchten
 
-Auf einer eigenen Seite beschrieben: [Auswuchten](Balance-de.md).
+BALANCE zeigt dir, wohin an einem Propeller oder Impeller ein Ausgleichsgewicht
+gehört. Du brauchst dafür das Auswuchtmodul, ein Zusatzgerät. Schritt für Schritt:
+[Auswuchten](Balance-de.md).
+
+### BALANCE genauer
 
 Die Registerkarte WUCHTEN zeigt einen festen Winkel (265°) und zwei feste Werte
 (0,42g Vibration, 0,35g zuzufügende Masse), solange kein Auswuchtmodul gebunden und EIN ist; mit einem zeigt sie dessen

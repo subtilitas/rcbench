@@ -2,16 +2,55 @@
 
 [English](StickProgramming.md)
 
-ESC STICK stellt einen Motorregler (ESC) so ein, wie du es sonst mit dem
-Gasknüppel am Sender machst: Die RCbench bewegt das Gas und zählt die Pieptöne
-mit. Du brauchst den Motorregler mit fest montiertem Motor, ohne Propeller. Er
-bekommt seine Spannung vom PD mini, dem Netzteil der RCbench. Dazu brauchst du
-den Phasenabgriff, eine kleine Zusatzschaltung an einer Motorleitung: Damit
-hört die RCbench die Pieptöne.
+![ESC STICK mit 3 Nummern: der Weg mit Hersteller und Modell, die Werte mit - und +, START](img/de/menu-stick.png)
 
-Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann `ESCs per Gasknüppel`.
-Wähle zuerst den Hersteller und das Modell deines Reglers. Was vorher
-angeschlossen sein muss, steht unter [Vor einem Lauf](#vor-einem-lauf).
+ESC STICK stellt einen Motorregler (ESC) so ein, wie du es sonst mit dem
+Gasknüppel am Sender machst. Die RCbench bewegt das Gas und zählt die Pieptöne
+mit. Das Zählen nimmt sie dir ab.
+
+## Was du brauchst
+
+- den Motorregler mit fest montiertem Motor, **ohne Propeller**
+- den Phasenabgriff, eine kleine Zusatzschaltung an einer Motorleitung. Damit hört
+  die RCbench die Pieptöne ([Teile und
+  Anschluss](Screens-setup-de.md#sensors-der-phasenabgriff)).
+- das freigegebene Netzteil: Unter SUPPLY > OPTIONEN steht PD mini auf EIN.
+
+**So steckst du an:**
+
+- Das Signalkabel kommt an den Servo-Port (J2), Platz 2, wie beim
+  [ersten Motor](FirstMotor-de.md). Die mittlere Ader bleibt frei und isoliert.
+- Der Akkustecker des Reglers kommt an die XT60-Buchse der RCbench, nicht an einen
+  Akku. So kann die RCbench den Regler selbst ein- und ausschalten.
+- Servos ziehst du von J2 ab: Dort liegt während des Laufs dieselbe Spannung an.
+
+## Den ersten Wert ändern
+
+1. Öffne MOTOR & ESC, dann PROGRAMMIEREN, dann `ESCs per Gasknüppel`.
+2. Wähle den Hersteller, dann das Modell deines Reglers.
+3. Ändere mit `-` und `+` einen Wert. BEHALTEN heißt: Er bleibt, wie er ist.
+4. Tippe auf START. Die Zahl daneben sagt, wie viele Werte geändert werden.
+5. Lies die Warnung. Ist der Propeller ab und der Motor fest, halte 2s HALTEN:
+   STARTEN 2 Sekunden.
+6. Warte. Die RCbench schaltet den Regler ein und bewegt das Gas. Die Leuchte wird
+   bei jedem erkannten Piepton grün.
+7. Steht dort FERTIG, tippe auf OK.
+8. Prüfe am Motor, ob die Einstellung stimmt: Ob der Regler sie gespeichert hat,
+   kann die RCbench nicht sehen.
+
+ABBRECHEN und STOP beenden den Lauf sofort. Der Regler ist dann ohne Spannung.
+
+Startet nichts, steht der Grund neben START:
+[STARTEN wird abgelehnt](Problems-de.md#starten-bei-der-esc-stick-programmierung-wird-abgelehnt).
+
+## Extras
+
+- **SUCHE** findet ein Modell in der langen Liste.
+- **MANUELL** steht bei Reglern, an denen du selbst etwas tun musst, zum Beispiel
+  einen Jumper stecken. Das Panel sagt dir, wann ([Handgriffe](#handgriffe)).
+- **OPTIONEN** ändert Spannung, Strombegrenzung und die Zeiten der Pieptöne.
+
+## Genauer
 
 Anstelle des Motors geht auch ein Lastwiderstand am ESC (Electronic Speed
 Controller). Der Prüfstand bewegt das Gas in die

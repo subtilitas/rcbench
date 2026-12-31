@@ -22,6 +22,7 @@ Build
 Use
 
 - [Your first servo](FirstServo.md)
+- [Your first motor](FirstMotor.md)
 - [The words of RCbench](Glossary.md)
 - [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
@@ -100,6 +101,7 @@ Aufbauen
 Benutzen
 
 - [Das erste Servo](FirstServo-de.md)
+- [Der erste Motor](FirstMotor-de.md)
 - [Die Begriffe der RCbench](Glossary-de.md)
 - [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)

@@ -2,15 +2,55 @@
 
 <sub>[English](Receivers.md) · **Deutsch**</sub>
 
-RECEIVER zeigt, welche Kanäle dein Empfänger ausgibt und ob sein Signal
-ankommt. Auf Wunsch bewegt der Empfänger damit auch Servos an J2. Du brauchst
-einen Empfänger, der mit deinem Sender gebunden ist und S.BUS, SUMD, CRSF, EX
-Bus oder PPM ausgibt, und ein Servokabel. Auf dem Carrier steckt er an J1 und
-bekommt dort feste 5V: Sieh vorher im Datenblatt nach, ob er 5V verträgt.
+![RECEIVER mit 5 Nummern: Signalart, Platz, PROG 5V EIN, LIVE, Kanäle](img/de/menu-receiver.png)
 
-Wähle zuerst den Platz, an dem er steckt, J1-1 bis J1-4. Wähle dann als Bus
-AUTO: Die RCbench sucht die Signalart selbst. Schritt für Schritt:
-[Einen Empfänger anschließen](#einen-empfänger-anschließen).
+Kommt das Signal vom Sender an? RECEIVER zeigt alle Kanäle deines Empfängers. Du
+bewegst einen Knüppel und siehst, welcher Kanal sich bewegt.
+
+## Was du brauchst
+
+- einen Empfänger, der mit deinem Sender gebunden ist. Er gibt alle Kanäle über ein
+  einziges Kabel aus: S.BUS, SUMD, CRSF, EX Bus oder PPM. Eines davon steht am
+  Empfänger oder in seiner Anleitung.
+- ein Verbindungskabel mit Servosteckern an beiden Enden
+- einen Empfänger, der 5V verträgt. Sieh vorher im Datenblatt nach.
+
+Der Empfänger kommt an den **Programmierport (J1)**, von vorn gesehen der rechte. Dort
+liegen immer 5V an, sobald du sie einschaltest.
+
+![Der Stecker auf Platz 1: oben Impuls (Signal), in der Mitte +, unten Minus](img/de/first-servo-pins.png)
+
+## Den Empfänger prüfen
+
+1. **Anstecken:** Verbinde den Bus-Ausgang des Empfängers mit J1, Platz 1 ganz links.
+   Das Signal kommt nach oben. Prüfe am Empfänger, wo Signal, + und Minus sind.
+2. Schalte den Sender ein.
+3. Tippe auf der Startseite auf RECEIVER.
+4. Tippe oben auf das Feld für die Signalart und wähle AUTO. Die RCbench sucht dann
+   selbst.
+5. Tippe auf das Feld daneben und wähle J1-1 PROG-PORT.
+6. Halte PROG 5V EIN 2 Sekunden. Der Empfänger bekommt Spannung.
+7. Rechts steht nach ein paar Sekunden grün LIVE. Bewege die Knüppel: Die Linien bewegen
+   sich mit.
+8. Tippe auf PROG 5V AUS und ziehe den Empfänger ab.
+
+**Steht dort etwas anderes?**
+
+- **KEIN SIGNAL:** Es kommt nichts an. Prüfe Stecker, Platz und ob der Empfänger
+  leuchtet ([Hilfe](Problems-de.md#receiver-zeigt-kein-signal)).
+- **FAILSAFE:** Der Empfänger läuft, hört aber den Sender nicht.
+
+**Tipp:** Schalte den Sender aus. Dann siehst du, was dein Empfänger bei einer
+Störung ausgibt.
+
+## Extras
+
+- **Servos vom Sender aus bewegen:** Unter ZUORDNEN gibst du jedem Servo am Servo-Port
+  (J2) einen Kanal, dann schaltest du DURCHLEITUNG EIN
+  ([Schritt für Schritt](#empfänger-auf-pwm-ausgängen)).
+- **ROHDATEN** zeigt, was genau auf dem Kabel ankommt.
+
+## Genauer
 
 ## Unterstützung
 

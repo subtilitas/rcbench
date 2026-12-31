@@ -2,17 +2,55 @@
 
 <sub>[English](EscWire.md) · **Deutsch**</sub>
 
-Hier änderst du die Einstellungen eines Motorreglers (ESC) mit der Software
-AM32, Bluejay, BLHeli_S oder ESCape32 direkt über sein Signalkabel. Du brauchst
-den Motorregler ohne Propeller am Motor, dazu am besten eine SD-Speicherkarte im
-Panel für die Sicherung der alten Werte. Stecke nur Signal und Masse an J2, die mittlere
-Ader bleibt frei. Den Platz meldest du vorher auf
-[OUTPUTS](Screens-setup-de.md#outputs) an, zum Beispiel als MOTOR PWM.
+![Die Seite ESC-SIGNALLEITUNG mit 3 Nummern: ZIEL J2-2, VERSORGUNG VON HAND, VERBINDEN](img/de/menu-esc-wire.png)
 
-Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann die Zeile `AM32, Bluejay,
-BLHeli_S, ESCape32`. Wähle zuerst unter ZIEL den Platz an J2 und unter
-VERSORGUNG, woher der Regler seine Spannung bekommt: GESCHALTET vom PD mini,
-VON HAND aus seinem Akku. Weiter: [Verbinden](#verbinden).
+Hier liest du die Einstellungen eines Motorreglers (ESC) aus und änderst sie am
+Panel, zum Beispiel die Drehrichtung oder die Bremse. Es geht mit Reglern, auf denen
+AM32, Bluejay, BLHeli_S oder ESCape32 läuft.
+
+## Was du brauchst
+
+- den Motorregler. Am Motor ist **kein Propeller**.
+- seinen Akku. Er bleibt bis Schritt 4 ab.
+- am besten eine SD-Speicherkarte im Panel. Darauf sichert die RCbench die alten
+  Werte.
+
+Angesteckt wird wie beim [ersten Motor](FirstMotor-de.md): am Servo-Port (J2),
+Platz 2, nur Signal und Minus. Die mittlere Ader bleibt frei und isoliert. Der Platz
+ist auf OUTPUTS als MOTOR PWM angemeldet. Servos ziehst du ab.
+
+## Eine Einstellung ändern
+
+1. Öffne MOTOR & ESC, dann PROGRAMMIEREN, dann die Zeile `AM32, Bluejay, BLHeli_S,
+   ESCape32`.
+2. Bei ZIEL steht J2-2. Tippe bei VERSORGUNG auf das Feld und wähle VON HAND. Das
+   heißt: Der Regler bekommt seine Spannung aus seinem Akku.
+3. Halte VERBINDEN 2 Sekunden. Der Akku ist noch ab, denn der Regler hört nur kurz nach
+   dem Anstecken zu.
+4. Sagt das Panel es an, stecke den Akku an und tippe auf VERSORGUNG EIN. Dafür hast
+   du 60 Sekunden.
+5. Die Einstellungen erscheinen. Tippe auf einen Wert und ändere ihn. Noch ist im
+   Regler nichts geändert.
+6. Tippe auf 1 WERTE SCHREIBEN. Die Zahl zählt deine Änderungen. Lies die Liste, dann
+   halte 2s HALTEN ZUM SCHREIBEN. Lass den Akku dabei stecken.
+7. Steht dort, dass geschrieben ist, tippe auf ZURÜCK und halte
+   2s HALTEN ZUM VERLASSEN.
+8. Ziehe den Akku ab.
+
+**Klappt es nicht?** Kommt keine Antwort, hat der Regler oft eine andere Software:
+[Die Seite liest keinen
+ESC](Problems-de.md#die-seite-esc-signalleitung-liest-keinen-esc-oder-liest-einen-den-sie-nicht-schreibt).
+
+## Extras
+
+- **DATEIEN:** eine Sicherung zurückholen oder einen zweiten Regler genauso
+  einstellen.
+- **NEU AUSLESEN:** die Werte noch einmal aus dem Regler holen.
+- **VERSORGUNG GESCHALTET:** Die RCbench versorgt den Regler über die XT60-Buchse
+  selbst und schaltet ihn im richtigen Moment ein. Dann ist kein Akku am Regler. An
+  der mittleren Reihe von J2 liegt dabei dieselbe Spannung.
+
+## Genauer
 
 Die Zeile trägt rechts die Bezeichnung `SIGNALLEITUNG`. Ihre Sitzung nutzt einen Gas-Slot oder einen DShot-Port. Die Zeile bleibt abgeblendet, bis der IOmcu `LINK_CAP_PROGRAM` meldet. Die Datenformate beschreibt [Die ESC-Einstellungsseiten](LinkEsc-de.md).
 

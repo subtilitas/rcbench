@@ -22,6 +22,7 @@
 #include "port_view.h"
 #include "render_esc_wire.h"
 #include "supply_screen.h"
+#include "ui_board.h"
 #include "ui_keypad.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -285,6 +286,9 @@ static void view_up(const char *view)
     v.pin[1] = 14u;
     v.pin[2] = 15u;
     v.pin[3] = 16u;
+    if (ui_board() == OUTBIND_BOARD_RBMOD) {
+        memcpy(v.pin, ui_board_roles()->prog, 4u);
+    }
     port_view_set(&v);
     supply_screen_put(7.4f, 1.0f);
     render_prog_supply(false);

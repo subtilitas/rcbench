@@ -2,14 +2,46 @@
 
 <sub>**English** · [Deutsch](YgeProgramming-de.md)</sub>
 
-Here you change single settings of a YGE ESC (electronic speed controller) over
-its telemetry cable. You need the ESC with no propeller on the motor, its own
-battery and best an SD card in the panel for the backup of the old values. Plug only
-telemetry signal and ground into J1. Unplug the throttle lead.
+![The page YGE ESCs with 3 numbers: PORT J1-1, POWER BY HAND, CONNECT](img/menu-yge.png)
 
-Open MOTOR & ESC from the menu, then PROGRAM, then `YGE ESCs`. First choose
-under PORT the place on J1 and under POWER `BY HAND`: YGE allows batteries
-only. Go on: [Connect](#connect).
+Here you read the settings of a YGE ESC (electronic speed controller) and change
+single values, for example the BEC voltage.
+
+## What you need
+
+- the YGE ESC. There is **no propeller** on the motor. Its mode is set already: setting
+  the mode changes all values, so it comes first.
+- its own battery. It stays unplugged until step 4.
+- best an SD card in the panel. The RCbench saves the old values on it.
+
+The **telemetry cable** of the ESC goes to the programming port (J1), the right one seen
+from the front, place 1 at the far left. Only signal (top) and minus (bottom) go to the
+RCbench. Unplug the throttle cable.
+
+## Change a setting
+
+1. Open MOTOR & ESC, then PROGRAM, then `YGE ESCs`.
+2. PORT reads J1-1. Tap the field at POWER and choose BY HAND. YGE allows only batteries
+   for the ESC.
+3. Hold CONNECT for 2 seconds.
+4. When the panel says so, plug the battery in and tap POWER IS ON. You have 60 seconds
+   for it.
+5. Choose a tab at the top, tap a value and change it. Nothing has changed in the ESC
+   yet.
+6. Hold WRITE 1 VALUES for 2 seconds. The number counts your changes. The RCbench saves the old values, writes, and reads
+   once more to check.
+7. Tap LEAVE.
+8. Unplug the battery.
+
+**It does not work?** [CONNECT ends with a line](Problems.md#connect-on-the-yge-esc-page-ends-with-a-line-about-the-port).
+
+## Extras
+
+- **FILES:** get a backup back.
+- **READ AGAIN:** get the values from the ESC once more.
+- **BOOT WAIT:** how long the RCbench waits for the ESC to start.
+
+## Details
 
 The row has `OPENYGE` on its right. Its session reads and writes the ESC's parameter table on the pin of a programming port. The row stays dimmed until the IOmcu reports `LINK_CAP_YGE` (bit 9). The link pages are described in [Programming for YGE ESCs](LinkYge.md), the wire and the table in [OpenYGE](OpenYGE.md).
 
