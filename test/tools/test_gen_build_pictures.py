@@ -46,15 +46,14 @@ def shape(texts):
 def test_both_languages_have_the_same_texts(gen):
     """No label stands in one language only."""
     for table in (gen.PARTS, gen.TERMINATION, gen.DIP, gen.CARRIER,
-                  gen.CONTINUITY, gen.VOLTAGE, gen.BOOT, gen.CABLES,
-                  gen.CASE):
+                  gen.CONTINUITY, gen.VOLTAGE, gen.USB_PANEL, gen.USB_CAN,
+                  gen.CABLES, gen.CASE):
         assert shape(table["en"]) == shape(table["de"])
 
 
 def test_every_arrow_has_its_label(gen):
     """The rows of arrows name keys of the texts."""
     for rows, texts in ((gen.CARRIER_ROWS, gen.CARRIER["de"][1]),
-                        (gen.BOOT_ROWS, gen.BOOT["de"][1]),
                         (gen.OPEN_ROWS, gen.CASE["de"]),
                         (gen.ALL_ROWS, gen.CASE["de"])):
         assert {row[0] for row in rows} <= set(texts)

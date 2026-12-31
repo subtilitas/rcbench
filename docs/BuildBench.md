@@ -89,20 +89,22 @@ Details: [Before the first power](BuildCarrier.md#before-the-first-power)
 
 ## 5. Load the software
 
-![The RP2350-CAN from above with 4 steps: plug the cable in fully, hold BOOT, press RESET briefly, let go of BOOT](img/build-boot.png)
-
 You install nothing on the PC and program nothing. The USB-C charger is not
 plugged in. The voltage comes from the PC here.
 
 1. On the PC, open the
    [flash page of the RCbench](https://subtilitas.github.io/rcbench/flash/) in
    Chrome or Edge.
-2. Connect the panel to the PC with a USB cable.
+2. ![The rear side of the panel, a USB-C cable goes from one of its two sockets to the PC](img/build-usb-panel.png)
+
+   Connect the panel to the PC with a USB cable. Both sockets work.
 3. Click "Install or update the panel", then CONNECT.
 4. The browser opens a small window. Click the board there and confirm.
 5. Click WRITE and wait until "Done" shows. Leave the cable plugged in until
    then.
-6. Plug the USB cable from the PC fully into the RP2350-CAN. Then hold BOOT,
+6. ![The carrier with the USB-C cable in the RP2350-CAN and not in the purple USB-C board, beside it enlarged: 1 plug in the cable, 2 hold BOOT, 3 press RESET, 4 let go of BOOT](img/build-usb-can.png)
+
+   Plug the USB cable from the PC fully into the RP2350-CAN. Then hold BOOT,
    press RESET briefly and let go of BOOT.
 7. Click "Install the IOmcu", then "IOmcu on the rbmod carrier". Then again
    CONNECT, click the board, WRITE.
