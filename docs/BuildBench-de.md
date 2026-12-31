@@ -218,13 +218,13 @@ Einzelheiten:
 
 ## Wie geht es weiter?
 
-Die RCbench ist aufgebaut. Schalte sie ein. Erscheint die Startseite mit den
-Kacheln, kommt als Nächstes [das erste Servo](FirstServo-de.md): Schritt für
-Schritt mit Bildern. Klappt etwas nicht:
+Die RCbench ist aufgebaut. Weiter geht es mit [dem ersten Start](FirstRun-de.md):
+einschalten und das Panel auf Deutsch stellen. Danach kommt [das erste
+Servo](FirstServo-de.md). Klappt etwas nicht:
 [Probleme und Lösungen](Problems-de.md).
 
 Wer nachmessen will, findet jede Prüfung auf der Seite
-[Erster Lauf](FirstRun-de.md).
+[Der erste Start](FirstRun-de.md#genauer).
 
 ## Unterwegs mit der RCbench
 

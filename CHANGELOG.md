@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Home](docs/Home.md) leads a beginner in 6 steps from building RCbench to the first motor, in English and
+  German. Add-on devices and technical pages follow. [The first start](docs/FirstRun.md) shows what a correct start looks like
+  and how to change the panel to German. The [glossary](docs/Glossary.md) explains each word in one sentence.
+- Documentation: [Your first motor](docs/FirstMotor.md), in English and German, leads from the plug of the ESC (electronic speed
+  controller) to the first throttle, with pictures: no propeller, the red wire free, the battery on last and off first.
+- Documentation: MOTOR & ESC, SUPPLY, RECEIVER, LOGS and FILES in [Screens](docs/Screens-bench.md) and the pages on programming
+  ESCs and on receivers open with a numbered picture and the first steps. The details follow below.
+  `hardware/carrier/menu_pictures.py` and `start_pictures.py` draw the pictures.
+- Documentation: the [module overview](docs/Nodes.md) opens with a table of what each module is good for and one procedure to
+  connect any of them. The page of each module opens with what it needs, how to connect it once and the first use. The SETUP
+  page says tile by tile what a beginner has to change.
+- Documentation: [Problems and solutions](docs/Problems.md) begins with five problems of a first start. 106, 107 and 108 are new:
+  nothing moves at the servo port, nothing moves at the programming port, the panel stays dark.
+- Web help: the pages of the menu, SERVO and SUPPLY begin with plain steps.
+- Documentation: the [model page](docs/Planes.md) names the places of J1 and says that the automatic test does not run there. The
+  SETUP page names the third INA228 source, SERVO NODE.
 - Documentation: [Your first servo](docs/FirstServo.md), in English and German, leads a beginner to the first movement: the
   servo port (J2) prepared once, a servo plugged in, moved on LIVE and switched off in 8 steps, then SWEEP and a load test with
   a bottle of water. Each step on the panel has a picture with numbers. Home, the sidebar, the README and

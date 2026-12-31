@@ -207,11 +207,11 @@ Details: [Screws for the case](BuildCarrier.md#screws-for-the-case),
 
 ## What comes next?
 
-The RCbench is built. Switch it on. When the start page with its tiles appears, go
-on with [your first servo](FirstServo.md): step by step, with pictures. If
-something does not work: [Problems and solutions](Problems.md).
+The RCbench is built. Go on with [the first start](FirstRun.md): switch it on and
+choose the language. Then comes [your first servo](FirstServo.md). If something
+does not work: [Problems and solutions](Problems.md).
 
-If you want to measure everything, [First run](FirstRun.md) has each check.
+If you want to measure everything, [The first start](FirstRun.md#details) has each check.
 
 ## On the go with the RCbench
 
