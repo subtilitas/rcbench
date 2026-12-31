@@ -2,18 +2,77 @@
 
 <sub>[English](Balance.md) · **Deutsch**</sub>
 
-BALANCE hilft dir, einen Propeller oder Impeller auszuwuchten. Die Seite zeigt,
-an welche Stelle ein Ausgleichsgewicht gehört. Du brauchst das
-[Auswuchtmodul](Nodes-de.md), ein kleines Gerät, das am Motorträger die
-Vibration misst und seine Werte per Bluetooth sendet. Ohne das Modul zeigt die
-Seite nur Beispielwerte und das Wort SIMULIERT.
+![BALANCE, Reiter PRÜFGESTELL: der Sensor sitzt am Motorträger, der zweite Sensor schaut auf einen Strich an der Motorglocke](img/de/balance-rig.png)
 
-Stelle zuerst die Zahl der Blätter ein und wähle PROPELLER oder EDF (Impeller).
-Lies dann, wohin die Sensoren kommen:
-[am Prüfstand](#sensorplatzierung-am-prüfstand) oder
-[am fertigen Modell](#sensorplatzierung-am-fertigen-modell). Danach geht es
-Schritt für Schritt weiter:
-[Messen mit dem Auswuchtmodul](#messen-mit-dem-auswuchtmodul).
+BALANCE hilft dir, einen Propeller oder Impeller auszuwuchten. Das Panel sagt
+dir, an welche Stelle ein Ausgleichsgewicht gehört und wie schwer es sein muss.
+Danach läuft der Motor ruhiger.
+
+## Was du brauchst
+
+- **Das Auswuchtmodul.** Das ist ein kleines Zusatzgerät: ein Sensor am Kabel und
+  ein Kasten mit eigenem Akku ([Die Module](Nodes-de.md)). Ohne das Modul zeigt
+  die Seite nur Beispielwerte und das Wort SIMULIERT.
+- **Einen fest montierten Motor,** der auf MOTOR & ESC schon läuft
+  ([Motor & ESC](Screens-bench-de.md#motor--esc)).
+- **Ein Testgewicht von 0,50g,** zum Beispiel ein Stück Klebeband, auf einer
+  Feinwaage abgewogen.
+- **Einen Lackstift** für einen Strich auf der Motorglocke.
+
+## Einmal mit dem Panel verbinden
+
+1. Drücke am Modul RESET. Seine Leuchte blinkt blau: Es wartet auf das Panel.
+   Öffne am Panel im Menü SETUP > WIRELESS. Tippe links auf AUSWUCHTMODUL.
+2. Stelle Auswuchtmodul mit `>` auf EIN. Warte, bis links nicht länger BLUETOOTH
+   STARTET steht.
+3. Tippe auf Modul suchen und warte 10s.
+4. Tippe auf dein Modul, dann auf BINDEN.
+5. Tippe oben links auf SEARCH, dann auf SPEICHERN. In der linken Liste steht BERICHTET.
+
+## Die Sensoren anbringen
+
+1. Schraube den Vibrationssensor fest an den Motorträger, so nah am Motor wie
+   möglich. Schaumstoff oder weiches Klebeband dämpft und verfälscht die Messung.
+2. Mach einen Strich auf die Motorglocke, in einer Linie mit Blatt 1. Hell auf
+   dunkler Glocke, dunkel auf heller Glocke.
+3. Richte den zweiten Sensor auf diesen Strich. So weiß das Panel, wo Blatt 1
+   gerade ist.
+
+An einem fertigen Modell sitzt der Sensor auf dem Motorspant:
+[Sensorplatzierung am fertigen Modell](#sensorplatzierung-am-fertigen-modell).
+
+## Das erste Auswuchten
+
+![WUCHTEN auf MOTOR & ESC: oben der nächste Schritt in Grün, darunter REFERENZ und TEST 0°](img/de/motor-balance-step1.png)
+
+Stell dich nie neben den laufenden Propeller, immer dahinter.
+
+1. Öffne im Menü MOTOR & ESC, bleib auf LIVE und tippe auf WUCHTEN.
+2. Wähle PROPELLER oder EDF (Impeller), die Zahl der Blätter und 2 LÄUFE.
+3. Halte ARM (einschalten) 2s. Gib so viel Gas, dass der Motor gleichmäßig läuft,
+   und merk dir den Wert.
+4. Tippe auf REFERENZ und warte 2s. Tippe dann auf DISARM (ausschalten).
+5. Klebe das Testgewicht auf Blatt 1.
+6. Halte ARM 2s, gib dasselbe Gas wie vorher und tippe auf TEST 0°. Warte 2s und
+   tippe auf DISARM.
+7. Die Zeile oben sagt das Ergebnis, zum Beispiel `FERTIG: TESTMASSE AB, 0.35g
+   HINZU ZWISCHEN 1 UND 2`. Nimm das Testgewicht ab und klebe das
+   Ausgleichsgewicht an diese Stelle.
+8. Zur Kontrolle: Tippe auf LÖSCHEN und miss noch einmal ab Schritt 3.
+
+Die grüne Taste ist immer die, die als Nächstes dran ist.
+
+## Extras
+
+- **Ohne den zweiten Sensor:** Wähle 4 LÄUFE. Dann klebst du das Testgewicht
+  nacheinander an drei Stellen. Bei zwei Blättern geht auch
+  [3 LÄUFE](#drei-läufe-ohne-index).
+- **Ein anderes Testgewicht:** Stelle sein Gewicht unter SETUP > WIRELESS >
+  AUSWUCHTMODUL > Testmasse ein.
+- **Die Kachel BALANCE im Menü** zeigt dieselbe Stelle groß am Propeller und zwei
+  Bilder zum Anbringen der Sensoren.
+
+## Genauer
 
 Ein Auswuchtergebnis besteht aus einem Betrag und einem Winkel. Das
 Verfahren nutzt einen Vibrationssensor und optional einen Indexsensor mit

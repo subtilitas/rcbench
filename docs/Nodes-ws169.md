@@ -2,6 +2,25 @@
 
 <sub>**English** · [Deutsch](Nodes-ws169-de.md)</sub>
 
+![Computer picture: the rectangular node in its case with the clip](../hardware/mechanical/renders/casing/lcd169_case_assembled.png)
+
+This is the rectangular version of the angle node: you clip it onto a control surface
+and read the angle. How to connect and use it: [The angle node](Nodes-angle.md). This
+page says what holds for the rectangular version alone.
+
+- **Switch on:** Hold PWR until the screen lights up.
+- **Screen dark or lit:** Press PWR briefly.
+- **Switch off:** Hold PWR for 5s, let go and tap OFF.
+- **Charge:** Plug in a USB-C cable. The battery stays in the node.
+- **Plug the battery in for the first time:** The red wire must be on the side with
+  the print +. The board has no protection against the wrong way round
+  ([Check the polarity](AmazonParts.md#check-the-polarity-of-the-battery)).
+
+As an extra the same node measures voltage and current of a motor too, with a measuring
+board: [The power node](Nodes.md#the-power-node).
+
+## Details
+
 The 1.69 node is the node image on the Waveshare
 ESP32-S3-Touch-LCD-1.69: an ESP32-S3R8 (8MB PSRAM in the package, 16MB
 flash) with a 1.69" IPS display of 240 × 280 pixels with rounded corners

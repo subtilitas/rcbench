@@ -2,6 +2,99 @@
 
 <sub>[English](Nodes.md) · **Deutsch**</sub>
 
+Module sind kleine Zusatzgeräte für die RCbench. Sie senden ihre Werte per
+Bluetooth an das Panel, ohne Kabel. Alle Module sind Extras: Die RCbench läuft
+auch ohne sie. Hol dir eines erst, wenn du genau das messen oder steuern
+willst.
+
+## Welches Modul hilft mir wobei?
+
+| Modul | Wofür es gut ist | Ohne das Modul | Weiter |
+| --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/casing/lcd169_case_assembled.png" alt="Computerbild: das Winkelmodul mit seiner Klammer" width="160"><br>**Winkelmodul** | Du klemmst es auf ein Ruder. Es misst, wie weit sich das Ruder dreht. | Servos laufen und lassen sich einstellen; der Winkel des Ruders fehlt. | [Das Winkelmodul](Nodes-angle-de.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/casing/display_node_xt60_case.png" alt="Computerbild: das Leistungsmodul mit Bildschirm und gelbem Akkustecker" width="160"><br>**Leistungsmodul** | Du steckst es zwischen Akku und Motorregler. Es misst Spannung, Strom und Leistung des Motors. | Der Motor läuft; diese drei Messwerte fehlen, wenn dein Motorregler sie nicht selbst sendet. | [Das Leistungsmodul](#das-leistungsmodul) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/balance_node_extra_2m.png" alt="Computerbild: das Auswuchtmodul, links der Sensor am Kabel, rechts der Kasten" width="160"><br>**Auswuchtmodul** | Es misst, wie stark Motor und Propeller vibrieren. Das Panel sagt dir, wohin das Ausgleichsgewicht gehört. | BALANCE zeigt nur Beispielwerte. | [Auswuchten](Balance-de.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/es3c28p.png" alt="Computerbild: der Bildschirm des Servo Moduls, ohne die Platine mit den Steckern" width="160"><br>**Servo Modul(9x)** | Es hat 9 weitere Plätze für Servos, S1 bis S9. Praktisch bei einem ganzen Modell. | Du steckst die Servos an J1 oder J2, je 4 Plätze. | [Das Servo Modul](RemoteServo-de.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/wit_imu.png" alt="Computerbild: der Bewegungssensor" width="160"><br>**Bewegungssensor (IMU)** | Ein fertig gekaufter Sensor, der wie das Winkelmodul den Winkel eines Ruders misst. | Wie beim Winkelmodul. Du brauchst nur eines von beiden. | [Die Bluetooth-IMU](IMU-de.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/m5dial.png" alt="Computerbild: das Dial, ein runder Drehknopf" width="160"><br>**Dial** | Ein Drehknopf ohne Kabel. Damit stellst du Gas oder Servo feiner als mit dem Finger. | Du stellst alles auf dem Panel. | [Das Dial](Dial-de.md) |
+
+Beim Servo Modul zeigt das Bild nur den Bildschirm, ohne die Platine mit den
+Steckern.
+
+## Ein Modul mit dem Panel verbinden
+
+![SEARCH: zwei gefundene Module, rechts AKTUALISIEREN und BINDUNG LÖSEN](img/de/setup-wireless-search.png)
+
+Das machst du einmal je Modul. Danach findet das Panel es von selbst wieder.
+
+1. Schalte die RCbench und das Modul ein. Ein kleines Modul ohne Bildschirm weckst
+   du mit seiner Taste RESET. Oben auf dem Panel steht SAFE
+   (Ruhezustand, kein Signal).
+2. Tippe im Menü auf SETUP, dann auf WIRELESS.
+3. Tippe links auf den Namen des Moduls, zum Beispiel LEISTUNGSMODUL.
+4. Stelle die oberste Zeile mit `>` auf EIN. Warte, bis links nicht länger
+   BLUETOOTH STARTET steht.
+5. Tippe auf Modul suchen. Beim Bewegungssensor heißt die Zeile Sensor suchen,
+   beim Dial Dial suchen. Die Suche dauert 10s.
+6. Tippe auf das gefundene Gerät, dann auf BINDEN.
+7. Tippe oben links auf SEARCH, dann auf SPEICHERN. Steht dort schon
+   GESPEICHERT, ist es erledigt.
+
+Findet die Suche nichts: Hol das Modul näher, schalte es aus und wieder ein und
+tippe auf AKTUALISIEREN. Das Servo Modul braucht danach noch einen zweiten
+Schritt, das Koppeln: [Das Servo Modul](RemoteServo-de.md#einmal-verbinden).
+
+## Das Leistungsmodul
+
+![Der Bildschirm des Leistungsmoduls: Spannung, Strom und Leistung, daneben der höchste und der tiefste Wert](img/de/node-values.png)
+
+Das Leistungsmodul zeigt, wie viel dein Motor aus dem Akku holt: Spannung in
+Volt, Strom in Ampere und Leistung in Watt. Du siehst zum Beispiel, ob ein
+anderer Propeller den Motorregler überlastet.
+
+**Was du brauchst:** das Leistungsmodul, einen fest montierten Motor mit
+Motorregler und Akku. Das Modul kommt in die Leitung zwischen Akku und
+Motorregler. Die Bauform mit Bildschirm bekommt ihre Versorgungsspannung aus
+demselben Akku.
+
+**Die erste Messung:**
+
+1. Nimm den Propeller ab. Der Akku ist noch nicht angesteckt.
+2. Stecke den Motorregler an den Ausgang des Moduls und danach den Akku an den Eingang.
+   Der Bildschirm des Moduls geht an.
+3. Verbinde das Modul: SETUP > WIRELESS > LEISTUNGSMODUL, die Schritte
+   [oben](#ein-modul-mit-dem-panel-verbinden).
+4. Stelle in derselben Liste INA228-Quelle mit `>` auf NODE. Damit nimmt das
+   Panel die Messwerte des Moduls. Hat deine Messplatine XT90-Stecker, stelle
+   Modul-Shunt auf 500. Tippe auf SPEICHERN.
+5. Öffne im Menü MOTOR & ESC. Rechts stehen SPANN., STROM und LEIST.
+6. Halte ARM (einschalten) 2s und gib langsam Gas. Strom und Leistung steigen.
+7. Tippe auf DISARM (ausschalten).
+
+Wie du den Motorregler selbst anschließt, steht unter
+[Motor & ESC](Screens-bench-de.md#motor--esc).
+
+**Willst du wieder ohne das Modul arbeiten,** stelle INA228-Quelle zurück auf
+WIRED. Sonst lässt sich der Motor nicht einschalten, weil das Panel auf die
+Messwerte wartet.
+
+### Extras
+
+- **Andere Messplatine:** Im Modul sitzt eine Messplatine. Stelle Modul-Shunt
+  auf die Zahl, die zu ihr gehört, sonst stimmt der Strom nicht. Ab Werk passt
+  die Einstellung zur Platine von MATEK (200). Die Platine mit XT90-Steckern
+  braucht 500; sie zeigt nur etwa ein Drittel der echten Spannung. Alle Werte:
+  [Die Teile des Leistungsmoduls](#die-teile-des-leistungsmoduls).
+- **Andere Bauform:** Es gibt das Leistungsmodul auch klein und ohne Bildschirm
+  und als [rundes Modul](Nodes-round-de.md). Beide haben einen eigenen kleinen
+  Akku.
+- **Mehr auf dem Bildschirm:** Kurven, Licht und Namen stellst du am Modul ein:
+  [Die eigenen Einstellungen der Module](Nodes-setup-de.md).
+- **Blaues Blinken:** Ein kleines Modul ohne Bildschirm wartet auf das Panel:
+  [Die Status-LED](Nodes-led-de.md).
+
+## Genauer
+
 Ein Sensormodul ist ein ESP32-C6-Board an einer eigenen LiPo-Zelle, das
 fertige Messwerte über Bluetooth LE (Low Energy, BLE) sendet. Es hat kein
 Kabel zum Prüfstand. Das Leistungsmodul liest ein INA228-Board im

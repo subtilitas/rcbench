@@ -2,6 +2,32 @@
 
 <sub>[English](Nodes-setup.md) · **Deutsch**</sub>
 
+![Das eigene SETUP des Leistungsmoduls: NAME, ANZEIGE und LICHT](img/de/node-setup-list.png)
+
+Hier geht es um das Leistungsmodul mit Bildschirm: was sein Bildschirm zeigt und was
+du am Modul selbst einstellst. Das meiste kann bleiben, wie es ist. Hast du das
+Modul noch nicht verbunden, beginne hier:
+[Das Leistungsmodul](Nodes-de.md#das-leistungsmodul).
+
+## So kommst du in die Einstellungen
+
+1. Schalte das Modul aus und wieder ein.
+2. Tippe innerhalb von 10s auf SETUP.
+3. Tippe auf eine Zeile und wähle den Wert. SEITE 2 zeigt weitere Zeilen.
+4. Tippe auf SPEICHERN.
+
+| Zeile | Was du dort einstellst | Musst du das? |
+| --- | --- | --- |
+| NAME | einen eigenen Namen, zum Beispiel für zwei gleiche Module | nein |
+| SHUNT | die Zahl der Messplatine im Modul; nur damit stimmt der Strom | nur mit einer anderen Platine als der von MATEK |
+| INA228-ADRESSE | an welcher Adresse die Messplatine antwortet | nein, AUTO findet sie |
+| INA228-MESSBEREICH | wie fein das Modul den Strom misst | nein, AUTO passt |
+| ANZEIGE | Zahlen oder eine Kurve | nach Geschmack |
+| LICHT | einen Leuchtstreifen, wenn du einen angebaut hast | nein |
+| I2C-SCAN | nichts; das Modul sucht nur, welche Bauteile antworten | nur bei der Fehlersuche |
+
+## Genauer
+
 Diese Seite beschreibt die Bildschirme des Anzeigemoduls: das Messbild (den
 Wertebildschirm oder den Graphbildschirm), den Startbildschirm und das
 eigene SETUP des Moduls. Sie beschreibt auch

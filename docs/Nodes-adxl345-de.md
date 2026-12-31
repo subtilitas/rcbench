@@ -2,6 +2,16 @@
 
 <sub>[English](Nodes-adxl345.md) · **Deutsch**</sub>
 
+Das ist die einfachere Bauform des Auswuchtmoduls zum Selbstbauen. Sie misst nur die
+Vibration und braucht keinen Strich auf der Motorglocke. Dafür läuft der Motor zum
+Auswuchten öfter: 3 Läufe bei zwei Blättern, sonst 4.
+
+Verbinden und auswuchten: [Auswuchten](Balance-de.md). Wähle dort 3 LÄUFE oder
+4 LÄUFE statt 2 LÄUFE. Zum Bauen brauchst du einen Lötkolben und die Teile in der
+ersten Tabelle.
+
+## Genauer
+
 Das ADXL345-Modul ist das Auswuchtmodul mit einem Breakout ADXL345 an SPI
 (Serial Peripheral Interface) und sonst nichts: kein TCRT5000, kein Index.
 Es läuft mit dem Image des Auswuchtmoduls. Beim Start liest das Image

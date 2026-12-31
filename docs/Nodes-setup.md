@@ -2,6 +2,31 @@
 
 <sub>**English** · [Deutsch](Nodes-setup-de.md)</sub>
 
+![The power node's own SETUP: NAME, SCREEN and LIGHT](img/node-setup-list.png)
+
+This page is about the power node with a screen: what its screen shows and what you
+set on the node itself. Most of it can stay as it is. If the node is not connected
+yet, start here: [The power node](Nodes.md#the-power-node).
+
+## How to open the settings
+
+1. Switch the node off and on.
+2. Tap SETUP within 10s.
+3. Tap a row and choose the value. PAGE 2 shows more rows.
+4. Tap SAVE.
+
+| Row | What you set there | Do you have to? |
+| --- | --- | --- |
+| NAME | a name of your own, for example for two equal nodes | no |
+| SHUNT | the number of the measuring board in the node; the current is right only with it | only with a board other than MATEK's |
+| INA228 ADDRESS | the address at which the measuring board answers | no, AUTO finds it |
+| INA228 RANGE | how finely the node measures the current | no, AUTO fits |
+| SCREEN | figures or a curve | as you like |
+| LIGHT | a light strip, if you fitted one | no |
+| I2C SCAN | nothing; the node looks for the parts that answer | only when you look for a fault |
+
+## Details
+
 This page holds the display node's screens: the meter (the values screen or
 the graph screen), the boot splash and the node's own SETUP. It also holds the settings every node keeps itself
 (NAME, INA228 ADDRESS, SHUNT), how the panel writes them over the link, and

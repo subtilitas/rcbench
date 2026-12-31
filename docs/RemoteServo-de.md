@@ -2,15 +2,83 @@
 
 <sub>[English](RemoteServo.md) · **Deutsch**</sub>
 
-Das Servo Modul gibt dir 9 weitere Plätze für Servos, S1 bis S9, ohne Kabel zur
-RCbench. Das lohnt sich, wenn viele Servos auf einmal angesteckt sind, zum
-Beispiel die eines ganzen Modells. Du brauchst das Servo Modul mit eigener
-Versorgung. Alle 9 Plätze bekommen dieselbe Spannung.
+![SERVO MODUL auf dem Panel: die 9 Plätze S1 bis S9 mit Spannung und Strom](img/de/snode.png)
 
-Verbinde es zuerst einmal mit dem Panel: SETUP > WIRELESS > SERVO MODUL
-([Die Verbindung](#die-verbindung)). Danach stehen S1 bis S9 auf SERVO in
-derselben Liste PORT wie J1 und J2. Einschalten bestätigst du auch am Modul
-selbst: [Was eine Aufgabe braucht](#was-eine-aufgabe-braucht).
+Das Servo Modul(9x) gibt dir 9 weitere Plätze für Servos, S1 bis S9, ohne Kabel
+zur RCbench. Das lohnt sich, wenn viele Servos auf einmal angesteckt sind, zum
+Beispiel die eines ganzen Modells. Es ist ein Extra: Für einzelne Servos genügen
+J1 und J2.
+
+## Was du brauchst
+
+- **Das Servo Modul(9x)** mit eigener Versorgungsspannung. Das Panel und seine
+  Netzteile dürfen es beim Verbinden nicht versorgen.
+- **Passende Servos.** Alle 9 Plätze bekommen dieselbe Spannung, 0,8 bis 8,4V. Bei
+  mehr als 4,0A an einem Platz schaltet das Modul alles ab.
+
+Auf dem Modul und auf dem Panel heißt der gemeinsame Plusanschluss aller 9 Plätze
+SCHIENE.
+
+## Einmal verbinden
+
+![SETUP > WIRELESS, links ist SERVO MODUL gewählt, rechts die Zeilen zum Suchen und Koppeln; hier läuft das Modul schon](img/de/setup-wireless-srv.png)
+
+Zuerst findet das Panel das Modul:
+
+1. Öffne am Panel im Menü SETUP > WIRELESS. Tippe links auf SERVO MODUL.
+2. Stelle Servo Modul mit `>` auf EIN. Warte, bis links nicht länger BLUETOOTH
+   STARTET steht.
+3. Tippe auf Modul suchen, warte 10s, tippe auf dein Modul und auf BINDEN.
+4. Tippe oben links auf SEARCH, dann auf SPEICHERN.
+
+Dann koppelst du beide. Erst danach darf das Panel am Modul Servos einschalten:
+
+![Der Startbildschirm des Moduls mit der Taste MENÜ](img/de/node-srv-splash.png)
+
+1. Schalte das Modul aus und wieder ein. Tippe am Modul innerhalb von 10s auf MENÜ.
+2. Tippe auf BOND und halte KOPPELN 2s.
+3. Halte innerhalb von 30s am Panel Modul koppeln 2s.
+4. Beide zeigen dieselbe Zahl. Halte am Modul GLEICHE ZAHL 2s und am Panel Gleiche
+   Zahl 2s. Am Panel steht BONDED (gekoppelt).
+
+## Das erste Servo bewegen
+
+![SERVO MODUL, Reiter TEST](img/de/snode-test.png)
+
+Der Test bewegt das Servo mit 4,8V und danach mit 6,0V. Nimm ein Servo, das 6,0V
+verträgt.
+
+1. Stecke das Servo an S1. Das Servohorn muss frei drehen können.
+2. Öffne im Menü SERVO, dann SERVO MODUL. Tippe unter KANÄLE bei S1 auf die Quelle
+   und wähle BENCH. Damit steuert das Panel diesen Platz, nicht ein Empfänger.
+3. Öffne im Menü SETUP > OUTPUTS. Tippe links auf SERVO MODUL, wähle als Protokoll
+   SERVO PWM und tippe auf S1. Warte auf GESCHRIEBEN.
+4. Geh zurück zu SERVO > SERVO MODUL und tippe auf TEST.
+5. Tippe auf KANÄLE und wähle nur S1.
+6. Halte `2s HALTEN: ARM + START`. Das Servo bewegt sich. Rechts steht danach, wie
+   viel Strom es zieht und ob es bestanden hat.
+
+STOP am Panel schaltet auch das Modul aus. Fragt das Modul auf seinem eigenen
+Bildschirm nach, halte dort 2s.
+
+## Was du damit noch machen kannst
+
+- **Ein ganzes Modell einstellen:** SERVO > MODELL führt dich Servo für Servo
+  durch: [Modelle](Planes-de.md).
+- **Ein Servo von Hand bewegen:** S1 bis S9 stehen auf SERVO in derselben Liste PORT
+  wie J1 und J2. Was du vorher einschalten musst:
+  [Was eine Aufgabe braucht](#was-eine-aufgabe-braucht).
+- **Servos programmieren:** KST, Chaservo und Hitec gehen auch an S1 bis S9.
+
+## Extras
+
+- **Der Bildschirm am Modul** zeigt Strom und Spannung jedes Platzes:
+  [Der Bildschirm des Servo Moduls](Nodes-servo-de.md).
+- **Mit Empfänger:** Das Modul kann die Signale deines Empfängers an die Servos
+  weitergeben, solange es ARMED (eingeschaltet) ist. Auf dem Panel heißt diese
+  Quelle PASS-THROUGH.
+
+## Genauer
 
 Das Servo Modul ist
 eine ES3C28P-Displayplatine neben einem zweiten IOmcu: Board 4, der

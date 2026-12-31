@@ -2,6 +2,79 @@
 
 <sub>[English](Nodes-angle.md) · **Deutsch**</sub>
 
+![Computerbild: das Winkelmodul in seinem Gehäuse, unten die blaue Klammer](../hardware/mechanical/renders/casing/lcd169_case_assembled.png)
+
+Das Winkelmodul misst, wie weit sich ein Ruder dreht. Du klemmst es auf das
+Ruder, bewegst das Ruder und liest den Winkel in Grad ab. So stellst du zum
+Beispiel beide Querruder auf denselben Ausschlag ein. Es ist ein Extra: Servos
+bewegen und einstellen kannst du auch ohne das Modul.
+
+## Was du brauchst
+
+- **Das Modul** mit geladenem Akku. Es lädt über seine USB-C-Buchse. Es gibt eine
+  eckige und eine runde Bauform; beide messen gleich.
+- **Die Klammer,** die zu deinem Ruder passt: 2 bis 5mm oder 5 bis 9mm Dicke. Die
+  Zahl steht auf der Klammer.
+- **Ein Modell mit waagerechtem Scharnier.** Das Modul misst gegen die
+  Schwerkraft. Für das Seitenruder legst du das Modell auf die Seite.
+
+## Einmal vorbereiten, am Modul
+
+1. Halte die Taste PWR, bis der Bildschirm leuchtet.
+2. Tippe innerhalb von 10s auf SETUP.
+3. Nur bei der runden Bauform: Tippe auf MODUL, dann auf ROLLE und wähle WINKEL.
+   Tippe auf SPEICHERN. Das Modul startet neu; tippe wieder innerhalb von 10s auf
+   SETUP.
+4. Tippe auf KALIBRIEREN. Lege das Modul nacheinander auf seine 6 Seiten, wie der
+   Bildschirm es sagt, und halte es jeweils 2s still. Danach misst es genauer.
+
+## Einmal mit dem Panel verbinden
+
+![SETUP > WIRELESS, links ist WINKELMODUL gewählt, rechts stehen seine Zeilen](img/de/setup-wireless-ang.png)
+
+1. Öffne am Panel im Menü SETUP > WIRELESS. Tippe links auf WINKELMODUL.
+2. Stelle Winkelmodul mit `>` auf EIN. Warte, bis links nicht länger BLUETOOTH
+   STARTET steht.
+3. Tippe auf Modul suchen und warte 10s.
+4. Tippe auf dein Modul, dann auf BINDEN.
+5. Tippe oben links auf SEARCH, dann auf SPEICHERN. In der linken Liste steht SENDET WINKEL.
+
+## Den ersten Winkel messen
+
+![RUDER: oben links der Ausschlag, darunter NULLPUNKT, rechts die Zeile WINKEL](img/de/servo-rudder.png)
+
+Dafür brauchst du kein Servo an der RCbench. Du bewegst das Ruder von Hand.
+
+1. Klemme das Modul flach auf das Ruder, eine Kante parallel zum Scharnier.
+2. Öffne im Menü SERVO, dann RUDER.
+3. Tippe rechts auf die Zeile WINKEL und wähle dein Modul.
+4. Stelle das Ruder gerade und tippe auf NULLPUNKT. Nach dem Einschalten wärmt
+   sich das Modul auf, mindestens 2min. So lange lehnt das Panel NULLPUNKT ab.
+5. Bewege das Ruder. AUSSCHLAG zeigt den Winkel in Grad.
+
+Bleibt der Winkel fast gleich, obwohl sich das Ruder dreht, liegt das Scharnier
+längs der anderen Kante des Moduls. Stelle dann SETUP > WIRELESS > WINKELMODUL >
+Modul-Achse von X auf Y.
+
+## Was du damit noch machen kannst
+
+- **RUDER** bewegt das Servo und zeigt dazu Winkel und Weg des Ruders:
+  [Servoverfahren](Servo-de.md).
+- **RUDER AUTO** stellt ein programmierbares Servo so ein, dass das Ruder deinen
+  Winkel erreicht: [AUTO-Endpoints](Servo-de.md#auto-endpoints).
+- **MODELL** macht das für alle Ruder eines Modells nacheinander:
+  [Modelle](Planes-de.md).
+
+## Extras
+
+- **Ohne Panel messen:** Das Modul zeigt den Winkel auch auf dem eigenen
+  Bildschirm, mit eigener Taste NULLPUNKT:
+  [Die Bildschirme des runden Moduls](Nodes-round-de.md).
+- **Selbst bauen:** Teile, Gehäuse und Klammern stehen unter
+  [Teile und Montage](#teile-und-montage).
+
+## Genauer
+
 Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85
 ([Die Bildschirme des runden Moduls](Nodes-round-de.md)) oder
 ESP32-S3-Touch-LCD-1.69 ([Das 1.69-Modul](Nodes-ws169-de.md)) in der Rolle

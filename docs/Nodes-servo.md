@@ -2,6 +2,29 @@
 
 <sub>**English** · [Deutsch](Nodes-servo-de.md)</sub>
 
+![The servo node's screen with 3 places: the curve of the current at the top, one tile per place below](img/node-srv-3.png)
+
+The servo node(9x) has a small touch screen of its own. It shows how much current
+every servo draws, and lets you switch everything off. There is little to operate
+there: you set things on the panel.
+
+If the node is not connected yet, start here:
+[The servo node](RemoteServo.md#connect-it-once).
+
+## What you can do on the screen
+
+- **Read:** Every tile is a place, S1 to S9. It shows voltage, signal and current.
+  Tap a tile for more values.
+- **Switch off:** RAIL OFF takes the voltage from all servos at once. The rail is the
+  common plus of all 9 places.
+- **Confirm switching on:** If the node asks, hold the button for 2s.
+- **Set:** After switching on, the MENU button is there for 10s. Behind it are BOND
+  (pair the panel), LANGUAGE, BRIGHTNESS and RESTART.
+
+If you miss the 10s, switch the node off and on.
+
+## Details
+
 The servo node's ES3C28P ([The servo node](Nodes.md#the-servo-node)) shows
 the outputs of the IOmcu it polls on its 320x240 touch screen: board 3,
 the Core2350B, or board 4, the servo node(9x)'s RP2354B. The screen reads

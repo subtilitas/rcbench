@@ -2,23 +2,30 @@
 
 <sub>**English** · [Deutsch](Planes-de.md)</sub>
 
+![A glider on the panel: every servo is a dot at its surface](img/plane-edit.png)
+
 A plane has up to 16 servos. Each has to turn its surface by the right angle
 and must not press against a stop. PLANE does that for the whole plane: it keeps
 which servo sits where, runs the servos one after the other, writes the end
 points into them and shows left against right at the end.
 
-You need the bench with an SD card in the panel, the plane with its servos
-built in, and for the angles the [angle node](Nodes-angle.md): a small wireless
-display that lies on the surface and measures how far it turns. The servos plug
-into the bench, 4 at a time, or into a
-[servo node(9x)](RemoteServo.md), 9 at a time. The bench writes end points into servos of KST, Chaservo and
-Hitec; it finds the stops of any servo.
+**What you need:**
+
+- the RCbench with an SD memory card in the panel;
+- the plane with its servos built in. They plug into the programming port (J1), 4 at
+  a time. It always gives 5V;
+- only if you want to set angles: the [angle node](Nodes-angle.md), a small add-on
+  device that lies on the surface and measures how far it turns.
+
+The RCbench writes end points into servos of KST, Chaservo and Hitec. It finds the
+stops of any servo. As an extra, a [servo node(9x)](RemoteServo.md) takes 9 servos at
+a time.
 
 Before you plug a servo in:
 
 - unplug the plane's own battery, and take the propeller off or unplug the motor
   controller from the motor;
-- take the servo leads out of the receiver. The bench alone feeds and moves the
+- take the servo leads out of the receiver. The RCbench alone feeds and moves the
   servos.
 
 The next ten steps go from the plane to servos that are set. Behind them,
@@ -36,8 +43,8 @@ For servos on the table there is SERVOS, NO PLANE.
 ![The questions of a new plane](img/plane-new.png)
 
 Tap NAME and type it. Answer how many ailerons, flaps and so on it has: the
-drawing follows each tap. Then tap SERVOS PLUG INTO and choose the bench or the
-servo node. CREATE writes the plane to the card and opens its drawing.
+drawing follows each tap. SERVOS PLUG INTO stays at ON THE BENCH, which is the
+RCbench; with a servo node you choose the node there. CREATE writes the plane to the card and opens its drawing.
 
 ### 2. Give each surface its servo
 
@@ -54,14 +61,16 @@ there, in one of three ways:
 
 ![SCAN waits for a label](img/plane-edit-scan.png)
 
-The id is how the bench finds the servo's earlier runs again. NEXT goes to the
+The id is how the RCbench finds the servo's earlier runs again. NEXT goes to the
 next dot that lacks something.
 
 ### 3. Say where each servo is plugged in
 
-PORT gives the chosen servo its port: PROG PORT 1 to 4 of the bench, or S1 to S9
-of the servo node. The dot then shows it, `P2` or `S4`. With more servos than
-ports, leave the rest without one: the bench asks for them later, in step 8.
+PORT gives the chosen servo its place: J1-1 to J1-4 on the programming port, from
+left to right, or S1 to S9 on the servo node. The dot then shows it. If J2-1 is
+assigned on [OUTPUTS](Screens-setup.md#outputs), J1-4 does not work. With more servos
+than places, leave the rest without one: the RCbench asks for them later, in step 8.
+An RCbench without the carrier calls the places `P1` to `P4`.
 
 ### 4. Set the angles
 
@@ -83,14 +92,15 @@ Tap BATCH. A batch is one run for every servo of the plane.
 | every surface to reach its angles | RUDDER AUTO, with the angle node |
 | to know whether a linkage presses against a stop, and change nothing | LIMIT RUN, SEARCH ONLY |
 | end points a little before the stops, without the angle node | LIMIT RUN, SEARCH+PROG |
-| speed and current of each servo | AUTOMATIC TEST |
+| speed and current of each servo | AUTOMATIC TEST; not on J1, because its 5V are fixed |
 
 RUDDER AUTO and SEARCH+PROG write the end points into the servo itself. The other two
 write nothing.
 
 You set no voltage for the center, RUDDER AUTO and LIMIT RUN: they feed every servo with
 5.0V, one for high voltage too. AUTOMATIC TEST runs at 4.8V and 6.0V and then from 5.0V
-down, on the bench and on a servo node, and every servo plugged in gets that. If one of
+down, on a servo node and on an RCbench without the carrier, and every servo plugged in
+gets that. If one of
 them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST > OPTIONS before you
 start, or leave that servo unplugged and without a PORT.
 
@@ -105,7 +115,7 @@ pulses](#a-batch)). START A NEW BATCH.
 
 Leave the angle node off here, and see that every surface can move. Hold the button
 for 2s. The servos go to the center one after the other, each at its own full speed: the
-bench cannot know where a servo stands, so it cannot start slowly. Keep hands and tools
+RCbench cannot know where a servo stands, so it cannot start slowly. Keep hands and tools
 clear of every surface. Then look at the linkages: the angles count from where the
 surface stands here.
 
@@ -129,13 +139,13 @@ SUPPLY names every voltage of the run.
 
 ![Which way did it move](img/plane-batch-way.png)
 
-At the first RUDDER AUTO of a surface the bench moves it a little and asks which
+At the first RUDDER AUTO of a surface the RCbench moves it a little and asks which
 way it went. Answer as seen from behind.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
 The result says PASS, or what happened and what to check. Where an error of the
-bench is behind it, a line between them names its site, `ERROR LINK`; the
+RCbench is behind it, a line between them names its site, `ERROR LINK`; the
 batch's file keeps the number of the reason alone. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says

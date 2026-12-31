@@ -2,6 +2,18 @@
 
 <sub>[English](Nodes-led.md) · **Deutsch**</sub>
 
+Die kleinen Module ohne Bildschirm haben eine Leuchte. Sie sagt dir, ob das Modul mit
+dem Panel verbunden ist:
+
+| Leuchte | Bedeutung | Was du tust |
+| --- | --- | --- |
+| blinkt blau, alle 2s | wartet auf das Panel | schalte das Panel ein; beim ersten Mal [verbinden](Nodes-de.md#ein-modul-mit-dem-panel-verbinden) |
+| 1s lang grün | gerade verbunden | nichts |
+| aus | verbunden, im Schlaf oder ausgeschaltet | zeigt das Panel keine Werte, drücke am Modul RESET |
+| blinkt weiß, zweimal je Sekunde | neue Software wartet | halte am Modul BOOT 1s, um sie anzunehmen |
+
+## Genauer
+
 Das Leistungsmodul und das Auswuchtmodul auf dem Waveshare
 ESP32-C6-Zero zeigen die Verbindung an der RGB-LED WS2812 des Boards
 (GPIO8). Das Modul kann ein gebundenes Panel nicht von keinem

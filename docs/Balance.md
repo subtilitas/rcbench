@@ -2,17 +2,76 @@
 
 <sub>**English** · [Deutsch](Balance-de.md)</sub>
 
-BALANCE helps you balance a propeller or a ducted fan. The screen shows where a
-balance weight belongs. You need the [balance node](Nodes.md), a small device
-that measures the vibration at the motor mount and sends its values over
-Bluetooth. Without the node the screen shows example values only and the word
-SIMULATED.
+![BALANCE, the TEST RIG pane: the sensor sits on the motor mount, the second sensor looks at a line on the motor bell](img/balance-rig.png)
 
-First set the number of blades and choose PROPELLER or EDF (ducted fan). Then
-read where the sensors go: [on a test rig](#sensor-placement-on-a-test-rig) or
-[on the complete aircraft](#sensor-placement-on-a-complete-aircraft). After
-that, go on step by step:
-[Measuring with the balance node](#measuring-with-the-balance-node).
+BALANCE helps you balance a propeller or a ducted fan. The panel tells you where a
+balance weight goes and how heavy it has to be. After that the motor runs more
+smoothly.
+
+## What you need
+
+- **The balance node.** It is a small add-on device: a sensor on a cable and a box
+  with a battery of its own ([The nodes](Nodes.md)). Without the node the screen
+  shows example values only and the word SIMULATED.
+- **A motor fixed in place** that already runs on MOTOR & ESC
+  ([Motor & ESC](Screens-bench.md#motor--esc)).
+- **A trial weight of 0.50g,** for example a piece of tape, weighed on a fine
+  scale.
+- **A paint pen** for a line on the motor bell.
+
+## Connect it to the panel once
+
+1. Press RESET on the node. Its light blinks blue: it waits for the panel. On the
+   panel open SETUP > WIRELESS in the menu. Tap BALANCE NODE on the left.
+2. Set Balance node to ON with `>`. Wait until the left list stops showing
+   BLUETOOTH STARTING.
+3. Tap Scan for node and wait 10s.
+4. Tap your node, then BIND.
+5. Tap SEARCH at the top left, then SAVE. The left list shows REPORTING.
+
+## Fit the sensors
+
+1. Screw the vibration sensor firmly to the motor mount, as close to the motor as
+   possible. Foam or soft tape damps the measurement and makes it wrong.
+2. Draw a line on the motor bell, in line with blade 1. Light on a dark bell, dark
+   on a light bell.
+3. Point the second sensor at this line. It tells the panel where blade 1 is.
+
+On a finished model the sensor sits on the firewall:
+[Sensor placement on a complete aircraft](#sensor-placement-on-a-complete-aircraft).
+
+## The first balancing
+
+![BALANCE on MOTOR & ESC: the next step in green at the top, BASELINE and TRIAL 0° below it](img/motor-balance-step1.png)
+
+Never stand beside the running propeller, always behind it.
+
+1. Open MOTOR & ESC in the menu, stay on LIVE and tap BALANCE.
+2. Choose PROPELLER or EDF (ducted fan), the number of blades and 2 RUNS.
+3. Hold ARM (switch on) for 2s. Open the throttle until the motor runs evenly, and
+   note the value.
+4. Tap BASELINE and wait 2s. Then tap DISARM (switch off).
+5. Tape the trial weight to blade 1.
+6. Hold ARM for 2s, give the same throttle as before and tap TRIAL 0°. Wait 2s and
+   tap DISARM.
+7. The line at the top gives the result, for example `DONE: REMOVE THE TRIAL, ADD
+   0.35g BETWEEN 1 AND 2`. Take the trial weight off and stick the balance weight to
+   that place.
+8. To check: tap CLEAR and measure again from step 3.
+
+The green button is always the one to press next.
+
+## Extras
+
+- **Without the second sensor:** Choose 4 RUNS. You then tape the trial weight to
+  three places, one after the other. With two blades
+  [3 RUNS](#three-runs-without-an-index) works too.
+- **Another trial weight:** Set its weight under SETUP > WIRELESS > BALANCE NODE >
+  Trial mass.
+- **The BALANCE tile in the menu** shows the same place large on the propeller, and
+  two pictures for fitting the sensors.
+
+## Details
 
 A balance result consists of a magnitude and an angle. The procedure uses
 a vibration sensor and, optionally, an index sensor that provides one pulse
