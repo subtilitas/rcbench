@@ -91,7 +91,8 @@ the servo runs smoothly, for example after a gear change. The servo is plugged i
 the servo port again, far left.
 
 1. Tap LIVE at the top left. You are back on the SERVO page.
-2. Tap SWEEP. PORT reads J2-1, SET V your voltage.
+2. Tap SWEEP. PORT reads J2-1, SET V your voltage. If RCbench was off in the
+   meantime, SET V is back at 6.0V: set your voltage again.
 3. Hold ARM at the bottom for 2 seconds.
 4. Tap SWEEP on the right. The servo starts to run.
 5. Look and listen: no wobble, no trembling, no catching. If it always jumps at the

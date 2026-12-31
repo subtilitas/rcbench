@@ -94,7 +94,8 @@ du, ob es ruhig läuft, zum Beispiel nach einem Getriebetausch. Das Servo steckt
 wieder am Servo-Port, ganz links.
 
 1. Tippe links oben auf LIVE. Du bist wieder auf der Seite SERVO.
-2. Tippe auf SWEEP. Bei PORT steht J2-1, bei SET V deine Spannung.
+2. Tippe auf SWEEP. Bei PORT steht J2-1, bei SET V deine Spannung. War die
+   RCbench inzwischen aus, steht dort wieder 6,0V: Stelle deine Spannung neu ein.
 3. Halte unten ARM 2 Sekunden.
 4. Tippe rechts auf SWEEP. Das Servo fährt los.
 5. Schau und hör hin: kein Wackeln, kein Zittern, kein Haken. Springt es immer an
