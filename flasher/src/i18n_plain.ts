@@ -71,20 +71,20 @@ const P = {
     'Zieh das Ladegerät der RCbench ab. Die Versorgungsspannung kommt jetzt über das USB-Kabel vom Computer.',
   ],
   iomcu1: [
-    'Find the BOOT button on the RP2350-CAN. It sits next to the USB-C socket and BOOT is printed beside it.',
-    'Suche auf dem RP2350-CAN die BOOT-Taste. Sie sitzt neben der USB-C-Buchse, und daneben steht BOOT.',
+    'Find the buttons BOOT and RESET on the RP2350-CAN. Both sit near the USB-C socket, and the name is printed beside each.',
+    'Suche auf dem RP2350-CAN die Tasten BOOT und RESET. Beide sitzen bei der USB-C-Buchse, und der Name steht daneben.',
   ],
   iomcu2: [
-    'Plug the cable into the computer. Hold BOOT down, plug the other end into the RP2350-CAN, then let go of BOOT. This way the board waits for its software. If a window with the drive RP2350 opens, close it.',
-    'Stecke das Kabel in den Computer. Halte BOOT gedrückt, stecke das andere Ende in das RP2350-CAN und lass BOOT dann los. So wartet die Platine auf ihre Software. Geht ein Fenster mit dem Laufwerk RP2350 auf, schließe es.',
+    'Plug the cable into the computer and fully into the RP2350-CAN. Then hold BOOT down, press RESET briefly and let go of BOOT. This way the board waits for its software. If a window with the drive RP2350 opens, close it.',
+    'Stecke das Kabel in den Computer und ganz in das RP2350-CAN. Halte dann BOOT gedrückt, drücke kurz RESET und lass BOOT los. So wartet die Platine auf ihre Software. Geht ein Fenster mit dem Laufwerk RP2350 auf, schließe es.',
   ],
   iomcu3: [
     'Press CONNECT. If the browser asks in a small window which device it may use, click the entry with RP2350 and confirm.',
     'Drücke VERBINDEN. Fragt der Browser in einem kleinen Fenster, welches Gerät er benutzen darf, klicke den Eintrag mit RP2350 an und bestätige.',
   ],
   iomcuEmpty: [
-    'Is the window empty? Then the board did not see the BOOT button. Unplug the cable and do point 3 again. If it stays empty, take a cable that also carries data.',
-    'Das Fenster ist leer? Dann hat die Platine die BOOT-Taste nicht bemerkt. Zieh das Kabel ab und mach Punkt 3 noch einmal. Bleibt es leer, nimm ein Kabel, das auch Daten überträgt.',
+    'Is the window empty? Then the board did not see the BOOT button. Leave the cable plugged in, hold BOOT down, press RESET briefly and let go of BOOT. If it stays empty, take a cable that also carries data.',
+    'Das Fenster ist leer? Dann hat die Platine die BOOT-Taste nicht bemerkt. Lass das Kabel stecken, halte BOOT gedrückt, drücke kurz RESET und lass BOOT los. Bleibt es leer, nimm ein Kabel, das auch Daten überträgt.',
   ],
   linux: [
     'On Linux the browser needs access rights for this; Technical details names them.',
@@ -95,8 +95,8 @@ const P = {
     'Linux: Ein serieller Port braucht den Benutzer in der Gruppe des Ports, auf den meisten Distributionen dialout.',
   ],
   bootAlt: [
-    'RP2350-CAN from above: the BOOT button is next to the USB-C socket, on the side with the number 1. The RESET button on the other side is not needed.',
-    'RP2350-CAN von oben: Die BOOT-Taste sitzt neben der USB-C-Buchse, auf der Seite mit der Zahl 1. Die RESET-Taste auf der anderen Seite brauchst du nicht.',
+    'RP2350-CAN from above with 4 steps: 1 plug the cable fully into the USB-C socket, 2 hold the BOOT button, 3 press the RESET button briefly, 4 let go of BOOT.',
+    'RP2350-CAN von oben mit 4 Schritten: 1 das Kabel ganz in die USB-C-Buchse stecken, 2 die BOOT-Taste halten, 3 die RESET-Taste kurz drücken, 4 BOOT loslassen.',
   ],
   connecting: ['Connecting. This takes a few seconds.', 'Die Verbindung wird aufgebaut. Das dauert einige Sekunden.'],
   connected: ['The board is connected.', 'Die Platine ist verbunden.'],
@@ -155,8 +155,8 @@ const P = {
     'Die Verbindung zum Panel hat nicht geklappt. Zieh das Kabel ab, nimm die andere USB-C-Buchse des Panels und drücke noch einmal VERBINDEN.',
   ],
   badConnect_iomcu: [
-    'The browser did not reach the board. Unplug the cable, hold BOOT down while you plug it in again, let go and press CONNECT.',
-    'Der Browser hat die Platine nicht erreicht. Zieh das Kabel ab, halte BOOT gedrückt, während du es wieder einsteckst, lass los und drücke VERBINDEN.',
+    'The browser did not reach the board. Push the cable all the way in, hold BOOT down, press RESET briefly, let go of BOOT and press CONNECT.',
+    'Der Browser hat die Platine nicht erreicht. Stecke das Kabel ganz ein, halte BOOT gedrückt, drücke kurz RESET, lass BOOT los und drücke VERBINDEN.',
   ],
   badChip: [
     'A different board is on the cable, not the panel. Nothing was written. Plug in the panel and press CONNECT again.',

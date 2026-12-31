@@ -75,7 +75,7 @@ export function boardSub(b: Board): { badge: string; sub: string } {
 }
 
 /**
- * Connect before a connection: the steps, the picture of the BOOT button for
+ * Connect before a connection: the steps, the picture of BOOT and RESET for
  * the IOmcu, the button `connect`, what to do when the browser lists nothing,
  * and the fold with the technical text `tech`.
  */

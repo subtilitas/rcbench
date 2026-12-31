@@ -403,8 +403,9 @@ before the latch is released.
 
 ## Flashing over USB
 
-The node's USB Serial/JTAG port is the socket J3. BOOT is IO0: with a board
-that runs no rcbench firmware, hold it while the cable goes in. The build
+The node's USB Serial/JTAG port is the socket J3. BOOT is IO0. With a board
+that runs no rcbench firmware, plug the cable in fully, hold BOOT, press and
+release RST, release BOOT. The build
 is the servo node's ([Building and flashing](Nodes.md#building-and-flashing))
 with `-B build-ws185` and `sdkconfig.defaults;sdkconfig.ws185`. The CI job
 "Node image" names the merged image

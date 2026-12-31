@@ -36,7 +36,8 @@ Which image goes on which board:
    back.
 4. **Flash the IOmcu** on the same page with "Install the IOmcu". Choose the
    board it is on; the table shows which. To connect a module without
-   rcbench firmware, hold its BOOT button while you plug in the USB cable.
+   rcbench firmware, plug the USB cable in fully first. Then hold BOOT, press
+   and release RESET, release BOOT.
 5. **Without Chrome or Edge**, or without internet at the bench, take the
    release files. Step 3 becomes `rcbench-panel-merged.bin` at 0x0, step 4 the
    install file of the table, each checked with `sha256sum`
@@ -169,9 +170,10 @@ spelling, so `@flash_args` needs esptool 5 or later.
    `OK` for each file you downloaded.
 2. **IOmcu.** Unpack `rcbench-iomcu-vX.Y.Z.zip`, or on the rbmod carrier
    `rcbench-iomcu-rbmod-vX.Y.Z.zip` and its `rcbench-iomcu-rbmod-*` files in
-   place of the names below. Hold BOOTSEL while
-   the IOmcu's USB socket is connected, so the module shows its drive
-   `RP2350`. Copy `rcbench-iomcu-install.uf2` onto the drive, or:
+   place of the names below. Connect the IOmcu's USB socket
+   and plug the cable in fully. Hold BOOT, press and release RESET, release
+   BOOT: the module shows its drive `RP2350`. Copy
+   `rcbench-iomcu-install.uf2` onto the drive, or:
 
    ```bash
    picotool load -v -x rcbench-iomcu-install.uf2
@@ -305,7 +307,8 @@ The Waveshare ESP32-S3-Touch-LCD-1.69 V2.x takes
 type 702030 (380mAh), stays in the node and charges over the same socket
 ([The charger](Nodes-ws169.md#the-charger)).
 
-1. Hold BOOT while the USB-C cable goes in, write the image, press RST.
+1. Plug the USB-C cable in fully. Hold BOOT, press and release RST, release
+   BOOT. Write the image, press RST.
 2. Hold the board with USB-C at the bottom: `rcbench` stands upright, SETUP is
    at the bottom.
 3. Tap SETUP within 10s, then NODE at the top left. Another tile that opens
@@ -348,8 +351,8 @@ A new module and an IOmcu loaded with 0.18.0 or older (an image of
 protocol 4.21 or older) have no table and take the table and their first
 image over USB, once.
 
-With the IOmcu's USB socket connected and BOOTSEL held at power-up, so
-the module shows its drive `RP2350`:
+Connect the IOmcu's USB socket and plug the cable in fully. Hold BOOT, press
+and release RESET, release BOOT: the module shows its drive `RP2350`. Then:
 
 ```bash
 # drag and drop the file onto the drive, or:
@@ -899,8 +902,9 @@ pressed, with no Enter.
    cmake --build firmware/iomcu/build-trace
    ```
 
-2. Flash `firmware/iomcu/build-trace/rcbench-iomcu.uf2`: hold BOOTSEL,
-   plug the module into the PC, copy the file to its drive.
+2. Flash `firmware/iomcu/build-trace/rcbench-iomcu.uf2`: plug the
+   module into the PC, hold BOOT, press and release RESET, release BOOT. Copy
+   the file to its drive.
 3. Open the port in PuTTY with logging on. Within 3s it prints a line
    starting `rcbench-iomcu:`. On the panel, SETUP > SENSORS: `0x40
    fitted` ON.

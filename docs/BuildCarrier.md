@@ -287,8 +287,9 @@ first.
 
 1. Unpack `rcbench-iomcu-rbmod-vX.Y.Z.zip` from the
    [release](https://github.com/subtilitas/rcbench/releases).
-2. Hold BOOT (BOOTSEL) on M1 while you connect its USB socket to the computer. The
-   module shows the drive `RP2350`.
+2. Connect the USB socket of M1 to the computer and plug the cable in fully.
+   Hold BOOT (BOOTSEL), press and release RESET, release BOOT. The module shows
+   the drive `RP2350`.
 3. Copy `rcbench-iomcu-rbmod-install.uf2` onto the drive. The drive
    disappears: the module starts its image.
 4. The USB console prints `rcbench-iomcu: running from slot A` every 3s.
