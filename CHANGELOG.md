@@ -9,6 +9,8 @@ history is in git.
 - Documentation: [Build the RCbench](docs/BuildBench.md), [Build the carrier](docs/BuildCarrier.md) and the README of the
   mechanical models say how the panel goes into the case: cut off its ON OFF switch, tilt it about 30 degrees, put the long side
   with the ribbon cables into the recess at the wall of the STOP button, lower the other side. A picture numbers the 3 steps.
+- Documentation: [Build the RCbench](docs/BuildBench.md) has a section on running the RCbench from a power bank with 15V.
+  [The rbmod carrier](docs/Carrier.md) lists the steps to connect a 4S LiPo to the USB-C input.
 - Panel: SETUP > PANEL > 4S LiPo watch, OFF by default, for a 4S LiPo pack on the bench's USB-C input in place of the 15V
   charger. SUPPLY and the menu show the pack's voltage and the volts per cell as the PD mini reads them. At 12.0V or less for
   3s, 3.00V a cell, the band shows a red chip and an alert that comes back every 30s after it left. Nothing is switched off.

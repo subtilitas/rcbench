@@ -222,6 +222,16 @@ Die RCbench ist aufgebaut. Weiter geht es auf der Seite
 [Erster Lauf](FirstRun-de.md#schnellstart), im Schnellstart ab Punkt 6. Klappt
 etwas nicht: [Probleme und Lösungen](Problems-de.md).
 
+## Unterwegs mit der RCbench
+
+Ohne Steckdose versorgst du die RCbench mit einer Powerbank. Sie muss über USB-C
+15V liefern (USB-C PD), für die volle Leistung 15V bei 3A. Beides steht im
+Aufdruck. Stecke sie an die USB-C-Buchse der RCbench, genau wie das
+Steckernetzteil.
+
+Mit einem passenden Kabel geht auch ein LiPo-Akku mit 4 Zellen:
+[Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang).
+
 ## Lizenz
 
 Diese Seite und ihre Bilder stehen unter CC BY-NC-SA 4.0 (Creative Commons

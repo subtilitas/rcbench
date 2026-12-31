@@ -159,7 +159,8 @@ plug, solder silicone wire to the stub and secure the joint with hot glue.
 The XT60 socket of the bench case is an output too: it carries the output of
 the PD mini, for an ESC (electronic speed controller) that is being
 programmed or as a small bench supply. It is an output only: do not plug in a
-battery and do not feed a supply into it.
+battery and do not feed a supply into it. A 4S LiPo goes to the USB-C input
+([A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input)).
 
 ### To the panel
 
@@ -279,7 +280,6 @@ the plastic. Use an M3 tap. An M3 screw with 3 sharp-edged grooves ground along
 it cuts them too. In PLA (polylactic acid) cut very slowly, and cool with
 isopropanol or spirit where needed.
 
-## The first image
 ### Put in the panel
 
 ![The panel tilted over the case: 1 cut off the switch ON OFF, 2 the long side with the ribbon cables goes into the recess at the wall with the STOP button, 3 lower the other side and press it in](img/build-panel-in.png)
@@ -292,6 +292,7 @@ isopropanol or spirit where needed.
 3. Lower the other side and press it in.
 4. Fasten the panel from the back with the 4 screws M2.5 × 16mm.
 
+## The first image
 
 Load the image before the carrier gets its 15V. VBUS of the module's USB
 socket and the +5V net with J7 are one net, so disconnect M6 and the panel

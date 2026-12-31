@@ -211,6 +211,15 @@ The RCbench is built. Go on with [First run](FirstRun.md#quick-start), the quick
 start from point 6. If something does not work:
 [Problems and solutions](Problems.md).
 
+## On the go with the RCbench
+
+Without a wall socket you supply the RCbench from a power bank. It must deliver
+15V over USB-C (USB-C PD), for full output 15V at 3A. Both are in its print. Plug
+it into the USB-C socket of the RCbench, as you do with the USB-C charger.
+
+With a suitable cable a LiPo battery of 4 cells works too:
+[A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input).
+
 ## Licence
 
 This page and its pictures are licensed CC BY-NC-SA 4.0 (Creative Commons
