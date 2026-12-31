@@ -2,12 +2,13 @@
 
 <sub>[English](Problems.md) · **Deutsch**</sub>
 
-Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am Prüfstand
-siehst. Danach folgen die Ursache und die Schritte. Die Abschnitte stehen in
-der Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen
-so auf dem Panel. Ein Fehler auf dem Panel endet mit seiner Nummer auf dieser
-Seite, zum Beispiel `Problem 12`: Suche auf der Seite danach. Einen Fehler ohne
-Nummer findest du über seinen Text.
+Jeder Eintrag beginnt mit dem, was du siehst. Danach folgen die Ursache und die
+Schritte. Am Anfang klappt etwas nicht? Sieh zuerst unter [Die ersten
+fünf](#die-ersten-fünf) nach. Danach stehen die Abschnitte in der Reihenfolge,
+in der man beim Aufbau auf sie trifft. Texte in `code` stehen so auf dem Panel.
+Ein Fehler auf dem Panel endet mit seiner Nummer auf dieser Seite, zum Beispiel
+`Problem 12`: Suche auf der Seite danach. Einen Fehler ohne Nummer findest du
+über seinen Text.
 
 Der IOmcu (Input/Output-Mikrocontroller) ist das Modul RP2350-CAN. Der
 rbmod-Carrier ist die Platine, die dieses Modul trägt ([Der
@@ -20,6 +21,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 ## Inhalt
 
+- [Die ersten fünf](#die-ersten-fünf)
 - [Aufbau und Versorgung](#aufbau-und-versorgung)
 - [Erster Start](#erster-start)
 - [Verbindung zum IOmcu](#verbindung-zum-iomcu)
@@ -33,23 +35,120 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - [Module und Bluetooth](#module-und-bluetooth)
 - [SD-Karte, Dateien und WLAN](#sd-karte-dateien-und-wlan)
 
-## Aufbau und Versorgung
+## Die ersten fünf
+
+### Am Servo-Port (J2) bewegt sich nichts
+
+Problem 106
+
+- **Was du siehst:** Das Servo steckt am Servo-Port, dem linken der beiden
+  Anschlüsse. Du hältst ARM (einschalten), und es bleibt stehen.
+- **Warum:** Der Servo-Port hat keine Spannung, sein Platz ist nicht
+  angemeldet, oder auf dem Panel ist ein anderer Anschluss gewählt.
+- **Was du tust:**
+  1. Prüfe den Stecker: ganz links am Servo-Port, das Signalkabel (orange, gelb
+     oder weiß) oben. Nur beim älteren Carrier V1 ist es unten.
+  2. Gib das Netzteil frei: Tippe auf der Startseite auf SUPPLY, dann auf
+     OPTIONEN. Stelle PD mini auf EIN und tippe auf SPEICHERN.
+  3. Melde den Platz an: Tippe auf der Startseite auf SETUP, dann auf OUTPUTS.
+     Wähle SERVO PWM und tippe auf J2-1.
+  4. Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT
+     muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.
+  5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am
+     gezeichneten Servohorn.
+- **Mehr:** Mit Bildern: [Das erste
+  Servo](FirstServo-de.md#einmal-vorbereiten). Genauer: [Ein Servo an
+  J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
+
+### Am Programmierport (J1) bewegt sich nichts
+
+Problem 107
+
+- **Was du siehst:** Das Servo steckt am Programmierport, dem rechten der
+  beiden Anschlüsse, und bleibt stehen.
+- **Warum:** Der Programmierport ist zum Ändern der Einstellungen im Servo da
+  und hat keine Spannung, bis du verbindest.
+- **Was du tust:**
+  1. Willst du das Servo bewegen, stecke es links daneben an den Servo-Port
+     (J2): [Das erste Servo](FirstServo-de.md).
+  2. Willst du seine Einstellungen ändern, tippe auf der Startseite auf SERVO,
+     dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos stehen,
+     J1-1 ist der ganz links.
+  3. Halte VERBINDEN 2s. Danach liest das Panel das Servo aus.
+- **Mehr:** [Ein Servo an J1 hat keine
+  Spannung](#ein-servo-an-j1-hat-keine-spannung), [Ein Servo an J1 hat Spannung
+  und bewegt sich nicht](#ein-servo-an-j1-hat-spannung-und-bewegt-sich-nicht)
+
+### Das Panel bleibt dunkel
+
+Problem 108
+
+- **Was du siehst:** Das Steckernetzteil steckt, und das Panel zeigt nichts.
+- **Warum:** Das Panel bekommt keine Spannung, oder seine Software fehlt.
+- **Was du tust:**
+  1. Stecke das Steckernetzteil in die 230V-Steckdose und sein Kabel ganz in
+     die RCbench. Probiere eine andere Steckdose und ein anderes USB-C-Kabel.
+  2. Ziehe das USB-C-Kabel ab und öffne das Gehäuse. Prüfe das Kabel vom
+     Stecker J7 des Carriers zum Panel.
+  3. Ziehe dieses Kabel vom Panel ab und stecke das Steckernetzteil wieder an.
+     Am Stecker müssen zwischen 5V und GND 5V anliegen. Ziehe das
+     Steckernetzteil dann ab und stecke das Kabel wieder an.
+  4. Prüfe den kleinen Schalter ON OFF auf der Rückseite des Panels. Er muss
+     auf ON stehen, auch wenn du ihn abschneidest.
+  5. Sind die 5V da, spiele die Software noch einmal auf das Panel: [Software
+     aufspielen](BuildBench-de.md#5-software-aufspielen).
+- **Mehr:** [Der erste Start](FirstRun-de.md) zeigt, was erscheint, wenn alles
+  stimmt. [Erstes Einschalten](BuildCarrier-de.md#erstes-einschalten) nennt die
+  Messwerte.
+
+### `EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`
+
+Problem 9
+
+- **Was du siehst:** diese Zeile unten in Rot auf dem Panel, oder ein Servo am
+  Programmierport (J1), das nicht auf VERBINDEN antwortet.
+- **Warum:** Die RCbench bekommt 5V statt 15V, weil das Steckernetzteil, sein
+  Kabel oder die Verlängerung im Gehäuse die 15V nicht liefert.
+- **Was du tust:**
+  1. Ziehe das USB-C-Kabel von der RCbench ab.
+  2. Nimm ein Steckernetzteil mit USB-C PD (Power Delivery) und mindestens 45W.
+     Im Aufdruck müssen 15V und 3A stehen.
+  3. Öffne das Gehäuse. Auf der USB-C-Platine muss der DIP-Schalter auf 15V
+     stehen: 1 aus, 2 aus, 3 ein.
+  4. Stecke das Steckernetzteil direkt in die USB-C-Platine, ohne die
+     Verlängerung des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung
+     durch eine, die zu USB 3.1 oder 3.2 kompatibel ist.
+- **Grenze:** Die Zeile braucht einen PD mini, der in den Einstellungen
+  eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.
+- **Mehr:** Die USB-C-Platine ist M6, der USB-C-Trigger des rbmod-Carriers. PD
+  handelt die Spannung über die Leitung CC (Configuration Channel) des Kabels
+  aus; eine Verlängerung im Gehäuse leitete nicht alle Signale weiter. Bei 5V
+  am Eingang hat der Wandler des Programmierports zu wenig für seine eigenen
+  5V: [Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)
 
 ### Das Display passt nicht in das Gehäuse
 
 Problem 1
 
-- **Was du siehst:** Das Glas stößt an den Rand des Fensters, bevor die Platine
-  plan aufliegt.
-- **Warum:** Das Gehäuse ist ohne Spiel gezeichnet. Das Glas sitzt etwa 0,5mm
-  außermittig zu den Schraublöchern der Platine.
-- **Was du tust:** Drücke nicht auf eine Ecke des Glases.
-  1. Schneide den Schalter an der Displayplatine mit einem Seitenschneider ab.
-  2. Lege die Seite mit den Flachbandkabeln in die Vertiefung im Rand.
-  3. Drücke das Display an der Stelle des Schalters vorbei hinein, dann den
-     Rest.
-- **Mehr:** [Das Display im Gehäuse
+- **Was du siehst:** Das Glas des Panels stößt an den Rand des Gehäuses, bevor
+  das Panel plan aufliegt.
+- **Warum:** Das Gehäuse ist ohne Spiel gezeichnet, deshalb geht das Panel nur
+  schräg hinein, und sein kleiner Schalter ON OFF auf der Rückseite stößt an
+  die Wand.
+- **Was du tust:** Drücke nicht auf eine Ecke des Glases. [Das
+  Bild](../docs/img/de/build-panel-in.png) zeigt den Weg.
+  1. Stelle den kleinen Schalter ON OFF auf ON und schneide ihn mit einem
+     Seitenschneider ab.
+  2. Halte das Panel schräg, etwa 30 Grad. Setze zuerst die lange Seite mit den
+     Flachbandkabeln in die Vertiefung im Rand, an der Wand mit dem
+     STOP-Taster.
+  3. Senke die andere Seite ab und drücke sie hinein.
+- **Mehr:** [Das Panel einsetzen](BuildCarrier-de.md#das-panel-einsetzen). Das
+  Glas sitzt etwa 0,5mm außermittig zu den Schraublöchern seiner Platine: [Das
+  Display im Gehäuse
   (englisch)](../hardware/mechanical/README.md#the-bench-enclosures-display)
+
+## Aufbau und Versorgung
 
 ### Der Lötkolben erreicht die Pins des Moduls auf dem Carrier nicht
 
@@ -137,29 +236,6 @@ Problem 8
 - **Was du tust:** Miss VIN3+ gegen den Ausgang von M7. Das ist eine direkte
   Verbindung. Die Messleitungen selbst haben 0,1Ω bis 0,2Ω.
 - **Mehr:** [Der Strommonitor](Carrier-de.md#der-strommonitor)
-
-### `EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`
-
-Problem 9
-
-- **Was du siehst:** diese Zeile im Alarmband, oder ein Servo an J1, das nicht
-  auf VERBINDEN antwortet. Ein USB-C-PD-Ladegerät (Power Delivery) liefert am
-  Prüfstand keine 15V.
-- **Warum:** Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der
-  Programmierports hat dann zu wenig Eingangsspannung für seine 5V. Eine
-  Ursache, die an einem Prüfstand vorkam, ist die USB-C-Verlängerung im
-  Gehäuse: Sie leitete nicht alle Signale weiter. PD handelt die Spannung über
-  die Leitung CC (Configuration Channel) des Kabels aus.
-- **Was du tust:**
-  1. Trenne den Prüfstand von der Versorgung.
-  2. Stelle den DIP-Schalter des USB-C-Triggers auf 15V.
-  3. Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.
-  4. Stecke das Ladegerät direkt in den USB-C-Trigger M6, ohne die Verlängerung
-     des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung durch eine,
-     die zu USB 3.1 oder 3.2 kompatibel ist.
-- **Grenze:** Die Zeile braucht einen PD mini, der in den Einstellungen
-  eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.
-- **Mehr:** [Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)
 
 ### Das Alarmband nennt den 4S-Akku, der den Prüfstand versorgt
 
