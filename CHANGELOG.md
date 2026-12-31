@@ -6,6 +6,7 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.
 - Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
   fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held
   while the cable goes in, except on the K518, whose reset key is not known. The pictures of [Build the RCbench](docs/BuildBench.md) and of the web flasher number the 4 steps.
