@@ -76,6 +76,13 @@ const char *sim_route_label(int i);
  */
 int sim_go(const char *name);
 
+/**
+ * @brief Open the screen named @p name at once, the splash skipped.
+ * @param name an address
+ * @return 1 when it is open, 0 for an unknown name
+ */
+int sim_start(const char *name);
+
 /** @brief The address of the screen on top.  @return it; "" for none */
 const char *sim_where(void);
 

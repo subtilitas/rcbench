@@ -52,6 +52,20 @@ static int s_q_count;              /**< samples waiting */
 /** @brief The servo rail's meter, as s_servo_source: the model while no
  *         IOmcu answers. */
 static servo_source_t s_src;
+/** @brief The example's servo: its load replaces the model's. */
+static bool s_example;
+/** @brief The horn's angle and where it goes, deg; the current over the
+ *         rest while it travels, A. */
+static float s_horn, s_horn_goal;
+static float s_rise;              /**< see s_horn */
+/** @brief The example servo's current at rest, A. */
+#define SIM_EX_REST_A 0.12f
+/** @brief What it draws more while the horn travels, A. */
+#define SIM_EX_MOVE_A 0.55f
+/** @brief How fast the horn travels: 60 degrees in 0.18s. */
+#define SIM_EX_DEG_PER_S 333.0f
+/** @brief How fast the rise falls off once the horn stands, s. */
+#define SIM_EX_TAU_S 0.08f
 /** @brief The trip's alert, kept for the pass's return. */
 static char s_line[96];
 
@@ -156,6 +170,30 @@ static const char *on_judged(const cmd_on_counts_t *now, bool held, bool *go)
 }
 
 /**
+ * @brief The example's servo in place of the model's load: SIM_EX_REST_A
+ *        at rest, SIM_EX_MOVE_A more while the horn travels at
+ *        SIM_EX_DEG_PER_S, falling off with SIM_EX_TAU_S once it stands.
+ *        The voltage drops over the source's SUPPLY_SIM_SOURCE_OHMS; the
+ *        current stays under the limit, so the supply holds CV.
+ * @param step_s the step, s
+ */
+static void example_load(float step_s)
+{
+    const float gap = s_horn_goal - s_horn;
+    const float most = SIM_EX_DEG_PER_S * step_s;
+    const bool moving = fabsf(gap) > 0.5f;
+    s_horn += (gap > most) ? most : (gap < -most) ? -most : gap;
+    s_rise = moving ? SIM_EX_MOVE_A : s_rise * expf(-step_s / SIM_EX_TAU_S);
+    if (!s_st.output) {
+        return;
+    }
+    s_st.i = SIM_EX_REST_A + s_rise;
+    s_st.v = s_sim.set_v - s_st.i * SUPPLY_SIM_SOURCE_OHMS;
+    s_st.p = s_st.v * s_st.i;
+    s_st.mode = SUPPLY_MODE_CV;
+}
+
+/**
  * @brief supply_step() (panel_supply.c) with the model.
  * @param step_s the step, s
  * @param now_ms the clock, ms
@@ -165,6 +203,9 @@ static const char *step(float step_s, uint32_t now_ms)
 {
     const char *alert = NULL;
     supply_sim_step(&s_sim, step_s, &s_st);
+    if (s_example) {
+        example_load(step_s);
+    }
     s_st.taken_ms = now_ms;
     s_st.stamped = true;
     if (s_st.output) {
@@ -246,12 +287,13 @@ bool sim_supply_take(supply_state_t *out, uint32_t *changes)
 
 uint32_t sim_supply_changes(void)
 {
-    return servo_source_changes(&s_src);
+    /* The example's INA3221 is a meter change of its own. */
+    return servo_source_changes(&s_src) + (s_example ? 1u : 0u);
 }
 
 servo_source_id_t sim_supply_source(void)
 {
-    return servo_source_id(&s_src);
+    return s_example ? SERVO_SOURCE_INA3221 : servo_source_id(&s_src);
 }
 
 uint32_t sim_supply_offs(void)
@@ -262,4 +304,24 @@ uint32_t sim_supply_offs(void)
 bool sim_supply_on(void)
 {
     return s_on;
+}
+
+void sim_supply_example(bool on)
+{
+    s_example = on;
+}
+
+void sim_supply_horn(float deg)
+{
+    s_horn_goal = deg;
+}
+
+float sim_supply_amps(void)
+{
+    return s_st.output ? s_st.i : 0.0f;
+}
+
+float sim_supply_volts(void)
+{
+    return s_st.output ? s_st.v : 0.0f;
 }

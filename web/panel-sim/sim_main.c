@@ -34,8 +34,10 @@
 #include "settings.h"
 #include "settings_screen.h"
 #include "sim_bench.h"
+#include "sim_card.h"
 #include "sim_example.h"
 #include "sim_main.h"
+#include "sim_plane.h"
 #include "sim_routes.h"
 #include "sim_supply.h"
 #include "splash_screen.h"
@@ -170,6 +172,8 @@ SIM_EXPORT void sim_init(double now_ms, int de, int example)
     settings_init();
     settings_set(SET_LANGUAGE, (float)(de != 0 ? UI_LANG_DE : UI_LANG_EN));
     settings_apply_ui();
+    sim_card_backup_init(example != 0);
+    sim_plane_init(example != 0);
     if (example != 0) {
         sim_example_init();
     }
@@ -346,6 +350,12 @@ SIM_EXPORT void sim_frame(double now_ms)
     follow_bench(&sn);
     follow_supply();
     sim_example_frame(now, sn.armed);
+    sim_card_frame(sn.armed);
+    sim_plane_frame();
+    /* The horn the example's servo turns, where an armed SERVO drives it. */
+    if ((sn.armed_roles & OUT_ROLE_BIT(OUT_ROLE_SURFACE)) != 0u) {
+        sim_supply_horn(servo_screen_commanded_deg());
+    }
     drain_touch();
     flush_commands(&sn);
     servo_screen_service();
@@ -439,6 +449,18 @@ SIM_EXPORT int sim_go(const char *name)
     if (ui_router_current() == SCREEN_SPLASH) {
         return 0;
     }
+    return sim_route_go(name) ? 1 : 0;
+}
+
+/**
+ * @brief Open the screen named @p name at once, the splash skipped: an
+ *        address that names a screen opens on it.  Called once, before the
+ *        first frame.
+ * @param name an address
+ * @return 1 when it is open, 0 for an unknown name
+ */
+SIM_EXPORT int sim_start(const char *name)
+{
     return sim_route_go(name) ? 1 : 0;
 }
 

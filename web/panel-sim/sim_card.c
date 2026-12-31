@@ -6,8 +6,9 @@
  *        render_screen.c's make_log_csv() writes it.
  *
  * FILES reaches the card through the host card task (files_host_io.c over
- * fm_fake.c), LOGS through its hooks (log_viewer_io_t).  The other files
- * hold the fake card's byte pattern.
+ * fm_fake.c), LOGS through its hooks (log_viewer_io_t), SETUP > SD CARD's
+ * settings backup through its folder in memory (sbk_card_rig.h).  The
+ * other files hold the fake card's byte pattern.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -23,6 +24,8 @@
 #include "log_csv.h"
 #include "log_select.h"
 #include "log_viewer_screen.h"
+#include "sbk_card_rig.h"
+#include "sbk_ctl.h"
 #include "telemetry_sim.h"
 
 /** @brief The run's name and folder. */
@@ -159,7 +162,25 @@ void sim_card_init(void)
     log_viewer_set_io(&k_logs_io);
 }
 
-void sim_card_armed(bool armed)
+void sim_card_backup_init(bool mounted)
+{
+    fake_fresh();
+    g_fake.mounted = mounted;
+    sbk_init();
+}
+
+void sim_card_frame(bool armed)
 {
     s_fh.armed = armed;
+    /* The settings backup's driver and its request, as panel_sbk.c runs
+     * them on the logger task.  No clock is set: a write waits for one. */
+    const sbk_feed_t f = { .mounted = g_fake.mounted, .armed = armed,
+                           .committed = false, .wall_s = 0,
+                           .mount = g_fake.mounted ? 1u : 0u };
+    sb_req_t q;
+    if (sbk_tick(&f, &q)) {
+        sb_done_t d;
+        sb_run(&k_io, &q, sbk_buffer(), sbk_buffer_size(), &d);
+        sbk_done(&d, armed);
+    }
 }

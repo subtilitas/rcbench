@@ -13,9 +13,35 @@
 <title>RCbench panel simulator</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2300f0ff' d='M0 0h26l6 6v26H6l-6-6z'/%3E%3Cpath fill='none' stroke='%2304080e' stroke-width='4' d='M7 25V11m0 6q1-5 7-5M27 13.5q-9-3-9 5t9 5'/%3E%3C/svg%3E">
 <style>
-  :root { --bg: #04080e; --fg: #c8ccd0; --dim: #8a9098; --key: #16202c;
-          --on: #00f0ff; --warn: #ffb020; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+/* gen_web_tokens.py */
+:root {
+  --bg: #e7effa;
+  --ink: #081018;
+  --muted: #203444;
+  --key: #dee7f7;
+  --border: #73879c;
+  --accent: #006984;
+  --on-accent: #ffffff;
+  --warn: #8c4d00;
+  --danger: #bd1029;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #020509;
+    --ink: #e8f8ff;
+    --muted: #84acca;
+    --key: #1a283a;
+    --border: #3a749c;
+    --accent: #00f0ff;
+    --on-accent: #04080e;
+    --warn: #ffa600;
+    --danger: #ff4d5a;
+    color-scheme: dark;
+  }
+}
+/* /gen_web_tokens.py */
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
                font: 14px/1.4 system-ui, sans-serif; overscroll-behavior: none; }
   #app { display: flex; gap: 8px; padding: 8px; box-sizing: border-box;
          height: 100%; }
@@ -26,17 +52,19 @@
            background: #000; }
   #side { flex: 1 1 auto; min-width: 0; overflow-y: auto; max-height: 100%; }
   .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
-  button { background: var(--key); color: var(--fg); border: 1px solid #2a3a4c;
+  button { background: var(--key); color: var(--ink); border: 1px solid var(--border);
            border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
-  button[aria-pressed="true"] { color: var(--bg); background: var(--on);
-                                border-color: var(--on); }
-  p { margin: 0 0 8px; color: var(--dim); }
+  button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent);
+                                border-color: var(--accent); }
+  p { margin: 0 0 8px; color: var(--muted); }
   #example { color: var(--warn); }
   details { margin: 0 0 8px; }
   summary { cursor: pointer; }
-  ul { margin: 4px 0 0; padding-left: 18px; }
-  a { color: var(--on); }
-  #err { color: #ff5060; }
+  ul { margin: 2px 0 6px; padding-left: 18px; }
+  #list { padding-left: 0; list-style: none; }
+  h3 { margin: 6px 0 0; font-size: 1em; }
+  a { color: var(--accent); }
+  #err { color: var(--danger); }
 </style>
 </head>
 <body>
@@ -55,7 +83,7 @@
     <p id="example"></p>
     <p id="about"></p>
     <details id="screens"><summary id="screens-title"></summary><ul id="list"></ul></details>
-    <p id="perf"></p>
+    <p id="perf" hidden></p>
     <p id="err"></p>
   </div>
 </div>
@@ -71,7 +99,7 @@
       about: "The panel's screens, from the panel's own code. Every number " +
         "is the panel's simulation, and its watermark covers every screen. " +
         "Settings reset when the page loads.",
-      screens: "Screens", frame: "Frame", paint: "paint", mean: "mean of 60",
+      screens: "Screens", menu: "Menu", frame: "Frame", paint: "paint", mean: "mean of 60",
       noJs: "sim.js did not load."
     },
     de: {
@@ -82,12 +110,13 @@
         "kommt aus der Simulation des Panels, und ihr Wasserzeichen liegt " +
         "über jedem Bildschirm. Die Einstellungen beginnen bei jedem " +
         "Laden neu.",
-      screens: "Bildschirme", frame: "Frame", paint: "Zeichnen",
+      screens: "Bildschirme", menu: "Men\u00fc", frame: "Frame", paint: "Zeichnen",
       mean: "Mittel aus 60", noJs: "sim.js wurde nicht geladen."
     }
   };
   var query = new URLSearchParams(location.search);
   var example = query.get("mode") === "example";
+  var perfOn = query.get("perf") === "1";
   var lang = query.get("lang");
   if (lang !== "de" && lang !== "en") {
     var nav = (navigator.languages && navigator.languages[0]) ||
@@ -109,20 +138,34 @@
     history.replaceState(null, "", "?" + query.toString() + location.hash);
   }
 
+  // The screens by the names their tiles carry, grouped as the menu
+  // groups them: a group per first part of the address.
   function listScreens() {
     var ul = $("list");
     ul.textContent = "";
     var count = Module._sim_routes();
+    var group = null;
     for (var i = 0; i < count; i++) {
       var name = Module.UTF8ToString(Module._sim_route(i));
-      var title = Module.UTF8ToString(Module._sim_route_label(i));
-      var li = document.createElement("li");
+      var title = Module.UTF8ToString(Module._sim_route_label(i)) ||
+                  TEXT[lang].menu;
+      var head = name.split("/")[0];
       var a = document.createElement("a");
       a.href = "#" + name;
-      a.textContent = "#" + name;
-      li.appendChild(a);
-      li.appendChild(document.createTextNode(" " + title));
-      ul.appendChild(li);
+      a.textContent = title;
+      if (name.indexOf("/") < 0) {
+        var li = document.createElement("li");
+        var h = document.createElement("h3");
+        h.appendChild(a);
+        li.appendChild(h);
+        group = document.createElement("ul");
+        li.appendChild(group);
+        ul.appendChild(li);
+      } else if (group !== null && name.indexOf(head + "/") === 0) {
+        var item = document.createElement("li");
+        item.appendChild(a);
+        group.appendChild(item);
+      }
     }
   }
 
@@ -275,7 +318,14 @@
     onRuntimeInitialized: function () {
       Module._sim_init(performance.now(), lang === "de" ? 1 : 0, example ? 1 : 0);
       ready = true;
-      pending = location.hash.slice(1) || null;
+      // An address with a screen opens on it, the start page skipped.
+      var start = location.hash.slice(1);
+      if (start !== "") {
+        Module.ccall("sim_start", "number", ["string"], [start]);
+      }
+      pending = null;
+      $("perf").hidden = !perfOn;
+      $("screens").open = app.className === "wide";
       texts();
       requestAnimationFrame(frame);
     },

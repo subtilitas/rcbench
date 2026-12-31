@@ -19,6 +19,7 @@
 #include "ui_layout.h"
 #include "../../shared/ui/setup/settings_screen_test.h"
 #include "settings_screen.h"
+#include "ui_text.h"
 
 /** @brief A list of SETUP's hub: none. */
 #define NO_CAT (-1)
@@ -78,7 +79,14 @@ const char *sim_route_name(int i)
 
 const char *sim_route_title(int i)
 {
-    return (i >= 0 && i < ROUTES) ? ui_router_title(k_routes[i].id) : "";
+    if (i < 0 || i >= ROUTES) {
+        return "";
+    }
+    /* A list of SETUP is named as its tile names it. */
+    if (k_routes[i].cat != NO_CAT) {
+        return ui_setting_category((setting_cat_t)k_routes[i].cat);
+    }
+    return ui_router_title(k_routes[i].id);
 }
 
 /**

@@ -8,7 +8,7 @@ and dark where the browser asks for a dark scheme.  This tool writes
 - web/shared/tokens.css, the tokens of the configurator, the web flasher, the
   log viewer and the inlay creator;
 - the block between the two marks in help/site/help.css, for the help and the
-  models from users, and in privacy/index.html;
+  models from users, in privacy/index.html and in web/panel-sim/index.html;
 - the sign ``rc`` as the icon of the browser's tab in every page of PAGES.
 
 The Wi-Fi page of the panel holds its own copy of the colours
@@ -90,9 +90,13 @@ START, END = "/* gen_web_tokens.py */", "/* /gen_web_tokens.py */"
 TOKENS_CSS = "web/shared/tokens.css"
 HELP_CSS = "help/site/help.css"
 PRIVACY = "privacy/index.html"
+#: The panel simulator's page: its block holds the tokens it names.
+PANEL_SIM = "web/panel-sim/index.html"
+PANEL_SIM_TOKENS = ("bg", "ink", "muted", "key", "border", "accent",
+                    "on-accent", "warn", "danger")
 #: The pages with an icon for the browser's tab.
 PAGES = ("configurator/index.html", "flasher/index.html", "viewer/index.html",
-         "inlay/index.html", "help/site/page.html")
+         "inlay/index.html", "help/site/page.html", "web/panel-sim/index.html")
 #: The panel's Wi-Fi page: the same sign, as one C string between two marks.
 PANEL = "shared/webaccess/wa_page.c"
 C_ICON = re.compile(r'(?<=/\* gen_web_tokens\.py: icon \*/\n)(?: +"[^\n]*"\n)*'
@@ -208,11 +212,13 @@ def outputs() -> dict[str, str]:
         + block({n: n for n, _, _ in TOKENS}))}
     for path, names in ((HELP_CSS, HELP),
                         (PRIVACY, {n: n for n in ("bg", "ink", "accent",
-                                                  "on-accent")})):
+                                                  "on-accent")}),
+                        (PANEL_SIM, {n: n for n in PANEL_SIM_TOKENS})):
         text = (REPO / path).read_text(encoding="utf-8")
         out[path] = between(text, block(names), path)
     for path in PAGES:
-        text = (REPO / path).read_text(encoding="utf-8")
+        # A page with a block as well takes its icon in the same text.
+        text = out.get(path) or (REPO / path).read_text(encoding="utf-8")
         new, n = ICON.subn(lambda _: icon(), text)
         if n != 1:
             raise SystemExit(f"{path}: {n} icon links, 1 expected")

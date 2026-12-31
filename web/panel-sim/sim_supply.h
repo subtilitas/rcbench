@@ -76,6 +76,27 @@ uint32_t sim_supply_offs(void);
  *  @return true while it is */
 bool sim_supply_on(void);
 
+/**
+ * @brief The example's servo as the supply's load, in place of the model's
+ *        resistance with its bursts.
+ * @param on true for the example
+ */
+void sim_supply_example(bool on);
+
+/**
+ * @brief Where the example's horn is driven, deg; it travels there.
+ * @param deg the commanded angle
+ */
+void sim_supply_horn(float deg);
+
+/** @brief The output's current at the last step, A; 0 while it is off.
+ *  @return the current */
+float sim_supply_amps(void);
+
+/** @brief The output's voltage at the last step, V; 0 while it is off.
+ *  @return the voltage */
+float sim_supply_volts(void);
+
 #ifdef __cplusplus
 }
 #endif

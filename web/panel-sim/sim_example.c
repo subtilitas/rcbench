@@ -31,7 +31,10 @@
 #include "prog_choice.h"
 #include "servo_screen.h"
 #include "settings.h"
+#include "settings_sensors.h"
 #include "sim_card.h"
+#include "sim_iomcu.h"
+#include "sim_supply.h"
 #include "srv_node.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
@@ -154,6 +157,17 @@ void sim_example_init(void)
      * the panel's model here (sim_supply.c). */
     supply_screen_set_model(false);
     overview_screen_set_supply_real(true);
+    /* The PD mini on the carrier's UART: TX GPIO 7, RX GPIO 6. */
+    settings_set(SET_PDMINI_EN, 1.0f);
+    settings_set(SET_PDMINI_TX, 7.0f);
+    settings_set(SET_PDMINI_RX, 6.0f);
+    supply_screen_set_pins(7, 6);
+    /* The carrier's INA3221 at 0x40 fitted: the servo rail's meter. */
+    settings_set(SET_INA_FIT(0), 1.0f);
+    (void)settings_sensors_set_tester_rail(
+        ui_board_tester_rail((uint64_t)1u << SIM_EX_SERVO_GPIO));
+    sim_supply_example(true);
+    sim_iomcu_init();
 }
 
 bool sim_example_on(void)
@@ -175,7 +189,7 @@ void sim_example_frame(uint32_t now_ms, bool armed)
     if (!s_on) {
         return;
     }
-    sim_card_armed(armed);
+    sim_iomcu_frame(now_ms, armed);
     servo_screen_set_link(true);
     servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
     servo_screen_set_pins((uint64_t)1u << SIM_EX_SERVO_GPIO, true);
