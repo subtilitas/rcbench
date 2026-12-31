@@ -47,7 +47,7 @@ Both stay assigned this way.
 2. **Plug in the ESC:** put the plug on the second place from the left. The signal
    wire (orange, yellow or white) goes on top, minus (brown or black) at the bottom.
 3. **Plug in the battery:** keep hands and cables away from the motor, then connect
-   the battery to the ESC. The ESC may beep now: it has no signal yet.
+   the battery to the ESC. The ESC may beep: it has no signal yet.
 4. ![LIVE before it is switched on: 1 points at SAFE, 2 at J2-2 in TARGET, 3 at the green button ARM](img/first-motor-arm.png)
 
    **Switch on:** the top of the screen reads SAFE (at rest, no signal). Hold ARM

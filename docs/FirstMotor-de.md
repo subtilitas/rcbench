@@ -50,7 +50,7 @@ Servo](FirstServo-de.md). So bleibt beides angemeldet.
    Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
    schwarz) nach unten.
 3. **Akku anstecken:** Hände und Kabel weg vom Motor, dann den Akku an den Regler
-   stecken. Der Regler darf jetzt piepen: Er hat noch kein Signal.
+   stecken. Der Regler darf dabei piepen: Er hat noch kein Signal.
 4. ![LIVE vor dem Einschalten: 1 zeigt auf SAFE, 2 auf J2-2 bei ZIEL, 3 auf die grüne Taste ARM](img/de/first-motor-arm.png)
 
    **Einschalten:** Oben steht SAFE (Ruhezustand, kein Signal). Halte unten ARM
