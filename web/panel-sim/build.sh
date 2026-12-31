@@ -18,6 +18,9 @@
 #
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+# One order of the objects at the link, whatever the caller's locale: the
+# same sources give the same sim.wasm.
+export LC_ALL=C
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
