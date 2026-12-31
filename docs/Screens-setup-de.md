@@ -2,18 +2,51 @@
 
 <sub>[English](Screens-setup.md) · **Deutsch**</sub>
 
-In SETUP legst du einmal fest, was an der RCbench steckt und wie sie sich
-verhalten soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein
-weiteres Gerät. Stelle zuerst unter PANEL die Sprache ein und tippe auf
-SPEICHERN: Ohne SPEICHERN ist eine Änderung nach dem Ausschalten weg.
+![SETUP auf der RCbench mit Carrier: 9 Kacheln, unten rechts die Taste zum Speichern](img/de/setup-rbmod.png)
 
-| Du willst | Kachel |
-| --- | --- |
-| ein Servo oder einen Motorregler an J2 anmelden | [OUTPUTS](#outputs) |
-| sehen, wo J1 und J2 sitzen und wie herum der Stecker gehört | [LAYOUT](#layout) |
-| ein Modul verbinden, zum Beispiel das Winkelmodul | [WIRELESS](#wireless-search) |
-| Aufzeichnungen über WLAN holen | [WI-FI](#wlan) |
-| neue Software aufspielen | [UPDATES](#updates) |
+In SETUP legst du einmal fest, was an der RCbench steckt und wie sie sich verhalten
+soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein weiteres Gerät.
+
+## Was du am Anfang einstellst
+
+1. **Die Sprache.** Tippe im Menü auf SETUP, dann auf PANEL. Die vierte Zeile heißt
+   Language. Stelle sie mit `>` auf DEUTSCH.
+2. **Speichern.** Tippe unten rechts auf SPEICHERN. Ohne SPEICHERN ist eine Änderung
+   nach dem Ausschalten weg.
+3. **Den Platz deines Servos oder Motorreglers,** nur wenn er an J2 steckt: Tippe
+   oben links auf SETUP, dann auf OUTPUTS, und melde ihn dort an
+   ([Outputs](#outputs)). J1 brauchst du nicht anzumelden.
+
+Mehr brauchst du für das [erste Servo](Servo-de.md#das-servo-zum-ersten-mal-bewegen)
+an J1 nicht.
+
+## Kachel für Kachel
+
+| Kachel | Was du dort tust | Musst du etwas ändern? |
+| --- | --- | --- |
+| PANEL | Sprache, Helligkeit, helles oder dunkles Design | die Sprache, sonst nichts |
+| [SENSORS](#sensors-die-geteilte-ansicht) | Sensoren einschalten, die mit Kabel an der RCbench hängen, und den Scanner für Etiketten | nein; mit dem Carrier ist die Strommessung der Servos schon eingestellt |
+| [OUTPUTS](#outputs) | festlegen, was an J2 steckt: Servo oder Motorregler | ja, für jeden Platz an J2, den du nutzt |
+| [SD CARD](#sd-card-welche-logs-geschrieben-werden-und-wohin) | wählen, was auf die SD-Speicherkarte aufgezeichnet wird, und die Einstellungen sichern | nein; Aufzeichnungen sind eingeschaltet |
+| [WI-FI](#wlan) | dein WLAN eintragen, Dateien im Browser holen | nur für Updates und zum Kopieren ohne Kartenleser |
+| [WIRELESS](#wireless-search) | Zusatzgeräte per Bluetooth verbinden | nur wenn du eines hast: [Die Module](Nodes-de.md) |
+| [UPDATES](#updates) | neue Software aus dem Internet aufspielen | nein; ab und zu nachsehen |
+| [IOMCU](#iomcu) | Spezialwerkzeug: Signale auf Leitungen aufzeichnen | nein |
+| [LAYOUT](#layout) | ansehen, wo J1 und J2 sitzen und wie herum der Stecker gehört | nur beim älteren Carrier V1: Wähle dort V1 |
+
+LAYOUT gibt es nur mit dem Carrier. Hast du dich verstellt, setzt die Taste
+ZURÜCKSETZEN unten in der Mitte die offene Liste auf die Werte ab Werk.
+
+## Extras
+
+- **Neue Software:** Trage zuerst unter WI-FI mit HEIMNETZ WÄHLEN dein WLAN ein. Tippe
+  dann unter UPDATES auf NACH UPDATES SUCHEN und folge der Karte rechts.
+- **Einstellungen sichern:** Tippe unter SD CARD auf Einstellungen sichern. Dann hast
+  du eine Kopie auf der Karte.
+- **Akku und Motor:** Diese Werte stehen nicht hier, sondern unter
+  [MOTOR & ESC, Optionen](Screens-bench-de.md#motor--esc-optionen).
+
+## Genauer
 
 Das Band, die Halte-Tasten und die anderen gemeinsamen Teile
 stehen in [Bildschirme](Screens-de.md), die Seiten, die ansteuern, messen und
@@ -1253,7 +1286,7 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
 | Leistungsmodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie ohne Fehler |
-| INA228-Quelle | WIRED, NODE | WIRED | WIRED: der INA228 des IOmcu unter SENSORS; NODE: die Messwerte des Leistungsmoduls. Auch bei ausgeschaltetem Modul sichtbar, damit die Quelle ohne Einschalten des Moduls auf WIRED zurück kann |
+| INA228-Quelle | WIRED, NODE, SERVO MODUL | WIRED | WIRED: der INA228 des IOmcu unter SENSORS; NODE: die Messwerte des Leistungsmoduls; SERVO MODUL: der INA228 am Servo Modul. Auch bei ausgeschaltetem Modul sichtbar, damit die Quelle ohne Einschalten des Moduls auf WIRED zurück kann |
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Leistungsmodulen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall. Ein Auswuchtmodul wird nicht gelistet |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |

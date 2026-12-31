@@ -2,18 +2,51 @@
 
 <sub>**English** · [Deutsch](Screens-setup-de.md)</sub>
 
-In SETUP you tell the RCbench once what is connected and how it should behave.
-Most of it can stay as it is. You need no other device for it. First set the
-language under PANEL and tap SAVE: without SAVE a change is gone after the
-RCbench is switched off.
+![SETUP on the RCbench with the carrier: 9 tiles, the save button at the bottom right](img/setup-rbmod.png)
 
-| You want to | Tile |
-| --- | --- |
-| assign a servo or an ESC (electronic speed controller) to J2 | [OUTPUTS](#outputs) |
-| see where J1 and J2 are and which way round the plug goes | [LAYOUT](#layout) |
-| connect a node, for example the angle node | [WIRELESS](#wireless-search) |
-| fetch recordings over Wi-Fi | [WI-FI](#wi-fi) |
-| install new software | [UPDATES](#updates) |
+In SETUP you tell the RCbench once what is connected and how it should behave. Most of
+it can stay as it is. You need no other device for it.
+
+## What you set at the start
+
+1. **The language.** In the menu tap SETUP, then PANEL. The fourth row is Language.
+   The factory setting is English.
+2. **Save.** After every change tap SAVE at the bottom right. Without SAVE a change is
+   gone after the RCbench is switched off.
+3. **The place of your servo or motor controller,** only when it is plugged into J2:
+   tap SETUP at the top left, then OUTPUTS, and assign it there
+   ([Outputs](#outputs)). J1 needs no assignment.
+
+You need no more than that for the
+[first servo](Servo.md#move-the-servo-for-the-first-time) on J1.
+
+## Tile by tile
+
+| Tile | What you do there | Do you have to change anything? |
+| --- | --- | --- |
+| PANEL | language, brightness, light or dark theme | the language, nothing else |
+| [SENSORS](#sensors-the-split-pane) | switch on sensors wired to the RCbench, and the scanner for labels | no; with the carrier the current measurement of the servos is set already |
+| [OUTPUTS](#outputs) | say what is plugged into J2: servo or motor controller | yes, for each place on J2 that you use |
+| [SD CARD](#sd-card-which-logs-are-written-and-where) | choose what is recorded on the SD memory card, and back the settings up | no; recordings are on |
+| [WI-FI](#wi-fi) | enter your Wi-Fi, fetch files in a browser | only for updates and for copying without a card reader |
+| [WIRELESS](#wireless-search) | connect add-on devices over Bluetooth | only if you have one: [The nodes](Nodes.md) |
+| [UPDATES](#updates) | install new software from the internet | no; look from time to time |
+| [IOMCU](#iomcu) | a special tool: record signals on wires | no |
+| [LAYOUT](#layout) | see where J1 and J2 are and which way round the plug goes | only with the older carrier V1: choose V1 there |
+
+LAYOUT is there with the carrier only. If you have changed something by mistake, the
+RESET button at the bottom center puts the open list back to its factory values.
+
+## Extras
+
+- **New software:** First enter your Wi-Fi under WI-FI with CHOOSE HOME NETWORK. Then
+  tap CHECK FOR UPDATES under UPDATES and follow the card on the right.
+- **Back the settings up:** Tap Save settings under SD CARD. You then have a copy on the
+  card.
+- **Battery and motor:** These values are not here but under
+  [MOTOR & ESC settings](Screens-bench.md#motor--esc-settings).
+
+## Details
 
 The band, the holds and the other parts every screen shares are in
 [Screens](Screens.md); the screens that drive, measure and record are in
@@ -1179,7 +1212,7 @@ ESC's voltage, current, power and totals.
 | Row | Values | Default | What it does |
 | --- | --- | --- | --- |
 | Power node | ON, OFF | OFF | the link to the bound node; OFF ends it without an error |
-| INA228 source | WIRED, NODE | WIRED | WIRED: the IOmcu's INA228 on SENSORS; NODE: the power node's readings. Shown while the node is off too, so the source can go back to WIRED without switching the node on |
+| INA228 source | WIRED, NODE, SERVO NODE | WIRED | WIRED: the IOmcu's INA228 on SENSORS; NODE: the power node's readings; SERVO NODE: the INA228 on the servo node. Shown while the node is off too, so the source can go back to WIRED without switching the node on |
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for power nodes; a switch to ARMED stops the scan; while ARMED it scans nothing and the band reads `NO NODE SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; before Bluetooth LE runs, `NO NODE SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL`; while a scan runs, `A SCAN IS RUNNING: IT ENDS WITHIN 10s`. SEARCH opens in each case. A balance node is not listed |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | a tap opens the name keyboard; OK writes NAME to the node while SAFE ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
