@@ -1,0 +1,3 @@
+# The Emscripten build's objects and output (build.sh).
+build/
+out/

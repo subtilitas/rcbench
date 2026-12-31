@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  The RCbench panel simulator: the panel's own UI code, compiled to
+  WebAssembly, on a 1024 x 600 canvas.  All files are local; the page makes
+  no requests beyond sim.js and sim.wasm next to it.
+  SPDX-License-Identifier: MIT
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCbench panel simulator</title>
+<style>
+  :root { --bg: #101214; --fg: #c8ccd0; --dim: #7a8088; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+               font: 14px/1.4 system-ui, sans-serif; }
+  main { max-width: 1024px; margin: 0 auto; padding: 8px 16px 16px; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 600;
+           touch-action: none; user-select: none; -webkit-user-select: none;
+           image-rendering: pixelated; background: #000; }
+  p { margin: 8px 0 0; color: var(--dim); }
+  #err { color: #e06060; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="panel" width="1024" height="600"></canvas>
+  <p>The panel's screens without an IOmcu: every number is the panel's own
+     simulation, and SIMULATION covers the screen. Settings reset at each
+     load. <span id="perf"></span></p>
+  <p id="err"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var W = 1024, H = 600;
+  var DOWN = 0, MOVE = 1, UP = 2;
+  var canvas = document.getElementById("panel");
+  var ctx = canvas.getContext("2d");
+  var perf = document.getElementById("perf");
+  var slots = {};          // pointerId -> contact 0..4
+  var image = null;
+  var drawSum = 0, drawN = 0, frameSum = 0;
+
+  function contact(id) {
+    if (slots[id] !== undefined) { return slots[id]; }
+    var used = {};
+    for (var k in slots) { used[slots[k]] = true; }
+    for (var c = 0; c < 5; c++) {
+      if (!used[c]) { slots[id] = c; return c; }
+    }
+    return -1;
+  }
+
+  function point(e) {
+    var r = canvas.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) * W / r.width),
+            Math.round((e.clientY - r.top) * H / r.height)];
+  }
+
+  function send(type, e) {
+    var c = type === DOWN ? contact(e.pointerId) : slots[e.pointerId];
+    if (c === undefined || c < 0) { return; }
+    var p = point(e);
+    Module._sim_touch(type, c, p[0], p[1]);
+    if (type === UP) { delete slots[e.pointerId]; }
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    send(DOWN, e);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (slots[e.pointerId] !== undefined) { e.preventDefault(); send(MOVE, e); }
+  });
+  canvas.addEventListener("pointerup", function (e) { send(UP, e); });
+  canvas.addEventListener("pointercancel", function (e) { send(UP, e); });
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  function frame() {
+    var t0 = performance.now();
+    Module._sim_frame(t0);
+    if (image === null) {
+      var ptr = Module._sim_rgba();
+      image = new ImageData(
+        new Uint8ClampedArray(Module.HEAPU8.buffer, ptr, W * H * 4), W, H);
+    }
+    ctx.putImageData(image, 0, 0);
+    drawSum += Module._sim_draw_us();
+    frameSum += performance.now() - t0;
+    if (++drawN === 60) {
+      perf.textContent = "Frame: " + (frameSum / drawN).toFixed(2) +
+        " ms (paint " + (drawSum / drawN / 1000).toFixed(2) +
+        " ms), mean of 60.";
+      console.log("sim frame ms " + (frameSum / drawN).toFixed(3) +
+                  " paint ms " + (drawSum / drawN / 1000).toFixed(3));
+      drawSum = 0; frameSum = 0; drawN = 0;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.Module = {
+    onRuntimeInitialized: function () {
+      Module._sim_init(performance.now());
+      requestAnimationFrame(frame);
+    },
+    printErr: function (t) { console.warn(t); }
+  };
+  var s = document.createElement("script");
+  s.src = "sim.js";
+  s.onerror = function () {
+    document.getElementById("err").textContent = "sim.js did not load.";
+  };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
