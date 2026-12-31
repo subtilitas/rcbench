@@ -9,7 +9,7 @@ import { fill, pick } from '../../web/shared/lang.ts';
 const P = {
   intro1: [
     'Your RCbench gets its software here. You install nothing on the computer and you program nothing: plug in a cable, click, wait.',
-    'Hier bekommt dein RCbench seine Software. Am PC musst du nichts installieren, und programmieren musst du auch nichts: Kabel einstecken, anklicken, warten.',
+    'Hier bekommt deine RCbench ihre Software. Am PC musst du nichts installieren, und programmieren musst du auch nichts: Kabel einstecken, anklicken, warten.',
   ],
   intro2: [
     'You do this once per board: first the panel, then the RP2350-CAN. Later the panel fetches new versions over Wi-Fi and passes the RP2350-CAN its part.',
@@ -30,7 +30,7 @@ const P = {
   recommended: ['recommended', 'empfohlen'],
   'bsub_iomcu-rbmod': [
     'The carrier is the circuit board that you solder the modules of the RCbench onto. There is only this one choice for it.',
-    'Der Carrier ist die Grundplatine, auf die du die Module des RCbench lötest. Für ihn gibt es nur diese eine Auswahl.',
+    'Der Carrier ist die Grundplatine, auf die du die Module der RCbench lötest. Für ihn gibt es nur diese eine Auswahl.',
   ],
   bsub_iomcu: [
     'You connected the RP2350-CAN with single wires, without a carrier.',
@@ -38,7 +38,7 @@ const P = {
   ],
   'bsub_iomcu-rsn9': [
     'A board of its own with a chip of its own. RCbench does not need it.',
-    'Eine eigene Platine mit eigenem Chip. Der RCbench braucht sie nicht.',
+    'Eine eigene Platine mit eigenem Chip. Die RCbench braucht sie nicht.',
   ],
 
   noneYet: ['This page has no software for this board yet.', 'Für diese Platine hat die Seite noch keine Software.'],
@@ -68,7 +68,7 @@ const P = {
   ],
   power_iomcu: [
     'Unplug the charger of the RCbench. The supply voltage now comes over the USB cable from the computer.',
-    'Zieh das Ladegerät des RCbench ab. Die Versorgungsspannung kommt jetzt über das USB-Kabel vom Computer.',
+    'Zieh das Ladegerät der RCbench ab. Die Versorgungsspannung kommt jetzt über das USB-Kabel vom Computer.',
   ],
   iomcu1: [
     'Find the BOOT button on the RP2350-CAN. It sits next to the USB-C socket and BOOT is printed beside it.',

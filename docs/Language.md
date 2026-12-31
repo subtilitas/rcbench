@@ -140,6 +140,14 @@ check, holds the panel, the nodes, the web pages and the Markdown pages to the
 glossary's spelling of the nodes and boards: `Servo-Modul` and `PD Mini` fail.
 A web text whose English names a device names it in German too.
 
+In German the bench is feminine: die RCbench, Teile der RCbench, von der, zur,
+an der RCbench. `tools/rcbench_gender.py`, run by the same check, reads every
+text file of the repository except `CHANGELOG.md` and fails on a masculine or
+neuter word before the name, also over a line break and with one or two
+adjectives between: `den RCbench`, `vom RCbench`, `der fertige RCbench`.
+Compounds such as `rcbench-Image` and the names of files are exempt. The tool
+does not find a pronoun in the sentence after.
+
 <!-- glossary -->
 | English | German | Meaning or use | Not |
 | --- | --- | --- | --- |

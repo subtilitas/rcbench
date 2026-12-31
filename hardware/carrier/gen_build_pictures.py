@@ -63,7 +63,7 @@ PARTS = {
         "Alle Teile",
         ("Bild", "Teil", "Anzahl", "Wofür?", "Woher?"),
         (("pcb/panel_7b", "Panel", "Waveshare ESP32-P4-WIFI6-Touch-LCD-7B",
-          "1", "Bildschirm und Rechner. Damit bedienst du den RCbench.",
+          "1", "Bildschirm und Rechner. Damit bedienst du die RCbench.",
           "Amazon oder Waveshare. Vorher fragen: Chip-Revision 3.2"),
          ("pcb/rbmod_v2_smd", "Carrier", "rbmod V2, mit bestückten "
           "Kleinteilen", "1", "Die Grundplatine. Sie verbindet alles.",
@@ -551,7 +551,7 @@ VOLTAGE = {
            "(15V, 45W).",
            "Hier darf keine Spannung anliegen",
            ("J1, mittlere Reihe", "J2, mittlere Reihe"),
-           "Diese Anschlüsse schaltet der RCbench erst später ein.",
+           "Diese Anschlüsse schaltet die RCbench erst später ein.",
            "So misst du",
            ("Multimeter auf Gleichspannung (V mit geradem Strich), "
             "Bereich 20V.",
@@ -829,12 +829,12 @@ def cables(lang):
 
 CASE = {
     "de": {
-        "open": "Der RCbench von innen: was sitzt wo?",
-        "all": "Alle Teile des RCbench",
+        "open": "Die RCbench von innen: was sitzt wo?",
+        "all": "Alle Teile der RCbench",
         "panel": ("Panel", "Bildschirm und Rechner,", "hier umgeklappt"),
         "panel2": ("Panel", "Bildschirm und Rechner"),
         "stop": ("STOP-Taster", "schaltet alle Ausgänge",
-                 "des RCbench ab"),
+                 "der RCbench ab"),
         "pd": ("PD mini", "einstellbare Spannung, 1 bis",
                "14V. Liegt mit der", "Rückseite nach oben"),
         "xt": ("XT60-Buchse", "Ausgang vom PD mini.",

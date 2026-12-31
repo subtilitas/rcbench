@@ -14,7 +14,7 @@ ESP32-C6. Der RP2350-IOmcu (Input/Output-Mikrocontroller) übernimmt Messungen,
 Ausgänge und alle Protokolle mit Zeitanforderungen. CAN (Controller Area
 Network) mit 1Mbit/s verbindet die beiden.
 
-Neu hier? [Die Begriffe des RCbench](Glossary-de.md) erklärt die Wörter,
+Neu hier? [Die Begriffe der RCbench](Glossary-de.md) erklärt die Wörter,
 denen du zuerst begegnest; Vorkenntnisse in Elektronik brauchst du dafür
 nicht.
 
@@ -38,7 +38,7 @@ Konfigurator.
 | Die Firmware eines Release im Browser auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) (Webseite, Chrome oder Edge auf einem Desktop-Computer) |
 | Ohne Messgerät von den Teilen bis zum Menü | [Schnellstart](FirstRun-de.md#schnellstart) |
 | Beide Platinen flashen und den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](FirstRun-de.md) |
-| Den Prüfstand zum ersten Mal aufbauen, in 8 Schritten mit Bildern | [Den RCbench aufbauen](BuildBench-de.md) |
+| Den Prüfstand zum ersten Mal aufbauen, in 8 Schritten mit Bildern | [Die RCbench aufbauen](BuildBench-de.md) |
 | Den rbmod-Carrier löten, durchmessen und zum ersten Mal einschalten | [Den Carrier aufbauen](BuildCarrier-de.md) |
 | Pins, Stecker, Versorgung und Nacharbeit an Rev 1 der Trägerplatine nachschlagen | [Der rbmod-Carrier](Carrier-de.md) |
 | Die beiden Platinen verkabeln und den Bus prüfen | [Den Link in Betrieb nehmen](Bringup-de.md) |

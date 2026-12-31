@@ -21,7 +21,8 @@ naming a way out, or to a line in tools/check_texts_refusals.txt
 (tools/refusal_texts.py), and every buffer of the C code to the texts it
 takes (tools/text_buffers.py), and each device to one way of writing its
 name (tools/device_names.py), and the error texts to a number of words
-(tools/text_length.py).
+(tools/text_length.py), and every German text to "die RCbench"
+(tools/rcbench_gender.py).
 
 The uses that stand in the tree are counted in
 tools/check_texts_baseline.txt, one count for each file, term and language.
@@ -55,6 +56,7 @@ from pathlib import Path
 
 import check_prose
 import device_names
+import rcbench_gender
 import refusal_texts
 import text_buffers
 import text_length
@@ -380,6 +382,7 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
                    refusal_texts.check(textdb.read_all(root), root),
                    text_buffers.check(textdb.read_all(root), root),
                    device_names.check(root),
+                   rcbench_gender.check(root),
                    text_length.check(textdb.read_all(root)))
     if args.update is not None:
         named = [Path(p).as_posix() for p in args.update]

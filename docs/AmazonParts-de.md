@@ -8,12 +8,12 @@
 > Amazon eine Provision, wenn du über einen davon kaufst. Der Preis
 > bleibt für dich gleich.
 
-Hier findest du die Teile für den RCbench und wo du sie bekommst. Zu jedem Teil
+Hier findest du die Teile für die RCbench und wo du sie bekommst. Zu jedem Teil
 steht, was es macht und worauf du beim Kauf achtest. Du kannst alles auch woanders kaufen.
 
 **Was brauchst du?**
 
-1. [Die Teile für den RCbench](#das-brauchst-du-für-den-rcbench)
+1. [Die Teile für die RCbench](#das-brauchst-du-für-die-rcbench)
 2. [Schrauben: der Einkaufszettel](#schrauben-der-einkaufszettel)
 3. [Extras, nur wenn du magst](#extras-nur-wenn-du-magst): Drehknopf, Winkelmodul,
    Leistungsmodul, Auswuchtmodul, Servo Modul
@@ -22,11 +22,11 @@ Vergleiche vor dem Bestellen den Namen im Angebot mit dem Namen in der Tabelle: 
 Verkäufer kann sein Angebot ändern. Die Bilder sind am Computer erzeugt, das
 gelieferte Teil kann etwas anders aussehen. Stand der Angebote: 30. Dezember 2026.
 
-## Das brauchst du für den RCbench
+## Das brauchst du für die RCbench
 
-Diese Liste gilt für den RCbench mit Carrier, der Grundplatine, auf der alles
-sitzt. So baust du ihn auf, Schritt für Schritt mit Bildern:
-[Den RCbench aufbauen](BuildBench-de.md). Alle Einzelheiten:
+Diese Liste gilt für die RCbench mit Carrier, der Grundplatine, auf der alles
+sitzt. So baust du sie auf, Schritt für Schritt mit Bildern:
+[Die RCbench aufbauen](BuildBench-de.md). Alle Einzelheiten:
 [Den Carrier aufbauen](BuildCarrier-de.md).
 
 | Teil | Was macht es? | Darauf achten | Bestellen |
@@ -36,14 +36,14 @@ sitzt. So baust du ihn auf, Schritt für Schritt mit Bildern:
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina3221_module.png" alt="Computerbild: 1 × INA3221" width="160"><br>**1 × INA3221** | Misst Spannung und Strom der Servos. | DAOKAI INA3221 mit 3 Kanälen. Auf den Messwiderständen steht R100. Die Platine hat eine Reihe mit 8 Löchern, von VS bis TC. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0B5D3PVFR?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_pd_trigger.png" alt="Computerbild: 1 × USB-C-Platine" width="160"><br>**1 × USB-C-Platine** | Holt 15V aus dem Steckernetzteil. | ARCELI, 3 Stück in der Packung. Platine 31mm x 20mm, mit einem kleinen Schalterblock (3 Schalter) und zwei großen Löchern, GND und VCC. Im Angebot müssen 15V stehen. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0CH37FZ9N?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/dcdc_buck_mini.png" alt="Computerbild: 2 × Spannungswandler" width="160"><br>**2 × Spannungswandler** | Machen aus 15V die 5V für das Panel und für J1. | Yneagin Mini560, 6 Stück in der Packung. Wähle die Version mit **5V**, es gibt sie auch mit 3,3V, 9V und 12V. Platine 30mm x 18mm, mit einem Anschluss EN. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0HQ5S4YC2?tag=rcbench-21) |
-| **1 × Steckernetzteil, 65W** | Versorgt den ganzen RCbench. | Anker, mit USB-C. Im Aufdruck müssen 15V und 3A stehen. Hat es mehrere Anschlüsse, steckt nur der RCbench daran. Dazu brauchst du ein Kabel mit USB-C an beiden Enden. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B094QKV6S8?tag=rcbench-21) |
+| **1 × Steckernetzteil, 65W** | Versorgt die ganze RCbench. | Anker, mit USB-C. Im Aufdruck müssen 15V und 3A stehen. Hat es mehrere Anschlüsse, steckt nur die RCbench daran. Dazu brauchst du ein Kabel mit USB-C an beiden Enden. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B094QKV6S8?tag=rcbench-21) |
 | **1 × USB-C-Verlängerung** | Die USB-C-Buchse in der Wand des Gehäuses. Hier steckst du das Steckernetzteil an. | HuaLiSiJi, zum Einbau, mit Winkelstecker. USB 3.1 oder 3.2: Mit einem einfacheren Kabel liefern manche Steckernetzteile keine 15V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FSQ8WNML?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/usbc_plug_breakout.png" alt="Computerbild: 1 × USB-C-Stecker mit Lötpunkten" width="160"><br>**1 × USB-C-Stecker mit Lötpunkten** | Verbindet das einstellbare Netzteil (PD mini) mit dem Carrier. | Ein Stecker, keine Buchse, mit den Lötpunkten V, G, D+ und D-. Prüfe vor dem Anstecken mit dem Multimeter, welcher Punkt V ist und dass V und G nicht verbunden sind. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GRGNBBYY?tag=rcbench-21) |
 | **1 × STOP-Taster** | Der Not-Aus: Gedrückt schaltet er alle Ausgänge ab. | Leloco, für ein Loch von 16mm, rastend. Er muss ein **Öffner (NC)** sein. Ein Taster nur mit Schließer (NO) wirkt nicht als Not-Aus. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F4CTNY2Q?tag=rcbench-21) |
 | **1 × XT60-Buchse** | Der Ausgang des einstellbaren Netzteils. Stecke hier keinen Akku an. | RUNCCI-YUN XT60E-F, zum Einbau, mit Gummikappe und 2 Löchern für M3-Schrauben. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46GSRCM?tag=rcbench-21) |
 | **1 × Steckersatz JST-PH** | Die kleinen Buchsen auf dem Carrier und die Stecker dazu. | QWORK. Abstand der Kontakte 2,0mm (PH), nicht 2,5mm (XH). Du brauchst 2 Buchsen mit 2 Kontakten und 3 mit 4 Kontakten, stehend. Für die Stecker brauchst du eine Crimpzange. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0DRYBHTQ8?tag=rcbench-21) |
 | **Litze in 2 Stärken** | Die Kabel im Gehäuse. | QWORK, mit Silikon isoliert. **1 bis 1,5mm²** für das einstellbare Netzteil und die XT60-Buchse, **0,3 bis 0,4mm²** für die kleinen Stecker. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0BTBBV5FK?tag=rcbench-21) |
-| **1 × microSD-Karte (nach Wunsch)** | Speichert Messungen, Einstellungen der Servos und Bildschirmfotos. Der RCbench läuft auch ohne sie. | Intenso, Class 10. Eine neue Karte passt so, wie sie aus der Packung kommt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B007UK0E2W?tag=rcbench-21) |
+| **1 × microSD-Karte (nach Wunsch)** | Speichert Messungen, Einstellungen der Servos und Bildschirmfotos. Die RCbench läuft auch ohne sie. | Intenso, Class 10. Eine neue Karte passt so, wie sie aus der Packung kommt. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B007UK0E2W?tag=rcbench-21) |
 
 **Diese Teile gibt es nicht bei Amazon.de:**
 
@@ -83,7 +83,7 @@ und keine Scheiben ([Schrauben für das Gehäuse](BuildCarrier-de.md#schrauben-f
 
 ## Extras, nur wenn du magst
 
-Der RCbench läuft ohne diese Teile. Die Module und der Drehknopf verbinden sich per
+Die RCbench läuft ohne diese Teile. Die Module und der Drehknopf verbinden sich per
 Bluetooth mit dem Panel.
 
 ### Drehknopf
@@ -103,7 +103,7 @@ den Akku dazu, oder für Messungen am Kabel den Winkelsensor AS5600.
 | **Akku für das runde Modul** | Sitzt im gedruckten Gehäuse des Moduls. | RmtcBal, Typ 102540, 3,7V, 1100mAh, mit 1,25mm-Stecker. [Polung prüfen](#polung-des-akkus-prüfen), bevor du ihn ansteckst. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0G48HHJ5K?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_s3_lcd_169.png" alt="Computerbild: Modul 1.69" width="160"><br>**Modul 1.69** | Kann dasselbe wie das runde Modul, mit eckigem Bildschirm ([Das 1.69-Modul](Nodes-ws169-de.md)). | Waveshare ESP32-S3-**Touch**-LCD-1.69 | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D3GDH7VD?tag=rcbench-21) |
 | **Akku für das Modul 1.69** | Sitzt im gedruckten Gehäuse des Moduls. | Sunkoo, Typ 702030, 3,7V, 380mAh, mit 1,25mm-Stecker. **Das Modul hat keinen Schutz gegen falsche Polung.** [Polung prüfen](#polung-des-akkus-prüfen), bevor du ihn ansteckst. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GJSCC92V?tag=rcbench-21) |
-| **Winkelsensor AS5600** | Misst den Winkel eines Servohorns oder Ruders direkt am RCbench, über Kabel. | AYWHP. Dazu gehört ein kleiner runder Magnet. Er muss diametral magnetisiert sein: Nord und Süd liegen nebeneinander, nicht übereinander. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
+| **Winkelsensor AS5600** | Misst den Winkel eines Servohorns oder Ruders direkt an der RCbench, über Kabel. | AYWHP. Dazu gehört ein kleiner runder Magnet. Er muss diametral magnetisiert sein: Nord und Süd liegen nebeneinander, nicht übereinander. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0FH1Y3GLG?tag=rcbench-21) |
 
 ### Strom und Vibration messen: Leistungsmodul und Auswuchtmodul
 
@@ -114,7 +114,7 @@ den Akku dazu, oder für Messungen am Kabel den Winkelsensor AS5600.
 
 | Teil | Was macht es? | Darauf achten | Bestellen |
 | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Computerbild: INA228-Platine mit XT90" width="160"><br>**INA228-Platine mit XT90** | Misst Spannung und Strom zwischen Akku und Motorregler ([Die Sensormodule](Nodes-de.md)). | Verkauft von Momfin, Aufdruck BIFRC V1.1. Auf dem Messwiderstand steht 0m50: Stelle MODUL-SHUNT auf 500µΩ, sonst zeigt der Strom das 2,5-Fache. **Die Spannung zeigt der RCbench mit dieser Platine zu niedrig an, etwa ein Drittel der echten.** Leistung und Energie sind um denselben Faktor zu klein, der Strom stimmt. Miss die Spannung mit dem Multimeter und verlass dich nicht auf die Anzeige, um einen leeren Akku zu erkennen. Die Platine bekommt 3,3V, nicht 5V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/ina228_xt90.png" alt="Computerbild: INA228-Platine mit XT90" width="160"><br>**INA228-Platine mit XT90** | Misst Spannung und Strom zwischen Akku und Motorregler ([Die Sensormodule](Nodes-de.md)). | Verkauft von Momfin, Aufdruck BIFRC V1.1. Auf dem Messwiderstand steht 0m50: Stelle MODUL-SHUNT auf 500µΩ, sonst zeigt der Strom das 2,5-Fache. **Die Spannung zeigt die RCbench mit dieser Platine zu niedrig an, etwa ein Drittel der echten.** Leistung und Energie sind um denselben Faktor zu klein, der Strom stimmt. Miss die Spannung mit dem Multimeter und verlass dich nicht auf die Anzeige, um einen leeren Akku zu erkennen. Die Platine bekommt 3,3V, nicht 5V. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0GXKDHCHP?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/esp32_c6_zero.png" alt="Computerbild: ESP32-C6-Zero" width="160"><br>**ESP32-C6-Zero** | Die Funkplatine für ein selbst gebautes Leistungsmodul oder Auswuchtmodul ohne Bildschirm. | Waveshare, 2 Stück in der Packung, mit mindestens 4MB Speicher (Flash). | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0F12PRH9G?tag=rcbench-21) |
 | **XT60-Stecker zum Einbau** | Der Akku-Eingang eines selbst gebauten Leistungsmoduls. | RUNCCI-YUN XT60E-M. Für den Ausgang zum Motorregler nimmst du die XT60-Buchse XT60E-F von oben. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B0D46DTBJG?tag=rcbench-21) |
 | <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="Computerbild: GY-291 mit ADXL345" width="160"><br>**GY-291 mit ADXL345** | Der Vibrationssensor des Auswuchtmoduls ([Das Auswuchtmodul](Nodes-adxl345-de.md)). | 2 Stück in der Packung. An der Stiftleiste müssen die Anschlüsse CS und SDO sein. | [Amazon.de (Anzeige)](https://www.amazon.de/dp/B07XL8JS9V?tag=rcbench-21) |

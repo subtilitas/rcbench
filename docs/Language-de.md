@@ -149,6 +149,15 @@ Schreibweise des Glossars für Module und Platinen: `Servo-Modul` und `PD Mini`
 schlagen fehl. Ein Web-Text, dessen Englisch ein Gerät nennt, nennt es auch auf
 Deutsch.
 
+Auf Deutsch heißt es die RCbench: Teile der RCbench, von der, zur, an der
+RCbench. `tools/rcbench_gender.py`, Teil derselben Prüfung, liest jede
+Textdatei des Repositorys außer `CHANGELOG.md` und schlägt bei einem
+männlichen oder sächlichen Wort davor fehl, auch über einen Zeilenumbruch und
+mit einem oder zwei Adjektiven dazwischen: `den RCbench`, `vom RCbench`,
+`der fertige RCbench`. Zusammensetzungen wie `rcbench-Image` und Namen von
+Dateien sind ausgenommen. Ein Pronomen im Satz danach findet das Werkzeug
+nicht.
+
 <!-- glossary -->
 | Englisch | Deutsch | Bedeutung oder Gebrauch | Nicht |
 | --- | --- | --- | --- |

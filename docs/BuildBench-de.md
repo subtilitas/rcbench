@@ -1,8 +1,8 @@
 [English](BuildBench.md) | **Deutsch**
 
-# Den RCbench aufbauen
+# Die RCbench aufbauen
 
-In 8 Schritten vom Paket mit den Teilen zum fertigen RCbench. Jeder Schritt
+In 8 Schritten vom Paket mit den Teilen zur fertigen RCbench. Jeder Schritt
 beginnt mit einem Bild. Die Anleitung gilt für den Carrier V2. Alle
 Einzelheiten zum Nachschlagen stehen auf der Seite
 [Den Carrier aufbauen](BuildCarrier-de.md).
@@ -100,7 +100,7 @@ Einzelheiten:
 Du installierst nichts am PC und programmierst nichts. Das Steckernetzteil
 steckt nicht. Hier kommt die Spannung vom PC.
 
-1. Am PC die [Flash-Seite vom RCbench](https://subtilitas.github.io/rcbench/flash/)
+1. Am PC die [Flash-Seite der RCbench](https://subtilitas.github.io/rcbench/flash/)
    öffnen, mit Chrome oder Edge.
 2. Das Panel mit einem USB-Kabel an den PC stecken.
 3. "Panel installieren oder aktualisieren" anklicken, dann VERBINDEN.
@@ -184,7 +184,7 @@ Einzelheiten: [Zum Panel](BuildCarrier-de.md#zum-panel),
 
 ## 8. Alles ins Gehäuse einbauen
 
-![Alle Teile des RCbench auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse, XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
+![Alle Teile der RCbench auseinandergezogen: Panel, Platinen, Carrier, PD mini, STOP-Taster, Gehäuse, XT60-Buchse und der Platz der USB-C-Buchse, jedes mit einer Beschriftung](img/de/gehaeuse-teile.png)
 
 1. Die 8 Gewindeeinsätze mit dem Lötkolben ins Gehäuse einschmelzen.
 2. STOP-Taster, XT60-Buchse und USB-C-Buchse von außen einsetzen und
@@ -203,7 +203,7 @@ Einzelheiten:
 
 ## Wie geht es weiter?
 
-Der RCbench ist aufgebaut. Weiter geht es auf der Seite
+Die RCbench ist aufgebaut. Weiter geht es auf der Seite
 [Erster Lauf](FirstRun-de.md#schnellstart), im Schnellstart ab Punkt 6. Klappt
 etwas nicht: [Probleme und Lösungen](Problems-de.md).
 
