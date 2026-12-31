@@ -276,9 +276,10 @@ python -m esptool --chip esp32s3 -b 460800 write-flash 0x0 \
 
 Die Zelle bleibt am Board ([Der
 Laderegler](#der-laderegler)). Das Merged-Image geht über die USB-C-Buchse
-nach 0x0. Ein Board ohne rcbench-Firmware geht in den Download-Modus des
-ROM, wenn BOOT gehalten wird, während das Kabel eingesteckt wird. Ein
-Release enthält `rcbench-node-ws169-merged-<version>.bin` für USB, das der
+nach 0x0. Ein Board ohne rcbench-Firmware setzt du so in den Download-Modus
+des ROM: Stecke das Kabel ganz ein, halte BOOT, drücke RST und lass es los,
+lass BOOT los. Ein Release enthält
+`rcbench-node-ws169-merged-<version>.bin` für USB, das der
 [Web-Flasher](../flasher/README.md) als 1.69-Modul führt, und
 `rcbench-node-ws169-<version>.bin` für das Update über Bluetooth LE, jedes
 mit seiner `.sig`-Datei.

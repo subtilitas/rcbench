@@ -72,36 +72,36 @@ const S = {
     'Verwende die USB-C-Buchse J301 am Träger; ihre 5V versorgen die Logik des Trägers, und die Servoschiene bleibt unter 8,0V VIN aus. Ein Träger ohne rcbench-Firmware: Halte BOOTSEL (SW202), drücke und lass RUN (SW201) los, lass BOOTSEL los.',
   ],
   cn_dial: [
-    'A Dial without rcbench firmware: hold the Stamp button (GPIO0) while you plug in the cable.',
-    'Ein Dial ohne rcbench-Firmware: Halte die Stamp-Taste (GPIO0), während du das Kabel einsteckst.',
+    'A Dial without rcbench firmware: plug the cable in fully, hold the Stamp button (GPIO0), press and release RST, release the Stamp button.',
+    'Ein Dial ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte die Stamp-Taste (GPIO0), drücke und lass RST los, lass die Stamp-Taste los.',
   ],
   'cn_node-display': [
-    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
-    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: plug the cable in fully, hold BOOT (IO0), press and release RESET, release BOOT.',
+    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (IO0), drücke und lass RESET los, lass BOOT los.',
   ],
   'cn_dial-k518': [
     'A K518 without rcbench firmware: hold BOOT (GPIO0, behind the pinhole beside the USB-C socket) while you plug in the cable. Any USB-C cable works, USB-C to USB-C too. One plug orientation reaches the ESP32-S3; when the browser lists no port of it, turn the plug over.',
     'Ein K518 ohne rcbench-Firmware: Halte BOOT (GPIO0, hinter dem Loch neben der USB-C-Buchse), während du das Kabel einsteckst. Jedes USB-C-Kabel geht, auch USB-C auf USB-C. Eine Steckrichtung erreicht den ESP32-S3; zeigt der Browser keinen Port von ihm, drehe den Stecker um.',
   ],
   'cn_node-srv': [
-    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
-    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: plug the cable in fully, hold BOOT (IO0), press and release RESET, release BOOT.',
+    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (IO0), drücke und lass RESET los, lass BOOT los.',
   ],
   'cn_node-ws185': [
-    'Use the USB-C socket J3. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
-    'Verwende die USB-C-Buchse J3. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+    'Use the USB-C socket J3. A board without rcbench firmware: plug the cable in fully, hold BOOT (IO0), press and release RST, release BOOT.',
+    'Verwende die USB-C-Buchse J3. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (IO0), drücke und lass RST los, lass BOOT los.',
   ],
   'cn_node-ws169': [
-    'The cell stays on the board. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
-    'Der Akku bleibt am Board. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+    'The cell stays on the board. A board without rcbench firmware: plug the cable in fully, hold BOOT (IO0), press and release RST, release BOOT.',
+    'Der Akku bleibt am Board. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (IO0), drücke und lass RST los, lass BOOT los.',
   ],
   'cn_node-pwr': [
-    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',
-    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst.',
+    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: plug the cable in fully, hold BOOT (GPIO9), press and release RESET, release BOOT.',
+    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (GPIO9), drücke und lass RESET los, lass BOOT los.',
   ],
   'cn_node-bal': [
-    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',
-    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst.',
+    'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: plug the cable in fully, hold BOOT (GPIO9), press and release RESET, release BOOT.',
+    'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Stecke das Kabel ganz ein, halte BOOT (GPIO9), drücke und lass RESET los, lass BOOT los.',
   ],
   cn_c6: [
     'Plug the USB-to-UART adapter into this computer. The browser lists the serial ports; choose the adapter\'s port.',
@@ -267,8 +267,8 @@ const S = {
   ],
   bootselDone: ['The IOmcu restarts into BOOTSEL. Press CONNECT.', 'Der IOmcu startet in BOOTSEL neu. Drücke VERBINDEN.'],
   bootselManual: [
-    'Without a running IOmcu: hold the BOOT button, plug in the USB cable, release BOOT. The board shows a drive named RP2350.',
-    'Ohne laufenden IOmcu: Halte die Taste BOOT, stecke das USB-Kabel ein, lass BOOT los. Das Board zeigt ein Laufwerk namens RP2350.',
+    'Without a running IOmcu: plug the USB cable in fully, hold BOOT, press and release RESET, release BOOT. On the servo node(9x) the buttons are BOOTSEL and RUN. The board shows a drive named RP2350.',
+    'Ohne laufenden IOmcu: Stecke das USB-Kabel ganz ein, halte BOOT, drücke und lass RESET los, lass BOOT los. Am Servo Modul(9x) heißen die Tasten BOOTSEL und RUN. Das Board zeigt ein Laufwerk namens RP2350.',
   ],
   noBootrom: ['no RP2350 in BOOTSEL was chosen or found', 'kein RP2350 im BOOTSEL gewählt oder gefunden'],
   connected: ['Connected: {x}', 'Verbunden: {x}'],
@@ -332,16 +332,16 @@ const S = {
   doneKept: ['Kept on the board: {x}.', 'Auf dem Board behalten: {x}.'],
   failed: ['Failed in step {step}: {x}', 'Fehlgeschlagen im Schritt {step}: {x}'],
   try_connect_serial: [
-    'Try: a USB data cable, not a charge-only one. Hold BOOT, press and release RESET (or plug the cable in), release BOOT, connect again. On Windows, a board whose USB socket goes through a USB-to-UART bridge chip needs that chip\'s driver (CH343, CP210x). The 7-inch panel board has 2 USB-C sockets and either one works; its bridge chip is not known.',
-    'Versuche: ein USB-Datenkabel, kein reines Ladekabel. Halte BOOT, drücke und lass RESET los (oder stecke das Kabel ein), lass BOOT los, verbinde noch einmal. Unter Windows braucht ein Board, dessen USB-Buchse über einen USB-UART-Brückenchip läuft, den Treiber dieses Chips (CH343, CP210x). Das 7-Zoll-Panel-Board hat 2 USB-C-Buchsen, beide gehen; sein Brückenchip ist nicht bekannt.',
+    'Try: a USB data cable, not a charge-only one. Plug it in fully, hold BOOT, press and release RESET (RST on some boards), release BOOT, connect again. Only the K518: hold BOOT while you plug the cable in. On Windows, a board whose USB socket goes through a USB-to-UART bridge chip needs that chip\'s driver (CH343, CP210x). The 7-inch panel board has 2 USB-C sockets and either one works; its bridge chip is not known.',
+    'Versuche: ein USB-Datenkabel, kein reines Ladekabel. Stecke es ganz ein, halte BOOT, drücke und lass RESET los (auf manchen Boards RST), lass BOOT los, verbinde noch einmal. Nur beim K518: Halte BOOT, während du das Kabel einsteckst. Unter Windows braucht ein Board, dessen USB-Buchse über einen USB-UART-Brückenchip läuft, den Treiber dieses Chips (CH343, CP210x). Das 7-Zoll-Panel-Board hat 2 USB-C-Buchsen, beide gehen; sein Brückenchip ist nicht bekannt.',
   ],
   try_connect_pico: [
-    'Try: hold BOOT while you plug in the USB cable, then connect. Linux: the browser needs access to the USB device, for example through picotool\'s udev rule 99-picotool.rules. Windows: the boot ROM asks Windows for its WinUSB driver.',
-    'Versuche: Halte BOOT, während du das USB-Kabel einsteckst, dann verbinde. Linux: Der Browser braucht Zugriff auf das USB-Gerät, zum Beispiel über die udev-Regel 99-picotool.rules von picotool. Windows: Das Boot-ROM fordert von Windows seinen WinUSB-Treiber an.',
+    'Try: plug the USB cable in fully, hold BOOT, press and release RESET, release BOOT, then connect. Linux: the browser needs access to the USB device, for example through picotool\'s udev rule 99-picotool.rules. Windows: the boot ROM asks Windows for its WinUSB driver.',
+    'Versuche: Stecke das USB-Kabel ganz ein, halte BOOT, drücke und lass RESET los, lass BOOT los, dann verbinde. Linux: Der Browser braucht Zugriff auf das USB-Gerät, zum Beispiel über die udev-Regel 99-picotool.rules von picotool. Windows: Das Boot-ROM fordert von Windows seinen WinUSB-Treiber an.',
   ],
   try_bootsel: [
-    'Try: hold BOOT while you plug in the USB cable instead. An IOmcu without rcbench firmware does not answer the 1200 baud request.',
-    'Versuche stattdessen: Halte BOOT, während du das USB-Kabel einsteckst. Ein IOmcu ohne rcbench-Firmware reagiert nicht auf die 1200-Baud-Anforderung.',
+    'Try the buttons instead: with the USB cable plugged in, hold BOOT, press and release RESET, release BOOT. An IOmcu without rcbench firmware does not answer the 1200 baud request.',
+    'Versuche es stattdessen mit den Tasten: Lass das USB-Kabel stecken, halte BOOT, drücke und lass RESET los, lass BOOT los. Ein IOmcu ohne rcbench-Firmware reagiert nicht auf die 1200-Baud-Anforderung.',
   ],
   try_transfer: [
     'Try: another USB cable, a USB port on the computer itself rather than a hub, then connect again and press WRITE. An interrupted write leaves the board in its boot ROM, ready for the next one.',

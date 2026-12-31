@@ -95,21 +95,23 @@ Einzelheiten:
 
 ## 5. Software aufspielen
 
-![Der RP2350-CAN von oben: Die BOOT-Taste sitzt neben der USB-C-Buchse, auf der Seite mit der Zahl 1](img/de/build-boot.png)
-
 Du installierst nichts am PC und programmierst nichts. Das Steckernetzteil
 steckt nicht. Hier kommt die Spannung vom PC.
 
 1. Am PC die [Flash-Seite der RCbench](https://subtilitas.github.io/rcbench/flash/)
    öffnen, mit Chrome oder Edge.
-2. Das Panel mit einem USB-Kabel an den PC stecken.
+2. ![Die Rückseite des Panels, ein USB-C-Kabel geht von einer der beiden Buchsen zum PC](img/de/build-usb-panel.png)
+
+   Das Panel mit einem USB-Kabel an den PC stecken. Beide Buchsen gehen.
 3. "Panel installieren oder aktualisieren" anklicken, dann VERBINDEN.
 4. Der Browser öffnet ein kleines Fenster. Dort die Platine anklicken und
    bestätigen.
 5. SCHREIBEN anklicken und warten, bis "Fertig" da steht. Kabel so lange
    stecken lassen.
-6. Beim RP2350-CAN die BOOT-Taste drücken und halten, das USB-Kabel einstecken,
-   loslassen.
+6. ![Der Carrier mit dem USB-C-Kabel im RP2350-CAN und nicht in der lila USB-C-Platine, daneben vergrößert: 1 Kabel einstecken, 2 BOOT halten, 3 RESET drücken, 4 BOOT loslassen](img/de/build-usb-can.png)
+
+   Das USB-Kabel vom PC ganz in den RP2350-CAN stecken. Dann BOOT halten, kurz
+   RESET drücken und BOOT loslassen.
 7. "IOmcu installieren" anklicken, dann "IOmcu auf dem rbmod-Carrier". Danach
    wieder VERBINDEN, Platine anklicken, SCHREIBEN.
 8. Steht "Fertig" da, beide USB-Kabel abziehen.

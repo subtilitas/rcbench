@@ -612,34 +612,81 @@ def voltage(lang):
     return c
 
 
-# --- step 5: the BOOT button -------------------------------------------------
+# --- step 5: the USB-C cable -------------------------------------------------
 
-BOOT_ROWS = (
-    ("boot", 20, 560, 420, 268, 318, 240, 560),
-    ("usb", 20, 110, 340, 190, 160, 360, 150),
-    ("reset", 900, 110, 380, 440, 205, 900, 150),
-)
-BOOT = {
-    "de": ("RP2350-CAN: wo ist die BOOT-Taste?", {
-        "boot": ("BOOT-Taste", "Gedrückt halten, USB-Kabel",
-                 "einstecken, dann loslassen."),
-        "usb": ("USB-C-Buchse", "Hier kommt das Kabel rein."),
-        "reset": ("RESET-Taste", "Die brauchst du dafür nicht.")}),
-    "en": ("RP2350-CAN: where is the BOOT button?", {
-        "boot": ("BOOT button", "Hold it down, plug in the",
-                 "USB cable, then let go."),
-        "usb": ("USB-C socket", "The cable goes in here."),
-        "reset": ("RESET button", "You do not need it for this.")}),
+USB_PANEL = {
+    "de": ("Das Panel mit dem PC verbinden", "PC", "USB-C-Kabel",
+           "Panel (Rückseite)",
+           ("Eine der beiden Buchsen,", "egal welche")),
+    "en": ("Connect the panel to the PC", "PC", "USB-C cable",
+           "Panel (rear side)",
+           ("One of the two sockets,", "no matter which")),
+}
+USB_CAN = {
+    "de": ("Den RP2350-CAN mit dem PC verbinden", "PC", "vergrößert",
+           "Hier nicht",
+           ("USB-C-Kabel ganz einstecken", "BOOT halten",
+            "RESET kurz drücken", "BOOT loslassen")),
+    "en": ("Connect the RP2350-CAN to the PC", "PC", "enlarged", "Not here",
+           ("Plug the USB-C cable in fully", "Hold BOOT",
+            "Press RESET briefly", "Let go of BOOT")),
 }
 
 
-def boot(lang):
-    """The BOOT button of the RP2350-CAN."""
-    title, texts = BOOT[lang]
-    c = Canvas(1500, 960, title)
-    at = (200, 80)
-    c.image(RENDERS / "pcb" / "rp2350_can.png", *at, 1120, 840)
-    labels(c, at, BOOT_ROWS, texts)
+def tag(c, x, y, w, lines, colour=MARK):
+    """A label of short lines in letters that a page 800px wide shows."""
+    c.rect(x, y, w, 24 + 36 * len(lines), CARD, colour, 4, 10)
+    for i, s in enumerate(lines):
+        c.text(x + w / 2, y + 42 + 36 * i, s, 28, bold=True, ha="center",
+               room=w - 20)
+
+
+def usb_panel(lang):
+    """The panel on the cable of the PC; both of its sockets work."""
+    title, pc, cable, panel, both = USB_PANEL[lang]
+    c = Canvas(1600, 1160, title)
+    c.step = 2
+    c.image(RENDERS / "pcb" / "panel_usb_pc.png", 0, 80, 1600, 1080,
+            (0, 0, 1600, 1080))
+    c.arrow(1210, 205, 1385, 235, 6)
+    tag(c, 1090, 170, 120, (pc,))
+    c.arrow(1330, 910, 1272, 748, 6)
+    tag(c, 1200, 910, 260, (cable,))
+    c.arrow(300, 390, 380, 640, 6)
+    tag(c, 120, 330, 340, (panel,))
+    c.rect(955, 696, 88, 132, edge=MARK, line=6, round_=14)
+    c.arrow(1010, 376, 1003, 692, 6)
+    tag(c, 740, 280, 430, both)
+    return c
+
+
+def usb_can(lang):
+    """The RP2350-CAN on the cable of the PC, its two buttons enlarged."""
+    title, pc, larger, wrong, steps = USB_CAN[lang]
+    c = Canvas(1600, 1280, title)
+    c.step = 2
+    render, top = RENDERS / "pcb" / "rp2350_can_usb_pc.png", 80
+    c.image(render, 0, top, 1600, 1200)
+    cut = (750, 728, 252, 200)
+    x, y, q = 24, 96, 1.95
+    w, h = cut[2] * q, cut[3] * q
+    c.rect(cut[0], top + cut[1], cut[2], cut[3], edge=MARK, line=6, round_=8)
+    c.image(render, x, y, w, h, cut)
+    c.rect(x, y, w, h, edge=MARK, line=6)
+    c.rect(x + w - 168, y + h - 42, 160, 34, DARK, round_=6)
+    c.text(x + w - 88, y + h - 18, larger, 21, bold=True, ha="center",
+           colour="white", room=150)
+    for n, px, py in ((1, 978, 805), (2, 772, 762), (3, 868, 885)):
+        c.number(x + (px - cut[0]) * q, y + (py - cut[1]) * q, n, BLUE)
+    for i, s in enumerate(steps):
+        at = y + 78 * i
+        c.rect(540, at, 510, 66, CARD, MARK, 3, 10)
+        c.number(572, at + 33, i + 1, BLUE)
+        c.text(604, at + 43, s, 26, bold=True, room=436)
+    c.arrow(1200, 356, 1235, 262, 6)
+    tag(c, 1140, 356, 120, (pc,))
+    c.arrow(1010, 505, 818, 560, 6)
+    tag(c, 1010, 470, 230, (wrong,), RED)
     return c
 
 
@@ -927,7 +974,8 @@ def case_parts(lang):
 PICTURES = {
     "build-parts": parts, "build-switch-can": termination,
     "build-switch-15v": dip, "build-carrier": carrier,
-    "build-continuity": continuity, "build-boot": boot,
+    "build-continuity": continuity, "build-usb-panel": usb_panel,
+    "build-usb-can": usb_can,
     "build-voltage": voltage, "build-cables": cables,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
 }

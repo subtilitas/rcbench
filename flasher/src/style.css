@@ -48,7 +48,7 @@ summary { cursor: pointer; min-height: 32px; }
   .sigpick { margin-left: 0; }
 }
 .note ul { margin: 4px 0; padding-left: 20px; }
-/* The short path: the fold with the technical text, the picture of the BOOT button, what the page has checked. */
+/* The short path: the fold with the technical text, the picture of BOOT and RESET, what the page has checked. */
 .tech { margin: 10px 0; }
 .tech > summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 14px; }
 .tech > summary::before { content: "\25B8"; margin-right: 8px; }
