@@ -75,6 +75,8 @@ static gfx_canvas_t s_canvas;
 static touch_event_t s_touch[SIM_TOUCH_Q];
 static int s_touch_head;   /**< the oldest event in s_touch */
 static int s_touch_count;  /**< events in s_touch */
+/** @brief A full queue dropped an event since the last frame. */
+static bool s_touch_lost;
 
 /** @brief The clock of the last frame and of the last control pass, ms. */
 static uint32_t s_frame_ms;
@@ -86,6 +88,37 @@ static uint32_t s_last_resets;      /**< see s_last_stops */
 /** @brief The number of the alert that goes with the STOP; 0 for none. */
 static uint32_t s_stop_alert;
 
+/**
+ * @brief The page's clock as the panel's: 32 bits that wrap after 49 days.
+ * @param now_ms the page's clock, ms
+ * @return it modulo 2^32
+ */
+static uint32_t clock_ms(double now_ms)
+{
+    return (uint32_t)(uint64_t)(now_ms > 0.0 ? now_ms : 0.0);
+}
+
+/** @brief settings_store_t.load: nothing is kept from an earlier visit. */
+static bool store_load(float *values, int count)
+{
+    (void)values;
+    (void)count;
+    return false;
+}
+
+/** @brief settings_store_t.save: taken, and gone when the page loads
+ *         again; the page's text says so. */
+static bool store_save(const float *values, int count)
+{
+    (void)values;
+    (void)count;
+    return true;
+}
+
+/** @brief SETUP's SAVE for the length of the visit. */
+static const settings_store_t k_store = { store_load, store_save, NULL,
+                                          NULL };
+
 /** @brief The settings model's ARMED source, as panel_boot.c sets it. */
 static bool router_armed(void)
 {
@@ -96,7 +129,7 @@ static bool router_armed(void)
  * @brief What panel_boot.c reports.  Without the example: a panel whose
  *        CAN (Controller Area Network) link did not open, with no card.
  *        With it: the link and the IOmcu as pose_splash() (render_screen.c)
- *        poses them, and the card.  No settings store either way.
+ *        poses them, and the card.
  * @param example the example is in force
  */
 static void boot_splash(bool example)
@@ -107,8 +140,7 @@ static void boot_splash(bool example)
     splash_screen_set(SPLASH_STEP_BOARD, SPLASH_OK, board);
     splash_screen_set(SPLASH_STEP_DISPLAY, SPLASH_OK, "1024x600 DSI");
     splash_screen_set(SPLASH_STEP_TOUCH, SPLASH_OK, "GT911 5pt");
-    splash_screen_set(SPLASH_STEP_SETTINGS, SPLASH_WARN,
-                      TR(SPLASH_NVS_MISSING));
+    splash_screen_set(SPLASH_STEP_SETTINGS, SPLASH_OK, "NVS");
     if (!example) {
         splash_screen_set(SPLASH_STEP_STORAGE, SPLASH_WARN,
                           TR(SPLASH_NO_CARD));
@@ -135,6 +167,9 @@ SIM_EXPORT void sim_set_lang(int de)
 {
     settings_set(SET_LANGUAGE, (float)(de != 0 ? UI_LANG_DE : UI_LANG_EN));
     settings_apply_ui();
+    if (ui_router_current() == SCREEN_SPLASH) {
+        boot_splash(sim_example_on());      /* its lines hold their texts */
+    }
 }
 
 /**
@@ -155,20 +190,19 @@ SIM_EXPORT int sim_lang(void)
  */
 SIM_EXPORT void sim_init(double now_ms, int de, int example)
 {
-    const uint32_t now = (uint32_t)now_ms;
+    const uint32_t now = clock_ms(now_ms);
     s_frame_ms = now;
     s_pass_ms = now;
     gfx_canvas_init(&s_canvas, s_fb, SIM_W, SIM_H, SIM_W);
-    /* app_main's order (main.c), then panel_boot.c's settings.  No store:
-     * the settings start at their defaults on every load, demo mode off
-     * among them, so SIMULATION covers the screen. */
+    /* app_main's order (main.c), then panel_boot.c's settings: at their
+     * defaults on every load. */
     sim_bench_init(now);
     ui_theme_set(UI_THEME_DARK);
     ui_router_init();
     const supply_caps_t caps = SUPPLY_CAPS_PPS_DEFAULT;
     supply_screen_set_caps(&caps);
     supply_screen_set_model(true);
-    settings_set_store(NULL);
+    settings_set_store(&k_store);
     settings_set_armed(router_armed);
     settings_init();
     settings_set(SET_LANGUAGE, (float)(de != 0 ? UI_LANG_DE : UI_LANG_EN));
@@ -178,13 +212,46 @@ SIM_EXPORT void sim_init(double now_ms, int de, int example)
     if (example != 0) {
         sim_example_init();
     }
+    /* What the page set up is the start, not an edit to be saved. */
+    (void)settings_save();
     boot_splash(example != 0);
 }
 
 /**
+ * @brief Whether an event is a press on STOP while one is drawn.
+ * @param evt the event
+ * @return true then
+ */
+static bool on_stop(const touch_event_t *evt)
+{
+    return evt->type == TOUCH_EVENT_DOWN && ui_router_stop_live()
+           && gfx_rect_contains(ui_band_stop_area(), evt->point.x,
+                                evt->point.y);
+}
+
+/**
+ * @brief The event into the queue; on a full one the oldest goes and the
+ *        loss is told to the next frame, as touch_q_put() (panel_control.c).
+ * @param evt the event
+ */
+static void touch_put(const touch_event_t *evt)
+{
+    if (s_touch_count == SIM_TOUCH_Q) {
+        if (on_stop(&s_touch[s_touch_head])) {
+            sim_bench_stop_dropped();
+        }
+        s_touch_head = (s_touch_head + 1) % SIM_TOUCH_Q;
+        --s_touch_count;
+        s_touch_lost = true;
+    }
+    s_touch[(s_touch_head + s_touch_count) % SIM_TOUCH_Q] = *evt;
+    ++s_touch_count;
+}
+
+/**
  * @brief One pointer event, in panel pixels.  A DOWN on STOP is applied
- *        here, at the press, as control_pump() applies it; the screens see
- *        the event at the next frame.
+ *        here, at the press, as control_pump() applies it, whatever waits in
+ *        the queue; the screens see the event at the next frame.
  * @param type a touch_event_type_t
  * @param id   the contact, 0 to 4
  * @param x    the column
@@ -192,8 +259,8 @@ SIM_EXPORT void sim_init(double now_ms, int de, int example)
  */
 SIM_EXPORT void sim_touch(int type, int id, int x, int y)
 {
-    if (s_touch_count >= SIM_TOUCH_Q || type < (int)TOUCH_EVENT_DOWN
-        || type > (int)TOUCH_EVENT_UP) {
+    if (type < (int)TOUCH_EVENT_DOWN || type > (int)TOUCH_EVENT_UP
+        || id < 0 || id >= TOUCH_MAX_POINTS) {
         return;
     }
     touch_event_t evt;
@@ -203,15 +270,10 @@ SIM_EXPORT void sim_touch(int type, int id, int x, int y)
     evt.point.x = (int16_t)(x < 0 ? 0 : (x >= SIM_W ? SIM_W - 1 : x));
     evt.point.y = (int16_t)(y < 0 ? 0 : (y >= SIM_H ? SIM_H - 1 : y));
     evt.point.strength = 40u;
-    if (evt.type == TOUCH_EVENT_DOWN && ui_router_stop_live()
-        && gfx_rect_contains(ui_band_stop_area(), evt.point.x,
-                             evt.point.y)) {
-        if (sim_bench_stop_press()) {
-            evt.flags |= (uint8_t)TOUCH_FLAG_STOP_LATCHED;
-        }
+    if (on_stop(&evt) && sim_bench_stop_press()) {
+        evt.flags |= (uint8_t)TOUCH_FLAG_STOP_LATCHED;
     }
-    s_touch[(s_touch_head + s_touch_count) % SIM_TOUCH_Q] = evt;
-    ++s_touch_count;
+    touch_put(&evt);
 }
 
 /** @brief The control passes due by @p now, one each SIM_CONTROL_PERIOD_MS. */
@@ -269,9 +331,15 @@ static void follow_supply(void)
     }
 }
 
-/** @brief The events since the last frame, to the router in their order. */
+/** @brief The events since the last frame, to the router in their order; a
+ *         loss first drops every gesture (touch_stream_broke()). */
 static void drain_touch(void)
 {
+    if (s_touch_lost) {
+        s_touch_lost = false;
+        ui_router_cancel_gestures();
+        sim_real_touch_lost();
+    }
     while (s_touch_count > 0) {
         const touch_event_t evt = s_touch[s_touch_head];
         s_touch_head = (s_touch_head + 1) % SIM_TOUCH_Q;
@@ -297,9 +365,11 @@ static void flush_commands(const sim_snap_t *sn)
         const cmd_on_counts_t asked = {
             .stops = sn->stops, .resets = sn->resets,
             .pressed = sn->pressed, .offs = sim_supply_offs(),
+            .errors = sn->errors,
         };
         sim_supply_cmd(&sc, &asked);
     }
+    supply_screen_set_on_coming(sim_supply_live_or_coming());
 }
 
 /**
@@ -338,7 +408,7 @@ static void band_status(const sim_snap_t *sn)
  */
 SIM_EXPORT void sim_frame(double now_ms)
 {
-    const uint32_t now = (uint32_t)now_ms;
+    const uint32_t now = clock_ms(now_ms);
     control_catch_up(now);
     float dt_s = (float)(uint32_t)(now - s_frame_ms) / 1000.0f;
     if (dt_s > 0.25f) {
@@ -382,6 +452,14 @@ SIM_EXPORT void sim_frame(double now_ms)
     }
     if (!sim_example_on()) {
         servo_screen_set_link(false);
+    }
+    (void)settings_save_tick(!sn.armed && !sn.arm_wanted
+                             && !sim_supply_live_or_coming());
+    /* Demo mode takes the watermark off a real panel's screen.  Here it
+     * stays: a picture of this page must not pass for a measurement. */
+    if (settings_get_bool(SET_DEMO_MODE)) {
+        settings_set(SET_DEMO_MODE, 0.0f);
+        sim_real_tried();
     }
     band_status(&sn);
     if (splash_screen_done() && ui_router_current() == SCREEN_SPLASH) {
@@ -476,7 +554,21 @@ SIM_EXPORT const char *sim_where(void)
     return sim_route_now();
 }
 
+/** @brief The tries of what needs a real RCbench.  @return the count */
 SIM_EXPORT uint32_t sim_real(void)
 {
     return sim_real_count();
+}
+
+/**
+ * @brief The bench now, for the page's test.
+ * @return SIM_STATE_* bits
+ */
+SIM_EXPORT uint32_t sim_state(void)
+{
+    sim_snap_t sn;
+    sim_bench_snap(&sn);
+    return (sn.armed ? SIM_STATE_ARMED : 0u)
+           | (sim_bench_stop_stands() ? SIM_STATE_STOP : 0u)
+           | (sim_supply_on() ? SIM_STATE_SUPPLY : 0u);
 }

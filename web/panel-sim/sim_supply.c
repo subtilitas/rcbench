@@ -3,8 +3,9 @@
  * @brief The browser simulator's supply: the panel's model of a supply on a
  *        servo-like load, as panel_supply.c runs it while the model is the
  *        supply.  The set points under the screen's caps, an ON judged by
- *        cmd_on_judge(), an OFF and every stop cutting the output, a step
- *        every 1/PANEL_SAMPLE_HZ (50ms), the trips.
+ *        cmd_on_judge(), an OFF, every stop and a change of the supply in
+ *        SETUP cutting the output, a step every 1/PANEL_SAMPLE_HZ (50ms),
+ *        the trips.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +17,7 @@
 
 #include "cmd_say.h"
 #include "servo_source.h"
+#include "settings.h"
 #include "supply_screen.h"
 #include "ui_text.h"
 
@@ -68,6 +70,10 @@ static float s_rise;              /**< see s_horn */
 #define SIM_EX_TAU_S 0.08f
 /** @brief The trip's alert, kept for the pass's return. */
 static char s_line[96];
+/** @brief SETUP's PD mini as the last pass read it, its edits, and whether
+ *         a pass has read it (supply_real_follow()). */
+static uint32_t s_wiring, s_edits;
+static bool s_real, s_wiring_read;  /**< see s_wiring */
 
 void sim_supply_init(uint32_t now_ms)
 {
@@ -95,7 +101,9 @@ void sim_supply_cmd(const supply_cmd_t *c, const cmd_on_counts_t *asked)
     if (c->reset) {
         supply_reset_peaks(&s_st);
     }
-    if (c->off) {
+    /* The module's RESET switches the PD mini's output off first
+     * (apply_supply_cmd()). */
+    if (c->off || (c->module_reset && s_real)) {
         /* send_cmd(): an OFF acts through its flag. */
         ++s_offs;
         s_off_request = true;
@@ -104,6 +112,7 @@ void sim_supply_cmd(const supply_cmd_t *c, const cmd_on_counts_t *asked)
         s_on_request = true;
         s_on_asked = *asked;
         s_on_asked.offs = s_offs;
+        s_on_asked.edits = s_edits;
     }
 }
 
@@ -150,9 +159,11 @@ static void queue_sample(void)
  * @brief on_counts() (panel_supply.c): whether the ON still counts.
  * @param now  the counts now
  * @param held an operator's STOP stands
- * @return the alert of a refusal, NULL for none; *go takes the verdict
+ * @param out  takes the alert of a refusal
+ * @return true to switch on
  */
-static const char *on_judged(const cmd_on_counts_t *now, bool held, bool *go)
+static bool on_judged(const cmd_on_counts_t *now, bool held,
+                      sim_supply_out_t *out)
 {
     cmd_on_t c;
     memset(&c, 0, sizeof(c));
@@ -160,13 +171,19 @@ static const char *on_judged(const cmd_on_counts_t *now, bool held, bool *go)
     c.asked = s_on_asked;
     c.now = *now;
     c.now.offs = s_offs;
+    c.now.edits = s_edits;
     const cmd_on_verdict_t v = cmd_on_judge(&c);
-    *go = v == CMD_ON_GO;
     if (v == CMD_ON_HELD) {
-        return TR(ALERT_STOP_HELD);
+        out->alert = TR(ALERT_STOP_HELD);
+        out->stop = true;
+        return false;
     }
     const ui_text_id_t say = cmd_say_on(v, &c, false, false);
-    return say != TX_COUNT ? ui_tr(say) : NULL;
+    if (say != TX_COUNT) {
+        out->alert = ui_tr(say);
+        out->stop = say == TX_ALERT_STOP_HELD;
+    }
+    return v == CMD_ON_GO;
 }
 
 /**
@@ -194,17 +211,66 @@ static void example_load(float step_s)
 }
 
 /**
+ * @brief supply_real_follow() (panel_supply.c): SETUP's PD mini, its enable,
+ *        pins and baud rate.  A change under a live output switches it off.
+ * @param now_ms the clock, ms
+ * @param out    takes the alert of a change under a live output
+ */
+static void follow_setup(uint32_t now_ms, sim_supply_out_t *out)
+{
+    const bool real = settings_get_bool(SET_PDMINI_EN);
+    /* publish_pdmini()'s word. */
+    const uint32_t wiring =
+        (real ? 1u << 24 : 0u)
+        | ((uint32_t)(settings_get_int(SET_PDMINI_TX) + 1) & 0xFFu) << 16
+        | ((uint32_t)(settings_get_int(SET_PDMINI_RX) + 1) & 0xFFu) << 8
+        | ((uint32_t)settings_get_int(SET_PDMINI_BAUD) & 0xFFu);
+    if (s_wiring_read && wiring != s_wiring) {
+        ++s_edits;
+        if (s_on && (real || s_real)) {
+            supply_switch(false, now_ms);
+            out->alert = real == s_real ? TR(ALERT_PDMINI_WIRING)
+                                        : TR(ALERT_SUPPLY_CHANGED);
+        }
+    }
+    s_wiring = wiring;
+    s_real = real;
+    s_wiring_read = true;
+}
+
+/**
+ * @brief The reading of the step: the example's servo on its PD mini, the
+ *        panel's model without a PD mini, and nothing from a PD mini that no
+ *        IOmcu can reach (supply_link_state()).
+ * @param step_s the step, s
+ */
+static void reading(float step_s)
+{
+    supply_sim_step(&s_sim, step_s, &s_st);
+    if (s_real && s_example) {
+        example_load(step_s);
+    } else if (s_real) {
+        s_st.online = false;
+        s_st.mode = SUPPLY_MODE_OFF;
+        s_st.ok = 0u;
+        s_st.v = s_st.i = s_st.p = 0.0f;
+    }
+}
+
+/**
  * @brief supply_step() (panel_supply.c) with the model.
  * @param step_s the step, s
  * @param now_ms the clock, ms
- * @return the trip's alert, or NULL
+ * @param out    takes a trip's or a silent supply's alert and the error
  */
-static const char *step(float step_s, uint32_t now_ms)
+static void step(float step_s, uint32_t now_ms, sim_supply_out_t *out)
 {
-    const char *alert = NULL;
-    supply_sim_step(&s_sim, step_s, &s_st);
-    if (s_example) {
-        example_load(step_s);
+    reading(step_s);
+    if (s_on && !s_st.online) {
+        /* supply_reading_fault(): a supply that does not answer. */
+        supply_switch(false, now_ms);
+        out->alert = TR(ALERT_SUPPLY_SILENT);
+        out->error = true;
     }
     s_st.taken_ms = now_ms;
     s_st.stamped = true;
@@ -228,17 +294,18 @@ static const char *step(float step_s, uint32_t now_ms)
         snprintf(s_line, sizeof(s_line), TR(ALERT_SUPPLY_TRIP),
                  milli / 1000u, (milli % 1000u) / 10u,
                  (trip == SUPPLY_TRIP_CURRENT) ? "A" : "V");
-        alert = s_line;
+        out->alert = s_line;
+        out->error = true;      /* supply_error_cut() */
     }
     supply_count_totals(&s_st, step_s);
     queue_sample();
-    return alert;
 }
 
-const char *sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
-                            bool held)
+sim_supply_out_t sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
+                                 bool held)
 {
-    const char *alert = NULL;
+    sim_supply_out_t out = { NULL, false, false };
+    follow_setup(now_ms, &out);
     /* poll_far_end() with the link down: the model is the meter. */
     const sense_link_meter_t none = { 0 };
     (void)servo_source_step(&s_src, now_ms, false, 0u, &none);
@@ -254,10 +321,7 @@ const char *sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
     follow_set();
     if (s_on_request) {
         s_on_request = false;
-        bool go = false;
-        alert = on_judged(now, held, &go);
-        if (go) {
-            follow_set();
+        if (on_judged(now, held, &out)) {
             supply_switch(true, now_ms);
         }
     }
@@ -265,17 +329,14 @@ const char *sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
     if (since >= SIM_SUPPLY_STEP_MS) {
         s_step_ms = now_ms;
         const float step_s = (float)since / 1000.0f;
-        const char *trip = step(step_s > 1.0f ? 1.0f : step_s, now_ms);
-        if (trip != NULL) {
-            alert = trip;
-        }
+        step(step_s > 1.0f ? 1.0f : step_s, now_ms, &out);
     }
-    return alert;
+    return out;
 }
 
 bool sim_supply_take(supply_state_t *out, uint32_t *changes)
 {
-    *changes = servo_source_changes(&s_src);
+    *changes = sim_supply_changes();
     if (s_q_count == 0) {
         return false;
     }
@@ -293,6 +354,7 @@ uint32_t sim_supply_changes(void)
 
 servo_source_id_t sim_supply_source(void)
 {
+    /* The carrier's INA3221 is soldered: SETUP cannot take it out. */
     return s_example ? SERVO_SOURCE_INA3221 : servo_source_id(&s_src);
 }
 
@@ -304,6 +366,16 @@ uint32_t sim_supply_offs(void)
 bool sim_supply_on(void)
 {
     return s_on;
+}
+
+bool sim_supply_live_or_coming(void)
+{
+    return s_on || s_on_request;
+}
+
+bool sim_supply_real(void)
+{
+    return s_real;
 }
 
 void sim_supply_example(bool on)

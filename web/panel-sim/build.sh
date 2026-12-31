@@ -25,7 +25,8 @@ export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 OBJ="$HERE/build/obj"
-# The Emscripten release the page is built and measured with.
+# The Emscripten release the page is built with; pages.yml reads the number
+# for the key of its cache.
 EMSDK_VERSION=7.0.5
 EMSDK_URL=https://github.com/emscripten-core/emsdk.git
 
@@ -104,6 +105,7 @@ SOURCES+=(
     shared/bench/log_cadence.c
     shared/safety/cmd_queue.c
     shared/bench/servo_source.c
+    protocols/pdmini/pdmini.c
     test/host/fm_fake.c
     test/host/files_host_io.c
     web/panel-sim/sim_bench.c
@@ -153,7 +155,7 @@ emcc -O2 "${BROWSERS[@]}" "$OBJ"/*.o -o "$OUT/sim.js" -lm \
     -sSTACK_SIZE=1MB \
     -sINITIAL_MEMORY=64MB \
     -sALLOW_MEMORY_GROWTH=0 \
-    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_frame,_sim_paint,_sim_rgba,_sim_set_lang,_sim_lang,_sim_routes,_sim_route,_sim_route_label,_sim_go,_sim_start,_sim_where,_sim_real \
+    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_frame,_sim_paint,_sim_rgba,_sim_set_lang,_sim_lang,_sim_routes,_sim_route,_sim_route_label,_sim_go,_sim_start,_sim_where,_sim_real,_sim_state \
     -sEXPORTED_RUNTIME_METHODS=HEAPU8,ccall,UTF8ToString
 cp "$HERE/index.html" "$OUT/index.html"
 end=$(date +%s)

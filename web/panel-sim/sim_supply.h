@@ -41,16 +41,24 @@ void sim_supply_levels(void);
  */
 void sim_supply_cmd(const supply_cmd_t *c, const cmd_on_counts_t *asked);
 
+/** @brief What a pass of the supply asks of the bench. */
+typedef struct {
+    const char *alert;   /**< the band's alert, NULL for none              */
+    bool        stop;    /**< it goes with the STOP that stands            */
+    bool        error;   /**< an error was found: the bench goes to SAFE   */
+} sim_supply_out_t;
+
 /**
- * @brief One pass: a stop cuts the output, a queued ON or OFF is applied,
- *        and every 50ms the model takes a step.
+ * @brief One pass: a change of the supply in SETUP and a stop cut the
+ *        output, a queued ON or OFF is applied, and every 50ms the model
+ *        takes a step.
  * @param now_ms the clock, ms
- * @param now    the counts now
+ * @param now    the counts now; the offs and the edits are the supply's own
  * @param held   an operator's STOP stands
- * @return the alert of the pass, or NULL
+ * @return what the pass asks of the bench
  */
-const char *sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
-                            bool held);
+sim_supply_out_t sim_supply_pass(uint32_t now_ms, const cmd_on_counts_t *now,
+                                 bool held);
 
 /**
  * @brief The oldest sample not yet taken.
@@ -76,9 +84,20 @@ uint32_t sim_supply_offs(void);
  *  @return true while it is */
 bool sim_supply_on(void);
 
+/** @brief Whether the output is on or an ON waits for its pass
+ *         (supply_live_or_coming()).
+ *  @return true then */
+bool sim_supply_live_or_coming(void);
+
+/** @brief Whether SETUP has the PD (USB Power Delivery) mini as the supply,
+ *         as the last pass read it.
+ *  @return true then */
+bool sim_supply_real(void);
+
 /**
- * @brief The example's servo as the supply's load, in place of the model's
- *        resistance with its bursts.
+ * @brief The example bench: the PD mini answers with the example servo as
+ *        its load, in place of the model's resistance with its bursts, and
+ *        the INA3221 is the servo rail's meter.
  * @param on true for the example
  */
 void sim_supply_example(bool on);

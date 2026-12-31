@@ -8,8 +8,8 @@
  * else: MOTOR & ESC's ARM (refused back to the screen, as the panel's bench
  * refuses one), the SERVO NODE's requests and commands, the KST and HITEC
  * programmers' commands, a TEST run's report for the card and the 2s hold
- * of ARM or ARM + START on SWEEP and LIMIT RUN.  The panel's drawing is not
- * touched.
+ * of ARM or ARM + START on SWEEP and LIMIT RUN, and Demo mode, which would
+ * take the watermark off.  The panel's drawing is not touched.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -29,6 +29,12 @@ extern "C" {
  * @param now_ms the clock, ms
  */
 void sim_real_touch(const touch_event_t *evt, uint32_t now_ms);
+
+/** @brief A touch event was lost: the footer's hold is dropped. */
+void sim_real_touch_lost(void);
+
+/** @brief Something else was tried that needs a real RCbench. */
+void sim_real_tried(void);
 
 /**
  * @brief Once a frame, after the touches: takes the requests the panel's

@@ -93,6 +93,19 @@ const char *sim_where(void);
  */
 uint32_t sim_real(void);
 
+/** @brief sim_state(): the bench is ARMED. */
+#define SIM_STATE_ARMED 1u
+/** @brief sim_state(): a pressed STOP stands, its 2s reset not done. */
+#define SIM_STATE_STOP 2u
+/** @brief sim_state(): the supply's output is on. */
+#define SIM_STATE_SUPPLY 4u
+
+/**
+ * @brief The bench now, for the page's test: it reads no pixels.
+ * @return SIM_STATE_* bits
+ */
+uint32_t sim_state(void);
+
 #ifdef __cplusplus
 }
 #endif

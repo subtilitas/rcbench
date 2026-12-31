@@ -49,8 +49,10 @@ static uint32_t s_resets;
 static uint32_t s_stops_served;
 /** @brief A STOP the router latched, for the next pass. */
 static bool s_stop_request;
-/** @brief A press applied at its DOWN, which the router latches as well. */
-static unsigned s_stop_counted;
+/** @brief A press applied at its DOWN, which the router latches as well.
+ *         One mark whatever the presses of a frame: the router latches them
+ *         as one. */
+static bool s_stop_counted;
 /** @brief A completed reset hold, for the next pass, and when it completed. */
 static bool s_reset_request;
 static uint32_t s_reset_ms;           /**< see s_reset_request */
@@ -67,6 +69,9 @@ static prog_link_t s_prog;
 static const char *s_alert;
 /** @brief s_alert goes with the STOP that stands (control_alert_keep()). */
 static bool s_alert_stop;
+/** @brief Errors found, as s_errors_found: a command asked before one is
+ *         refused. */
+static uint32_t s_errors;
 /** @brief Disarms and releases asked, as s_lets_go. */
 static uint32_t s_lets_go;
 /** @brief A disarm asked and not yet served, and its window. */
@@ -159,11 +164,11 @@ static void ctx_disarm(void *ctx, bool link_up)
     disarm_here();
 }
 
-/** @brief servo_ctx_stop_count() (main.c); no error is ever found here. */
+/** @brief servo_ctx_stop_count() (main.c). */
 static uint32_t ctx_stop_count(void *ctx)
 {
     (void)ctx;
-    return arming_stop_count(&s_arm);
+    return arming_stop_count(&s_arm) + s_errors;
 }
 
 /** @brief servo_ctx_arm_surfaces() (main.c). */
@@ -245,6 +250,9 @@ void sim_bench_init(uint32_t now_ms)
     s_now = now_ms;
     memset(&s_bench, 0, sizeof(s_bench));
     telemetry_sim_init(&s_sim, NULL);
+    /* A sample from the start: its SIMULATED flag is the watermark, which
+     * covers the first frame too. */
+    telemetry_sim_step(&s_sim, 0.0f, 0.0f, &s_bench);
     sim_supply_init(now_ms);
     log_cadence_init(&s_cad, now_ms);
     outputs_init(&s_out, now_ms);
@@ -266,17 +274,22 @@ bool sim_bench_stop_press(void)
     /* stop_pressed_here() (panel_stop.c). */
     arming_stop_pressed(&s_arm);
     s_stop_press_ms = s_now;
-    ++s_stop_counted;
+    s_stop_counted = true;
     return latched;
 }
 
 void sim_bench_stop_request(void)
 {
-    if (s_stop_counted > 0u) {
-        --s_stop_counted;   /* the press the DOWN applied */
+    if (s_stop_counted) {
+        s_stop_counted = false;   /* the press the DOWN applied */
         return;
     }
     s_stop_request = true;
+}
+
+void sim_bench_stop_dropped(void)
+{
+    s_stop_counted = false;
 }
 
 void sim_bench_reset_request(void)
@@ -341,7 +354,7 @@ static cmd_counts_t counts_now(void)
 {
     cmd_counts_t c = {
         .stops = arming_stop_count(&s_arm), .lets_go = s_lets_go,
-        .resets = s_resets, .errors = 0u,
+        .resets = s_resets, .errors = s_errors,
         .pressed = arming_pressed_count(&s_arm),
     };
     return c;
@@ -470,6 +483,21 @@ static void service_arming(void)
     }
 }
 
+/**
+ * @brief error_act() (panel_supply.c) for an error of the supply, whose
+ *        output is off already: every error switches every output off, so an
+ *        ARMED bench, or one with an ARM waiting, goes to SAFE.
+ */
+static void error_found(void)
+{
+    ++s_errors;
+    (void)stop_latch_error(&s_latch);
+    if (arming_link_needed(&s_arm, outputs_armed(&s_out))) {
+        s_disarm_request = true;
+        service_disarm();
+    }
+}
+
 void sim_bench_pass(uint32_t now_ms)
 {
     s_now = now_ms;
@@ -482,9 +510,14 @@ void sim_bench_pass(uint32_t now_ms)
      * counts as they stand after this pass's stops. */
     cmd_on_counts_t on_now;
     sim_bench_on_counts(&on_now);
-    const char *sa = sim_supply_pass(now_ms, &on_now, arming_held(&s_arm));
-    if (sa != NULL) {
-        alert(sa);
+    const sim_supply_out_t so =
+        sim_supply_pass(now_ms, &on_now, arming_held(&s_arm));
+    if (so.error) {
+        error_found();
+    }
+    if (so.alert != NULL) {
+        alert(so.alert);
+        s_alert_stop = so.stop;
     }
     outputs_step(&s_out, now_ms);
     servo_link_service(false);
@@ -520,7 +553,7 @@ void sim_bench_servo(const servo_cmd_t *sv, const sim_snap_t *asked)
     sim_cmd_t q = {
         .sv = *sv,
         .asked = { .stops = asked->stops, .lets_go = s_lets_go,
-                   .resets = asked->resets, .errors = 0u,
+                   .resets = asked->resets, .errors = asked->errors,
                    .pressed = asked->pressed },
     };
     const uint32_t acts = cmdq_offer_acts(&c);
@@ -552,6 +585,7 @@ void sim_bench_snap(sim_snap_t *out)
     out->stops       = arming_stop_count(&s_arm);
     out->pressed     = arming_pressed_count(&s_arm);
     out->resets      = s_resets;
+    out->errors      = s_errors;
     out->lets_go     = s_lets_go;
     out->arm_refused = arming_refused_ask(&s_arm);
     out->run_seconds = arming_run_seconds(&s_arm);
@@ -579,5 +613,6 @@ void sim_bench_on_counts(cmd_on_counts_t *out)
     out->stops = arming_stop_count(&s_arm);
     out->pressed = arming_pressed_count(&s_arm);
     out->resets = s_resets;
+    out->errors = s_errors;
     out->offs = sim_supply_offs();
 }

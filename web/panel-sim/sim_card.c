@@ -31,6 +31,9 @@
 /** @brief The run's name and folder. */
 #define SIM_RUN_NAME "MOTOR001.CSV"
 #define SIM_RUN_PATH CARD_AUTO_LOGS "/" SIM_RUN_NAME  /**< see SIM_RUN_NAME */
+/** @brief Bytes the card still takes.  The page's memory is 64MB: a copy
+ *         past it ends as on a full card, not the page. */
+#define SIM_CARD_FREE (8u << 20)
 /** @brief Every entry's time as stat() answers: 2026-12-17 20:03:00. */
 #define SIM_CARD_MTIME 1797537780
 
@@ -155,6 +158,7 @@ void sim_card_init(void)
     fk_file(c, "WIRING.JPG", NULL, 3355443u);
     fk_file(c, "SETUP.JSON", NULL, 914u);
     c->mtime = SIM_CARD_MTIME;
+    c->free_bytes = SIM_CARD_FREE;
     s_fh.volume = "RCBENCH";
     s_fh.link_up = true;
     const files_io_t io = fh_files_io(&s_fh);

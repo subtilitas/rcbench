@@ -76,6 +76,16 @@ void sim_real_touch(const touch_event_t *evt, uint32_t now_ms)
     }
 }
 
+void sim_real_touch_lost(void)
+{
+    s_hold.down = false;
+}
+
+void sim_real_tried(void)
+{
+    ++s_count;
+}
+
 /**
  * @brief Whether @p route is one whose 2s hold starts what only the IOmcu
  *        runs: SWEEP's curve and LIMIT RUN's search.

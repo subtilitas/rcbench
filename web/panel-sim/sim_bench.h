@@ -38,6 +38,7 @@ typedef struct {
     uint32_t stops;        /**< arming_stop_count()                    */
     uint32_t pressed;      /**< arming_pressed_count()                 */
     uint32_t resets;       /**< STOP resets completed                  */
+    uint32_t errors;       /**< errors found (s_errors_found)          */
     uint32_t lets_go;      /**< disarms and releases asked (s_lets_go) */
     uint32_t arm_refused;  /**< arming_refused_ask()                   */
     uint32_t run_seconds;  /**< arming_run_seconds()                   */
@@ -69,6 +70,13 @@ bool sim_bench_stop_press(void);
  *        the press was applied at its DOWN already.
  */
 void sim_bench_stop_request(void);
+
+/**
+ * @brief A press applied at its DOWN will not reach the router, its event
+ *        dropped: the router's next STOP is another one and counts
+ *        (touch_stream_broke(), panel_render.c).
+ */
+void sim_bench_stop_dropped(void);
 
 /** @brief The STOP's 2s hold completed (stop_hold_take_reset()). */
 void sim_bench_reset_request(void);

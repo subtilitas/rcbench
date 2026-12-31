@@ -24,6 +24,10 @@
 /** @brief A list of SETUP's hub: none. */
 #define NO_CAT (-1)
 
+/** @brief Levels of SETUP over its tiles at most: a list, its keypad or
+ *         keyboard, the warning before it is left. */
+#define SETUP_LEVELS 3
+
 /** @brief One address. */
 typedef struct {
     const char    *name;  /**< after the "#" */
@@ -121,13 +125,17 @@ bool sim_route_go(const char *name)
             && (r->id != SCREEN_SETUP || settings_screen_category() < 0)) {
             return true;
         }
-        if (r->id == SCREEN_SETUP && ui_router_current() == SCREEN_SETUP
-            && settings_screen_category() >= 0) {
-            /* Back to the tiles first: the home tag climbs one level. */
-            (void)ui_router_home();
-        }
         if (ui_router_current() != r->id) {
             ui_router_goto(r->id);
+        }
+        /* SETUP can stand on another list: left there, or taken up again
+         * by a screen that one of its lists opened.  The home tag climbs
+         * one level. */
+        for (int up = 0; up < SETUP_LEVELS && r->id == SCREEN_SETUP
+                         && ui_router_current() == SCREEN_SETUP
+                         && settings_screen_category() >= 0
+                         && settings_screen_category() != r->cat; ++up) {
+            (void)ui_router_home();
         }
         if (r->cat != NO_CAT && settings_screen_category() != r->cat) {
             tap_cat(r->cat);

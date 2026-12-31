@@ -28,6 +28,7 @@
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "overview_screen.h"
+#include "pdmini.h"
 #include "prog_choice.h"
 #include "servo_screen.h"
 #include "settings.h"
@@ -38,6 +39,7 @@
 #include "srv_node.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
+#include "supply_link.h"
 #include "supply_screen.h"
 #include "ui_board.h"
 
@@ -52,8 +54,13 @@
 /** @brief The GPIO of the servo's output: PWM03 of the carrier, J2-2. */
 #define SIM_EX_SERVO_GPIO 2u
 
+/** @brief The supply's input the PD mini reads, mV: its caps follow it. */
+#define SIM_EX_VIN_MV 14950u
+
 /** @brief The example is in force. */
 static bool s_on;
+/** @brief The PD mini is the supply the screens show. */
+static bool s_pd;
 /** @brief The servo node's view, pushed again every window. */
 static srv_view_t s_node;
 /** @brief The node's next window number and when the last went, ms. */
@@ -132,7 +139,7 @@ static void node_view(void)
     f->board = 4u;
     f->minor = LINK_PROTOCOL_MINOR;
     f->fitted = 0x01FFu;
-    f->vin_mv = 14950u;
+    f->vin_mv = SIM_EX_VIN_MV;
     rcnode_srv_pw_t *p = &v->pw;
     p->set_mv = 6000u;
     p->state = LINK_PW_STATE_OFF;
@@ -147,6 +154,23 @@ static void node_view(void)
     x->ch[7].mean_mv = 5120u;
 }
 
+/**
+ * @brief Which supply SUPPLY and the menu show, as panel_frame.c follows the
+ *        control task: the PD mini with its caps while SETUP has it on, else
+ *        the panel's model, named as one.
+ * @param real the PD mini is the supply
+ */
+static void supply_kind(bool real)
+{
+    supply_caps_t pd = SUPPLY_CAPS_PDMINI;
+    pd.v_max = (float)pdmini_cap_mv(SIM_EX_VIN_MV) / 1000.0f;
+    const supply_caps_t pps = SUPPLY_CAPS_PPS_DEFAULT;
+    s_pd = real;
+    supply_screen_set_caps(real ? &pd : &pps);
+    supply_screen_set_model(!real);
+    overview_screen_set_supply_real(real);
+}
+
 void sim_example_init(void)
 {
     s_on = true;
@@ -155,13 +179,11 @@ void sim_example_init(void)
     sim_card_init();
     /* The PD mini answers: SUPPLY and SERVO show its readings, which are
      * the panel's model here (sim_supply.c). */
-    supply_screen_set_model(false);
-    overview_screen_set_supply_real(true);
+    supply_kind(true);
     /* The PD mini on the carrier's UART: TX GPIO 7, RX GPIO 6. */
     settings_set(SET_PDMINI_EN, 1.0f);
     settings_set(SET_PDMINI_TX, 7.0f);
     settings_set(SET_PDMINI_RX, 6.0f);
-    supply_screen_set_pins(7, 6);
     /* The carrier's INA3221 at 0x40 fitted: the servo rail's meter. */
     settings_set(SET_INA_FIT(0), 1.0f);
     (void)settings_sensors_set_tester_rail(
@@ -189,6 +211,11 @@ void sim_example_frame(uint32_t now_ms, bool armed)
     if (!s_on) {
         return;
     }
+    if (sim_supply_real() != s_pd) {
+        supply_kind(!s_pd);     /* SETUP switched the PD mini on or off */
+    }
+    supply_screen_set_pins(settings_get_int(SET_PDMINI_TX),
+                           settings_get_int(SET_PDMINI_RX));
     sim_iomcu_frame(now_ms, armed);
     servo_screen_set_link(true);
     servo_screen_set_pins((uint64_t)1u << SIM_EX_SERVO_GPIO, true);
@@ -198,6 +225,10 @@ void sim_example_frame(uint32_t now_ms, bool armed)
     if ((uint32_t)(now_ms - s_node_ms) >= 50u) {
         s_node_ms = now_ms;
         s_node.w.win.num = s_node_num++;
+        const bool bound = settings_get_bool(SET_SNODE_EN);
+        s_node.link = (uint8_t)(bound ? SRV_LINK_UP : SRV_LINK_OFF);
+        s_node.fresh = s_node.alive = bound;
+        s_node.win_fresh = s_node.pw_fresh = bound;
         srvn_push(&s_node, &s_node.w.win, now_ms);
         srvn_screen_set_view(&s_node, now_ms);
     }
