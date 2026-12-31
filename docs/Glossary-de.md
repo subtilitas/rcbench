@@ -2,10 +2,98 @@
 
 <sub>[English](Glossary.md) · **Deutsch**</sub>
 
-RCbench ist ein Prüfstand für die Elektronik in RC-Modellen. Diese Seite
-erklärt die Wörter, denen du beim Aufbauen und Benutzen der RCbench zuerst
-begegnest. Vorkenntnisse in Elektronik brauchst du dafür nicht. Welche Wörter die Texte des Projekts benutzen, englisch und deutsch
-nebeneinander, steht in [Sprache der Oberfläche](Language-de.md#glossar).
+![Die RCbench von vorn: XT60-Buchse, USB-C-Buchse für das Steckernetzteil, Servo-Port (J2) mit einem angesteckten Servo, Programmierport (J1) und oben das Panel, auf dem du tippst](img/de/start-bench.png)
+
+RCbench ist ein Prüfstand für die Elektronik in RC-Modellen. Hier steht jedes
+Wort, dem du am Anfang begegnest, mit einem Satz erklärt. Vorkenntnisse in
+Elektronik brauchst du dafür nicht. Bilder zu vielen Wörtern stehen
+[weiter unten](#genauer).
+
+## Das Gerät und seine Anschlüsse
+
+| Wort | Was es ist |
+| --- | --- |
+| **Panel** | Der Bildschirm mit 7 Zoll, auf dem du tippst. |
+| **Servo-Port (J2)** | Der linke der beiden Anschlüsse für Servos: Hier bewegst und prüfst du ein Servo, die Spannung stellst du ein. |
+| **Programmierport (J1)** | Der rechte der beiden Anschlüsse für Servos: Hier änderst du die Einstellungen im Servo, immer mit 5V. |
+| **Platz** | Eine der 4 Stellen für einen Stecker an jedem Port, gezählt von links: J2-1 ist der erste Platz am Servo-Port. |
+| **USB-C-Buchse** | Hier kommt das Steckernetzteil hinein, das die RCbench mit 15V versorgt. |
+| **XT60-Buchse** | Ein Ausgang mit derselben Spannung wie der Servo-Port; stecke hier nie einen Akku an. |
+| **STOP-Taster** | Der rote Taster am Gehäuse, der alle Ausgänge sofort abschaltet, auch wenn das Panel nicht reagiert. |
+
+## Ein- und ausschalten
+
+| Wort | Was es bedeutet |
+| --- | --- |
+| **SAFE** (Ruhezustand) | Kein Servo und kein Motor bekommt ein Signal. |
+| **ARM** (einschalten) | Die Taste, die du 2 Sekunden hältst, damit sich Servo oder Motor bewegen können. |
+| **ARMED** (eingeschaltet) | Servo oder Motor bekommen ihr Signal und können sich jederzeit bewegen. |
+| **DISARM** (ausschalten) | Die Taste, die nach einem Tippen wieder SAFE herstellt. |
+| **STOP** | Die rote Taste oben rechts, die alles sofort abschaltet; danach hältst du sie 2 Sekunden, um weiterzumachen. |
+
+## Strom, Spannung, Signal
+
+| Wort | Was es ist |
+| --- | --- |
+| **Spannung**, in Volt (V) | Der Druck, der den Strom antreibt; sie muss zu deinem Servo passen. |
+| **Strom**, in Ampere (A) | Das, was wirklich fließt; je schwerer es das Servo hat, desto mehr. |
+| **Leistung**, in Watt (W) | Spannung mal Strom. |
+| **Impuls** (Signal) | Das kurze Zeichen auf dem orangen, gelben oder weißen Kabel, das dem Servo sagt, wohin es fahren soll. |
+| **µs** (Mikrosekunde) | Eine Millionstelsekunde; so wird die Länge eines Impulses angegeben, 1500µs ist meist die Mitte. |
+| **HV-Servo** | Ein Servo für höhere Spannung, zum Beispiel 7,4V oder 8,4V. |
+
+## Die Kacheln der Startseite
+
+| Kachel | Was du dort machst |
+| --- | --- |
+| **SERVO** | Servos bewegen, prüfen und einstellen. |
+| **MOTOR & ESC** | Einen Motor mit seinem Motorregler laufen lassen und den Regler einstellen. |
+| **SUPPLY** | Das eingebaute Netzteil einstellen und einschalten. |
+| **RECEIVER** | Sehen, was ein Empfänger ausgibt. |
+| **BALANCE** | Einen Propeller auswuchten, mit einem Zusatzgerät. |
+| **LOGS** | Aufgezeichnete Messungen von der SD-Speicherkarte ansehen. |
+| **SETUP** | Die RCbench einstellen: Sprache, Anschlüsse, WLAN. |
+
+## Auf der Seite SERVO
+
+| Wort | Was es ist |
+| --- | --- |
+| **LIVE** | Das Servo von Hand über das Panel bewegen. |
+| **SWEEP** | Das Servo fährt von allein hin und her. |
+| **TEST** | Das Servo wird von allein mit mehreren Spannungen geprüft. |
+| **LIMIT RUN** | Die RCbench sucht, wo ein eingebautes Servo anstößt. |
+| **RUDER** | Zeigt, wie weit ein Ruder ausschlägt, mit einem Zusatzgerät. |
+| **RUDER AUTO** | Stellt den gewünschten Ausschlag im Servo ein, mit einem Zusatzgerät. |
+| **MODELL** | Alle Servos eines Modells nacheinander einstellen. |
+| **KST**, **HITEC** | Die Einstellungen in einem Servo dieser Hersteller auslesen und ändern; KST gilt auch für Chaservo. |
+| **PORT** | Zeigt, welcher Anschluss gerade arbeitet; tippe darauf, um einen anderen zu wählen. |
+| **SET V** | Die Spannung, die das Servo bekommt. |
+| **SET A** | Der höchste Strom, den das Servo bekommt. |
+| **BEREIT** | Die Liste, die zeigt, was vor dem Einschalten noch fehlt. |
+| **NULLPUNKT** | Die Stellung, von der aus der Winkel gemessen wird. |
+| **TEMPO** | Wie schnell das Servo fährt. |
+| **ZENTRIEREN** | Fährt das Servo in die Mitte. |
+| **VERBINDEN** | Baut auf KST und HITEC die Verbindung zum Servo auf: 2 Sekunden halten. |
+
+## Weitere Wörter auf dem Panel
+
+| Wort | Was es bedeutet |
+| --- | --- |
+| **OPTIONEN** | Öffnet die Einstellungen der Seite, auf der du bist. |
+| **SPEICHERN** | Behält deine Änderung auch nach dem Ausschalten. |
+| **OUTPUTS** | Die Seite in SETUP, auf der du angibst, was an welchem Platz steckt. |
+| **SERVO PWM** | Das übliche Signal für Servos; das wählst du auf OUTPUTS für dein Servo. |
+| **PD MINI** | Das eingebaute Netzteil, das die Spannung für den Servo-Port macht. |
+| **PROG 5V** | Die festen 5V am Programmierport. |
+| **SIMULIERT** | Hier rechnet das Panel mit Beispielwerten, weil ein Teil fehlt oder ausgeschaltet ist. |
+| **KEIN IOMCU** | Das Panel erreicht den zweiten Rechner im Gehäuse nicht. |
+| **Modul** | Ein kleines Zusatzgerät, das ohne Kabel mit dem Panel verbunden ist. |
+
+## Genauer
+
+Ab hier stehen die Teile und die Fachwörter mit Bild. Welche Wörter die Texte
+des Projekts benutzen, englisch und deutsch nebeneinander, steht in
+[Sprache der Oberfläche](Language-de.md#glossar).
 
 ## Die Teile
 
@@ -50,11 +138,11 @@ Servohebel oder Servoarm. Der Hebel am Ruder ist ein anderes Teil.
 ### PD mini
 
 Der PD mini ist ein kleines Netzteil, das die RCbench selbst einstellt: 1
-bis 20V und bis 3A. Ihn versorgt ein USB-C-Ladegerät mit PD
-(Power Delivery). Damit fordert ein Gerät vom Ladegerät eine höhere Spannung
+bis 20V und bis 3A. Ihn versorgt ein Steckernetzteil mit USB-C PD
+(Power Delivery). Damit fordert ein Gerät vom Netzteil eine höhere Spannung
 an. Sein Ausgang bleibt 0,7V unter der Eingangsspannung. Bei der von Hand
-verdrahteten RCbench reichen die 20V nur mit einem Ladegerät, das 20V
-anbietet. Auf dem Carrier speisen 15V den PD mini: Dort sind es 1 bis etwa
+verdrahteten RCbench reichen die 20V nur mit einem Steckernetzteil,
+das 20V anbietet. Auf dem Carrier speisen 15V den PD mini: Dort sind es 1 bis etwa
 14V.
 
 ![Der PD mini mit seinem Display und der grünen Schraubklemme](../configurator/public/pictures/02-pd-mini-thumb.webp)
@@ -117,8 +205,9 @@ ein Signal. Das Panel zeigt das Wort oben an.
 
 ### ARM und ARMED
 
-ARM ist die Taste, mit der du die RCbench einschaltest: Du hältst sie 2s.
-Danach ist sie ARMED: Servo oder Motor können sich bewegen.
+ARM (einschalten) ist die Taste, mit der du Servo oder Motor einschaltest: Du
+hältst sie 2s. Danach ist die RCbench ARMED (eingeschaltet): Servo oder Motor
+können sich bewegen. DISARM (ausschalten) führt zurück zu SAFE.
 
 ![Das Panel bei ARMED, mit der roten Taste DISARM](img/de/band-armed.png)
 

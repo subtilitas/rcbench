@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Draw the pictures of docs/BuildBench.md and docs/FirstServo.md.
+r"""Draw the pictures of docs/BuildBench.md, Home.md and FirstServo.md.
 
     uv run --with matplotlib==3.10.8 python \
         hardware/carrier/gen_build_pictures.py [--check] [NAME ...]
@@ -13,7 +13,8 @@ The photos of boards are renders of hardware/mechanical/renders, shown
 unchanged: arrows and texts are a layer on top.  The two measuring pictures
 stand on images/pads-top.png, and their rings take the places of the pads from
 kicad/rbmod.kicad_pcb, so gen_pad_maps.py runs first when the board changes.
-The pictures of docs/FirstServo.md are in first_servo_pictures.py and show
+The pictures of docs/FirstServo.md are in first_servo_pictures.py, those of
+docs/Home.md and docs/FirstRun.md in start_pictures.py.  Both show
 screens of docs/img, so tools/render_ui.py runs first when a screen changes.
 A text that does not fit its box or column ends the run with an error.
 
@@ -29,6 +30,7 @@ import sys
 
 import first_servo_pictures
 import gen_pad_maps as maps
+import start_pictures
 from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
 from PIL import Image
 
@@ -1056,6 +1058,7 @@ PICTURES = {
     "build-panel-in": panel_in,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
     **first_servo_pictures.PICTURES,
+    **start_pictures.PICTURES,
 }
 
 

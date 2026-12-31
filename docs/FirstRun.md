@@ -1,6 +1,69 @@
-# First run on hardware
+# The first start
 
 <sub>**English** · [Deutsch](FirstRun-de.md)</sub>
+
+![RCbench starts like this: 1 the startup screen with OK in every line, only STORAGE shows two dashes while no card is in; 2 the start page with the tiles](img/start-first.png)
+
+Here you switch the finished RCbench on, check that it starts as it should, and
+choose the language of the panel.
+
+## What you need
+
+- RCbench, [fully built](BuildBench.md) and with its
+  [software installed](BuildBench.md#5-load-the-software)
+- its charger with USB-C. It has to deliver 15V.
+- You need no servo and no motor yet. Leave all other connectors free.
+
+## Switch it on
+
+1. Plug the USB-C charger into the wall socket, then its USB-C cable into RCbench.
+   There is no switch.
+2. The startup screen appears. After a few seconds OK stands beside every word.
+   Without an SD memory card, STORAGE shows `--`. That is normal.
+3. The start page with the tiles opens on its own. The top reads SAFE (at rest, no
+   signal).
+
+SUPPLY and BALANCE read SIMULATED. That is normal too: SUPPLY is the adjustable
+supply unit, which you enable with your first servo. BALANCE needs an add-on
+device.
+
+## Choose the language of the panel
+
+![The way in 4 steps: SETUP on the start page, PANEL, the arrow at the right of the row Language, SAVE](img/start-language.png)
+
+A new panel speaks English. To change to German:
+
+1. Tap SETUP on the start page.
+2. Tap PANEL.
+3. Tap the arrow at the right of the row Language. It then reads DEUTSCH, and the
+   panel speaks German.
+4. Tap SAVE at the bottom right. In German the button reads SPEICHERN.
+5. Tap SETUP at the top left twice. You are back on the start page.
+
+## Does something else appear?
+
+| You see | This helps |
+| --- | --- |
+| nothing, the panel stays dark | [The panel stays dark](Problems.md#the-panel-stays-dark) |
+| `NO IOMCU` | [The second computer does not answer](Problems.md#no-iomcu-before-the-menu) |
+| `CAN BUS FAULT` | [The data cable between panel and carrier](Problems.md#a-red-screen-with-test-frames-before-the-menu) |
+| `IS THE MODULE ON THE RBMOD CARRIER?` | [Answer YES](Problems.md#on-the-rbmod-carrier-the-pins-can-be-edited-or-pd-mini-tx-and-rx-read--1) |
+
+## What comes next?
+
+Go on with [your first servo](FirstServo.md).
+
+## Details
+
+With the carrier and the usual build you need nothing from here on. The rest of
+the page is for you when you
+
+- wire the boards by hand or install the software without a browser:
+  [Quick start](#quick-start), [Flash both boards](#1-flash-both-boards)
+- want to measure every wire and every signal:
+  [The bring-up protocol](#the-bring-up-protocol)
+- look for a fault that the table above does not name:
+  [When something goes wrong](#9-when-something-goes-wrong)
 
 ## Quick start
 
