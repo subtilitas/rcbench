@@ -125,13 +125,14 @@ function renderPrepare(): string {
 
 // ---- Connect ----
 
-// A board with its BOOT button held while the cable goes in.
+// A board with its cable (1), its BOOT button (2) and its RESET button (3), numbered in the order of use.
 const BOOT_SVG = '<svg class="boot" viewBox="0 0 120 56" role="img" aria-hidden="true">'
   + '<rect x="2" y="8" width="84" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<rect x="86" y="20" width="14" height="16" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<path d="M100 28h18" stroke="currentColor" stroke-width="3"/>'
-  + '<circle cx="30" cy="28" r="7" fill="currentColor"/><text x="44" y="44" font-size="9" text-anchor="middle" fill="currentColor">BOOT</text>'
-  + '<path d="M30 2v12" stroke="currentColor" stroke-width="2"/><path d="M26 10l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2"/>'
+  + '<g font-size="9" text-anchor="middle" fill="currentColor"><text x="110" y="23">1</text>'
+  + '<circle cx="24" cy="28" r="6"/><text x="24" y="19">2</text><text x="24" y="44">BOOT</text>'
+  + '<circle cx="62" cy="28" r="6"/><text x="62" y="19">3</text><text x="62" y="44">RESET</text></g>'
   + '</svg>';
 
 const connectBtn = (b: Board): string => (linkOf(b.chip) === 'serial'
@@ -139,7 +140,7 @@ const connectBtn = (b: Board): string => (linkOf(b.chip) === 'serial'
 
 const otherBoard = (): string => (st.chipRefused ? btn('other-board', 'chooseOther', !st.busy) : '');
 
-/** The restart of a running IOmcu into BOOTSEL, and the way with the BOOT button. */
+/** The restart of a running IOmcu into BOOTSEL, and the way with BOOT and RESET. */
 function bootselPart(): string {
   return `<p class="muted">${esc(tr('bootselHint'))}</p>${btn('bootsel', 'bootselBtn', !st.busy && hasSerial)}`
     + `${renderNote(st.bootselNote, 'bootsel-note')}<div class="manual">${BOOT_SVG}<p>${esc(tr('bootselManual'))}</p></div>`;

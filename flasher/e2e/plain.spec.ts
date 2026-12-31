@@ -1,6 +1,6 @@
 // The short path of simple mode: the words a beginner sees for the panel and
 // the IOmcu, the technical text folded and complete below them, the picture
-// of the BOOT button, the refusals, and the way from the panel to the IOmcu.
+// of BOOT and RESET, the refusals, and the way from the panel to the IOmcu.
 
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
