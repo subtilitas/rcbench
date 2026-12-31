@@ -85,5 +85,5 @@ test('the Osoyoo board is offered with the words that it belongs to the way by h
   }
   const row = CATALOGUE.parts.find((p) => p.id === 'copro')!.buy!.find((b) => b.id === 'osoyoo')!;
   assert.match(row.check.en, /^Only for RCbench wired by hand/);
-  assert.match(row.check.de, /^Nur für den von Hand verdrahteten RCbench/);
+  assert.match(row.check.de, /^Nur für die von Hand verdrahtete RCbench/);
 });

@@ -85,7 +85,7 @@ Aufbauen
 - [Web-Flasher](https://subtilitas.github.io/rcbench/flash/)
 - [Schnellstart](FirstRun-de.md#schnellstart)
 - [Erster Lauf auf der Hardware](FirstRun-de.md)
-- [Den RCbench aufbauen](BuildBench-de.md)
+- [Die RCbench aufbauen](BuildBench-de.md)
 - [Den Carrier aufbauen](BuildCarrier-de.md)
 - [Der rbmod-Carrier](Carrier-de.md)
 - [Den Link in Betrieb nehmen](Bringup-de.md)
@@ -96,7 +96,7 @@ Aufbauen
 
 Benutzen
 
-- [Die Begriffe des RCbench](Glossary-de.md)
+- [Die Begriffe der RCbench](Glossary-de.md)
 - [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
 - [Probleme und Lösungen](Problems-de.md)

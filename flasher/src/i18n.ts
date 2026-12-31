@@ -10,7 +10,7 @@ const S = {
   title: ['rcbench web flasher', 'rcbench-Web-Flasher'],
   sub: [
     'Puts the software on your RCbench, from the browser.',
-    'Spielt die Software auf deinen RCbench, direkt im Browser.',
+    'Spielt die Software auf deine RCbench, direkt im Browser.',
   ],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   sTask: ['What do you want to do?', 'Was möchtest du tun?'],
@@ -31,7 +31,7 @@ const S = {
   tsub_c6: ['over header H4 and a USB-to-UART adapter', 'über Stiftleiste H4 und einen USB-UART-Adapter'],
   tasksNote: [
     'Does your RCbench already run? Then update it on the panel. This page is for the first time, for a board that does not start, and for the servo node and the angle node, which the panel does not update.',
-    'Läuft dein RCbench schon? Dann aktualisiere ihn am Panel. Diese Seite ist für das erste Mal, für eine Platine, die nicht startet, und für Servo Modul und Winkelmodul, die das Panel nicht aktualisiert.',
+    'Läuft deine RCbench schon? Dann aktualisiere sie am Panel. Diese Seite ist für das erste Mal, für eine Platine, die nicht startet, und für Servo Modul und Winkelmodul, die das Panel nicht aktualisiert.',
   ],
   task_file: ['Write a local firmware file', 'Lokale Firmware-Datei schreiben'],
   tsub_file: ['any of the 9 boards, a .bin or .uf2 file from this computer', 'eines der 9 Boards, eine .bin- oder .uf2-Datei von diesem Computer'],

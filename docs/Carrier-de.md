@@ -812,4 +812,4 @@ Weitergabe unter gleichen Bedingungen 4.0 International): nicht kommerzielle
 Nutzung, mit Namensnennung und unter derselben Lizenz. Eine kommerzielle
 Nutzung braucht eine eigene Lizenz des Rechteinhabers. Bedingungen:
 [hardware/LICENSE](../hardware/LICENSE). Das Image `rcbench-iomcu-rbmod` ist
-Software und steht wie das übrige rcbench unter der MIT-Lizenz.
+Software und steht wie die übrige Software von rcbench unter der MIT-Lizenz.

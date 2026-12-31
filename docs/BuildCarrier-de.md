@@ -2,7 +2,7 @@
 
 # Den Carrier aufbauen
 
-Zum ersten Mal? [Den RCbench aufbauen](BuildBench-de.md) zeigt den Weg in 8
+Zum ersten Mal? [Die RCbench aufbauen](BuildBench-de.md) zeigt den Weg in 8
 Schritten mit Bildern. Diese Seite ist die Referenz mit allen Werten.
 
 Der rbmod-Carrier ist die Leiterplatte unter dem IOmcu
@@ -31,7 +31,7 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | M6 | USB-C-PD-Trigger, 31mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
-Die Seite [Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)
+Die Seite [Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-die-rcbench)
 nennt M6, M7, M8, die USB-C-Verlängerung und die XT60-Buchse des Gehäuses
 und die JST-PH-Stecker mit dem, was du vor der Bestellung prüfst.
 
@@ -39,7 +39,7 @@ Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
 WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die
 Löcher von J6 und J8 gelötet sind. In seinem USB-C-Eingang steckt ein
 USB-C-Stecker mit Lötpunkten: ein USB-C-Stecker auf einer kleinen Platine mit 4
-Lötpunkten, 1 Stück ([Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)).
+Lötpunkten, 1 Stück ([Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-die-rcbench)).
 Welcher seiner Lötpunkte V ist, ist nicht für jede Platine bekannt: Lies den
 Aufdruck oder miss nach, und prüfe, dass V und G nicht verbunden sind.
 
