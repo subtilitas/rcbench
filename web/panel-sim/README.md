@@ -104,7 +104,7 @@ fault, an update's progress, the questions at start) have none.
 | Part | As on the panel |
 |---|---|
 | Splash | Panel only: the steps of a panel whose CAN (Controller Area Network) link did not open, with no card; STORAGE, LINK and IOMCU warn. Example: the card, the link and the IOmcu answer. |
-| Settings | The defaults, on every load. SAVE keeps a change until the page loads again. SETUP > PANEL > Demo mode starts ON, where the firmware's default is OFF: no SIMULATION watermark. OFF brings it back. |
+| Settings | The defaults, on every load. SAVE keeps a change until the page loads again. SETUP > PANEL > Demo mode starts ON, where the firmware's default is OFF: no watermark. OFF draws it. |
 | SIM | The chip in the header of every screen that has a header; the splash has none. |
 | Touch | Up to 5 contacts. A queue of 64 events a frame; on a full one the oldest goes and every gesture is dropped, as on the panel. A window that loses the focus lifts every contact. |
 | STOP | Applied at the press, as `control_pump()` applies it, behind a full queue as well. The router's own STOP is the backstop. Every stop switches the supply's output off. |
