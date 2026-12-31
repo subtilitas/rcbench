@@ -14,6 +14,8 @@ history is in git.
 - Documentation: [Servo](docs/Servo.md) gives each connector one purpose: the servo port (J2) moves and tests servos, the
   programming port (J1) changes what is stored in them. It lists every tile of the SERVO page with a picture, what it is for
   and its connector. The angle node, RUDDER AUTO, the servo node, the labels and the scanner follow as extras.
+- Documentation: the pictures of the open case, its parts, the carrier and the voltage check name the connectors servo port (J2)
+  and programming port (J1). In the case J2 stands left of J1, as seen from the front, and no arrow of a label crosses another.
 - Documentation: the page or section of each menu starts with a foreword for beginners, in English and German: what the menu is
   for, what it needs, the first choice and a link to the first step. The German forewords give the meaning of ARM, DISARM and
   SAFE in brackets.

@@ -125,3 +125,31 @@ def test_the_first_servo_has_a_line_for_each_number(gen):
         assert len(marks) == len(first.STEPS["en"][what][1])
         for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def crosses(p, q):
+    """Whether two arrows, each (target, start), cross."""
+    def side(a, b, c):
+        """Which side of the line a to b the point c is on."""
+        return ((b[0] - a[0]) * (c[1] - a[1])
+                > (b[1] - a[1]) * (c[0] - a[0]))
+    return (side(*p, q[0]) != side(*p, q[1])
+            and side(*q, p[0]) != side(*q, p[1]))
+
+
+@pytest.mark.parametrize("name, at", [
+    ("CARRIER_ROWS", (240, 110)), ("OPEN_ROWS", (380, 90)),
+    ("ALL_ROWS", (380, 90))])
+def test_no_arrow_of_a_label_crosses_another(gen, name, at):
+    """Each arrow runs clear, so a label is read at its own part."""
+    rows = [(row[0], ((at[0] + row[4], at[1] + row[5]), row[6:]))
+            for row in getattr(gen, name)]
+    assert [(a, b) for i, (a, p) in enumerate(rows)
+            for b, q in rows[i + 1:] if crosses(p, q)] == []
+
+
+@pytest.mark.parametrize("name", ["OPEN_ROWS", "ALL_ROWS"])
+def test_the_servo_port_stands_left_of_the_programming_port(gen, name):
+    """The labels of J2 and J1 stand as the connectors do in the case."""
+    left = {row[0]: row[1] for row in getattr(gen, name)}
+    assert left["j2"] < left["j1"]

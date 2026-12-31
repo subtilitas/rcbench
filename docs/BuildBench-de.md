@@ -124,7 +124,7 @@ Einzelheiten: [Das erste Image](BuildCarrier-de.md#das-erste-image),
 
 ## 6. Spannung messen, auf dem Tisch
 
-![Der Carrier von oben mit 5 Messstellen: 15V an der USB-C-Platine, 5V an J7, 3,3V an J4, 0V an J1 und J2](img/de/build-voltage.png)
+![Der Carrier von oben mit 5 Messstellen: 15V an der USB-C-Platine, 5V an J7, 3,3V an J4, 0V an J2 und J1](img/de/build-voltage.png)
 
 Prüfe mit dem Multimeter, ob die korrekte Versorgungsspannung der Platinen
 vorhanden ist. Lege den Carrier auf eine Unterlage, die nicht leitet, zum
@@ -141,8 +141,8 @@ USB-C-Platine.
 
 **Hier darf keine Spannung anliegen:**
 
-4. J1, mittlere Reihe: **0V**
-5. J2, mittlere Reihe: **0V**
+4. Servo-Port (J2), mittlere Reihe: **0V**
+5. Programmierport (J1), mittlere Reihe: **0V**
 
 Stimmt alles: USB-C-Kabel abziehen.
 

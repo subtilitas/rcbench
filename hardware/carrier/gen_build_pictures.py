@@ -338,8 +338,10 @@ CARRIER = {
         "usb": ("USB-C-Platine", "Versorgungsspannung, 15V",
                 "vom Steckernetzteil"),
         "can": ("Grüne Klemme", "Datenleitung zum", "Panel (CAN)"),
-        "j1": ("J1, 4 Anschlüsse", "zum Programmieren"),
-        "j2": ("J2, 4 Anschlüsse", "zum Bewegen und Testen"),
+        "j1": ("Programmierport (J1)", "von vorn rechts:",
+               "Werte im Servo ändern"),
+        "j2": ("Servo-Port (J2)", "von vorn links:",
+               "Servos bewegen und testen"),
         "dip": ("DIP-Schalter", "Auf 15V stellen:", "1 aus, 2 aus, 3 ein"),
         "ina": ("INA3221", "misst Strom und", "Spannung der Servos"),
         "pd": ("Kabel vom PD mini", "Hier wird der",
@@ -355,8 +357,10 @@ CARRIER = {
         "usb": ("USB-C board", "Supply voltage, 15V",
                 "from the USB-C charger"),
         "can": ("Green terminal", "Data wires to the", "panel (CAN)"),
-        "j1": ("J1, 4 ports", "for programming"),
-        "j2": ("J2, 4 ports", "for moving and testing"),
+        "j1": ("Programming port (J1)", "right, seen from the front:",
+               "change values in the servo"),
+        "j2": ("Servo port (J2)", "left, seen from the front:",
+               "move and test servos"),
         "dip": ("DIP switch", "Set it to 15V:", "1 off, 2 off, 3 on"),
         "ina": ("INA3221", "measures current and", "voltage of the servos"),
         "pd": ("Wires of the PD mini", "The PD mini is",
@@ -553,7 +557,8 @@ VOLTAGE = {
            "1 zeigt nur 5V? DIP-Schalter und Steckernetzteil prüfen "
            "(15V, 45W).",
            "Hier darf keine Spannung anliegen",
-           ("J1, mittlere Reihe", "J2, mittlere Reihe"),
+           ("Servo-Port (J2), mittlere Reihe",
+            "Programmierport (J1), mittlere Reihe"),
            "Diese Anschlüsse schaltet die RCbench erst später ein.",
            "So misst du",
            ("Multimeter auf Gleichspannung (V mit geradem Strich), "
@@ -568,7 +573,8 @@ VOLTAGE = {
             "Connector J4, pin 1"), ("15V", "5V", "3.3V"),
            "1 reads only 5V? Check DIP switch and charger (15V, 45W).",
            "Here there must be no voltage",
-           ("J1, middle row", "J2, middle row"),
+           ("Servo port (J2), middle row",
+            "Programming port (J1), middle row"),
            "The RCbench switches these ports on later.",
            "How to measure",
            ("Multimeter to DC voltage (V with a straight line), range 20V.",
@@ -597,8 +603,8 @@ def voltage(lang):
         c.disc(*a, 9.5, edge=BLUE, line=4)
         c.number(a[0], a[1] - 92, n, BLUE)
     for ref, nets, n in (
-            ("J1", {"VCC_PROGPORT"}, 4),
-            ("J2", {"VCC_SERVOPORT_A", "VCC_SERVOPORT_B"}, 5)):
+            ("J2", {"VCC_SERVOPORT_A", "VCC_SERVOPORT_B"}, 4),
+            ("J1", {"VCC_PROGPORT"}, 5)):
         a, b = p.row(ref, nets)
         c.rect(a[0] - 11, a[1] - 11, 22, b[1] - a[1] + 22, edge=RED, line=4,
                round_=10)
@@ -898,8 +904,8 @@ CASE = {
         "ina": ("INA3221", "misst Strom und", "Spannung der Servos"),
         "car": ("Carrier", "die grüne Grundplatine,",
                 "sie verbindet alles"),
-        "j2": ("J2", "4 Anschlüsse:", "Servos bewegen"),
-        "j1": ("J1", "4 Anschlüsse:", "Servos programmieren"),
+        "j2": ("Servo-Port (J2)", "Servos bewegen und testen"),
+        "j1": ("Programmierport (J1)", "Werte im Servo ändern"),
         "case": ("Gehäuse", "aus dem 3D-Drucker")},
     "en": {
         "open": "Inside the RCbench: what goes where?",
@@ -921,8 +927,8 @@ CASE = {
         "ina": ("INA3221", "measures current and", "voltage of the servos"),
         "car": ("Carrier", "the green base board,",
                 "it connects everything"),
-        "j2": ("J2", "4 ports:", "move servos"),
-        "j1": ("J1", "4 ports:", "program servos"),
+        "j2": ("Servo port (J2)", "move and test servos"),
+        "j1": ("Programming port (J1)", "change values in the servo"),
         "case": ("Case", "from the 3D printer")},
 }
 OPEN_ROWS = (
@@ -931,14 +937,14 @@ OPEN_ROWS = (
     ("pd", 20, 900, 330, 330, 945, 350, 960),
     ("xt", 20, 1180, 330, 390, 1195, 350, 1230),
     ("usb", 800, 1310, 370, 630, 1132, 1000, 1310),
-    ("m6", 1600, 480, 340, 655, 790, 1600, 520),
-    ("m8", 1600, 590, 340, 790, 740, 1600, 625),
-    ("m7", 1600, 700, 340, 820, 840, 1600, 735),
-    ("rp", 1600, 810, 340, 925, 770, 1600, 850),
-    ("car", 1600, 940, 340, 935, 935, 1600, 985),
-    ("ina", 1600, 1070, 340, 800, 985, 1600, 1115),
-    ("j1", 1600, 1200, 340, 1035, 1035, 1600, 1245),
-    ("j2", 1240, 1310, 330, 935, 1065, 1330, 1310),
+    ("m8", 1600, 530, 340, 790, 740, 1600, 565),
+    ("m6", 1600, 640, 340, 655, 810, 1600, 675),
+    ("rp", 1600, 750, 340, 925, 770, 1600, 790),
+    ("m7", 1600, 880, 340, 820, 840, 1600, 920),
+    ("car", 1600, 990, 340, 935, 935, 1600, 1035),
+    ("ina", 1600, 1105, 340, 800, 980, 1600, 1140),
+    ("j2", 1220, 1310, 340, 935, 1065, 1340, 1310),
+    ("j1", 1600, 1310, 340, 1035, 1046, 1680, 1310),
 )
 ALL_ROWS = (
     ("panel2", 20, 300, 330, 300, 330, 350, 340),
@@ -946,15 +952,15 @@ ALL_ROWS = (
     ("stop", 20, 1000, 330, 75, 960, 350, 1040),
     ("case", 20, 1330, 330, 130, 1210, 350, 1360),
     ("xt", 20, 1530, 330, 455, 1525, 350, 1580),
-    ("usb", 1130, 1640, 370, 612, 1325, 1250, 1640),
-    ("m6", 1600, 480, 340, 590, 620, 1600, 520),
-    ("m8", 1600, 590, 340, 700, 575, 1600, 625),
-    ("m7", 1600, 700, 340, 790, 660, 1600, 735),
-    ("rp", 1600, 810, 340, 872, 612, 1600, 850),
+    ("usb", 830, 1660, 370, 612, 1325, 1040, 1660),
+    ("m8", 1600, 480, 340, 700, 575, 1600, 520),
+    ("m6", 1600, 590, 340, 590, 620, 1600, 625),
+    ("rp", 1600, 700, 340, 872, 612, 1600, 740),
+    ("m7", 1600, 830, 340, 790, 660, 1600, 865),
     ("ina", 1600, 940, 340, 800, 730, 1600, 985),
     ("car", 1600, 1070, 340, 1035, 905, 1600, 1115),
-    ("j1", 1600, 1210, 340, 995, 935, 1600, 1250),
-    ("j2", 1600, 1340, 340, 905, 955, 1600, 1380),
+    ("j2", 1240, 1660, 330, 905, 955, 1350, 1660),
+    ("j1", 1600, 1660, 340, 995, 935, 1700, 1660),
 )
 
 
