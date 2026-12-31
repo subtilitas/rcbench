@@ -95,7 +95,7 @@ Einzelheiten:
 
 ## 5. Software aufspielen
 
-![Der RP2350-CAN von oben: Die BOOT-Taste sitzt neben der USB-C-Buchse, auf der Seite mit der Zahl 1](img/de/build-boot.png)
+![Der RP2350-CAN von oben mit 4 Schritten: Kabel ganz einstecken, BOOT halten, RESET kurz drücken, BOOT loslassen](img/de/build-boot.png)
 
 Du installierst nichts am PC und programmierst nichts. Das Steckernetzteil
 steckt nicht. Hier kommt die Spannung vom PC.
@@ -108,8 +108,8 @@ steckt nicht. Hier kommt die Spannung vom PC.
    bestätigen.
 5. SCHREIBEN anklicken und warten, bis "Fertig" da steht. Kabel so lange
    stecken lassen.
-6. Beim RP2350-CAN die BOOT-Taste drücken und halten, das USB-Kabel einstecken,
-   loslassen.
+6. Das USB-Kabel vom PC ganz in den RP2350-CAN stecken. Dann BOOT halten, kurz
+   RESET drücken und BOOT loslassen.
 7. "IOmcu installieren" anklicken, dann "IOmcu auf dem rbmod-Carrier". Danach
    wieder VERBINDEN, Platine anklicken, SCHREIBEN.
 8. Steht "Fertig" da, beide USB-Kabel abziehen.

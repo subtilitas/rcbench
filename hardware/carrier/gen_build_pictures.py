@@ -612,34 +612,43 @@ def voltage(lang):
     return c
 
 
-# --- step 5: the BOOT button -------------------------------------------------
+# --- step 5: the BOOT and RESET buttons --------------------------------------
 
 BOOT_ROWS = (
-    ("boot", 20, 560, 420, 268, 318, 240, 560),
-    ("usb", 20, 110, 340, 190, 160, 360, 150),
-    ("reset", 900, 110, 380, 440, 205, 900, 150),
+    ("usb", 20, 92, 400, 190, 160, 310, 174),
+    ("boot", 20, 590, 400, 268, 318, 260, 590),
+    ("reset", 900, 92, 400, 440, 205, 900, 133),
+    ("free", 20, 700, 400, None, None, None, None),
 )
 BOOT = {
-    "de": ("RP2350-CAN: wo ist die BOOT-Taste?", {
-        "boot": ("BOOT-Taste", "Gedrückt halten, USB-Kabel",
-                 "einstecken, dann loslassen."),
-        "usb": ("USB-C-Buchse", "Hier kommt das Kabel rein."),
-        "reset": ("RESET-Taste", "Die brauchst du dafür nicht.")}),
-    "en": ("RP2350-CAN: where is the BOOT button?", {
-        "boot": ("BOOT button", "Hold it down, plug in the",
-                 "USB cable, then let go."),
-        "usb": ("USB-C socket", "The cable goes in here."),
-        "reset": ("RESET button", "You do not need it for this.")}),
+    "de": ("RP2350-CAN: BOOT und RESET in dieser Reihenfolge", {
+        "usb": ("USB-Kabel einstecken", "Ganz hinein, bis zum Anschlag."),
+        "boot": ("BOOT halten", "Drücken und gedrückt lassen."),
+        "reset": ("RESET kurz drücken", "Drücken und wieder loslassen."),
+        "free": ("BOOT loslassen", "Weiter geht es im Browser.")}),
+    "en": ("RP2350-CAN: BOOT and RESET in this order", {
+        "usb": ("Plug in the USB cable", "All the way in."),
+        "boot": ("Hold BOOT", "Press it and keep it pressed."),
+        "reset": ("Press RESET briefly", "Press it and let it go again."),
+        "free": ("Let go of BOOT", "Go on in the browser.")}),
 }
 
 
 def boot(lang):
-    """The BOOT button of the RP2350-CAN."""
+    """The 4 steps into the boot ROM of the RP2350-CAN, numbered in order."""
     title, texts = BOOT[lang]
     c = Canvas(1500, 960, title)
     at = (200, 80)
     c.image(RENDERS / "pcb" / "rp2350_can.png", *at, 1120, 840)
-    labels(c, at, BOOT_ROWS, texts)
+    for _key, _x, _y, _w, tx, ty, sx, sy in BOOT_ROWS:
+        if tx is not None:
+            c.arrow(sx, sy, at[0] + tx, at[1] + ty)
+    for n, (key, x, y, w, *_) in enumerate(BOOT_ROWS, 1):
+        head, line = texts[key]
+        c.rect(x, y, w, 82, CARD, MARK, 3, 10)
+        c.number(x + 36, y + 41, n, BLUE)
+        c.text(x + 70, y + 35, head, 24, bold=True, room=w - 84)
+        c.text(x + 70, y + 65, line, 19, colour="#333333", room=w - 84)
     return c
 
 

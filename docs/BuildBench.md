@@ -89,7 +89,7 @@ Details: [Before the first power](BuildCarrier.md#before-the-first-power)
 
 ## 5. Load the software
 
-![The RP2350-CAN from above: the BOOT button is beside the USB-C socket, on the side with the number 1](img/build-boot.png)
+![The RP2350-CAN from above with 4 steps: plug the cable in fully, hold BOOT, press RESET briefly, let go of BOOT](img/build-boot.png)
 
 You install nothing on the PC and program nothing. The USB-C charger is not
 plugged in. The voltage comes from the PC here.
@@ -102,7 +102,8 @@ plugged in. The voltage comes from the PC here.
 4. The browser opens a small window. Click the board there and confirm.
 5. Click WRITE and wait until "Done" shows. Leave the cable plugged in until
    then.
-6. On the RP2350-CAN, hold down the BOOT button, plug in the USB cable, let go.
+6. Plug the USB cable from the PC fully into the RP2350-CAN. Then hold BOOT,
+   press RESET briefly and let go of BOOT.
 7. Click "Install the IOmcu", then "IOmcu on the rbmod carrier". Then again
    CONNECT, click the board, WRITE.
 8. When "Done" shows, unplug both USB cables.
