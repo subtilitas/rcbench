@@ -1,0 +1,482 @@
+<!doctype html>
+<!--
+  Try RCbench in the browser: the panel's own UI code, compiled to
+  WebAssembly, on a 1024 x 600 canvas.  The page loads sim.js and sim.wasm
+  from its own folder and nothing else.  It sets no cookie and stores
+  nothing.
+  SPDX-License-Identifier: MIT
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Try RCbench in the browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2300f0ff' d='M0 0h26l6 6v26H6l-6-6z'/%3E%3Cpath fill='none' stroke='%2304080e' stroke-width='4' d='M7 25V11m0 6q1-5 7-5M27 13.5q-9-3-9 5t9 5'/%3E%3C/svg%3E">
+<style>
+/* gen_web_tokens.py */
+:root {
+  --bg: #e7effa;
+  --surface: #ffffff;
+  --ink: #081018;
+  --muted: #203444;
+  --key: #dee7f7;
+  --border: #73879c;
+  --hair: #ccd7e4;
+  --accent: #006984;
+  --on-accent: #ffffff;
+  --warn: #8c4d00;
+  --danger: #bd1029;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #020509;
+    --surface: #0e1621;
+    --ink: #e8f8ff;
+    --muted: #84acca;
+    --key: #1a283a;
+    --border: #3a749c;
+    --hair: #22425a;
+    --accent: #00f0ff;
+    --on-accent: #04080e;
+    --warn: #ffa600;
+    --danger: #ff4d5a;
+    color-scheme: dark;
+  }
+}
+/* /gen_web_tokens.py */
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+               font: 14px/1.4 system-ui, sans-serif; overscroll-behavior: none;
+               overflow-x: hidden; }
+  #app { display: flex; gap: 8px; padding: 8px; box-sizing: border-box;
+         height: 100%; background: var(--bg); }
+  #app.wide { flex-direction: row; align-items: flex-start; }
+  #app.tall { flex-direction: column; overflow-y: auto; }
+  #panel { display: block; flex: none; max-width: 100%; height: auto;
+           touch-action: none; user-select: none;
+           -webkit-user-select: none; -webkit-touch-callout: none;
+           background: #000; }
+  #side { flex: 1 1 auto; min-width: 0; overflow-y: auto; max-height: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+  button { background: var(--key); color: var(--ink); border: 1px solid var(--border);
+           border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent);
+                                border-color: var(--accent); }
+  p { margin: 0 0 8px; color: var(--muted); }
+  #head { display: flex; flex-direction: column; flex: none; }
+  #example { color: var(--warn); }
+  /* A phone on its side: what the values are before the sentence. */
+  @media (max-height: 480px) {
+    .wide h1 { font-size: 1em; }
+    .wide #head p { font-size: 12px; }
+    .wide #what { order: 1; }
+  }
+  h1 { margin: 0 0 4px; font-size: 1.2em; line-height: 1.2; }
+  #real { color: var(--warn); font-weight: 600; min-height: 1.4em; }
+  details { margin: 0 0 8px; }
+  summary { cursor: pointer; }
+  ul { margin: 2px 0 6px; padding-left: 18px; }
+  #list { padding-left: 0; list-style: none; }
+  h3 { margin: 6px 0 0; font-size: 1em; }
+  a { color: var(--accent); }
+  #err { color: var(--danger); font-weight: 600; }
+/* web_nav.py */
+/* The links to the other pages: tools/web_nav.py writes this block. */
+.sites { background: var(--surface); border-bottom: 1px solid var(--hair); font-size: 15px; }
+.sites summary { font-weight: 400; min-height: 44px; padding: 10px 16px; cursor: pointer; }
+.sites ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.sites li { margin: 0; }
+.sites a { color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; }
+.sites a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
+html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display: none; }
+@media print { .sites { display: none; } }
+/* /web_nav.py */
+  .sites { border-radius: 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="head">
+    <h1 id="title"></h1>
+    <p id="what"></p>
+    <p id="example"></p>
+    <p id="err" role="alert"></p>
+  </header>
+  <canvas id="panel" width="1024" height="600" role="img"></canvas>
+  <div id="side">
+    <p id="real" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button id="lang-de" type="button" lang="de">DE</button>
+      <button id="lang-en" type="button" lang="en">EN</button>
+      <button id="full" type="button"></button>
+    </div>
+    <div class="row">
+      <button id="mode-panel" type="button"></button>
+      <button id="mode-example" type="button"></button>
+    </div>
+    <p id="about"></p>
+    <details id="screens"><summary id="screens-title"></summary><ul id="list"></ul></details>
+    <p id="perf" hidden></p>
+<!-- web_nav.py -->
+<nav class="sites"><details><summary><span lang="en">All rcbench pages</span><span lang="de">Alle rcbench-Seiten</span></summary><ul>
+  <li><a lang="en" href="../">Configurator</a><a lang="de" href="../">Konfigurator</a></li>
+  <li><a lang="en" aria-current="page" href="../panel-sim/">Try RCbench in the browser</a><a lang="de" aria-current="page" href="../panel-sim/">RCbench im Browser ausprobieren</a></li>
+  <li><a lang="en" href="../flash/">Web flasher</a><a lang="de" href="../flash/">Web-Flasher</a></li>
+  <li><a lang="en" href="../logs/">Log viewer</a><a lang="de" href="../logs/">Log-Viewer</a></li>
+  <li><a lang="en" href="../inlay/">Inlay creator</a><a lang="de" href="../inlay/">Inlay-Creator</a></li>
+  <li><a lang="en" href="../help/index.html">Panel help</a><a lang="de" href="../help/de/index.html">Panel-Hilfe</a></li>
+  <li><a lang="en" href="../contributions/index.html">Models from users</a><a lang="de" href="../contributions/de/index.html">Modelle von Nutzern</a></li>
+  <li><a lang="en" href="../help/parts.html">What belongs to the bench</a><a lang="de" href="../help/de/parts.html">Was zum Prüfstand gehört</a></li>
+</ul></details></nav>
+<!-- /web_nav.py -->
+  </div>
+</div>
+<noscript>
+  <p lang="en">This page requires JavaScript.</p>
+  <p lang="de">Diese Seite benötigt JavaScript.</p>
+</noscript>
+<script>
+(function () {
+  "use strict";
+  var W = 1024, H = 600, DOWN = 0, MOVE = 1, UP = 2;
+  var TEXT = {
+    en: {
+      title: "Try RCbench in the browser",
+      what: "Try the RCbench, the test bench for RC models, without any " +
+        "hardware: nothing can break.",
+      full: "Full screen", panel: "Panel only", example: "Example RCbench",
+      exampleNote: "Example: the connected devices are made up. Voltage, " +
+        "current and speed are calculated, not measured.",
+      panelNote: "Panel only: nothing is connected. Voltage, current and " +
+        "speed are calculated, not measured.",
+      about: "The picture is the panel, the touch screen of the RCbench. " +
+        "Tap it as you would tap the real one, for example SERVO and then " +
+        "LIVE. Hold ARM for 2s to switch on. STOP switches everything off " +
+        "at once. The page forgets your settings when it loads again.",
+      canvas: "The panel of the RCbench", screens: "All screens",
+      menu: "Menu", frame: "Frame", paint: "paint", mean: "mean of 60",
+      noJs: "The simulation did not load. Load the page again.",
+      stopped: "The simulation has stopped. Load the page again.",
+      real: "This needs a real RCbench."
+    },
+    de: {
+      title: "RCbench im Browser ausprobieren",
+      what: "Probiere die RCbench, den Prüfstand für RC-Modelle, ohne " +
+        "Hardware aus: Kaputtgehen kann nichts.",
+      full: "Vollbild", panel: "Nur das Panel", example: "Beispiel-RCbench",
+      exampleNote: "Beispiel: Die angeschlossenen Geräte sind erfunden. " +
+        "Spannung, Strom und Drehzahl sind gerechnet, nicht gemessen.",
+      panelNote: "Nur das Panel: Es ist nichts angeschlossen. Spannung, " +
+        "Strom und Drehzahl sind gerechnet, nicht gemessen.",
+      about: "Das Bild ist das Panel, der Bildschirm der RCbench zum " +
+        "Antippen. Tippe darauf wie am echten Panel, zum Beispiel auf SERVO " +
+        "und dann auf LIVE. Halte ARM 2s lang gedrückt, um einzuschalten. " +
+        "STOP schaltet sofort alles aus. Beim Neuladen vergisst die Seite " +
+        "deine Einstellungen.",
+      canvas: "Das Panel der RCbench", screens: "Alle Seiten des Panels",
+      menu: "Menü", frame: "Bild", paint: "Zeichnen", mean: "Mittel aus 60",
+      noJs: "Die Simulation ist nicht geladen. Lade die Seite neu.",
+      stopped: "Die Simulation ist stehen geblieben. Lade die Seite neu.",
+      real: "Das geht nur mit einer echten RCbench."
+    }
+  };
+  var query = new URLSearchParams(location.search);
+  var example = query.get("mode") !== "panel";
+  var perfOn = query.get("perf") === "1";
+  var lang = query.get("lang");
+  if (lang !== "de" && lang !== "en") {
+    var nav = (navigator.languages && navigator.languages[0]) ||
+              navigator.language || "en";
+    lang = nav.toLowerCase().indexOf("de") === 0 ? "de" : "en";
+  }
+  var app = document.getElementById("app");
+  var canvas = document.getElementById("panel");
+  var ctx = canvas.getContext("2d");
+  // The contact of each pointer that is down, and where it was last.
+  var slots = {}, last = {};
+  var image = null, ready = false, pending = null, shown = "", failed = "";
+  var paintSum = 0, frameSum = 0, n = 0;
+  // The line beside the panel for what needs a real RCbench: shown for
+  // REAL_MS after the last try.
+  var REAL_MS = 6000, realSeen = 0, realUntil = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function setQuery() {
+    query.set("lang", lang);
+    if (example) { query.delete("mode"); } else { query.set("mode", "panel"); }
+    history.replaceState(null, "", "?" + query.toString() + location.hash);
+  }
+
+  // The screens by the names their tiles carry, grouped as the menu
+  // groups them: a group per first part of the address.
+  function listScreens() {
+    var ul = $("list");
+    ul.textContent = "";
+    var count = Module._sim_routes();
+    var group = null;
+    for (var i = 0; i < count; i++) {
+      var name = Module.UTF8ToString(Module._sim_route(i));
+      // The menu's own title is the bench's name.
+      var title = name === "menu" ? TEXT[lang].menu
+                                  : Module.UTF8ToString(Module._sim_route_label(i));
+      var head = name.split("/")[0];
+      var a = document.createElement("a");
+      a.href = "#" + name;
+      a.textContent = title;
+      if (name.indexOf("/") < 0) {
+        var li = document.createElement("li");
+        var h = document.createElement("h3");
+        h.appendChild(a);
+        li.appendChild(h);
+        group = document.createElement("ul");
+        li.appendChild(group);
+        ul.appendChild(li);
+      } else if (group !== null && name.indexOf(head + "/") === 0) {
+        var item = document.createElement("li");
+        item.appendChild(a);
+        group.appendChild(item);
+      }
+    }
+  }
+
+  function texts() {
+    var t = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    $("title").textContent = t.title;
+    $("what").textContent = t.what;
+    $("err").textContent = failed ? t[failed] : "";
+    canvas.setAttribute("aria-label", t.canvas);
+    $("full").textContent = t.full;
+    $("mode-panel").textContent = t.panel;
+    $("mode-example").textContent = t.example;
+    $("example").textContent = example ? t.exampleNote : t.panelNote;
+    $("about").textContent = t.about;
+    $("screens-title").textContent = t.screens;
+    $("lang-de").setAttribute("aria-pressed", String(lang === "de"));
+    $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
+    $("mode-panel").setAttribute("aria-pressed", String(!example));
+    $("mode-example").setAttribute("aria-pressed", String(example));
+    if (ready) { listScreens(); }
+  }
+
+  // The simulation did not load or ended: said once, in place of the frames.
+  function fail(why) {
+    if (failed === "") { failed = why; }
+    ready = false;
+    texts();
+  }
+
+  // The canvas as large as the window holds it whole, at 1024:600; the
+  // title and the controls beside it in a wide window; the title over it and
+  // the controls under it in a tall one.
+  /**
+   * Sizes the canvas to the window.  The size comes from the initial
+   * containing block (clientWidth / clientHeight), which keeps the device
+   * width on a phone even while a wider canvas still overflows it; window
+   * innerWidth grows with such an overflow and keeps the old width after a
+   * turn.  The CSS max-width of 100% keeps the canvas inside in between.
+   */
+  function fit() {
+    var root = document.documentElement;
+    var vw = root.clientWidth - 16, vh = root.clientHeight - 16;
+    var wide = vw > vh;
+    var side = vw > 900 ? 228 : 128;
+    var w = Math.max(64, Math.min(wide ? vw - side : vw, vh * W / H));
+    var shape = wide ? "wide" : "tall";
+    if (app.className !== shape) {
+      app.className = shape;
+      (wide ? $("side") : app).prepend($("head"));
+    }
+    canvas.style.width = Math.floor(w) + "px";
+  }
+
+  function contact(id) {
+    if (slots[id] !== undefined) { return slots[id]; }
+    var used = {};
+    for (var k in slots) { used[slots[k]] = true; }
+    for (var c = 0; c < 5; c++) {
+      if (!used[c]) { slots[id] = c; return c; }
+    }
+    return -1;
+  }
+
+  function send(type, e) {
+    if (!ready) { return; }
+    var c = type === DOWN ? contact(e.pointerId) : slots[e.pointerId];
+    if (c === undefined || c < 0) { return; }
+    var r = canvas.getBoundingClientRect();
+    var at = { x: Math.round((e.clientX - r.left) * W / r.width),
+               y: Math.round((e.clientY - r.top) * H / r.height) };
+    last[e.pointerId] = at;
+    Module._sim_touch(type, c, at.x, at.y);
+    if (type === UP) { delete slots[e.pointerId]; delete last[e.pointerId]; }
+  }
+
+  // Every contact up: the window lost the focus, and a release outside it
+  // may never be told.
+  function releaseAll() {
+    for (var id in slots) {
+      if (ready) { Module._sim_touch(UP, slots[id], last[id].x, last[id].y); }
+      delete slots[id];
+      delete last[id];
+    }
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) { return; }
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    send(DOWN, e);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (slots[e.pointerId] !== undefined) { e.preventDefault(); send(MOVE, e); }
+  });
+  canvas.addEventListener("pointerup", function (e) { send(UP, e); });
+  canvas.addEventListener("pointercancel", function (e) { send(UP, e); });
+  // After an UP the pointer has no contact and this does nothing.
+  canvas.addEventListener("lostpointercapture", function (e) { send(UP, e); });
+  window.addEventListener("blur", releaseAll);
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // No page scroll or zoom while a finger is on the panel.
+  canvas.addEventListener("touchstart", function (e) { e.preventDefault(); },
+                          { passive: false });
+  canvas.addEventListener("touchmove", function (e) { e.preventDefault(); },
+                          { passive: false });
+
+  $("lang-de").onclick = function () { pickLang("de"); };
+  $("lang-en").onclick = function () { pickLang("en"); };
+  $("mode-panel").onclick = function () { pickMode(false); };
+  $("mode-example").onclick = function () { pickMode(true); };
+  $("full").onclick = function () {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      return;
+    }
+    var f = app.requestFullscreen || app.webkitRequestFullscreen;
+    if (f) { f.call(app); }
+  };
+
+  function pickLang(l) {
+    lang = l;
+    if (ready) { Module._sim_set_lang(l === "de" ? 1 : 0); }
+    setQuery();
+    texts();
+  }
+
+  function pickMode(ex) {
+    if (ex === example) { return; }
+    example = ex;
+    setQuery();
+    location.reload();
+  }
+
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", fit);
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", fit); }
+  window.addEventListener("hashchange", function () {
+    pending = location.hash.slice(1);
+  });
+
+  // Whether the list holds the name.  The panel's code gets a name of the
+  // list and nothing else: an address can hold any text of any length.
+  function known(name) {
+    for (var i = 0; i < Module._sim_routes(); i++) {
+      if (Module.UTF8ToString(Module._sim_route(i)) === name) { return true; }
+    }
+    return false;
+  }
+
+  function goPending() {
+    if (pending === null) { return; }
+    if (!known(pending)) {
+      pending = null;
+      shown = null;     // the address goes back to the screen on top
+      return;
+    }
+    // 0 while the splash shows: asked again next frame.
+    if (Module.ccall("sim_go", "number", ["string"], [pending])) { pending = null; }
+  }
+
+  function frame() {
+    if (failed !== "") { return; }
+    try {
+      draw();
+    } catch (e) {
+      console.error(e);
+      fail("stopped");
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function draw() {
+    var t0 = performance.now();
+    goPending();
+    Module._sim_frame(t0);
+    var t1 = performance.now();
+    Module._sim_paint();
+    var t2 = performance.now();
+    if (image === null) {
+      image = new ImageData(new Uint8ClampedArray(
+        Module.HEAPU8.buffer, Module._sim_rgba(), W * H * 4), W, H);
+    }
+    ctx.putImageData(image, 0, 0);
+    var l = Module._sim_lang() ? "de" : "en";
+    if (l !== lang) { lang = l; setQuery(); texts(); }
+    var where = Module.UTF8ToString(Module._sim_where());
+    if (where !== shown && pending === null) {
+      shown = where;
+      if (where !== "" && location.hash.slice(1) !== where) {
+        history.replaceState(null, "", location.search + "#" + where);
+      }
+    }
+    paintSum += t2 - t1;
+    frameSum += performance.now() - t0;
+    var tried = Module._sim_real();
+    if (tried !== realSeen) { realSeen = tried; realUntil = t0 + REAL_MS; }
+    var realText = t0 < realUntil ? TEXT[lang].real : "";
+    if ($("real").textContent !== realText) { $("real").textContent = realText; }
+    if (++n === 60) {
+      var t = TEXT[lang];
+      $("perf").textContent = t.frame + ": " + (frameSum / n).toFixed(2) +
+        " ms (" + t.paint + " " + (paintSum / n).toFixed(2) + " ms), " +
+        t.mean + ".";
+      paintSum = 0; frameSum = 0; n = 0;
+    }
+  }
+
+  window.Module = {
+    onRuntimeInitialized: function () {
+      Module._sim_init(performance.now(), lang === "de" ? 1 : 0, example ? 1 : 0);
+      ready = true;
+      // An address with a screen opens on it, the start page skipped.
+      var start = location.hash.slice(1);
+      if (known(start)) {
+        Module.ccall("sim_start", "number", ["string"], [start]);
+      }
+      pending = null;
+      $("perf").hidden = !perfOn;
+      $("screens").open = app.className === "wide";
+      texts();
+      requestAnimationFrame(frame);
+    },
+    // sim.wasm did not load, or the panel's code ended itself.
+    onAbort: function () { fail(ready ? "stopped" : "noJs"); },
+    printErr: function (s) { console.warn(s); }
+  };
+  setQuery();
+  fit();
+  texts();
+  var s = document.createElement("script");
+  s.src = "sim.js";
+  s.onerror = function () { fail("noJs"); };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

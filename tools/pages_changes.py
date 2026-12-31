@@ -102,6 +102,19 @@ PART_PATHS = (
     "tools/gen_log_presets.py",
     "tools/gen_plane_tables.py",
     "tools/release_kind.py",
+    # The panel in the browser and what its build reads outside the C sources
+    # of the panel; test/tools/test_panel_sim_build.py holds the list to
+    # build.sh.
+    "web/panel-sim/",
+    "tools/ui_sources.py",
+    "tools/module_sources.py",
+    "test/host/fm_fake.c",
+    "test/host/fm_fake.h",
+    "test/host/files_host_io.c",
+    "test/host/files_host_io.h",
+    "test/host/sbk_card_rig.h",
+    "test/host/plane_card_rig.h",
+    "test/host/srvn_push.h",
     "tools/pages_changes.py",
     "test/tools/conftest.py",
 )

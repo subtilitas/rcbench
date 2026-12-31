@@ -55,7 +55,7 @@ test('2 and 3: the text of the shell', () => {
 test('the shell loads nothing from another origin', () => {
   // A link is followed, not loaded: the links to the other pages of the site are relative.
   const loads = SHELL.replace(/<a [^>]*href="([^"]*)"[^>]*>/g, (_all, href: string) => {
-    assert.match(href, /^(?:\.\/|[a-z]+\/[a-z./]*)$/, `the shell links to ${href}`);
+    assert.match(href, /^(?:\.\/|[a-z-]+\/[a-z./]*)$/, `the shell links to ${href}`);
     return '';
   });
   for (const m of loads.matchAll(/\s(?:src|href|action|srcset)="([^"]*)"/g)) {

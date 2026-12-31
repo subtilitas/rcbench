@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """The links between the web pages of the project, from one list.
 
-Seven pages lie on one site: the configurator, the web flasher, the log
-viewer, the inlay creator, the panel help, the models from users and "What
-belongs to the bench", a page of the help.  PAGES names them once.  Every
-page carries the list under its header: open on a wide screen, behind "All
-rcbench pages" on a narrow one.  It needs no script.
+Eight pages lie on one site: the configurator, the panel in the browser, the
+web flasher, the log viewer, the inlay creator, the panel help, the models from
+users and "What belongs to the bench", a page of the help. PAGES names them
+once. Every page carries the list under its header: open on a wide screen,
+behind "All rcbench pages" on a narrow one. It needs no script.
 
-    tools/web_nav.py           write the block into the four tools' pages
+    tools/web_nav.py           write the block into the five tools' pages
     tools/web_nav.py --check   exit 1 when a block differs from the list
 
 The configurator, the flasher, the viewer and the inlay creator hold it
 between two marks in their index.html, in English and German: the page's
 own language switch sets `html[lang]`, and the style sheet shows that
 language.  The four share the rules in web/shared/nav.css, which holds
-them between two marks and which web/shared/shell.css imports.
+them between two marks and which web/shared/shell.css imports.  The panel in
+the browser (web/panel-sim/index.html) has no build step: it holds the block
+and the rules in its one file, and shows the list folded at every width, as
+the last entry of the column beside or under the panel.
 help/site/help.css holds them for the help and the models from users;
 tools/help_site.py and tools/contributions_site.py call render() for a page
 in one language.  Links are relative to the page, so a build under another
@@ -36,6 +39,8 @@ LANGS = ("en", "de")
 # language.  An empty folder is the site's root.
 PAGES = (
     ("configurator", ("", ""), ("Configurator", "Konfigurator")),
+    ("panel-sim", ("panel-sim/", "panel-sim/"),
+     ("Try RCbench in the browser", "RCbench im Browser ausprobieren")),
     ("flasher", ("flash/", "flash/"), ("Web flasher", "Web-Flasher")),
     ("viewer", ("logs/", "logs/"), ("Log viewer", "Log-Viewer")),
     ("inlay", ("inlay/", "inlay/"), ("Inlay creator", "Inlay-Creator")),
@@ -80,6 +85,9 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
 # The help's style sheet, which the models' page takes too, has its own
 # names for the colours and one narrow column.
 HELP_CSS = "help/site/help.css"
+# The panel in the browser: one file, folded at every width.
+PANEL_SIM = "web/panel-sim/index.html"
+PANEL_SIM_RULES = re.sub(r"@supports .*?\n}\n", "", CSS, flags=re.S)
 NAV_CSS = "web/shared/nav.css"
 HELP_RULES = (CSS.replace("--surface", "--panel").replace("--hair", "--line")
               .replace("--accent", "--link")
@@ -168,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     files = [(HELP_CSS, CSS_MARKS, HELP_RULES), (NAV_CSS, CSS_MARKS, CSS)]
     for tool, root in TOOLS.items():
         files += [(f"{tool}/index.html", HTML_MARKS, render(tool, root))]
+    files += [(PANEL_SIM, HTML_MARKS, render("panel-sim", "../")),
+              (PANEL_SIM, CSS_MARKS, PANEL_SIM_RULES)]
     bad = 0
     for name, marks, block in files:
         path = args.root / name

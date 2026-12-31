@@ -6,6 +6,9 @@ From the parcel with the parts to the finished RCbench in 8 steps. Each step
 begins with a picture. The guide is for the carrier V2. All details to look up
 are on the page [Build the carrier](BuildCarrier.md).
 
+**Tip:** you can try the RCbench before you build it,
+[in the browser](https://subtilitas.github.io/rcbench/panel-sim/) and without any parts.
+
 1. [Which parts do I need?](#1-which-parts-do-i-need)
 2. [Prepare before you solder](#2-prepare-before-you-solder)
 3. [Solder the carrier](#3-solder-the-carrier)
@@ -167,6 +170,9 @@ this: its resistor is soldered in.
 **Trial run:** plug the USB-C cable of the USB-C charger into the USB-C socket
 of the extension. The panel starts and shows the menu. Measure the 15V at the
 USB-C board once more, which checks the extension too.
+
+**Tip:** you can practise with the panel
+[in the browser](https://subtilitas.github.io/rcbench/panel-sim/): nothing can break there.
 
 **After that:** unplug the USB-C cable again. Only then put everything into the
 case.

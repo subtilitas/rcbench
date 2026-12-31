@@ -31,6 +31,7 @@ way.
 | Task | Page |
 | --- | --- |
 | See the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) (web page) |
+| Try the panel without any hardware | [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/) (web page: the panel's own screens on an example bench) |
 | Choose the functions and wire the boards by hand | [Bench configurator](https://subtilitas.github.io/rcbench/) (web page: parts list, shopping list with manufacturer pages and web search links, wiring diagram and pin-to-pin table for the selected setup) |
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](AmazonParts.md) (affiliate links, advertising) |
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
