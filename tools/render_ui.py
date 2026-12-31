@@ -919,6 +919,19 @@ SCREENS = {
     "servo-hub-rbmod": ("servo-hub-rbmod.png", "servo", "dark"),
     "servo-port-rbmod": ("servo-port-rbmod.png", "servo", "dark"),
     "servo-kst-rbmod": ("servo-kst-rbmod.png", "servo", "dark"),
+    # The page "Your first servo", on a carrier used for the first time:
+    # SUPPLY and its OPTIONS with the PD mini set to ON, J2-1 assigned on
+    # OUTPUTS, the hub, LIVE before ARM and ARMED, SWEEP before its start.
+    "supply-first-rbmod": ("supply-first-rbmod.png", "supply", "dark"),
+    "supply-first-list-rbmod": ("supply-first-list-rbmod.png", "supply",
+                                "dark"),
+    "outputs-first-rbmod": ("outputs-first-rbmod.png", "outputs", "dark"),
+    "servo-hub-first-rbmod": ("servo-hub-first-rbmod.png", "servo", "dark"),
+    "servo-first-rbmod": ("servo-first-rbmod.png", "servo", "dark"),
+    "servo-first-armed-rbmod": ("servo-first-armed-rbmod.png", "servo",
+                                "dark"),
+    "servo-sweep-first-rbmod": ("servo-sweep-first-rbmod.png", "servo",
+                                "dark"),
     # SENSORS: 0x40 and 0x41 fitted, on 0x40 online; and on 0x41, marked as an
     # IOmcu older than 4.25 leaves its rows.
     "setup-sensors": ("setup-sensors.png", "setup", "dark"),
