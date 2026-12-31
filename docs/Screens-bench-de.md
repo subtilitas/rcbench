@@ -3167,6 +3167,14 @@ beträgt ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung
 
 ![SUPPLY mit dem Eingang bei 5,1V](img/de/supply-rbmod-input.png)
 
+Mit SETUP > PANEL > 4S-LiPo-Wächter auf EIN zeigt die Kopfzeile den Akku an
+der Stelle der Pins, `PD MINI   AKKU 15.2V 3.80V/ZELLE`: in Rot bei 12,0V oder
+weniger, und ohne Messwert `AKKU NICHT ÜBERWACHT` in Bernstein. Der niedrige
+Eingang zählt dann ab 6,0V statt 13,5V
+([Carrier, Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
+
+![SUPPLY mit dem Akku bei 11,9V](img/de/supply-rbmod-pack-low.png)
+
 ### Netzteil, Optionen
 
 OPTIONEN in der Fußleiste öffnet eine Optionsliste

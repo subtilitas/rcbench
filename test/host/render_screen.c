@@ -104,6 +104,7 @@
 #include "render_srvn.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
+#include "pack_watch.h"
 #include "picker_screen.h"
 #include "port_view.h"
 #include "esc_wire_panel.h"
@@ -306,6 +307,38 @@ static bool s_hwstop_on;
 static bool router_armed(void)
 {
     return ui_router_status()->armed;
+}
+
+/**
+ * @brief The bench's input as a view shows it: 5.1V with -input, 15.2V, a
+ *        low 11.9V, 9.9V or 20.0V for the 4S LiPo watch's (-pack).
+ * @param view The golden's name.
+ * @return The input, mV; 0 for no reading, a view of the watch without one
+ *         among them.
+ */
+static unsigned view_input_mv(const char *view)
+{
+    if (strstr(view, "-pack") != NULL) {
+        return strstr(view, "-blind") != NULL  ? 0u
+               : strstr(view, "-deep") != NULL ? 9900u
+               : strstr(view, "-high") != NULL ? 20000u
+               : (strstr(view, "-low") != NULL
+                  || strncmp(view, "band-", 5) == 0) ? 11900u : 15200u;
+    }
+    return strstr(view, "-input") != NULL ? 5100u : 0u;
+}
+
+/**
+ * @brief The 4S LiPo watch on for a view: 4s of its reading, past the hold,
+ *        or 11s without one, past the alert of a missing one.
+ * @param view The golden's name.
+ */
+static void pack_feed(const char *view)
+{
+    const uint16_t mv = (uint16_t)view_input_mv(view);
+    for (uint32_t t = 0u; t <= (mv != 0u ? 4000u : 11000u); t += 500u) {
+        pack_watch_tick(true, mv, t);
+    }
 }
 
 static bool lang_load(float *values, int count)
@@ -3864,6 +3897,11 @@ static void band_view(const char *view, ui_bench_status_t *st)
         p.state = (uint8_t)LINK_RXP_LIVE;
         rxp_ui_feed(&p);
         chip = UI_BAND_CHIP_RXPWM;
+    } else if (strcmp(view, "band-pack") == 0) {
+        /* The pack that feeds the bench low; its alert tapped away. */
+        pack_feed(view);
+        ui_router_set_alert(NULL);
+        chip = UI_BAND_CHIP_PACK;
     } else if (strncmp(view, "band-supply", 11) == 0) {
         /* The supply's output on at 7.4V; -two with the programming ports'
          * 5V, -held both in a session's power cycle, -lost with its reads
@@ -4262,7 +4300,8 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             }
         }
     } else if (id == SCREEN_SUPPLY
-               && strcmp(view, "supply-rbmod-input") == 0) {
+               && (strcmp(view, "supply-rbmod-input") == 0
+                   || strncmp(view, "supply-rbmod-pack", 17) == 0)) {
         /*
          * The carrier's PD mini on its soldered pins, answering with its
          * output off; its input reads 5.1V (pose_carrier_views()): the
@@ -4270,7 +4309,9 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * 0.7V under the input.
          */
         supply_caps_t caps = SUPPLY_CAPS_PDMINI;
-        caps.v_max = 4.4f;
+        const unsigned vin = view_input_mv(view);
+        caps.v_max = (vin > 0u) ? (float)(vin - 700u) / 1000.0f
+                                : caps.v_max;
         supply_screen_set_caps(&caps);
         supply_screen_settings_loaded();
         supply_screen_set_model(false);
@@ -4278,9 +4319,9 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         supply_screen_set_baud(19200u);
         supply_state_t st;
         memset(&st, 0, sizeof(st));
-        st.set_v  = 4.4f;
+        st.set_v  = (vin == 5100u) ? 4.4f : 6.0f;
         st.set_i  = 2.0f;
-        st.online = true;
+        st.online = vin > 0u;
         supply_screen_push(&st);
     } else if (id == SCREEN_SUPPLY
                && strncmp(view, "supply-pdmini", 13) != 0) {
@@ -5640,7 +5681,8 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
      * 5V box shows it with 0x40 CH3's reading; on the KST programmer a
      * session on PROG PORT 1 holds it on. */
     supply_screen_set_prog_5v((uint8_t)PROG_SUPPLY_OFF, 21u);
-    prog5v_box_publish_input(strstr(view, "-input") != NULL ? 5100u : 0u);
+    prog5v_box_publish_input((uint16_t)view_input_mv(view));
+    prog5v_box_publish_pack(strstr(view, "-pack") != NULL);
     if (strcmp(view, "servo-kst-rbmod") == 0
         || (strncmp(view, "servo-kst-", 10) == 0
             && strstr(view, "-input") == NULL
@@ -6368,6 +6410,11 @@ static void pose_shown_views(const char *view)
     if (strcmp(view, "overview-alert") == 0) {
         ui_router_set_alert(TR(ALERT_ARM_HEARTBEAT));
     }
+    /* The 4S LiPo watch, its alert in the band; band_view() has it for its
+     * own. */
+    if (strstr(view, "-pack") != NULL && strcmp(view, "band-pack") != 0) {
+        pack_feed(view);
+    }
     /* A tap on a hold button, released before 2s: its hint in the band. */
     if (strcmp(view, "hold-hint-arm") == 0) {
         motor_screen_set_armed(false);
@@ -7047,7 +7094,9 @@ int main(int argc, char **argv)
                             | LINK_CAP_YGE | LINK_CAP_RECEIVER
                             | LINK_CAP_RX_FRAMES | LINK_CAP_SBUS_OUT
                             | LINK_CAP_PACK_SENSE);
-        overview_screen_set_supply_real(strncmp(view, "band-supply", 11) == 0);
+        /* A reading of the pack is the PD mini's. */
+        overview_screen_set_supply_real(strncmp(view, "band-supply", 11) == 0
+                                        || view_input_mv(view) != 0u);
     }
     if (strcmp(view, "overview-pnode") == 0) {
         /* The INA228 OFF on SETUP > SENSORS, so no pack sensing from the

@@ -103,6 +103,12 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_HW_STOP] = {
         "hw_stop", "",
         SET_CAT_APP, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    /* A 4S LiPo feeds the bench at its USB-C input in place of the 15V
+     * charger: the panel warns at 3.00V a cell (pack_watch.h), and the
+     * input is low for PROG 5V under 6V in place of 13.5V (prog5v_box.h). */
+    [SET_LIPO_WATCH] = {
+        "lipo_watch", "",
+        SET_CAT_APP, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
 
     /*
      * The current monitors, on the IOmcu's I2C (Inter-Integrated

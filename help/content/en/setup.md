@@ -115,6 +115,7 @@ No warning shows when nothing is unsaved, when a save is asked (`WHEN IDLE`), or
 | Rotary knob | ON, OFF | OFF | an MT6701 at 0x06 on a bus of its own, IO30 and IO31 of header P3 (I2C: Inter-Integrated Circuit), turns the throttle on MOTOR & ESC or the horn on SERVO |
 | Knob range | 90 to 720°, steps of 10 | 270 | the knob angle that moves the slider across its whole span |
 | Hardware stop | ON, OFF | OFF | for a bench with a stop button in the heartbeat line: the band shows the heartbeat fault as a red HWSTOP chip in place of FAULT 10 ([HWSTOP](band.md#hwstop)). A broken cable shows HWSTOP too. What the bench does on the fault stays the same |
+| 4S LiPo watch | ON, OFF | OFF | for a 4S LiPo pack on the bench's USB-C input in place of the 15V charger: shows its voltage on SUPPLY and in the menu, and warns at 12.0V, 3.00V a cell. It switches nothing off and does not disconnect the pack ([A 4S LiPo as the input](supply.md#a-4s-lipo-as-the-input)) |
 | Contrast | 60 to 140%, steps of 5 | 100 | pushes colours away from mid grey |
 | One finger pans | ON, OFF | OFF | one finger pans a zoomed plot on [Logs](logs.md#the-plot) |
 | Keyboard transparency | OFF, 25%, 50% | OFF | how much of the text shows through the text editor's keyboard on [Files](files.md#the-text-editor); other keyboards stay opaque |
@@ -141,6 +142,7 @@ A software restart preserves the clock. FAT stores timestamps in local time at t
 After the set minutes without a touch, the backlight's PWM (pulse-width modulation) duty drops from 100% to 20%. 0, the default, never dims. How much light 20% duty gives is not measured.
 
 - The screen dims only while the bench is idle, by the same rules as the screenshot's popup: SAFE, nothing on, no session, run, test, update or FAULT. ARMED, an output that comes on or a FAULT sets 100% at once. A line written to the card's fault log, every 5s on the simulated bench while no IOmcu answers, does not count.
+- PACK LOW and NOT 4S, the 4S LiPo watch's red chips, keep the screen lit.
 - FAULT 01 alone does not keep the screen lit. The IOmcu reports it after a restart of the panel until the next ARM, a supply's ON held 2s or STOP's reset. Any other FAULT bit does, and the FAULT chip shows every bit.
 - A touch sets 100% and starts the minutes again.
 - The first press on a dim screen only wakes it: it opens, steps or switches nothing. Press again to act. While the bench is not idle, every press acts.

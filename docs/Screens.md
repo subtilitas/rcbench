@@ -325,6 +325,19 @@ default, and OFF the band shows FAULT 10.
 - While the panel's own STOP is latched, while its reset runs and for
   1000ms after it, the band leaves out bit 10, as HWSTOP and as FAULT 10.
 
+### PACK LOW chip
+
+![PACK LOW and its box](img/band-pack.png)
+
+With SETUP > PANEL > 4S LiPo watch ON, a pack at 12.0V or less for 3s shows
+the red chip PACK LOW, and an input over 17.0V the red chip NOT 4S. Its box
+names the volts of the last reading. The chip stands left of the arm chip and of the
+supply chip until the voltage is back
+([Carrier, A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input)). In a
+row short of room the run clock and the mode chip give way to it, then it
+reads `4S`. It is left out only in rows with NO LINK or a servo node's words
+that have no room for `4S`.
+
 ### RX>PWM chip
 
 ![The RX>PWM box](img/band-rxpwm.png)
@@ -1198,6 +1211,12 @@ under SETUP > SENSORS. For MOTOR & ESC the power node counts as the pack's
 sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). For
 BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
+
+With the 4S LiPo watch ON the SUPPLY tile shows the pack that feeds the bench
+under the mark's place, `PACK 15.2V 3.80V/CELL`, in red while it is low, and
+`PACK NOT WATCHED` in amber without a reading.
+
+![The menu with the 4S LiPo watch on](img/overview-pack.png)
 
 The mark describes the screen as a whole, not each displayed value. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,

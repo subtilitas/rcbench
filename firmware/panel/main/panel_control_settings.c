@@ -28,7 +28,7 @@ void control_settings_edited(setting_id_t id)
     case SET_HW_STOP:        case SET_SENSE_CLIP:     case SET_I228_SRC:
     case SET_SBUS_CH17:      case SET_SBUS_CH18:      case SET_SBUS_IN_SCALE:
     case SET_SBUS_OUT_SCALE: case SET_SBUS_ID:        case SET_SERVO_TARGET:
-    case SET_OUT_RAMP:
+    case SET_OUT_RAMP:       case SET_LIPO_WATCH:
         s_edited = true;
         break;
     default:
@@ -44,6 +44,7 @@ void control_settings_publish(void)
     s_edited = false;
     const control_settings_t w = {
         .hw_stop      = settings_get_bool(SET_HW_STOP),
+        .lipo_watch   = settings_get_bool(SET_LIPO_WATCH),
         .sense_clip   = settings_get_bool(SET_SENSE_CLIP),
         .i228_node    = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE,
         .sbus_ch17    = settings_get_bool(SET_SBUS_CH17),

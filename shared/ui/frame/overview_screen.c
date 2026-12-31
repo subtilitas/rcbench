@@ -16,6 +16,7 @@
 #include "ui_icons.h"
 #include "link_pages_identity.h"
 #include "node_balance.h"
+#include "pack_watch.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_press.h"
@@ -72,11 +73,16 @@ static const ui_tile_look_t k_look = {
 #define MARK_H     32 /**< its height, px */
 #define MARK_INSET UI_PILL_INSET /**< its word's start, past the dot, px */
 #define MARK_DY    184 /**< its top from the tile's, px */
+/** @brief The 4S LiPo watch's line on the SUPPLY tile, 6px under the mark:
+ *         its top from the tile's, px. */
+#define PACK_DY    222
 
 _Static_assert(T_ICON_DY + T_ICON <= T_NAME_DY,
                "the icon ends above the name");
 _Static_assert(T_LINE_DY + T_LINE_PITCH + 20 <= MARK_DY,
                "a line's second row ends above the SIMULATED mark");
+_Static_assert(PACK_DY >= MARK_DY + MARK_H && PACK_DY + 20 <= TH,
+               "the pack's line stands between the mark and the tile's end");
 _Static_assert(UI_BAND_H + (ROWS - 1) * (TH + M) + M + MARK_DY + MARK_H
                    < UI_ALERT_Y,
                "the lower row's marks end above the alert band");
@@ -220,6 +226,8 @@ static struct {
     bool     pack_node;
     /** @brief node_balance_source() as the tiles were last drawn */
     bool     bal_node;
+    /** @brief pack_watch_rev() as the tiles were last drawn */
+    uint32_t pack_rev;
 } s;  /**< The screen's state. */
 
 /**
@@ -379,6 +387,29 @@ static void event(const touch_event_t *evt)
 }
 
 /**
+ * @brief The pack that feeds the bench, on the SUPPLY tile while the 4S
+ *        LiPo watch is on: its volts, red while it is low or no 4S pack, or
+ *        in amber that it is not watched.
+ * @param c the canvas
+ * @param r the tile
+ */
+static void pack_line(gfx_canvas_t *c, gfx_rect_t r)
+{
+    char line[48];
+    if (pack_watch_line(line, sizeof(line))[0] == '\0') {
+        return;
+    }
+    const pack_watch_state_t st = pack_watch_state();
+    const ui_color_id_t col =
+        (st == PACK_WATCH_LOW || st == PACK_WATCH_NOT_4S) ? UI_C_DANGER
+        : (st == PACK_WATCH_NO_READING)                   ? UI_C_WARN
+                                                          : UI_C_TEXT;
+    gfx_text_in(c, (gfx_rect_t){ r.x, (int16_t)(r.y + PACK_DY), r.w, 20 },
+                line, &gfx_font_10x20, ui_theme_color(col), 1,
+                GFX_ALIGN_CENTER);
+}
+
+/**
  * @brief Draws the screen.
  * @param c the canvas
  * @param buffer_index the framebuffer drawn into, 0 or 1
@@ -391,6 +422,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     ui_cache_drew(&s.drawn, buffer_index, false);
     s.pack_node = node_pack_source();
     s.bal_node = node_balance_source();
+    s.pack_rev = pack_watch_rev();
 
     gfx_clear(c, ui_theme_color(UI_C_BG));
 
@@ -412,20 +444,26 @@ static void render(gfx_canvas_t *c, int buffer_index)
                          ui_theme_color(UI_C_PANEL_SUNK), MARK_INSET,
                          &gfx_font_10x20);
         }
+        if (t->id == SCREEN_SUPPLY) {
+            pack_line(c, r);
+        }
     }
 }
 
 /**
- * @brief Draws the tiles again when SETUP's power node values move the
- *        MOTOR & ESC mark or the balance node moves the BALANCE mark: a
- *        bind kept by the frame while the menu is up.
+ * @brief Draws the tiles again when a value they show moved.
+ *
+ * SETUP's power node values move the MOTOR & ESC mark, the balance node the
+ * BALANCE mark: a bind kept by the frame while the menu is up.  The 4S LiPo
+ * watch moves the pack's line, at most twice a second.
  * @param dt_s The frame's time, s; not used.
  */
 static void tick(float dt_s)
 {
     (void)dt_s;
     if (node_pack_source() != s.pack_node
-        || node_balance_source() != s.bal_node) {
+        || node_balance_source() != s.bal_node
+        || pack_watch_rev() != s.pack_rev) {
         overview_invalidate();
     }
 }

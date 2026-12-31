@@ -12,7 +12,8 @@
  * switched off when its input sags under the set point on two reads; a
  * display, state and slot read that go before set points dragged faster
  * than they are written, so an output switched on or off by the module
- * itself during the drag is seen.
+ * itself during the drag is seen; an input no longer answered marked old,
+ * its last reading kept for the caps.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -2384,6 +2385,81 @@ static uint16_t page_reg(unsigned i)
     return v;
 }
 
+/** @brief The page read by a panel's link every 100ms for @p ms. */
+static void panel_reads(supply_link_t *sl, uint32_t ms)
+{
+    for (uint32_t t = 0u; t < ms; t += 100u) {
+        page_run(100u);
+        uint16_t regs[LINK_SP_COUNT];
+        supply_page_read(&pg, 0u, LINK_SP_COUNT, regs);
+        supply_link_read(sl, regs, now);
+    }
+}
+
+/* A module that goes on answering all but the input read: its input is
+ * marked old 1500ms after the last answer and not 1ms before.  A watch gets
+ * no reading then.  VIN_MV stays, so the caps the programming ports check
+ * (supply_page_port_view()) and the low-input check stand as before; 0 would
+ * lift them.  The next answer clears the mark. */
+TEST_CASE(an_input_no_longer_answered_is_marked_old_and_keeps_its_caps)
+{
+    page_fresh();
+    supply_link_t sl;
+    supply_link_init(&sl);
+    const supply_wiring_t w = { true, 8, 9, 1u };
+    supply_link_wire(&sl, &w);
+    m.input_mv = 12100u;
+    panel_reads(&sl, 3000u);
+    sl.page  = w;                             /* as its write left it */
+    sl.wired = true;
+    CHECK_EQ(supply_link_input_mv(&sl, now), 12100u);
+    CHECK_EQ(supply_link_input_live_mv(&sl, now), 12100u);
+    CHECK_EQ(page_reg(LINK_SP_FLAGS) & LINK_SP_INPUT_OLD, 0u);
+
+    m.no_input = true;
+    page_run(600u);                           /* what was on its way */
+    const uint32_t left = d.input_at + PDMINI_INPUT_OLD_MS - now;
+    CHECK(left > 2u && left < PDMINI_INPUT_OLD_MS);
+    page_run(left - 1u);
+    CHECK(!pdmini_status(&d)->input_old);     /* 1ms before */
+    page_run(1u);
+    CHECK(pdmini_status(&d)->input_old);
+    panel_reads(&sl, 5000u);
+    CHECK(pdmini_status(&d)->online);
+    CHECK((page_reg(LINK_SP_FLAGS) & LINK_SP_ONLINE) != 0u);
+    CHECK((page_reg(LINK_SP_FLAGS) & LINK_SP_INPUT_OLD) != 0u);
+    CHECK_EQ(supply_link_input_live_mv(&sl, now), 0u);
+    CHECK_EQ(supply_link_input_mv(&sl, now), 12100u);
+    CHECK_EQ(page_reg(LINK_SP_VIN_MV), 12100u);
+    supply_port_view_t v;
+    supply_page_port_view(&pg, &v);
+    CHECK(v.online);
+    CHECK_EQ(v.vin_mv, 12100u);
+
+    m.no_input = false;
+    panel_reads(&sl, 1500u);
+    CHECK_EQ(supply_link_input_live_mv(&sl, now), 12100u);
+    CHECK_EQ(supply_link_input_live_mv(NULL, now), 0u);
+
+    /* An IOmcu that does not know the mark: the last reading. */
+    m.no_input = true;
+    page_run(2500u);
+    uint16_t regs[LINK_SP_COUNT];
+    supply_page_read(&pg, 0u, LINK_SP_COUNT, regs);
+    CHECK((regs[LINK_SP_FLAGS] & LINK_SP_INPUT_OLD) != 0u);
+    regs[LINK_SP_FLAGS] &= (uint16_t)~LINK_SP_INPUT_OLD;
+    supply_link_read(&sl, regs, now);
+    CHECK_EQ(supply_link_input_live_mv(&sl, now), 12100u);
+
+    /* Another module: none read, so none old. */
+    fresh();
+    m.no_input = true;
+    run(5000u, false);
+    CHECK(pdmini_status(&d)->online);
+    CHECK_EQ(pdmini_status(&d)->vin_mv, 0u);
+    CHECK(!pdmini_status(&d)->input_old);
+}
+
 /* A module answered and read off: a wiring change waits for a state read
  * sent after it, and is taken when that read shows the output off. */
 TEST_CASE(a_wiring_change_is_taken_on_a_fresh_read_showing_off)
@@ -3011,6 +3087,7 @@ int main(void)
     RUN(an_output_the_module_switched_off_stays_off);
     RUN(a_state_read_asked_for_says_whether_the_output_is_off);
     RUN(a_read_under_way_does_not_answer_a_later_asking);
+    RUN(an_input_no_longer_answered_is_marked_old_and_keeps_its_caps);
     RUN(a_wiring_change_is_taken_on_a_fresh_read_showing_off);
     RUN(a_module_on_by_itself_between_reads_keeps_its_wiring);
     RUN(a_failed_read_refuses_the_wiring_change);

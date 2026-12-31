@@ -1250,6 +1250,7 @@ TEST_CASE(prog_extends_the_map_without_moving_it)
     CHECK_EQ(seen, 0x0F0Fu);
     /* The supply's hold and the capture's port bit. */
     CHECK_EQ(LINK_SP_PORT, 0x800u);
+    CHECK_EQ(LINK_SP_INPUT_OLD, 0x1000u);
     CHECK_EQ(LINK_SS_ARM_PORT, 0x0800u);
     CHECK_EQ(LINK_SS_ARM_BITS, 0x0F83u);
     CHECK_EQ(LINK_SS_ARM_OUT(LINK_SS_ARM_PORT | LINK_SS_ARM_OF(1u, 3u)), 3u);

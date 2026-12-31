@@ -2930,6 +2930,14 @@ shows that text once as the reading goes low and takes it back once it is
 
 ![SUPPLY with the input at 5.1V](img/supply-rbmod-input.png)
 
+With SETUP > PANEL > 4S LiPo watch ON the head line shows the pack in the
+place of the pins, `PD MINI   PACK 15.2V 3.80V/CELL`: in red at 12.0V or less,
+and `PACK NOT WATCHED` in amber without a reading. The low input then counts
+from 6.0V, not 13.5V
+([Carrier, A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input)).
+
+![SUPPLY with the pack at 11.9V](img/supply-rbmod-pack-low.png)
+
 ### Supply settings
 
 The footer's OPTIONS opens one settings list

@@ -216,6 +216,8 @@ enum {
                                         would otherwise hold the readings
                                         back                               */
 #define PDMINI_STATE_MS    500u    /**< the output state and the input     */
+#define PDMINI_INPUT_OLD_MS 1500u  /**< an input reading this old is marked
+                                        so: three reads missed             */
 #define PDMINI_IDENTIFY_MS 1000u   /**< WHO_AM_I again while nothing answers */
 #define PDMINI_SLOT_MS     1000u   /**< the active slot read again          */
 #define PDMINI_RETRY_MS    2000u   /**< a write that did not take, again    */
@@ -301,6 +303,8 @@ typedef struct {
     uint16_t set_ma;                    /**< the active slot's current limit, mA */
     uint8_t  in_state;    /**< PDMINI_READ_INPUT: 5 PD, 4 QC, 6 DC, ...   */
     uint16_t vin_mv;                    /**< the module's input voltage, mV */
+    bool     input_old;   /**< vin_mv was read PDMINI_INPUT_OLD_MS ago or
+                               earlier; it keeps the last reading        */
     bool     stuck;       /**< the output would not reach what was asked */
     bool     set_stuck;   /**< the set points would not take             */
     bool     tripped;     /**< the module switched it off; held off      */
@@ -356,6 +360,7 @@ typedef struct {
     uint8_t  state_fails;    /**< PDMINI_READ_STATE failed, consecutive    */
     uint8_t  input_misses;   /**< PDMINI_READ_INPUT unanswered, consecutive */
     bool     input_known;    /**< PDMINI_READ_INPUT answered, the last read */
+    uint32_t input_at;       /**< when PDMINI_READ_INPUT was answered, ms   */
     bool     input_seen;     /**< and this firmware has answered it at all */
     uint8_t  on_step;        /**< reads before an ON: 1 data asked, 2 data
                                 seen, 3 slot asked, 4 slot seen          */

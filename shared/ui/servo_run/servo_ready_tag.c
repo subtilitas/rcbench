@@ -51,7 +51,7 @@ static bool p5_in_nums(const char *why, unsigned v[2])
  */
 static void p5_in_tag(char *b, size_t n, const unsigned v[2])
 {
-    snprintf(b, n, TR(P5_IN_TAG), v[0], v[1]);
+    snprintf(b, n, TR(P5_IN_TAG), v[0], v[1], prog5v_box_input_need_v());
 }
 
 /**
@@ -318,7 +318,8 @@ void ready_say_on(rdy_row_t *r, const char *word, const char *what)
     };
     unsigned in[2];
     if (p5_in_nums(r->why, in)) {
-        snprintf(r->value, sizeof(r->value), "%s", TR(RDY_ON_INPUT));
+        snprintf(r->value, sizeof(r->value), TR(RDY_ON_INPUT),
+                 prog5v_box_input_need_v());
         return;
     }
     for (size_t i = 0; i < sizeof(k_short) / sizeof(k_short[0]); ++i) {

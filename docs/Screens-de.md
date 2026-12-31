@@ -346,6 +346,20 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
 
+### Chip AKKU LEER
+
+![AKKU LEER und sein Kasten](img/de/band-pack.png)
+
+Mit SETUP > PANEL > 4S-LiPo-Wächter auf EIN zeigt ein Akku, der 3s lang 12,0V
+oder weniger hat, den roten Chip AKKU LEER, und ein Eingang über 17,0V den
+roten Chip KEIN 4S. Sein Kasten nennt die Spannung des letzten Messwerts. Der Chip
+steht links vom Arm-Chip und vom Chip der Versorgung, bis die Spannung zurück
+ist ([Carrier, Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
+In einer Reihe mit zu wenig Platz weichen ihm die Laufzeituhr und der
+Modus-Chip, danach zeigt er `4S`. Er entfällt nur in Reihen mit KEINE
+VERBINDUNG oder den Wörtern eines Servo Moduls, die für `4S` keinen Platz
+haben.
+
 ### Chip RX>PWM
 
 ![Der Kasten RX>PWM](img/de/band-rxpwm.png)
@@ -1279,6 +1293,13 @@ Leistungsmodul als Sensor des Akkus (SETUP > WIRELESS,
 [Modul](Nodes-de.md#das-panel)). Für BALANCE zählt das Auswuchtmodul
 als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
+
+Mit dem 4S-LiPo-Wächter auf EIN zeigt die Kachel SUPPLY unter dem Platz der
+Marke den Akku, der den Prüfstand versorgt, `AKKU 15.2V 3.80V/ZELLE`, in Rot,
+solange er niedrig ist, und ohne Messwert `AKKU NICHT ÜBERWACHT` in
+Bernstein.
+
+![Das Menü mit dem 4S-LiPo-Wächter](img/de/overview-pack.png)
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
 Messwert. SERVO

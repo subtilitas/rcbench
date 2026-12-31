@@ -91,17 +91,20 @@ standardmäßig AUS; beschrieben unter [Der Texteditor](Screens-bench-de.md#der-
 Demo-Modus blendet das Wasserzeichen SIMULATION aus und lässt den SIM-Chip des
 Bands stehen ([Das Statusband](Screens-de.md#das-statusband)). Hardware-STOP,
 standardmäßig AUS, zeigt den Heartbeat-Fehler als HWSTOP statt FEHLER 10
-([HWSTOP](Screens-de.md#hwstop)). Über rcbench öffnet ABOUT
+([HWSTOP](Screens-de.md#hwstop)). 4S-LiPo-Wächter, standardmäßig AUS, ist für
+einen 4S-Akku am USB-C-Eingang des Prüfstands: Das Panel zeigt seine Spannung,
+warnt bei 12,0V, 3,00V pro Zelle, und schaltet nichts ab
+([Carrier](Carrier-de.md#ein-4s-lipo-als-eingang)). Über rcbench öffnet ABOUT
 ([PANEL: Über rcbench](#panel-über-rcbench)).
 
-![PANEL gescrollt: Hardware-STOP gespeichert EIN, Über rcbench, die Überschrift ERWEITERT](img/de/setup-hw-stop.png)
+![PANEL gescrollt: Hardware-STOP gespeichert EIN, 4S-LiPo-Wächter, Über rcbench, die Überschrift ERWEITERT](img/de/setup-hw-stop.png)
 
 Diese Listen mit mehr als 12 Zeilen, also mehr als zwei Ansichten zu je 6,
 enden mit ihren seltenen Zeilen unter einer 34px hohen Überschrift:
 
 | Liste | Zeilen darüber | Überschrift | Zeilen darunter |
 | --- | --- | --- | --- |
-| PANEL | 10 | ERWEITERT | Kontrast, Ein Finger schiebt, Tastaturtransparenz, Demo-Modus |
+| PANEL | 11 | ERWEITERT | Kontrast, Ein Finger schiebt, Tastaturtransparenz, Demo-Modus |
 | WIRELESS, IMU | 13, dazu Letzter Fehler, solange es einen gibt | ERWEITERT | Frames, C6-Version, IMU-Rate, IMU-Algorithmus, IMU-Filter, IMU-Einschwingzeit, IMU-Genauigkeit |
 | WIRELESS, WINKELMODUL | 14 | ERWEITERT | Modul-Filter, Modul-Einschwingzeit, Modul-Genauigkeit |
 
@@ -369,6 +372,8 @@ Panel berührt und der Prüfstand ruht.
   offene Aufzeichnung. Ein Frame, der eine davon findet, setzt sofort 100%
   und startet die Minuten neu. Ein Prüfstand bei ARMED oder ein
   eingeschalteter Ausgang steht nie hinter einem gedimmten Bild.
+- Auch AKKU LEER und KEIN 4S, die roten Chips des 4S-LiPo-Wächters, halten
+  das Bild hell.
 - FAULT 01, LINK_SILENT, allein zählt nicht. Der IOmcu meldet es nach
   einem Neustart des Panels, und es steht bis zum nächsten ARM, bis zum
   2s-Halten von EIN einer Versorgung oder bis zum Lösen von STOP. Jedes

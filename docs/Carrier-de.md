@@ -369,7 +369,8 @@ Spannungsabfall im Kabel), warnt das Panel und lehnt ab:
 
 Die Volt stehen in Zehnteln, abgerundet: 13,49V liest `13.4V`. Ohne
 Messwert des PD mini warnt der Eingang nicht: PD mini deaktiviert, nicht
-bestückt, ohne Antwort oder sein Messwert älter als 1500ms. Diesen Fall
+bestückt, ohne Antwort oder das letzte Lesen seiner Page durch das Panel
+älter als 1500ms. Diesen Fall
 deckt die Prüfung nach PROG 5V EIN ab
 ([PROG 5V fehlt oder ausgefallen](#prog-5v-fehlt-oder-ausgefallen)). V1
 hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1)).
@@ -386,6 +387,75 @@ hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1))
 | keine Antwort; das OFF folgt | `PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.` |
 | über verlorene Touch-Ereignisse hinweg; der Prüfstand geht auf SAFE | `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` |
 | ein Druck, solange ein Port die 5V hält oder die Page UNBEKANNT liest | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` |
+
+### Ein 4S-LiPo als Eingang
+
+Ein 4S-LiPo-Akku (Lithium-Polymer) kann den Prüfstand am USB-C-Eingang
+anstelle des 15V-Ladegeräts versorgen. Voll hat er 16,8V. Das Panel kann
+einen Akku an der Spannung nicht von einem Ladegerät unterscheiden, deshalb
+sagt SETUP > PANEL > 4S-LiPo-Wächter, was angeschlossen ist. Der Wächter ist
+standardmäßig AUS. Mit AUS erwartet das Panel das 15V-Ladegerät. Schließe
+nie Ladegerät und Akku gleichzeitig an.
+
+Mit dem Wächter auf EIN liest das Panel die Spannung des Akkus alle 500ms vom
+PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
+
+| Eingang | Was das Panel zeigt |
+| --- | --- |
+| über 12,0V, bis 17,0V | `AKKU 15.2V 3.80V/ZELLE` in der Kopfzeile von SUPPLY und auf der Kachel SUPPLY im Menü |
+| 12,0V oder weniger für 3s, 3,00V pro Zelle | dieselbe Zeile in Rot, der rote Chip AKKU LEER im Band und der Alarm `Akku bei 11.9V, 2.97V pro Zelle: zu niedrig. Stecke den Akku ab.` |
+| unter 10,0V für 3s | wie oben, der Alarm lautet `Eingang 9.9V: kein 4S-Akku oder zu tief entladen. Stecke den Akku ab.` |
+| über 17,0V für 3s | der rote Chip KEIN 4S und der Alarm `Eingang 20.0V: zu hoch für einen 4S-Akku. Stecke ihn ab, ein voller hat 16.8V.` |
+| kein Messwert | `AKKU NICHT ÜBERWACHT` in Bernstein, und nach 10s einmal der Alarm `4S-Akku nicht überwacht: Messwert des PD mini fehlt. Prüfe den PD mini auf SUPPLY.` |
+
+- 3s sind sechs Messwerte des PD mini. Ein kürzerer Einbruch, etwa beim
+  Anlaufen eines Servos, löst keine Warnung aus.
+- AKKU LEER verschwindet, wenn der Akku 3s lang 12,4V oder mehr hat, 3,10V
+  pro Zelle. KEIN 4S verschwindet bei 16,9V oder weniger.
+- Ein Alarm steht 30s im Band oder bis zu einem Tippen. Solange der Akku
+  niedrig bleibt, kommt er 30s später wieder. Ein Alarm oder Hinweis mit
+  anderer Ursache steht erst seine Zeit: Der des Akkus folgt, sobald jener
+  geht, und der rote Chip steht so lange schon da.
+- AKKU LEER und KEIN 4S halten den Bildschirm hell
+  ([Dimmen nach](Screens-setup-de.md#panel-dimmen-nach)). Sie bleiben stehen, wenn
+  der Messwert ausfällt: Der letzte lag außerhalb der Grenze.
+- Die Regeln aus [Die Eingangsversorgung](#die-eingangsversorgung) gehen nach
+  dem letzten Messwert, solange der PD mini antwortet, auch nach einem, der
+  älter als 1500ms ist. Sie gelten bei 6,0V statt 13,5V, und ihre Texte
+  nennen 6V: `EINGANG 5.1V: BENÖTIGT 6V.
+  VERSORGUNGSSPANNUNG PRÜFEN`. M7 macht seine 5V aus 6V bis 20V. Die Warnung
+  des Bands vor einem niedrigen Eingang ist dann die des Wächters.
+- Der PD mini gibt höchstens seinen Eingang weniger 0,7V ab: 11,3V aus einem
+  Akku bei 12,0V.
+
+Aktuelle Einschränkungen:
+
+- Der Wächter trennt den Akku nicht. Das Panel, der IOmcu und die Wandler
+  ziehen weiter Strom daraus, auch bei SAFE. Stecke den Akku nach dem
+  Gebrauch ab.
+- Er liest die Spannung des ganzen Akkus, nicht die einzelner Zellen. Eine
+  Zelle kann unter 3,00V liegen, während der Akku mehr als 12,0V hat.
+- Er braucht einen PD mini, der eingeschaltet ist und antwortet. Ohne ihn
+  ist der Akku nicht überwacht. Ein Messwert, der älter als 1500ms ist, zählt
+  als keiner. Ein IOmcu-Image, das das Alter des Messwerts nicht meldet
+  (Flag-Bit 12 der [Page SUPPLY](Link-de.md)), lässt die letzte Spannung
+  stehen, solange der PD mini auf alles außer der Eingangsabfrage antwortet;
+  aktualisiere den IOmcu zusammen mit dem Panel. Die Firmware liest den
+  Teiler der V2 an GPIO 26 nicht: Der IOmcu hält eine V1, deren Version nie gewählt wurde, für
+  eine V2.
+- Der Fehler der Eingangsmessung des PD mini ist nicht gemessen. Ein Fehler
+  von 0,1V am Eingang sind 0,025V pro Zelle.
+- Ein 15V-Ladegerät mit dem Wächter auf EIN zeigt sich als Akku mit 3,75V pro
+  Zelle. Ein Akku mit dem Wächter auf AUS bekommt bei 12,0V keine Warnung,
+  und unter 13,5V verlangt das Panel 15V.
+- Ein 4S-Akku aus LiHV-Zellen, bis 4,35V pro Zelle geladen, hat 17,4V und
+  zeigt KEIN 4S, bis er 16,9V erreicht.
+
+![SUPPLY mit einem 4S-Akku bei 15,2V](img/de/supply-rbmod-pack.png)
+
+![SUPPLY mit dem Akku bei 11,9V: AKKU LEER und sein Alarm](img/de/supply-rbmod-pack-low.png)
+
+![SUPPLY ohne Messwert des Akkus](img/de/supply-rbmod-pack-blind.png)
 
 ### Das Feld PROG 5V
 

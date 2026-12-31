@@ -228,8 +228,13 @@ static const format_args_t k_args[] = {
     { TX_KP_FILES_TITLE_N,  { "999", "999", "999" } },
     /* A node's role and protocol, a byte each. */
     { TX_BNODE_ST_WRONG, { "255", "255" } },
-    /* An input below 15V, in volts and tenths. */
-    { TX_P5_IN_TAG, { "14", "9" } },
+    /* An input below 15V, in volts and tenths, and the volts it needs. */
+    { TX_P5_IN_TAG, { "13", "4", "15" } },
+    { TX_RDY_ON_INPUT, { "15" } },
+    /* The 4S LiPo watch: an input of 20V. */
+    { TX_ALERT_PACK_LOW, { "12", "0", "3", "00" } },
+    { TX_ALERT_PACK_DEEP, { "9", "9" } },
+    { TX_ALERT_PACK_HIGH, { "20", "0" } },
     /* The angle sensor's name: AS5600, the only one with a magnet and the
      * longest the run row names. */
     { TX_SV_ANG_RUN_NONE,   { "AS5600" } },

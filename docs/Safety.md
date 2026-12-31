@@ -550,6 +550,12 @@ the servo up. The page follows the SUPPLY page's rules for a port:
   are refused with `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`, and
   nothing is switched ([Carrier, The input supply](Carrier.md#the-input-supply)).
   Without a PD mini reading only the check after the ON applies.
+- With SETUP > PANEL > 4S LiPo watch ON the same refusals stand under 6.0V,
+  M7's least input. The watch itself warns at 12.0V, 3.00V a cell. It is not
+  an error: no output goes off and nothing is refused. It does not disconnect
+  the pack, reads no single cells and needs a PD mini that answers
+  ([Carrier, A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input)).
+  Never connect a charger and a pack at the same time.
 
 SUPPLY shows its state under OUTPUT: `PROG PORTS 5V, GPIO 21: ON`, `OFF`,
 or `UNKNOWN` when the last read went unanswered. The core is

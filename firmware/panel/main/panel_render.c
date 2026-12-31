@@ -23,6 +23,7 @@
 #include "hitec_prog.h"
 #include "hitec_record.h"
 #include "out_bind.h"
+#include "pack_watch.h"
 #include "panel.h"
 #include "panel_arm.h"
 #include "panel_card.h"
@@ -934,9 +935,14 @@ static unsigned s_backlight_pct = SCREEN_FULL_PCT;
 
 void backlight_service(const shot_facts_t *facts)
 {
+    shot_facts_t f = *facts;
+    if (pack_watch_sign() != PACK_WATCH_OFF) {
+        /* A low pack keeps the screen lit, as a fault does. */
+        f.no_fault = false;
+        f.no_lit_fault = false;
+    }
     const unsigned pct = screen_dim_step(&s_dim, now_ms(),
-                                         settings_get_int(SET_DIM_AFTER),
-                                         facts);
+                                         settings_get_int(SET_DIM_AFTER), &f);
     if (pct == s_backlight_pct) {
         return;
     }

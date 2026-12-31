@@ -44,6 +44,7 @@ TEST_CASE(every_setting_of_the_set_arrives)
     const bool clip = control_settings()->sense_clip;
     const bool stop = control_settings()->hw_stop;
     ARRIVES(SET_HW_STOP, stop ? 0.0f : 1.0f, hw_stop, !stop);
+    ARRIVES(SET_LIPO_WATCH, 1.0f, lipo_watch, true);
     ARRIVES(SET_SENSE_CLIP, clip ? 0.0f : 1.0f, sense_clip, !clip);
     ARRIVES(SET_I228_SRC, (float)I228_SRC_SERVO_NODE, i228_node, true);
     ARRIVES(SET_SBUS_CH17, 1.0f, sbus_ch17, true);

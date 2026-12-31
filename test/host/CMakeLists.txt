@@ -793,6 +793,7 @@ foreach(suite
     outstore
     outstore_range
     overlays
+    pack_watch
     page_console
     panel_i2c
     pass_decode

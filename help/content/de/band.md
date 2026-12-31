@@ -19,6 +19,7 @@ Von links nach rechts stehen das Home-Feld mit dem Seitennamen, die Status-Chips
 | INJECT | ersetzt BENCH und SIM, solange ein Touch-Injector an der I2C-Adresse 0x14 (Inter-Integrated Circuit) antwortet; das Panel sucht ihn einmal beim Start |
 | FEHLER 01 bis FEHLER 7F | ein vom IOmcu gemeldeter Fehlercode; ohne Fehler ist der Chip ausgeblendet |
 | HWSTOP | rot an der Stelle von FEHLER, solange [SETUP > PANEL > Hardware-STOP](setup.md#panel) EIN ist und das Heartbeat-Bit (10) gesetzt ist: Der STOP-Taster des Prüfstands ist gedrückt oder sein Kabel unterbrochen |
+| AKKU LEER, KEIN 4S | rot, mit [SETUP > PANEL > 4S-LiPo-Wächter](setup.md#panel) auf EIN: Der Akku am USB-C-Eingang des Prüfstands hat 12,0V oder weniger, 3,00V pro Zelle, oder der Eingang liegt über 17,0V. Der Kasten nennt die Spannung. Stecke den Akku ab; `4S`, wo die Reihe zu wenig Platz hat |
 | Servo-ID | das aktive Servo, links der anderen Chips: das beschriftete Servo, unter dem der nächste Lauf abgelegt wird; in der Akzentfarbe, solange ein Lauf es hält; `-0000A`, wo die Reihe zu wenig Platz hat |
 | SAFE, ARMED MOTOR, ARMED SERVO, ARMED, STOP | welche Ausgänge bei ARMED angesteuert werden; STOP, solange STOP gesetzt ist; SAFE PROG und SAFE MOVE, solange ein Prüfstand bei SAFE einen Programmierport belegt oder ein Hitec-Servo bewegt |
 | Laufzeituhr | die Laufdauer seit dem Schalten auf ARMED in Minuten und Sekunden; bei SAFE bleibt die Dauer des letzten Laufs stehen |

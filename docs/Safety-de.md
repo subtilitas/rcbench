@@ -613,6 +613,13 @@ schaltet VERBINDEN das Servo ein. Die Page folgt den Regeln der Page SUPPLY für
   VERSORGUNGSSPANNUNG PRÜFEN` abgelehnt, und nichts wird geschaltet
   ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)).
   Ohne Messwert des PD mini gilt nur die Prüfung nach dem ON.
+- Mit SETUP > PANEL > 4S-LiPo-Wächter auf EIN gelten dieselben Ablehnungen
+  unter 6,0V, dem kleinsten Eingang von M7. Der Wächter selbst warnt bei
+  12,0V, 3,00V pro Zelle. Er ist kein Fehler: Kein Ausgang geht aus, und
+  nichts wird abgelehnt. Er trennt den Akku nicht, liest keine einzelnen
+  Zellen und braucht einen PD mini, der antwortet
+  ([Carrier, Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
+  Schließe nie Ladegerät und Akku gleichzeitig an.
 
 SUPPLY zeigt ihren Zustand unter AUSGANG: `PROG-PORTS 5V, GPIO 21: EIN`,
 `AUS` oder `UNBEKANNT`, wenn das letzte Lesen ohne Antwort blieb. Der

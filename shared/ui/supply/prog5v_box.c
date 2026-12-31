@@ -43,6 +43,7 @@ typedef struct {
     atomic_uint  cuts;       /**< the PROG_SUPPLY link's cuts, as published */
     /** @brief The PD mini's input, mV, as published; 0 for none */
     atomic_uint  input;
+    atomic_uint  pack;       /**< 1: the input is a 4S pack, as published */
     char         in_why[96]; /**< prog5v_box_input_why()'s text.  app_main only */
     /** @brief What the boxes asked and not yet polled.  app_main only */
     prog5v_cmd_t cmd;
@@ -93,6 +94,16 @@ void prog5v_box_publish_cuts(uint32_t cuts)
 void prog5v_box_publish_input(uint16_t vin_mv)
 {
     atomic_store(&p5.input, vin_mv);
+}
+
+void prog5v_box_publish_pack(bool pack)
+{
+    atomic_store(&p5.pack, pack ? 1u : 0u);
+}
+
+unsigned prog5v_box_input_need_v(void)
+{
+    return atomic_load(&p5.pack) != 0u ? PROG5V_PACK_NEED_V : PROG5V_NEED_V;
 }
 
 uint8_t prog5v_box_held_port(int kst_port, int hitec_port, bool some)
@@ -163,8 +174,9 @@ bool prog5v_box_stops(void)
 uint16_t prog5v_box_input_low_mv(void)
 {
     const unsigned vin = atomic_load(&p5.input);
-    return (prog5v_box_shown() && vin != 0u && vin < PROG5V_INPUT_MIN_MV)
-               ? (uint16_t)vin : 0u;
+    const unsigned min = atomic_load(&p5.pack) != 0u ? PROG5V_PACK_MIN_MV
+                                                     : PROG5V_INPUT_MIN_MV;
+    return (prog5v_box_shown() && vin != 0u && vin < min) ? (uint16_t)vin : 0u;
 }
 
 const char *prog5v_box_input_why(void)
@@ -175,7 +187,7 @@ const char *prog5v_box_input_why(void)
     }
     /* Tenths, rounded down: 13.49V reads 13.4V, under the 13.5V. */
     snprintf(p5.in_why, sizeof(p5.in_why), TR(P5_IN_WHY), vin / 1000u,
-             (vin % 1000u) / 100u);
+             (vin % 1000u) / 100u, prog5v_box_input_need_v());
     return p5.in_why;
 }
 
@@ -192,7 +204,8 @@ const char *prog5v_box_input_tag(char *buf, size_t n)
     buf[0] = '\0';
     const unsigned vin = prog5v_box_input_low_mv();
     if (vin != 0u) {
-        snprintf(buf, n, TR(P5_IN_TAG), vin / 1000u, (vin % 1000u) / 100u);
+        snprintf(buf, n, TR(P5_IN_TAG), vin / 1000u, (vin % 1000u) / 100u,
+                 prog5v_box_input_need_v());
     }
     return buf;
 }
@@ -545,7 +558,8 @@ const char *prog5v_box_text(int line, char *buf, size_t n)
     }
     const unsigned vin = prog5v_box_input_low_mv();
     if (vin != 0u) {
-        snprintf(buf, n, TR(P5_IN_LINE), vin / 1000u, (vin % 1000u) / 100u);
+        snprintf(buf, n, TR(P5_IN_LINE), vin / 1000u, (vin % 1000u) / 100u,
+                 prog5v_box_input_need_v());
         return buf;
     }
     const unsigned h = held();
@@ -746,4 +760,5 @@ void prog5v_box_reset(void)
     prog5v_box_reading(false, 0u, 0, 0u);
     prog5v_box_publish_cuts(0u);
     prog5v_box_publish_input(0u);
+    prog5v_box_publish_pack(false);
 }

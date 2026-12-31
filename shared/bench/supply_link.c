@@ -592,6 +592,13 @@ uint16_t supply_link_input_mv(const supply_link_t *s, uint32_t now_ms)
     return st.online ? s->regs[LINK_SP_VIN_MV] : 0u;
 }
 
+uint16_t supply_link_input_live_mv(const supply_link_t *s, uint32_t now_ms)
+{
+    const uint16_t mv = supply_link_input_mv(s, now_ms);
+    return (mv != 0u && (s->regs[LINK_SP_FLAGS] & LINK_SP_INPUT_OLD) == 0u)
+               ? mv : 0u;
+}
+
 bool supply_link_blind(const supply_link_t *s, uint32_t now_ms)
 {
     return s != NULL && s->read_any
