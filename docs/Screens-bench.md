@@ -2,10 +2,13 @@
 
 <sub>**English** · [Deutsch](Screens-bench-de.md)</sub>
 
-The screens behind the tiles of the menu that drive, measure and record. The
-band, the holds and the other parts every screen shares are in
-[Screens](Screens.md); the screens behind the tiles of SETUP are in
-[Screens: SETUP](Screens-setup.md).
+For every tile of the start page this page says what you can do with it. Each
+section begins with a picture and the first steps. All details follow under "in
+detail". New here? Begin with [your first servo](FirstServo.md) or [your first
+motor](FirstMotor.md).
+
+The bar at the top and the buttons to hold are explained in [Screens](Screens.md),
+the tiles of SETUP in [Screens: SETUP](Screens-setup.md).
 
 - [Motor & ESC](#motor--esc)
 - [Servo](#servo)
@@ -17,21 +20,62 @@ band, the holds and the other parts every screen shares are in
 
 ## Motor & ESC
 
+![MOTOR & ESC with 7 numbers: LIVE and PROGRAM, plot, throttle, DISARM, readings, TARGET, OPTIONS](img/menu-motor.png)
+
+MOTOR & ESC runs a motor and shows its values. Under PROGRAM you set up the ESC
+(electronic speed controller), which sits between battery and motor.
+
+**What you need:** a motor mounted solid without a propeller, its ESC and the
+battery of the ESC. The ESC is plugged into the servo port (J2), the left one.
+Only signal and minus go to the RCbench, the middle wire stays free.
+
+**The first time here?** [Your first motor](FirstMotor.md) takes you from the plug
+to the throttle, with pictures. After that it always goes like this:
+
+1. Tap MOTOR & ESC. TARGET reads the place of your ESC.
+2. Connect the battery to the ESC last.
+3. Hold ARM (switch on) for 2 seconds. The top reads ARMED (switched on).
+4. Drag the THROTTLE bar.
+5. Tap DISARM (switch off). The top reads SAFE again (at rest, no signal).
+6. Unplug the battery first.
+
+**What you can do here:**
+
+- **LIVE:** run the motor.
+- **PLOT:** see how the values changed over the last 30 seconds.
+- **TABLE:** all values as numbers, each with its highest or lowest.
+- **RESET PEAKS:** clear the highest values kept, for example before you compare two
+  propellers.
+- **RENAME LOG:** give the last recording a name, for example that of the motor.
+- **OPTIONS:** enter battery and motor and set the throttle range.
+- **PROGRAM:** change the settings in the ESC.
+
+### Set up the ESC
+
+![PROGRAM with 3 rows: ESCs by throttle stick, ESCs with AM32, Bluejay, BLHeli_S or ESCape32, ESCs from YGE](img/menu-program.png)
+
+Tap PROGRAM at the top and choose the row that suits your ESC:
+
+- **AM32, Bluejay, BLHeli_S, ESCape32:** the RCbench reads the settings over the
+  signal cable. You change them on the panel. [How it works](EscWire.md)
+- **YGE ESCs:** the same for ESCs from YGE, over the telemetry cable.
+  [How it works](YgeProgramming.md)
+- **ESCs via throttle stick:** for ESCs that you set up with transmitter and beeps
+  otherwise. The RCbench moves the stick and counts along. You need a small extra
+  circuit for it. [How it works](StickProgramming.md)
+
+### Extras for motors
+
+- **Voltage, current and power** are measured by the [power node](Nodes.md), a small
+  meter between battery and ESC. It sends over Bluetooth. Without it there are
+  dashes, unless your ESC reports the values itself.
+- **The speed** comes from an ESC that can do DShot. Choose DSHOT300 BIDIR instead of
+  MOTOR PWM on [OUTPUTS](Screens-setup.md#outputs) for it.
+- **BALANCE** helps with balancing. You need the [balance node](Balance.md) for it.
+
+### MOTOR & ESC in detail
+
 ![Motor and ESC](img/motor-plot.png)
-
-MOTOR & ESC runs a motor and records voltage, current, power and speed. Under
-PROGRAM you set up the ESC (electronic speed controller), which sits between
-battery and motor. You need a motor mounted solid, its ESC and the battery of
-the ESC: the power for the motor comes from the battery, not from the RCbench.
-For voltage, current and power you also need the [power node](Nodes.md), a
-small meter in the battery lead that sends its values over Bluetooth. Take the
-propeller off for the first tries.
-
-First choose on [OUTPUTS](Screens-setup.md#outputs) which place of J2 the ESC
-is plugged into and which kind of signal it takes, for example MOTOR PWM. For
-the speed take DSHOT300 BIDIR if your ESC can do it. Plug in only signal and
-ground, the middle wire of the ESC stays free. Then hold ARM (switch on)
-for 2s and move the throttle. DISARM (switch off) stops the motor.
 
 MOTOR & ESC has two tasks along the top: LIVE and PROGRAM (German `LIVE`,
 `PROGRAMMIEREN`). Each tab is 150 x 40px, starting at body y 8; the page
@@ -2707,18 +2751,46 @@ Current limitations:
 
 ## Supply
 
-![Supply](img/supply.png)
+![SUPPLY with 5 numbers: voltage, current limit, output, readings, OPTIONS](img/menu-supply.png)
 
-SUPPLY is the adjustable supply unit of the RCbench. You set the voltage and
-the highest current and see what flows. On the carrier it feeds J2 and the XT60
-socket with 1V to about 14V and 3A at most. The XT60 socket is an output only:
-never plug a battery in there. J1 has a fixed 5V of its own.
+SUPPLY is the adjustable supply unit of the RCbench. You set the voltage and the
+highest current and see the real values.
 
-First enable the supply unit once: open OPTIONS, set the row PD mini under PD
-MINI to ON, SAVE. Then set the voltage, plug your device in and hold OUTPUT ON
-for 2s. For a servo, go on at
+**What you need:** a device whose supply voltage you know. It goes to the XT60
+socket. There you get 1V to about 14V and 3A at most. The socket is an output only:
+never plug a battery in there.
+
+**Prepare once:** open SUPPLY, then OPTIONS. Under PD MINI set the row PD mini to ON
+and tap SAVE. Tap SUPPLY at the top left.
+
+**How to switch a device on:**
+
+1. Unplug servos and ESCs from the servo port (J2). It gets the same voltage.
+2. Tap the number at VOLTAGE, enter the voltage and tap OK.
+3. At CURRENT LIMIT set how much current may flow at most.
+4. Plug the device in. There is no voltage yet.
+5. Hold OUTPUT ON for 2 seconds.
+6. To switch it off, tap OUTPUT OFF.
+
+**What you can do here:**
+
+- **PLOT:** voltage, current and power of the last 30 seconds.
+- **TABLE:** set and measured values side by side.
+- **MODE:** reads CV while your voltage is there. At CC the device wants more current
+  than you allow, and the voltage drops.
+- **RESET PEAKS:** clear the highest values kept.
+- **OPTIONS:** set limits that nobody exceeds by mistake.
+
+When you leave the page, the output goes off. For a servo use
 [SERVO](FirstServo.md#plug-the-servo-in-and-move-it): there ARM (switch on)
 switches the voltage on too. Above 6.0V SERVO asks first.
+
+**Extra:** PROG 5V ON switches the fixed 5V of the programming port (J1) on by hand.
+When you set up a servo, the RCbench does that itself.
+
+### SUPPLY in detail
+
+![Supply](img/supply.png)
 
 SUPPLY sets, switches and records the PD mini programmable supply, a
 USB-PD (USB Power Delivery) trigger controlled over UART (universal
@@ -3170,10 +3242,20 @@ must be answered first; with the output on the list does not open.
 
 ## Receiver
 
-![Receiver](img/analyser.png)
+![RECEIVER with 5 numbers: kind of signal, place, PROG 5V ON, LIVE, channels](img/menu-receiver.png)
 
-RECEIVER shows the channels your receiver puts out. What you need and where it
-is plugged in: [Receiver buses](Receivers.md).
+RECEIVER shows what your receiver puts out. When you move a stick on the
+transmitter, the line of its channel moves along here. What you need and how to
+plug it in, step by step: [Receivers](Receivers.md).
+
+- **CHANNELS:** all channels at a glance.
+- **RAW DATA:** what exactly arrives on the wire, for finding faults.
+- **MAPPING:** set which channel moves which servo on the servo port (J2).
+- **PASS-THROUGH ON:** the receiver moves the mapped servos, as in the model.
+
+### RECEIVER in detail
+
+![Receiver](img/analyser.png)
 
 ### Pass-through to the PWM outputs
 
@@ -3387,18 +3469,39 @@ channels. [Receiver buses](Receivers.md) describes the states.
 
 ## Logs
 
+![LOGS with 5 numbers: folders, recording, OPEN, FILES, OPTIONS](img/menu-logs.png)
+
+LOGS shows what the RCbench has recorded. You see every run as a plot and can
+compare up to 4 runs, for example a servo before and after greasing.
+
+**What you need:** an SD card (FAT32 or exFAT) in the panel. Every run is then saved
+by itself as a CSV file.
+
+**How to look at a run:**
+
+1. Choose the folder at the top: BENCH for runs with ARM (switch on) and with the
+   supply unit, USER for TEST, LIMIT RUN and RUDDER AUTO.
+2. Tap a file. MOTOR, SERVO or SUPPL at the start of its name says what ran. The
+   highest number is the latest run.
+3. Tap OPEN. The plot appears.
+4. Tap into the plot: the top shows the values at that point.
+5. BACK leads to the list again.
+
+**What you can do here:**
+
+- **MORE > COMPARE:** lay up to 4 runs over each other.
+- **CURSOR and ANALYSIS:** mark two points and see what happened between them.
+- **DELETE:** delete the chosen file. The panel asks first.
+- **WI-FI:** set up the Wi-Fi to get the files on a computer.
+- **OPTIONS:** set what is recorded and into which folder.
+- **FILES:** copy and rename files ([FILES](#files)).
+
+**Extra:** on a computer the [browser log viewer](#browser-log-viewer) shows the same
+files.
+
+### LOGS in detail
+
 ![The file browser](img/logs.png)
-
-LOGS shows what the RCbench has recorded. Every run is a CSV file on the SD
-card. You see it as a graph and can compare up to 4 runs, for example a servo
-before and after greasing. All you need is an SD card with FAT32 or exFAT in
-the panel: recording then starts by itself.
-
-First choose the folder at the top: BENCH for runs with ARM (switch on) and
-with the supply unit, USER for TEST, LIMIT RUN and RUDDER AUTO. Tap a file,
-then OPEN. On a computer, use the
-[browser log viewer](#browser-log-viewer). [FILES](#files) copies
-and renames.
 
 Browse the card and open a file. A run file the bench wrote opens in the
 plot with its kind's columns; any other CSV opens in the import view
@@ -4485,6 +4588,32 @@ card, and its runs from there.
 
 ## Files
 
+![FILES with 4 numbers: left pane, right pane, COPY, OPEN](img/menu-files.png)
+
+With FILES you tidy the SD card without a computer. You see one folder on the left
+and one on the right. **What you need:** an SD card in the panel.
+
+**How to copy a file:**
+
+1. Tap LOGS, then FILES at the top.
+2. On the right, open the folder the file should go to: tap it twice. The button above
+   it goes back one folder.
+3. Find the file on the left and tap it.
+4. Tap COPY. After that the file is in both folders.
+
+**What you can do here:**
+
+- **OPEN:** read and change a report or a text file.
+- **COPY, MOVE:** put the chosen file into the other pane.
+- **RENAME:** give it a name that you find again.
+- **DELETE:** delete the chosen file. The panel asks first.
+- **NEW:** create a folder or an empty text file.
+- **INFO:** see size and date.
+
+If a folder reads FIXED, the RCbench needs it. It keeps its name and its place.
+
+### FILES in detail
+
 FILES displays the SD (Secure Digital) card in two panes. It copies,
 moves, renames and deletes files, creates folders and empty text files,
 and opens files in its [text viewer](#the-text-viewer). It shares a tab
@@ -5029,7 +5158,10 @@ An interrupted copy says `not done`. The rate on a card is not measured.
 
 ## Balancing
 
-Described on its own page: [Balancing](Balance.md).
+BALANCE shows where a balancing weight goes on a propeller or a ducted fan. You need
+the balance node for it, an add-on. Step by step: [Balancing](Balance.md).
+
+### BALANCE in detail
 
 The BALANCE pane shows a fixed angle (265°) and two fixed readings (0.42g
 vibration, 0.35g mass to add) while no balance node is bound and ON; with one
