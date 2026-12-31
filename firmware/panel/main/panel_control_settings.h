@@ -29,6 +29,7 @@
 /** @brief The settings the control task goes by. */
 typedef struct {
     bool     hw_stop;      /**< SET_HW_STOP: a hardware stop is fitted   */
+    bool     lipo_watch;   /**< SET_LIPO_WATCH: a 4S pack is the input   */
     bool     sense_clip;   /**< SET_SENSE_CLIP: range warnings           */
     bool     i228_node;    /**< SET_I228_SRC names the servo node        */
     bool     sbus_ch17;    /**< SET_SBUS_CH17                            */

@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "graph_key.h"
+#include "pack_watch.h"
 #include "prog_registry.h"
 #include "bench_state.h"
 #include "settings.h"
@@ -114,6 +115,17 @@ void supply_screen_header_text(char *out, size_t size)
     } else {
         snprintf(who, sizeof(who), "%s", TR(SUP_PD_NO_PINS));
     }
+    /* The 4S LiPo watch on: the pack in the pins' place, which the footer
+     * shows too. */
+    char pack[48];
+    if (pack_watch_line(pack, sizeof(pack))[0] != '\0') {
+        if (!s.model && s.tx1 > 0 && s.rx1 > 0) {
+            snprintf(who, sizeof(who), "PD MINI%s%s", s.sup.online ? "" : " ",
+                     s.sup.online ? "" : TR(SUP_NOT_ANSWERING));
+        }
+        snprintf(out, size, "%s   %s", who, pack);
+        return;
+    }
     /* The carrier's input low: the PD mini answers and reads it. */
     char tag[24];
     const char *said = s.sup.online ? TR(SUP_ONLINE) : TR(SUP_NOT_ANSWERING);
@@ -133,6 +145,26 @@ gfx_rect_t sup_model_line_rect(void)
 }
 
 /**
+ * @brief The colour of the pack's line in the header row.
+ * @return red for a low pack or none of 4S, amber without a reading, else
+ *         the dim text's
+ */
+static gfx_color_t sup_pack_color(void)
+{
+    switch (pack_watch_state()) {
+    case PACK_WATCH_LOW:
+    case PACK_WATCH_NOT_4S:
+        return ui_theme_color(UI_C_DANGER);
+    case PACK_WATCH_NO_READING:
+        return ui_theme_color(UI_C_WARN);
+    case PACK_WATCH_OFF:
+    case PACK_WATCH_READS:
+    default:
+        return ui_theme_color(UI_C_TEXT_DIM);
+    }
+}
+
+/**
  * @brief The header row: where the numbers come from, in the
  *        label face, and at its right end the range the set points may
  *        take, in the fine face.  The longest,
@@ -144,15 +176,23 @@ gfx_rect_t sup_model_line_rect(void)
  *        `1.0-12.7V  0.05-3.00A` 21 (168px).  On the model
  *        the source is a button that opens the PD MINI tab, SIMULATED's 33
  *        cells and 20px, and ONLINE after it: 350 + 90 + 176 = 616px.
+ *        With the 4S LiPo watch on the pack's line takes the place of the
+ *        pins and of ONLINE, red while the pack is low, amber without a
+ *        reading.  `AKKU NICHT ÜBERWACHT` beside the model's button leaves
+ *        the range no room, so it is left out.
  * @param c the canvas
  */
 static void draw_header(gfx_canvas_t *c)
 {
     const int x0 = INFO_X;
     const int x1 = W - PAD;
+    int end;                    /* where the line ends */
     gfx_fill_rect(c, x0, 0, W - x0, OV_Y - 1, ui_theme_color(UI_C_BG));
+    char pack[48];
+    (void)pack_watch_line(pack, sizeof(pack));
     const gfx_color_t col =
-        (!s.model && prog5v_box_input_low_mv() != 0u)
+        pack[0] != '\0' ? sup_pack_color()
+        : (!s.model && prog5v_box_input_low_mv() != 0u)
             ? ui_theme_color(UI_C_DANGER)
         : s.sup.online ? ui_theme_color(UI_C_TEXT_DIM)
                        : ui_theme_color(UI_C_WARN);
@@ -160,18 +200,24 @@ static void draw_header(gfx_canvas_t *c)
         const gfx_rect_t b = sup_model_line_rect();
         ui_button_font(c, b, TR(SUP_MODEL), ui_theme_color(UI_C_PANEL_SUNK),
                        s.pressed == P_MODEL_LINE, true, SU_FONT_LABEL);
-        gfx_text(c, b.x + b.w + INNER, INFO_Y,
-                 s.sup.online ? TR(SUP_ONLINE) : TR(SUP_NOT_ANSWERING),
-                 SU_FONT_LABEL, col, 1);
+        const char *said = pack[0] != '\0' ? pack
+                           : s.sup.online  ? TR(SUP_ONLINE)
+                                           : TR(SUP_NOT_ANSWERING);
+        gfx_text(c, b.x + b.w + INNER, INFO_Y, said, SU_FONT_LABEL, col, 1);
+        end = b.x + b.w + INNER + gfx_text_width(SU_FONT_LABEL, said, 1);
     } else {
         char line[80];
         supply_screen_header_text(line, sizeof(line));
         gfx_text(c, x0, INFO_Y, line, SU_FONT_LABEL, col, 1);
+        end = x0 + gfx_text_width(SU_FONT_LABEL, line, 1);
     }
     char range[64];
     snprintf(range, sizeof(range), "%.1f-%.1fV  %.2f-%.2fA",
              (double)s.eff.v_min, (double)s.eff.v_max,
              (double)s.eff.i_min, (double)s.eff.i_max);
+    if (end + INNER > x1 - gfx_text_width(SU_FONT_FINE, range, 1)) {
+        return;
+    }
     const int fh = gfx_text_height(SU_FONT_FINE, 1);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)x0,
                                  (int16_t)(INFO_Y + (LINE_H - fh) / 2),
@@ -685,6 +731,11 @@ void sup_render(gfx_canvas_t *c, int buffer_index)
     const uint16_t in_low = prog5v_box_input_low_mv();
     if (in_low != s.in_low) {
         s.in_low = in_low;
+        ++s.ctrl_rev;
+    }
+    /* So does the pack's line of the 4S LiPo watch. */
+    if (pack_watch_rev() != s.pack_rev) {
+        s.pack_rev = pack_watch_rev();
         ++s.ctrl_rev;
     }
     const uint8_t tag = output_tag();

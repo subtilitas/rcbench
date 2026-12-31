@@ -102,6 +102,9 @@ typedef enum {
                                    SIM */
     SET_HW_STOP,              /**< a hardware stop is fitted: HWSTOP, not
                                    FAULT 10 */
+    SET_LIPO_WATCH,           /**< a 4S LiPo feeds the bench at its USB-C
+                                   input: its voltage is watched
+                                   (pack_watch.h) */
     /* --- interfaces ---------------------------------------------------- */
     SET_INA228_EN,            /**< the INA228 in the ESC's path is fitted */
     SET_INA228_ADDR,          /**< its address, 0x40 to 0x4F, as a place in

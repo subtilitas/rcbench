@@ -648,6 +648,9 @@ typedef enum {
     /** @brief A supply output that is on, with its voltage, or not known:
      *         left of the arm chip (ui_bench_status_t.supply). */
     UI_BAND_CHIP_SUPPLY,
+    /** @brief PACK LOW or NOT 4S, red: the 4S LiPo watch's sign, left of
+     *         the arm and the supply chip (pack_watch_sign()). */
+    UI_BAND_CHIP_PACK,
     UI_BAND_CHIP_COUNT
 } ui_band_chip_t;
 

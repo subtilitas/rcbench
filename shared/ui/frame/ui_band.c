@@ -13,6 +13,7 @@
 
 #include "gfx_key.h"
 #include "link_pages_status.h"
+#include "pack_watch.h"
 #include "port_name.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
@@ -248,6 +249,9 @@ static const char *chip_label(const ui_bench_status_t *st,
         return (st->servo_id != NULL) ? st->servo_id : "";
     case UI_BAND_CHIP_RXPWM:
         return "RX>PWM";
+    case UI_BAND_CHIP_PACK:
+        return (pack_watch_sign() == PACK_WATCH_LOW) ? TR(BAND_PACK_LOW)
+                                                     : TR(BAND_PACK_NOT_4S);
     case UI_BAND_CHIP_SUPPLY:
         band_supply_label(st->supply, BAND_SUPPLY_FULL, TR(ON), buf, n);
         return buf;
@@ -305,6 +309,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
     case UI_BAND_CHIP_SERVO: return st->servo_id != NULL
                                     && st->servo_id[0] != '\0';
     case UI_BAND_CHIP_RXPWM: return rxp_ui_active();
+    case UI_BAND_CHIP_PACK:  return pack_watch_sign() != PACK_WATCH_OFF;
     case UI_BAND_CHIP_SUPPLY: return band_supply_shown(st->supply);
     default:                 return false;
     }
@@ -366,7 +371,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 /** @brief The chips from STOP leftwards; the servo chip last. */
 static const ui_band_chip_t k_order[] = {
     UI_BAND_CHIP_CLOCK, UI_BAND_CHIP_ARMED, UI_BAND_CHIP_SUPPLY,
-    UI_BAND_CHIP_HWSTOP,
+    UI_BAND_CHIP_PACK, UI_BAND_CHIP_HWSTOP,
     UI_BAND_CHIP_FAULT, UI_BAND_CHIP_MODE, UI_BAND_CHIP_LINK,
     UI_BAND_CHIP_RXPWM, UI_BAND_CHIP_SERVO,
 };
@@ -377,11 +382,14 @@ typedef struct {
     gfx_rect_t r[UI_BAND_CHIP_COUNT];   /**< each one's place, panel px */
     bool       servo_short;             /**< the servo chip shows `-XXXXX` */
     band_supply_form_t supply;          /**< the supply chip's text        */
+    bool       pack_short;              /**< the pack's sign shows `4S`    */
 } chips_t;
 
 /** @brief What a pass of the layout leaves out, a bit each. @{ */
 #define SKIP_MODE  0x01u  /**< the mode chip */
 #define SKIP_CLOCK 0x02u  /**< the run clock */
+#define SKIP_PACK  0x04u  /**< the pack's sign */
+#define SHORT_PACK 0x08u  /**< the pack's sign reads `4S` alone */
 /** @} */
 
 /**
@@ -408,6 +416,9 @@ static const char *placed_label(const ui_bench_status_t *st,
         band_supply_label(st->supply, l->supply, TR(ON), buf, n);
         return buf;
     }
+    if (chip == UI_BAND_CHIP_PACK && l->pack_short) {
+        return "4S";
+    }
     return label;
 }
 
@@ -423,12 +434,14 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
 {
     memset(l, 0, sizeof(*l));
     l->supply = form;
+    l->pack_short = (skip & SHORT_PACK) != 0u;
     int right = ui_band_guide_rect().x - CHIP_GAP;
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const ui_band_chip_t chip = k_order[i];
         if (!chip_shown(st, chip)
             || ((skip & SKIP_MODE) != 0u && chip == UI_BAND_CHIP_MODE)
-            || ((skip & SKIP_CLOCK) != 0u && chip == UI_BAND_CHIP_CLOCK)) {
+            || ((skip & SKIP_CLOCK) != 0u && chip == UI_BAND_CHIP_CLOCK)
+            || ((skip & SKIP_PACK) != 0u && chip == UI_BAND_CHIP_PACK)) {
             continue;
         }
         char buf[24];
@@ -474,13 +487,15 @@ static bool chips_past(const chips_t *l)
 }
 
 /**
- * @brief Lay out a row with the supply chip in it.
+ * @brief Lay out a row with the supply chip or the pack's in it.
  *
  * The run clock gives way first, as soon as the row does not hold every
  * chip whole.  The servo chip's id is shortened next, then RX>PWM and the
  * servo chip go, then the mode chip, and last the supply chip's own text:
- * its word ON, then every voltage but the highest.  The arm chip, FAULT or
- * HWSTOP, LINK and the supply's voltage always stand.
+ * its word ON, then every voltage but the highest.  The pack's sign is
+ * shortened to `4S` after that, and left out where that does not fit
+ * either; its alert still comes back.  The arm chip, FAULT or HWSTOP, LINK
+ * and the supply's voltage always stand.
  * @param st The bench status.
  * @param l  The layout, filled.
  */
@@ -505,6 +520,10 @@ static void supply_layout(const ui_bench_status_t *st, chips_t *l)
          f < (int)BAND_SUPPLY_FORMS && chips_past(l); ++f) {
         chips_pass(st, l, SKIP_CLOCK | SKIP_MODE, (band_supply_form_t)f);
     }
+    static const unsigned k_pack[] = { SHORT_PACK, SKIP_PACK };
+    for (int i = 0; i < 2 && l->on[UI_BAND_CHIP_PACK] && chips_past(l); ++i) {
+        chips_pass(st, l, SKIP_CLOCK | SKIP_MODE | k_pack[i], l->supply);
+    }
 }
 
 /**
@@ -516,13 +535,14 @@ static void supply_layout(const ui_bench_status_t *st, chips_t *l)
  * 10 hours or more, ARMED SERVO, FEHLER and LINK in German, the servo chip
  * is left out.  A row whose arm chip names the servo node (`ARMED MOTOR +
  * NODE`) and would start left of the home tag's 2px drops the mode chip
- * too.  A row with the supply chip follows supply_layout().
+ * too.  A row with the supply chip or the pack's follows supply_layout().
  * @param st The bench status.
  * @param l The layout, filled.
  */
 static void chips_layout(const ui_bench_status_t *st, chips_t *l)
 {
-    if (chip_shown(st, UI_BAND_CHIP_SUPPLY)) {
+    if (chip_shown(st, UI_BAND_CHIP_SUPPLY)
+        || chip_shown(st, UI_BAND_CHIP_PACK)) {
         supply_layout(st, l);
         return;
     }
@@ -901,6 +921,15 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         break;
     case UI_BAND_CHIP_SUPPLY:
         return supply_para(st->supply, i);
+    case UI_BAND_CHIP_PACK:
+        /* The alert's words with the volts of now, or that there are none. */
+        if (i == 0 && pack_watch_why(s_bubble.para,
+                                     sizeof(s_bubble.para))[0] != '\0') {
+            return true;
+        }
+        ids[n++] = TX_BH_PACK_BLIND;
+        ids[n++] = TX_BH_PACK;
+        break;
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)
                        ? TX_BH_SERVO_NEW
@@ -1027,7 +1056,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
     } else if (chip == UI_BAND_CHIP_LINK) {
         accent = st->link_up ? ui_theme_color(UI_C_OK)
                              : ui_theme_color(UI_C_DANGER);
-    } else if (chip == UI_BAND_CHIP_HWSTOP
+    } else if (chip == UI_BAND_CHIP_HWSTOP || chip == UI_BAND_CHIP_PACK
                || (chip == UI_BAND_CHIP_ARMED && armed_badge(st))) {
         accent = ui_theme_color(UI_C_DANGER);
     }
@@ -1086,6 +1115,8 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
         *fill = ui_theme_color(UI_C_WARN_FILL);
         *ink  = ui_fill_ink(*fill);
         break;
+    case UI_BAND_CHIP_PACK:
+        /* The red badge: unplug the pack. */
     case UI_BAND_CHIP_HWSTOP:
         /* The latched STOP's red badge: the bench is stopped. */
         *fill = ui_theme_color(UI_C_DANGER_FILL);

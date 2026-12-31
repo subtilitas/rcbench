@@ -37,6 +37,8 @@
  * goes low under the hold ends it with the same text, prog5v_box_ask_on()
  * asks nothing while it is low, and the control task refuses an ON that
  * reaches it then (apply_prog5v_cmd()).  No PD mini reading, no warning.
+ * With the 4S LiPo watch on (prog5v_box_publish_pack()) all of this stands
+ * at PROG5V_PACK_MIN_MV instead, and the texts name 6V.
  *
  * What the box asks goes out as a command (prog5v_box_poll_cmd()); the
  * control task judges an ON as it judges the PD mini's OUTPUT ON.  The box
@@ -90,6 +92,14 @@ extern "C" {
  *         room for the PD mini's reading and the cable's drop under load.
  *         A source that gives 5V, 9V or 12V reads under it. */
 #define PROG5V_INPUT_MIN_MV 13500u
+/** @brief The volts the texts name then: the charger's. */
+#define PROG5V_NEED_V       15u
+/** @brief The same with a 4S pack as the input (SET_LIPO_WATCH), mV: M7
+ *         makes its 5V from 6V to 20V, and a pack is under 13.5V for part
+ *         of its charge.  The pack's own limits are pack_watch.h's. */
+#define PROG5V_PACK_MIN_MV  6000u
+/** @brief The volts the texts name then: M7's least input. */
+#define PROG5V_PACK_NEED_V  6u
 
 /** @brief No port holds the supply. */
 #define PROG5V_HELD_NONE 0xFFu
@@ -185,9 +195,30 @@ void prog5v_box_reading(bool ok, uint16_t mv, int16_t ma, uint16_t window);
 void prog5v_box_publish_input(uint16_t vin_mv);
 
 /**
+ * @brief Publish what the bench's input is: PROG5V_PACK_MIN_MV takes the
+ *        place of PROG5V_INPUT_MIN_MV with a pack, and the texts name 6V in
+ *        place of 15V.
+ * @param pack true for a 4S pack (SET_LIPO_WATCH), false for the 15V charger
+ */
+void prog5v_box_publish_pack(bool pack);
+
+/**
+ * @brief The PD mini's input as published, on every board.
+ * @return the input, mV; 0 without a reading
+ */
+uint16_t prog5v_box_input_mv(void);
+
+/**
+ * @brief The volts the low input's texts name.
+ * @return PROG5V_NEED_V, or PROG5V_PACK_NEED_V with a pack
+ */
+unsigned prog5v_box_input_need_v(void);
+
+/**
  * @brief The carrier's input supply when it is low: a board with the
  *        switch (prog5v_box_shown()) and a PD mini reading of its input
- *        under PROG5V_INPUT_MIN_MV.  Safe from either task: atomic words.
+ *        under PROG5V_INPUT_MIN_MV, with a pack under PROG5V_PACK_MIN_MV.
+ *        Safe from either task: atomic words.
  * @return the input, mV; 0 while it is not low, without a reading and on a
  *         board without the switch
  */

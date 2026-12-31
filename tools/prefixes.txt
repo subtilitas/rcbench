@@ -125,7 +125,7 @@ shared/ui/servo: servo
 shared/ui/servo_node: help prog servo srv srvn
 shared/ui/servo_run: ready servo
 shared/ui/setup: about help sbk scan scanner sensors settings wifi
-shared/ui/supply: band nobodys off on prog prog5v supply
+shared/ui/supply: band nobodys off on pack prog prog5v supply
 shared/ui/update: board carrier coproc help iomcu upd update
 shared/ui/wireless: ang bal balance dial imu nb node pnode wireless wl
 shared/vibe: vibe

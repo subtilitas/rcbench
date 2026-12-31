@@ -122,7 +122,9 @@ static const char *entry_text(const rdy_tag_t *t, bool tag, char *b,
     } else if (t->src == (uint8_t)RDY_TXT_FMT && tag) {
         t->fmt(b, n, v);
     } else if (t->src == (uint8_t)RDY_TXT_FMT) {
-        snprintf(b, n, ui_tr((ui_text_id_t)t->full), v[0], v[1]);
+        /* The low input's text names the volts it needs as well. */
+        snprintf(b, n, ui_tr((ui_text_id_t)t->full), v[0], v[1],
+                 prog5v_box_input_need_v());
     } else if (tag) {
         snprintf(b, n, "%s", ui_tr(t->tag));
     } else if (t->src == (uint8_t)RDY_TXT_SERVO) {
@@ -170,7 +172,7 @@ TEST_CASE(every_tag_fits_and_every_tagged_text_needs_one)
                 /* The tag the row shows is the table's ID, formatted. */
                 CHECK(k[i].nums != NULL && k[i].fmt != NULL);
                 snprintf(a, sizeof(a), ui_tr(k[i].tag), (unsigned)k[i].max[0],
-                         (unsigned)k[i].max[1]);
+                         (unsigned)k[i].max[1], prog5v_box_input_need_v());
                 CHECK_STR_EQ(tag, a);
             }
         }

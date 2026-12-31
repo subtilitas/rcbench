@@ -177,6 +177,13 @@ UI_TEXT(BAND_FAULT, 12,
 UI_TEXT(BAND_HWSTOP, 0,
     "HWSTOP",
     "HWSTOP")
+/* The 4S LiPo watch's red sign (pack_watch_sign()). */
+UI_TEXT(BAND_PACK_LOW, 0,
+    "PACK LOW",
+    "AKKU LEER")
+UI_TEXT(BAND_PACK_NOT_4S, 0,
+    "NOT 4S",
+    "KEIN 4S")
 UI_TEXT(BAND_NO_LINK, 16,
     "NO LINK",
     "KEINE VERBINDUNG")
@@ -262,6 +269,12 @@ UI_TEXT(BH_ARMED_SIM, 0,
 UI_TEXT(BH_RXPWM, 200,
     "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD, CRSF or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
     "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD, CRSF oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
+UI_TEXT(BH_PACK, 150,
+    "The bench goes on drawing from the pack. The 4S LiPo watch warns and switches nothing off.",
+    "Der Prüfstand zieht weiter Strom aus dem Akku. Der 4S-LiPo-Wächter warnt und schaltet nichts ab.")
+UI_TEXT(BH_PACK_BLIND, 150,
+    "The last reading was past the limit. Now there is no reading from the PD mini.",
+    "Der letzte Messwert lag außerhalb der Grenze. Jetzt fehlt der Messwert des PD mini.")
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, eine verlorene Verbindung und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
@@ -3219,16 +3232,37 @@ UI_TEXT(P5_HELD_SOME, 27,
     "BELEGT VON EINEM PROG-PORT")
 /* The carrier's input supply under 13.5V, as the PD mini reads it
  * (prog5v_box_input_low_mv()): the box's second line, a READY card's tag
- * and SUPPLY's head line, and the refusal and the band's warning. */
+ * and SUPPLY's head line, and the refusal and the band's warning.  The last
+ * figure is 15, or 6 with the 4S LiPo watch on (prog5v_box_input_need_v()). */
 UI_TEXT(P5_IN_LINE, 0,
-    "INPUT %u.%uV: NEEDS 15V",
-    "EINGANG %u.%uV: BENÖTIGT 15V")
+    "INPUT %u.%uV: NEEDS %uV",
+    "EINGANG %u.%uV: BENÖTIGT %uV")
 UI_TEXT(P5_IN_TAG, 20,
-    "INPUT %u.%uV < 15V",
-    "EINGANG %u.%uV < 15V")
+    "INPUT %u.%uV < %uV",
+    "EINGANG %u.%uV < %uV")
 UI_TEXT(P5_IN_WHY, 94,
-    "INPUT %u.%uV: NEEDS 15V. CHECK THE SUPPLY VOLTAGE",
-    "EINGANG %u.%uV: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN")
+    "INPUT %u.%uV: NEEDS %uV. CHECK THE SUPPLY VOLTAGE",
+    "EINGANG %u.%uV: BENÖTIGT %uV. VERSORGUNGSSPANNUNG PRÜFEN")
+/* The 4S LiPo watch (pack_watch.h): SUPPLY's head line and the menu's SUPPLY
+ * tile, then its alerts. */
+UI_TEXT(PACK_LINE, 0,
+    "PACK %u.%uV %u.%02uV/CELL",
+    "AKKU %u.%uV %u.%02uV/ZELLE")
+UI_TEXT(PACK_NOT_WATCHED, 0,
+    "PACK NOT WATCHED",
+    "AKKU NICHT ÜBERWACHT")
+UI_TEXT(ALERT_PACK_LOW, 94,
+    "Pack at %u.%uV, %u.%02uV a cell: too low. Unplug the pack.",
+    "Akku bei %u.%uV, %u.%02uV pro Zelle: zu niedrig. Stecke den Akku ab.")
+UI_TEXT(ALERT_PACK_DEEP, 94,
+    "Input %u.%uV: no 4S pack, or one discharged too far. Unplug the pack.",
+    "Eingang %u.%uV: kein 4S-Akku oder zu tief entladen. Stecke den Akku ab.")
+UI_TEXT(ALERT_PACK_HIGH, 94,
+    "Input %u.%uV: too high for a 4S pack. Unplug it, a full one has 16.8V.",
+    "Eingang %u.%uV: zu hoch für einen 4S-Akku. Stecke ihn ab, ein voller hat 16.8V.")
+UI_TEXT(ALERT_PACK_BLIND, 94,
+    "4S pack not watched: no reading from the PD mini. Check the PD mini on SUPPLY.",
+    "4S-Akku nicht überwacht: Messwert des PD mini fehlt. Prüfe den PD mini auf SUPPLY.")
 UI_TEXT(MO_RESET_PEAKS, 0,
     "RESET PEAKS",
     "SPITZENWERTE ZURÜCKSETZEN")
@@ -14703,6 +14737,12 @@ UI_SETTING_LABEL(SET_HW_STOP,
 UI_SETTING_HELP(SET_HW_STOP,
     "Band shows HWSTOP in red, not FAULT 10",
     "Band zeigt HWSTOP in Rot statt FEHLER 10")
+UI_SETTING_LABEL(SET_LIPO_WATCH,
+    "4S LiPo watch",
+    "4S-LiPo-Wächter")
+UI_SETTING_HELP(SET_LIPO_WATCH,
+    "Pack on the USB-C input: warns at 3.0V a cell",
+    "Akku am USB-C-Eingang: warnt bei 3.0V pro Zelle")
 /* --- interfaces ---------------------------------------------------- */
 UI_SETTING_LABEL(SET_INA228_EN,
     "INA228",
@@ -18461,8 +18501,8 @@ UI_TEXT(RDY_ON_PD_5V, 20,
     "ON: 5.0V NOT ALLOWED",
     "EIN: 5.0V GESPERRT")
 UI_TEXT(RDY_ON_INPUT, 20,
-    "ON: INPUT < 15V",
-    "EIN: EINGANG < 15V")
+    "ON: INPUT < %uV",
+    "EIN: EINGANG < %uV")
 UI_TEXT(RDY_TAG_BOARD_4, 20,
     "NEEDS SERVO NODE(9x)",
     "NUR SERVO MODUL(9x)")

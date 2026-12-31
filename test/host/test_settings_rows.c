@@ -302,7 +302,7 @@ TEST_CASE(a_list_of_more_than_two_panes_ends_on_its_rare_rows)
         int           entry, at, under;
         ui_text_id_t  name;
     } k_want[] = {
-        { SET_CAT_APP, 0, 10, 4, TX_SET_HD_ADVANCED },
+        { SET_CAT_APP, 0, 11, 4, TX_SET_HD_ADVANCED },
         { SET_CAT_WIRELESS, WL_ENTRY_IMU, 13, 7, TX_SET_HD_ADVANCED },
         { SET_CAT_WIRELESS, WL_ENTRY_ANG, 14, 3, TX_SET_HD_ADVANCED },
     };
@@ -363,18 +363,19 @@ TEST_CASE(panel_keeps_its_rare_rows_under_advanced)
     static const setting_id_t k_rare[] = { SET_CONTRAST, SET_PLOT_PAN,
                                            SET_KB_SEE, SET_DEMO_MODE };
     fresh_screen();
-    CHECK_EQ(settings_screen_rows(SET_CAT_APP), 15);
+    CHECK_EQ(settings_screen_rows(SET_CAT_APP), 16);
     CHECK_EQ(settings_rows_entry(SET_CAT_APP, 0).id, SET_THEME);
     CHECK_EQ(settings_rows_entry(SET_CAT_APP, 8).id, SET_HW_STOP);
-    CHECK(settings_rows_entry(SET_CAT_APP, 9).custom == about_setup_row());
+    CHECK_EQ(settings_rows_entry(SET_CAT_APP, 9).id, SET_LIPO_WATCH);
+    CHECK(settings_rows_entry(SET_CAT_APP, 10).custom == about_setup_row());
     for (int i = 0; i < 4; ++i) {
-        CHECK(settings_rows_entry(SET_CAT_APP, 11 + i).custom == NULL);
-        CHECK_EQ(settings_rows_entry(SET_CAT_APP, 11 + i).id, k_rare[i]);
+        CHECK(settings_rows_entry(SET_CAT_APP, 12 + i).custom == NULL);
+        CHECK_EQ(settings_rows_entry(SET_CAT_APP, 12 + i).id, k_rare[i]);
     }
     /* Demo mode, the last row, takes a press where it is drawn. */
-    CHECK(scrolled_to(14));
+    CHECK(scrolled_to(15));
     snap();
-    const gfx_rect_t pl = settings_screen_row_part(14, SETTINGS_ROW_PLUS);
+    const gfx_rect_t pl = settings_screen_row_part(15, SETTINGS_ROW_PLUS);
     tap(pl.x + pl.w / 2, UI_BAND_H + pl.y + pl.h / 2);
     CHECK_EQ(changed(), 1);
     CHECK(settings_get_bool(SET_DEMO_MODE));

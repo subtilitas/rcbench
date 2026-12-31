@@ -219,6 +219,7 @@ set(SRCS
     controls/ui_footer.c
     supply/prog5v_box.c
     supply/nobodys_off.c
+    supply/pack_watch.c
     supply/on_clear.c
     logs/run_span.c
     supply/off_press.c

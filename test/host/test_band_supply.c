@@ -23,6 +23,7 @@
 #include "link_pages_rx.h"
 #include "link_pages_status.h"
 #include "link_pages_supply.h"
+#include "pack_watch.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
 #include "settings.h"
@@ -1004,6 +1005,12 @@ TEST_CASE(every_chips_word_stands_in_its_middle)
         for (size_t i = 0; i < sizeof(st) / sizeof(st[0]); ++i) {
             rx_chip(i == 15u);
             settings_set(SET_HW_STOP, i == 14u ? 1.0f : 0.0f);
+            /* The 4S LiPo watch's sign on the plain row. */
+            pack_watch_reset();
+            ui_router_goto(SCREEN_OVERVIEW);
+            for (uint32_t t = 0u; i == 0u && t <= 3u; ++t) {
+                pack_watch_tick(true, 11600u, t * 1000u);
+            }
             ui_band_render(&c, "X", true, &st[i], NULL, false,
                            UI_BAND_GUIDE_NONE);
             for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
@@ -1028,6 +1035,7 @@ TEST_CASE(every_chips_word_stands_in_its_middle)
     ui_theme_set(UI_THEME_DARK);
     ui_text_set_language(UI_LANG_EN);
     rx_chip(false);
+    pack_watch_reset();
     /* None was left out. */
     for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
         if ((seen & 1u << k) == 0u) {

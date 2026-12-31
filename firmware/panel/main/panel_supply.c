@@ -40,6 +40,7 @@
 #include "panel_blec.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_log.h"
 #include "panel_log_run.h"
@@ -678,7 +679,8 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
          * M7 makes no 5V from it. */
         snprintf(line, sizeof(line), TR(P5_IN_WHY),
                  (unsigned)(c.low_mv / 1000u),
-                 (unsigned)((c.low_mv % 1000u) / 100u));
+                 (unsigned)((c.low_mv % 1000u) / 100u),
+                 prog5v_box_input_need_v());
         control_alert(line);
         break;
     case CMD_ON_PORT:
@@ -1178,17 +1180,21 @@ static void supply_link_alerts(void)
  *        once while the carrier's input supply reads low
  *        (prog5v_box_input_low_mv()): posted as it goes low, taken back
  *        once it is not.  The PD mini runs from the same input as the +15V
- *        net that M7 makes the ports' 5V from.
+ *        net that M7 makes the ports' 5V from.  With the 4S LiPo watch on
+ *        the band's warning is the watch's (pack_watch.h), and the box
+ *        refuses under M7's least input alone.
  */
 static void input_publish(void)
 {
     static uint32_t posted;   /* the warning's alert number, 0 for none */
+    const bool pack = control_settings()->lipo_watch;
+    prog5v_box_publish_pack(pack);
     prog5v_box_publish_input(supply_link_input_mv(&s_supply_link, now_ms()));
-    const unsigned low = prog5v_box_input_low_mv();
+    const unsigned low = pack ? 0u : prog5v_box_input_low_mv();
     if (low != 0u && posted == 0u) {
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(P5_IN_WHY), low / 1000u,
-                 (low % 1000u) / 100u);
+                 (low % 1000u) / 100u, prog5v_box_input_need_v());
         control_alert_keep(&posted, line);
     } else if (low == 0u && posted != 0u) {
         control_alert_withdraw(posted);

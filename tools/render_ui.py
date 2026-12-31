@@ -134,6 +134,8 @@ SCREENS = {
     "band-fault": ("band-fault.png", "overview", "dark"),
     "band-link":  ("band-link.png",  "overview", "dark"),
     # The chip of the receiver's pass-through and its bubble.
+    # The 4S LiPo watch's red sign and its box: the pack at 11.9V.
+    "band-pack": ("band-pack.png", "overview", "dark"),
     "band-rxpwm": ("band-rxpwm.png", "overview", "dark"),
     # The supply's output on, on every screen, and its bubble.
     "band-supply": ("band-supply.png", "overview", "dark"),
@@ -155,6 +157,8 @@ SCREENS = {
     "band-servo-run": ("band-servo-run.png", "overview", "dark"),
     # An alert across the bottom of the menu, with its x.
     "overview-alert": ("overview-alert.png", "overview", "dark"),
+    # The menu with the 4S LiPo watch on: the pack's volts on SUPPLY.
+    "overview-pack": ("overview-pack.png", "overview", "dark"),
     # The menu with the IOmcu's INA228 OFF and the power node as the pack's
     # source: MOTOR & ESC without the SIMULATED mark.
     "overview-pnode": ("overview-pnode.png", "overview", "dark"),
@@ -900,6 +904,12 @@ SCREENS = {
     # line and the PROG 5V box in red; KST's CONNECT refused, its PROG 5V
     # row red.
     "supply-rbmod-input": ("supply-rbmod-input.png", "supply", "dark"),
+    # The 4S LiPo watch on: the pack at 15.2V in SUPPLY's head line; at
+    # 11.9V with the alert and the red sign; no reading, not watched.
+    "supply-rbmod-pack": ("supply-rbmod-pack.png", "supply", "dark"),
+    "supply-rbmod-pack-low": ("supply-rbmod-pack-low.png", "supply", "dark"),
+    "supply-rbmod-pack-blind": (
+        "supply-rbmod-pack-blind.png", "supply", "dark"),
     "servo-kst-rbmod-input": ("servo-kst-rbmod-input.png", "servo", "dark"),
     # LIVE on the carrier: PORT PWM and PROG 5V amber, ARM switches them
     # on.
@@ -2039,6 +2049,12 @@ FIT_ONLY = {
     # SUPPLY's LIVE and SETTINGS with the output switched off, and RUDDER
     # with AUTO's box while SAFE: the views SERVO's and SUPPLY's guides
     # open over (render_help_base()).
+    # The 4S LiPo watch's other words: too low for a 4S pack, too high, and
+    # the menu without a reading.
+    "supply-rbmod-pack-deep": (None, "supply", "dark"),
+    "supply-rbmod-pack-high": (None, "supply", "dark"),
+    "overview-pack-blind": (None, "overview", "dark"),
+    "overview-pack-low": (None, "overview", "dark"),
     "supply-off":          (None, "supply", "dark"),
     "supply-settings-off": (None, "supply", "dark"),
     "servo-rudder-auto-safe": (None, "servo", "dark"),
@@ -2200,6 +2216,9 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "outputs-grid-copy",
                  "layout-rbmod-v1-live", "layout-rbmod-old",
                  "layout-rbmod-link", "layout-rbmod-v1-followed",
+                 "overview-pack-blind", "overview-pack-low",
+                 "supply-rbmod-pack-low", "supply-rbmod-pack-blind",
+                 "supply-rbmod-pack-deep", "supply-rbmod-pack-high",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",
                  "setup-dim-stored",
                  "setup-folder", "servo-name", "files-new",
