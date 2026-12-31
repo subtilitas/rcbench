@@ -2,6 +2,95 @@
 
 <sub>**English** · [Deutsch](Nodes-de.md)</sub>
 
+Nodes are small add-on devices for the RCbench. They send their values to the
+panel over Bluetooth, with no cable. Every node is an extra: the RCbench works
+without them. Get one once you want to measure or drive exactly that.
+
+## Which node helps me with what?
+
+| Node | What it is good for | Without the node | More |
+| --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/casing/lcd169_case_assembled.png" alt="Computer picture: the angle node with its clip" width="160"><br>**Angle node** | You clip it onto a control surface. It measures how far the surface turns. | Servos run and can be set; the angle of the surface is missing. | [The angle node](Nodes-angle.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/casing/display_node_xt60_case.png" alt="Computer picture: the power node with its screen and yellow battery plug" width="160"><br>**Power node** | You plug it between the battery and the motor controller. It measures voltage, current and power of the motor. | The motor runs; these three values are missing unless your motor controller sends them itself. | [The power node](#the-power-node) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/balance_node_extra_2m.png" alt="Computer picture: the balance node, on the left the sensor on its cable, on the right the box" width="160"><br>**Balance node** | It measures how much motor and propeller vibrate. The panel tells you where the balance weight goes. | BALANCE shows example values only. | [Balancing](Balance.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/pcb/es3c28p.png" alt="Computer picture: the screen of the servo node, without the board that holds the plugs" width="160"><br>**Servo node(9x)** | It has 9 more places for servos, S1 to S9. Handy for a whole model. | You plug the servos into J1 or J2, 4 places each. | [The servo node](RemoteServo.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/wit_imu.png" alt="Computer picture: the motion sensor" width="160"><br>**Motion sensor (IMU)** | A ready-made sensor that measures the angle of a control surface, as the angle node does. | As with the angle node. You need only one of the two. | [The Bluetooth IMU](IMU.md) |
+| <img src="https://raw.githubusercontent.com/subtilitas/rcbench/main/hardware/mechanical/renders/parts/m5dial.png" alt="Computer picture: the Dial, a round knob" width="160"><br>**Dial** | A knob with no cable. It sets throttle or servo more finely than a finger. | You set everything on the panel. | [The Dial](Dial.md) |
+
+For the servo node the picture shows the screen alone, without the board that
+holds the plugs.
+
+## Connect a node to the panel
+
+![SEARCH: two nodes found, on the right SCAN AGAIN and UNBIND](img/setup-wireless-search.png)
+
+You do this once for each node. After that the panel finds it again by itself.
+
+1. Switch on the RCbench and the node. Wake a small node without a screen with its
+   RESET key. The top of the panel shows SAFE (at rest,
+   no signal).
+2. In the menu tap SETUP, then WIRELESS.
+3. On the left tap the name of the node, for example POWER NODE.
+4. Set the top row to ON with `>`. Wait until the left list stops showing
+   BLUETOOTH STARTING.
+5. Tap Scan for node. The row is Scan for sensor for the motion sensor and Scan
+   for Dial for the Dial. The scan takes 10s.
+6. Tap the device found, then BIND.
+7. Tap SEARCH at the top left, then SAVE. If it shows SAVED already, you are
+   done.
+
+If the scan finds nothing: bring the node closer, switch it off and on, and tap
+SCAN AGAIN. The servo node needs a second step after this, the pairing:
+[The servo node](RemoteServo.md#connect-it-once).
+
+## The power node
+
+![The power node's screen: voltage, current and power, beside them the highest and the lowest value](img/node-values.png)
+
+The power node shows how much your motor draws from the battery: voltage in volts,
+current in amperes and power in watts. You see, for example, whether another
+propeller overloads the motor controller.
+
+**What you need:** the power node, a motor fixed in place with its motor
+controller and battery. The node goes into the lead between the battery and the
+motor controller. The version with a screen gets its supply voltage from the same
+battery.
+
+**The first measurement:**
+
+1. Take the propeller off. The battery is not plugged in yet.
+2. Plug the motor controller into the node's output, then the battery into its input.
+   The node's screen comes on.
+3. Connect the node: SETUP > WIRELESS > POWER NODE, the steps
+   [above](#connect-a-node-to-the-panel).
+4. In the same list set INA228 source to NODE with `>`. The panel then takes the
+   node's values. Tap SAVE.
+5. Open MOTOR & ESC in the menu. Voltage, current and power are on the right.
+6. Hold ARM (switch on) for 2s and open the throttle slowly. Current and power
+   rise.
+7. Tap DISARM (switch off).
+
+How to connect the motor controller itself is under
+[Motor & ESC](Screens-bench.md#motor--esc).
+
+**To work without the node again,** set INA228 source back to WIRED. Otherwise the
+motor cannot be switched on, because the panel waits for the values.
+
+### Extras
+
+- **Another measuring board:** The node holds a measuring board. Set Node shunt to
+  the number that belongs to it, or the current is wrong. The factory setting fits
+  the board from MATEK. All values:
+  [The power node's parts](#the-power-nodes-parts).
+- **Another version:** The power node also comes small and without a screen, and as
+  the [round node](Nodes-round.md). Both have a small battery of their own.
+- **More on the screen:** You set curves, light and name on the node:
+  [The nodes' own settings](Nodes-setup.md).
+- **Blue blinking:** A small node without a screen waits for the panel:
+  [The status LED](Nodes-led.md).
+
+## Details
+
 A sensor node is an ESP32-C6 board on its own LiPo cell that sends finished
 readings over Bluetooth LE (Low Energy, BLE). It has no wire to the bench.
 The power node reads an INA228 board in the ESC's (electronic speed
