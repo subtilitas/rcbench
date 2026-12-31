@@ -17,7 +17,10 @@ Rolle POWER liest es einen INA228 an den Pads SDA und SCL und bedient das
 Panel wie das Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
 Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt im Modul und
-lädt über die USB-C-Buchse ([Der Laderegler](#der-laderegler)).
+lädt über die USB-C-Buchse ([Der Laderegler](#der-laderegler)). Das Board hat
+keinen Schutz gegen falsche Polung. Halte den Stecker der Zelle vor dem ersten
+Anstecken vor die Buchse BAT: Das rote Kabel muss auf der Seite mit dem Aufdruck
++ liegen ([Polung prüfen](AmazonParts-de.md#polung-des-akkus-prüfen)).
 
 Das Modul zeigt die Bildschirme des runden Moduls ([Die Bildschirme des
 runden Moduls](Nodes-round-de.md)) auf einem Rechteck, mit denselben

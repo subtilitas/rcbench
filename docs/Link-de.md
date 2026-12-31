@@ -13,7 +13,7 @@ Die beiden Platinen kommunizieren über CAN (Controller Area Network) mit
 | Panel | TWAI-Controller (Two-Wire Automotive Interface, der CAN-Controller des ESP32-P4) auf GPIO21 (RX) und GPIO22 (TX; GPIO: General-Purpose Input/Output) zum Transceiver TJA1051T/3 der Platine, getaktet vom 40-MHz-Quarz |
 | IOmcu | XL2515 (MCP2515-kompatibel) an `spi1`: SCK GPIO 10, MOSI GPIO 11, MISO GPIO 12, CS GPIO 9, INT GPIO 8; SPI-Takt 10MHz (SPI: Serial Peripheral Interface) |
 | Transceiver | SIT65HVD230 (3,3V) auf dem IOmcu-Modul |
-| Abschluss | 120Ω an beiden Enden |
+| Abschluss | 120Ω an beiden Enden: am Panel der Widerstand H5, ab Werk eingelötet; am RP2350-CAN sein kleiner Schalter auf ON |
 | Quarz | der XL2515 braucht einen 16-MHz-Quarz; 8MHz begrenzen den Controller auf 500kbit/s |
 
 Die CAN-Pins des Panels sind ausschließlich für CAN reserviert: CAN und die USB-Konsole (USB:

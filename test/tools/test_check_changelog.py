@@ -171,6 +171,31 @@ def test_a_shallow_clone_says_what_it_skips_and_fetches_it(
     assert "not compared, no tag in this clone: 0.2.0;" in out
 
 
+def test_a_shallow_clone_gets_the_change_logs_and_no_other_file(
+        tree, tmp_path, capsys, monkeypatch):
+    """The files of all tags are too much for one request in CI."""
+    git(tree, "config", "uploadpack.allowFilter", "true")
+    (tree / "big.bin").write_text("of the tag\n")
+    git(tree, "add", "big.bin")
+    git(tree, "commit", "-q", "-m", "big")
+    git(tree, "tag", "-f", "v0.1.0")
+    big = git(tree, "rev-parse", "v0.1.0:big.bin").strip()
+    (tree / "big.bin").write_text("of the head\n")
+    git(tree, "add", "big.bin")
+    write(tree, TOP + BETA + "\n" + ONE.replace("first", "last"))
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", "--depth", "1", "--no-tags",
+        tree.as_uri(), str(clone))
+    assert cc.main(["--fetch"], clone) == 0
+    # Nothing more is fetched from here on.
+    monkeypatch.setenv("GIT_NO_LAZY_FETCH", "1")
+    status, out = check(clone, capsys)
+    assert status == 1
+    assert "the section 0.1.0 differs" in out
+    assert subprocess.run(["git", "cat-file", "-e", big], cwd=clone,
+                          capture_output=True, check=False).returncode != 0
+
+
 def test_a_full_clone_keeps_its_history(tree, tmp_path, capsys):
     """--depth would make it a shallow one."""
     write(tree, TOP + BETA + "\n" + ONE)

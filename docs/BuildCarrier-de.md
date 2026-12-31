@@ -2,6 +2,9 @@
 
 # Den Carrier aufbauen
 
+Zum ersten Mal? [Den RCbench aufbauen](BuildBench-de.md) zeigt den Weg in 8
+Schritten mit Bildern. Diese Seite ist die Referenz mit allen Werten.
+
 Der rbmod-Carrier ist die Leiterplatte unter dem IOmcu
 (Input/Output-Mikrocontroller) des Prüfstands. Er verbindet das
 Waveshare-Modul RP2350-CAN, einen USB-C-PD-Trigger (Power Delivery), zwei
@@ -25,7 +28,7 @@ SETUP > LAYOUT ([V1 oder V2](Carrier-de.md#v1-oder-v2)).
 | --- | --- | --- | --- |
 | M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | auf 2 Stiftleisten mit 20 Pins, 2,54mm, gelötet |
 | M5 | INA3221-Platine von DAOKAI, 3 Kanäle, 38,0mm x 31,8mm, Shunts mit 0,1Ω (R100) | 1 | 1 Stiftleiste mit 8 Pins, 2,54mm, und Litze in den großen Löchern |
-| M6 | USB-C-PD-Trigger, 30mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
+| M6 | USB-C-PD-Trigger, 31mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
 Die Seite [Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)
@@ -33,7 +36,12 @@ nennt M6, M7, M8, die USB-C-Verlängerung und die XT60-Buchse des Gehäuses
 und die JST-PH-Stecker mit dem, was du vor der Bestellung prüfst.
 
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
-WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
+WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die
+Löcher von J6 und J8 gelötet sind. In seinem USB-C-Eingang steckt ein
+USB-C-Stecker mit Lötpunkten: ein USB-C-Stecker auf einer kleinen Platine mit 4
+Lötpunkten, 1 Stück ([Teile bei Amazon.de](AmazonParts-de.md#das-brauchst-du-für-den-rcbench)).
+Welcher seiner Lötpunkte V ist, ist nicht für jede Platine bekannt: Lies den
+Aufdruck oder miss nach, und prüfe, dass V und G nicht verbunden sind.
 
 Zum Gehäuse des Prüfstands gehört auch eine USB-C-Verlängerung, von der Buchse
 in seiner Wand zum USB-C-Eingang von M6. Nimm eine, die zu USB 3.1 oder 3.2
@@ -155,7 +163,8 @@ Stelle mit Heißkleber.
 
 Auch die XT60-Buchse des Gehäuses ist ein Ausgang: Sie führt den Ausgang des
 PD mini, für einen ESC (Electronic Speed Controller, Motorregler) beim
-Programmieren oder als kleines Labornetzteil. Speise dort keine Versorgung ein.
+Programmieren oder als kleines Labornetzteil. Sie ist nur ein Ausgang: Stecke
+keinen Akku an und speise dort keine Versorgung ein.
 
 ### Zum Panel
 
@@ -168,10 +177,33 @@ Programmieren oder als kleines Labornetzteil. Speise dort keine Versorgung ein.
 | J3 Pin 1, HEARTBEAT | P3, IO28 | ohne ihn lehnt der IOmcu ARMED ab |
 | J3 Pin 2, GND | P3, GND | Rückleitung des Heartbeats |
 
+![Kabelplan: 6 Verbindungen zwischen Panel, Carrier, PD mini, STOP-Taster, XT60-Buchse und USB-C-Buchse, Stift für Stift](img/de/build-cables.png)
+
 Die Klemme von M1 führt CANH, GND, CANL, gezählt von der Seite des Pads 20.
-Schalte den 120Ω-Abschluss an beiden Enden ein. Beide GND-Leitungen sind
-dasselbe Netz. Eine genügt für die Funktion; die zweite gibt jedem Kabel seine
-eigene Rückleitung.
+Beide GND-Leitungen sind dasselbe Netz. Eine genügt für die Funktion; die
+zweite gibt jedem Kabel seine eigene Rückleitung.
+
+Der Bus braucht 120Ω an beiden Enden, zusammen etwa 60Ω zwischen CANH und CANL:
+
+| Ende | 120Ω |
+| --- | --- |
+| M1 | der kleine Schalter hinter der CAN-Klemme: Schiebe ihn auf ON. Der Aufdruck ON nennt die Stellung; wie der Schieber dort aussieht, ist nicht bekannt |
+| Panel | der Widerstand H5 neben dem Aufdruck CAN, ab Werk eingelötet. Dort ist nichts einzustellen. Eine Brücke an dieser Stelle würde CANH und CANL kurzschließen |
+
+Verbinde H11 Pin für Pin mit J7. H11 führt ab Pin 1 5V, GND, H und L, J7 führt
++5V, +5V, GND und GND. Ein fertiges 4-adriges Kabel, das Pin 1 mit Pin 1
+verbindet, legt +5V an GND des Panels. Bevor der Stecker in H11 kommt, schließe
+das Ladegerät an und miss +5V zwischen seinen Kontakten 5V und GND. Trenne
+danach das Ladegerät.
+
+Der STOP-Taster (Not-Aus) sitzt in der Leitung von J3 Pin 1 zu IO28. Sein
+Öffner, die äußeren Fahnen C und NC, führt die Leitung. Die mittlere Fahne NO
+bleibt frei. Die Namen der Fahnen stammen aus der Zeichnung des Verkäufers: C
+gegen NC misst nahe 0Ω bei gelöstem Taster und offen bei gedrücktem Taster.
+
+J3 und J9 nehmen denselben Stecker mit 2 Kontakten. Das Kabel des Heartbeats
+gehört in J3. In J9 verbindet es IO28 des Panels mit GND, denn beide Pins von J9
+sind ein Netz.
 
 ## Vor dem ersten Einschalten
 

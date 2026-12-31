@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps
+  from the parts to the closed case, each with a picture. Home, the README, the sidebar, Parts on Amazon.de, First run and
+  Build the carrier link to it. `hardware/carrier/gen_build_pictures.py` draws its pictures, `--check` compares them. The two
+  pictures of the case say USB-C charger and Steckernetzteil as the guide does.
+- Documentation: [Build the carrier](docs/BuildCarrier.md) names the USB-C plug breakout of the PD mini's input in the parts,
+  the STOP button's tabs, the two 120Ω ends of the bus, and the plugs that must not be mixed up: H11 goes to J7 pin by pin, and
+  the heartbeat cable goes into J3, not J9. The XT60 socket is an output only. The USB-C board is 31mm x 20mm, not 30mm.
+- Documentation and bench configurator: the panel's 120Ω termination H5 is a resistor soldered at the factory with nothing to
+  set; the configurator called it a jumper. The INA228 module with XT90 plugs has a shunt of 500µΩ (print 0m50): NODE SHUNT goes
+  to 500µΩ. Both name its limitation: it shows about a third of the real voltage. The pages of the 1.69 node and the angle node say to check the polarity of the cell before it is plugged in.
+- Documentation and panel help: the German glossary and Problem pages speak of the supply voltage where they said Strom.
+- Continuous integration: the step that gets the tags of the released sections
+  fetches `CHANGELOG.md` of each tag and no other file, 4s in place of 107s.
+  It failed when the server sent less than 1,000B/s for 60s.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) says that the INA228
   board with XT90 shows about a third of the real voltage, and power and energy
   too low by the same factor.

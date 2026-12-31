@@ -2,6 +2,9 @@
 
 # Build the carrier
 
+First time? [Build the RCbench](BuildBench.md) shows the way in 8 steps with
+pictures. This page is the reference with every value.
+
 The rbmod carrier is the printed circuit board (PCB) under the bench's
 IOmcu (input/output microcontroller). It joins the Waveshare RP2350-CAN
 module, a USB-C PD (Power Delivery) trigger, two buck converters and an
@@ -24,7 +27,7 @@ order the board. A rev 1 (V1) board also needs the
 | --- | --- | --- | --- |
 | M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | soldered on 2 pin headers of 20 pins, 2.54mm |
 | M5 | INA3221 board of DAOKAI, 3 channels, 38.0mm x 31.8mm, shunts of 0.1Ω (R100) | 1 | 1 pin header of 8 pins, 2.54mm, and stranded wire in the large holes |
-| M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
+| M6 | USB-C PD trigger, 31mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
 The [Parts on Amazon.de](AmazonParts.md#what-you-need-for-the-bench) page
@@ -32,7 +35,11 @@ lists M6, M7, M8, the USB-C extension and the XT60 socket of the case and the
 JST PH connectors with what to check before you order.
 
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
-Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
+Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes. Its
+USB-C input takes a USB-C plug breakout: a USB-C plug on a small board with 4
+solder pads, 1 piece ([Parts on Amazon.de](AmazonParts.md#what-you-need-for-the-bench)).
+Which of its pads is V is not known for every board: read the print or measure
+it, and check that V and G are not joined.
 
 The bench case also needs a USB-C extension, from the socket in its wall to the
 USB-C input of M6. Take one that is compatible with USB 3.1 or 3.2. With another
@@ -151,7 +158,8 @@ plug, solder silicone wire to the stub and secure the joint with hot glue.
 
 The XT60 socket of the bench case is an output too: it carries the output of
 the PD mini, for an ESC (electronic speed controller) that is being
-programmed or as a small bench supply. Do not feed a supply into it.
+programmed or as a small bench supply. It is an output only: do not plug in a
+battery and do not feed a supply into it.
 
 ### To the panel
 
@@ -164,9 +172,32 @@ programmed or as a small bench supply. Do not feed a supply into it.
 | J3 pin 1, HEARTBEAT | P3, IO28 | without it the IOmcu refuses ARMED |
 | J3 pin 2, GND | P3, GND | return of the heartbeat |
 
+![Cable plan: 6 connections between panel, carrier, PD mini, STOP button, XT60 socket and USB-C socket, pin by pin](img/build-cables.png)
+
 The terminal of M1 carries CANH, GND, CANL, counted from the side of pad 20.
-Switch the 120Ω termination on at both ends. Both GND wires are one net. One is
-enough for the function; the second gives each cable its own return.
+Both GND wires are one net. One is enough for the function; the second gives
+each cable its own return.
+
+The bus needs 120Ω at both ends, about 60Ω between CANH and CANL together:
+
+| End | 120Ω |
+| --- | --- |
+| M1 | the small switch behind the CAN terminal: slide it to ON. The print ON names the position; how the slider looks there is not known |
+| Panel | the resistor H5 beside the print CAN, soldered at the factory. There is nothing to set. A bridge at that place would short CANH to CANL |
+
+Connect H11 to J7 pin by pin. H11 carries 5V, GND, H and L from its pin 1, J7
+carries +5V, +5V, GND and GND. A ready-made cable with 4 wires that joins pin 1
+to pin 1 puts +5V on the GND of the panel. Before the plug goes into H11,
+connect the charger and measure +5V between its contacts 5V and GND. Then
+disconnect the charger.
+
+The STOP button (emergency stop) goes into the wire from J3 pin 1 to IO28. Its
+normally closed contact, the outer tabs C and NC, carries the wire. The middle
+tab NO stays free. The names of the tabs come from the seller's drawing: C to NC
+reads near 0Ω with the button released and open with it pressed.
+
+J3 and J9 take the same plug with 2 contacts. The heartbeat cable goes into J3.
+In J9 it joins IO28 of the panel to GND, because both pins of J9 are one net.
 
 ## Before the first power
 

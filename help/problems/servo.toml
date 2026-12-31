@@ -19,7 +19,7 @@ steps = [
     position, J2-1 to J2-4.""",
   "Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.",
   """\
-    J2 gets its power from the PD mini. Set it up ([`NOT \
+    J2 gets its supply voltage from the PD mini. Set it up ([`NOT \
     ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).""",
   "Hold ARM for 2s.",
 ]
@@ -38,7 +38,7 @@ steps = [
     Position, J2-1 bis J2-4.""",
   "Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.",
   """\
-    J2 bekommt seinen Strom vom PD mini. Richte ihn ein ([`ANTWORTET \
+    J2 bekommt seine Versorgungsspannung vom PD mini. Richte ihn ein ([`ANTWORTET \
     NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).""",
   "Halte ARM 2s.",
 ]

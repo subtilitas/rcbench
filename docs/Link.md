@@ -13,7 +13,7 @@ This page describes the wiring, failure handling and protocol.
 | Panel | TWAI controller on GPIO21 (RX) and GPIO22 (TX) to the board's TJA1051T/3 transceiver, clocked from the 40MHz crystal |
 | IOmcu | XL2515 (MCP2515-compatible) on `spi1`: SCK GPIO 10, MOSI GPIO 11, MISO GPIO 12, CS GPIO 9, INT GPIO 8; SPI (Serial Peripheral Interface) clock 10MHz |
 | Transceiver | SIT65HVD230 (3.3V) on the IOmcu module |
-| Termination | 120Ω at both ends |
+| Termination | 120Ω at both ends: on the panel the resistor H5, soldered at the factory; on the RP2350-CAN its small switch at ON |
 | Crystal | the XL2515 must have a 16MHz crystal; 8MHz limits the controller to 500kbit/s |
 
 The panel's CAN pins are its own: CAN and the USB (Universal Serial Bus)

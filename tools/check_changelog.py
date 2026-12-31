@@ -18,7 +18,7 @@ first 60 characters or share 65% of their words.
 
 A section whose tag is not in the clone and which is not pinned is not
 compared, and a line says so.  --fetch gets the tags; a shallow clone, as in
-CI, gets one commit of each.
+CI, gets one commit of each and of its files CHANGELOG.md alone.
 
     tools/check_changelog.py --check                  exit 1 on a finding
     tools/check_changelog.py --fetch                  get the missing tags
@@ -165,6 +165,28 @@ def twice(found: list[str]) -> list[str]:
     return out
 
 
+def fetch_logs(root: pathlib.Path, tags: list[str]) -> bool:
+    """Get CHANGELOG.md of each tag in one request.
+
+    git would get a file that a fetch with blob:none left out at its first
+    use, in a request of its own.
+
+    Args:
+        root: The repository root.
+        tags: The full names of the tags, in the clone without their files.
+
+    Returns:
+        False when the files could not be read.
+    """
+    logs = {git.output_or_none("rev-parse", "--verify", "--quiet",
+                               f"{tag}:{LOG}", root=root) for tag in tags}
+    wanted = sorted(log.strip() for log in logs if log)
+    return not wanted or git.output_or_none(
+        "-c", "fetch.negotiationAlgorithm=noop", "fetch", "--quiet",
+        "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
+        "--filter=blob:none", "origin", *wanted, root=root) is not None
+
+
 def fetch(root: pathlib.Path) -> int:
     """Get the tags of the released sections that the clone lacks.
 
@@ -188,13 +210,17 @@ def fetch(root: pathlib.Path) -> int:
               file=sys.stderr)
         return 1
     known = {line.split("\t")[1] for line in there.splitlines()}
-    wanted = [f"+{ref}:{ref}" for ref in lacking if ref in known]
-    # In a full clone --depth would cut the history.
+    found = [ref for ref in lacking if ref in known]
+    wanted = [f"+{ref}:{ref}" for ref in found]
+    # In a full clone --depth would cut the history, and --filter would
+    # leave files out for good.  All files of 69 tags are 470MB and took
+    # 107s; their change logs alone take 4s.
     shallow = (git.output_or_none("rev-parse", "--is-shallow-repository",
                                   root=root) or "").strip() == "true"
-    depth = ["--depth", "1"] if shallow else []
-    if wanted and git.output_or_none("fetch", "--quiet", "--no-tags", *depth,
-                                     "origin", *wanted, root=root) is None:
+    lean = ["--depth", "1", "--filter=blob:none"] if shallow else []
+    if wanted and (git.output_or_none("fetch", "--quiet", "--no-tags", *lean,
+                                      "origin", *wanted, root=root) is None
+                   or (shallow and not fetch_logs(root, found))):
         print("check_changelog: the tags could not be fetched",
               file=sys.stderr)
         return 1

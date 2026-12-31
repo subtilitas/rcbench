@@ -109,7 +109,7 @@ test('the round node and the 1.69 node: no 5V wire for the MATEK board, an unkno
     const xt90 = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board, ina228Board: 'xt90' }));
     assert.ok(!xt90.unknown.some((u) => u.id === 'node-matek-supply'), board);
     assert.ok(xt90.wires.some((w) => w.b === 'ina228.V3' && w.a.startsWith('pnode.')));
-    assert.ok(xt90.unknown.some((u) => u.id === 'node-xt90-shunt'));
+    assert.ok(checks(xt90).includes('node-xt90-shunt'));
   }
   for (const board of ['c6zero', 'es3c28p'] as const) {
     const matek = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', pnodeBoard: board }));
@@ -142,15 +142,18 @@ test('each board states its image, its bus and, where the docs do, its ground ru
   }
 });
 
-test('the XT90 module on a node: the shunt value and the ground point are unknown, the address is the MATEK board', () => {
+test('the XT90 module on a node: the shunt is 500µΩ, the ground point is unknown, the address is the MATEK board', () => {
   const setup = resolve(CATALOGUE, select(['escpow'], [], { inaSource: 'node', ina228Board: 'xt90' }));
-  for (const id of ['node-xt90-shunt', 'node-xt90-supply', 'node-xt90-ground']) {
+  for (const id of ['node-xt90-supply', 'node-xt90-ground']) {
     assert.equal(setup.checks.find((c) => c.id === id)?.kind, 'unknown', id);
   }
   // The checks of the wired module do not apply: its G is not wired to the IOmcu.
   for (const id of ['ina228-xt90', 'ina228-xt90-pd']) assert.ok(!checks(setup).includes(id), id);
   assert.ok(checks(setup).includes('ina228-xt90-pads'));
   const text = CATALOGUE.checks.find((c) => c.id === 'node-xt90-shunt')!.text;
+  for (const lang of ['en', 'de'] as const) assert.match(text[lang], /0m50.* 500µΩ/);
+  assert.match(text.en, /about a third of the real voltage/);
+  assert.match(text.de, /etwa ein Drittel der echten Spannung/);
   assert.match(text.en, /50 to 10,000µΩ/);
   assert.match(text.en, /0x40 to 0x4F/);
 });

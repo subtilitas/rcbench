@@ -2,7 +2,8 @@
 
 The rbmod carrier holds the Waveshare RP2350-CAN module, a USB-C PD (Power
 Delivery) trigger, two buck converters and an INA3221 current monitor.
-[Build the carrier](../../docs/BuildCarrier.md) is the assembly guide,
+[Build the RCbench](../../docs/BuildBench.md) is the guide for beginners, with
+pictures, [Build the carrier](../../docs/BuildCarrier.md) the assembly guide,
 [The rbmod carrier](../../docs/Carrier.md) the reference of its pins,
 connectors and supplies.
 
@@ -34,6 +35,7 @@ connectors and supplies.
 | `fabrication/rbmod-cpl.csv` | the placement of the 17 surface-mounted parts, in mm |
 | `images/` | the board from both sides, the copper layers, and the pads by net from both sides |
 | `gen_pad_maps.py` | draws `images/pads-top.png` and `images/pads-bottom.png` from the board file |
+| `gen_build_pictures.py`, `build_canvas.py` | draw the pictures of [Build the RCbench](../../docs/BuildBench.md) in `docs/img/` and `docs/img/de/` from `images/pads-top.png`, the board file and the renders |
 
 ![The four copper layers](images/copper-layers.png)
 
@@ -94,6 +96,14 @@ uv run --with matplotlib==3.10.8 python hardware/carrier/gen_pad_maps.py --check
 The script prints the position and the GPIO of each row of J1 and J2. `--check`
 writes nothing and ends with 1 where a picture differs from its file. A
 machine with another font renderer can draw the text differently.
+
+The pictures of the assembly guide are drawn the same way, after the pad
+pictures:
+
+```bash
+uv run --with matplotlib==3.10.8 python hardware/carrier/gen_build_pictures.py
+uv run --with matplotlib==3.10.8 python hardware/carrier/gen_build_pictures.py --check
+```
 
 The files in `fabrication/` are exported from the files in `kicad/`. In the two
 tables the column names are those of a board house, and the parts list has an

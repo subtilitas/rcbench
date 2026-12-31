@@ -51,9 +51,9 @@ control surface is another part.
 ### PD mini
 
 The PD mini is a small supply unit that RCbench sets by itself: 1 to 20V
-and up to 3A. It takes its power from a USB-C charger that speaks PD (Power
-Delivery), the way a device asks a charger for a higher voltage. Its output
-stays 0.7V below the input voltage. On RCbench wired by hand, the 20V need a
+and up to 3A. A USB-C charger with PD supplies it. PD (Power Delivery) is the
+way a device asks a charger for a higher voltage. The output stays 0.7V below
+the input voltage. On RCbench wired by hand, the 20V need a
 charger that offers 20V. On the carrier, 15V feed the PD mini: there it is 1
 to about 14V.
 

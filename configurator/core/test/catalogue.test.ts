@@ -304,7 +304,7 @@ test('every unknown of the data is a check entry of kind unknown', () => {
   assert.deepEqual(unknown, [
     'pd-shared', 'ina3221-pullups', 'ina228-xt90-pd', 'as5600-board',
     'osoyoo-labels', 'prog-level', 'servo-5v-pin', 'strip-supply', 'esc-programming-power',
-    'node-xt90-shunt', 'node-xt90-supply', 'node-xt90-ground', 'node-ground-round', 'node-cd42', 'node-display-power',
+    'node-xt90-supply', 'node-xt90-ground', 'node-ground-round', 'node-cd42', 'node-display-power',
     'node-round-bus', 'node-matek-supply',
   ]);
   const unconfirmed = CATALOGUE.parts.flatMap((part) =>

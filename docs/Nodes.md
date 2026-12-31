@@ -69,7 +69,7 @@ the project's notice.
 | Waveshare ESP32-C6-Zero | ESP32-C6FH4 with 4MB flash in the package, USB-C (USB Serial/JTAG), LDO (low-dropout regulator) from the 5V pin to 3.3V: ME6217C33M5G on Waveshare's schematic, ME6217C33M6G on the seller's listing; the part on the delivered boards is not confirmed, WS2812 RGB LED on GPIO8, BOOT key on GPIO9, RESET key |
 | GERUI CD42 charge and boost module | charges the cell from VIN (4.5V to 5V) and boosts it to 5V on OUT |
 | a 1S LiPo cell | on the module's BAT |
-| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
+| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1: shunt print 0m50, set NODE SHUNT to 500µΩ, the current is then right; measured on the bench, this board shows about a third of the real voltage; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
 | 2 × 200kΩ, 1 × 100nF | the battery divider |
 | 2 × 2.2kΩ | I2C (Inter-Integrated Circuit) pull-ups to 3.3V |
 
@@ -455,7 +455,7 @@ another design: this image does not run on it.
 | Part | Use |
 | --- | --- |
 | LCDWIKI ES3C28P | ESP32-S3R8: 8MB octal PSRAM in the package, 16MB QSPI flash; 2.8" IPS 240 × 320, ILI9341V over 4-wire SPI; FT6336G capacitive touch at I2C address 0x38; ES8311 audio codec at 0x18, not used; USB-C (the chip's USB Serial/JTAG); 1.25mm sockets for I2C, UART, 4 GPIO, a 3.7V cell and a speaker; BOOT key on IO0; RESET key |
-| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
+| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1: shunt print 0m50, set NODE SHUNT to 500µΩ, the current is then right; measured on the bench, this board shows about a third of the real voltage; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
 | a 5V buck converter | fed from the pack at its connector, before the shunt; its current is not measured |
 
 ### Pins

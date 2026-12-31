@@ -58,6 +58,7 @@ option for tinkerers; the bench configurator draws that way.
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](docs/AmazonParts.md) (affiliate links, advertising) |
 | Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the Bluetooth devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
 | Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start): flashes both boards with the web flasher; release files with `sha256sum` where no Chrome or Edge is at hand |
+| Build the bench for the first time, in 8 steps with pictures | [Build the RCbench](docs/BuildBench.md) |
 | Build the bench with the carrier (recommended) | [Build the carrier](docs/BuildCarrier.md); pins and limits: [The rbmod carrier](docs/Carrier.md) |
 | Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
 | Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |

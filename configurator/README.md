@@ -406,8 +406,8 @@ The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The w
 of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
 from the schematic's text. The INA228 board is the choice of the variant "INA228 board": the MATEK board
 (200µΩ, address 0x45) or the module with XT90 plugs. For the module the address is the one of the MATEK
-board (project statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
-10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F). A check entry per board gives the file names of
+board (project statement), the shunt has the print 0m50, and the check entry sets NODE SHUNT (50 to
+10,000µΩ) to 500µΩ and INA228 ADDRESS (AUTO finds 0x40 to 0x4F). A check entry per board gives the file names of
 its image for USB and for the update over Bluetooth LE.
 
 The drawing of each board is a generic picture: the docs give no outline of the boards.
@@ -436,7 +436,7 @@ are 2 boards.
 
 - The 5V supply of the MATEK board on the round node and on the 1.69 node: the docs give a 3V3 pin only.
   The drawing holds no wire for the MATEK 5V pin there.
-- The shunt value of the XT90 module, and the GND point of the node on that module (its G is the ESC end of
+- The GND point of the node on that module (its G is the ESC end of
   the shunt).
 - The current of the 3V3 pin of each board, the model, input range and current of the buck converter of the
   display node, the light-load threshold of the CD42 module, and the ground rule for the round node and the

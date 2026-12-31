@@ -4,10 +4,11 @@
 
 ## Schnellstart
 
-Diese Schritte bringen einen Prüfstand ohne Messgerät von den Teilen bis zum
-Menü. Die nummerierten Abschnitte unten sind das Inbetriebnahmeprotokoll: Sie
-messen nach, was der Schnellstart voraussetzt, und die Abschnitte 6 bis 8
-brauchen ein Oszilloskop.
+Zum ersten Mal? [Den RCbench aufbauen](BuildBench-de.md) zeigt es in 8 Schritten mit Bildern.
+
+Diese Schritte bringen einen Prüfstand ohne Messgerät von den Teilen bis zum Menü. Die
+nummerierten Abschnitte unten sind das Inbetriebnahmeprotokoll: Sie messen nach, was der
+Schnellstart voraussetzt, und die Abschnitte 6 bis 8 brauchen ein Oszilloskop.
 
 Welches Image auf welche Platine gehört:
 

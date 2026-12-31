@@ -735,7 +735,7 @@ Problem 43
   1. Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the position,
      J2-1 to J2-4.
   2. Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.
-  3. J2 gets its power from the PD mini. Set it up ([`NOT
+  3. J2 gets its supply voltage from the PD mini. Set it up ([`NOT
      ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).
   4. Hold ARM for 2s.
 - **More:** [Carrier: On the panel](Carrier.md#on-the-panel)

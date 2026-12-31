@@ -17,7 +17,11 @@ the pads SDA and SCL and serves the panel as the power node does
 ([The sensor nodes](Nodes.md)).
 
 The cell of the printed case, type 702030 (380mAh), stays in the node and
-charges over the USB-C socket ([The charger](#the-charger)).
+charges over the USB-C socket ([The charger](#the-charger)). The board has no
+protection against reversed polarity. Before you plug the cell in for the first
+time, hold its plug in front of the socket BAT: the red wire must be on the side
+with the print + ([Check the
+polarity](AmazonParts.md#check-the-polarity-of-the-battery)).
 
 The node runs the round node's screens ([The round node's
 screens](Nodes-round.md)) on a rectangle, with the same settings, CALIBRATE
