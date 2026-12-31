@@ -42,12 +42,14 @@
 }
 /* /gen_web_tokens.py */
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-               font: 14px/1.4 system-ui, sans-serif; overscroll-behavior: none; }
+               font: 14px/1.4 system-ui, sans-serif; overscroll-behavior: none;
+               overflow-x: hidden; }
   #app { display: flex; gap: 8px; padding: 8px; box-sizing: border-box;
          height: 100%; }
   #app.wide { flex-direction: row; align-items: flex-start; }
   #app.tall { flex-direction: column; overflow-y: auto; }
-  #panel { display: block; flex: none; touch-action: none; user-select: none;
+  #panel { display: block; flex: none; max-width: 100%; height: auto;
+           touch-action: none; user-select: none;
            -webkit-user-select: none; -webkit-touch-callout: none;
            background: #000; }
   #side { flex: 1 1 auto; min-width: 0; overflow-y: auto; max-height: 100%; }
@@ -58,6 +60,7 @@
                                 border-color: var(--accent); }
   p { margin: 0 0 8px; color: var(--muted); }
   #example { color: var(--warn); }
+  #real { color: var(--warn); font-weight: 600; min-height: 1.4em; }
   details { margin: 0 0 8px; }
   summary { cursor: pointer; }
   ul { margin: 2px 0 6px; padding-left: 18px; }
@@ -71,6 +74,7 @@
 <div id="app">
   <canvas id="panel" width="1024" height="600"></canvas>
   <div id="side">
+    <p id="real" role="status" aria-live="polite"></p>
     <div class="row">
       <button id="lang-de" type="button" lang="de">DE</button>
       <button id="lang-en" type="button" lang="en">EN</button>
@@ -100,7 +104,7 @@
         "is the panel's simulation, and its watermark covers every screen. " +
         "Settings reset when the page loads.",
       screens: "Screens", menu: "Menu", frame: "Frame", paint: "paint", mean: "mean of 60",
-      noJs: "sim.js did not load."
+      noJs: "sim.js did not load.", real: "This needs a real RCbench."
     },
     de: {
       full: "Vollbild", panel: "Nur das Panel", example: "Beispiel-RCbench",
@@ -111,7 +115,8 @@
         "über jedem Bildschirm. Die Einstellungen beginnen bei jedem " +
         "Laden neu.",
       screens: "Bildschirme", menu: "Men\u00fc", frame: "Frame", paint: "Zeichnen",
-      mean: "Mittel aus 60", noJs: "sim.js wurde nicht geladen."
+      mean: "Mittel aus 60", noJs: "sim.js wurde nicht geladen.",
+      real: "Das geht nur mit einer echten RCbench."
     }
   };
   var query = new URLSearchParams(location.search);
@@ -129,6 +134,9 @@
   var slots = {};
   var image = null, ready = false, pending = null, shown = "";
   var paintSum = 0, frameSum = 0, n = 0;
+  // The line beside the panel for what needs a real RCbench: shown for
+  // REAL_MS after the last try.
+  var REAL_MS = 6000, realSeen = 0, realUntil = 0;
 
   function $(id) { return document.getElementById(id); }
 
@@ -188,15 +196,21 @@
 
   // The canvas as large as the window holds it whole, at 1024:600; the
   // controls beside it in a wide window, under it in a tall one.
+  /**
+   * Sizes the canvas to the window.  The size comes from the initial
+   * containing block (clientWidth / clientHeight), which keeps the device
+   * width on a phone even while a wider canvas still overflows it; window
+   * innerWidth grows with such an overflow and keeps the old width after a
+   * turn.  The CSS max-width of 100% keeps the canvas inside in between.
+   */
   function fit() {
-    var vw = window.innerWidth - 16, vh = window.innerHeight - 16;
+    var root = document.documentElement;
+    var vw = root.clientWidth - 16, vh = root.clientHeight - 16;
     var wide = vw > vh;
     var side = vw > 900 ? 228 : 128;
-    var w = Math.min(wide ? vw - side : vw, vh * W / H);
-    var h = w * H / W;
+    var w = Math.max(64, Math.min(wide ? vw - side : vw, vh * W / H));
     app.className = wide ? "wide" : "tall";
     canvas.style.width = Math.floor(w) + "px";
-    canvas.style.height = Math.floor(h) + "px";
   }
 
   function contact(id) {
@@ -265,6 +279,8 @@
   }
 
   window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", fit);
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", fit); }
   window.addEventListener("hashchange", function () {
     pending = location.hash.slice(1);
   });
@@ -304,6 +320,10 @@
     }
     paintSum += t2 - t1;
     frameSum += performance.now() - t0;
+    var tried = Module._sim_real();
+    if (tried !== realSeen) { realSeen = tried; realUntil = t0 + REAL_MS; }
+    var realText = t0 < realUntil ? TEXT[lang].real : "";
+    if ($("real").textContent !== realText) { $("real").textContent = realText; }
     if (++n === 60) {
       var t = TEXT[lang];
       $("perf").textContent = t.frame + ": " + (frameSum / n).toFixed(2) +

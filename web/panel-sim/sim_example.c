@@ -191,7 +191,6 @@ void sim_example_frame(uint32_t now_ms, bool armed)
     }
     sim_iomcu_frame(now_ms, armed);
     servo_screen_set_link(true);
-    servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
     servo_screen_set_pins((uint64_t)1u << SIM_EX_SERVO_GPIO, true);
     servo_screen_rate(SERVO_RATE_IN_FORCE, 50u);
     servo_screen_set_surfaces(true);

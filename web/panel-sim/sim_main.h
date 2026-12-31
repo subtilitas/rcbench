@@ -86,6 +86,13 @@ int sim_start(const char *name);
 /** @brief The address of the screen on top.  @return it; "" for none */
 const char *sim_where(void);
 
+/**
+ * @brief How many times something was tried that needs a real RCbench
+ *        (sim_real.h); the page shows its line while the count moves.
+ * @return the count since sim_init()
+ */
+uint32_t sim_real(void);
+
 #ifdef __cplusplus
 }
 #endif

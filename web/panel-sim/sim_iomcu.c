@@ -6,7 +6,9 @@
  *        hears nothing, its pass-through OFF, IOMCU shows the normal image running
  *        (render_iomcu.c), MOTOR & ESC's throttle is J2-1 DSHOT300, and the
  *        INA3221 at 0x40 reads the servo rail in 50ms windows of the
- *        supply's output (sim_supply.c).
+ *        supply's output (sim_supply.c).  Its PROG page reads its four
+ *        programming ports in SERVO PWM and takes the panel's TARGET: SERVO's
+ *        tester drives the port SET_SERVO_TARGET names.
  *
  * No link page is written or read: these are the views an answering IOmcu
  * leads to, handed to the screens once a frame as the panel's control task
@@ -26,10 +28,13 @@
 #include "link_pages_kst.h"
 #include "link_pages_la.h"
 #include "motor_screen.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
+#include "port_view.h"
 #include "rx_link.h"
 #include "rx_pass_map.h"
 #include "servo_screen.h"
+#include "settings.h"
 #include "sim_supply.h"
 #include "ui_board.h"
 
@@ -56,6 +61,28 @@ static uint8_t ports(uint8_t *pins)
     return known;
 }
 
+/**
+ * @brief The programming port the panel's TARGET names, as the PROG page
+ *        takes it.
+ * @return 0 for the standard outputs, 1 + n for programming port n
+ */
+static uint8_t target(void)
+{
+    const float t = settings_get(SET_SERVO_TARGET);
+    return (t >= 1.0f && t <= (float)LINK_PG_PORTS_MAX) ? (uint8_t)t : 0u;
+}
+
+/** @brief SERVO's tester on that port, as prog_link_drive() reports it. */
+static void drive(void)
+{
+    const uint8_t t = target();
+    if (t == 0u) {
+        servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
+    } else {
+        servo_screen_set_drive(t, ui_board_roles()->prog[t - 1u], true);
+    }
+}
+
 /** @brief KST and HITEC: the page read, the port in PWM, nothing running.
  *  @param now_ms the clock  @param armed the bench is ARMED */
 static void programmers(uint32_t now_ms, bool armed)
@@ -70,6 +97,7 @@ static void programmers(uint32_t now_ms, bool armed)
     kf.card = true;
     kf.card_state = (uint8_t)CARD_STATE_MOUNTED;
     kf.port_pin_known = ports(kf.port_pin);
+    kf.target = target();
     kst_panel_feed(&kf);
     hitec_prog_feed_t hf;
     memset(&hf, 0, sizeof(hf));
@@ -80,6 +108,7 @@ static void programmers(uint32_t now_ms, bool armed)
     hf.card = true;
     hf.card_state = (uint8_t)CARD_STATE_MOUNTED;
     hf.port_pin_known = ports(hf.port_pin);
+    hf.target = target();
     hitec_panel_feed(&hf);
 }
 
@@ -151,10 +180,21 @@ void sim_iomcu_init(void)
         }
     }
     motor_screen_set_throttle_protocol(dshot);
+    /* The PROG page: four ports, each in SERVO PWM on its carrier pin. */
+    port_view_t pv;
+    port_view_unknown(&pv);
+    pv.count = (uint8_t)LINK_PG_PORTS_MAX;
+    pv.has_func = true;
+    (void)ports(pv.pin);
+    for (unsigned n = 0u; n < LINK_PG_PORTS_MAX; ++n) {
+        pv.func[n] = (uint8_t)LINK_PG_FN_SERVO_PWM;
+    }
+    port_view_set(&pv);
 }
 
 void sim_iomcu_frame(uint32_t now_ms, bool armed)
 {
+    drive();
     programmers(now_ms, armed);
     receiver(now_ms);
     iomcu();

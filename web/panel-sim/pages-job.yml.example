@@ -1,0 +1,94 @@
+# Proposal: the panel simulator in .github/workflows/pages.yml.
+#
+# Not a workflow: GitHub runs no file outside .github/workflows/.  The
+# pieces below go into pages.yml as marked.  They publish the simulator at
+# <site>/panel-sim/ beside the configurator, built by
+# web/panel-sim/build.sh from the checkout of the run.
+#
+# What the job adds to the Pages output, under panel-sim/ (sizes of
+# 2026-12-31, Emscripten 7.0.5):
+#   panel-sim/index.html   the page, about 13kB
+#   panel-sim/sim.js       Emscripten's loader, about 11kB
+#   panel-sim/sim.wasm     the panel's UI code, about 3.1MB (1.2MB gzip)
+# No other path of the site changes.  The page loads nothing from outside
+# panel-sim/ and sets no cookie.
+#
+# Emscripten: build.sh --fetch-emsdk clones emsdk at tag 7.0.5 and installs
+# SDK 7.0.5 into ~/emsdk.  actions/cache keeps ~/emsdk, 1.6GB unpacked on
+# wllm (a cache entry is compressed; its size is not measured),
+# under a key of the version, so a run with a hit downloads nothing; the
+# script checks that emcc reports 7.0.5 either way.
+#
+# Timing: 613 C files compile in 7 to 45s on 48 cores (wllm); a runner with 4
+# cores is not measured.  The emsdk download on a cache miss is not
+# measured on a runner.
+
+# ---------------------------------------------------------------- 1. the job
+# Under jobs:, beside api.
+  panel-sim:
+    name: Panel simulator
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
+
+      - name: Restore emsdk
+        uses: actions/cache@v6
+        with:
+          path: ~/emsdk
+          key: emsdk-7.0.5-${{ runner.os }}-${{ runner.arch }}
+
+      # Clones and installs emsdk 7.0.5 on a cache miss, then compiles the
+      # screens and the simulator into panel-sim-out/.
+      - name: Build the panel simulator
+        run: web/panel-sim/build.sh --fetch-emsdk ~/emsdk panel-sim-out
+
+      # The page's own files and nothing else: no source map, no object.
+      - name: Check the output
+        run: |
+          ls -l panel-sim-out
+          test "$(ls panel-sim-out | sort | tr '\n' ' ')" = \
+               "index.html sim.js sim.wasm "
+          test "$(stat -c %s panel-sim-out/sim.wasm)" -lt 4194304
+
+      - name: Keep the built simulator
+        uses: actions/upload-artifact@v7
+        with:
+          name: panel-sim
+          path: panel-sim-out
+          if-no-files-found: error
+          retention-days: 14
+
+# ------------------------------------------------------------- 2. the deploy
+# In deploy: add panel-sim to needs: and this to its if: condition
+#       needs.panel-sim.result == 'success' &&
+# then these steps before actions/upload-pages-artifact@v5:
+
+      # The panel simulator goes into panel-sim/, a folder no other build
+      # has.
+      - name: The configurator has no panel-sim folder
+        run: test ! -e dist/panel-sim
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: panel-sim
+          path: dist/panel-sim
+
+# ------------------------------------------------------ 3. the run's trigger
+# Under on.push.paths (shared/** is there already):
+#     - 'web/panel-sim/**'
+#     - 'tools/ui_sources.py'
+#     - 'test/host/fm_fake.*'
+#     - 'test/host/files_host_io.*'
+#     - 'test/host/sbk_card_rig.h'
+#     - 'test/host/plane_card_rig.h'
+#     - 'test/host/srvn_push.h'
+# and the same paths in PART_PATHS of tools/pages_changes.py, so a pull
+# request that changes only them builds the simulator.  The header comment
+# of pages.yml gains a line for the job and panel-sim/ in the deploy's list.

@@ -38,6 +38,7 @@
 #include "sim_example.h"
 #include "sim_main.h"
 #include "sim_plane.h"
+#include "sim_real.h"
 #include "sim_routes.h"
 #include "sim_supply.h"
 #include "splash_screen.h"
@@ -275,6 +276,7 @@ static void drain_touch(void)
         const touch_event_t evt = s_touch[s_touch_head];
         s_touch_head = (s_touch_head + 1) % SIM_TOUCH_Q;
         --s_touch_count;
+        sim_real_touch(&evt, s_frame_ms);
         ui_router_event(&evt);
     }
 }
@@ -358,6 +360,7 @@ SIM_EXPORT void sim_frame(double now_ms)
     }
     drain_touch();
     flush_commands(&sn);
+    sim_real_frame(now, sim_route_now());
     servo_screen_service();
     if (ui_router_take_stop()) {
         sim_bench_stop_request();
@@ -471,4 +474,9 @@ SIM_EXPORT int sim_start(const char *name)
 SIM_EXPORT const char *sim_where(void)
 {
     return sim_route_now();
+}
+
+SIM_EXPORT uint32_t sim_real(void)
+{
+    return sim_real_count();
 }
