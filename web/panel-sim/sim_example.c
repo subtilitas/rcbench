@@ -2,8 +2,9 @@
  * @file
  * @brief The browser simulator's example bench: what the screens are shown
  *        of an IOmcu on the rbmod carrier V2, its outputs, a servo node, a
- *        PD mini and a card, taken from the fixtures the screenshots use
- *        (test/host/render_screen.c, render_srvn.c and render_files.c).
+ *        PD mini and a card (sim_card.c), taken from the fixtures the
+ *        screenshots use (test/host/render_screen.c, render_srvn.c and
+ *        render_files.c).
  *
  * The devices and their values are examples, and the page says so.  The
  * bench under them stays the panel's own without an IOmcu (sim_bench.c):
@@ -20,8 +21,6 @@
 
 #include "bind_link.h"
 #include "carrier_rev.h"
-#include "files_host_io.h"
-#include "files_screen.h"
 #include "link_pages_identity.h"
 #include "link_pages_power.h"
 #include "link_pages_prog.h"
@@ -32,6 +31,7 @@
 #include "prog_choice.h"
 #include "servo_screen.h"
 #include "settings.h"
+#include "sim_card.h"
 #include "srv_node.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
@@ -51,8 +51,6 @@
 
 /** @brief The example is in force. */
 static bool s_on;
-/** @brief The card in memory and its task, as render_files.c runs it. */
-static fh_t s_fh;
 /** @brief The servo node's view, pushed again every window. */
 static srv_view_t s_node;
 /** @brief The node's next window number and when the last went, ms. */
@@ -146,45 +144,12 @@ static void node_view(void)
     x->ch[7].mean_mv = 5120u;
 }
 
-/**
- * @brief The card in the slot: render_files.c's card() without the texts,
- *        each file's bytes the fake card's pattern.
- */
-static void card(void)
-{
-    fh_init(&s_fh);
-    fk_card_t *c = &s_fh.card;
-    fk_dir(c, "BENCH/LOGS");
-    fk_dir(c, "BENCH/ESC/CONF");
-    fk_dir(c, "BENCH/KST/CONF");
-    fk_dir(c, "USER/LOGS");
-    fk_file(c, "BENCH/LOGS/SERVO001.CSV", NULL, 48213u);
-    fk_file(c, "BENCH/LOGS/MOTOR002.CSV", NULL, 1310720u);
-    fk_file(c, "BENCH/RCBENCH.LOG", NULL, 812u);
-    fk_file(c, "BENCH/KST/CONF/KST.TXT", NULL, 1200u);
-    fk_file(c, "BENCH/ESC/CONF/YGE-135.JSON", NULL, 2140u);
-    fk_file(c, "BENCH/KST/CONF/X10.TXT", NULL, 1873u);
-    fk_file(c, "USER/LOGS/ATEST005.CSV", NULL, 15104u);
-    fk_file(c, "USER/LOGS/ATEST005.TXT", NULL, 2210u);
-    fk_file(c, "USER/LOGS/LIMIT006.TXT", NULL, 1873u);
-    fk_file(c, "NOTES.TXT", NULL, 512u);
-    fk_file(c, "THRUST.CSV", NULL, 7340032u);
-    fk_file(c, "WIRING.JPG", NULL, 3355443u);
-    fk_file(c, "SETUP.JSON", NULL, 914u);
-    /* Every entry's time as stat() answers: 2026-12-17 20:03:00. */
-    c->mtime = 1797537780;
-    s_fh.volume = "RCBENCH";
-    s_fh.link_up = true;
-    const files_io_t io = fh_files_io(&s_fh);
-    files_screen_set_io(&io);
-}
-
 void sim_example_init(void)
 {
     s_on = true;
     carrier();
     node_view();
-    card();
+    sim_card_init();
     /* The PD mini answers: SUPPLY and SERVO show its readings, which are
      * the panel's model here (sim_supply.c). */
     supply_screen_set_model(false);
@@ -210,7 +175,7 @@ void sim_example_frame(uint32_t now_ms, bool armed)
     if (!s_on) {
         return;
     }
-    s_fh.armed = armed;
+    sim_card_armed(armed);
     servo_screen_set_link(true);
     servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
     servo_screen_set_pins((uint64_t)1u << SIM_EX_SERVO_GPIO, true);

@@ -215,7 +215,7 @@ static bool latch_read(void *ctx, uint8_t page, uint8_t reg, uint16_t *out)
     (void)ctx;
     (void)page;
     (void)reg;
-    (void)out;
+    *out = 0u;   /* nothing read */
     return false;
 }
 

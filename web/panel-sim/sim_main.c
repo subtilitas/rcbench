@@ -35,6 +35,7 @@
 #include "settings_screen.h"
 #include "sim_bench.h"
 #include "sim_example.h"
+#include "sim_main.h"
 #include "sim_routes.h"
 #include "sim_supply.h"
 #include "splash_screen.h"

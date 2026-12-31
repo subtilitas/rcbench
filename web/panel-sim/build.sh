@@ -56,6 +56,7 @@ SOURCES+=(
     web/panel-sim/sim_bench.c
     web/panel-sim/sim_supply.c
     web/panel-sim/sim_example.c
+    web/panel-sim/sim_card.c
     web/panel-sim/sim_routes.c
     web/panel-sim/sim_main.c
 )

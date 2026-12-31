@@ -31,7 +31,8 @@ def test_the_files_are_those_git_lists(analyser):
     out = subprocess.run(
         ["git", "ls-files", "shared/**/*.c", "protocols/**/*.c",
          "test/host/*.c", "testbench/touch-injector/core/*.c",
-         "firmware/rpbb/core/*.c"], cwd=REPO, check=True,
+         "firmware/rpbb/core/*.c", "web/panel-sim/*.c"], cwd=REPO,
+        check=True,
         capture_output=True, text=True).stdout.split()
     want = {path for path in out
             if "gfx_font" not in path and "/rp2350/" not in path}
