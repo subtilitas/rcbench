@@ -2,23 +2,94 @@
 
 <sub>[English](Servo.md) · **Deutsch**</sub>
 
-Diese Seite beschreibt drei Servoverfahren. Das erste misst ein Servo
-im eingebauten Zustand: Die Endlagensuche auf SERVO liest den
-INA3221-Kanal aus, der dem Ziel des Servotesters zugeordnet ist. Bei
-einem KST-, Chaservo- oder unterstützten Hitec-Servo am Programmierport
-kann sie auch die eigenen Weggrenzen des Servos verringern. Das zweite
-Verfahren, der Abgleich, braucht einen Sensor für den gemeinsamen Strom
-zweier Ausgänge. Dieser Sensor ist nicht bestückt; der Abgleich läuft
-deshalb nur mit einem simulierten Servo. Ihre Vorgabewerte stammen aus
-`servo_limit_defaults()` in `shared/servo/` und `servo_sync_defaults()` in
-`test/host/`. Das dritte, der [automatische Test](#automatischer-test), liest den Strom des
-Netzteils, das das Servo versorgt. RUDER, eine Funktionsseite von SERVO,
-liest den Ausschlag einer Ruderfläche in ° und mm
-([Ruderausschlag](#ruderausschlag)).
+SERVO bewegt ein Servo, misst seinen Strom und stellt Servos ein. Zuerst
+entscheidest du, an welchen Anschluss dein Servo kommt.
+
+## Wohin mit dem Servo: J1 oder J2?
+
+![Die Liste PORT auf LIVE: links die Auswahl J2 SERVOAUSGÄNGE und J1-1 bis J1-4, rechts daneben die Stifte von J1 und J2, Signal oben](img/de/servo-port-rbmod.png)
+
+J1 und J2 sitzen unten am Gehäuse, von vorn gesehen rechts. J2 ist der linke
+der beiden, J1 der rechte; auf dem Panel stehen sie hier untereinander. Jeder hat 4 Plätze für Servostecker, von links nach
+rechts 1 bis 4.
+
+**J1: feste 5V.** Für den schnellen Test, ob ein Servo läuft, und zum
+Programmieren von Servos. An den 5V kannst du nichts verstellen. Alle 4 Plätze
+sind Programmierports. Es bewegt sich nur das Servo an dem Platz, den du
+auswählst. Wie viel Strom J1 höchstens liefert, ist nicht gemessen.
+
+**J2: Spannung einstellbar.** Hier stellst du ein, was dein Servo braucht, zum
+Beispiel 6,0V, 7,4V oder 8,4V. Möglich sind 1V bis etwa 14V. Moderne HV-Servos
+(Hochvolt) gehören hierhin. Alle Servos an J2 bekommen dieselbe Spannung,
+zusammen höchstens 3A. Nur zum Programmieren steckst du auch ein HV-Servo an
+J1.
+
+**Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
+mehr ein, als dort steht.
+
+**Wie herum?** Die Signalleitung kommt nach oben, + ist in der Mitte. Nur beim
+älteren Carrier V1 kommt sie nach unten
+([V1 oder V2](Carrier-de.md#die-stecker-j1-und-j2)).
+
+### Einmal vorbereiten, nur für J2
+
+J1 geht ohne Vorbereitung. J2 braucht zwei Einstellungen, die gespeichert
+bleiben:
+
+1. **Netzteil einschalten:** Öffne im Menü SUPPLY > OPTIONEN. Stelle unter
+   PD MINI die Zeile PD mini auf EIN und tippe auf SPEICHERN. Der PD mini ist
+   das Netzteil für J2.
+2. **Platz anmelden:** Öffne im Menü SETUP > OUTPUTS. Wähle als Protokoll
+   SERVO PWM und tippe auf den Platz deines Servos, J2-1 bis J2-4. Vorher
+   bekommt der Platz kein Signal.
+
+Ist J2-1 angemeldet, lässt sich J1-4 nicht auswählen (beim Carrier V1 J1-3).
+Nimm dann einen anderen Platz.
+
+### Das Servo zum ersten Mal bewegen
+
+1. Öffne im Menü SERVO, dann LIVE. Oben steht SAFE (Ruhezustand, kein Signal).
+2. Tippe rechts oben auf PORT. Wähle `J2 SERVOAUSGÄNGE` oder den Platz an J1,
+   zum Beispiel `J1-1 PROG-PORT`.
+3. Nur bei J2: Tippe auf SET V und gib die Spannung ein. Ab Werk sind es 6,0V.
+   Gehst du darüber, zeigt das Panel NUR HV-SERVOS: Halte die Taste dort 2s.
+   SET A daneben ist der höchste Strom, ab Werk 2A.
+4. Stecke das Servo an. Noch liegt keine Spannung an.
+5. Nur bei J2 über 6,0V: Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS
+   erscheint noch einmal: Halte 2s, dann liegt die Spannung an.
+6. Halte ARM (einschalten) 2s. Das Servo fährt in die Mitte. Ziehe am Bogen,
+   und es folgt.
+7. Tippe auf DISARM (ausschalten). Signal und Spannung sind wieder aus.
+
+Bewegt es sich nicht:
+[Ein Servo an J2](Problems-de.md#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht),
+[ein Servo an J1](Problems-de.md#ein-servo-an-j1-hat-keine-spannung).
+
+Das alles gilt für die RCbench mit dem Carrier. Eine von Hand verdrahtete hat
+kein J1 und J2: Dort wählst du die Pins auf SETUP > OUTPUTS, und auch die
+Programmierports hängen am PD mini.
+
+## Was SERVO noch kann
+
+| Du willst | Kachel | Abschnitt |
+| --- | --- | --- |
+| ein Servo hin und her laufen lassen | SWEEP | [Sweep und TEMPO](#sweep-und-tempo) |
+| ein Servo prüfen, zum Beispiel nach einem Getriebetausch | TEST | [Automatischer Test](#automatischer-test) |
+| wissen, wo ein eingebautes Servo anstößt | LIMIT RUN | [Eingebaute mechanische Endlage](#eingebaute-mechanische-endlage) |
+| den Ausschlag eines Ruders in ° und mm messen | RUDER | [Ruderausschlag](#ruderausschlag) |
+| den Ausschlag im Servo einstellen lassen, Servo an J1 | RUDER AUTO | [AUTO-Endpoints](#auto-endpoints) |
+| alle Servos eines Modells einstellen | MODELL | [Modelle](Planes-de.md) |
+| ein Servo programmieren | KST, HITEC | [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
+
+Ab hier beschreibt die Seite jedes Verfahren im Einzelnen.
 
 ## Eingebaute mechanische Endlage
 
 ### Zweck
+
+LIMIT RUN misst ein Servo im eingebauten Zustand. Bei einem KST-, Chaservo-
+oder unterstützten Hitec-Servo am Programmierport kann er auch die eigenen
+Weggrenzen des Servos verringern.
 
 Im Sender gesetzte Endpunkte sind Schätzungen. Ein Servo, das gegen einen mechanischen Anschlag drückt, zieht
 Blockierstrom, solange diese Stellung angefordert wird. Wo der Anschlag
@@ -4381,7 +4452,9 @@ Namen sind die von `servo_run_code_t`.
 Die Strommessung an der Servoschiene. Die Endlagensuche liest den
 INA3221-Kanal, der das Ziel des Testers überwacht, verdrahtet und
 bestückt in SETUP > SENSORS, und sonst nichts. Der Abgleich braucht einen Sensor für den gemeinsamen Strom beider
-Ausgänge; dieser Sensor ist nicht bestückt. Der automatische Test liest den INA3221 oder den PD mini, oder läuft am
+Ausgänge; dieser Sensor ist nicht bestückt, der Abgleich läuft deshalb nur mit
+einem simulierten Servo. Die Vorgabewerte stammen aus `servo_limit_defaults()`
+in `shared/servo/` und `servo_sync_defaults()` in `test/host/`. Der automatische Test liest den INA3221 oder den PD mini, oder läuft am
 Netzteilmodell des Panels. Das Programmieren von LEFT ANGLE und RIGHT ANGLE
 braucht den Programmierport ([Servo-Programmierer](ServoProgrammer-de.md)).
 
