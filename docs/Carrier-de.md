@@ -413,8 +413,9 @@ PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
 - AKKU LEER verschwindet, wenn der Akku 3s lang 12,4V oder mehr hat, 3,10V
   pro Zelle. KEIN 4S verschwindet bei 16,9V oder weniger.
 - Ein Alarm steht 30s im Band oder bis zu einem Tippen. Solange der Akku
-  niedrig bleibt, kommt er 30s später wieder. Ein anderer Alarm im Band geht
-  vor.
+  niedrig bleibt, kommt er 30s später wieder. Ein Alarm oder Hinweis mit
+  anderer Ursache steht erst seine Zeit: Der des Akkus folgt, sobald jener
+  geht, und der rote Chip steht so lange schon da.
 - AKKU LEER und KEIN 4S halten den Bildschirm hell
   ([Dimmen nach](Screens-setup-de.md#panel-dimmen-nach)). Sie bleiben stehen, wenn
   der Messwert ausfällt: Der letzte lag außerhalb der Grenze.

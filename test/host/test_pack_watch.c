@@ -10,6 +10,14 @@
  * - the_sign_goes_at_12v4_after_3s
  * - the_alert_comes_back_30s_after_it_left
  * - the_return_waits_for_another_alert_to_leave
+ * - a_new_signs_alert_waits_for_anothers_and_follows_it
+ * - an_alert_owed_goes_with_its_sign
+ * - the_watchs_own_alert_makes_way_for_its_next
+ * - another_alert_over_the_packs_stays_and_the_packs_returns
+ * - a_held_alert_and_a_notice_are_not_covered
+ * - a_missing_readings_alert_waits_and_is_dropped
+ * - a_returned_reading_keeps_the_signs_alert
+ * - no_number_of_an_alert_gone_is_kept
  * - no_reading_is_not_watched_and_said_once
  * - a_lost_reading_keeps_the_sign
  * - too_high_and_too_deep_are_named
@@ -197,6 +205,194 @@ TEST_CASE(the_return_waits_for_another_alert_to_leave)
     CHECK(t > PACK_WATCH_AGAIN_MS);
     run(11600u, 2u * FRAME_MS);
     CHECK(strncmp(band(), "Pack at", 7) == 0);
+}
+
+/** @brief Whether the band shows a low pack's alert.  @return then */
+static bool band_low(void) { return strncmp(band(), "Pack at", 7) == 0; }
+
+/* Another source's alert stands as the hold completes: it stays its whole
+ * time, the sign shows meanwhile, and the pack's alert is there one frame
+ * after it left, by a tap or by its time. */
+TEST_CASE(a_new_signs_alert_waits_for_anothers_and_follows_it)
+{
+    for (int by_time = 0; by_time < 2; ++by_time) {
+        start(0u);
+        run(11600u, 1000u);
+        ui_router_set_alert("other");
+        const uint32_t other = ui_router_alert_number();
+        run(11600u, 10000u);
+        CHECK_STR_EQ(band(), "other");
+        CHECK_EQ(ui_router_alert_number(), other);
+        CHECK_EQ(pack_watch_sign(), PACK_WATCH_LOW);
+        CHECK_EQ(pack_watch_state(), PACK_WATCH_LOW);
+        if (by_time == 0) {
+            ui_router_set_alert(NULL);
+        } else {
+            uint32_t t = 10000u;
+            while (ui_router_alert_number() == other && t < 60000u) {
+                run(11400u, FRAME_MS);
+                t += FRAME_MS;
+            }
+            CHECK(ui_router_alert_was_read(other));
+            CHECK(t >= 30000u && t < 31000u);
+        }
+        CHECK(!band_low());
+        run(11400u, FRAME_MS);
+        CHECK_STR_EQ(band(), "Pack at 11.4V, 2.85V a cell: too low. "
+                             "Unplug the pack.");
+    }
+}
+
+TEST_CASE(an_alert_owed_goes_with_its_sign)
+{
+    start(0u);
+    ui_router_set_alert("other");
+    run(11600u, 4000u);
+    CHECK_EQ(pack_watch_sign(), PACK_WATCH_LOW);
+    run(15000u, 4000u);
+    CHECK_EQ(pack_watch_sign(), PACK_WATCH_OFF);
+    CHECK_STR_EQ(band(), "other");
+    ui_router_set_alert(NULL);
+    run(15000u, 60000u);
+    CHECK_STR_EQ(band(), "");
+    /* Switched off while it is owed: dropped too, on again starts anew. */
+    ui_router_set_alert("other");
+    run(11600u, 4000u);
+    pack_watch_tick(false, 11600u, s_now);
+    CHECK_STR_EQ(band(), "other");
+    ui_router_set_alert(NULL);
+    run(11600u, 1000u);
+    CHECK_STR_EQ(band(), "");
+}
+
+TEST_CASE(the_watchs_own_alert_makes_way_for_its_next)
+{
+    start(0u);
+    run(11600u, 4000u);
+    CHECK(band_low());
+    run(20000u, PACK_WATCH_HOLD_MS + FRAME_MS);
+    CHECK(strncmp(band(), "Input 20.0V", 11) == 0);
+    /* Not watched, then a low pack. */
+    start(0u);
+    run(0u, PACK_WATCH_BLIND_MS + 100u);
+    CHECK_STR_EQ(band(), TR(ALERT_PACK_BLIND));
+    run(11600u, PACK_WATCH_HOLD_MS + 2u * FRAME_MS);
+    CHECK(band_low());
+}
+
+TEST_CASE(another_alert_over_the_packs_stays_and_the_packs_returns)
+{
+    start(0u);
+    run(11600u, 4000u);
+    ui_router_set_alert("other");
+    /* A new sign, then none, each with the other's alert up. */
+    run(20000u, 4000u);
+    CHECK_STR_EQ(band(), "other");
+    run(15000u, 4000u);
+    CHECK_STR_EQ(band(), "other");
+    ui_router_set_alert(NULL);
+    /* The return: 30s after the pack's was last seen, not under another. */
+    run(11600u, 4000u);
+    CHECK(band_low());
+    ui_router_set_alert("other");
+    run(11600u, 5000u);
+    ui_router_set_alert(NULL);
+    run(11600u, PACK_WATCH_AGAIN_MS - 5000u - 100u);
+    CHECK_STR_EQ(band(), "");
+    run(11600u, 200u);
+    CHECK(band_low());
+}
+
+TEST_CASE(a_held_alert_and_a_notice_are_not_covered)
+{
+    start(0u);
+    ui_router_hold_alert("held");
+    run(11600u, 90000u);
+    CHECK_STR_EQ(band(), "held");
+    CHECK_EQ(pack_watch_sign(), PACK_WATCH_LOW);
+    ui_router_hold_alert(NULL);
+    run(11600u, FRAME_MS);
+    CHECK(band_low());
+    /* A notice has its 4s first, one that waited behind the pack's old
+     * alert too. */
+    ui_router_set_alert(NULL);
+    start(0u);
+    run(11600u, 4000u);
+    ui_router_set_notice("notice");
+    CHECK(band_low());
+    run(20000u, PACK_WATCH_HOLD_MS + FRAME_MS);
+    CHECK_STR_EQ(band(), "notice");
+    run(20000u, 5000u);
+    CHECK(strncmp(band(), "Input 20.0V", 11) == 0);
+    /* The missing reading's under a held one. */
+    start(0u);
+    ui_router_hold_alert("held");
+    run(0u, 60000u);
+    CHECK_STR_EQ(band(), "held");
+    ui_router_hold_alert(NULL);
+    run(0u, FRAME_MS);
+    CHECK_STR_EQ(band(), TR(ALERT_PACK_BLIND));
+}
+
+TEST_CASE(a_missing_readings_alert_waits_and_is_dropped)
+{
+    start(0u);
+    ui_router_set_alert("other");
+    run(0u, 15000u);
+    CHECK_STR_EQ(band(), "other");
+    ui_router_set_alert(NULL);
+    run(0u, FRAME_MS);
+    CHECK_STR_EQ(band(), TR(ALERT_PACK_BLIND));
+    /* Another's over it: a reading leaves that one alone. */
+    ui_router_set_alert("other");
+    run(15000u, 1000u);
+    CHECK_STR_EQ(band(), "other");
+    /* The reading back before the band was free: none follows. */
+    run(0u, 12000u);
+    CHECK_STR_EQ(band(), "other");
+    run(15000u, FRAME_MS);
+    ui_router_set_alert(NULL);
+    run(15000u, 30000u);
+    CHECK_STR_EQ(band(), "");
+}
+
+/* The sign outlasts a gap long enough for the missing reading's alert, and
+ * its own is due as the reading comes back: it stands and is not taken for
+ * the missing reading's. */
+TEST_CASE(a_returned_reading_keeps_the_signs_alert)
+{
+    start(0u);
+    run(11600u, 4000u);
+    ui_router_set_alert(NULL);
+    run(0u, PACK_WATCH_BLIND_MS + 100u);
+    CHECK_STR_EQ(band(), TR(ALERT_PACK_BLIND));
+    ui_router_set_alert(NULL);
+    run(0u, PACK_WATCH_AGAIN_MS + 1000u);
+    CHECK_STR_EQ(band(), "");
+    run(11600u, FRAME_MS);
+    CHECK(band_low());
+    run(11600u, 1000u);
+    CHECK(band_low());
+}
+
+/* The router counts from 1 again after its start: an alert of another
+ * source with the number the pack's had stays as the pack recovers. */
+TEST_CASE(no_number_of_an_alert_gone_is_kept)
+{
+    start(0u);
+    run(11600u, 4000u);
+    const uint32_t mine = ui_router_alert_number();
+    CHECK(mine != 0u);
+    ui_router_set_alert(NULL);
+    run(11600u, FRAME_MS);
+    ui_router_init();
+    ui_router_goto(SCREEN_OVERVIEW);
+    while (ui_router_alert_number() != mine) {
+        ui_router_set_alert("other");
+    }
+    run(15000u, 4000u);
+    CHECK_EQ(pack_watch_sign(), PACK_WATCH_OFF);
+    CHECK_STR_EQ(band(), "other");
 }
 
 TEST_CASE(no_reading_is_not_watched_and_said_once)
@@ -613,6 +809,14 @@ int main(void)
     RUN(the_sign_goes_at_12v4_after_3s);
     RUN(the_alert_comes_back_30s_after_it_left);
     RUN(the_return_waits_for_another_alert_to_leave);
+    RUN(a_new_signs_alert_waits_for_anothers_and_follows_it);
+    RUN(an_alert_owed_goes_with_its_sign);
+    RUN(the_watchs_own_alert_makes_way_for_its_next);
+    RUN(another_alert_over_the_packs_stays_and_the_packs_returns);
+    RUN(a_held_alert_and_a_notice_are_not_covered);
+    RUN(a_missing_readings_alert_waits_and_is_dropped);
+    RUN(a_returned_reading_keeps_the_signs_alert);
+    RUN(no_number_of_an_alert_gone_is_kept);
     RUN(no_reading_is_not_watched_and_said_once);
     RUN(a_lost_reading_keeps_the_sign);
     RUN(too_high_and_too_deep_are_named);

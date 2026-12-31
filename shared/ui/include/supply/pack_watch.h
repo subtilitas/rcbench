@@ -23,6 +23,11 @@
  * pack's last word was low.  NO_READING posts one alert after
  * PACK_WATCH_BLIND_MS.
  *
+ * Its alerts wait for a free band: they replace no alert, notice or success
+ * of another source, nor cover a held alert, and they follow as it leaves.
+ * One of the watch's own is replaced by its next.  One that waits is dropped
+ * when its cause is over.
+ *
  * It reads the pack's sum, not its cells, and cannot disconnect the pack.
  *
  * app_main only, but pack_watch_publish(), the control task's.  Pure C, no ESP-IDF.  Host-tested in test_pack_watch.

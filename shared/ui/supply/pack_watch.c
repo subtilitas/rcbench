@@ -24,8 +24,11 @@ static struct {
     pack_watch_state_t sign;  /**< LOW, NOT_4S, or OFF for neither      */
     pack_watch_state_t next;  /**< what the reading says before the hold */
     uint32_t next_ms;       /**< since when it says so                  */
-    uint32_t alert;         /**< the alert's number on the band, 0 none */
-    uint32_t alert_ms;      /**< when it was last seen there            */
+    uint32_t alert;         /**< the watch's alert on the band, its number;
+                                 0 while none of its stands there       */
+    uint32_t alert_ms;      /**< when one was last seen there           */
+    bool     alert_blind;   /**< that alert is the missing reading's    */
+    bool     owed;          /**< the sign's alert waits for a free band */
     uint32_t blind_ms;      /**< since when no reading has come         */
     bool     blind_said;    /**< this gap's alert has been posted       */
     uint32_t shown;         /**< the line's volts and state, for rev    */
@@ -51,7 +54,16 @@ static pack_watch_state_t judge(uint16_t mv)
     return PACK_WATCH_OFF;
 }
 
-/** @brief Take the watch's alert off the band if it still shows. */
+/**
+ * @brief Whether an alert may go on the band: nothing stands there, no
+ *        alert, notice or success of another source, and no held alert,
+ *        which one set now would cover.
+ * @return true while the band is free
+ */
+static bool band_free(void) { return ui_router_alert() == NULL; }
+
+/** @brief Take the watch's alert off the band if it still shows.  Another's
+ *         has another number and stays. */
 static void alert_back(void)
 {
     (void)ui_router_withdraw_alert(w.alert);
@@ -59,15 +71,37 @@ static void alert_back(void)
 }
 
 /**
- * @brief Post an alert and keep its number.
- * @param text   the text
+ * @brief Forget the watch's alert once it is not the one on the band.
+ *
+ * It ran out, was tapped away or another replaced it.  Every tick, before
+ * anything is posted or taken back, so no number is kept that a later alert
+ * could have.
  * @param now_ms the time, ms
  */
-static void alert_post(const char *text, uint32_t now_ms)
+static void alert_follow(uint32_t now_ms)
+{
+    if (w.alert == 0u) {
+        return;
+    }
+    if (ui_router_alert_number() == w.alert) {
+        w.alert_ms = now_ms;
+    } else {
+        w.alert = 0u;
+    }
+}
+
+/**
+ * @brief Post an alert on a free band and keep its number.
+ * @param text   the text
+ * @param blind  it is the missing reading's
+ * @param now_ms the time, ms
+ */
+static void alert_post(const char *text, bool blind, uint32_t now_ms)
 {
     ui_router_set_alert(text);
-    w.alert    = ui_router_alert_number();
-    w.alert_ms = now_ms;
+    w.alert       = ui_router_alert_number();
+    w.alert_ms    = now_ms;
+    w.alert_blind = blind;
 }
 
 /**
@@ -93,48 +127,50 @@ static bool sign_follow(uint32_t now_ms)
 
 /**
  * @brief The alert of a sign: at once when it is new, again while it stands
- *        and the band has been free of it for PACK_WATCH_AGAIN_MS.  The
- *        return waits for another alert to leave.
+ *        and PACK_WATCH_AGAIN_MS after the watch's last one left.
+ *
+ * Both wait for a free band, a new one until the moment it is free.  A new
+ * sign takes the watch's own older alert back.  One still owed as the sign
+ * goes is dropped, and one owed without a reading waits for the volts.
  * @param is_new the sign changed now
  * @param now_ms the time, ms
  */
 static void sign_alert(bool is_new, uint32_t now_ms)
 {
-    const uint32_t shows = ui_router_alert_number();
     if (is_new) {
         alert_back();
-    } else if (w.alert != 0u && shows == w.alert) {
-        w.alert_ms = now_ms;
+        w.owed = w.sign != PACK_WATCH_OFF;
+    }
+    if (w.sign == PACK_WATCH_OFF || w.vin_mv == 0u || !band_free()) {
         return;
     }
-    if (w.sign == PACK_WATCH_OFF || w.vin_mv == 0u) {
-        return;
-    }
-    if (is_new || (shows == 0u && mstime_elapsed(now_ms, w.alert_ms,
-                                                 PACK_WATCH_AGAIN_MS))) {
+    if (w.owed || mstime_elapsed(now_ms, w.alert_ms, PACK_WATCH_AGAIN_MS)) {
         char text[UI_ALERT_MAX];
-        alert_post(pack_watch_why(text, sizeof(text)), now_ms);
+        w.owed = false;
+        alert_post(pack_watch_why(text, sizeof(text)), false, now_ms);
     }
 }
 
 /**
- * @brief The alert of a missing reading: once a gap, on a free band.
+ * @brief The alert of a missing reading: once a gap, on a free band.  A
+ *        reading takes it back, or drops it while it still waits.
  * @param now_ms the time, ms
  */
 static void blind_alert(uint32_t now_ms)
 {
     if (w.vin_mv != 0u) {
-        if (w.blind_said) {
-            w.blind_said = false;
+        if (w.alert_blind) {
             alert_back();
         }
-        w.blind_ms = now_ms;
+        w.alert_blind = false;
+        w.blind_said  = false;
+        w.blind_ms    = now_ms;
         return;
     }
-    if (!w.blind_said && ui_router_alert_number() == 0u
+    if (!w.blind_said && band_free()
         && mstime_elapsed(now_ms, w.blind_ms, PACK_WATCH_BLIND_MS)) {
         w.blind_said = true;
-        alert_post(TR(ALERT_PACK_BLIND), now_ms);
+        alert_post(TR(ALERT_PACK_BLIND), true, now_ms);
     }
 }
 
@@ -172,8 +208,9 @@ void pack_watch_tick(bool on, uint16_t vin_mv, uint32_t now_ms)
         /* No band yet: the times start with it. */
         w.blind_ms = now_ms;
     } else if (on) {
+        alert_follow(now_ms);
+        blind_alert(now_ms);    /* first: a reading frees the band of it */
         sign_alert(sign_follow(now_ms), now_ms);
-        blind_alert(now_ms);
     }
     rev_follow();
 }

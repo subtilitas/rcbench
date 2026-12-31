@@ -387,7 +387,9 @@ With the watch ON the panel reads the pack's voltage from the PD mini, every
 - PACK LOW goes when the pack has had 12.4V or more for 3s, 3.10V a cell. NOT
   4S goes at 16.9V or less.
 - An alert stands on the band for 30s or until a tap. While the pack is still
-  low it comes back 30s after it left. Another alert on the band goes first.
+  low it comes back 30s after it left. An alert or a notice of another cause
+  stands its time first: the pack's follows as that one leaves, and the red
+  chip shows meanwhile.
 - PACK LOW and NOT 4S keep the screen lit
   ([Dim after](Screens-setup.md#panel-dim-after)). They stay when the reading
   stops: the last one was past the limit.
