@@ -1,6 +1,71 @@
-# Erster Lauf auf der Hardware
+# Der erste Start
 
 <sub>[English](FirstRun.md) · **Deutsch**</sub>
+
+![So startet die RCbench richtig: 1 das Startbild mit OK in jeder Zeile, nur bei SPEICHER stehen zwei Striche, solange keine Karte steckt; 2 die Startseite mit den Kacheln](img/de/start-first.png)
+
+Hier schaltest du die fertige RCbench ein, prüfst, ob sie richtig startet, und
+stellst das Panel auf Deutsch.
+
+## Was du brauchst
+
+- die RCbench, [fertig aufgebaut](BuildBench-de.md) und mit
+  [aufgespielter Software](BuildBench-de.md#5-software-aufspielen)
+- ihr Steckernetzteil mit USB-C. Es muss 15V liefern.
+- Servo und Motor brauchst du noch nicht. Lass alle anderen Anschlüsse frei.
+
+## Einschalten
+
+1. Stecke das Steckernetzteil in die 230V-Steckdose, dann sein USB-C-Kabel in die
+   RCbench. Einen Schalter gibt es nicht.
+2. Das Startbild erscheint. Rechts neben jedem Wort steht nach ein paar Sekunden
+   OK. Ohne SD-Speicherkarte steht bei SPEICHER `--`. Das ist normal.
+3. Die Startseite mit den Kacheln öffnet sich von allein. Oben steht SAFE
+   (Ruhezustand, kein Signal).
+
+Auf SUPPLY und BALANCE steht SIMULIERT. Auch das ist normal: SUPPLY ist das
+einstellbare Netzteil, das du beim ersten Servo freigibst. BALANCE braucht ein
+Zusatzgerät.
+
+## Das Panel auf Deutsch stellen
+
+![Der Weg in 4 Schritten: SETUP auf der Startseite, PANEL, in der Zeile Language der Pfeil rechts, SAVE](img/de/start-language.png)
+
+Ein neues Panel spricht Englisch.
+
+1. Tippe auf der Startseite auf SETUP.
+2. Tippe auf PANEL.
+3. Tippe in der Zeile Language auf den Pfeil rechts. Dort steht dann DEUTSCH, und
+   das Panel spricht Deutsch.
+4. Tippe unten rechts auf SPEICHERN.
+5. Tippe zweimal links oben auf SETUP. Du bist wieder auf der Startseite.
+
+## Kommt etwas anderes?
+
+Solange das Panel Englisch spricht, stehen diese Texte auf Englisch da.
+
+| Du siehst | Das hilft |
+| --- | --- |
+| nichts, das Panel bleibt dunkel | [Das Panel bleibt dunkel](Problems-de.md#das-panel-bleibt-dunkel) |
+| `KEIN IOMCU` | [Der zweite Rechner antwortet nicht](Problems-de.md#kein-iomcu-vor-dem-menü) |
+| `CAN-BUS-FEHLER` | [Das Datenkabel zwischen Panel und Carrier](Problems-de.md#ein-roter-bildschirm-mit-testframes-vor-dem-menü) |
+| `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` | [Mit JA antworten](Problems-de.md#auf-dem-rbmod-carrier-lassen-sich-pins-ändern-oder-pd-mini-tx-und-rx-zeigen--1) |
+
+## Wie geht es weiter?
+
+Weiter geht es mit dem [ersten Servo](FirstServo-de.md).
+
+## Genauer
+
+Für den normalen Aufbau mit dem Carrier brauchst du nichts von hier an. Der Rest
+der Seite ist für dich, wenn du
+
+- die Platinen von Hand verdrahtest oder die Software ohne Browser aufspielst:
+  [Schnellstart](#schnellstart), [Beide Platinen flashen](#1-beide-platinen-flashen)
+- jede Leitung und jedes Signal nachmessen willst:
+  [Das Inbetriebnahmeprotokoll](#das-inbetriebnahmeprotokoll)
+- einen Fehler suchst, den die Tabelle oben nicht nennt:
+  [Wenn etwas schiefgeht](#9-wenn-etwas-schiefgeht)
 
 ## Schnellstart
 

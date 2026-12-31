@@ -20,7 +20,7 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
-       "first_servo_pictures", "menu_pictures")
+       "first_servo_pictures", "menu_pictures", "start_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -100,6 +100,27 @@ def test_the_pages_show_the_pictures_of_the_script(gen):
         assert {name for _, name in shown} == own | {"gehaeuse-teile"}
         for name in gen.PICTURES:
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_start_pages_show_their_pictures(gen):
+    """Home, FirstRun and Glossary show the start pictures."""
+    own = {name for name in gen.PICTURES if name.startswith("start-")}
+    assert own == set(gen.start_pictures.PICTURES)
+    places = {"start-bench": ("Home", "Glossary"),
+              "start-first": ("FirstRun",), "start-language": ("FirstRun",)}
+    assert own == set(places)
+    for name, pages in places.items():
+        for page in pages:
+            for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+                text = (ROOT / "docs" / (page + end)).read_text("utf-8")
+                assert f"]({folder}{name}.png)" in text
+
+
+def test_the_start_pictures_have_the_same_texts_in_both_languages(gen):
+    """No label of a start picture stands in one language only."""
+    start = gen.start_pictures
+    for table in (start.BENCH, start.FIRST, start.LANGUAGE):
+        assert shape(table["en"]) == shape(table["de"])
 
 
 def test_the_first_servo_shows_its_pictures(gen):

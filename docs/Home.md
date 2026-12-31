@@ -1,9 +1,59 @@
-# rcbench
+# RCbench
 
 <sub>**English** · [Deutsch](Home-de.md)</sub>
 
-<sub>These pages are generated from `docs/` in the repository and overwritten
-on every push to `main`. Edit the files, not the wiki.</sub>
+![RCbench from the front: XT60 socket, USB-C socket for the USB-C charger, servo port (J2) with a servo plugged in, programming port (J1) and on top the panel you tap on](img/start-bench.png)
+
+RCbench is a test bench for the electronics in your RC model. With it you move and
+test servos, change their settings, run motors and see on the panel how much
+voltage and current they get.
+
+**Try it without any parts:**
+[the panel in your browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en).
+Nothing can break there.
+
+## Step by step
+
+Start at the top. Every page begins with a picture.
+
+1. [Build the RCbench](BuildBench.md): in 8 steps from the box of parts to the
+   finished device.
+2. [The first start](FirstRun.md): switch it on and choose the language.
+3. [Your first servo](FirstServo.md): plug it in, move it, look at the current.
+4. [Is my servo healthy?](FirstServo.md#is-the-servo-healthy) The servo runs back
+   and forth on its own, for example after a gear change.
+5. [The servo in the model](Servo.md#what-else-servo-does): find where it hits a
+   stop, and compare left with right.
+6. [Your first motor](FirstMotor.md): run a motor with its speed controller.
+
+- **Something does not work?** [Problems and solutions](Problems.md) begins with
+  the five problems of a first start.
+- **A word is new?** [The words of RCbench](Glossary.md) explains each in one
+  sentence.
+- **Everything off at once?** Press [STOP](Stop.md).
+
+## Extras
+
+Add-on devices. You need none of them at the start.
+
+| You want to | Page |
+| --- | --- |
+| know which nodes there are, build them and connect them | [The sensor nodes](Nodes.md) |
+| measure how far a control surface moves | [The angle node on the panel](Nodes-angle.md) |
+| balance a propeller or a ducted fan | [Balancing](Balance.md) |
+| build a balance node that needs no index sensor | [The ADXL345 balance node](Nodes-adxl345.md) |
+| connect 9 more servos without a cable to RCbench | [The servo node in the bench's screens](RemoteServo.md), [The servo node's screen](Nodes-servo.md) |
+| turn values with a wireless knob | [The M5Stack Dial](Dial.md) |
+| measure an angle with a ready-made Bluetooth sensor, an IMU (inertial measurement unit) | [The Bluetooth IMU](IMU.md) |
+| print labels for your servos | [Label printer files](Printers.md) |
+| operate the round node | [The round node's screens](Nodes-round.md) |
+| build and operate the 1.69 node | [The 1.69 node](Nodes-ws169.md) |
+| set up a node at its own screen | [The nodes' own settings](Nodes-setup.md) |
+| know what the light on a node with the ESP32-C6-Zero means | [The C6-Zero node's status LED](Nodes-led.md) |
+
+## Look it up
+
+From here on, all pages with the technical details.
 
 rcbench is a motor, ESC (electronic speed controller) and servo test bench
 with two processors. The Waveshare ESP32-P4 7B panel handles the user
@@ -14,16 +64,7 @@ microcontroller) handles measurements, outputs and every protocol with
 timing requirements. CAN (Controller Area Network) at 1Mbit/s connects the
 two.
 
-New here? [The words of RCbench](Glossary.md) explains the words you meet
-first; you need no knowledge of electronics for it.
-
-Is the RCbench built and switched on? Then go on with
-[your first servo](FirstServo.md).
-
-Three doors lead on: [Build](#build), [Use](#use) and [Develop](#develop). If
-something does not work: [Problems and solutions](Problems.md).
-
-## Build
+### Build
 
 There are two ways to build the bench. The recommended one is the rbmod
 carrier, a circuit board that you solder the modules onto: it has fewer
@@ -39,18 +80,16 @@ way.
 | Order boards that have a listing on Amazon.de | [Parts on Amazon.de](AmazonParts.md) (affiliate links, advertising) |
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
 | Go from the parts to the menu without an instrument | [Quick start](FirstRun.md#quick-start) |
-| Flash both boards and measure the bench at its first power-up | [First run on hardware](FirstRun.md) |
+| Flash both boards and measure the bench at its first power-up | [The bring-up protocol](FirstRun.md#the-bring-up-protocol) |
 | Build the bench for the first time, in 8 steps with pictures | [Build the RCbench](BuildBench.md) |
 | Solder the rbmod carrier, measure it and power it for the first time | [Build the carrier](BuildCarrier.md) |
 | Look up the carrier board's pins, connectors, power and rev 1 rework | [The rbmod carrier](Carrier.md) |
 | Wire the two boards and verify the bus | [Bringing up the link](Bringup.md) |
-| Build, flash and bind a wireless node | [The sensor nodes](Nodes.md) |
-| Build the balance node without an index sensor | [The ADXL345 balance node](Nodes-adxl345.md) |
 | Print a case or a part that a user designed | [Models from users](https://subtilitas.github.io/rcbench/contributions/) (web page: pictures, changes, STEP and STL files) |
 | Design the inlay of a transport box | [The inlay creator](Inlay.md) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 
-## Use
+### Use
 
 | Task | Page |
 | --- | --- |
@@ -70,22 +109,11 @@ way.
 | Program an ESC through its throttle-stick menu | [Stick programming](StickProgramming.md) |
 | See what is and is not supported on ESCs with BLHeli_32 firmware | [Parameters of ESCs with BLHeli_32 firmware](BLHeli32.md) |
 | Connect a receiver and inspect its output | [Receiver buses](Receivers.md) |
-| Balance a propeller or a ducted fan | [Balancing](Balance.md) |
-| Measure an angle with a Bluetooth IMU (inertial measurement unit) | [The Bluetooth IMU](IMU.md) |
-| Turn values with the wireless knob | [The M5Stack Dial](Dial.md) |
-| Measure a control surface's angle | [The angle node on the panel](Nodes-angle.md) |
-| Drive the 9 ports of the servo node from the panel | [The servo node in the bench's screens](RemoteServo.md) |
-| Operate the servo node at its own screen | [The servo node's screen](Nodes-servo.md) |
-| Operate the round node | [The round node's screens](Nodes-round.md) |
-| Build and operate the 1.69 node | [The 1.69 node](Nodes-ws169.md) |
-| Set up a node at its own screen | [The nodes' own settings](Nodes-setup.md) |
-| Read the status LED of a node on the ESP32-C6-Zero | [The C6-Zero node's status LED](Nodes-led.md) |
-| Add a label printer with a description file | [Label printer files](Printers.md) |
 | Wire and set up the QR (quick response) scanner for servo labels | [QR scanner wiring](Building.md#qr-scanner-wiring), [SENSORS: the QR scanner](Screens-setup.md#sensors-the-qr-scanner) |
 | Save a picture of the display, or back up the settings | [Screenshot](Screens.md#screenshot), [The settings backup](Screens-setup.md#sd-card-the-settings-backup) |
 | Look at a run file in the browser | [Log viewer](https://subtilitas.github.io/rcbench/logs/) (web page; the files stay in the browser) |
 
-## Develop
+### Develop
 
 | Topic | Page |
 | --- | --- |
@@ -120,3 +148,6 @@ used only to describe compatibility:
 [Legal notice and disclaimer](https://github.com/subtilitas/rcbench/blob/main/README.md#legal-notice-and-disclaimer).
 
 Every page has a German version; the switch is at the top of each page.
+
+<sub>These pages are generated from `docs/` in the repository and overwritten
+on every push to `main`. Edit the files, not the wiki.</sub>

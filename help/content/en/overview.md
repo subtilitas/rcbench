@@ -6,7 +6,34 @@ order: 1
 
 # Menu
 
-The menu is the panel's home screen. It opens after the splash and has one tile for each bench screen. Tap a tile to open its screen. The home tag at the top left returns one level: from a main screen to this menu, or from a SETUP page or list to the SETUP tiles.
+![The start page with its 7 tiles](view:overview)
+
+The menu is the start page of RCbench. Tap a tile to open its page. The field at the top left always goes one page back, until you are here again.
+
+## What you do where
+
+| Tile | What you do there |
+|---|---|
+| [SERVO](servo.md) | move, test or set a servo |
+| [SUPPLY](supply.md) | set the built-in supply unit that feeds the servos |
+| [MOTOR & ESC](motor.md) | run a motor or set its speed controller |
+| [RECEIVER](analyser.md) | see what your receiver puts out |
+| [LOGS](logs.md) | look at recorded measurements; you need an SD memory card for it |
+| [SETUP](setup.md) | set the language, the connectors and Wi-Fi |
+| [BALANCE](balance.md) | balance a propeller; you need an add-on device for it |
+
+## What stands at the top
+
+- **SAFE** (at rest): no servo and no motor gets a signal.
+- **ARMED** (switched on): servo or motor can move.
+- **STOP**: a press switches everything off at once. After that hold STOP for 2 seconds to go on.
+- **?**: explains the page you are on.
+
+A tile reads SIMULATED? Then its page works with example values, because a part is missing or switched off. For SUPPLY you enable the supply unit: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once) shows it with pictures.
+
+## Details
+
+The menu opens after the splash and has one tile for each bench screen. The home tag at the top left returns one level: from a main screen to this menu, or from a SETUP page or list to the SETUP tiles.
 
 ## The tiles
 

@@ -2,51 +2,6 @@
 # writes the pages from them; the schema is in index.toml.
 
 [[problem]]
-id = "display-fit"
-number = 1
-where = ["build"]
-
-[problem.en]
-title = "The display does not fit into the bench case"
-see = """\
-  the glass meets the edge of the case window before the board sits flat."""
-why = """\
-  the case is drawn without play. The glass sits about 0.5mm off center to \
-  the board's screw holes."""
-do = "do not press on a corner of the glass."
-steps = [
-  "Cut off the switch on the display board with a side cutter.",
-  "Put the side with the ribbon cables into the recess in the rim.",
-  """\
-    Press the display in past the switch's place, then press in the rest.""",
-]
-more = """\
-  [The bench enclosure's \
-  display](../hardware/mechanical/README.md#the-bench-enclosures-display)"""
-
-[problem.de]
-title = "Das Display passt nicht in das Gehäuse"
-see = """\
-  Das Glas stößt an den Rand des Fensters, bevor die Platine plan \
-  aufliegt."""
-why = """\
-  Das Gehäuse ist ohne Spiel gezeichnet. Das Glas sitzt etwa 0,5mm \
-  außermittig zu den Schraublöchern der Platine."""
-do = "Drücke nicht auf eine Ecke des Glases."
-steps = [
-  """\
-    Schneide den Schalter an der Displayplatine mit einem Seitenschneider \
-    ab.""",
-  "Lege die Seite mit den Flachbandkabeln in die Vertiefung im Rand.",
-  """\
-    Drücke das Display an der Stelle des Schalters vorbei hinein, dann den \
-    Rest.""",
-]
-more = """\
-  [Das Display im Gehäuse \
-  (englisch)](../hardware/mechanical/README.md#the-bench-enclosures-display)"""
-
-[[problem]]
 id = "solder-order"
 number = 2
 where = ["build"]
@@ -254,65 +209,6 @@ do = """\
   Miss VIN3+ gegen den Ausgang von M7. Das ist eine direkte Verbindung. \
   Die Messleitungen selbst haben 0,1Ω bis 0,2Ω."""
 more = "[Der Strommonitor](Carrier-de.md#der-strommonitor)"
-
-[[problem]]
-id = "input-needs-15v"
-number = 9
-where = ["band", "supply"]
-texts = ["P5_IN_WHY"]
-
-[problem.en]
-title = "`INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`"
-see = """\
-  this line in the alert band, or a servo on J1 that does not answer \
-  CONNECT. A USB-C PD (Power Delivery) supply gives no 15V on the bench."""
-why = """\
-  the rbmod carrier gets 5V in place of 15V. The converter of the \
-  programming ports then has too little input for its 5V. A cause seen on a \
-  bench is the USB-C extension inside the case, which did not forward all \
-  signals. PD agrees on the voltage over the CC (Configuration Channel) \
-  line of the cable."""
-steps = [
-  "Disconnect the bench from its supply.",
-  "Set the DIP switch of the USB-C trigger to 15V.",
-  "Use a USB-C PD charger of at least 45W that offers 15V at 3A.",
-  """\
-    Plug the charger directly into the USB-C trigger M6, without the \
-    extension of the case. If the 15V come then, replace the extension by \
-    one that is compatible with USB 3.1 or 3.2.""",
-]
-limit = """\
-  the line needs a PD mini that is switched on in the settings and \
-  answers. Without one there is no warning from the input."""
-more = "[The input supply](Carrier.md#the-input-supply)"
-
-[problem.de]
-title = "`EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`"
-see = """\
-  diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN \
-  antwortet. Ein USB-C-PD-Ladegerät (Power Delivery) liefert am Prüfstand \
-  keine 15V."""
-why = """\
-  Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports \
-  hat dann zu wenig Eingangsspannung für seine 5V. Eine Ursache, die an einem \
-  Prüfstand vorkam, ist die USB-C-Verlängerung im Gehäuse: Sie leitete nicht \
-  alle Signale weiter. PD handelt die Spannung über die Leitung CC \
-  (Configuration Channel) des Kabels aus."""
-steps = [
-  "Trenne den Prüfstand von der Versorgung.",
-  "Stelle den DIP-Schalter des USB-C-Triggers auf 15V.",
-  """\
-    Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A \
-    anbietet.""",
-  """\
-    Stecke das Ladegerät direkt in den USB-C-Trigger M6, ohne die \
-    Verlängerung des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung \
-    durch eine, die zu USB 3.1 oder 3.2 kompatibel ist.""",
-]
-limit = """\
-  Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet \
-  ist und antwortet. Ohne ihn warnt am Eingang nichts."""
-more = "[Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)"
 
 [[problem]]
 id = "pack-low"

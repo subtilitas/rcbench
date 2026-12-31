@@ -45,9 +45,10 @@
 title = "Problems and solutions"
 intro = [
   """\
-    Each entry starts with what the panel shows or what you see on the \
-    bench, then gives the cause and the steps to take. The sections follow \
-    the order in which a builder meets them. Texts in `code` are the \
+    Each entry starts with what you see, then gives the cause and the steps \
+    to take. Your first start does not work? Look under [The first \
+    five](#the-first-five). After them the sections follow the order in \
+    which a builder meets them. Texts in `code` are the \
     panel's own. An error on the panel ends with its number here, for \
     example `Problem 12`: search the page for it. An error without a number \
     is found by its text.""",
@@ -67,10 +68,10 @@ intro = [
 title = "Probleme und Lösungen"
 intro = [
   """\
-    Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am \
-    Prüfstand siehst. Danach folgen die Ursache und die Schritte. Die \
-    Abschnitte stehen in der Reihenfolge, in der man beim Aufbau auf sie \
-    trifft. Texte in `code` stehen so auf dem Panel. Ein Fehler auf dem \
+    Jeder Eintrag beginnt mit dem, was du siehst. Danach folgen die Ursache \
+    und die Schritte. Am Anfang klappt etwas nicht? Sieh zuerst unter [Die \
+    ersten fünf](#die-ersten-fünf) nach. Danach stehen die Abschnitte in \
+    der Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen so auf dem Panel. Ein Fehler auf dem \
     Panel endet mit seiner Nummer auf dieser Seite, zum Beispiel \
     `Problem 12`: Suche auf der Seite danach. Einen Fehler ohne Nummer \
     findest du über seinen Text.""",
@@ -103,6 +104,11 @@ sdcard = { en = "SD card, LOGS, FILES", de = "SD-Karte, LOGS, FILES" }
 wifi = { en = "WI-FI", de = "WI-FI" }
 busfault = { en = "bus-fault screen", de = "Bus-Fehler-Bildschirm" }
 stop = { en = "STOP", de = "STOP" }
+
+[[section]]
+id = "beginner"
+en = "The first five"
+de = "Die ersten fünf"
 
 [[section]]
 id = "building"

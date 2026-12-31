@@ -6,6 +6,31 @@ order: 30
 
 # Supply
 
+![SUPPLY before it is switched on for the first time](view:supply-first-rbmod)
+
+SUPPLY is the built-in supply unit, the PD mini. It makes the adjustable voltage for the servo port (J2) and the XT60 socket. For a servo you need this page only once: to enable the supply unit. After that SERVO switches it on and off by itself.
+
+## Enable it once
+
+1. Tap OPTIONS.
+2. Push the list up until PD MINI appears. Set PD mini to ON.
+3. Tap SAVE. SIMULATED goes away.
+
+With pictures: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+
+## Apply a voltage yourself
+
+You need this when you want to feed something other than a servo. Never plug a battery into the XT60 socket: it is an output only.
+
+1. At VOLTAGE set what your device takes. 1V to about 14V are possible.
+2. At CURRENT LIMIT set the highest current. More than 3A is not possible.
+3. Connect your device.
+4. Hold OUTPUT ON for 2 seconds. The voltage is there then, at the servo port too.
+5. Read the values at the right: VOLT is the voltage, CURR the current, PWR the power.
+6. Tap OUTPUT OFF when you are done. STOP switches off too, and so does leaving the page.
+
+## Details
+
 SUPPLY controls and records a programmable supply, the PD mini. This USB-PD (USB Power Delivery) trigger communicates with the IOmcu over a UART (universal asynchronous receiver-transmitter) on two pins. Open SUPPLY from the [menu](overview.md).
 
 ## The layout

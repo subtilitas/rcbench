@@ -2,10 +2,97 @@
 
 <sub>**English** · [Deutsch](Glossary-de.md)</sub>
 
-RCbench is a test bench for the electronics in RC models. This page
-explains the words you meet first when you build and use RCbench. You need
-no knowledge of electronics for it. The words that the texts
-of the project use, English and German side by side, are in [Interface
+![RCbench from the front: XT60 socket, USB-C socket for the USB-C charger, servo port (J2) with a servo plugged in, programming port (J1) and on top the panel you tap on](img/start-bench.png)
+
+RCbench is a test bench for the electronics in RC models. Here is every word you
+meet at the start, explained in one sentence. You need no knowledge of
+electronics for it. Pictures for many of the words are [further
+down](#details).
+
+## The device and its connectors
+
+| Word | What it is |
+| --- | --- |
+| **Panel** | The 7-inch screen you tap on. |
+| **Servo port (J2)** | The left one of the two connectors for servos: here you move and test a servo, and you set the voltage. |
+| **Programming port (J1)** | The right one of the two connectors for servos: here you change the settings in the servo, always at 5V. |
+| **Place** | One of the 4 positions for a plug on each port, counted from the left: J2-1 is the first place of the servo port. |
+| **USB-C socket** | The charger goes in here and supplies RCbench with 15V. |
+| **XT60 socket** | An output with the same voltage as the servo port; never plug a battery in here. |
+| **STOP button** | The red button on the case that switches off all outputs at once, even when the panel does not react. |
+
+## Switching on and off
+
+| Word | What it means |
+| --- | --- |
+| **SAFE** (at rest) | No servo and no motor gets a signal. |
+| **ARM** (switch on) | The button you hold for 2 seconds so that servo or motor can move. |
+| **ARMED** (switched on) | Servo or motor get their signal and can move at any time. |
+| **DISARM** (switch off) | The button that returns to SAFE at a tap. |
+| **STOP** | The red button at the top right that switches everything off at once; after that you hold it for 2 seconds to go on. |
+
+## Current, voltage, signal
+
+| Word | What it is |
+| --- | --- |
+| **Voltage**, in volts (V) | The pressure that drives the current; it has to suit your servo. |
+| **Current**, in amperes (A) | What really flows; the harder the servo works, the more. |
+| **Power**, in watts (W) | Voltage times current. |
+| **Pulse** (signal) | The short sign on the orange, yellow or white wire that tells the servo where to go. |
+| **µs** (microsecond) | A millionth of a second; the length of a pulse is given in it, 1500µs is the center for most servos. |
+| **HV servo** | A servo for a higher voltage, for example 7.4V or 8.4V. |
+
+## The tiles of the start page
+
+| Tile | What you do there |
+| --- | --- |
+| **SERVO** | Move, test and set servos. |
+| **MOTOR & ESC** | Run a motor with its speed controller, and set the controller. |
+| **SUPPLY** | Set the built-in supply unit and switch it on. |
+| **RECEIVER** | See what a receiver puts out. |
+| **BALANCE** | Balance a propeller, with an add-on device. |
+| **LOGS** | Look at recorded measurements on the SD memory card. |
+| **SETUP** | Set up RCbench: language, connectors, Wi-Fi. |
+
+## On the SERVO page
+
+| Word | What it is |
+| --- | --- |
+| **LIVE** | Move the servo by hand from the panel. |
+| **SWEEP** | The servo runs back and forth on its own. |
+| **TEST** | The servo is tested on its own at several voltages. |
+| **LIMIT RUN** | RCbench finds where an installed servo hits a stop. |
+| **RUDDER** | Shows how far a control surface moves, with an add-on device. |
+| **RUDDER AUTO** | Sets the travel you want in the servo, with an add-on device. |
+| **PLANE** | Set all servos of a model one after the other. |
+| **KST**, **HITEC** | Read and change the settings in a servo of these makers; KST is for Chaservo too. |
+| **PORT** | Shows which connector is at work; tap it to choose another one. |
+| **SET V** | The voltage the servo gets. |
+| **SET A** | The highest current the servo gets. |
+| **READY** | The list that shows what is still missing before you switch on. |
+| **ZERO** | The position from which the angle is measured. |
+| **SPEED** | How fast the servo moves. |
+| **CENTER** | Moves the servo to its center. |
+| **CONNECT** | Sets up the connection to the servo on KST and HITEC: hold it for 2 seconds. |
+
+## More words on the panel
+
+| Word | What it means |
+| --- | --- |
+| **OPTIONS** | Opens the settings of the page you are on. |
+| **SAVE** | Keeps your change after RCbench is switched off. |
+| **OUTPUTS** | The page in SETUP where you tell RCbench what is plugged into which place. |
+| **SERVO PWM** | The usual signal for servos; you choose it on OUTPUTS for your servo. |
+| **PD MINI** | The built-in supply unit that makes the voltage for the servo port. |
+| **PROG 5V** | The fixed 5V at the programming port. |
+| **SIMULATED** | The panel works with example values here, because a part is missing or switched off. |
+| **NO IOMCU** | The panel does not reach the second computer in the case. |
+| **Node** | A small add-on device that is connected to the panel without a cable. |
+
+## Details
+
+From here on, the parts and the technical words with pictures. The words that the
+texts of the project use, English and German side by side, are in [Interface
 language](Language.md#glossary).
 
 ## The parts
@@ -116,8 +203,9 @@ The panel shows the word at the top.
 
 ### ARM and ARMED
 
-ARM is the key that switches RCbench on, by a hold of 2s. After that
-RCbench is ARMED: servo or motor can move.
+ARM (switch on) is the button that switches servo or motor on, by a hold of 2s.
+After that RCbench is ARMED (switched on): servo or motor can move. DISARM
+(switch off) returns to SAFE.
 
 ![The panel at ARMED, with the red key DISARM](img/band-armed.png)
 

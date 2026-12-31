@@ -6,6 +6,47 @@ order: 20
 
 # Servo
 
+![Die Seite SERVO mit allen Kacheln](view:servo-hub-rbmod)
+
+Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
+
+## Wohin mit dem Servo
+
+- **Servo-Port (J2)**, von vorn der linke: zum Bewegen und Prüfen. Die Spannung stellst du ein.
+- **Programmierport (J1)**, von vorn der rechte: zum Ändern der Einstellungen im Servo. Er hat immer 5V.
+
+Das Signalkabel (orange, gelb oder weiß) kommt nach oben.
+
+## Ein Servo bewegen
+
+Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten).
+
+1. Tippe auf LIVE. Rechts oben bei PORT muss der Platz deines Servos stehen, zum Beispiel J2-1.
+2. Tippe auf SET V und stelle die Spannung ein. Nie mehr, als auf deinem Servo steht.
+3. Stecke das Servo an den Servo-Port.
+4. Halte ARM (einschalten) 2 Sekunden. Oben steht dann ARMED (eingeschaltet).
+5. Ziehe am gezeichneten Servohorn. Das Servo geht mit.
+6. Tippe auf DISARM (ausschalten). Oben steht wieder SAFE (Ruhezustand, kein Signal).
+
+## Was die Kacheln tun
+
+- **LIVE:** das Servo von Hand bewegen und dabei den Strom sehen. Servo-Port.
+- **SWEEP:** Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Servo-Port.
+- **TEST:** prüft das Servo mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch. Servo-Port.
+- **LIMIT RUN:** findet, wo ein eingebautes Servo anstößt. Servo-Port.
+- **KST** und **HITEC:** Einstellungen im Servo auslesen und ändern. KST gilt auch für Chaservo. Programmierport.
+- **MODELL:** alle Servos eines Modells nacheinander einstellen. Programmierport, dazu eine SD-Speicherkarte.
+
+## Extras
+
+Dafür brauchst du ein Zusatzgerät.
+
+- **RUDER:** zeigt, wie weit ein Ruder ausschlägt. Servo-Port und Winkelmodul.
+- **RUDER AUTO:** stellt den gewünschten Ausschlag im Servo ein. Programmierport und Winkelmodul.
+- **SERVO MODUL:** 9 weitere Plätze für Servos, ohne Kabel zur RCbench.
+
+## Genauer
+
 SERVO steuert ein Servo, misst seinen Strom an der Servoschiene, testet es bei mehreren Versorgungsspannungen und sucht die Weggrenzen im eingebauten Zustand. Öffne die Seite über SERVO im [Menü](overview.md). Sie beginnt auf ihrem Hub.
 
 ## Der Hub

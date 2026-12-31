@@ -6,6 +6,31 @@ order: 30
 
 # Netzteil
 
+![SUPPLY vor dem ersten Einschalten](view:supply-first-rbmod)
+
+SUPPLY ist das eingebaute Netzteil, der PD mini. Es macht die einstellbare Spannung für den Servo-Port (J2) und die XT60-Buchse. Für ein Servo brauchst du diese Seite nur einmal: um das Netzteil freizugeben. Danach schaltet SERVO es selbst ein und aus.
+
+## Einmal freigeben
+
+1. Tippe auf OPTIONEN.
+2. Schiebe die Liste nach oben, bis PD MINI kommt. Stelle PD mini auf EIN.
+3. Tippe auf SPEICHERN. SIMULIERT verschwindet.
+
+Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten).
+
+## Selbst Spannung anlegen
+
+Das brauchst du, wenn du etwas anderes als ein Servo versorgen willst. Stecke nie einen Akku an die XT60-Buchse: Sie ist nur ein Ausgang.
+
+1. Stelle bei SPANNUNG ein, was dein Gerät verträgt. Möglich sind 1V bis etwa 14V.
+2. Stelle bei STROMBEGRENZUNG den höchsten Strom ein. Mehr als 3A gehen nicht.
+3. Schließe dein Gerät an.
+4. Halte AUSGANG EIN 2 Sekunden. Danach liegt die Spannung an, auch am Servo-Port.
+5. Lies rechts ab: SPANN. ist die Spannung, STROM der Strom, LEIST. die Leistung.
+6. Tippe auf AUSGANG AUS, wenn du fertig bist. STOP schaltet auch aus, ebenso das Verlassen der Seite.
+
+## Genauer
+
 SUPPLY steuert das programmierbare Netzteil PD mini und zeichnet seine Werte auf. Der USB-PD-Trigger (USB Power Delivery) kommuniziert über einen UART (Universal Asynchronous Receiver-Transmitter) an zwei Pins mit dem IOmcu. Öffne SUPPLY im [Menü](overview.md); die Seite beginnt immer auf LIVE.
 
 ## Der Aufbau
