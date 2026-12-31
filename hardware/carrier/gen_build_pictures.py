@@ -971,12 +971,80 @@ def case_parts(lang):
     return c
 
 
+PANEL_IN = {
+    "de": ("Das Panel ins Gehäuse einsetzen", "Rückseite des Panels",
+           "Flachbandkabel", "Vertiefung im Rand",
+           (("Den kleinen Schalter ON OFF auf ON stellen und abschneiden. "
+             "Er stößt sonst an die Wand.",),
+            ("Panel schräg halten, etwa 30 Grad. Zuerst die lange Seite mit "
+             "den Flachbandkabeln",
+             "in die Vertiefung, an der Wand mit dem STOP-Taster."),
+            ("Die andere Seite absenken und hineindrücken.",))),
+    "en": ("Put the panel into the case", "Rear side of the panel",
+           "Ribbon cables", "Recess in the rim",
+           (("Set the small switch ON OFF to ON and cut it off. Otherwise "
+             "it hits the wall.",),
+            ("Hold the panel tilted, about 30 degrees. First the long side "
+             "with the ribbon cables",
+             "into the recess, at the wall with the STOP button."),
+            ("Lower the other side and press it in.",))),
+}
+
+
+def panel_in(lang):
+    """The panel on its way into the case, its rear side as an inset."""
+    title, rear, ribbon, recess, steps = PANEL_IN[lang]
+    c = Canvas(1600, 1440, title)
+    c.step = 2
+    top = 80
+    c.image(RENDERS / "parts" / "bench_panel_in.png", 0, top, 1600, 1120,
+            (0, 60, 1600, 1120))
+    top -= 60
+    # the rear side: the switch, and the long side that goes in first
+    cut = (90, 370, 990, 630)
+    x, y, q = 1034, 90, 0.56
+    w, h = cut[2] * q, cut[3] * q
+    c.image(RENDERS / "pcb" / "panel_usb_pc.png", x, y, w, h, cut)
+
+    def rear_at(px, py):
+        """A pixel of the rear side's render as a place on the canvas."""
+        return x + (px - cut[0]) * q, y + (py - cut[1]) * q
+
+    c.line([rear_at(148, 984), rear_at(1050, 818)], BLUE, 9)
+    c.number(*rear_at(760, 880), 2, BLUE)
+    c.disc(*rear_at(925, 457), 20, edge=BLUE, line=5)
+    c.number(*rear_at(1005, 420), 1, BLUE)
+    c.rect(x, y, w, h, edge=MARK, line=6)
+    c.rect(x, y, 290, 38, DARK)
+    c.text(x + 145, y + 27, rear, 22, bold=True, ha="center",
+           colour="white", room=280)
+    c.arrow(1330, 520, *rear_at(612, 866), 6)
+    tag(c, 1240, 500, 300, (ribbon,))
+    # the case: the recess, and the side that comes down last
+    c.line([(1049, top + 582), (1135, top + 703)], BLUE, 7)
+    c.arrow(1290, top + 690, 1104, top + 645, 7)
+    tag(c, 1240, top + 660, 340, (recess,))
+    c.number(1240, top + 720, 2, BLUE)
+    c.arrow(230, top + 190, 230, top + 420, 12)
+    c.number(230, top + 175, 3, BLUE)
+    c.rect(24, 1216, 1552, 206, CARD, MARK, 3, 10)
+    at = 1258
+    for i, lines in enumerate(steps):
+        c.number(60, at - 9, i + 1, BLUE)
+        for s in lines:
+            c.text(96, at, s, 28, bold=True, room=1464)
+            at += 40
+        at += 8
+    return c
+
+
 PICTURES = {
     "build-parts": parts, "build-switch-can": termination,
     "build-switch-15v": dip, "build-carrier": carrier,
     "build-continuity": continuity, "build-usb-panel": usb_panel,
     "build-usb-can": usb_can,
     "build-voltage": voltage, "build-cables": cables,
+    "build-panel-in": panel_in,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
 }
 

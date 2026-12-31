@@ -47,7 +47,7 @@ def test_both_languages_have_the_same_texts(gen):
     """No label stands in one language only."""
     for table in (gen.PARTS, gen.TERMINATION, gen.DIP, gen.CARRIER,
                   gen.CONTINUITY, gen.VOLTAGE, gen.USB_PANEL, gen.USB_CAN,
-                  gen.CABLES, gen.CASE):
+                  gen.PANEL_IN, gen.CABLES, gen.CASE):
         assert shape(table["en"]) == shape(table["de"])
 
 

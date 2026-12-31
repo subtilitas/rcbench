@@ -289,6 +289,19 @@ schneidet sie auch. Schneide in PLA (Polylactid) sehr langsam und kühle bei
 Bedarf mit Isopropanol oder Spiritus.
 
 ## Das erste Image
+### Das Panel einsetzen
+
+![Das Panel schräg über dem Gehäuse: 1 Schalter ON OFF abschneiden, 2 die lange Seite mit den Flachbandkabeln in die Vertiefung an der Wand mit dem STOP-Taster, 3 die andere Seite absenken und hineindrücken](img/de/build-panel-in.png)
+
+1. Stelle den kleinen Schalter ON OFF an der Rückseite des Panels auf ON und
+   schneide ihn mit einem Seitenschneider ab. Sonst stößt er um etwa 1,3mm an
+   die Wand des Gehäuses.
+2. Halte das Panel schräg, etwa 30 Grad. Setze zuerst die lange Seite mit den
+   Flachbandkabeln und den beiden 12-poligen Steckern in die Vertiefung im
+   Rand. Sie liegt an der Wand mit dem STOP-Taster, gegenüber der XT60-Buchse.
+3. Senke die andere Seite ab und drücke sie hinein.
+4. Befestige das Panel von hinten mit den 4 Schrauben M2,5 × 16mm.
+
 
 Lade das Image, bevor der Carrier seine 15V bekommt. VBUS der USB-Buchse des
 Moduls und das Netz +5V mit J7 sind ein Netz. Trenne deshalb vorher M6 und das

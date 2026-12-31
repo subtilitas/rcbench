@@ -193,11 +193,17 @@ Details: [To the panel](BuildCarrier.md#to-the-panel),
 4. Put an insulating washer under the carrier at each of the 6 places, then
    fasten it with 6 screws M3x6. Do not take longer ones.
 5. Plug in all cables again, as in the cable plan.
-6. Put in the panel: first the side with the ribbon cables into the recess in
-   the rim, then press in the rest. Fasten it from the back with 4 screws
-   M2.5x16.
+6. ![The panel tilted over the case: 1 cut off the switch ON OFF, 2 the long side with the ribbon cables goes into the recess at the wall with the STOP button, 3 lower the other side and press it in](img/build-panel-in.png)
 
-Details: [Screws for the case](BuildCarrier.md#screws-for-the-case)
+   Put in the panel. Its small switch ON OFF was cut off in
+   [step 2](#2-prepare-before-you-solder). Hold the panel tilted, about 30
+   degrees. First put the long side with the ribbon cables into the recess in the
+   rim, at the wall with the STOP button. The two long white connectors are on
+   this side too. Then lower the other side and press it in.
+7. Fasten the panel from the back with 4 screws M2.5x16.
+
+Details: [Screws for the case](BuildCarrier.md#screws-for-the-case),
+[Put in the panel](BuildCarrier.md#put-in-the-panel)
 
 ## What comes next?
 

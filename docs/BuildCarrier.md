@@ -280,6 +280,18 @@ it cuts them too. In PLA (polylactic acid) cut very slowly, and cool with
 isopropanol or spirit where needed.
 
 ## The first image
+### Put in the panel
+
+![The panel tilted over the case: 1 cut off the switch ON OFF, 2 the long side with the ribbon cables goes into the recess at the wall with the STOP button, 3 lower the other side and press it in](img/build-panel-in.png)
+
+1. Set the small switch ON OFF on the rear side of the panel to ON and cut it
+   off with side cutters. Otherwise it hits the wall of the case by about 1.3mm.
+2. Hold the panel tilted, about 30 degrees. First put the long side with the
+   ribbon cables and the two 12-pin headers into the recess in the rim. The
+   recess is at the wall with the STOP button, opposite the XT60 socket.
+3. Lower the other side and press it in.
+4. Fasten the panel from the back with the 4 screws M2.5 × 16mm.
+
 
 Load the image before the carrier gets its 15V. VBUS of the module's USB
 socket and the +5V net with J7 are one net, so disconnect M6 and the panel

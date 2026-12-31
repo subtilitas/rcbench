@@ -202,12 +202,19 @@ Einzelheiten: [Zum Panel](BuildCarrier-de.md#zum-panel),
 4. Unter den Carrier an jede der 6 Stellen eine isolierende Scheibe legen, dann
    mit 6 Schrauben M3x6 festschrauben. Keine längeren nehmen.
 5. Alle Kabel wieder anstecken, wie im Kabelplan.
-6. Das Panel einsetzen: zuerst die Seite mit den Flachbandkabeln in die
-   Vertiefung im Rand, dann den Rest hineindrücken. Von hinten mit 4 Schrauben
-   M2,5x16 befestigen.
+6. ![Das Panel schräg über dem Gehäuse: 1 Schalter ON OFF abschneiden, 2 die lange Seite mit den Flachbandkabeln in die Vertiefung an der Wand mit dem STOP-Taster, 3 die andere Seite absenken und hineindrücken](img/de/build-panel-in.png)
+
+   Das Panel einsetzen. Sein kleiner Schalter ON OFF ist seit
+   [Schritt 2](#2-vorbereiten-bevor-du-lötest) ab. Halte das Panel schräg, etwa
+   30 Grad. Setze zuerst die lange Seite mit den Flachbandkabeln in die
+   Vertiefung im Rand, an der Wand mit dem STOP-Taster. An dieser Seite sitzen
+   auch die zwei langen weißen Stecker. Senke dann die andere Seite ab und
+   drücke sie hinein.
+7. Das Panel von hinten mit 4 Schrauben M2,5x16 befestigen.
 
 Einzelheiten:
-[Schrauben für das Gehäuse](BuildCarrier-de.md#schrauben-für-das-gehäuse)
+[Schrauben für das Gehäuse](BuildCarrier-de.md#schrauben-für-das-gehäuse),
+[Das Panel einsetzen](BuildCarrier-de.md#das-panel-einsetzen)
 
 ## Wie geht es weiter?
 
