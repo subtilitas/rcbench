@@ -4978,7 +4978,7 @@ von dort aus ihre Läufe.
 
 ![FILES mit 4 Nummern: linker Bereich, rechter Bereich, KOPIEREN, ÖFFNEN](img/de/menu-files.png)
 
-Mit FILES räumst du die SD-Speicherkarte auf, ohne Computer. Links und rechts siehst
+Mit FILES räumst du die SD-Speicherkarte auf, ohne Computer. Auf beiden Seiten siehst
 du je einen Ordner. **Das brauchst du:** eine SD-Speicherkarte im Panel.
 
 **So kopierst du eine Datei:**

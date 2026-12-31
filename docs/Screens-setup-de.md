@@ -13,12 +13,12 @@ soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein weiteres Ger�
    Language. Stelle sie mit `>` auf DEUTSCH.
 2. **Speichern.** Tippe unten rechts auf SPEICHERN. Ohne SPEICHERN ist eine Änderung
    nach dem Ausschalten weg.
-3. **Den Platz deines Servos oder Motorreglers,** nur wenn er an J2 steckt: Tippe
-   oben links auf SETUP, dann auf OUTPUTS, und melde ihn dort an
-   ([Outputs](#outputs)). J1 brauchst du nicht anzumelden.
+3. **Den Platz deines Servos oder Motorreglers** am Servo-Port (J2): Tippe oben
+   links auf SETUP, dann auf OUTPUTS, und melde ihn dort an
+   ([Outputs](#outputs)). Am Programmierport (J1) meldest du nichts an.
 
-Mehr brauchst du für das [erste Servo](Servo-de.md#das-servo-zum-ersten-mal-bewegen)
-an J1 nicht.
+[Das erste Servo](FirstServo-de.md) zeigt jeden Schritt mit Bildern, auch das
+Netzteil für den Servo-Port, das du einmal freigibst.
 
 ## Kachel für Kachel
 

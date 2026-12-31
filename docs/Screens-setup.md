@@ -13,12 +13,12 @@ it can stay as it is. You need no other device for it.
    The factory setting is English.
 2. **Save.** After every change tap SAVE at the bottom right. Without SAVE a change is
    gone after the RCbench is switched off.
-3. **The place of your servo or motor controller,** only when it is plugged into J2:
-   tap SETUP at the top left, then OUTPUTS, and assign it there
-   ([Outputs](#outputs)). J1 needs no assignment.
+3. **The place of your servo or motor controller** at the servo port (J2): tap SETUP
+   at the top left, then OUTPUTS, and assign it there ([Outputs](#outputs)). The
+   programming port (J1) needs no assignment.
 
-You need no more than that for the
-[first servo](Servo.md#move-the-servo-for-the-first-time) on J1.
+[Your first servo](FirstServo.md) shows each step with pictures, also the supply of
+the servo port, which you enable once.
 
 ## Tile by tile
 
