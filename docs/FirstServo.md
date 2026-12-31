@@ -7,7 +7,7 @@ it takes.
 
 ## What you need
 
-![The case of the RCbench from the front: on the left the servo port (J2) to move and test servos, on the right the programming port (J1) to change values in the servo. J2 enlarged beside it: the servo plug sits on place 1 at the far left, signal on top, plus in the middle, minus at the bottom](img/first-servo-plug.png)
+![The case of the RCbench from the front: on the left the servo port (J2) to move and test servos, on the right the programming port (J1) to change settings in the servo. J2 enlarged beside it: the servo plug sits on place 1 at the far left, signal on top, plus in the middle, minus at the bottom](img/first-servo-plug.png)
 
 - the finished RCbench with its USB-C charger
 - a servo with a servo horn, so that you see it move. It lies loose on the table.
@@ -51,7 +51,9 @@ Tap SERVO, then LIVE. On this page you move a servo by hand.
    else, tap it and choose J2 SERVO OUTPUTS.
 2. **Set the voltage:** tap SET V, enter 5.0 and tap OK. 5.0V suits most servos.
    Never set more than it says on your servo.
-3. **Plug it in:** plug the servo into the servo port, the place at the far left.
+3. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   **Plug it in:** plug the servo into the servo port, the place at the far left.
    The signal wire (orange, yellow or white) goes on top, minus (brown or black) at
    the bottom. Only on the older carrier V1 is it [the other way
    round](Carrier.md#connectors-j1-and-j2).

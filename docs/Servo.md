@@ -9,14 +9,14 @@ step.
 
 ## Where does the servo go: J1 or J2?
 
-![The PORT list on LIVE: on the left the choice J2 SERVO OUTPUTS and J1-1 to J1-4, beside it the pins of J1 and J2, signal on top](img/servo-port-rbmod.png)
+![The closed RCbench from the front. On the left the XT60 output and the USB-C input. On the right the two connectors for servos: first the servo port (J2) to move and test servos with an adjustable voltage, beside it the programming port (J1) to change settings in the servo, always 5V. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
 Seen from the front, J2 is on the left and J1 on the right.
 
 **Servo port (J2):** here you move and test servos. You set the voltage.
 
-**Programming port (J1):** here you change what is stored in the servo, for example
-its center. It always has 5V.
+**Programming port (J1):** here you change the settings in the servo, for example its
+center. It always has 5V.
 
 **Which voltage?** It is in the data sheet or on the servo. Never set more than
 it says there.
@@ -48,6 +48,10 @@ servo in and move it](FirstServo.md#plug-the-servo-in-and-move-it).
   [a servo at the programming port](Problems.md#a-servo-on-j1-has-no-power).
 - An RCbench wired by hand has no J1 and J2: there you choose the pins on SETUP >
   OUTPUTS, and the programming ports run from the PD mini too.
+
+In PORT you choose the connector on the panel. Beside it you see the pins:
+
+![The PORT list on LIVE: on the left the choice J2 SERVO OUTPUTS and J1-1 to J1-4, beside it the pins of J1 and J2, signal on top](img/servo-port-rbmod.png)
 
 ### More than 6.0V
 

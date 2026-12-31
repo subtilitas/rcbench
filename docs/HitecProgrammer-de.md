@@ -5,11 +5,16 @@
 Auf der Seite HITEC änderst du die Einstellungen, die in einem Hitec-Servo
 gespeichert sind, zum Beispiel Mitte, Endpunkte und Drehrichtung. Du brauchst
 nur das Servo. Stecke am besten eine SD-Speicherkarte ins Panel: Darauf sichert
-die RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst
-du das Servo an J1, auch ein HV-Servo (Hochvolt).
+die RCbench die alten Werte vor dem ersten Schreiben.
 
-Öffne im Menü SERVO, dann HITEC. Tippe zuerst auf PORT und wähle den Platz an
-J1. Wähle dann unter SERIE, was du hast: D-SERIE für Servos wie das D485HW,
+![Ein Servo steckt im Programmierport (J1), dem rechten Anschluss für Servos, auf dem Platz ganz links. Das orange Signalkabel ist oben](img/de/first-servo-program.png)
+
+Stecke das Servo in den Programmierport (J1), Signal (orange, gelb oder weiß)
+nach oben. Nur beim älteren Carrier V1 kommt es nach unten. Auch ein HV-Servo
+(Hochvolt) kommt hierher.
+
+Öffne im Menü SERVO, dann HITEC. Tippe zuerst auf PORT und wähle den Platz,
+zum Beispiel J1-1 ganz links. Wähle dann unter SERIE, was du hast: D-SERIE für Servos wie das D485HW,
 KLASSISCH für HS-5xxx und HS-7xxx. Halte danach VERBINDEN 2s. Weiter:
 [VERBINDEN](#verbinden) und [Ändern](#ändern).
 

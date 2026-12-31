@@ -5,12 +5,16 @@
 Auf der Seite KST änderst du die Einstellungen, die in einem Servo von KST oder
 Chaservo gespeichert sind, zum Beispiel Mitte, Tempo und Drehrichtung. Du
 brauchst nur das Servo. Stecke am besten eine SD-Speicherkarte ins Panel:
-Darauf sichert die RCbench die alten Werte vor dem ersten Schreiben. Auf dem
-Carrier steckst du das Servo an J1, auch ein HV-Servo (Hochvolt), und immer nur
-eines.
+Darauf sichert die RCbench die alten Werte vor dem ersten Schreiben.
+
+![Ein Servo steckt im Programmierport (J1), dem rechten Anschluss für Servos, auf dem Platz ganz links. Das orange Signalkabel ist oben](img/de/first-servo-program.png)
+
+Stecke das Servo in den Programmierport (J1), Signal (orange, gelb oder weiß)
+nach oben. Nur beim älteren Carrier V1 kommt es nach unten. Auch ein HV-Servo
+(Hochvolt) kommt hierher, und immer nur eines.
 
 Öffne im Menü SERVO, dann KST. Tippe zuerst auf die Zeile PORT und wähle den
-Platz an J1, zum Beispiel J1-1. Halte dann VERBINDEN 2s: Das Panel schaltet
+Platz, zum Beispiel J1-1 ganz links. Halte dann VERBINDEN 2s: Das Panel schaltet
 die 5V ein und liest das Servo aus. Bis du n WERTE SCHREIBEN hältst, ändert sich
 im Servo nichts. Weiter:
 [Der Port auf dem Carrier](#der-port-auf-dem-rbmod-carrier) und

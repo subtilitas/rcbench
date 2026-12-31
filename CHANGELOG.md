@@ -12,8 +12,10 @@ history is in git.
   [Build the RCbench](docs/BuildBench.md) link to it. `hardware/carrier/first_servo_pictures.py` draws the pictures on the
   panel's rendered screens.
 - Documentation: [Servo](docs/Servo.md) gives each connector one purpose: the servo port (J2) moves and tests servos, the
-  programming port (J1) changes what is stored in them. It lists every tile of the SERVO page with a picture, what it is for
-  and its connector. The angle node, RUDDER AUTO, the servo node, the labels and the scanner follow as extras.
+  programming port (J1) changes what is stored in them. The first picture shows both on the closed case. The page lists
+  every tile of the SERVO page with a picture, what it is for and its connector. The angle node, RUDDER AUTO, the servo node, the labels and the scanner follow as extras.
+- Documentation: the forewords of the [KST and Chaservo](docs/ServoProgrammer.md) and the [Hitec](docs/HitecProgrammer.md)
+  programmer show a servo plugged into the programming port (J1), signal wire on top.
 - Documentation: the pictures of the open case, its parts, the carrier and the voltage check name the connectors servo port (J2)
   and programming port (J1). In the case J2 stands left of J1, as seen from the front, and no arrow of a label crosses another.
 - Documentation: the page or section of each menu starts with a foreword for beginners, in English and German: what the menu is

@@ -9,14 +9,14 @@ Schritt für Schritt.
 
 ## Wohin mit dem Servo: J1 oder J2?
 
-![Die Liste PORT auf LIVE: links die Auswahl J2 SERVOAUSGÄNGE und J1-1 bis J1-4, rechts daneben die Stifte von J1 und J2, Signal oben](img/de/servo-port-rbmod.png)
+![Die geschlossene RCbench von vorn, links mit dem Ausgang XT60 und dem Eingang USB-C. Rechts die beiden Anschlüsse für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen mit einstellbarer Spannung, daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo, immer 5V. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 Von vorn gesehen sitzt J2 links und J1 rechts.
 
-**Servo-Port (J2):** Hier bewegst und testest du Servos. Die Spannung stellst du
+**Servo-Port (J2):** Hier bewegst und prüfst du Servos. Die Spannung stellst du
 ein.
 
-**Programmierport (J1):** Hier änderst du, was im Servo gespeichert ist, zum
+**Programmierport (J1):** Hier änderst du die Einstellungen im Servo, zum
 Beispiel die Mitte. Er hat immer 5V.
 
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
@@ -51,6 +51,11 @@ bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
   [ein Servo am Programmierport](Problems-de.md#ein-servo-an-j1-hat-keine-spannung).
 - Eine von Hand verdrahtete RCbench hat kein J1 und J2: Dort wählst du die Pins
   auf SETUP > OUTPUTS, und auch die Programmierports hängen am PD mini.
+
+Bei PORT wählst du auf dem Panel den Anschluss. Rechts daneben siehst du die
+Stifte:
+
+![Die Liste PORT auf LIVE: links die Auswahl J2 SERVOAUSGÄNGE und J1-1 bis J1-4, rechts daneben die Stifte von J1 und J2, Signal oben](img/de/servo-port-rbmod.png)
 
 ### Mehr als 6,0V
 

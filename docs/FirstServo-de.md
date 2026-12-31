@@ -7,7 +7,7 @@ Strom es braucht.
 
 ## Was du brauchst
 
-![Das Gehäuse der RCbench von vorn: links der Servo-Port (J2) zum Bewegen und Testen, rechts der Programmierport (J1) zum Ändern der Werte im Servo. Daneben J2 vergrößert: Der Servostecker sitzt auf Platz 1 ganz links, Signal oben, Plus in der Mitte, Minus unten](img/de/first-servo-plug.png)
+![Das Gehäuse der RCbench von vorn: links der Servo-Port (J2) zum Bewegen und Prüfen, rechts der Programmierport (J1) zum Ändern der Einstellungen im Servo. Daneben J2 vergrößert: Der Servostecker sitzt auf Platz 1 ganz links, Signal oben, Plus in der Mitte, Minus unten](img/de/first-servo-plug.png)
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
 - ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem
@@ -15,7 +15,7 @@ Strom es braucht.
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
 
-Zum Bewegen und Testen ist der **Servo-Port (J2)** da. Er ist von vorn gesehen
+Zum Bewegen und Prüfen ist der **Servo-Port (J2)** da. Er ist von vorn gesehen
 der linke. Der Programmierport (J1) rechts daneben bleibt frei.
 
 ## Einmal vorbereiten
@@ -53,7 +53,9 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
    anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
 2. **Spannung einstellen:** Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V
    passen für die meisten Servos. Stelle nie mehr ein, als auf deinem Servo steht.
-3. **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz links.
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz links.
    Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
    schwarz) nach unten. Nur beim älteren Carrier V1 ist es
    [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).

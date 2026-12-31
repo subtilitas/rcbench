@@ -1,5 +1,8 @@
 """The pictures of docs/FirstServo.md, drawn by gen_build_pictures.py.
 
+docs/Servo.md shows first-servo-ports, the pages of the two programmers show
+first-servo-program.
+
 The screens are the files of docs/img and docs/img/de that tools/render_ui.py
 writes, so a changed screen shows as a changed picture here.  Numbers and
 arrows are a layer on top; an arrow comes from the side on which it crosses no
@@ -69,11 +72,56 @@ def legend(c, y, rows, first=1):
 # The two connectors of the case as every picture of it names them, J2 first:
 # seen from the front it is the left one.
 SOCKETS = {
-    "de": (("Servo-Port (J2)", "Servos bewegen und testen"),
-           ("Programmierport (J1)", "Werte im Servo ändern")),
-    "en": (("Servo port (J2)", "move and test servos"),
-           ("Programming port (J1)", "change values in the servo")),
+    "de": (("Servo-Port (J2)", "Servos bewegen und prüfen",
+            "Spannung einstellbar"),
+           ("Programmierport (J1)", "Einstellungen im Servo ändern",
+            "immer 5V")),
+    "en": (("Servo port (J2)", "move and test servos",
+            "adjustable voltage"),
+           ("Programming port (J1)", "change settings in the servo",
+            "always 5V")),
 }
+
+# The connectors in the renders of the closed case, their pixels: the middle
+# of each row in bench_ports.png, and of the enlarged rows of
+# bench_ports_rows.png the part to show and the pins 1 and 4.
+ROWS = ((1020, 756), (1201, 796))
+BIG = (((40, 40, 260, 200), (90, 230)), ((390, 115, 270, 200), (448, 598)))
+
+PORTS = {
+    "de": ("Wohin mit dem Servo?", "Ausgang XT60", "Eingang USB-C"),
+    "en": ("Where does the servo go?", "XT60 output", "USB-C input"),
+}
+
+
+def ports(lang):
+    """The closed case from the front with both connectors named."""
+    title, xt60, usb = PORTS[lang]
+    c = Canvas(1600, 1226, title)
+    top, cut = 80, (0, 90, 1600, 840)
+    c.image(PARTS / "bench_ports.png", 0, top, cut[2], cut[3], cut)
+    down = top - cut[1]
+    for s, x, y, tip in ((xt60, 60, 790, (220, 642)),
+                         (usb, 330, 850, (500, 600))):
+        c.line([(x + 110, y - 32), (tip[0], tip[1] + down)], INK, 3)
+        c.text(x, y, s, 30)
+    for n, (head, first, second) in enumerate(SOCKETS[lang]):
+        x, y, w = 20 + 790 * n, 940, 770
+        (px, py), (part, (one, four)) = ROWS[n], BIG[n]
+        c.arrow((620, 1230)[n], y, px, py + down + 58, 8)
+        c.rect(x, y, w, 270, CARD, MARK, 4, 12)
+        c.image(PARTS / "bench_ports_rows.png", x + 20, y + 58, part[2],
+                part[3], part)
+        for i in range(4):
+            c.text(x + 20 + one - part[0] + (four - one) * i / 3, y + 46,
+                   str(i + 1), 34, bold=True, ha="center", colour=BLUE)
+        at = x + part[2] + 40
+        room = x + w - at - 10
+        c.text(at, y + 96, head, 34, bold=True, room=room)
+        c.text(at, y + 150, first, 28, room=room)
+        c.text(at, y + 196, second, 28, room=room)
+    return c
+
 
 PLUG = {
     "de": ("Hier kommt das Servo hin: J2, ganz links",
@@ -89,25 +137,20 @@ PLUG = {
 def plug(lang):
     """J2 in the case and enlarged, with the plug of the servo."""
     title, front, sig, sig_c, plus, plus_c, minus, minus_c = PLUG[lang]
-    c = Canvas(1600, 940, title)
-    # the render, cut to the case; q canvas units a pixel of the render
-    cut, x, y, q = (170, 470, 1030, 790), 30, 90, 0.92
-    c.image(PARTS / "bench_open.png", x, y, cut[2] * q, cut[3] * q, cut)
-
-    def at(px, py):
-        """A pixel of the render as a place on the canvas."""
-        return x + (px - cut[0]) * q, y + (py - cut[1]) * q
-
-    for (head, s), bx, start, tip in zip(
-            SOCKETS[lang], (170, 600), ((700, 1282), (1060, 1282)),
-            ((925, 1090), (1034, 1056)), strict=True):
-        c.arrow(*at(*start), *at(*tip), 6)
-        c.rect(bx, 830, 410, 96, CARD, MARK, 3, 10)
-        c.text(bx + 205, 870, head, 30, bold=True, ha="center", room=390)
-        c.text(bx + 205, 908, s, 27, ha="center", room=390)
-    c.rect(*at(900, 1036), 74 * q, 48 * q, edge=MARK, line=6, round_=6)
+    c = Canvas(1600, 800, title)
+    x, y, q, cut = 30, 90, 0.6, (0, 90, 1600, 900)
+    c.image(PARTS / "bench_ports.png", x, y, cut[2] * q, cut[3] * q, cut)
+    spots = [(x + px * q, y + (py - cut[1]) * q) for px, py in ROWS]
+    for (head, s, _), bx, start, (px, py) in zip(
+            SOCKETS[lang], (30, 520), (420, 760), spots, strict=True):
+        c.arrow(start, 670, px, py + 42, 6)
+        c.rect(bx, 670, 470, 96, CARD, MARK, 3, 10)
+        c.text(bx + 235, 710, head, 30, bold=True, ha="center", room=450)
+        c.text(bx + 235, 748, s, 27, ha="center", room=450)
+    c.rect(spots[0][0] - 38, spots[0][1] - 36, 76, 72, edge=MARK, line=6,
+           round_=6)
     # J2 enlarged in a frame of the same colour: 4 places of 3 pins each
-    bx, by, w, pitch = 1030, 230, 540, 125
+    bx, by, w, pitch = 1030, 160, 540, 125
     c.rect(bx, by, w, 330, "#dfe5ea", MARK, 6, 14)
     c.text(bx + w / 2, by - 22, front, 32, bold=True, ha="center",
            room=w)
@@ -129,6 +172,46 @@ def plug(lang):
         y0 = by + 400 + j * 66
         c.rect(bx, y0 - 34, 46, 46, colours[j], "white", 3, 6)
         c.pair(bx + 64, y0, head, s, 30, w - 64)
+    return c
+
+
+# A servo plugged into place 1 of a connector: the render, the connector as
+# its index in SOCKETS, and in the render's pixels the start and the tip of
+# the arrow to the plug, the tip of the arrow to its signal wire and the upper
+# left corner of the label of that wire.
+PLUGGED = {
+    "program": ("bench_ports_servo_j1.png", 1, (1290, 130), (1290, 392),
+                (1226, 470), (786, 480)),
+    "servo": ("bench_ports_servo_j2.png", 0, (1060, 130), (1048, 342),
+              (1006, 408), (580, 290)),
+}
+PLUGGED_TEXT = {
+    "de": (("Das Servo steckt im Servo-Port",
+            "Das Servo steckt im Programmierport"),
+           "Platz 1, ganz links", "Signal nach oben",
+           "orange, gelb oder weiß"),
+    "en": (("The servo sits in the servo port",
+            "The servo sits in the programming port"),
+           "place 1, far left", "Signal on top", "orange, yellow or white"),
+}
+
+
+def plugged(what, lang):
+    """The closed case with a servo on place 1 of one connector."""
+    render, n, start, tip, wire, (x, y) = PLUGGED[what]
+    titles, left, signal, colours = PLUGGED_TEXT[lang]
+    c = Canvas(1600, 1280, titles[n])
+    c.image(PARTS / render, 0, 80, 1600, 1200)
+    c.arrow(start[0], start[1] + 80, tip[0], tip[1] + 80, 8)
+    c.rect(start[0] - 230, start[1] - 22, 460, 104, CARD, MARK, 4, 10)
+    c.text(start[0], start[1] + 20, SOCKETS[lang][n][0], 32, bold=True,
+           ha="center", room=440)
+    c.text(start[0], start[1] + 62, left, 30, ha="center", room=440)
+    y += 80
+    c.arrow(x + 370, y + 52, wire[0], wire[1] + 80, 8)
+    c.rect(x, y, 380, 104, CARD, MARK, 4, 10)
+    c.text(x + 190, y + 42, signal, 32, bold=True, ha="center", room=360)
+    c.text(x + 190, y + 84, colours, 30, ha="center", room=360)
     return c
 
 
@@ -393,6 +476,9 @@ def load(lang):
 
 
 PICTURES = {
+    "first-servo-plugged": lambda lang: plugged("servo", lang),
+    "first-servo-ports": ports,
+    "first-servo-program": lambda lang: plugged("program", lang),
     "first-servo-plug": plug,
     "first-servo-way": way,
     "first-servo-supply": lambda lang: once("supply", lang),
