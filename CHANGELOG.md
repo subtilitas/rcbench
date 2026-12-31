@@ -17,6 +17,9 @@ history is in git.
   set; the configurator called it a jumper. The INA228 module with XT90 plugs has a shunt of 500µΩ (print 0m50): NODE SHUNT goes
   to 500µΩ. Both name its limitation: it shows about a third of the real voltage. The pages of the 1.69 node and the angle node say to check the polarity of the cell before it is plugged in.
 - Documentation and panel help: the German glossary and Problem pages speak of the supply voltage where they said Strom.
+- Continuous integration: the step that gets the tags of the released sections
+  fetches `CHANGELOG.md` of each tag and no other file, 4s in place of 107s.
+  It failed when the server sent less than 1,000B/s for 60s.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) says that the INA228
   board with XT90 shows about a third of the real voltage, and power and energy
   too low by the same factor.
