@@ -19,7 +19,8 @@ CARRIER = ROOT / "hardware" / "carrier"
 FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
-OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps")
+OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
+       "first_servo_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -98,4 +99,29 @@ def test_the_pages_show_the_pictures_of_the_script(gen):
         assert {part for part, _ in shown} == {folder}
         assert {name for _, name in shown} == own | {"gehaeuse-teile"}
         for name in gen.PICTURES:
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_first_servo_shows_its_pictures(gen):
+    """The page shows each picture of the first servo, in its language."""
+    own = {name for name in gen.PICTURES if name.startswith("first-servo-")}
+    assert own == set(gen.first_servo_pictures.PICTURES)
+    for page, folder in (("FirstServo.md", "img/"),
+                         ("FirstServo-de.md", "img/de/")):
+        text = (ROOT / "docs" / page).read_text("utf-8")
+        shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+        assert {part for part, _ in shown} == {folder}
+        assert {name for _, name in shown} == own
+
+
+def test_the_first_servo_has_a_line_for_each_number(gen):
+    """Each arrow has its line below, in both languages, on a real screen."""
+    first = gen.first_servo_pictures
+    for table in (first.SOCKETS, first.PLUG, first.WAY, first.ONCE,
+                  first.STEPS, first.LOAD):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(first.MARKS) == set(first.STEPS["en"])
+    for what, (name, marks) in first.MARKS.items():
+        assert len(marks) == len(first.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()

@@ -1,0 +1,126 @@
+# Your first servo
+
+<sub>**English** · [Deutsch](FirstServo-de.md)</sub>
+
+Does my servo work? Here you plug it in, move it by hand and see how much current
+it takes.
+
+## What you need
+
+![The case of the RCbench from the front: on the left the servo port (J2) to move and test servos, on the right the programming port (J1) to change values in the servo. J2 enlarged beside it: the servo plug sits on place 1 at the far left, signal on top, plus in the middle, minus at the bottom](img/first-servo-plug.png)
+
+- the finished RCbench with its USB-C charger
+- a servo with a servo horn, so that you see it move. It lies loose on the table.
+- the voltage your servo takes. It is on the servo or in the data sheet, for
+  example "4.8 to 6V".
+
+The **servo port (J2)** is there to move and test servos. It is the left one, seen
+from the front. The programming port (J1) on its right stays free.
+
+## Prepare once
+
+You do this the first time only. The RCbench remembers it. The servo is not plugged
+in yet.
+
+1. **Switch the RCbench on:** plug the USB-C charger into the wall socket, then
+   its USB-C cable into the RCbench. The start page appears on the panel.
+2. ![The way in 4 steps: SUPPLY on the start page, OPTIONS, PD mini to ON, SAVE](img/first-servo-supply.png)
+
+   **Enable the supply unit:** the servo port gets its voltage from the PD mini, the
+   adjustable supply unit. Tap SUPPLY, then OPTIONS. Push the list up until PD MINI
+   appears. Set PD mini to ON and tap SAVE.
+3. Tap SUPPLY at the top left until you are back on the start page.
+4. ![The way in 4 steps: SETUP on the start page, OUTPUTS, protocol SERVO PWM, J2-1](img/first-servo-outputs.png)
+
+   **Assign the place:** this tells the RCbench that a servo is on J2-1. Tap SETUP,
+   then OUTPUTS. Tap the field under PROTOCOL and choose SERVO PWM. Then tap J2-1.
+   It is the place at the far left.
+5. Tap OUTPUTS at the top left, then SETUP. You are back on the start page.
+
+## The way to LIVE
+
+![The start page with a frame around SERVO, beside it the SERVO page with a frame around LIVE](img/first-servo-way.png)
+
+Tap SERVO, then LIVE. On this page you move a servo by hand.
+
+## Plug the servo in and move it
+
+![LIVE before it is switched on: 1 points at SAFE, 2 at J2-1 in PORT, 3 at SET V, 4 at the green button ARM](img/first-servo-arm.png)
+
+1. **Check the connector:** PORT at the top right reads J2-1. If it reads something
+   else, tap it and choose J2 SERVO OUTPUTS.
+2. **Set the voltage:** tap SET V, enter 5.0 and tap OK. 5.0V suits most servos.
+   Never set more than it says on your servo.
+3. **Plug it in:** plug the servo into the servo port, the place at the far left.
+   The signal wire (orange, yellow or white) goes on top, minus (brown or black) at
+   the bottom. Only on the older carrier V1 is it [the other way
+   round](Carrier.md#connectors-j1-and-j2).
+4. **Switch the servo on:** the top of the screen reads SAFE (at rest, no signal).
+   Take your fingers off the servo. Then hold the green button ARM (switch on) at
+   the bottom for 2 seconds. After that the top reads ARMED (switched on) in red.
+   The servo gets its voltage and moves to its center.
+5. ![LIVE, switched on: 1 points at ARMED, 2 at the drawn servo horn, 3 at the current, 4 at DISARM, 5 at STOP](img/first-servo-live.png)
+
+   **Move it:** put your finger on the drawn servo horn and drag up or down. The
+   real servo follows.
+6. **Look at the current:** it is at the bottom under CURRENT, in amperes (A). It
+   goes up while the servo moves and down again at rest.
+7. **Switch it off:** tap DISARM (switch off) at the bottom. The servo port has no
+   voltage any more.
+8. **Unplug it:** pull the servo's plug off.
+
+**Does the current stay high at rest?** Then something is stuck, or the servo
+pushes against a stop. A servo holds its position even when you do nothing. If it
+has to push against something, it takes a lot of current and gets warm.
+
+**STOP** switches everything off at once. After that hold STOP for 2 seconds to go
+on.
+
+If nothing moves:
+[A servo on J2 does not move](Problems.md#a-servo-on-j2-of-the-rbmod-carrier-does-not-move).
+If your servo needs more than 6.0V: [More than 6.0V](Servo.md#more-than-60v).
+
+## Is the servo healthy?
+
+![SWEEP, switched on: 1 points at the button SWEEP, 2 at the current, 3 at DISARM](img/first-servo-sweep.png)
+
+On the SWEEP page the servo runs evenly back and forth on its own. It shows whether
+the servo runs smoothly, for example after a gear change. The servo is plugged into
+the servo port again, far left.
+
+1. Tap LIVE at the top left. You are back on the SERVO page.
+2. Tap SWEEP. PORT reads J2-1, SET V your voltage.
+3. Hold ARM at the bottom for 2 seconds.
+4. Tap SWEEP on the right. The servo starts to run.
+5. Look and listen: no wobble, no trembling, no catching. If it always jumps at the
+   same place, the potentiometer is usually worn. That is a small variable resistor
+   in the servo. It tells the electronics where the servo horn is.
+6. Tap DISARM.
+
+**Tip:** how much current is normal differs from servo to servo. Best compare it
+with a second one of the same type.
+
+## Tip: check the servo under load
+
+![A servo is held to the table with a clamp. A full water bottle of 1.5kg hangs on its extended servo horn: hole at 2cm 3kg·cm, at 5cm 7.5kg·cm, at 10cm 15kg·cm](img/first-servo-load.png)
+
+Extend the servo horn with a strip that has holes, hang a full 1.5-liter bottle on
+it and run SWEEP. If the servo slips or jumps only with the bottle, a tooth of its
+gears is usually broken.
+
+So that nothing breaks:
+
+- **Hole:** stay below the torque in the data sheet. It holds for the voltage that
+  stands beside it. Use less water for a small servo.
+- **Way:** on SWEEP set Range to 30% and Speed to 0.20Hz under OPTIONS before you
+  switch on. Then it lifts the bottle slowly and not too far. Afterwards set them
+  back to 80% and 0.50Hz.
+- **Order:** first hold ARM, then hang the bottle on, then SWEEP. At the end tap
+  PAUSE, take the bottle off, then DISARM. Without voltage the servo does not hold
+  the bottle.
+- **Keep your feet away.** If the servo gets stuck, press STOP at once.
+
+## What comes next?
+
+The [list of all tiles](Servo.md#what-else-servo-does) shows what else SERVO does,
+each with a picture.

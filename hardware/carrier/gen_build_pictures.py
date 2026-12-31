@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-r"""Draw the pictures of docs/BuildBench.md, in English and German.
+r"""Draw the pictures of docs/BuildBench.md and docs/FirstServo.md.
 
     uv run --with matplotlib==3.10.8 python \
         hardware/carrier/gen_build_pictures.py [--check] [NAME ...]
 
-Writes docs/img/NAME.png and docs/img/de/NAME.png, 1600 pixels wide.  NAME is
-one of the names in PICTURES; without a name all are drawn.  --check draws
-into memory and exits 1 when a picture differs from its file.  --out takes
-another folder than docs/img.
+Writes docs/img/NAME.png in English and docs/img/de/NAME.png in German, 1600
+pixels wide.  NAME is one of the names in PICTURES; without a name all are
+drawn.  --check draws into memory and exits 1 when a picture differs from its
+file.  --out takes another folder than docs/img.
 
 The photos of boards are renders of hardware/mechanical/renders, shown
 unchanged: arrows and texts are a layer on top.  The two measuring pictures
 stand on images/pads-top.png, and their rings take the places of the pads from
 kicad/rbmod.kicad_pcb, so gen_pad_maps.py runs first when the board changes.
+The pictures of docs/FirstServo.md are in first_servo_pictures.py and show
+screens of docs/img, so tools/render_ui.py runs first when a screen changes.
 A text that does not fit its box or column ends the run with an error.
 
 SPDX-License-Identifier: MIT
@@ -25,6 +27,7 @@ import io
 import pathlib
 import sys
 
+import first_servo_pictures
 import gen_pad_maps as maps
 from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
 from PIL import Image
@@ -1046,6 +1049,7 @@ PICTURES = {
     "build-voltage": voltage, "build-cables": cables,
     "build-panel-in": panel_in,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
+    **first_servo_pictures.PICTURES,
 }
 
 

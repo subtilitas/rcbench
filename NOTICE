@@ -8,8 +8,9 @@ hardware/ (board and pin documents, part lists, the component research, the 3D
 models, the KiCad module library, the carrier's design and production files,
 their renders and the scripts that draw them) and docs/Carrier.md,
 docs/Carrier-de.md, docs/BuildCarrier.md, docs/BuildCarrier-de.md,
-docs/BuildBench.md and docs/BuildBench-de.md with its pictures; see
-hardware/LICENSE. In
+docs/BuildBench.md and docs/BuildBench-de.md with its pictures, and the
+pictures first-servo-*.png of docs/FirstServo.md in docs/img/ and docs/img/de/;
+see hardware/LICENSE. In
 hardware/mechanical/, M5Stack's Dial mesh, the two Dial STEP files fitted to
 it and _font.py keep the MIT licence.
 
