@@ -640,7 +640,7 @@ const parts: Part[] = [
         'The board carries an INA228 or an INA238. The bench reads the INA228 only and refuses an INA238 (ID 0x238x).',
         'Die Platine trägt einen INA228 oder einen INA238. Der Prüfstand liest nur den INA228 und weist einen INA238 ab (ID 0x238x).',
       ), { id: 'matek', page: 'https://www.mateksys.com/?portfolio=i2c-ina-bm', only: { ina228Board: 'matek' } }),
-      buy(null, t('INA228 module, XT90', 'INA228-Modul, XT90'), t('With 2 XT90 plugs, board print BIFRC V1.1, header print L A V G 5. The shunt has the print 0m50: 500µΩ, not the 200µΩ the settings start with. Measured on the bench, this board shows about a third of the real voltage. Its supply is 3.3V on V, not 5V. The maker is not known.', 'Mit 2 XT90-Steckern, Aufdruck der Platine BIFRC V1.1, Aufdruck der Leiste L A V G 5. Auf dem Shunt steht 0m50: 500µΩ, nicht die voreingestellten 200µΩ. Am Prüfstand gemessen zeigt diese Platine etwa ein Drittel der echten Spannung. Die Versorgung ist 3,3V an V, nicht 5V. Der Hersteller ist nicht bekannt.'), { id: 'xt90', only: { ina228Board: 'xt90' } }),
+      buy(null, t('INA228 module, XT90', 'INA228-Modul, XT90'), t('With 2 XT90 plugs, board print BIFRC V1.1, header print L A V G 5. Shunt 500µΩ (print 0m50). It shows about a third of the real voltage. Its supply is 3.3V on V, not 5V. The maker is not known.', 'Mit 2 XT90-Steckern, Aufdruck der Platine BIFRC V1.1, Aufdruck der Leiste L A V G 5. Shunt 500µΩ (Aufdruck 0m50). Es zeigt etwa ein Drittel der echten Spannung. Die Versorgung ist 3,3V an V, nicht 5V. Der Hersteller ist nicht bekannt.'), { id: 'xt90', only: { ina228Board: 'xt90' } }),
     ],
     src: guide('parts'),
   },
@@ -1857,7 +1857,7 @@ const checks: Check[] = [
   },
   {
     id: 'panel-terminals', kind: 'note',
-    text: t('Panel: the 4-pin CAN header H11 has the print CAN with L, H, GND and 5V. CAN H, CAN L and GND take wires 1 to 3. The pin 5V is the 5V rail of the board and takes no wire: the panel runs from its USB-C charger. The heartbeat is the pin IO28 of the 12-pin header P3. The 120Ω termination is the resistor H5 beside the print CAN, soldered at the factory: there is nothing to set. The slide switch at the print ON OFF sits on ON.', 'Panel: Die 4-polige CAN-Buchse H11 trägt den Aufdruck CAN mit L, H, GND und 5V. CAN H, CAN L und GND bekommen die Drähte 1 bis 3. Der Pin 5V ist die 5-V-Schiene der Platine und bekommt keinen Draht: Das Panel läuft an seinem USB-C-Ladegerät. Der Heartbeat ist der Pin IO28 der 12-poligen Buchse P3. Der 120-Ω-Abschluss ist der Widerstand H5 neben dem Aufdruck CAN, ab Werk eingelötet: Dort ist nichts einzustellen. Der Schiebeschalter am Aufdruck ON OFF steht auf ON.'),
+    text: t('Panel: the 4-pin CAN header H11 has the print CAN with L, H, GND and 5V. CAN H, CAN L and GND take wires 1 to 3. The pin 5V is the 5V rail of the board and takes no wire: the panel runs from its USB-C charger. The heartbeat is the pin IO28 of the 12-pin header P3. The 120Ω termination is the resistor H5, soldered at the factory: nothing to set. The slide switch at the print ON OFF sits on ON.', 'Panel: Die 4-polige CAN-Buchse H11 trägt den Aufdruck CAN mit L, H, GND und 5V. CAN H, CAN L und GND bekommen die Drähte 1 bis 3. Der Pin 5V ist die 5-V-Schiene der Platine und bekommt keinen Draht: Das Panel läuft an seinem USB-C-Ladegerät. Der Heartbeat ist der Pin IO28 der 12-poligen Buchse P3. Der 120-Ω-Abschluss ist der Widerstand H5, ab Werk eingelötet: nichts einzustellen. Der Schiebeschalter am Aufdruck ON OFF steht auf ON.'),
     when: null, src: P4_SCHEMATIC,
   },
   {
@@ -2146,8 +2146,8 @@ const checks: Check[] = [
   {
     id: 'node-xt90-shunt', kind: 'note',
     text: t(
-      `INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement). Its shunt has the print 0m50. Set ${EN.SET_PNODE_UOHM} (50 to 10,000µΩ, 200µΩ by default) to 500µΩ on the panel or in the SETUP of the node: at 200µΩ the current reads 2.5 times too high. Measured on the bench, this board shows about a third of the real voltage. ${EN.NS_TX_ADDR} is AUTO by default and finds 0x40 to 0x4F.`,
-      `INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers). Auf seinem Shunt steht 0m50. Stelle ${DE.SET_PNODE_UOHM} (50 bis 10.000µΩ, werkseitig 200µΩ) am Panel oder im SETUP des Moduls auf 500µΩ: Bei 200µΩ ist der angezeigte Strom 2,5-mal zu hoch. Am Prüfstand gemessen zeigt diese Platine etwa ein Drittel der echten Spannung. ${DE.NS_TX_ADDR} steht werkseitig auf AUTO und findet 0x40 bis 0x4F.`,
+      `INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement) and the shunt print 0m50. Set ${EN.SET_PNODE_UOHM} (50 to 10,000µΩ, 200µΩ by default) to 500µΩ on the panel or in the SETUP of the node. This board shows about a third of the real voltage. ${EN.NS_TX_ADDR} is AUTO by default and finds 0x40 to 0x4F.`,
+      `INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers) und den Shunt-Aufdruck 0m50. Stelle ${DE.SET_PNODE_UOHM} (50 bis 10.000µΩ, werkseitig 200µΩ) am Panel oder im SETUP des Moduls auf 500µΩ. Diese Platine zeigt etwa ein Drittel der echten Spannung. ${DE.NS_TX_ADDR} steht werkseitig auf AUTO und findet 0x40 bis 0x4F.`,
     ),
     when: all(PNODE, XT90_BOARD), src: OWNER,
   },
