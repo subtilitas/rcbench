@@ -2717,7 +2717,7 @@ never plug a battery in there. J1 has a fixed 5V of its own.
 First enable the supply unit once: open OPTIONS, set the row PD mini under PD
 MINI to ON, SAVE. Then set the voltage, plug your device in and hold OUTPUT ON
 for 2s. For a servo, go on at
-[SERVO](Servo.md#move-the-servo-for-the-first-time): there ARM (switch on)
+[SERVO](FirstServo.md#plug-the-servo-in-and-move-it): there ARM (switch on)
 switches the voltage on too. Above 6.0V SERVO asks first.
 
 SUPPLY sets, switches and records the PD mini programmable supply, a

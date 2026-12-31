@@ -2,27 +2,21 @@
 
 <sub>**English** · [Deutsch](Servo-de.md)</sub>
 
-SERVO moves a servo, measures its current and sets servos up. First you decide
-which connector your servo goes to.
+SERVO moves a servo, measures its current and sets servos up.
+
+First time here? [Your first servo](FirstServo.md) shows it with pictures, step by
+step.
 
 ## Where does the servo go: J1 or J2?
 
 ![The PORT list on LIVE: on the left the choice J2 SERVO OUTPUTS and J1-1 to J1-4, beside it the pins of J1 and J2, signal on top](img/servo-port-rbmod.png)
 
-J1 and J2 are at the bottom of the case, on the right as seen from the front.
-J2 is the left one of the two, J1 the right one; on the panel they stand one
-above the other here. Each has 4 places for servo
-plugs, 1 to 4 from left to right.
+Seen from the front, J2 is on the left and J1 on the right.
 
-**J1: fixed 5V.** For the quick test whether a servo runs, and for programming
-servos. The 5V cannot be changed. All 4 places are programming ports. Only the
-servo at the place you select moves. The highest current J1 delivers is not
-measured.
+**Servo port (J2):** here you move and test servos. You set the voltage.
 
-**J2: adjustable voltage.** Here you set what your servo needs, for example
-6.0V, 7.4V or 8.4V. The range is 1V to about 14V. Modern HV (high-voltage)
-servos belong here. All servos on J2 get the same voltage, and 3A at most
-together. Only for programming does an HV servo go to J1 too.
+**Programming port (J1):** here you change what is stored in the servo, for example
+its center. It always has 5V.
 
 **Which voltage?** It is in the data sheet or on the servo. Never set more than
 it says there.
@@ -31,55 +25,67 @@ it says there.
 the older carrier V1 does it go at the bottom
 ([V1 or V2](Carrier.md#connectors-j1-and-j2)).
 
-### Prepare once, for J2 only
+Go on: [prepare the servo port once](FirstServo.md#prepare-once), then [plug the
+servo in and move it](FirstServo.md#plug-the-servo-in-and-move-it).
 
-J1 works without preparation. J2 needs two settings, which stay stored:
+### Details
 
-1. **Switch the supply unit on:** open SUPPLY > OPTIONS from the menu. Under
-   PD MINI set the row PD mini to ON and tap SAVE. The PD mini is the supply
-   unit of J2.
-2. **Assign the place:** open SETUP > OUTPUTS from the menu. Choose the
-   protocol SERVO PWM and tap the place of your servo, J2-1 to J2-4. Before
-   that the place gets no signal.
+- Each port has 4 places for servo plugs, 1 to 4 from left to right. The panel
+  calls them J2-1 to J2-4 and J1-1 to J1-4.
+- **Servo port:** 1V to about 14V. All servos on it get the same voltage, and 3A at
+  most together. You assign each place once on SETUP > OUTPUTS.
+- **Programming port:** only the place you select in PORT works. For programming an
+  HV (high-voltage) servo goes here too. The highest current it delivers is not
+  measured.
+- A servo that takes 5V can also be moved at the programming port, without
+  preparation: tap PORT on LIVE and choose the place, for example `J1-1 PROG PORT`.
+- With J2-1 assigned, J1-4 cannot be selected (J1-3 on the carrier V1). Take
+  another place then.
+- Each time the RCbench is switched on, SET V is back at 6.0V. SET A beside it is
+  the highest current, 2A from the factory.
+- If nothing moves:
+  [a servo at the servo port](Problems.md#a-servo-on-j2-of-the-rbmod-carrier-does-not-move),
+  [a servo at the programming port](Problems.md#a-servo-on-j1-has-no-power).
+- An RCbench wired by hand has no J1 and J2: there you choose the pins on SETUP >
+  OUTPUTS, and the programming ports run from the PD mini too.
 
-With J2-1 assigned, J1-4 cannot be selected (J1-3 on the carrier V1). Take
-another place then.
+### More than 6.0V
 
-### Move the servo for the first time
+Modern HV servos need 7.4V or 8.4V, for example. The panel asks twice for that:
 
-1. Open SERVO from the menu, then LIVE. The top of the screen reads SAFE (at
-   rest, no signal).
-2. Tap PORT at the top right. Choose `J2 SERVO OUTPUTS` or the place on J1, for
-   example `J1-1 PROG PORT`.
-3. J2 only: tap SET V and enter the voltage. The factory setting is 6.0V.
-   If you go above it, the panel shows HV SERVOS ONLY: hold the button there for
-   2s. SET A beside it is the highest current, 2A from the factory.
-4. Plug the servo in. There is no voltage yet.
-5. J2 above 6.0V only: tap the red row PD MINI. HV SERVOS ONLY appears once
-   more: hold for 2s, and the voltage is on.
-6. Hold ARM (switch on) for 2s. The servo moves to its center. Drag along the
-   arc, and it follows.
-7. Tap DISARM (switch off). Signal and voltage are off again.
-
-If it does not move:
-[a servo on J2](Problems.md#a-servo-on-j2-of-the-rbmod-carrier-does-not-move),
-[a servo on J1](Problems.md#a-servo-on-j1-has-no-power).
-
-All this holds for the RCbench with the carrier. One wired by hand has no J1
-and J2: there you choose the pins on SETUP > OUTPUTS, and the programming ports
-run from the PD mini too.
+1. Tap SET V and enter the voltage. The panel shows HV SERVOS ONLY: hold the button
+   there for 2s.
+2. Plug the servo into the servo port. There is no voltage yet.
+3. Tap the red row PD MINI. HV SERVOS ONLY appears once more: hold for 2s, and the
+   voltage is on.
+4. Hold ARM (switch on) for 2s. Go on as on
+   [Your first servo](FirstServo.md#plug-the-servo-in-and-move-it).
 
 ## What else SERVO does
 
-| You want to | Tile | Section |
-| --- | --- | --- |
-| run a servo back and forth | SWEEP | [Sweep and SPEED](#sweep-and-speed) |
-| check a servo, for example after a gear change | TEST | [Automatic test](#automatic-test) |
-| know where an installed servo hits a stop | LIMIT RUN | [Installed mechanical limit](#installed-mechanical-limit) |
-| measure the deflection of a control surface in ° and mm | RUDDER | [Rudder deflection](#rudder-deflection) |
-| have the deflection set in the servo, servo on J1 | RUDDER AUTO | [AUTO end points](#auto-end-points) |
-| set all servos of a model | PLANE | [Planes](Planes.md) |
-| program a servo | KST, HITEC | [KST and Chaservo](ServoProgrammer.md), [Hitec](HitecProgrammer.md) |
+![The SERVO page with all its tiles](img/servo-hub-rbmod.png)
+
+| Picture | What you do there |
+| --- | --- |
+| ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Your first servo](FirstServo.md) |
+| ![SWEEP with its button SWEEP](img/servo-sweep-first-rbmod.png) | **SWEEP**: the servo runs back and forth on its own. It shows whether the servo runs smoothly. Connector: servo port. [Is the servo healthy?](FirstServo.md#is-the-servo-healthy) |
+| ![TEST before its start](img/servo-test.png) | **TEST**: checks a servo at several voltages one after the other, for example after a gear change, and says whether it passed. Connector: servo port. [Automatic test](#automatic-test) |
+| ![LIMIT RUN before its start](img/servo-limrun-ready.png) | **LIMIT RUN**: finds where an installed servo hits a stop. Connector: servo port. [Installed limit](#installed-mechanical-limit) |
+| ![RUDDER with the deflection in degrees and millimeters](img/servo-rudder.png) | **RUDDER**: shows how far a control surface deflects, in degrees and in millimeters. Connector: servo port. To measure you need the angle node, see Extras. [Rudder deflection](#rudder-deflection) |
+| ![PLANE with the drawing of a glider and its servos](img/plane-edit.png) | **PLANE**: set all servos of a model one after the other and compare left with right. Connector: programming port, 4 servos at once. You need an SD card in the panel. [Planes](Planes.md) |
+| ![KST with a servo at the programming port](img/servo-kst-rbmod.png) | **KST**: read and change the settings stored in a KST or Chaservo servo, for example its center and direction. Connector: programming port. [KST and Chaservo](ServoProgrammer.md) |
+| ![HITEC with a servo read out](img/servo-hitec-read.png) | **HITEC**: the same for Hitec servos. Connector: programming port. [Hitec](HitecProgrammer.md) |
+
+### Extras
+
+These need extra devices. Leave them out at the start.
+
+| Picture | What you do there |
+| --- | --- |
+| ![The screen of the angle node with the deflection](img/rnode-angle.png) | **Angle node**: a small Bluetooth device that you clamp to the control surface. It measures the angle. With the angle node LIVE shows the measured angle too. [The angle node](Nodes-angle.md) |
+| ![RUDDER AUTO before its start](img/servo-rudder-auto-rbmod.png) | **RUDDER AUTO**: you enter the deflection you want, and the RCbench sets it in a KST, Chaservo or Hitec servo. Connector: programming port, plus the angle node. [Have the deflection set](#auto-end-points) |
+| ![SERVO NODE with the places S1 to S9](img/snode.png) | **SERVO NODE**: an extra device with 9 more places for servos, over Bluetooth. You plug the servos into the node. [The servo node](RemoteServo.md) |
+| ![The SERVO LABEL list](img/servo-label-rows.png) | **Labels and scanner**: every servo gets a number. A label printer prints it, a scanner reads it back, and the RCbench files the results under the servo. No tile of its own: OPTIONS on the SERVO page. [Labels](#labelled-servos-filing) |
 
 From here on the page describes each procedure in detail.
 

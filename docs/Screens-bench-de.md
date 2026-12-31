@@ -2933,7 +2933,7 @@ ein Ausgang: Stecke dort nie einen Akku an. J1 hat eigene, feste 5V.
 Zuerst schaltest du das Netzteil einmal frei: OPTIONEN öffnen, unter PD MINI
 die Zeile PD mini auf EIN stellen, SPEICHERN. Dann stellst du die Spannung ein,
 steckst dein Gerät an und hältst AUSGANG EIN 2s. Für ein Servo geht es auf
-[SERVO weiter](Servo-de.md#das-servo-zum-ersten-mal-bewegen): Dort schaltet ARM
+[SERVO weiter](FirstServo-de.md#das-servo-anstecken-und-bewegen): Dort schaltet ARM
 (einschalten) die Spannung mit ein. Über 6,0V fragt SERVO vorher nach.
 
 SUPPLY stellt den PD mini ein, schaltet ihn und zeichnet seine Messwerte
