@@ -17,6 +17,9 @@ two.
 New here? [The words of RCbench](Glossary.md) explains the words you meet
 first; you need no knowledge of electronics for it.
 
+Is the RCbench built and switched on? Then go on with
+[your first servo](FirstServo.md).
+
 Three doors lead on: [Build](#build), [Use](#use) and [Develop](#develop). If
 something does not work: [Problems and solutions](Problems.md).
 
@@ -51,6 +54,7 @@ way.
 
 | Task | Page |
 | --- | --- |
+| Plug in and move the first servo, step by step with pictures | [Your first servo](FirstServo.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |

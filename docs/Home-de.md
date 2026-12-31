@@ -18,6 +18,9 @@ Neu hier? [Die Begriffe der RCbench](Glossary-de.md) erklärt die Wörter,
 denen du zuerst begegnest; Vorkenntnisse in Elektronik brauchst du dafür
 nicht.
 
+Die RCbench ist aufgebaut und eingeschaltet? Dann kommt
+[das erste Servo](FirstServo-de.md).
+
 Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 [Entwickeln](#entwickeln). Wenn etwas nicht funktioniert:
 [Probleme und Lösungen](Problems-de.md).
@@ -53,6 +56,7 @@ Konfigurator.
 
 | Aufgabe | Seite |
 | --- | --- |
+| Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Das erste Servo](FirstServo-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |

@@ -218,9 +218,13 @@ Einzelheiten:
 
 ## Wie geht es weiter?
 
-Die RCbench ist aufgebaut. Weiter geht es auf der Seite
-[Erster Lauf](FirstRun-de.md#schnellstart), im Schnellstart ab Punkt 6. Klappt
-etwas nicht: [Probleme und Lösungen](Problems-de.md).
+Die RCbench ist aufgebaut. Schalte sie ein. Erscheint die Startseite mit den
+Kacheln, kommt als Nächstes [das erste Servo](FirstServo-de.md): Schritt für
+Schritt mit Bildern. Klappt etwas nicht:
+[Probleme und Lösungen](Problems-de.md).
+
+Wer nachmessen will, findet jede Prüfung auf der Seite
+[Erster Lauf](FirstRun-de.md).
 
 ## Unterwegs mit der RCbench
 
