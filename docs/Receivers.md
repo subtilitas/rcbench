@@ -2,8 +2,15 @@
 
 <sub>**English** · [Deutsch](Receivers-de.md)</sub>
 
-Connecting a receiver to the bench and reading its output on the RECEIVER
-screen.
+RECEIVER shows the channels your receiver puts out and whether its signal
+arrives. If you want, the receiver also moves servos on J2 with them. You need
+a receiver that is bound to your transmitter and puts out S.BUS, SUMD, CRSF, EX
+Bus or PPM, and a servo cable. On the carrier it goes to J1 and gets a fixed 5V
+there: check in its data sheet first that it takes 5V.
+
+First choose the place it is plugged into, J1-1 to J1-4. Then choose AUTO as
+the bus: the RCbench finds the kind of signal itself. Step by step:
+[Connect a receiver](#connect-a-receiver).
 
 ## Support
 

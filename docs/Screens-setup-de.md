@@ -2,8 +2,20 @@
 
 <sub>[English](Screens-setup.md) · **Deutsch**</sub>
 
-Die Seiten hinter den Kacheln von SETUP: die Einstellungen, WLAN, die Ausgänge
-und die Updates. Das Band, die Halte-Tasten und die anderen gemeinsamen Teile
+In SETUP legst du einmal fest, was an der RCbench steckt und wie sie sich
+verhalten soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein
+weiteres Gerät. Stelle zuerst unter PANEL die Sprache ein und tippe auf
+SPEICHERN: Ohne SPEICHERN ist eine Änderung nach dem Ausschalten weg.
+
+| Du willst | Kachel |
+| --- | --- |
+| ein Servo oder einen Motorregler an J2 anmelden | [OUTPUTS](#outputs) |
+| sehen, wo J1 und J2 sitzen und wie herum der Stecker gehört | [LAYOUT](#layout) |
+| ein Modul verbinden, zum Beispiel das Winkelmodul | [WIRELESS](#wireless-search) |
+| Aufzeichnungen über WLAN holen | [WI-FI](#wlan) |
+| neue Software aufspielen | [UPDATES](#updates) |
+
+Das Band, die Halte-Tasten und die anderen gemeinsamen Teile
 stehen in [Bildschirme](Screens-de.md), die Seiten, die ansteuern, messen und
 aufzeichnen, in [Bildschirme: Arbeiten am Prüfstand](Screens-bench-de.md).
 
@@ -4278,6 +4290,16 @@ Aktuelle Einschränkungen:
   `SHA256SUMS` heißen, lässt sich nicht laden.
 
 ## Outputs
+
+Auf OUTPUTS meldest du an, was an J2 steckt: ein Servo oder ein Motorregler.
+Ohne Anmeldung bekommt der Platz kein Signal. J1 brauchst du nicht anzumelden.
+Die RCbench muss auf SAFE (Ruhezustand, kein Signal) stehen.
+
+Wähle zuerst als Protokoll die Signalart: SERVO PWM für ein Servo, MOTOR PWM
+oder eine Zeile mit DSHOT für einen Motorregler. Tippe dann auf den Platz, zum
+Beispiel J2-1. Die RCbench merkt sich das auch nach dem Ausschalten. Weiter
+geht es mit dem [ersten Servo](Servo-de.md#das-servo-zum-ersten-mal-bewegen)
+oder mit [Motor & ESC](Screens-bench-de.md#motor--esc).
 
 Öffne OUTPUTS über die Kachel unter SETUP, die Zeile ZIEL auf MOTOR & ESC, den
 ersten Eintrag der PORT-Liste von SERVO, solange kein Pin als SERVO PWM gebunden

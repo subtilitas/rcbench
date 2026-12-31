@@ -19,6 +19,21 @@ SETUP in [Bildschirme: SETUP](Screens-setup-de.md).
 
 ![Motor und ESC](img/de/motor-plot.png)
 
+MOTOR & ESC lässt einen Motor laufen und zeichnet Spannung, Strom, Leistung und
+Drehzahl auf. Unter PROGRAMMIEREN stellst du den ESC ein, das ist der
+Motorregler. Du brauchst einen fest montierten Motor, seinen Motorregler und
+dessen Akku: Den Strom für den Motor liefert der Akku, nicht die RCbench. Für
+Spannung, Strom und Leistung brauchst du zusätzlich das
+[Leistungsmodul](Nodes-de.md), ein kleines Messgerät in der Akkuleitung, das
+seine Werte per Bluetooth sendet. Nimm für die ersten Versuche den Propeller
+ab.
+
+Wähle zuerst auf [OUTPUTS](Screens-setup-de.md#outputs), an welchem Platz von
+J2 der Motorregler steckt und welche Signalart er versteht, zum Beispiel MOTOR
+PWM. Für die Drehzahl nimmst du DSHOT300 BIDIR, wenn dein Regler das kann. Dann
+hältst du ARM (einschalten) 2s und bewegst den Gasregler. DISARM (ausschalten)
+hält den Motor an.
+
 MOTOR & ESC hat oben zwei Aufgaben: LIVE und PROGRAMMIEREN. Jede
 Registerkarte ist 150 x 40px groß und beginnt bei y 8 des Inhalts; die
 Seite darunter beginnt bei y 56. Die Menükachel öffnet immer LIVE. Tippe
@@ -1244,6 +1259,10 @@ ESC-Werten und öffnen kein Tastenfeld.
 
 ![Der SERVO-Hub](img/de/servo-hub.png)
 ![LIVE](img/de/servo.png)
+
+Zum ersten Mal hier? [Wohin mit dem Servo: J1 oder
+J2?](Servo-de.md#wohin-mit-dem-servo-j1-oder-j2) erklärt die Anschlüsse, die
+Spannung und die ersten Schritte.
 
 SERVO öffnet auf seinem Hub: oben über die ganze Breite die Kachel MODELL,
 1004 x 96px bei x 10 und y 10 des Bildschirms, darunter neun Kacheln von
@@ -2905,6 +2924,17 @@ Aktuelle Einschränkungen:
 
 ![Netzteil](img/de/supply.png)
 
+SUPPLY ist das einstellbare Netzteil der RCbench. Du stellst Spannung und
+höchsten Strom ein und siehst, was fließt. Auf dem Carrier versorgt es J2 und
+die XT60-Buchse mit 1V bis etwa 14V und höchstens 3A. Die XT60-Buchse ist nur
+ein Ausgang: Stecke dort nie einen Akku an. J1 hat eigene, feste 5V.
+
+Zuerst schaltest du das Netzteil einmal frei: OPTIONEN öffnen, unter PD MINI
+die Zeile PD mini auf EIN stellen, SPEICHERN. Dann stellst du die Spannung ein,
+steckst dein Gerät an und hältst AUSGANG EIN 2s. Für ein Servo geht es auf
+[SERVO weiter](Servo-de.md#das-servo-zum-ersten-mal-bewegen): Dort schaltet ARM
+(einschalten) die Spannung mit ein. Über 6,0V fragt SERVO vorher nach.
+
 SUPPLY stellt den PD mini ein, schaltet ihn und zeichnet seine Messwerte
 auf. Der PD mini ist ein programmierbares Netzteil und USB-PD-Trigger
 (USB Power Delivery), gesteuert über UART (Universal Asynchronous
@@ -3398,6 +3428,9 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 ![Receiver](img/de/analyser.png)
 
+RECEIVER zeigt, welche Kanäle dein Empfänger ausgibt. Was du brauchst und wo er
+angesteckt wird: [Empfängerbusse](Receivers-de.md).
+
 ### Durchleitung auf die PWM-Ausgänge
 
 ![ROHDATEN mit der Durchleitung LIVE](img/de/analyser-pass-rbmod.png)
@@ -3629,6 +3662,18 @@ Kanäle sind dann keine gültigen Steuereingaben.
 ## Logs
 
 ![Der Dateibrowser](img/de/logs.png)
+
+LOGS zeigt, was die RCbench aufgezeichnet hat. Jeder Lauf ist eine CSV-Datei
+auf der SD-Speicherkarte. Du siehst ihn als Grafik und kannst bis zu 4 Läufe
+vergleichen, zum Beispiel ein Servo vor und nach dem Fetten. Du brauchst nur
+eine SD-Speicherkarte mit FAT32 oder exFAT im Panel: Aufgezeichnet wird dann von
+selbst.
+
+Wähle zuerst oben den Ordner: BENCH für Läufe mit ARM (einschalten) und mit dem
+Netzteil, USER für TEST, LIMIT RUN und RUDER AUTO. Tippe auf eine Datei, dann
+auf ÖFFNEN. Am Computer geht es mit dem
+[Log-Viewer im Browser](#log-viewer-im-browser). Kopieren und umbenennen kannst
+du unter [FILES](#files).
 
 Öffne eine Datei auf der Karte. Eine Laufdatei des Prüfstands öffnet die
 Grafik mit den Spalten ihrer Art; jede andere CSV öffnet zuerst die

@@ -2,8 +2,20 @@
 
 <sub>**English** · [Deutsch](Screens-setup-de.md)</sub>
 
-The screens behind the tiles of SETUP: the settings, Wi-Fi, the outputs and
-the updates. The band, the holds and the other parts every screen shares are in
+In SETUP you tell the RCbench once what is connected and how it should behave.
+Most of it can stay as it is. You need no other device for it. First set the
+language under PANEL and tap SAVE: without SAVE a change is gone after the
+RCbench is switched off.
+
+| You want to | Tile |
+| --- | --- |
+| assign a servo or an ESC (electronic speed controller) to J2 | [OUTPUTS](#outputs) |
+| see where J1 and J2 are and which way round the plug goes | [LAYOUT](#layout) |
+| connect a node, for example the angle node | [WIRELESS](#wireless-search) |
+| fetch recordings over Wi-Fi | [WI-FI](#wi-fi) |
+| install new software | [UPDATES](#updates) |
+
+The band, the holds and the other parts every screen shares are in
 [Screens](Screens.md); the screens that drive, measure and record are in
 [Screens: working on the bench](Screens-bench.md).
 
@@ -3993,6 +4005,16 @@ Current limitations:
   `SHA256SUMS` cannot be downloaded.
 
 ## Outputs
+
+On OUTPUTS you assign what is plugged into J2: a servo or an ESC (electronic
+speed controller). Without it the place gets no signal. J1 needs no assignment.
+The RCbench has to be SAFE (at rest, no signal).
+
+First choose the kind of signal as the protocol: SERVO PWM for a servo, MOTOR
+PWM or a row with DSHOT for an ESC. Then tap the place, for example J2-1. The
+RCbench keeps this after it is switched off. Go on with the
+[first servo](Servo.md#move-the-servo-for-the-first-time) or with
+[Motor & ESC](Screens-bench.md#motor--esc).
 
 Open OUTPUTS from its SETUP tile, the TARGET row on MOTOR & ESC, the first
 entry of SERVO's PORT list while no pin is bound as SERVO PWM, or `OPEN OUTPUTS`
