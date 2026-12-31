@@ -4,7 +4,7 @@
 
 Here you change single settings of a YGE ESC (electronic speed controller) over
 its telemetry cable. You need the ESC with no propeller on the motor, its own
-battery and an SD card in the panel for the backup of the old values. Plug only
+battery and best an SD card in the panel for the backup of the old values. Plug only
 telemetry signal and ground into J1. Unplug the throttle lead.
 
 Open MOTOR & ESC from the menu, then PROGRAM, then `YGE ESCs`. First choose

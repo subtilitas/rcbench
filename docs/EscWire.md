@@ -4,7 +4,7 @@
 
 Here you change the settings of an ESC (electronic speed controller) with the
 software AM32, Bluejay, BLHeli_S or ESCape32 over its signal cable. You need
-the ESC, with no propeller on the motor, and an SD card in the panel for the
+the ESC, with no propeller on the motor, and best an SD card in the panel for the
 backup of the old values. Plug only signal and ground into J2, the middle wire
 stays free. Assign the place on [OUTPUTS](Screens-setup.md#outputs) before
 that, for example as MOTOR PWM.

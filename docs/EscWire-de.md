@@ -4,8 +4,8 @@
 
 Hier änderst du die Einstellungen eines Motorreglers (ESC) mit der Software
 AM32, Bluejay, BLHeli_S oder ESCape32 direkt über sein Signalkabel. Du brauchst
-den Motorregler ohne Propeller am Motor und eine SD-Speicherkarte im Panel für
-die Sicherung der alten Werte. Stecke nur Signal und Masse an J2, die mittlere
+den Motorregler ohne Propeller am Motor, dazu am besten eine SD-Speicherkarte im
+Panel für die Sicherung der alten Werte. Stecke nur Signal und Masse an J2, die mittlere
 Ader bleibt frei. Den Platz meldest du vorher auf
 [OUTPUTS](Screens-setup-de.md#outputs) an, zum Beispiel als MOTOR PWM.
 

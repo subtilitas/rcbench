@@ -4,8 +4,8 @@
 
 Auf der Seite HITEC änderst du die Einstellungen, die in einem Hitec-Servo
 gespeichert sind, zum Beispiel Mitte, Endpunkte und Drehrichtung. Du brauchst
-das Servo und eine SD-Speicherkarte im Panel: Darauf sichert die RCbench die
-alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst du das Servo an
+nur das Servo. Stecke am besten eine SD-Speicherkarte ins Panel: Darauf sichert
+die RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst du das Servo an
 J1, auch ein HV-Servo (Hochvolt).
 
 Öffne im Menü SERVO, dann HITEC. Tippe zuerst auf PORT und wähle den Platz an

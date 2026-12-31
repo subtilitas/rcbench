@@ -3,8 +3,8 @@
 <sub>**English** · [Deutsch](ServoProgrammer-de.md)</sub>
 
 On the KST screen you change the settings stored in a KST or Chaservo servo,
-for example center, speed and direction. You need the servo and an SD card in
-the panel: the RCbench saves the old values on it before the first write. On
+for example center, speed and direction. You need only the servo. It is best
+to have an SD card in the panel: the RCbench saves the old values on it before the first write. On
 the carrier the servo goes to J1, an HV (high-voltage) servo too, and only one
 at a time.
 

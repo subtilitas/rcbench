@@ -4,7 +4,7 @@
 
 Hier änderst du einzelne Einstellungen eines Motorreglers (ESC) von YGE über
 sein Telemetriekabel. Du brauchst den Regler ohne Propeller am Motor, seinen
-eigenen Akku und eine SD-Speicherkarte im Panel für die Sicherung der alten
+eigenen Akku und am besten eine SD-Speicherkarte im Panel für die Sicherung der alten
 Werte. Stecke nur Telemetriesignal und Masse an J1. Zieh das Gaskabel ab.
 
 Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann `YGE-ESCs`. Wähle zuerst

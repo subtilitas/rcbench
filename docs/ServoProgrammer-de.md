@@ -4,8 +4,8 @@
 
 Auf der Seite KST änderst du die Einstellungen, die in einem Servo von KST oder
 Chaservo gespeichert sind, zum Beispiel Mitte, Tempo und Drehrichtung. Du
-brauchst das Servo und eine SD-Speicherkarte im Panel: Darauf sichert die
-RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst du
+brauchst nur das Servo. Stecke am besten eine SD-Speicherkarte ins Panel:
+Darauf sichert die RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst du
 das Servo an J1, auch ein HV-Servo (Hochvolt), und immer nur eines.
 
 Öffne im Menü SERVO, dann KST. Tippe zuerst auf die Zeile PORT und wähle den
