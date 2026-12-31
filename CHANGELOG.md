@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Continuous integration: the step that gets the tags of the released sections
+  fetches `CHANGELOG.md` of each tag and no other file, 4s in place of 107s.
+  It failed when the server sent less than 1,000B/s for 60s.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) says that the INA228
   board with XT90 shows about a third of the real voltage, and power and energy
   too low by the same factor.
