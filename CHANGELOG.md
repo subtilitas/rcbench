@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
+  fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held
+  while the cable goes in, except on the K518, whose reset key is not known. The pictures of [Build the RCbench](docs/BuildBench.md) and of the web flasher number the 4 steps.
 - Documentation, bench configurator, web flasher and pictures: the German texts say "die RCbench", feminine throughout, and
   `tools/check_texts.py --check` fails on an article of another gender (`tools/rcbench_gender.py`).
 - Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps

@@ -59,8 +59,8 @@ why = """\
 do = "open the page in Chrome or Edge, or flash without a browser:"
 steps = [
   """\
-    IOmcu: hold BOOTSEL while you connect its USB socket. The module shows \
-    the drive `RP2350`.""",
+    IOmcu: plug its USB cable in fully. Hold BOOT, press and release RESET, \
+    release BOOT. The module shows the drive `RP2350`.""",
   "Copy the install file for your board onto the drive.",
   """\
     Panel: write `rcbench-panel-merged.bin` with `esptool.py`. The command \
@@ -81,8 +81,8 @@ why = """\
 do = "Öffne die Seite in Chrome oder Edge, oder flashe ohne Browser:"
 steps = [
   """\
-    IOmcu: Halte BOOTSEL, während du seine USB-Buchse verbindest. Das \
-    Modul zeigt das Laufwerk `RP2350`.""",
+    IOmcu: Stecke das USB-Kabel ganz ein. Halte BOOT, drücke RESET und \
+    lass es los, lass BOOT los. Das Modul zeigt das Laufwerk `RP2350`.""",
   "Kopiere die Installationsdatei für deine Platine auf das Laufwerk.",
   """\
     Panel: Schreibe `rcbench-panel-merged.bin` mit `esptool.py`. Der \
