@@ -6,7 +6,7 @@
  * SETUP > PANEL > 4S LiPo watch (SET_LIPO_WATCH) switches it on.  A pack and
  * a charger cannot be told apart by their voltage, so the source is the
  * person's word.  The reading is the PD mini's input, which runs from the
- * same net (prog5v_box_input_mv()): one every 500ms, valid for 1500ms.
+ * same net (supply_link_input_live_mv()): one every 500ms, valid for 1500ms.
  *
  * It warns and does nothing else: no output goes off, nothing is refused.
  *
@@ -25,7 +25,7 @@
  *
  * It reads the pack's sum, not its cells, and cannot disconnect the pack.
  *
- * app_main only.  Pure C, no ESP-IDF.  Host-tested in test_pack_watch.
+ * app_main only, but pack_watch_publish(), the control task's.  Pure C, no ESP-IDF.  Host-tested in test_pack_watch.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -71,6 +71,18 @@ typedef enum {
     PACK_WATCH_LOW,         /**< 3.00V a cell or less                     */
     PACK_WATCH_NOT_4S,      /**< too high for a 4S LiPo                   */
 } pack_watch_state_t;
+
+/**
+ * @brief Publish the bench's input.  Control task.
+ * @param vin_mv the input, mV; 0 without a live reading
+ */
+void pack_watch_publish(uint16_t vin_mv);
+
+/**
+ * @brief The input as last published, for pack_watch_tick().
+ * @return the input, mV; 0 without a live reading
+ */
+uint16_t pack_watch_input_mv(void);
 
 /**
  * @brief One frame of the watch: the state, the alert and its return.

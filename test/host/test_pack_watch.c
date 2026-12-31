@@ -16,6 +16,9 @@
  * - switched_off_while_low_takes_all_back
  * - the_splash_holds_the_alert_back
  * - the_lines_in_en_and_de
+ * - the_revision_moves_with_either_figure
+ * - the_input_is_the_one_published
+ * - the_input_read_silent_while_the_rest_answers
  * - the_clock_may_wrap
  * - the_chip_is_red_and_its_box_names_the_volts
  * - the_sign_stands_in_every_row
@@ -29,11 +32,13 @@
 
 #include "greatest.h"
 
+#include "link_pages_supply.h"
 #include "overview_screen.h"
 #include "pack_watch.h"
 #include "prog5v_box.h"
 #include "settings.h"
 #include "splash_screen.h"
+#include "supply_link.h"
 #include "supply_screen.h"
 #include "ui_band.h"
 #include "ui_screen.h"
@@ -331,6 +336,91 @@ TEST_CASE(the_lines_in_en_and_de)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The line's tenths of the total and its hundredths a cell step at other
+ * voltages: 15.09V to 15.10V moves the first alone, 15.11V to 15.12V the
+ * second. */
+TEST_CASE(the_revision_moves_with_either_figure)
+{
+    start(0u);
+    char was[48];
+    run(15099u, FRAME_MS);
+    (void)pack_watch_line(was, sizeof(was));
+    CHECK_STR_EQ(was, "PACK 15.0V 3.77V/CELL");
+    for (uint16_t mv = 15100u; mv < 15600u; ++mv) {
+        const uint32_t rev = pack_watch_rev();
+        run(mv, FRAME_MS);
+        const bool moved = strcmp(line(), was) != 0;
+        CHECK_EQ(pack_watch_rev() != rev, moved);
+        (void)pack_watch_line(was, sizeof(was));
+        CHECK(mv != 15100u || moved);
+    }
+}
+
+TEST_CASE(the_input_is_the_one_published)
+{
+    start(0u);
+    CHECK_EQ(pack_watch_input_mv(), 0u);
+    pack_watch_publish(12345u);
+    CHECK_EQ(pack_watch_input_mv(), 12345u);
+    pack_watch_reset();
+    CHECK_EQ(pack_watch_input_mv(), 0u);
+}
+
+/** @brief The panel's passes for @p ms, as input_publish() and the frame
+ *         make them: the page read with @p flags beside ONLINE and an input
+ *         of @p mv, then the box, the watch and the band. */
+static void passes(supply_link_t *sl, uint16_t flags, uint16_t mv,
+                   uint32_t ms)
+{
+    uint16_t regs[LINK_SP_COUNT] = {
+        [LINK_SP_ENABLE] = 1u, [LINK_SP_TX_PIN] = 7u,
+        [LINK_SP_RX_PIN] = 6u, [LINK_SP_BAUD] = 1u };
+    regs[LINK_SP_FLAGS]  = (uint16_t)(LINK_SP_ONLINE | flags);
+    regs[LINK_SP_VIN_MV] = mv;
+    for (uint32_t t = 0u; t < ms; t += 100u) {
+        supply_link_read(sl, regs, s_now);
+        prog5v_box_publish_input(supply_link_input_mv(sl, s_now));
+        pack_watch_publish(supply_link_input_live_mv(sl, s_now));
+        run(pack_watch_input_mv(), 100u);
+    }
+}
+
+/* The PD mini answers all but its input read: the page keeps the volts and
+ * marks them old.  The watch says so, its alert after 10s; a low pack's sign
+ * stays, and no check of the input lets more through than with the reading
+ * live. */
+TEST_CASE(the_input_read_silent_while_the_rest_answers)
+{
+    start(1000u);
+    supply_link_t sl;
+    supply_link_init(&sl);
+    sl.page = (supply_wiring_t){ true, 7, 6, 1u };
+    sl.wired = true;
+    prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
+    passes(&sl, 0u, 15200u, 4000u);
+    CHECK_STR_EQ(line(), "PACK 15.2V 3.80V/CELL");
+    passes(&sl, LINK_SP_INPUT_OLD, 15200u, PACK_WATCH_BLIND_MS - 200u);
+    CHECK_STR_EQ(line(), "PACK NOT WATCHED");
+    CHECK_STR_EQ(band(), "");
+    passes(&sl, LINK_SP_INPUT_OLD, 15200u, 400u);
+    CHECK_STR_EQ(band(), TR(ALERT_PACK_BLIND));
+    /* A low pack: the sign stays. */
+    passes(&sl, 0u, 11600u, 4000u);
+    CHECK_EQ(pack_watch_state(), PACK_WATCH_LOW);
+    passes(&sl, LINK_SP_INPUT_OLD, 11600u, 20000u);
+    CHECK_EQ(pack_watch_state(), PACK_WATCH_NO_READING);
+    CHECK_EQ(pack_watch_sign(), PACK_WATCH_LOW);
+    /* The input's check refuses by the last reading, old or not, for a
+     * charger and for a pack. */
+    CHECK_EQ(prog5v_box_input_low_mv(), 11600u);
+    prog5v_box_publish_pack(true);
+    passes(&sl, LINK_SP_INPUT_OLD, 5100u, 100u);
+    CHECK_EQ(prog5v_box_input_low_mv(), 5100u);
+    /* An IOmcu without the mark: the last reading counts as live. */
+    passes(&sl, 0u, 15200u, 4000u);
+    CHECK_EQ(pack_watch_state(), PACK_WATCH_READS);
+}
+
 TEST_CASE(the_clock_may_wrap)
 {
     start(UINT32_MAX - 1500u);
@@ -498,7 +588,6 @@ TEST_CASE(prog5v_asks_6v_of_a_pack_and_15v_of_a_charger)
     char t[24];
     prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
     prog5v_box_publish_input(12000u);
-    CHECK_EQ(prog5v_box_input_mv(), 12000u);
     CHECK_EQ(prog5v_box_input_low_mv(), 12000u);
     prog5v_box_publish_pack(true);
     CHECK_EQ(prog5v_box_input_low_mv(), 0u);
@@ -530,6 +619,9 @@ int main(void)
     RUN(switched_off_while_low_takes_all_back);
     RUN(the_splash_holds_the_alert_back);
     RUN(the_lines_in_en_and_de);
+    RUN(the_revision_moves_with_either_figure);
+    RUN(the_input_is_the_one_published);
+    RUN(the_input_read_silent_while_the_rest_answers);
     RUN(the_clock_may_wrap);
     RUN(the_chip_is_red_and_its_box_names_the_volts);
     RUN(the_sign_stands_in_every_row);

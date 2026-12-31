@@ -369,7 +369,8 @@ Spannungsabfall im Kabel), warnt das Panel und lehnt ab:
 
 Die Volt stehen in Zehnteln, abgerundet: 13,49V liest `13.4V`. Ohne
 Messwert des PD mini warnt der Eingang nicht: PD mini deaktiviert, nicht
-bestückt, ohne Antwort oder sein Messwert älter als 1500ms. Diesen Fall
+bestückt, ohne Antwort oder das letzte Lesen seiner Page durch das Panel
+älter als 1500ms. Diesen Fall
 deckt die Prüfung nach PROG 5V EIN ab
 ([PROG 5V fehlt oder ausgefallen](#prog-5v-fehlt-oder-ausgefallen)). V1
 hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1)).
@@ -417,8 +418,10 @@ PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
 - AKKU LEER und KEIN 4S halten den Bildschirm hell
   ([Dimmen nach](Screens-setup-de.md#panel-dimmen-nach)). Sie bleiben stehen, wenn
   der Messwert ausfällt: Der letzte lag außerhalb der Grenze.
-- Die Regeln aus [Die Eingangsversorgung](#die-eingangsversorgung) gelten bei
-  6,0V statt 13,5V, und ihre Texte nennen 6V: `EINGANG 5.1V: BENÖTIGT 6V.
+- Die Regeln aus [Die Eingangsversorgung](#die-eingangsversorgung) gehen nach
+  dem letzten Messwert, solange der PD mini antwortet, auch nach einem, der
+  älter als 1500ms ist. Sie gelten bei 6,0V statt 13,5V, und ihre Texte
+  nennen 6V: `EINGANG 5.1V: BENÖTIGT 6V.
   VERSORGUNGSSPANNUNG PRÜFEN`. M7 macht seine 5V aus 6V bis 20V. Die Warnung
   des Bands vor einem niedrigen Eingang ist dann die des Wächters.
 - Der PD mini gibt höchstens seinen Eingang weniger 0,7V ab: 11,3V aus einem
@@ -432,8 +435,12 @@ Aktuelle Einschränkungen:
 - Er liest die Spannung des ganzen Akkus, nicht die einzelner Zellen. Eine
   Zelle kann unter 3,00V liegen, während der Akku mehr als 12,0V hat.
 - Er braucht einen PD mini, der eingeschaltet ist und antwortet. Ohne ihn
-  ist der Akku nicht überwacht. Die Firmware liest den Teiler der V2 an
-  GPIO 26 nicht: Der IOmcu hält eine V1, deren Version nie gewählt wurde, für
+  ist der Akku nicht überwacht. Ein Messwert, der älter als 1500ms ist, zählt
+  als keiner. Ein IOmcu-Image, das das Alter des Messwerts nicht meldet
+  (Flag-Bit 12 der [Page SUPPLY](Link-de.md)), lässt die letzte Spannung
+  stehen, solange der PD mini auf alles außer der Eingangsabfrage antwortet;
+  aktualisiere den IOmcu zusammen mit dem Panel. Die Firmware liest den
+  Teiler der V2 an GPIO 26 nicht: Der IOmcu hält eine V1, deren Version nie gewählt wurde, für
   eine V2.
 - Der Fehler der Eingangsmessung des PD mini ist nicht gemessen. Ein Fehler
   von 0,1V am Eingang sind 0,025V pro Zelle.

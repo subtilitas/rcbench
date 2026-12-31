@@ -603,6 +603,7 @@ void supply_page_step(supply_page_t *p, bool beat_alive, pdmini_t *drv)
     if (pdmini_may_be_on(drv)) { flags |= LINK_SP_LIVE; }
     if (st->tripped) { flags |= LINK_SP_TRIPPED; }
     if (st->sagged)  { flags |= LINK_SP_SAGGED; }
+    if (st->input_old) { flags |= LINK_SP_INPUT_OLD; }
     flags |= wire_flags(p);
     flags |= (uint16_t)((st->mode & 3u) << 2);
     p->regs[LINK_SP_FLAGS]     = flags;

@@ -344,7 +344,8 @@ refuses:
 
 The volts are in tenths, rounded down: 13.49V reads `13.4V`. Without a
 PD mini reading there is no warning from the input: the PD mini disabled,
-not fitted, not answering, or its reading older than 1500ms. The check
+not fitted, not answering, or the panel's last read of its page older than
+1500ms. The check
 after PROG 5V ON ([PROG 5V missing or lost](#prog-5v-missing-or-lost))
 covers that case. V1 has no other reading of the input
 ([Rev 1 rework](#rev-1-rework)).
@@ -390,9 +391,10 @@ With the watch ON the panel reads the pack's voltage from the PD mini, every
 - PACK LOW and NOT 4S keep the screen lit
   ([Dim after](Screens-setup.md#panel-dim-after)). They stay when the reading
   stops: the last one was past the limit.
-- The rules of [The input supply](#the-input-supply) stand at 6.0V in place
-  of 13.5V, and their texts name 6V: `INPUT 5.1V: NEEDS 6V. CHECK THE SUPPLY
-  VOLTAGE`. M7 makes its 5V from 6V to 20V. The band's warning for a low
+- The rules of [The input supply](#the-input-supply) go by the last reading
+  while the PD mini answers, also by one older than 1500ms. They stand at
+  6.0V in place of 13.5V, and their texts name 6V:
+  `INPUT 5.1V: NEEDS 6V. CHECK THE SUPPLY VOLTAGE`. M7 makes its 5V from 6V to 20V. The band's warning for a low
   input is the watch's then.
 - The PD mini gives at most its input less 0.7V: 11.3V from a pack at 12.0V.
 
@@ -403,8 +405,12 @@ Current limitations:
 - It reads the voltage of the whole pack, not of single cells. One cell can
   be under 3.00V while the pack has more than 12.0V.
 - It needs a PD mini that is switched on and answers. Without one the pack
-  is not watched. The firmware does not read V2's divider on GPIO 26: the
-  IOmcu takes a V1 whose version was never chosen for a V2.
+  is not watched. A reading older than 1500ms counts as none. An IOmcu image
+  that does not tell the reading's age ([Link](Link.md), SUPPLY, flag bit 12)
+  leaves the last voltage standing while the PD mini answers all but its
+  input read; update the IOmcu with the panel. The firmware does not read
+  V2's divider on GPIO 26: the IOmcu takes a V1 whose version was never
+  chosen for a V2.
 - The error of the PD mini's input reading is not measured. An error of 0.1V
   at the input is 0.025V a cell.
 - A 15V charger with the watch ON reads as a pack of 3.75V a cell. A pack

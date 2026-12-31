@@ -32,6 +32,7 @@
 #include "log_event.h"
 #include "out_bind.h"
 #include "outputs.h"
+#include "pack_watch.h"
 #include "panel.h"
 #include "panel_arm.h"
 #include "panel_band.h"
@@ -1182,14 +1183,18 @@ static void supply_link_alerts(void)
  *        once it is not.  The PD mini runs from the same input as the +15V
  *        net that M7 makes the ports' 5V from.  With the 4S LiPo watch on
  *        the band's warning is the watch's (pack_watch.h), and the box
- *        refuses under M7's least input alone.
+ *        refuses under M7's least input alone.  The watch gets no reading
+ *        once it is 1500ms old; the box and the caps keep the last one:
+ *        there no reading would refuse nothing.
  */
 static void input_publish(void)
 {
     static uint32_t posted;   /* the warning's alert number, 0 for none */
     const bool pack = control_settings()->lipo_watch;
     prog5v_box_publish_pack(pack);
-    prog5v_box_publish_input(supply_link_input_mv(&s_supply_link, now_ms()));
+    const uint32_t now = now_ms();
+    prog5v_box_publish_input(supply_link_input_mv(&s_supply_link, now));
+    pack_watch_publish(supply_link_input_live_mv(&s_supply_link, now));
     const unsigned low = pack ? 0u : prog5v_box_input_low_mv();
     if (low != 0u && posted == 0u) {
         char line[ALERT_MAX];

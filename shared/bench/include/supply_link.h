@@ -401,6 +401,23 @@ void supply_link_state(const supply_link_t *s, uint32_t now_ms,
 uint16_t supply_link_input_mv(const supply_link_t *s, uint32_t now_ms);
 
 /**
+ * @brief supply_link_input_mv() for a watch of the input: none once the
+ *        module has not answered its input read for 1500ms, though it
+ *        answers the rest (LINK_SP_INPUT_OLD).
+ *
+ * For a display or a warning only.  A check that refuses on a low input or
+ * caps a set point goes by supply_link_input_mv(): 0 is no reading there,
+ * and it refuses nothing.
+ *
+ * @param s      The link state.
+ * @param now_ms The time, in ms.
+ * @return The input in mV; 0 where supply_link_input_mv() gives 0, and for
+ *         a reading marked old.  From an IOmcu that does not know the mark,
+ *         the last reading.
+ */
+uint16_t supply_link_input_live_mv(const supply_link_t *s, uint32_t now_ms);
+
+/**
  * @brief Whether the module's readings have stopped at @p now_ms: a page has
  *        been read and its reading count (SAMPLES) has not moved for
  *        SUPPLY_LINK_BLIND_MS or more, counted on the 32-bit millisecond clock

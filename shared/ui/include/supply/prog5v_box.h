@@ -203,12 +203,6 @@ void prog5v_box_publish_input(uint16_t vin_mv);
 void prog5v_box_publish_pack(bool pack);
 
 /**
- * @brief The PD mini's input as published, on every board.
- * @return the input, mV; 0 without a reading
- */
-uint16_t prog5v_box_input_mv(void);
-
-/**
  * @brief The volts the low input's texts name.
  * @return PROG5V_NEED_V, or PROG5V_PACK_NEED_V with a pack
  */

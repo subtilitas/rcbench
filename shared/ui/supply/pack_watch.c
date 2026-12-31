@@ -6,12 +6,16 @@
  */
 #include "pack_watch.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "mstime.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+
+/** @brief The input as the control task last published it, mV. */
+static atomic_uint s_input;
 
 /** @brief The watch's state, one instance per image. */
 static struct {
@@ -137,15 +141,21 @@ static void blind_alert(uint32_t now_ms)
 /** @brief Move the line's number when its volts or its state moved. */
 static void rev_follow(void)
 {
-    /* The line's finest step is 0.01V a cell, 40mV. */
-    const uint32_t shown = ((uint32_t)pack_watch_state() << 24)
-                           | ((uint32_t)w.sign << 16)
+    /* The figures of the line: tenths of a volt, under 656, and hundredths
+     * a cell, under 1639.  Neither step falls on every one of the other. */
+    const uint32_t shown = ((uint32_t)pack_watch_state() << 28)
+                           | ((uint32_t)w.sign << 24)
+                           | ((w.vin_mv / 100u) << 12)
                            | (w.vin_mv / (10u * PACK_WATCH_CELLS));
     if (shown != w.shown) {
         w.shown = shown;
         ++w.rev;
     }
 }
+
+void pack_watch_publish(uint16_t vin_mv) { atomic_store(&s_input, vin_mv); }
+
+uint16_t pack_watch_input_mv(void) { return (uint16_t)atomic_load(&s_input); }
 
 void pack_watch_tick(bool on, uint16_t vin_mv, uint32_t now_ms)
 {
@@ -223,4 +233,8 @@ const char *pack_watch_why(char *buf, size_t n)
 
 uint32_t pack_watch_rev(void) { return w.rev; }
 
-void pack_watch_reset(void) { memset(&w, 0, sizeof(w)); }
+void pack_watch_reset(void)
+{
+    memset(&w, 0, sizeof(w));
+    pack_watch_publish(0u);
+}

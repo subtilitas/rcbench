@@ -101,11 +101,6 @@ void prog5v_box_publish_pack(bool pack)
     atomic_store(&p5.pack, pack ? 1u : 0u);
 }
 
-uint16_t prog5v_box_input_mv(void)
-{
-    return (uint16_t)atomic_load(&p5.input);
-}
-
 unsigned prog5v_box_input_need_v(void)
 {
     return atomic_load(&p5.pack) != 0u ? PROG5V_PACK_NEED_V : PROG5V_NEED_V;

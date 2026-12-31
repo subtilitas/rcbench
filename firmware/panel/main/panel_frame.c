@@ -933,7 +933,7 @@ void panel_frame_loop(void)
         /* The 4S LiPo that may feed the bench: its input as the control
          * task last published it. */
         pack_watch_tick(settings_get_bool(SET_LIPO_WATCH),
-                        prog5v_box_input_mv(), now_ms());
+                        pack_watch_input_mv(), now_ms());
 
         /*
          * The bus-fault screen follows the link while it shows: the band's

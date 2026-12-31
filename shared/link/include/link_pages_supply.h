@@ -88,7 +88,8 @@
  *     change waiting for its state read and bit 9 one refused by it
  *     (4.5), bit 10 an output switched off because its input read under
  *     the set point and 500mV on 2 input reads in a row, held off until
- *     OUTPUT is written 0 (4.5);
+ *     OUTPUT is written 0 (4.5), bit 12 an input voltage read 1500ms ago
+ *     or earlier (LINK_SP_INPUT_OLD);
  *     the output's voltage and current, the set points read back from it,
  *     the input's state and voltage, and the counts of readings taken and
  *     of transactions that failed, modulo 65536.
@@ -133,6 +134,15 @@ enum {
  * A write of them is refused unless it leaves OUTPUT 0 and SET_MV no higher.
  */
 #define LINK_SP_PORT         0x800u
+/**
+ * @brief FLAGS bit 12: VIN_MV was read 1500ms ago or earlier.
+ *
+ * The module answers its other requests and not the input's.  VIN_MV keeps
+ * the last reading, which the set points' caps go by; 0 there means not read
+ * and would lift them.  An IOmcu that does not know the bit reads 0: the age
+ * is not known then.  An older panel ignores it, so it has no minor.
+ */
+#define LINK_SP_INPUT_OLD    0x1000u
 
 /* --- the PROG_SUPPLY page (protocol 4.32): the programming ports' own
  *     supply, on a board that switches one with a pin of the IOmcu (the

@@ -551,6 +551,10 @@ void pdmini_step(pdmini_t *d, uint32_t now_ms)
     if (d == NULL) {
         return;
     }
+    if (d->st.vin_mv != 0u
+        && (uint32_t)(now_ms - d->input_at) >= PDMINI_INPUT_OLD_MS) {
+        d->st.input_old = true;     /* until the next answer */
+    }
     switch (d->phase) {
     case PD_IDLE:
         (void)next_job(d, now_ms);

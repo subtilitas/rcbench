@@ -11,6 +11,8 @@ history is in git.
   3s, 3.00V a cell, the band shows a red chip and an alert that comes back every 30s after it left. Nothing is switched off.
   An input over 17.0V or under 10.0V is named as no 4S pack, and a missing reading as not watched. With the watch ON the
   refusals of PROG 5V for a low input stand at 6.0V in place of 13.5V.
+- IOmcu: SUPPLY's flag bit 12 says that the PD mini's input voltage was read 1500ms ago or earlier while the module answers the
+  rest. The 4S LiPo watch then shows the pack as not watched. The register keeps the last reading for the voltage caps.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.
 - Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
   fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held

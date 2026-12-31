@@ -399,6 +399,7 @@ static bool take_who(pdmini_t *d)
     d->input_known = false;    /* read again before a set point */
     d->input_seen  = false;    /* perhaps other firmware: asked again */
     d->st.vin_mv   = 0u;
+    d->st.input_old = false;   /* none to be old */
     d->state_known = false;
     d->blind_due   = false;
     d->sag_reads   = 0u;      /* perhaps another module, another input */
@@ -562,13 +563,16 @@ static void take_display(pdmini_t *d)
 /**
  * @brief The input's state and voltage, held against a live output.
  *
- * @param d  Driver state; the reply is in @c d->rx.
+ * @param d    Driver state; the reply is in @c d->rx.
+ * @param now  Current time, in milliseconds.
  */
-static void take_input(pdmini_t *d)
+static void take_input(pdmini_t *d, uint32_t now)
 {
     const uint8_t *r = d->rx;
     d->st.in_state = r[1];
     d->st.vin_mv   = (uint16_t)(r[2] | (r[3] << 8));
+    d->st.input_old = false;
+    d->input_at     = now;
     d->input_misses = 0u;
     d->input_known = true;
     d->input_seen  = true;
@@ -599,7 +603,7 @@ static bool take_reply(pdmini_t *d, uint32_t now)
         take_display(d);
         break;
     case PDMINI_READ_INPUT:
-        take_input(d);
+        take_input(d, now);
         break;
     default:
         break;
