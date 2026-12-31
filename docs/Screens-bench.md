@@ -29,7 +29,8 @@ propeller off for the first tries.
 
 First choose on [OUTPUTS](Screens-setup.md#outputs) which place of J2 the ESC
 is plugged into and which kind of signal it takes, for example MOTOR PWM. For
-the speed take DSHOT300 BIDIR if your ESC can do it. Then hold ARM (switch on)
+the speed take DSHOT300 BIDIR if your ESC can do it. Plug in only signal and
+ground, the middle wire of the ESC stays free. Then hold ARM (switch on)
 for 2s and move the throttle. DISARM (switch off) stops the motor.
 
 MOTOR & ESC has two tasks along the top: LIVE and PROGRAM (German `LIVE`,

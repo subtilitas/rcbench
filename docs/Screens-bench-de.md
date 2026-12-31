@@ -30,7 +30,8 @@ ab.
 
 Wähle zuerst auf [OUTPUTS](Screens-setup-de.md#outputs), an welchem Platz von
 J2 der Motorregler steckt und welche Signalart er versteht, zum Beispiel MOTOR
-PWM. Für die Drehzahl nimmst du DSHOT300 BIDIR, wenn dein Regler das kann. Dann
+PWM. Für die Drehzahl nimmst du DSHOT300 BIDIR, wenn dein Regler das kann.
+Stecke nur Signal und Masse an, die mittlere Ader des Reglers bleibt frei. Dann
 hältst du ARM (einschalten) 2s und bewegst den Gasregler. DISARM (ausschalten)
 hält den Motor an.
 
