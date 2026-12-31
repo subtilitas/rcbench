@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Documentation, bench configurator, web flasher and pictures: the German texts say "die RCbench", feminine throughout, and
+  `tools/check_texts.py --check` fails on an article of another gender (`tools/rcbench_gender.py`).
 - Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps
   from the parts to the closed case, each with a picture. Home, the README, the sidebar, Parts on Amazon.de, First run and
   Build the carrier link to it. `hardware/carrier/gen_build_pictures.py` draws its pictures, `--check` compares them. The two
