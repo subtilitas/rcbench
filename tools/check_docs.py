@@ -232,6 +232,24 @@ def help_images() -> set[pathlib.Path]:
     return shown
 
 
+def drawn_images() -> set[pathlib.Path]:
+    """The screenshots the pictures of docs/FirstServo.md are drawn on.
+
+    hardware/carrier/first_servo_pictures.py names each without its suffix,
+    and draws numbers and arrows over it; a page shows the result.
+
+    Returns:
+        The paths of the screenshots, both languages; empty without the file.
+    """
+    script = HARDWARE / "carrier" / "first_servo_pictures.py"
+    if not script.is_file():
+        return set()
+    names = re.findall(r'"([a-z][a-z0-9-]*)"', read(script))
+    return {(folder / f"{name}.png").resolve()
+            for name in names for folder in (IMG, IMG / "de")
+            if not name.startswith("first-servo-")}
+
+
 def check_links(problems: list[str]) -> None:
     """Every relative link and image reference resolves to a real file."""
     referenced: set[pathlib.Path] = set()
@@ -246,7 +264,7 @@ def check_links(problems: list[str]) -> None:
             elif resolved.suffix.lower() == ".png":
                 referenced.add(resolved)
 
-    referenced |= help_images()
+    referenced |= help_images() | drawn_images()
 
     # docs/img/de holds the same screens in German, for the German pages.
     for image in sorted(IMG.rglob("*.png")):

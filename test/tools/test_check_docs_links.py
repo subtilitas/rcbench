@@ -104,3 +104,17 @@ def test_the_tree_walks_the_three_root_pages():
     names = {p.name for p in cd.walked_pages()}
     assert {"CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md"} <= names
     assert walk(None) == []
+
+
+def test_a_screen_under_a_drawn_picture_counts_as_shown(tree):
+    """A screen the first servo's pictures are drawn on needs no page."""
+    img = tree / "docs" / "img"
+    img.mkdir()
+    for name in ("servo-first", "servo-left"):
+        (img / f"{name}.png").write_bytes(b"")
+    script = tree / "hardware" / "carrier" / "first_servo_pictures.py"
+    script.parent.mkdir(parents=True)
+    script.write_text('MARKS = {"arm": ("servo-first", ())}\n',
+                      encoding="utf-8")
+    assert walk(tree) == ["docs/img/servo-left.png is committed but no page "
+                          "shows it"]
