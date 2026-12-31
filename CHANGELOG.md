@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Web page [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/), in English and German: the panel's own
+  screens, compiled to WebAssembly, on an example bench or as the panel alone. Every value is simulated and marked so. Every
+  screen has an address (`#servo/live`). The page loads nothing from outside its folder and stores nothing.
 - Panel: on KST and HITEC the PORT row of the READY card reads NO PROG PORT on the rbmod carrier and on the servo nodes' boards.
   It showed the first 20 characters of a longer sentence. A tap still names the whole reason.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.

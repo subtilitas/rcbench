@@ -55,6 +55,7 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 | Schritt | Seite |
 | --- | --- |
 | Die Funktionen auswählen und die Teile zum Verdrahten von Hand bekommen | [Bench configurator](https://subtilitas.github.io/rcbench/): Webseite mit Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für die gewählten Funktionen oder Teile |
+| Das Panel ohne Hardware ausprobieren | [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/): Webseite mit den Bildschirmen des Panels an einer Beispiel-RCbench |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](docs/AmazonParts-de.md) (Affiliate-Links, Werbung) |
 | Die Firmware auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/): Webseite für Chrome oder Edge auf einem Desktop-Computer; schreibt ein Release oder eine lokale Datei über Web Serial auf das Panel und die Bluetooth-Geräte und über WebUSB auf den IOmcu, mit Prüfung durch Zurücklesen |
 | Ohne Messgerät von den Teilen bis zum Menü kommen | [Schnellstart](docs/FirstRun-de.md#schnellstart): flasht beide Platinen mit dem Web-Flasher; Release-Dateien mit `sha256sum`, wo kein Chrome oder Edge zur Hand ist |

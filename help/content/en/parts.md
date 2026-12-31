@@ -48,6 +48,7 @@ They run in the browser. Files you open in the log viewer stay on your computer.
 | Page | What you do there |
 |---|---|
 | [Configurator](https://subtilitas.github.io/rcbench/) | choose the functions; get the parts list, the wiring diagram and the pin table |
+| [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/) | use the panel without any hardware, on an example bench |
 | [Web flasher](https://subtilitas.github.io/rcbench/flash/) | write the firmware to the panel, the IOmcu, the Dial and the nodes; needs Chrome or Edge on a desktop computer |
 | [Log viewer](https://subtilitas.github.io/rcbench/logs/) | plot, measure and compare the files the bench wrote ([Logs](logs.md)) |
 | [Inlay creator](https://subtilitas.github.io/rcbench/inlay/) | design the inlay of a transport box |

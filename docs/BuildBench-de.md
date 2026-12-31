@@ -7,6 +7,9 @@ beginnt mit einem Bild. Die Anleitung gilt für den Carrier V2. Alle
 Einzelheiten zum Nachschlagen stehen auf der Seite
 [Den Carrier aufbauen](BuildCarrier-de.md).
 
+**Tipp:** Du kannst die RCbench schon vor dem Aufbau ausprobieren,
+[im Browser](https://subtilitas.github.io/rcbench/panel-sim/) und ohne Teile.
+
 1. [Welche Teile brauche ich?](#1-welche-teile-brauche-ich)
 2. [Vorbereiten, bevor du lötest](#2-vorbereiten-bevor-du-lötest)
 3. [Den Carrier löten](#3-den-carrier-löten)
@@ -176,6 +179,9 @@ einzustellen: Sein Widerstand ist fest eingelötet.
 am Verlängerungskabel. Das Panel startet und zeigt das Menü. Miss an der
 USB-C-Platine noch einmal die 15V, damit ist auch das Verlängerungskabel
 geprüft.
+
+**Tipp:** Die Bedienung des Panels übst du
+[im Browser](https://subtilitas.github.io/rcbench/panel-sim/): Dort kann nichts kaputtgehen.
 
 **Danach:** Ziehe das USB-C-Kabel wieder heraus. Erst dann baust du alles ins
 Gehäuse ein.
