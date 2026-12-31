@@ -65,7 +65,8 @@ demselben Akku.
 3. Verbinde das Modul: SETUP > WIRELESS > LEISTUNGSMODUL, die Schritte
    [oben](#ein-modul-mit-dem-panel-verbinden).
 4. Stelle in derselben Liste INA228-Quelle mit `>` auf NODE. Damit nimmt das
-   Panel die Messwerte des Moduls. Tippe auf SPEICHERN.
+   Panel die Messwerte des Moduls. Hat deine Messplatine XT90-Stecker, stelle
+   Modul-Shunt auf 500. Tippe auf SPEICHERN.
 5. Öffne im Menü MOTOR & ESC. Rechts stehen SPANN., STROM und LEIST.
 6. Halte ARM (einschalten) 2s und gib langsam Gas. Strom und Leistung steigen.
 7. Tippe auf DISARM (ausschalten).
@@ -81,7 +82,8 @@ Messwerte wartet.
 
 - **Andere Messplatine:** Im Modul sitzt eine Messplatine. Stelle Modul-Shunt
   auf die Zahl, die zu ihr gehört, sonst stimmt der Strom nicht. Ab Werk passt
-  die Einstellung zur Platine von MATEK. Alle Werte:
+  die Einstellung zur Platine von MATEK (200). Die Platine mit XT90-Steckern
+  braucht 500; sie zeigt nur etwa ein Drittel der echten Spannung. Alle Werte:
   [Die Teile des Leistungsmoduls](#die-teile-des-leistungsmoduls).
 - **Andere Bauform:** Es gibt das Leistungsmodul auch klein und ohne Bildschirm
   und als [rundes Modul](Nodes-round-de.md). Beide haben einen eigenen kleinen

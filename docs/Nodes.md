@@ -64,7 +64,8 @@ battery.
 3. Connect the node: SETUP > WIRELESS > POWER NODE, the steps
    [above](#connect-a-node-to-the-panel).
 4. In the same list set INA228 source to NODE with `>`. The panel then takes the
-   node's values. Tap SAVE.
+   node's values. If your measuring board has XT90 plugs, set Node shunt to 500.
+   Tap SAVE.
 5. Open MOTOR & ESC in the menu. Voltage, current and power are on the right.
 6. Hold ARM (switch on) for 2s and open the throttle slowly. Current and power
    rise.
@@ -80,7 +81,8 @@ motor cannot be switched on, because the panel waits for the values.
 
 - **Another measuring board:** The node holds a measuring board. Set Node shunt to
   the number that belongs to it, or the current is wrong. The factory setting fits
-  the board from MATEK. All values:
+  the board from MATEK (200). The board with XT90 plugs needs 500; it shows only
+  about a third of the real voltage. All values:
   [The power node's parts](#the-power-nodes-parts).
 - **Another version:** The power node also comes small and without a screen, and as
   the [round node](Nodes-round.md). Both have a small battery of their own.
