@@ -13,6 +13,8 @@ step.
 
 Seen from the front, J2 is on the left and J1 on the right.
 
+![The servo plug on place 1, beside it the places 2, 3 and 4. Top: signal, orange, yellow or white. Middle: +, red. Bottom: minus, brown or black](img/first-servo-pins.png)
+
 **Servo port (J2):** here you move and test servos. You set the voltage.
 
 **Programming port (J1):** here you change the settings in the servo, for example its
@@ -21,10 +23,6 @@ center. It always has 5V.
 **Which voltage?** It is in the data sheet or on the servo. Never set more than
 it says there.
 
-**Which way round?** The signal wire goes on top, + is in the middle. Only on
-the older carrier V1 does it go at the bottom
-([V1 or V2](Carrier.md#connectors-j1-and-j2)).
-
 Go on: [prepare the servo port once](FirstServo.md#prepare-once), then [plug the
 servo in and move it](FirstServo.md#plug-the-servo-in-and-move-it).
 
@@ -32,6 +30,8 @@ servo in and move it](FirstServo.md#plug-the-servo-in-and-move-it).
 
 - Each port has 4 places for servo plugs, 1 to 4 from left to right. The panel
   calls them J2-1 to J2-4 and J1-1 to J1-4.
+- On the older carrier V1 it is the other way round: signal at the bottom, minus on
+  top ([V1 or V2](Carrier.md#connectors-j1-and-j2)).
 - **Servo port:** 1V to about 14V. All servos on it get the same voltage, and 3A at
   most together. You assign each place once on SETUP > OUTPUTS.
 - **Programming port:** only the place you select in PORT works. For programming an

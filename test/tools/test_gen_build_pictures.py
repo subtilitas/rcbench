@@ -106,7 +106,7 @@ def test_the_first_servo_shows_its_pictures(gen):
     """The page shows each picture of the first servo, in its language."""
     own = {name for name in gen.PICTURES if name.startswith("first-servo-")}
     assert own == set(gen.first_servo_pictures.PICTURES)
-    other = {"first-servo-ports": ("Servo",),
+    other = {"first-servo-pins": ("Servo",),
              "first-servo-program": ("ServoProgrammer", "HitecProgrammer")}
     for page, folder in (("FirstServo.md", "img/"),
                          ("FirstServo-de.md", "img/de/")):
@@ -124,7 +124,7 @@ def test_the_first_servo_shows_its_pictures(gen):
 def test_the_first_servo_has_a_line_for_each_number(gen):
     """Each arrow has its line below, in both languages, on a real screen."""
     first = gen.first_servo_pictures
-    for table in (first.SOCKETS, first.PORTS, first.PLUG,
+    for table in (first.SOCKETS, first.PORTS, first.PINS,
                   first.PLUGGED_TEXT, first.WAY, first.ONCE,
                   first.STEPS, first.LOAD):
         assert shape(table["en"]) == shape(table["de"])

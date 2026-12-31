@@ -1,7 +1,7 @@
 """The pictures of docs/FirstServo.md, drawn by gen_build_pictures.py.
 
-docs/Servo.md shows first-servo-ports, the pages of the two programmers show
-first-servo-program.
+docs/Servo.md shows first-servo-ports too, and first-servo-pins; the pages of
+the two programmers show first-servo-program.
 
 The screens are the files of docs/img and docs/img/de that tools/render_ui.py
 writes, so a changed screen shows as a changed picture here.  Numbers and
@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 import pathlib
 
-from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
+from build_canvas import CARD, INK, MARK, TITLE, Canvas
 from matplotlib.patches import Polygon
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -123,55 +123,38 @@ def ports(lang):
     return c
 
 
-PLUG = {
-    "de": ("Hier kommt das Servo hin: J2, ganz links",
-           "J2 von vorn", "Signal", "orange, gelb oder weiß",
-           "Plus", "rot", "Minus", "braun oder schwarz"),
-    "en": ("The servo goes here: J2, far left",
-           "J2 from the front", "Signal",
-           "orange, yellow or white", "Plus", "red", "Minus",
-           "brown or black"),
+PINS = {
+    "de": ("So herum, bei J1 und J2 gleich",
+           (("oben: Impuls (Signal)", "orange, gelb oder weiß"),
+            ("Mitte: +", "rot"),
+            ("unten: Minus", "braun oder schwarz"))),
+    "en": ("This way round, the same on J1 and J2",
+           (("top: signal", "orange, yellow or white"),
+            ("middle: +", "red"),
+            ("bottom: minus", "brown or black"))),
 }
+# In bench_ports_plug.png: the 3 wires at the plug, and the places 1 and 4.
+WIRES = ((112, 174), (112, 232), (106, 288))
+PLACES = (194, 379)
 
 
-def plug(lang):
-    """J2 in the case and enlarged, with the plug of the servo."""
-    title, front, sig, sig_c, plus, plus_c, minus, minus_c = PLUG[lang]
-    c = Canvas(1600, 800, title)
-    x, y, q, cut = 30, 90, 0.6, (0, 90, 1600, 900)
-    c.image(PARTS / "bench_ports.png", x, y, cut[2] * q, cut[3] * q, cut)
-    spots = [(x + px * q, y + (py - cut[1]) * q) for px, py in ROWS]
-    for (head, s, _), bx, start, (px, py) in zip(
-            SOCKETS[lang], (30, 520), (420, 760), spots, strict=True):
-        c.arrow(start, 670, px, py + 42, 6)
-        c.rect(bx, 670, 470, 96, CARD, MARK, 3, 10)
-        c.text(bx + 235, 710, head, 30, bold=True, ha="center", room=450)
-        c.text(bx + 235, 748, s, 27, ha="center", room=450)
-    c.rect(spots[0][0] - 38, spots[0][1] - 36, 76, 72, edge=MARK, line=6,
-           round_=6)
-    # J2 enlarged in a frame of the same colour: 4 places of 3 pins each
-    bx, by, w, pitch = 1030, 160, 540, 125
-    c.rect(bx, by, w, 330, "#dfe5ea", MARK, 6, 14)
-    c.text(bx + w / 2, by - 22, front, 32, bold=True, ha="center",
-           room=w)
-    colours = ("#f39c12", RED, "#5d3a1a")
+def pins(lang):
+    """A plug on place 1 of a connector and what is where."""
+    title, rows = PINS[lang]
+    c = Canvas(1600, 760, title)
+    x, y, k = 760, 140, 1.7
+    c.image(PARTS / "bench_ports_plug.png", x, y, 440 * k, 350 * k)
     for i in range(4):
-        px = bx + 82 + i * pitch
-        if i == 0:
-            c.rect(px - 40, by + 62, 80, 236, "#1f2429", "#000000", 3, 10)
-        for j, colour in enumerate(colours):
-            py = by + 104 + j * 76
-            if i == 0:
-                c.rect(px - 24, py - 24, 48, 48, colour, "white", 3, 6)
-            else:
-                c.rect(px - 15, py - 15, 30, 30, "#c9a23a", "#7a5f14", 3, 3)
-        c.text(px, by + 44, str(i + 1), 32, bold=True, ha="center",
-               colour=TITLE if i == 0 else SOFT)
-    for j, (head, s) in enumerate(((sig, sig_c), (plus, plus_c),
-                                   (minus, minus_c))):
-        y0 = by + 400 + j * 66
-        c.rect(bx, y0 - 34, 46, 46, colours[j], "white", 3, 6)
-        c.pair(bx + 64, y0, head, s, 30, w - 64)
+        c.text(x + (PLACES[0] + (PLACES[1] - PLACES[0]) * i / 3) * k, y - 14,
+               str(i + 1), 44, bold=True, ha="center", colour=BLUE)
+    for i, (colour, (head, s), (px, py)) in enumerate(
+            zip(("#f39c12", RED, "#5d3a1a"), rows, WIRES, strict=True)):
+        at = 230 + 180 * i
+        c.arrow(620, at + 65, x + px * k, y + py * k, 8)
+        c.rect(30, at, 600, 130, CARD, MARK, 4, 12)
+        c.rect(52, at + 30, 70, 70, colour, "white", 3, 8)
+        c.text(146, at + 58, head, 38, bold=True, room=470)
+        c.text(146, at + 104, s, 34, room=470)
     return c
 
 
@@ -479,7 +462,7 @@ PICTURES = {
     "first-servo-plugged": lambda lang: plugged("servo", lang),
     "first-servo-ports": ports,
     "first-servo-program": lambda lang: plugged("program", lang),
-    "first-servo-plug": plug,
+    "first-servo-pins": pins,
     "first-servo-way": way,
     "first-servo-supply": lambda lang: once("supply", lang),
     "first-servo-outputs": lambda lang: once("outputs", lang),

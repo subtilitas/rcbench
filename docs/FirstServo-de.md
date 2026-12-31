@@ -7,7 +7,7 @@ Strom es braucht.
 
 ## Was du brauchst
 
-![Das Gehäuse der RCbench von vorn: links der Servo-Port (J2) zum Bewegen und Prüfen, rechts der Programmierport (J1) zum Ändern der Einstellungen im Servo. Daneben J2 vergrößert: Der Servostecker sitzt auf Platz 1 ganz links, Signal oben, Plus in der Mitte, Minus unten](img/de/first-servo-plug.png)
+![Die geschlossene RCbench von vorn: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
 - ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem

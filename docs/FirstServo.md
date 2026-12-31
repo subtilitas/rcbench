@@ -7,7 +7,7 @@ it takes.
 
 ## What you need
 
-![The case of the RCbench from the front: on the left the servo port (J2) to move and test servos, on the right the programming port (J1) to change settings in the servo. J2 enlarged beside it: the servo plug sits on place 1 at the far left, signal on top, plus in the middle, minus at the bottom](img/first-servo-plug.png)
+![The closed RCbench from the front: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
 - the finished RCbench with its USB-C charger
 - a servo with a servo horn, so that you see it move. It lies loose on the table.

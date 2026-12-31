@@ -13,6 +13,8 @@ Schritt für Schritt.
 
 Von vorn gesehen sitzt J2 links und J1 rechts.
 
+![Der Servostecker auf Platz 1, daneben die Plätze 2, 3 und 4. Oben: Impuls (Signal), orange, gelb oder weiß. Mitte: +, rot. Unten: Minus, braun oder schwarz](img/de/first-servo-pins.png)
+
 **Servo-Port (J2):** Hier bewegst und prüfst du Servos. Die Spannung stellst du
 ein.
 
@@ -22,10 +24,6 @@ Beispiel die Mitte. Er hat immer 5V.
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
 mehr ein, als dort steht.
 
-**Wie herum?** Die Signalleitung kommt nach oben, + ist in der Mitte. Nur beim
-älteren Carrier V1 kommt sie nach unten
-([V1 oder V2](Carrier-de.md#die-stecker-j1-und-j2)).
-
 Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#einmal-vorbereiten),
 dann [das Servo anstecken und
 bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
@@ -34,6 +32,8 @@ bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
 
 - Jeder Port hat 4 Plätze für Servostecker, von links nach rechts 1 bis 4. Das
   Panel nennt sie J2-1 bis J2-4 und J1-1 bis J1-4.
+- Beim älteren Carrier V1 ist es umgekehrt: Signal unten, Minus oben
+  ([V1 oder V2](Carrier-de.md#die-stecker-j1-und-j2)).
 - **Servo-Port:** 1V bis etwa 14V. Alle Servos daran bekommen dieselbe Spannung,
   zusammen höchstens 3A. Jeden Platz meldest du einmal auf SETUP > OUTPUTS an.
 - **Programmierport:** Es arbeitet nur der Platz, den du bei PORT auswählst. Zum
