@@ -2,6 +2,41 @@
 
 <sub>[English](Nodes-round.md) · **Deutsch**</sub>
 
+![Computerbild: das runde Modul in seinem Gehäuse mit Klammer](../hardware/mechanical/renders/casing/lcd185_case_assembled.png)
+
+Das runde Modul ist ein kleines Zusatzgerät mit Bildschirm und eigenem Akku. Es kann
+zwei Dinge, immer eines zur Zeit:
+
+- **WINKEL:** messen, wie weit sich ein Ruder dreht. Anleitung:
+  [Das Winkelmodul](Nodes-angle-de.md).
+- **LEISTUNG:** Spannung, Strom und Leistung eines Motors messen. Dafür braucht es
+  zusätzlich eine Messplatine. Anleitung:
+  [Das Leistungsmodul](Nodes-de.md#das-leistungsmodul).
+
+## Wählen, was es misst
+
+![ROLLE: LEISTUNG oder WINKEL](img/de/rnode-setup-role.png)
+
+1. Halte die Taste PWR, bis der Bildschirm leuchtet.
+2. Tippe innerhalb von 10s auf SETUP.
+3. Tippe auf MODUL, dann auf ROLLE. Ab Werk steht dort LEISTUNG.
+4. Wähle WINKEL oder LEISTUNG und tippe auf SPEICHERN. Das Modul startet neu.
+
+## Ausschalten
+
+Halte PWR 5s und lass los. Tippe auf AUS. Hältst du die Taste 10s, vergisst das Panel
+das Modul, und du musst es neu verbinden.
+
+## Den Winkel ohne Panel ablesen
+
+![Der Winkel auf dem Modul, unten die Taste NULLPUNKT](img/de/rnode-angle-local.png)
+
+Klemme das Modul auf das Ruder, stelle das Ruder gerade und tippe auf NULLPUNKT. Dann
+zeigt AUSSCHLAG den Winkel in Grad. Nach dem Einschalten wärmt sich das Modul
+mindestens 2min auf; so lange nimmt es NULLPUNKT nicht an.
+
+## Genauer
+
 Das runde Modul ist das Modul-Image auf dem Waveshare
 ESP32-S3-Touch-LCD-1.85 Rev2.1: ein ESP32-S3R8 mit rundem ST77916-Display
 von 360 × 360 Pixeln, einem CST816-Touch-Controller, einer QMI8658-IMU
