@@ -2,6 +2,16 @@
 
 <sub>**English** · [Deutsch](Nodes-adxl345-de.md)</sub>
 
+This is the simpler version of the balance node to build yourself. It measures the
+vibration alone and needs no line on the motor bell. In return the motor runs more
+often for a balancing: 3 runs with two blades, 4 otherwise.
+
+To connect it and to balance: [Balancing](Balance.md). Choose 3 RUNS or 4 RUNS there
+instead of 2 RUNS. To build it you need a soldering iron and the parts in the first
+table.
+
+## Details
+
 The ADXL345 node is the balance node with an ADXL345 breakout on SPI
 (serial peripheral interface) and nothing else: no TCRT5000, no index. It
 runs the balance image. At start the image reads the ADXL345's DEVID over
