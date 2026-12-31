@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "sim_bench.h"
+#include "sim_supply.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -203,7 +204,7 @@ static void latch_inputs(stop_latch_in_t *in)
     in->break_ms    = 0u;
     in->held        = arming_held(&s_arm);
     in->link_up     = false;
-    in->local_on    = outputs_armed(&s_out);
+    in->local_on    = outputs_armed(&s_out) || sim_supply_on();
     in->supply_page = false;
     in->prog_page   = false;
 }
@@ -244,6 +245,7 @@ void sim_bench_init(uint32_t now_ms)
     s_now = now_ms;
     memset(&s_bench, 0, sizeof(s_bench));
     telemetry_sim_init(&s_sim, NULL);
+    sim_supply_init(now_ms);
     log_cadence_init(&s_cad, now_ms);
     outputs_init(&s_out, now_ms);
     /* PANEL_CH_THROTTLE (panel_bench.h) is channel 0. */
@@ -476,6 +478,14 @@ void sim_bench_pass(uint32_t now_ms)
     arming_touch_poll(&s_arm, now_ms);
     service_arming();
     drain_commands();
+    /* supply_pump() and the supply's commands: an ON is judged against the
+     * counts as they stand after this pass's stops. */
+    cmd_on_counts_t on_now;
+    sim_bench_on_counts(&on_now);
+    const char *sa = sim_supply_pass(now_ms, &on_now, arming_held(&s_arm));
+    if (sa != NULL) {
+        alert(sa);
+    }
     outputs_step(&s_out, now_ms);
     servo_link_service(false);
     /* advance_model_and_log(): the model at its cadence, throttle 0. */
@@ -561,4 +571,13 @@ bool sim_bench_stop_stands(void)
 {
     return arming_held(&s_arm)
            || stop_latch_state(&s_latch) != STOP_LATCH_UNLATCHED;
+}
+
+void sim_bench_on_counts(cmd_on_counts_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->stops = arming_stop_count(&s_arm);
+    out->pressed = arming_pressed_count(&s_arm);
+    out->resets = s_resets;
+    out->offs = sim_supply_offs();
 }

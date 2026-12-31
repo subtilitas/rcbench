@@ -18,6 +18,7 @@
 #include <stdint.h>
 
 #include "bench_state.h"
+#include "cmd_judge.h"
 #include "servo_cmd.h"
 
 #ifdef __cplusplus
@@ -104,6 +105,12 @@ const char *sim_bench_take_alert(bool *stop_kept);
  * @return true then
  */
 bool sim_bench_stop_stands(void);
+
+/**
+ * @brief The counts an ON of the supply is held against, now.
+ * @param out takes them
+ */
+void sim_bench_on_counts(cmd_on_counts_t *out);
 
 #ifdef __cplusplus
 }

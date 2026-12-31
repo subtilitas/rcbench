@@ -50,7 +50,13 @@ SOURCES+=(
     shared/outputs/servo_page.c
     shared/bench/log_cadence.c
     shared/safety/cmd_queue.c
+    shared/bench/servo_source.c
+    test/host/fm_fake.c
+    test/host/files_host_io.c
     web/panel-sim/sim_bench.c
+    web/panel-sim/sim_supply.c
+    web/panel-sim/sim_example.c
+    web/panel-sim/sim_routes.c
     web/panel-sim/sim_main.c
 )
 
@@ -64,7 +70,7 @@ CFLAGS=(-O2 -ffp-contract=off -DRCBENCH_TOUCH_INJECTOR=1
 for inc in "${INCLUDES[@]}"; do
     CFLAGS+=(-I "$REPO/$inc")
 done
-CFLAGS+=(-I "$HERE")
+CFLAGS+=(-I "$HERE" -I "$REPO/test/host")
 
 rm -rf "$OBJ"
 mkdir -p "$OBJ" "$OUT" "$HERE/build/tmp"
@@ -90,8 +96,8 @@ emcc -O2 "${BROWSERS[@]}" "$OBJ"/*.o -o "$OUT/sim.js" -lm \
     -sSTACK_SIZE=1MB \
     -sINITIAL_MEMORY=64MB \
     -sALLOW_MEMORY_GROWTH=0 \
-    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_frame,_sim_rgba,_sim_draw_us \
-    -sEXPORTED_RUNTIME_METHODS=HEAPU8
+    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_frame,_sim_paint,_sim_rgba,_sim_set_lang,_sim_lang,_sim_routes,_sim_route,_sim_route_label,_sim_go,_sim_where \
+    -sEXPORTED_RUNTIME_METHODS=HEAPU8,ccall,UTF8ToString
 cp "$HERE/index.html" "$OUT/index.html"
 end=$(date +%s)
 

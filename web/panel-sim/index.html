@@ -1,46 +1,160 @@
 <!doctype html>
 <!--
   The RCbench panel simulator: the panel's own UI code, compiled to
-  WebAssembly, on a 1024 x 600 canvas.  All files are local; the page makes
-  no requests beyond sim.js and sim.wasm next to it.
+  WebAssembly, on a 1024 x 600 canvas.  All files are local; the page loads
+  sim.js and sim.wasm from its own folder and nothing else.  It sets no
+  cookie and stores nothing.
   SPDX-License-Identifier: MIT
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RCbench panel simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2300f0ff' d='M0 0h26l6 6v26H6l-6-6z'/%3E%3Cpath fill='none' stroke='%2304080e' stroke-width='4' d='M7 25V11m0 6q1-5 7-5M27 13.5q-9-3-9 5t9 5'/%3E%3C/svg%3E">
 <style>
-  :root { --bg: #101214; --fg: #c8ccd0; --dim: #7a8088; }
-  html, body { margin: 0; background: var(--bg); color: var(--fg);
-               font: 14px/1.4 system-ui, sans-serif; }
-  main { max-width: 1024px; margin: 0 auto; padding: 8px 16px 16px; }
-  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 600;
-           touch-action: none; user-select: none; -webkit-user-select: none;
-           image-rendering: pixelated; background: #000; }
-  p { margin: 8px 0 0; color: var(--dim); }
-  #err { color: #e06060; }
+  :root { --bg: #04080e; --fg: #c8ccd0; --dim: #8a9098; --key: #16202c;
+          --on: #00f0ff; --warn: #ffb020; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+               font: 14px/1.4 system-ui, sans-serif; overscroll-behavior: none; }
+  #app { display: flex; gap: 8px; padding: 8px; box-sizing: border-box;
+         height: 100%; }
+  #app.wide { flex-direction: row; align-items: flex-start; }
+  #app.tall { flex-direction: column; overflow-y: auto; }
+  #panel { display: block; flex: none; touch-action: none; user-select: none;
+           -webkit-user-select: none; -webkit-touch-callout: none;
+           background: #000; }
+  #side { flex: 1 1 auto; min-width: 0; overflow-y: auto; max-height: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+  button { background: var(--key); color: var(--fg); border: 1px solid #2a3a4c;
+           border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { color: var(--bg); background: var(--on);
+                                border-color: var(--on); }
+  p { margin: 0 0 8px; color: var(--dim); }
+  #example { color: var(--warn); }
+  details { margin: 0 0 8px; }
+  summary { cursor: pointer; }
+  ul { margin: 4px 0 0; padding-left: 18px; }
+  a { color: var(--on); }
+  #err { color: #ff5060; }
 </style>
 </head>
 <body>
-<main>
+<div id="app">
   <canvas id="panel" width="1024" height="600"></canvas>
-  <p>The panel's screens without an IOmcu: every number is the panel's own
-     simulation, and SIMULATION covers the screen. Settings reset at each
-     load. <span id="perf"></span></p>
-  <p id="err"></p>
-</main>
+  <div id="side">
+    <div class="row">
+      <button id="lang-de" type="button" lang="de">DE</button>
+      <button id="lang-en" type="button" lang="en">EN</button>
+      <button id="full" type="button"></button>
+    </div>
+    <div class="row">
+      <button id="mode-panel" type="button"></button>
+      <button id="mode-example" type="button"></button>
+    </div>
+    <p id="example"></p>
+    <p id="about"></p>
+    <details id="screens"><summary id="screens-title"></summary><ul id="list"></ul></details>
+    <p id="perf"></p>
+    <p id="err"></p>
+  </div>
+</div>
 <script>
 (function () {
   "use strict";
-  var W = 1024, H = 600;
-  var DOWN = 0, MOVE = 1, UP = 2;
+  var W = 1024, H = 600, DOWN = 0, MOVE = 1, UP = 2;
+  var TEXT = {
+    en: {
+      full: "Full screen", panel: "Panel only", example: "Example RCbench",
+      exampleNote: "Example: the connected devices and their values are " +
+        "examples. The bench below them is the panel's own simulation.",
+      about: "The panel's screens, from the panel's own code. Every number " +
+        "is the panel's simulation, and its watermark covers every screen. " +
+        "Settings reset when the page loads.",
+      screens: "Screens", frame: "Frame", paint: "paint", mean: "mean of 60",
+      noJs: "sim.js did not load."
+    },
+    de: {
+      full: "Vollbild", panel: "Nur das Panel", example: "Beispiel-RCbench",
+      exampleNote: "Beispiel: Die angeschlossenen Geräte und ihre Werte " +
+        "sind Beispiele. Darunter läuft die Simulation des Panels.",
+      about: "Die Bildschirme des Panels, aus dem Code des Panels. Jede Zahl " +
+        "kommt aus der Simulation des Panels, und ihr Wasserzeichen liegt " +
+        "über jedem Bildschirm. Die Einstellungen beginnen bei jedem " +
+        "Laden neu.",
+      screens: "Bildschirme", frame: "Frame", paint: "Zeichnen",
+      mean: "Mittel aus 60", noJs: "sim.js wurde nicht geladen."
+    }
+  };
+  var query = new URLSearchParams(location.search);
+  var example = query.get("mode") === "example";
+  var lang = query.get("lang");
+  if (lang !== "de" && lang !== "en") {
+    var nav = (navigator.languages && navigator.languages[0]) ||
+              navigator.language || "en";
+    lang = nav.toLowerCase().indexOf("de") === 0 ? "de" : "en";
+  }
+  var app = document.getElementById("app");
   var canvas = document.getElementById("panel");
   var ctx = canvas.getContext("2d");
-  var perf = document.getElementById("perf");
-  var slots = {};          // pointerId -> contact 0..4
-  var image = null;
-  var drawSum = 0, drawN = 0, frameSum = 0;
+  var slots = {};
+  var image = null, ready = false, pending = null, shown = "";
+  var paintSum = 0, frameSum = 0, n = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function setQuery() {
+    query.set("lang", lang);
+    if (example) { query.set("mode", "example"); } else { query.delete("mode"); }
+    history.replaceState(null, "", "?" + query.toString() + location.hash);
+  }
+
+  function listScreens() {
+    var ul = $("list");
+    ul.textContent = "";
+    var count = Module._sim_routes();
+    for (var i = 0; i < count; i++) {
+      var name = Module.UTF8ToString(Module._sim_route(i));
+      var title = Module.UTF8ToString(Module._sim_route_label(i));
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + name;
+      a.textContent = "#" + name;
+      li.appendChild(a);
+      li.appendChild(document.createTextNode(" " + title));
+      ul.appendChild(li);
+    }
+  }
+
+  function texts() {
+    var t = TEXT[lang];
+    document.documentElement.lang = lang;
+    $("full").textContent = t.full;
+    $("mode-panel").textContent = t.panel;
+    $("mode-example").textContent = t.example;
+    $("example").textContent = example ? t.exampleNote : "";
+    $("example").hidden = !example;
+    $("about").textContent = t.about;
+    $("screens-title").textContent = t.screens;
+    $("lang-de").setAttribute("aria-pressed", String(lang === "de"));
+    $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
+    $("mode-panel").setAttribute("aria-pressed", String(!example));
+    $("mode-example").setAttribute("aria-pressed", String(example));
+    if (ready) { listScreens(); }
+  }
+
+  // The canvas as large as the window holds it whole, at 1024:600; the
+  // controls beside it in a wide window, under it in a tall one.
+  function fit() {
+    var vw = window.innerWidth - 16, vh = window.innerHeight - 16;
+    var wide = vw > vh;
+    var side = vw > 900 ? 228 : 128;
+    var w = Math.min(wide ? vw - side : vw, vh * W / H);
+    var h = w * H / W;
+    app.className = wide ? "wide" : "tall";
+    canvas.style.width = Math.floor(w) + "px";
+    canvas.style.height = Math.floor(h) + "px";
+  }
 
   function contact(id) {
     if (slots[id] !== undefined) { return slots[id]; }
@@ -52,17 +166,13 @@
     return -1;
   }
 
-  function point(e) {
-    var r = canvas.getBoundingClientRect();
-    return [Math.round((e.clientX - r.left) * W / r.width),
-            Math.round((e.clientY - r.top) * H / r.height)];
-  }
-
   function send(type, e) {
+    if (!ready) { return; }
     var c = type === DOWN ? contact(e.pointerId) : slots[e.pointerId];
     if (c === undefined || c < 0) { return; }
-    var p = point(e);
-    Module._sim_touch(type, c, p[0], p[1]);
+    var r = canvas.getBoundingClientRect();
+    Module._sim_touch(type, c, Math.round((e.clientX - r.left) * W / r.width),
+                      Math.round((e.clientY - r.top) * H / r.height));
     if (type === UP) { delete slots[e.pointerId]; }
   }
 
@@ -77,41 +187,106 @@
   canvas.addEventListener("pointerup", function (e) { send(UP, e); });
   canvas.addEventListener("pointercancel", function (e) { send(UP, e); });
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // No page scroll or zoom while a finger is on the panel.
+  canvas.addEventListener("touchstart", function (e) { e.preventDefault(); },
+                          { passive: false });
+  canvas.addEventListener("touchmove", function (e) { e.preventDefault(); },
+                          { passive: false });
+
+  $("lang-de").onclick = function () { pickLang("de"); };
+  $("lang-en").onclick = function () { pickLang("en"); };
+  $("mode-panel").onclick = function () { pickMode(false); };
+  $("mode-example").onclick = function () { pickMode(true); };
+  $("full").onclick = function () {
+    var d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      return;
+    }
+    var f = app.requestFullscreen || app.webkitRequestFullscreen;
+    if (f) { f.call(app); }
+  };
+
+  function pickLang(l) {
+    lang = l;
+    if (ready) { Module._sim_set_lang(l === "de" ? 1 : 0); }
+    setQuery();
+    texts();
+  }
+
+  function pickMode(ex) {
+    if (ex === example) { return; }
+    example = ex;
+    setQuery();
+    location.reload();
+  }
+
+  window.addEventListener("resize", fit);
+  window.addEventListener("hashchange", function () {
+    pending = location.hash.slice(1);
+  });
+
+  function goPending() {
+    if (pending === null || pending === "") { pending = null; return; }
+    var ok = Module.ccall("sim_go", "number", ["string"], [pending]);
+    // 0 while the splash shows: asked again next frame; an unknown name
+    // is dropped by the list check.
+    var known = false;
+    for (var i = 0; i < Module._sim_routes(); i++) {
+      if (Module.UTF8ToString(Module._sim_route(i)) === pending) { known = true; }
+    }
+    if (ok || !known) { pending = null; }
+  }
 
   function frame() {
     var t0 = performance.now();
+    goPending();
     Module._sim_frame(t0);
+    var t1 = performance.now();
+    Module._sim_paint();
+    var t2 = performance.now();
     if (image === null) {
-      var ptr = Module._sim_rgba();
-      image = new ImageData(
-        new Uint8ClampedArray(Module.HEAPU8.buffer, ptr, W * H * 4), W, H);
+      image = new ImageData(new Uint8ClampedArray(
+        Module.HEAPU8.buffer, Module._sim_rgba(), W * H * 4), W, H);
     }
     ctx.putImageData(image, 0, 0);
-    drawSum += Module._sim_draw_us();
+    var l = Module._sim_lang() ? "de" : "en";
+    if (l !== lang) { lang = l; setQuery(); texts(); }
+    var where = Module.UTF8ToString(Module._sim_where());
+    if (where !== shown && pending === null) {
+      shown = where;
+      if (where !== "" && location.hash.slice(1) !== where) {
+        history.replaceState(null, "", location.search + "#" + where);
+      }
+    }
+    paintSum += t2 - t1;
     frameSum += performance.now() - t0;
-    if (++drawN === 60) {
-      perf.textContent = "Frame: " + (frameSum / drawN).toFixed(2) +
-        " ms (paint " + (drawSum / drawN / 1000).toFixed(2) +
-        " ms), mean of 60.";
-      console.log("sim frame ms " + (frameSum / drawN).toFixed(3) +
-                  " paint ms " + (drawSum / drawN / 1000).toFixed(3));
-      drawSum = 0; frameSum = 0; drawN = 0;
+    if (++n === 60) {
+      var t = TEXT[lang];
+      $("perf").textContent = t.frame + ": " + (frameSum / n).toFixed(2) +
+        " ms (" + t.paint + " " + (paintSum / n).toFixed(2) + " ms), " +
+        t.mean + ".";
+      paintSum = 0; frameSum = 0; n = 0;
     }
     requestAnimationFrame(frame);
   }
 
   window.Module = {
     onRuntimeInitialized: function () {
-      Module._sim_init(performance.now());
+      Module._sim_init(performance.now(), lang === "de" ? 1 : 0, example ? 1 : 0);
+      ready = true;
+      pending = location.hash.slice(1) || null;
+      texts();
       requestAnimationFrame(frame);
     },
-    printErr: function (t) { console.warn(t); }
+    printErr: function (s) { console.warn(s); }
   };
+  setQuery();
+  fit();
+  texts();
   var s = document.createElement("script");
   s.src = "sim.js";
-  s.onerror = function () {
-    document.getElementById("err").textContent = "sim.js did not load.";
-  };
+  s.onerror = function () { $("err").textContent = TEXT[lang].noJs; };
   document.body.appendChild(s);
 })();
 </script>
