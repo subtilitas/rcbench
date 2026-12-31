@@ -98,8 +98,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # generator, which the esc_parity test holds the card reader to, the
 # printer file and bundle readers, which prn_parity and prn_bundle_parity
 # hold the C readers to, the log viewer's reader corpus and figures, which
-# the log_figures test holds the CSV reader to, and the vendored libraries
-# the host build compiles.
+# the log_figures test holds the CSV reader to, the panel in the browser,
+# which test_panel_sim compiles, and the vendored libraries the host build
+# compiles.
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/storage",
           "firmware/panel/components/settings_nvs",
@@ -113,7 +114,7 @@ COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",
           "tools/printer_steps.py", "tools/printer_bundle.py", "viewer/test",
-          "third_party")
+          "web/panel-sim", "third_party")
 # Where a mutant is made, and the folder under it where none is: a pin
 # driver is compiled by the IOmcu build only.
 MUTATED = ("shared", "protocols")

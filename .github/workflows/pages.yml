@@ -62,6 +62,13 @@ name: Configurator
 #   iPhone 13 in English and German, 360 x 640px, Pixel 7 sideways): setup
 #   steppers, chips, tap and drag, pinch and button zoom, the bottom sheet,
 #   the status, the downloads.
+# - panel-sim: the panel's screens compiled to WebAssembly by
+#   web/panel-sim/build.sh with Emscripten 7.0.5, which it takes from the
+#   cache or from emsdk's release tag; type check of the test, the list of the
+#   built files, the size budget (3.6MB total), and Playwright against the
+#   build at 1280px in English and 360px in German: every address of the list,
+#   ARM's 2s hold, STOP, the languages, a turn of the phone, no request
+#   outside the page's folder. The built page is an artifact of every run.
 # - inlay-step: reads the STEP files the inlay creator writes with Open
 #   CASCADE (the cadquery-ocp package) and checks one valid closed solid and
 #   its volume, and holds the bench's assembly STL to its STEP files. A job
@@ -87,11 +94,12 @@ name: Configurator
 #   require it.
 # - deploy: publishes the built page to GitHub Pages, with the help in its help/
 #   folder, the API reference in its api/ folder, the flasher in flash/, its images
-#   in flash/fw/, the log viewer in logs/, the inlay creator in inlay/ and the
-#   Android app's privacy policy in privacy/. It runs on a push to main and on a
+#   in flash/fw/, the log viewer in logs/, the inlay creator in inlay/, the
+#   panel in the browser in panel-sim/ and the Android app's privacy policy in
+#   privacy/. It runs on a push to main and on a
 #   manual run on main only, when every job that ran passed. A pull request builds
 #   and tests and publishes nothing. Neither the help, the API reference, the
-#   flasher, the log viewer nor the inlay creator is part of the configurator's size
+#   flasher, the log viewer, the inlay creator nor the panel in the browser is part of the configurator's size
 #   budget: the budget is checked on the configurator's files alone.
 #
 # A pull request runs when the label `ci` is added, as ci.yml does: a push
@@ -133,6 +141,18 @@ on:
       - 'viewer/**'
       - 'inlay/**'
       - 'web/shared/**'
+      # The panel in the browser: its own files and what build.sh compiles
+      # outside shared/, protocols/ and firmware/iomcu/, which are below.
+      - 'web/panel-sim/**'
+      - 'tools/ui_sources.py'
+      - 'tools/module_sources.py'
+      - 'test/host/fm_fake.c'
+      - 'test/host/fm_fake.h'
+      - 'test/host/files_host_io.c'
+      - 'test/host/files_host_io.h'
+      - 'test/host/sbk_card_rig.h'
+      - 'test/host/plane_card_rig.h'
+      - 'test/host/srvn_push.h'
       - 'tools/inlay_catalogue.py'
       - 'tools/inlay_step_check.py'
       - 'tools/inlay_assembly_stl.py'
@@ -875,6 +895,89 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The panel in the browser: built by Emscripten 7.0.5 from the
+  # screens' C sources, tested in the same job, because the browser test
+  # needs the build and nothing else.
+  panel-sim:
+    name: Panel in the browser
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web/panel-sim
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/panel-sim/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      # emsdk is 1.6GB unpacked; the cache entry is compressed.  The key is
+      # the version build.sh asks for, and build.sh checks it on a hit too.
+      - name: The Emscripten version of build.sh
+        id: emsdk
+        run: |
+          version="$(sed -n 's/^EMSDK_VERSION=//p' build.sh)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore emsdk
+        uses: actions/cache@v6
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ steps.emsdk.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+
+      # Clones and installs emsdk on a cache miss, then compiles the screens
+      # and the simulator into out/.
+      - name: Build
+        timeout-minutes: 20
+        run: ./build.sh --fetch-emsdk ~/emsdk
+
+      # The page's own files and nothing else: no source map, no object.
+      - name: The build holds three files
+        run: test "$(ls out | sort | xargs)" = "index.html sim.js sim.wasm"
+
+      - name: Size budget
+        run: npm run size
+
+      - name: Install Chromium
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser test
+        timeout-minutes: 10
+        run: npm run e2e
+
+      - name: Keep the traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: panel-sim-failures
+          path: web/panel-sim/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep the built page
+        uses: actions/upload-artifact@v7
+        with:
+          name: panel-sim-dist
+          path: web/panel-sim/out
+          if-no-files-found: error
+          retention-days: 14
+
   # Open CASCADE reads the STEP files the page writes: one valid closed
   # solid, the volume of the page's own figure. The package is a large
   # download; the job is not one the deploy waits for.
@@ -1043,7 +1146,7 @@ jobs:
     name: Web apps
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
             flasher-e2e, viewer, viewer-e2e, inlay, inlay-e2e, inlay-step,
-            privacy, contributions, flash-fw]
+            panel-sim, privacy, contributions, flash-fw]
     # Also when a job above failed, was cancelled or was skipped: a skipped
     # required check counts as passed, so this job runs and decides.
     if: ${{ always() }}
@@ -1089,13 +1192,14 @@ jobs:
       needs.viewer-e2e.result == 'success' &&
       needs.inlay.result == 'success' &&
       needs.inlay-e2e.result == 'success' &&
+      needs.panel-sim.result == 'success' &&
       needs.privacy.result == 'success' &&
       needs.contributions.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     needs: [changes, core, build, smoke, matrix, help, api, flasher,
-            flasher-e2e, flash-fw, viewer, viewer-e2e, inlay, inlay-e2e, privacy,
-            contributions]
+            flasher-e2e, flash-fw, viewer, viewer-e2e, inlay, inlay-e2e,
+            panel-sim, privacy, contributions]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -1163,6 +1267,16 @@ jobs:
         with:
           name: inlay-dist
           path: dist/inlay
+
+      # The panel in the browser goes into panel-sim/, a folder no other
+      # build has.
+      - name: The configurator has no panel-sim folder
+        run: test ! -e dist/panel-sim
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: panel-sim-dist
+          path: dist/panel-sim
 
       # The privacy policy goes into privacy/, a folder no other build has.
       - name: The configurator has no privacy folder

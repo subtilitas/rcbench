@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- Web page [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/), in English and German: the panel's own
+  screens, compiled to WebAssembly, on an example bench or as the panel alone. The header says SIM, and the
+  page names the values as calculated. Every
+  screen has an address (`#servo/live`). The page loads nothing from outside its folder and stores nothing.
+- Panel: on KST and HITEC the PORT row of the READY card reads NO PROG PORT on the rbmod carrier and on the servo nodes' boards.
+  It showed the first 20 characters of a longer sentence. A tap still names the whole reason.
 - Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.
 - Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
   fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held

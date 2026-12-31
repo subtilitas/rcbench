@@ -19,13 +19,22 @@
  * - a_text_that_fits_shows_itself
  * - a_red_row_shows_its_tag_and_keeps_the_whole_text
  * - every_row_of_every_card_fits_its_cells
+ * - the_port_row_keeps_the_state_and_the_count
+ * - no_port_chosen_fits_the_row_on_every_board
  *
  * SPDX-License-Identifier: MIT
  */
 #include "servo_screen_rig.h"
 
+#include "hitec_panel.h"
+#include "kst_panel.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "out_bind.h"
+#include "prog_choice.h"
 #include "servo_ready_int.h"
 #include "supply_screen.h"
+#include "ui_board.h"
 #include "ui_text.h"
 #include "../../shared/ui/frame/ui_text_test.h"
 
@@ -356,6 +365,76 @@ TEST_CASE(the_port_row_keeps_the_state_and_the_count)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/**
+ * @brief KST and HITEC with their ports in PWM and SERVO's target on the
+ *        outputs: CONNECT waits for a port, and the PORT row says so.
+ */
+static void feed_no_port(void)
+{
+    kst_prog_feed_t kf;
+    memset(&kf, 0, sizeof(kf));
+    kf.now_ms = 1000u;
+    kf.rd.phase = KST_LINK_READY;
+    kf.rd.known = true;
+    kf.rd.port = LINK_KST_PWM;
+    kst_panel_feed(&kf);
+    hitec_prog_feed_t hf;
+    memset(&hf, 0, sizeof(hf));
+    hf.now_ms = 1000u;
+    hf.rd.phase = HITEC_LINK_READY;
+    hf.rd.known = true;
+    hitec_panel_feed(&hf);
+}
+
+/* No port chosen, on KST and HITEC: the refusal of prog_choice_text() is
+ * the PORT row's, on the plain board and on each carrier with an IOmcu
+ * before and from the protocol that offers its ports.  Every text it can
+ * return fits the row after its tag. */
+TEST_CASE(no_port_chosen_fits_the_row_on_every_board)
+{
+    static const uint16_t k_boards[] = {
+        (uint16_t)OUTBIND_BOARD_PICO_HEADER, (uint16_t)OUTBIND_BOARD_RBMOD,
+        (uint16_t)OUTBIND_BOARD_RSN, (uint16_t)OUTBIND_BOARD_RSN9,
+    };
+    static const uint16_t k_minors[] = {
+        LINK_MINOR_CARRIER_PWM - 1u, LINK_MINOR_CARRIER_PWM,
+        LINK_MINOR_RBMOD_PORTS - 1u, LINK_MINOR_RBMOD_PORTS,
+    };
+    static const servo_fn_t k_fns[] = { SERVO_FN_KST, SERVO_FN_HITEC };
+    unsigned seen = 0u;
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        for (size_t i = 0; i < sizeof(k_boards) / sizeof(k_boards[0]); ++i) {
+            for (size_t m = 0; m < sizeof(k_minors) / sizeof(k_minors[0]);
+                 ++m) {
+                for (size_t f = 0; f < 2u; ++f) {
+                    to_fn(k_fns[f], false);
+                    ui_board_set(k_boards[i]);
+                    prog_choice_set_far_minor(k_minors[m]);
+                    settings_set(SET_SERVO_TARGET, 0.0f);
+                    feed_no_port();
+                    const int id = prog_choice_text((int)TX_KP_NEED_TARGET_2);
+                    CHECK(shows_fitting(ui_tr((ui_text_id_t)id),
+                                        ui_text_name((ui_text_id_t)id)));
+                    seen |= id == (int)TX_KP_NEED_TARGET_2     ? 1u
+                            : id == (int)TX_PC_NEED_PORT_2     ? 2u
+                            : id == (int)TX_PC_OLD_IOMCU       ? 4u
+                            : id == (int)TX_PC_OLD_IOMCU_RBMOD ? 8u : 16u;
+                    rdy_row_t r;
+                    CHECK(ready_row(0, &r));
+                    CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+                    CHECK(r.why == ui_tr((ui_text_id_t)id));
+                    CHECK(rows_fit());
+                }
+            }
+        }
+    }
+    CHECK_EQ(seen, 15u);        /* every text of prog_choice_text(), no other */
+    ui_board_set(OUTBIND_BOARD_PICO_HEADER);
+    prog_choice_set_far_minor(0u);
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
     RUN(every_text_a_row_shows_fits_after_its_tag);
@@ -364,5 +443,6 @@ int main(void)
     RUN(a_red_row_shows_its_tag_and_keeps_the_whole_text);
     RUN(every_row_of_every_card_fits_its_cells);
     RUN(the_port_row_keeps_the_state_and_the_count);
+    RUN(no_port_chosen_fits_the_row_on_every_board);
     return test_summary("servo_ready_tags");
 }

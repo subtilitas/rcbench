@@ -5,6 +5,7 @@ _English_
 Build
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
+- [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/)
 - [Parts on Amazon.de (ad)](AmazonParts.md)
 - [Web flasher](https://subtilitas.github.io/rcbench/flash/)
 - [Quick start](FirstRun.md#quick-start)
@@ -81,6 +82,7 @@ _Deutsch_
 Aufbauen
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
+- [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/)
 - [Teile bei Amazon.de (Anzeige)](AmazonParts-de.md)
 - [Web-Flasher](https://subtilitas.github.io/rcbench/flash/)
 - [Schnellstart](FirstRun-de.md#schnellstart)

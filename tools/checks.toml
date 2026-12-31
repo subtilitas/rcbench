@@ -386,6 +386,11 @@ run = "changed"
 paths = ["pages:web"]
 needs = ["node", "chromium"]
 
+[pages.panel-sim]
+run = "never"
+paths = ["pages:web"]
+why = "installs Emscripten, 1.6GB: web/panel-sim/README.md, Build and run"
+
 [pages.inlay-step]
 run = "changed"
 paths = ["pages:web"]

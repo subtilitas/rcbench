@@ -48,6 +48,7 @@ Sie laufen im Browser. Dateien, die du im Log-Viewer öffnest, bleiben auf deine
 | Seite | Was du dort tust |
 |---|---|
 | [Konfigurator](https://subtilitas.github.io/rcbench/) | Funktionen wählen; du bekommst Teileliste, Verdrahtungszeichnung und Pin-Tabelle |
+| [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/) | das Panel ohne Hardware bedienen, an einer Beispiel-RCbench |
 | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) | die Firmware auf das Panel, den IOmcu, das Dial und die Module schreiben; braucht Chrome oder Edge auf einem Desktop-Computer |
 | [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) | die Dateien des Prüfstands zeichnen, ausmessen und vergleichen ([Logs](logs.md)) |
 | [Inlay-Creator](https://subtilitas.github.io/rcbench/inlay/) | die Einlage einer Transportbox entwerfen |

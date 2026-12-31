@@ -3084,3 +3084,15 @@ target_sources(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
 target_include_directories(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
+# The panel in the browser: the page's C files on the example bench, as
+# web/panel-sim/build.sh compiles them for the page.
+rcbench_suite(panel_sim)
+set(PANEL_SIM "${CMAKE_CURRENT_SOURCE_DIR}/../../web/panel-sim")
+target_sources(test_panel_sim PRIVATE fm_fake.c files_host_io.c
+    "${PANEL_SIM}/sim_bench.c" "${PANEL_SIM}/sim_card.c"
+    "${PANEL_SIM}/sim_example.c" "${PANEL_SIM}/sim_iomcu.c"
+    "${PANEL_SIM}/sim_main.c" "${PANEL_SIM}/sim_plane.c"
+    "${PANEL_SIM}/sim_real.c" "${PANEL_SIM}/sim_routes.c"
+    "${PANEL_SIM}/sim_supply.c")
+target_include_directories(test_panel_sim PRIVATE "${PANEL_SIM}"
+    ${RCBENCH_UI_PRIVATE})

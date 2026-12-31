@@ -9,7 +9,7 @@ security rules of the pages are unchanged. The folder has no dependency.
 |---|---|---|
 | `tokens.css` | The color tokens of the light and the dark theme: page, surface, key, ink, muted, border, accent, danger, ok, warn, note and the backgrounds of the last four. Written by `tools/gen_web_tokens.py`. | all four, through `shell.css` |
 | `series.css` | The 8 categorical colors `--s1` to `--s8`, for each theme. | log viewer, inlay creator |
-| `nav.css` | The rules of the links to the other pages. Written by `tools/web_nav.py`. | all four, through `shell.css` |
+| `nav.css` | The rules of the links to the other pages. Written by `tools/web_nav.py`, which writes them into `web/panel-sim/index.html` too. | all four, through `shell.css` |
 | `shell.css` | Imports `tokens.css` and `nav.css`, then the base rules, the header (`.top`), the language switch (`.lang`), the page column (`.page`) and the card (`.card`). | all four |
 | `tools.css` | The helper classes `.muted`, `.small` and `.mono`, the primary and the disabled button, the notes (`.note`). | flasher, log viewer, inlay creator |
 | `lang.ts` | The two languages, the stored choice, the start language, the switch in the header, the text of a string pair. | all four |
@@ -28,7 +28,7 @@ page background in both themes.
 
 The values are those of the panel. `shared/theme/ui_theme.c` is the one table
 of colors; `tools/gen_web_tokens.py` writes `tokens.css`, the tokens of the
-help's sheet (`help/site/help.css`), those of `privacy/index.html` and the icon
+help's sheet (`help/site/help.css`), those of `privacy/index.html` and `web/panel-sim/index.html`, and the icon
 of every page. Its `--check` runs in CI (continuous integration). It fails when
 a file differs from the table and when a pair is under its contrast: 7:1 for
 the text and the muted text of the light theme, 4.5:1 for every other ink, 3:1

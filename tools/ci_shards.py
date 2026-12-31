@@ -57,7 +57,8 @@ CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 
 # What the analysers read, as folders; every C file below one is read.
 ROOTS = ("shared/", "protocols/", "test/host/",
-         "testbench/touch-injector/core/", "firmware/rpbb/core/")
+         "testbench/touch-injector/core/", "firmware/rpbb/core/",
+         "web/panel-sim/")
 # The font tables are data; a pin driver needs the pico-sdk headers.
 FONT = "gfx_font"
 PIN_DRIVER = "/rp2350/"
