@@ -268,9 +268,9 @@ python -m esptool --chip esp32s3 -b 460800 write-flash 0x0 \
 ```
 
 The cell stays on the board ([The charger](#the-charger)). The merged image
-goes to 0x0 over the USB-C socket. A board without rcbench firmware enters
-the ROM's download mode with BOOT held while the cable goes in. A release
-carries
+goes to 0x0 over the USB-C socket. To put a board without rcbench
+firmware into the ROM's download mode, plug the cable in fully, hold BOOT,
+press and release RST, release BOOT. A release carries
 `rcbench-node-ws169-merged-<version>.bin` for USB, which the
 [web flasher](../flasher/README.md) lists as the 1.69 node, and
 `rcbench-node-ws169-<version>.bin` for the update over Bluetooth LE, each

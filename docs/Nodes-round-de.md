@@ -442,9 +442,9 @@ Selbsthaltung gelöst wird.
 
 ## Flashen über USB
 
-Der USB-Serial/JTAG-Port des Moduls ist die Buchse J3. BOOT ist IO0: Bei
-einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
-eingesteckt wird. Der Build ist der des Servo Moduls
+Der USB-Serial/JTAG-Port des Moduls ist die Buchse J3. BOOT ist IO0. Bei
+einem Board ohne rcbench-Firmware stecke das Kabel ganz ein, halte BOOT,
+drücke RST und lass es los, lass BOOT los. Der Build ist der des Servo Moduls
 ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
 `sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
 Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält

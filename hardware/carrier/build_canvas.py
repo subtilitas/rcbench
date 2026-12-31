@@ -37,6 +37,7 @@ class Canvas:
         self.ax.set_ylim(h, 0)
         self.ax.axis("off")
         self.z = 1
+        self.step = 1
         self.text(w / 2, 52, title, 34, bold=True, ha="center", colour=TITLE,
                   room=w - 40)
 
@@ -153,10 +154,20 @@ class Canvas:
         return h
 
     def png(self):
-        """The picture as a PNG file."""
+        """The picture as a PNG file.
+
+        A render over the whole picture carries fine noise: step 2 keeps every
+        second level of a color and takes a quarter off the file.  A palette
+        of 256 colors draws rims in the shadows.
+
+        Returns:
+            The bytes of the file.
+        """
         self.agg.draw()
         size = self.agg.get_width_height()
         data = Image.frombytes("RGBA", size, bytes(self.agg.buffer_rgba()))
         buf = io.BytesIO()
-        data.convert("RGB").save(buf, format="PNG", optimize=True)
+        data = data.convert("RGB").point(
+            lambda v: v // self.step * self.step)
+        data.save(buf, format="PNG", optimize=True)
         return buf.getvalue()

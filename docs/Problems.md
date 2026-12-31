@@ -240,8 +240,8 @@ Problem 13
 - **Why:** the web flasher writes through these two interfaces. It works in
   Chrome or Edge on a desktop computer.
 - **What to do:** open the page in Chrome or Edge, or flash without a browser:
-  1. IOmcu: hold BOOTSEL while you connect its USB socket. The module shows the
-     drive `RP2350`.
+  1. IOmcu: plug its USB cable in fully. Hold BOOT, press and release RESET,
+     release BOOT. The module shows the drive `RP2350`.
   2. Copy the install file for your board onto the drive.
   3. Panel: write `rcbench-panel-merged.bin` with `esptool.py`. The command is
      in [First run](FirstRun.md#from-the-release-assets).

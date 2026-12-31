@@ -219,7 +219,7 @@ Problem 13
 
 **Was du tust:** Öffne die Seite in Chrome oder Edge, oder flashe ohne Browser:
 
-1. IOmcu: Halte BOOTSEL, während du seine USB-Buchse verbindest. Das Modul zeigt das Laufwerk `RP2350`.
+1. IOmcu: Stecke das USB-Kabel ganz ein. Halte BOOT, drücke RESET und lass es los, lass BOOT los. Das Modul zeigt das Laufwerk `RP2350`.
 2. Kopiere die Installationsdatei für deine Platine auf das Laufwerk.
 3. Panel: Schreibe `rcbench-panel-merged.bin` mit `esptool.py`. Der Befehl steht in [Erster Lauf](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#aus-den-release-assets).
 

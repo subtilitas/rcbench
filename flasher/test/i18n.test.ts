@@ -107,8 +107,20 @@ test('Done names both roles of the 1.85 node and of the 1.69 node', () => {
 });
 
 test('the 1.69 hint keeps the cell on the board and names BOOT', () => {
-  assert.match(strings('cn_node-ws169')[0], /^The cell stays on the board\..*hold BOOT \(IO0\)/s);
-  assert.match(strings('cn_node-ws169')[1], /^Der Akku bleibt am Board\..*Halte BOOT \(IO0\)/s);
+  assert.match(strings('cn_node-ws169')[0], /^The cell stays on the board\..*hold BOOT \(IO0\), press and release RST/s);
+  assert.match(strings('cn_node-ws169')[1], /^Der Akku bleibt am Board\..*halte BOOT \(IO0\), drücke und lass RST los/s);
+});
+
+test('no text holds BOOT while the cable goes in, but for the K518, whose reset key is not known', () => {
+  const plugIn = /hold[^.]*(while you plug|, plug (in )?the)|[Hh]alte[^.]*(während du|, stecke)/;
+  for (const key of ALL_KEYS.filter((k) => k !== 'cn_dial-k518')) {
+    // The hint for every serial board names the K518 as the exception.
+    const [en, de] = strings(key).map((s) => s.replace(/(Only the K518|Nur beim K518):[^.]*\./, ''));
+    assert.doesNotMatch(en, plugIn, key);
+    assert.doesNotMatch(de, plugIn, key);
+  }
+  for (const key of PLAIN_KEYS) for (const s of plainStrings(key)) assert.doesNotMatch(s, plugIn, key);
+  for (const s of [...strings('bootselManual'), ...plainStrings('iomcu2')]) assert.match(s, /BOOT.*RESET.*BOOT/s);
 });
 
 test('the discontinued C6-1.47 node has a name for the board check and no other text', () => {

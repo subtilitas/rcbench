@@ -93,8 +93,8 @@ The pure-C core in `core/` also builds for the host. Its suites are
 
 ## Flash
 
-Hold BOOT, plug the Zero in, release BOOT, then either copy the UF2 to the
-`RP2350` drive or run:
+Plug the Zero in fully, hold BOOT, press and release RESET, release BOOT. Then
+either copy the UF2 to the `RP2350` drive or run:
 
 ```bash
 picotool load -f -x build/rcbench-touch-injector.uf2

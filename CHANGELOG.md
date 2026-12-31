@@ -11,6 +11,12 @@ history is in git.
   3s, 3.00V a cell, the band shows a red chip and an alert that comes back every 30s after it left. Nothing is switched off.
   An input over 17.0V or under 10.0V is named as no 4S pack, and a missing reading as not watched. With the watch ON the
   refusals of PROG 5V for a low input stand at 6.0V in place of 13.5V.
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.
+- Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
+  fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held
+  while the cable goes in, except on the K518, whose reset key is not known. The pictures of the web flasher number the 4 steps.
+- Documentation: 2 pictures in step 5 of [Build the RCbench](docs/BuildBench.md) show where the USB-C cable goes, at the panel
+  and at the RP2350-CAN on the carrier. The second numbers the way into the boot ROM and replaces the picture of the BOOT button.
 - Documentation, bench configurator, web flasher and pictures: the German texts say "die RCbench", feminine throughout, and
   `tools/check_texts.py --check` fails on an article of another gender (`tools/rcbench_gender.py`).
 - Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps

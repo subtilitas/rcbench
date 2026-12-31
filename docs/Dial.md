@@ -385,8 +385,8 @@ sums in `SHA256SUMS`.
    folder with the image and `SHA256SUMS`.
 2. Connect the Dial's USB-C socket to the computer. A Dial that runs this
    firmware is reset into the ROM download mode by esptool over the USB
-   Serial/JTAG port. A Dial that does not: hold the Stamp button (GPIO0)
-   while plugging in the cable.
+   Serial/JTAG port. A Dial that does not: plug the cable in fully, hold
+   the Stamp button (GPIO0), press and release RST, release the Stamp button.
 3. Flash:
 
    ```bash

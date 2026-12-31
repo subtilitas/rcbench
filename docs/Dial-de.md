@@ -407,8 +407,9 @@ SHA-256-Summen in `SHA256SUMS`.
    mit dem Image und `SHA256SUMS`.
 2. Die USB-C-Buchse des Dial mit dem Rechner verbinden. Ein Dial, auf dem
    diese Firmware läuft, setzt esptool über den USB-Serial/JTAG-Port in den
-   ROM-Download-Modus. Eines, auf dem sie nicht läuft: die Stamp-Taste
-   (GPIO0) beim Einstecken des Kabels halten.
+   ROM-Download-Modus. Eines, auf dem sie nicht läuft: das Kabel ganz
+   einstecken, die Stamp-Taste (GPIO0) halten, RST drücken und loslassen, die
+   Stamp-Taste loslassen.
 3. Flashen:
 
    ```bash
