@@ -2,7 +2,19 @@
 
 <sub>[English](EscWire.md) · **Deutsch**</sub>
 
-Unter MOTOR & ESC > PROGRAMMIEREN steht rechts in der Zeile `AM32, Bluejay, BLHeli_S, ESCape32` die Bezeichnung `SIGNALLEITUNG`. Diese Zeile öffnet eine Sitzung, die Einstellungen eines elektronischen Drehzahlreglers (ESC, Electronic Speed Controller) über seine Signalleitung ausliest und schreibt. Dafür nutzt sie einen Gas-Slot oder einen DShot-Port. Die Zeile bleibt abgeblendet, bis der IOmcu `LINK_CAP_PROGRAM` meldet. Die Datenformate beschreibt [Die ESC-Einstellungsseiten](LinkEsc-de.md).
+Hier änderst du die Einstellungen eines Motorreglers (ESC) mit der Software
+AM32, Bluejay, BLHeli_S oder ESCape32 direkt über sein Signalkabel. Du brauchst
+den Motorregler ohne Propeller am Motor, dazu am besten eine SD-Speicherkarte im
+Panel für die Sicherung der alten Werte. Stecke nur Signal und Masse an J2, die mittlere
+Ader bleibt frei. Den Platz meldest du vorher auf
+[OUTPUTS](Screens-setup-de.md#outputs) an, zum Beispiel als MOTOR PWM.
+
+Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann die Zeile `AM32, Bluejay,
+BLHeli_S, ESCape32`. Wähle zuerst unter ZIEL den Platz an J2 und unter
+VERSORGUNG, woher der Regler seine Spannung bekommt: GESCHALTET vom PD mini,
+VON HAND aus seinem Akku. Weiter: [Verbinden](#verbinden).
+
+Die Zeile trägt rechts die Bezeichnung `SIGNALLEITUNG`. Ihre Sitzung nutzt einen Gas-Slot oder einen DShot-Port. Die Zeile bleibt abgeblendet, bis der IOmcu `LINK_CAP_PROGRAM` meldet. Die Datenformate beschreibt [Die ESC-Einstellungsseiten](LinkEsc-de.md).
 
 Dieser Code entstand aus einer Verhaltensspezifikation, ohne Zugriff auf die Firmware-Quellen.
 

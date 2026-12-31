@@ -2,8 +2,17 @@
 
 <sub>**English** · [Deutsch](Balance-de.md)</sub>
 
-This page explains how to set up BALANCE, place the sensors and select
-suitable sensors.
+BALANCE helps you balance a propeller or a ducted fan. The screen shows where a
+balance weight belongs. You need the [balance node](Nodes.md), a small device
+that measures the vibration at the motor mount and sends its values over
+Bluetooth. Without the node the screen shows example values only and the word
+SIMULATED.
+
+First set the number of blades and choose PROPELLER or EDF (ducted fan). Then
+read where the sensors go: [on a test rig](#sensor-placement-on-a-test-rig) or
+[on the complete aircraft](#sensor-placement-on-a-complete-aircraft). After
+that, go on step by step:
+[Measuring with the balance node](#measuring-with-the-balance-node).
 
 A balance result consists of a magnitude and an angle. The procedure uses
 a vibration sensor and, optionally, an index sensor that provides one pulse

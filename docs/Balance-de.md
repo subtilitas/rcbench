@@ -2,8 +2,18 @@
 
 <sub>[English](Balance.md) · **Deutsch**</sub>
 
-Diese Seite beschreibt, wie du BALANCE einrichtest, die Sensoren
-platzierst und geeignete Sensoren auswählst.
+BALANCE hilft dir, einen Propeller oder Impeller auszuwuchten. Die Seite zeigt,
+an welche Stelle ein Ausgleichsgewicht gehört. Du brauchst das
+[Auswuchtmodul](Nodes-de.md), ein kleines Gerät, das am Motorträger die
+Vibration misst und seine Werte per Bluetooth sendet. Ohne das Modul zeigt die
+Seite nur Beispielwerte und das Wort SIMULIERT.
+
+Stelle zuerst die Zahl der Blätter ein und wähle PROPELLER oder EDF (Impeller).
+Lies dann, wohin die Sensoren kommen:
+[am Prüfstand](#sensorplatzierung-am-prüfstand) oder
+[am fertigen Modell](#sensorplatzierung-am-fertigen-modell). Danach geht es
+Schritt für Schritt weiter:
+[Messen mit dem Auswuchtmodul](#messen-mit-dem-auswuchtmodul).
 
 Ein Auswuchtergebnis besteht aus einem Betrag und einem Winkel. Das
 Verfahren nutzt einen Vibrationssensor und optional einen Indexsensor mit

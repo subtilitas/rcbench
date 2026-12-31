@@ -2,22 +2,93 @@
 
 <sub>**English** · [Deutsch](Servo-de.md)</sub>
 
-This page describes three servo procedures. The first measures a servo
-as installed: the limit search on SERVO reads the INA3221 channel assigned
-to the servo tester's target. For a KST, Chaservo or supported Hitec servo
-on a programming port, it can also reduce the servo's own travel limits.
-The second, the synchroniser, needs a sensor that measures the combined
-current of two outputs. That sensor is not fitted, so the synchroniser
-runs only against a simulated servo.
-Their defaults are from `servo_limit_defaults()` in `shared/servo/` and
-`servo_sync_defaults()` in `test/host/`. The third, the [automatic test](#automatic-test), reads
-the current of the supply that feeds the servo. RUDDER, a function screen of
-SERVO, reads a control surface's deflection in ° and mm
-([Rudder deflection](#rudder-deflection)).
+SERVO moves a servo, measures its current and sets servos up. First you decide
+which connector your servo goes to.
+
+## Where does the servo go: J1 or J2?
+
+![The PORT list on LIVE: on the left the choice J2 SERVO OUTPUTS and J1-1 to J1-4, beside it the pins of J1 and J2, signal on top](img/servo-port-rbmod.png)
+
+J1 and J2 are at the bottom of the case, on the right as seen from the front.
+J2 is the left one of the two, J1 the right one; on the panel they stand one
+above the other here. Each has 4 places for servo
+plugs, 1 to 4 from left to right.
+
+**J1: fixed 5V.** For the quick test whether a servo runs, and for programming
+servos. The 5V cannot be changed. All 4 places are programming ports. Only the
+servo at the place you select moves. The highest current J1 delivers is not
+measured.
+
+**J2: adjustable voltage.** Here you set what your servo needs, for example
+6.0V, 7.4V or 8.4V. The range is 1V to about 14V. Modern HV (high-voltage)
+servos belong here. All servos on J2 get the same voltage, and 3A at most
+together. Only for programming does an HV servo go to J1 too.
+
+**Which voltage?** It is in the data sheet or on the servo. Never set more than
+it says there.
+
+**Which way round?** The signal wire goes on top, + is in the middle. Only on
+the older carrier V1 does it go at the bottom
+([V1 or V2](Carrier.md#connectors-j1-and-j2)).
+
+### Prepare once, for J2 only
+
+J1 works without preparation. J2 needs two settings, which stay stored:
+
+1. **Switch the supply unit on:** open SUPPLY > OPTIONS from the menu. Under
+   PD MINI set the row PD mini to ON and tap SAVE. The PD mini is the supply
+   unit of J2.
+2. **Assign the place:** open SETUP > OUTPUTS from the menu. Choose the
+   protocol SERVO PWM and tap the place of your servo, J2-1 to J2-4. Before
+   that the place gets no signal.
+
+With J2-1 assigned, J1-4 cannot be selected (J1-3 on the carrier V1). Take
+another place then.
+
+### Move the servo for the first time
+
+1. Open SERVO from the menu, then LIVE. The top of the screen reads SAFE (at
+   rest, no signal).
+2. Tap PORT at the top right. Choose `J2 SERVO OUTPUTS` or the place on J1, for
+   example `J1-1 PROG PORT`.
+3. J2 only: tap SET V and enter the voltage. The factory setting is 6.0V.
+   If you go above it, the panel shows HV SERVOS ONLY: hold the button there for
+   2s. SET A beside it is the highest current, 2A from the factory.
+4. Plug the servo in. There is no voltage yet.
+5. J2 above 6.0V only: tap the red row PD MINI. HV SERVOS ONLY appears once
+   more: hold for 2s, and the voltage is on.
+6. Hold ARM (switch on) for 2s. The servo moves to its center. Drag along the
+   arc, and it follows.
+7. Tap DISARM (switch off). Signal and voltage are off again.
+
+If it does not move:
+[a servo on J2](Problems.md#a-servo-on-j2-of-the-rbmod-carrier-does-not-move),
+[a servo on J1](Problems.md#a-servo-on-j1-has-no-power).
+
+All this holds for the RCbench with the carrier. One wired by hand has no J1
+and J2: there you choose the pins on SETUP > OUTPUTS, and the programming ports
+run from the PD mini too.
+
+## What else SERVO does
+
+| You want to | Tile | Section |
+| --- | --- | --- |
+| run a servo back and forth | SWEEP | [Sweep and SPEED](#sweep-and-speed) |
+| check a servo, for example after a gear change | TEST | [Automatic test](#automatic-test) |
+| know where an installed servo hits a stop | LIMIT RUN | [Installed mechanical limit](#installed-mechanical-limit) |
+| measure the deflection of a control surface in ° and mm | RUDDER | [Rudder deflection](#rudder-deflection) |
+| have the deflection set in the servo, servo on J1 | RUDDER AUTO | [AUTO end points](#auto-end-points) |
+| set all servos of a model | PLANE | [Planes](Planes.md) |
+| program a servo | KST, HITEC | [KST and Chaservo](ServoProgrammer.md), [Hitec](HitecProgrammer.md) |
+
+From here on the page describes each procedure in detail.
 
 ## Installed mechanical limit
 
 ### Purpose
+
+LIMIT RUN measures a servo as installed. For a KST, Chaservo or supported Hitec
+servo on a programming port, it can also reduce the servo's own travel limits.
 
 Endpoints set in a transmitter are estimates. A servo held against a mechanical
 stop draws stall current for as long as it is commanded there, and the
@@ -4054,7 +4125,9 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 Current sensing on the servo rail. The limit search reads the INA3221
 channel that watches the tester's target, wired and
 fitted in SETUP > SENSORS, and nothing else. The synchroniser
-needs a sensor for the combined current of both outputs; it is not fitted. The
+needs a sensor for the combined current of both outputs; it is not fitted, so the synchroniser runs only against a simulated
+servo. The defaults are from `servo_limit_defaults()` in `shared/servo/` and
+`servo_sync_defaults()` in `test/host/`. The
 automatic test reads the INA3221 or the PD mini, or runs on the panel's
 supply model. Programming LEFT ANGLE and RIGHT ANGLE needs the programming
 port ([Servo programmer](ServoProgrammer.md)).

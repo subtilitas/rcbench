@@ -2,18 +2,26 @@
 
 <sub>[English](HitecProgrammer.md) · **Deutsch**</sub>
 
+Auf der Seite HITEC änderst du die Einstellungen, die in einem Hitec-Servo
+gespeichert sind, zum Beispiel Mitte, Endpunkte und Drehrichtung. Du brauchst
+nur das Servo. Stecke am besten eine SD-Speicherkarte ins Panel: Darauf sichert
+die RCbench die alten Werte vor dem ersten Schreiben. Auf dem Carrier steckst
+du das Servo an J1, auch ein HV-Servo (Hochvolt).
+
+Öffne im Menü SERVO, dann HITEC. Tippe zuerst auf PORT und wähle den Platz an
+J1. Wähle dann unter SERIE, was du hast: D-SERIE für Servos wie das D485HW,
+KLASSISCH für HS-5xxx und HS-7xxx. Halte danach VERBINDEN 2s. Weiter:
+[VERBINDEN](#verbinden) und [Ändern](#ändern).
+
 Die Servoprogrammierung liest die Einstellungen eines Hitec-Servos über
 seine Signalleitung aus, zeigt sie decodiert und als gespeicherte Werte
-und schreibt geänderte Werte zurück. Vor dem ersten Schreiben einer
-Sitzung speichert sie die ursprünglichen Einstellungen in einer
-Backup-Datei, wenn eine Karte eingebunden ist. Vor jedem Schreiben legt
+und schreibt geänderte Werte zurück. Vor jedem Schreiben legt
 sie einen Vermerk mit den aktuellen Werten des Servos an. Du kannst
 Einstellungen auch in einer Datei speichern, eine Datei in den Entwurf
 laden und das Backup der Sitzung zurückspielen.
 
-Tippe im [SERVO-Hub](Screens-bench-de.md#servo) auf HITEC. Die
-Servoprogrammierung öffnet sich auf einer eigenen Seite und deckt die linke
-Karte ab. Das Home-Feld führt zum Hub zurück, solange die
+Die Seite HITEC deckt die linke Karte von
+[SERVO](Screens-bench-de.md#servo) ab. Das Home-Feld führt zum Hub zurück, solange die
 Servoprogrammierung keinen Port hält; die Sitzung hat kein SCHLIESSEN. Die
 rechte Karte ist die Karte BEREIT mit PORT, SERIE, der Versorgung, die
 **VERBINDEN** schaltet, und dem gelesenen Servo; die Mitte der Fußleiste

@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: the page or section of each menu starts with a foreword for beginners, in English and German: what the menu is
+  for, what it needs, the first choice and a link to the first step. [Servo](docs/Servo.md) explains J1 (fixed 5V, quick test
+  and programming) and J2 (1V to about 14V, 3A), the two settings J2 needs once, and the first movement on LIVE. The German
+  forewords give the meaning of ARM, DISARM and SAFE in brackets.
 - Documentation: [Build the RCbench](docs/BuildBench.md), [Build the carrier](docs/BuildCarrier.md) and the README of the
   mechanical models say how the panel goes into the case: cut off its ON OFF switch, tilt it about 30 degrees, put the long side
   with the ribbon cables into the recess at the wall of the STOP button, lower the other side. A picture numbers the 3 steps.

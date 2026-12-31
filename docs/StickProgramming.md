@@ -2,10 +2,18 @@
 
 [Deutsch](StickProgramming-de.md)
 
-Stick programming sets an ESC (electronic speed controller) through its
-throttle-stick menu. The bench powers the ESC from the PD mini supply, with
-a resistor load in place of the motor or a motor mounted solid with no
-propeller. It moves the throttle to the positions the
+ESC STICK sets up an ESC (electronic speed controller) the way you do it with
+the throttle stick of a transmitter: the RCbench moves the throttle and counts
+the beeps. You need the ESC with a motor mounted solid and no propeller. Its
+voltage comes from the PD mini, the supply unit of the RCbench. You also need
+the phase tap, a small extra circuit on one motor lead: the RCbench hears the
+beeps with it.
+
+Open MOTOR & ESC from the menu, then PROGRAM, then `ESCs via throttle stick`.
+First choose the maker and the model of your ESC. What has to be connected
+before that is under [Before a run](#before-a-run).
+
+A resistor load on the ESC can stand in place of the motor. The bench moves the throttle to the positions the
 [ESC profile](EscProfiles.md) names, and counts the menu's beeps from the
 phase tap or from an INA3221 channel in the ESC's supply line
 ([Where the beeps come from](#where-the-beeps-come-from)). On the screen it

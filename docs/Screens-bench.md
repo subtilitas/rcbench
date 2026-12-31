@@ -19,6 +19,20 @@ band, the holds and the other parts every screen shares are in
 
 ![Motor and ESC](img/motor-plot.png)
 
+MOTOR & ESC runs a motor and records voltage, current, power and speed. Under
+PROGRAM you set up the ESC (electronic speed controller), which sits between
+battery and motor. You need a motor mounted solid, its ESC and the battery of
+the ESC: the power for the motor comes from the battery, not from the RCbench.
+For voltage, current and power you also need the [power node](Nodes.md), a
+small meter in the battery lead that sends its values over Bluetooth. Take the
+propeller off for the first tries.
+
+First choose on [OUTPUTS](Screens-setup.md#outputs) which place of J2 the ESC
+is plugged into and which kind of signal it takes, for example MOTOR PWM. For
+the speed take DSHOT300 BIDIR if your ESC can do it. Plug in only signal and
+ground, the middle wire of the ESC stays free. Then hold ARM (switch on)
+for 2s and move the throttle. DISARM (switch off) stops the motor.
+
 MOTOR & ESC has two tasks along the top: LIVE and PROGRAM (German `LIVE`,
 `PROGRAMMIEREN`). Each tab is 150 x 40px, starting at body y 8; the page
 below starts at y 56. The menu tile always opens LIVE. Tap a tab to switch
@@ -1155,6 +1169,10 @@ ESC's own values and do not open a keypad.
 
 ![The SERVO hub](img/servo-hub.png)
 ![LIVE](img/servo.png)
+
+Here for the first time? [Where does the servo go: J1 or
+J2?](Servo.md#where-does-the-servo-go-j1-or-j2) explains the connectors, the
+voltage and the first steps.
 
 SERVO opens on its hub: the PLANE tile across the top, 1004 x 96px at x 10
 and y 10 of the body, and under it nine tiles of 328 x 96px, at x 10, 348
@@ -2691,6 +2709,17 @@ Current limitations:
 
 ![Supply](img/supply.png)
 
+SUPPLY is the adjustable supply unit of the RCbench. You set the voltage and
+the highest current and see what flows. On the carrier it feeds J2 and the XT60
+socket with 1V to about 14V and 3A at most. The XT60 socket is an output only:
+never plug a battery in there. J1 has a fixed 5V of its own.
+
+First enable the supply unit once: open OPTIONS, set the row PD mini under PD
+MINI to ON, SAVE. Then set the voltage, plug your device in and hold OUTPUT ON
+for 2s. For a servo, go on at
+[SERVO](Servo.md#move-the-servo-for-the-first-time): there ARM (switch on)
+switches the voltage on too. Above 6.0V SERVO asks first.
+
 SUPPLY sets, switches and records the PD mini programmable supply, a
 USB-PD (USB Power Delivery) trigger controlled over UART (universal
 asynchronous receiver-transmitter). The IOmcu uses a PIO (programmable
@@ -3143,6 +3172,9 @@ must be answered first; with the output on the list does not open.
 
 ![Receiver](img/analyser.png)
 
+RECEIVER shows the channels your receiver puts out. What you need and where it
+is plugged in: [Receiver buses](Receivers.md).
+
 ### Pass-through to the PWM outputs
 
 ![RAW DATA with the pass-through LIVE](img/analyser-pass-rbmod.png)
@@ -3356,6 +3388,17 @@ channels. [Receiver buses](Receivers.md) describes the states.
 ## Logs
 
 ![The file browser](img/logs.png)
+
+LOGS shows what the RCbench has recorded. Every run is a CSV file on the SD
+card. You see it as a graph and can compare up to 4 runs, for example a servo
+before and after greasing. All you need is an SD card with FAT32 or exFAT in
+the panel: recording then starts by itself.
+
+First choose the folder at the top: BENCH for runs with ARM (switch on) and
+with the supply unit, USER for TEST, LIMIT RUN and RUDDER AUTO. Tap a file,
+then OPEN. On a computer, use the
+[browser log viewer](#browser-log-viewer). [FILES](#files) copies
+and renames.
 
 Browse the card and open a file. A run file the bench wrote opens in the
 plot with its kind's columns; any other CSV opens in the import view

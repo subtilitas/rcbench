@@ -2,15 +2,23 @@
 
 <sub>**English** · [Deutsch](HitecProgrammer-de.md)</sub>
 
+On the HITEC screen you change the settings stored in a Hitec servo, for
+example center, end points and direction. You need only the servo. It is best to
+have an SD card in the panel: the RCbench saves the old values on it before the first write. On
+the carrier the servo goes to J1, an HV (high-voltage) servo too.
+
+Open SERVO from the menu, then HITEC. First tap PORT and choose the place on
+J1. Then choose under SERIES what you have: D SERIES for servos like the
+D485HW, CLASSIC for HS-5xxx and HS-7xxx. After that, hold CONNECT for 2s. Go
+on: [CONNECT](#connect) and [Editing](#editing).
+
 The programmer reads a Hitec servo's settings over its signal wire,
 shows both decoded and stored values, and writes edited values back.
-Before the first write of a session, it saves the initial settings to a
-backup file if a card is mounted. Before every write, it records the
+Before every write, it records the
 servo's current values. You can also save settings to a file, load a file
 into the draft and restore the session's backup.
 
-Tap HITEC on the [SERVO hub](Screens-bench.md#servo). The programmer opens on a
-screen of its own and covers the left card. The home tag returns to the
+The HITEC screen covers the left card of [SERVO](Screens-bench.md#servo). The home tag returns to the
 hub while the programmer holds no port; the session has no CLOSE. The
 right card is the READY card with PORT, SERIES, the supply **CONNECT**
 switches and the servo read, and the footer's middle slot is the session's

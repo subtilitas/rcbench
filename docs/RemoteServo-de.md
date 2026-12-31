@@ -2,7 +2,17 @@
 
 <sub>[English](RemoteServo.md) · **Deutsch**</sub>
 
-Das Servo Modul ergänzt den Prüfstand um 9 Servoports, S1 bis S9. Es ist
+Das Servo Modul gibt dir 9 weitere Plätze für Servos, S1 bis S9, ohne Kabel zur
+RCbench. Das lohnt sich, wenn viele Servos auf einmal angesteckt sind, zum
+Beispiel die eines ganzen Modells. Du brauchst das Servo Modul mit eigener
+Versorgung. Alle 9 Plätze bekommen dieselbe Spannung.
+
+Verbinde es zuerst einmal mit dem Panel: SETUP > WIRELESS > SERVO MODUL
+([Die Verbindung](#die-verbindung)). Danach stehen S1 bis S9 auf SERVO in
+derselben Liste PORT wie J1 und J2. Einschalten bestätigst du auch am Modul
+selbst: [Was eine Aufgabe braucht](#was-eine-aufgabe-braucht).
+
+Das Servo Modul ist
 eine ES3C28P-Displayplatine neben einem zweiten IOmcu: Board 4, der
 RP2354B des Servo Modul(9x), oder Board 3, der Core2350B. Das Panel erreicht
 das Modul über Bluetooth LE (Low Energy); das Modul fragt seinen IOmcu

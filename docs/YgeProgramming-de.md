@@ -2,7 +2,16 @@
 
 <sub>[English](YgeProgramming.md) · **Deutsch**</sub>
 
-Unter MOTOR & ESC > PROGRAMMIEREN trägt die Zeile `YGE-ESCs` rechts `OPENYGE`. Sie öffnet eine Sitzung, die die Parametertabelle eines YGE-ESC (Electronic Speed Controller, Motorsteller) über sein Telemetriekabel liest und schreibt, auf dem Pin eines Programmier-Ports. Die Zeile bleibt gedimmt, bis der IOmcu `LINK_CAP_YGE` (Bit 9) meldet. Die Link-Seiten beschreibt [Programmierung für YGE-ESCs](LinkYge-de.md), Leitung und Tabelle [OpenYGE](OpenYGE-de.md).
+Hier änderst du einzelne Einstellungen eines Motorreglers (ESC) von YGE über
+sein Telemetriekabel. Du brauchst den Regler ohne Propeller am Motor, seinen
+eigenen Akku und am besten eine SD-Speicherkarte im Panel für die Sicherung der alten
+Werte. Stecke nur Telemetriesignal und Masse an J1. Zieh das Gaskabel ab.
+
+Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann `YGE-ESCs`. Wähle zuerst
+unter PORT den Platz an J1 und unter VERSORGUNG `VON HAND`: YGE erlaubt nur
+Akkus. Weiter: [Verbinden](#verbinden).
+
+Die Zeile trägt rechts `OPENYGE`. Ihre Sitzung liest und schreibt die Parametertabelle des Reglers auf dem Pin eines Programmier-Ports. Die Zeile bleibt gedimmt, bis der IOmcu `LINK_CAP_YGE` (Bit 9) meldet. Die Link-Seiten beschreibt [Programmierung für YGE-ESCs](LinkYge-de.md), Leitung und Tabelle [OpenYGE](OpenYGE-de.md).
 
 YGE ist ein Name oder eine Marke seines Inhabers. Er steht hier nur, um zu sagen, mit welchen ESCs dies arbeitet.
 

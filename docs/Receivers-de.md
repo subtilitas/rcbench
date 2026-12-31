@@ -2,8 +2,15 @@
 
 <sub>[English](Receivers.md) · **Deutsch**</sub>
 
-Diese Seite beschreibt den Anschluss eines Empfängers und die Anzeige
-seiner Daten auf RECEIVER.
+RECEIVER zeigt, welche Kanäle dein Empfänger ausgibt und ob sein Signal
+ankommt. Auf Wunsch bewegt der Empfänger damit auch Servos an J2. Du brauchst
+einen Empfänger, der mit deinem Sender gebunden ist und S.BUS, SUMD, CRSF, EX
+Bus oder PPM ausgibt, und ein Servokabel. Auf dem Carrier steckt er an J1 und
+bekommt dort feste 5V: Sieh vorher im Datenblatt nach, ob er 5V verträgt.
+
+Wähle zuerst den Platz, an dem er steckt, J1-1 bis J1-4. Wähle dann als Bus
+AUTO: Die RCbench sucht die Signalart selbst. Schritt für Schritt:
+[Einen Empfänger anschließen](#einen-empfänger-anschließen).
 
 ## Unterstützung
 
