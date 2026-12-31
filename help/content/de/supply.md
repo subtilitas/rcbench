@@ -113,6 +113,18 @@ Die 5V der Programmierports kommen aus dem Eingang des Carriers, der 15V benöti
 
 ![SUPPLY mit dem Eingang bei 5,1V](view:supply-rbmod-input)
 
+## Ein 4S-LiPo als Eingang
+
+![SUPPLY mit dem Akku bei 11,9V](view:supply-rbmod-pack-low)
+
+Ein 4S-LiPo-Akku kann den Prüfstand am USB-C-Eingang anstelle des 15V-Ladegeräts versorgen. Schließe nie beide gleichzeitig an. Stelle zuerst [SETUP > PANEL > 4S-LiPo-Wächter](setup.md#panel) auf EIN: Das Panel kann einen Akku an der Spannung nicht von einem Ladegerät unterscheiden.
+
+Die Kopfzeile zeigt dann den Akku, etwa `AKKU 15.2V 3.80V/ZELLE`. Bei 12,0V oder weniger für 3s, 3,00V pro Zelle, wird die Zeile rot, und das Band zeigt den Chip AKKU LEER und den Alarm `Akku bei 11.9V, 2.97V pro Zelle: zu niedrig. Stecke den Akku ab.` Solange der Akku niedrig bleibt, kommt der Alarm 30s nach dem Verschwinden wieder. Der Chip verschwindet bei 12,4V oder mehr.
+
+Der Wächter warnt nur. Der Prüfstand zieht weiter Strom aus dem Akku, auch bei SAFE. Stecke ihn deshalb nach dem Gebrauch ab. Der Wächter liest die Spannung des ganzen Akkus, nicht die einzelner Zellen. Er braucht einen PD mini, der eingeschaltet ist und antwortet. Ohne Messwert zeigt die Zeile `AKKU NICHT ÜBERWACHT`.
+
+Mit dem Wächter auf EIN werden PROG 5V, VERBINDEN und ARM + START wegen eines niedrigen Eingangs unter 6,0V abgelehnt, nicht unter 13,5V.
+
 ## OPTIONEN
 
 ![Die Optionen des Netzteils](view:supply-settings)

@@ -135,6 +135,27 @@ Problem 9
 
 **Mehr:** [Die Eingangsversorgung](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-eingangsversorgung)
 
+### Das Alarmband nennt den 4S-Akku, der den Prüfstand versorgt
+
+Problem 105
+
+**Was du siehst:** Eine Zeile im Alarmband nennt den Akku oder die Eingangsspannung, und ein roter Chip AKKU LEER oder KEIN 4S steht im Band.
+
+**Warum:** SETUP > PANEL > 4S-LiPo-Wächter steht auf EIN, und der PD mini liest den USB-C-Eingang des Prüfstands bei 12,0V oder weniger, über 17,0V oder gar nicht. 12,0V sind 3,00V pro Zelle. Der Wächter schaltet nichts ab, und der Prüfstand zieht weiter Strom aus dem Akku.
+
+**Was du tust:** Suche die Zeile in der Tabelle und tu, was dort steht.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Akku bei 11.9V, 2.97V pro Zelle: zu niedrig. Stecke den Akku ab.` | Der Akku hat seit 3s 3,00V pro Zelle oder weniger. Beende, was läuft, stecke den Akku ab und lade ihn. |
+| `Eingang 9.9V: kein 4S-Akku oder zu tief entladen. Stecke den Akku ab.` | Der Eingang liegt unter 2,50V pro Zelle. Stecke den Akku ab und zähle seine Zellen. Ein 4S-Akku mit dieser Spannung ist zu tief entladen. |
+| `Eingang 20.0V: zu hoch für einen 4S-Akku. Stecke ihn ab, ein voller hat 16.8V.` | Der Eingang liegt über 17,0V. Ein Akku mit 5 Zellen oder ein auf 20V gestelltes Ladegerät zeigt sich so. Stecke ihn ab. |
+| `4S-Akku nicht überwacht: Messwert des PD mini fehlt. Prüfe den PD mini auf SUPPLY.` | Seit 10s kein Messwert. Schalte den PD mini in den OPTIONEN von SUPPLY ein und prüfe seine Kabel. Mit dem 15V-Ladegerät stelle den Wächter auf AUS. |
+
+**Grenze:** Der Wächter liest die Spannung des ganzen Akkus, nicht die einzelner Zellen, und trennt ihn nicht.
+
+**Mehr:** [Ein 4S-LiPo als Eingang](https://github.com/subtilitas/rcbench/wiki/Carrier-de#ein-4s-lipo-als-eingang)
+
 ### `ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY
 
 Problem 10

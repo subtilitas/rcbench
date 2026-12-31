@@ -86,17 +86,20 @@ OFF by default; described under [The text editor](Screens-bench.md#the-text-edit
 hides the SIMULATION watermark and leaves the band's SIM chip
 ([The status band](Screens.md#the-status-band)). Hardware stop, OFF by default,
 shows the heartbeat fault as HWSTOP in place of FAULT 10
-([HWSTOP](Screens.md#hwstop)). About rcbench opens ABOUT
+([HWSTOP](Screens.md#hwstop)). 4S LiPo watch, OFF by default, is for a 4S pack
+on the bench's USB-C input: the panel shows its voltage and warns at 12.0V,
+3.00V a cell, and switches nothing off
+([Carrier](Carrier.md#a-4s-lipo-as-the-input)). About rcbench opens ABOUT
 ([PANEL: About rcbench](#panel-about-rcbench)).
 
-![PANEL scrolled: Hardware stop stored ON, About rcbench, the heading ADVANCED](img/setup-hw-stop.png)
+![PANEL scrolled: Hardware stop stored ON, 4S LiPo watch, About rcbench, the heading ADVANCED](img/setup-hw-stop.png)
 
 These lists of more than 12 rows, two screens of 6, end on their rare rows
 under a heading 34px tall:
 
 | List | Rows above | Heading | Rows under it |
 | --- | --- | --- | --- |
-| PANEL | 10 | ADVANCED | Contrast, One finger pans, Keyboard transparency, Demo mode |
+| PANEL | 11 | ADVANCED | Contrast, One finger pans, Keyboard transparency, Demo mode |
 | WIRELESS, IMU | 13, and Last error while there is one | ADVANCED | Frames, C6 version, IMU rate, IMU algorithm, IMU filter, IMU settling time, IMU precision |
 | WIRELESS, ANGLE NODE | 14 | ADVANCED | Node filter, Node settling time, Node precision |
 
@@ -340,6 +343,8 @@ bench is idle.
   log. A frame that finds any of them sets 100% at once and starts the
   minutes again. An ARMED bench or an output that is on is never behind a
   dim screen.
+- PACK LOW and NOT 4S, the 4S LiPo watch's red chips, keep the screen lit as
+  well.
 - FAULT 01, LINK_SILENT, alone does not count. The IOmcu reports it after
   a restart of the panel, and it stands until the next ARM, a supply's ON held
   2s or STOP's reset. Every other

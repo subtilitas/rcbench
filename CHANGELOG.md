@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Panel: SETUP > PANEL > 4S LiPo watch, OFF by default, for a 4S LiPo pack on the bench's USB-C input in place of the 15V
+  charger. SUPPLY and the menu show the pack's voltage and the volts per cell as the PD mini reads them. At 12.0V or less for
+  3s, 3.00V a cell, the band shows a red chip and an alert that comes back every 30s after it left. Nothing is switched off.
+  An input over 17.0V or under 10.0V is named as no 4S pack, and a missing reading as not watched. With the watch ON the
+  refusals of PROG 5V for a low input stand at 6.0V in place of 13.5V.
 - Documentation, bench configurator, web flasher and pictures: the German texts say "die RCbench", feminine throughout, and
   `tools/check_texts.py --check` fails on an article of another gender (`tools/rcbench_gender.py`).
 - Documentation: [Build the RCbench](docs/BuildBench.md) is the assembly guide for beginners, in English and German: 8 steps

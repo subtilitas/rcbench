@@ -113,6 +113,18 @@ The programming ports' 5V comes from the carrier's input, which needs 15V. The P
 
 ![SUPPLY with the input at 5.1V](view:supply-rbmod-input)
 
+## A 4S LiPo as the input
+
+![SUPPLY with the pack at 11.9V](view:supply-rbmod-pack-low)
+
+A 4S LiPo pack can feed the bench at its USB-C input in place of the 15V charger. Never connect both at the same time. Switch [SETUP > PANEL > 4S LiPo watch](setup.md#panel) ON first: the panel cannot tell a pack from a charger by the voltage.
+
+The head line then shows the pack, such as `PACK 15.2V 3.80V/CELL`. At 12.0V or less for 3s, 3.00V a cell, the line turns red, the band shows the chip PACK LOW and the alert `Pack at 11.9V, 2.97V a cell: too low. Unplug the pack.` The alert comes back 30s after it left while the pack is still low. The sign goes at 12.4V or more.
+
+The watch only warns. The bench goes on drawing from the pack, also at SAFE, so unplug it after use. The watch reads the whole pack's voltage and not single cells. It needs a PD mini that is switched on and answers. Without a reading the line shows `PACK NOT WATCHED`.
+
+With the watch ON, PROG 5V, CONNECT and ARM + START are refused for a low input under 6.0V, not 13.5V.
+
 ## OPTIONS
 
 ![The supply's settings](view:supply-settings)

@@ -19,6 +19,7 @@ From left to right, the band contains the home tag and screen name, the status c
 | INJECT | in place of BENCH and SIM while a touch injector answers at I2C (Inter-Integrated Circuit) address 0x14; a panel looks for one once, at start-up |
 | FAULT 01 to FAULT 7F | a fault code the IOmcu reports; absent while there is none |
 | HWSTOP | in FAULT's place, red, while [SETUP > PANEL > Hardware stop](setup.md#panel) is ON and the heartbeat bit (10) is set: the bench's stop button is pressed or its cable is broken |
+| PACK LOW, NOT 4S | red, with [SETUP > PANEL > 4S LiPo watch](setup.md#panel) ON: the pack on the bench's USB-C input is at 12.0V or less, 3.00V a cell, or the input is over 17.0V. The box names the volts. Unplug the pack; `4S` where the row is short of room |
 | servo id | the active servo, left of the other chips: the labelled servo the next run files under; on the accent while a run holds it; `-0000A` where the row is short of room |
 | SAFE, ARMED MOTOR, ARMED SERVO, ARMED, STOP | what the switch to ARMED drives; STOP while a stop is latched; SAFE PROG and SAFE MOVE while a SAFE bench holds a programming port or moves a Hitec servo |
 | run clock | the length of the current run from the switch to ARMED, minutes and seconds; it holds the last run at SAFE |

@@ -115,6 +115,7 @@ Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine 
 | Drehknopf | EIN, AUS | AUS | ein MT6701 unter 0x06 an einem eigenen Bus, IO30 und IO31 des Headers P3 (I2C: Inter-Integrated Circuit), ändert Gas auf MOTOR & ESC oder das Horn auf SERVO |
 | Drehknopfbereich | 90 bis 720°, Schritte von 10 | 270 | der Knopfwinkel, der den Regler über seinen ganzen Weg bewegt |
 | Hardware-STOP | EIN, AUS | AUS | für einen Prüfstand mit STOP-Taster in der Heartbeat-Leitung: Das Band zeigt den Heartbeat-Fehler als roten Chip HWSTOP statt FEHLER 10 ([HWSTOP](band.md#hwstop)). Ein unterbrochenes Kabel zeigt ebenfalls HWSTOP. Was der Prüfstand bei dem Fehler tut, bleibt gleich |
+| 4S-LiPo-Wächter | EIN, AUS | AUS | für einen 4S-LiPo-Akku am USB-C-Eingang des Prüfstands anstelle des 15V-Ladegeräts: zeigt seine Spannung auf SUPPLY und im Menü und warnt bei 12,0V, 3,00V pro Zelle. Er schaltet nichts ab und trennt den Akku nicht ([Ein 4S-LiPo als Eingang](supply.md#ein-4s-lipo-als-eingang)) |
 | Kontrast | 60 bis 140%, Schritte von 5 | 100 | verstärkt den Abstand der Farben zum Mittelgrau |
 | Ein Finger schiebt | EIN, AUS | AUS | ein Finger verschiebt eine vergrößerte Grafik unter [Logs](logs.md#die-grafik) |
 | Tastaturtransparenz | AUS, 25%, 50% | AUS | wie viel des Texts durch die Tastatur des Texteditors auf [Files](files.md#der-texteditor) scheint; andere Tastaturen bleiben deckend |
@@ -141,6 +142,7 @@ Ein Software-Neustart erhält die Uhrzeit. FAT speichert Zeitstempel als Ortszei
 Nach den eingestellten Minuten ohne Touch sinkt das Tastverhältnis der PWM (Pulsweitenmodulation) der Hintergrundbeleuchtung von 100% auf 20%. 0, die Vorgabe, dimmt nie. Wie viel Licht 20% Tastverhältnis geben, ist nicht gemessen.
 
 - Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: SAFE, nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. ARMED, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 5s am simulierten Prüfstand, solange kein IOmcu antwortet, zählt nicht.
+- AKKU LEER und KEIN 4S, die roten Chips des 4S-LiPo-Wächters, halten das Bild hell.
 - FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten ARM, zum 2s-Halten von EIN einer Versorgung oder zum Lösen von STOP. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
 - Ein Touch setzt 100% und startet die Minuten neu.
 - Der erste Druck auf ein gedimmtes Bild weckt es nur: Er öffnet, stellt und schaltet nichts. Ein zweiter Druck wirkt. Solange der Prüfstand nicht ruht, wirkt jeder Druck.

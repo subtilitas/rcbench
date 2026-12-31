@@ -362,6 +362,63 @@ covers that case. V1 has no other reading of the input
 | taken across lost touch events; the bench goes SAFE | `A touch was lost while switching on, PROG 5V stays off. Hold the button again.` |
 | a press while a port holds the 5V or the page reads UNKNOWN | `A programmer holds a PROG port and its 5V. Tap LEAVE there first.` |
 
+### A 4S LiPo as the input
+
+A 4S LiPo (lithium polymer) pack can feed the bench at its USB-C input in
+place of the 15V charger. A full one has 16.8V. The panel cannot tell a pack
+from a charger by the voltage, so SETUP > PANEL > 4S LiPo watch says which
+one it is. The watch is OFF by default. OFF, the panel expects the 15V
+charger. Never connect a charger and a pack at the same time.
+
+With the watch ON the panel reads the pack's voltage from the PD mini, every
+500ms, and warns. It switches nothing off and refuses no ARM.
+
+| Input | What the panel shows |
+| --- | --- |
+| over 12.0V, up to 17.0V | `PACK 15.2V 3.80V/CELL` in SUPPLY's head line and on the menu's SUPPLY tile |
+| 12.0V or less for 3s, 3.00V a cell | the same line in red, the red chip PACK LOW on the band and the alert `Pack at 11.9V, 2.97V a cell: too low. Unplug the pack.` |
+| under 10.0V for 3s | as above, the alert reads `Input 9.9V: no 4S pack, or one discharged too far. Unplug the pack.` |
+| over 17.0V for 3s | the red chip NOT 4S and the alert `Input 20.0V: too high for a 4S pack. Unplug it, a full one has 16.8V.` |
+| no reading | `PACK NOT WATCHED` in amber, and after 10s once the alert `4S pack not watched: no reading from the PD mini. Check the PD mini on SUPPLY.` |
+
+- 3s are six readings of the PD mini. A shorter dip, such as a servo's start,
+  does not warn.
+- PACK LOW goes when the pack has had 12.4V or more for 3s, 3.10V a cell. NOT
+  4S goes at 16.9V or less.
+- An alert stands on the band for 30s or until a tap. While the pack is still
+  low it comes back 30s after it left. Another alert on the band goes first.
+- PACK LOW and NOT 4S keep the screen lit
+  ([Dim after](Screens-setup.md#panel-dim-after)). They stay when the reading
+  stops: the last one was past the limit.
+- The rules of [The input supply](#the-input-supply) stand at 6.0V in place
+  of 13.5V, and their texts name 6V: `INPUT 5.1V: NEEDS 6V. CHECK THE SUPPLY
+  VOLTAGE`. M7 makes its 5V from 6V to 20V. The band's warning for a low
+  input is the watch's then.
+- The PD mini gives at most its input less 0.7V: 11.3V from a pack at 12.0V.
+
+Current limitations:
+
+- The watch does not disconnect the pack. The panel, the IOmcu and the
+  converters go on drawing from it, also at SAFE. Unplug the pack after use.
+- It reads the voltage of the whole pack, not of single cells. One cell can
+  be under 3.00V while the pack has more than 12.0V.
+- It needs a PD mini that is switched on and answers. Without one the pack
+  is not watched. The firmware does not read V2's divider on GPIO 26: the
+  IOmcu takes a V1 whose version was never chosen for a V2.
+- The error of the PD mini's input reading is not measured. An error of 0.1V
+  at the input is 0.025V a cell.
+- A 15V charger with the watch ON reads as a pack of 3.75V a cell. A pack
+  with the watch OFF gets no warning at 12.0V, and under 13.5V the panel
+  asks for 15V.
+- A 4S pack of LiHV cells, charged to 4.35V a cell, has 17.4V and shows NOT
+  4S until it is at 16.9V.
+
+![SUPPLY with a 4S pack at 15.2V](img/supply-rbmod-pack.png)
+
+![SUPPLY with the pack at 11.9V: PACK LOW and its alert](img/supply-rbmod-pack-low.png)
+
+![SUPPLY without a reading of the pack](img/supply-rbmod-pack-blind.png)
+
 ### The PROG 5V box
 
 The PROG 5V box on SUPPLY and on RECEIVER switches the 5V by hand: PROG 5V ON is a 2s

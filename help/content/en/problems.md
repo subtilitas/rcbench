@@ -135,6 +135,27 @@ Problem 9
 
 **More:** [The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)
 
+### The alert band names the 4S pack that feeds the bench
+
+Problem 105
+
+**What you see:** a line in the alert band names the pack or the input voltage, and a red chip PACK LOW or NOT 4S stands on the band.
+
+**Why:** SETUP > PANEL > 4S LiPo watch is ON, and the PD mini reads the bench's USB-C input at 12.0V or less, over 17.0V, or not at all. 12.0V is 3.00V a cell. The watch switches nothing off, and the bench goes on drawing from the pack.
+
+**What to do:** find the line in the table and do what it says.
+
+| Panel text | Meaning and what to do |
+|---|---|
+| `Pack at 11.9V, 2.97V a cell: too low. Unplug the pack.` | The pack has had 3.00V a cell or less for 3s. End what runs, unplug the pack and charge it. |
+| `Input 9.9V: no 4S pack, or one discharged too far. Unplug the pack.` | The input is under 2.50V a cell. Unplug the pack and count its cells. A 4S pack at this voltage is discharged too far. |
+| `Input 20.0V: too high for a 4S pack. Unplug it, a full one has 16.8V.` | The input is over 17.0V. A pack of 5 cells or a charger set to 20V reads so. Unplug it. |
+| `4S pack not watched: no reading from the PD mini. Check the PD mini on SUPPLY.` | No reading for 10s. Switch the PD mini on in SUPPLY's OPTIONS and check its wires. With the 15V charger, switch the watch OFF. |
+
+**Limit:** the watch reads the voltage of the whole pack, not of single cells, and does not disconnect it.
+
+**More:** [A 4S LiPo as the input](https://github.com/subtilitas/rcbench/wiki/Carrier#a-4s-lipo-as-the-input)
+
 ### `NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY
 
 Problem 10
