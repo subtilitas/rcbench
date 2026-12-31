@@ -6,7 +6,34 @@ order: 1
 
 # Menü
 
-Das Menü ist die Startseite des Panels. Es öffnet sich nach dem Splash und enthält eine Kachel für jede Prüfstandsseite. Tippe auf eine Kachel, um die Seite zu öffnen. Das Home-Feld oben links führt eine Ebene zurück: von einer Hauptseite zu diesem Menü, von einer SETUP-Seite oder Liste zu den SETUP-Kacheln.
+![Die Startseite mit ihren 7 Kacheln](view:overview)
+
+Das Menü ist die Startseite der RCbench. Tippe auf eine Kachel, um ihre Seite zu öffnen. Das Feld links oben führt immer eine Seite zurück, bis du wieder hier bist.
+
+## Was du wo machst
+
+| Kachel | Das machst du dort |
+|---|---|
+| [SERVO](servo.md) | ein Servo bewegen, prüfen oder einstellen |
+| [SUPPLY](supply.md) | das eingebaute Netzteil einstellen, das die Servos versorgt |
+| [MOTOR & ESC](motor.md) | einen Motor laufen lassen oder seinen Motorregler einstellen |
+| [RECEIVER](analyser.md) | sehen, was dein Empfänger ausgibt |
+| [LOGS](logs.md) | aufgezeichnete Messungen ansehen; dafür brauchst du eine SD-Speicherkarte |
+| [SETUP](setup.md) | Sprache, Anschlüsse und WLAN einstellen |
+| [BALANCE](balance.md) | einen Propeller auswuchten; dafür brauchst du ein Zusatzgerät |
+
+## Was oben steht
+
+- **SAFE** (Ruhezustand): Kein Servo und kein Motor bekommt ein Signal.
+- **ARMED** (eingeschaltet): Servo oder Motor können sich bewegen.
+- **STOP**: Ein Druck schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es weiter.
+- **?**: erklärt die Seite, auf der du bist.
+
+Auf einer Kachel steht SIMULIERT? Dann rechnet die Seite mit Beispielwerten, weil ein Teil fehlt oder ausgeschaltet ist. Bei SUPPLY schaltest du dafür das Netzteil frei: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten) zeigt es mit Bildern.
+
+## Genauer
+
+Das Menü öffnet sich nach dem Splash und enthält eine Kachel für jede Prüfstandsseite. Das Home-Feld oben links führt eine Ebene zurück: von einer Hauptseite zu diesem Menü, von einer SETUP-Seite oder Liste zu den SETUP-Kacheln.
 
 ## Die Kacheln
 

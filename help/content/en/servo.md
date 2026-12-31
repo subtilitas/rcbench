@@ -6,6 +6,47 @@ order: 20
 
 # Servo
 
+![The SERVO page with all its tiles](view:servo-hub-rbmod)
+
+Here you move and test a servo or change its settings. First time here? [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
+
+## Where the servo goes
+
+- **Servo port (J2)**, the left one from the front: to move and test. You set the voltage.
+- **Programming port (J1)**, the right one from the front: to change the settings in the servo. It always has 5V.
+
+The signal wire (orange, yellow or white) goes on top.
+
+## Move a servo
+
+You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+
+1. Tap LIVE. PORT at the top right has to name the place of your servo, for example J2-1.
+2. Tap SET V and set the voltage. Never more than it says on your servo.
+3. Plug the servo into the servo port.
+4. Hold ARM (switch on) for 2 seconds. The top then reads ARMED (switched on).
+5. Drag the drawn servo horn. The servo follows.
+6. Tap DISARM (switch off). The top reads SAFE (at rest, no signal) again.
+
+## What the tiles do
+
+- **LIVE:** move the servo by hand and see its current. Servo port.
+- **SWEEP:** the servo runs back and forth on its own. It shows whether it runs smoothly. Servo port.
+- **TEST:** tests the servo at several voltages, for example after a gear change. Servo port.
+- **LIMIT RUN:** finds where an installed servo hits a stop. Servo port.
+- **KST** and **HITEC:** read and change the settings in the servo. KST is for Chaservo too. Programming port.
+- **PLANE:** set all servos of a model one after the other. Programming port, and an SD memory card.
+
+## Extras
+
+You need an add-on device for these.
+
+- **RUDDER:** shows how far a control surface moves. Servo port and angle node.
+- **RUDDER AUTO:** sets the travel you want in the servo. Programming port and angle node.
+- **SERVO NODE:** 9 more places for servos, without a cable to RCbench.
+
+## Details
+
 SERVO drives a servo, measures its current on the servo rail, runs an automatic test across supply voltages and searches the travel limits of the installed servo. It opens from the SERVO tile on the [menu](overview.md), on its hub.
 
 ## The hub
