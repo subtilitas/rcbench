@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Build the RCbench](docs/BuildBench.md), [Build the carrier](docs/BuildCarrier.md) and the README of the
+  mechanical models say how the panel goes into the case: cut off its ON OFF switch, tilt it about 30 degrees, put the long side
+  with the ribbon cables into the recess at the wall of the STOP button, lower the other side. A picture numbers the 3 steps.
+- Documentation: [Build the RCbench](docs/BuildBench.md) has a section on running the RCbench from a power bank with 15V.
+  [The rbmod carrier](docs/Carrier.md) lists the steps to connect a 4S LiPo to the USB-C input.
 - Panel: SETUP > PANEL > 4S LiPo watch, OFF by default, for a 4S LiPo pack on the bench's USB-C input in place of the 15V
   charger. SUPPLY and the menu show the pack's voltage and the volts per cell as the PD mini reads them. At 12.0V or less for
   3s, 3.00V a cell, the band shows a red chip and an alert that comes back every 30s after it left. Nothing is switched off.
@@ -19,7 +24,8 @@ history is in git.
   screen has an address (`#servo/live`). The page loads nothing from outside its folder and stores nothing.
 - Panel: on KST and HITEC the PORT row of the READY card reads NO PROG PORT on the rbmod carrier and on the servo nodes' boards.
   It showed the first 20 characters of a longer sentence. A tap still names the whole reason.
-- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out.
+- Documentation: [Parts on Amazon.de](docs/AmazonParts.md) names a second listing for the panel, for when the first is sold out,
+  and says that its seller Bolin is Waveshare.
 - Documentation, web flasher and pictures: a board with a reset key goes into its boot ROM with the cable already in: plug it in
   fully, hold BOOT, press and release RESET (RST on the Dial, the 1.85 and the 1.69 node), release BOOT. BOOT is no longer held
   while the cable goes in, except on the K518, whose reset key is not known. The pictures of the web flasher number the 4 steps.

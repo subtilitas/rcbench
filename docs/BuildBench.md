@@ -193,17 +193,32 @@ Details: [To the panel](BuildCarrier.md#to-the-panel),
 4. Put an insulating washer under the carrier at each of the 6 places, then
    fasten it with 6 screws M3x6. Do not take longer ones.
 5. Plug in all cables again, as in the cable plan.
-6. Put in the panel: first the side with the ribbon cables into the recess in
-   the rim, then press in the rest. Fasten it from the back with 4 screws
-   M2.5x16.
+6. ![The panel tilted over the case: 1 cut off the switch ON OFF, 2 the long side with the ribbon cables goes into the recess at the wall with the STOP button, 3 lower the other side and press it in](img/build-panel-in.png)
 
-Details: [Screws for the case](BuildCarrier.md#screws-for-the-case)
+   Put in the panel. Its small switch ON OFF was cut off in
+   [step 2](#2-prepare-before-you-solder). Hold the panel tilted, about 30
+   degrees. First put the long side with the ribbon cables into the recess in the
+   rim, at the wall with the STOP button. The two long white connectors are on
+   this side too. Then lower the other side and press it in.
+7. Fasten the panel from the back with 4 screws M2.5x16.
+
+Details: [Screws for the case](BuildCarrier.md#screws-for-the-case),
+[Put in the panel](BuildCarrier.md#put-in-the-panel)
 
 ## What comes next?
 
 The RCbench is built. Go on with [First run](FirstRun.md#quick-start), the quick
 start from point 6. If something does not work:
 [Problems and solutions](Problems.md).
+
+## On the go with the RCbench
+
+Without a wall socket you supply the RCbench from a power bank. It must deliver
+15V over USB-C (USB-C PD), for full output 15V at 3A. Both are in its print. Plug
+it into the USB-C socket of the RCbench, as you do with the USB-C charger.
+
+With a suitable cable a LiPo battery of 4 cells works too:
+[A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input).
 
 ## Licence
 

@@ -164,7 +164,8 @@ Stelle mit Heißkleber.
 Auch die XT60-Buchse des Gehäuses ist ein Ausgang: Sie führt den Ausgang des
 PD mini, für einen ESC (Electronic Speed Controller, Motorregler) beim
 Programmieren oder als kleines Labornetzteil. Sie ist nur ein Ausgang: Stecke
-keinen Akku an und speise dort keine Versorgung ein.
+keinen Akku an und speise dort keine Versorgung ein. Ein 4S-LiPo kommt an den
+USB-C-Eingang ([Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
 
 ### Zum Panel
 
@@ -287,6 +288,19 @@ die M3-Gewinde in den Kunststoff. Nimm einen M3-Gewindeschneider. Eine
 M3-Schraube, in die 3 Nuten mit schneidenden Kanten längs geschliffen sind,
 schneidet sie auch. Schneide in PLA (Polylactid) sehr langsam und kühle bei
 Bedarf mit Isopropanol oder Spiritus.
+
+### Das Panel einsetzen
+
+![Das Panel schräg über dem Gehäuse: 1 Schalter ON OFF abschneiden, 2 die lange Seite mit den Flachbandkabeln in die Vertiefung an der Wand mit dem STOP-Taster, 3 die andere Seite absenken und hineindrücken](img/de/build-panel-in.png)
+
+1. Stelle den kleinen Schalter ON OFF an der Rückseite des Panels auf ON und
+   schneide ihn mit einem Seitenschneider ab. Sonst stößt er um etwa 1,3mm an
+   die Wand des Gehäuses.
+2. Halte das Panel schräg, etwa 30 Grad. Setze zuerst die lange Seite mit den
+   Flachbandkabeln und den beiden 12-poligen Steckern in die Vertiefung im
+   Rand. Sie liegt an der Wand mit dem STOP-Taster, gegenüber der XT60-Buchse.
+3. Senke die andere Seite ab und drücke sie hinein.
+4. Befestige das Panel von hinten mit den 4 Schrauben M2,5 × 16mm.
 
 ## Das erste Image
 

@@ -371,6 +371,20 @@ from a charger by the voltage, so SETUP > PANEL > 4S LiPo watch says which
 one it is. The watch is OFF by default. OFF, the panel expects the 15V
 charger. Never connect a charger and a pack at the same time.
 
+To connect it:
+
+1. Take a pack of 4 cells (4S), not of more. The converters behind the input
+   take up to 20V.
+2. You need a cable from a USB-C plug to XT30 or XT60, to match the plug of your
+   pack. Measure the polarity at the plug before the first use: plus belongs on
+   VBUS, minus on GND.
+3. While the bench runs from the charger, set SETUP > PANEL > 4S LiPo watch to
+   ON and tap SAVE. It warns at 3.0V a cell and switches nothing off. It needs
+   the PD mini, switched on under SUPPLY > OPTIONS > PD MINI.
+4. Unplug the charger and plug the cable with the pack into the bench's USB-C
+   input. The bench's XT60 socket is an output: a battery never goes in there.
+5. Unplug the pack after use. The bench goes on drawing from it, also at SAFE.
+
 With the watch ON the panel reads the pack's voltage from the PD mini, every
 500ms, and warns. It switches nothing off and refuses no ARM.
 
@@ -403,7 +417,7 @@ With the watch ON the panel reads the pack's voltage from the PD mini, every
 Current limitations:
 
 - The watch does not disconnect the pack. The panel, the IOmcu and the
-  converters go on drawing from it, also at SAFE. Unplug the pack after use.
+  converters go on drawing from it until you unplug it.
 - It reads the voltage of the whole pack, not of single cells. One cell can
   be under 3.00V while the pack has more than 12.0V.
 - It needs a PD mini that is switched on and answers. Without one the pack

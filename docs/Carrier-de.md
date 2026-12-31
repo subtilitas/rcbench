@@ -397,6 +397,23 @@ sagt SETUP > PANEL > 4S-LiPo-Wächter, was angeschlossen ist. Der Wächter ist
 standardmäßig AUS. Mit AUS erwartet das Panel das 15V-Ladegerät. Schließe
 nie Ladegerät und Akku gleichzeitig an.
 
+So schließt du ihn an:
+
+1. Nimm einen Akku mit 4 Zellen (4S), keinen mit mehr. Die Wandler hinter dem
+   Eingang vertragen bis 20V.
+2. Du brauchst ein Kabel vom USB-C-Stecker auf XT30 oder XT60, passend zum
+   Stecker deines Akkus. Miss vor dem ersten Gebrauch die Polung am Stecker:
+   Plus gehört auf VBUS, Minus auf GND.
+3. Stelle SETUP > PANEL > 4S-LiPo-Wächter auf EIN, solange der Prüfstand noch
+   am Ladegerät hängt, und tippe auf SPEICHERN. Er warnt bei 3,0V pro Zelle und
+   schaltet nichts ab. Er braucht den PD mini, eingeschaltet unter SUPPLY >
+   OPTIONEN > PD MINI.
+4. Ziehe das Ladegerät ab und stecke das Kabel mit dem Akku in den
+   USB-C-Eingang des Prüfstands. Die XT60-Buchse des Prüfstands ist ein
+   Ausgang: Dort kommt nie ein Akku hinein.
+5. Stecke den Akku nach dem Gebrauch ab. Der Prüfstand zieht weiter Strom
+   daraus, auch bei SAFE.
+
 Mit dem Wächter auf EIN liest das Panel die Spannung des Akkus alle 500ms vom
 PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
 
@@ -431,8 +448,7 @@ PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
 Aktuelle Einschränkungen:
 
 - Der Wächter trennt den Akku nicht. Das Panel, der IOmcu und die Wandler
-  ziehen weiter Strom daraus, auch bei SAFE. Stecke den Akku nach dem
-  Gebrauch ab.
+  ziehen weiter Strom daraus, bis du ihn absteckst.
 - Er liest die Spannung des ganzen Akkus, nicht die einzelner Zellen. Eine
   Zelle kann unter 3,00V liegen, während der Akku mehr als 12,0V hat.
 - Er braucht einen PD mini, der eingeschaltet ist und antwortet. Ohne ihn

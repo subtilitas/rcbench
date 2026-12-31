@@ -239,9 +239,14 @@ center to those holes: in CAD it overlaps the case by 0.505mm at the top
 and leaves 0.495mm at the bottom. The case is drawn for that and holds the
 display snugly, without play.
 
-1. Cut off the switch on the display board, best with a sharp side cutter.
-2. Put the side with the ribbon cables into the recess in the rim first.
-3. Press the display in past the switch's place, then press in the rest.
+![The display tilted over the case, its long side with the ribbon cables at the recess in the wall of the STOP button](../../docs/img/build-panel-in.png)
+
+1. Set the switch ON OFF on the display board to ON and cut it off, best with a
+   sharp side cutter. Otherwise it hits the wall by about 1.3mm.
+2. Tilt the display about 30 degrees. Put the long side with the ribbon cables
+   and the two 12-pin headers into the recess in the rim first. The recess is at
+   the wall of the STOP button, opposite the XT60 socket.
+3. Lower the other side and press it in.
 
 The project's print of the case front, from its Bambu Studio 2.8 file
 (profile "0.08mm High Quality @BBL A1M", base down; sanded and painted for
