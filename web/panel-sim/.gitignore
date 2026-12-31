@@ -1,3 +1,7 @@
 # The Emscripten build's objects and output (build.sh).
 build/
 out/
+# The browser test's packages and what a failed test leaves.
+node_modules/
+test-results/
+playwright-report/

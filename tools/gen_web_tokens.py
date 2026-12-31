@@ -92,8 +92,8 @@ HELP_CSS = "help/site/help.css"
 PRIVACY = "privacy/index.html"
 #: The panel simulator's page: its block holds the tokens it names.
 PANEL_SIM = "web/panel-sim/index.html"
-PANEL_SIM_TOKENS = ("bg", "ink", "muted", "key", "border", "accent",
-                    "on-accent", "warn", "danger")
+PANEL_SIM_TOKENS = ("bg", "surface", "ink", "muted", "key", "border", "hair",
+                    "accent", "on-accent", "warn", "danger")
 #: The pages with an icon for the browser's tab.
 PAGES = ("configurator/index.html", "flasher/index.html", "viewer/index.html",
          "inlay/index.html", "help/site/page.html", "web/panel-sim/index.html")

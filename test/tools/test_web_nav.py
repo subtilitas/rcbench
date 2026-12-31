@@ -13,7 +13,7 @@ import web_nav
 
 def copy_pages(root: pathlib.Path) -> None:
     """Copy the files web_nav.py writes into below @p root."""
-    names = [web_nav.HELP_CSS, web_nav.NAV_CSS]
+    names = [web_nav.HELP_CSS, web_nav.NAV_CSS, web_nav.PANEL_SIM]
     for tool in web_nav.TOOLS:
         names += [f"{tool}/index.html"]
     for name in names:
