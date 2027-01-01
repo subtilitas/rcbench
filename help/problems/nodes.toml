@@ -65,11 +65,11 @@ more = "[The power node on WIRELESS](Screens-setup.md#wireless-the-power-node)"
 
 [problem.de]
 title = """\
-  `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle \
+  `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle \
   INA228-Quelle auf WIRED.`"""
 see = """\
-  Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK \
-  hältst."""
+  Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK \
+  einschaltest."""
 why = """\
   INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert \
   des Leistungsmoduls."""
@@ -119,11 +119,11 @@ more = """\
 
 [problem.de]
 title = """\
-  `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine \
+  `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine \
   INA228-Adresse in WIRELESS neu.`"""
 see = """\
-  Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK \
-  hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS."""
+  Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK \
+  einschaltest, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS."""
 why = """\
   Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 \
   nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem \
@@ -177,8 +177,9 @@ more = """\
 title = "`SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`"
 see = """\
   Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie \
-  Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt \
-  mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`"""
+  Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes Einschalten wird \
+  abgelehnt mit `GEHT NICHT AN: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. \
+  TRENNE SEINE VERSORGUNG`."""
 why = """\
   Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms lang \
   nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands \
@@ -187,8 +188,8 @@ steps = [
   """\
     Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.""",
   """\
-    Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES \
-    NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die \
+    Danach kann das Band `SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES \
+    NÄHER. STOP, 2s HALTEN, DANN NEU EIN` zeigen. Das ist die \
     verlorene Verbindung.""",
   "Löse den STOP: Halte ihn 2s.",
   """\

@@ -26,7 +26,7 @@ more = "[Screens: Supply](Screens-bench.md#supply)"
 [problem.de]
 title = "Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat"
 see = "das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus."
-why = "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest."
+why = "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf NETZTEIL EIN wieder einschaltest."
 do = "suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
@@ -68,11 +68,11 @@ more = "[Screens: Supply](Screens-bench.md#supply); [Screens: The PD mini's rows
 [problem.de]
 title = "Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt"
 see = "eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten."
-why = "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. AUSGANG EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt."
+why = "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. NETZTEIL EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.`", "Ein Tippen auf AUSGANG EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."],
+  ["`PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.`", "Ein Tippen auf NETZTEIL EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."],
   ["`Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.`", "Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu."],
   ["`Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.`", "Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel."],
   ["`Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.`", "Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein."],
@@ -121,8 +121,8 @@ do_table = [
   ["`Der Ausgang bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.`", "Nach dem Halten kam ein AUS."],
   ["`PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.`", "Nach dem Halten von PROG 5V EIN kam ein AUS."],
   ["`Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.`", "Die Anschlüsse des PD mini änderten sich nach dem Halten."],
-  ["`Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.`", "Beim Einschalten ging eine Berührung verloren. Der Prüfstand geht auf SAFE."],
-  ["`Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.`", "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert AUSGANG AUS und die Abschaltungen. Schließe zuerst das Koppeln ab."],
+  ["`Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.`", "Beim Einschalten ging eine Berührung verloren. Der Prüfstand schaltet SERVO und MOTOR aus."],
+  ["`Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.`", "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert NETZTEIL AUS und die Abschaltungen. Schließe zuerst das Koppeln ab."],
   ["`Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`", "Der Servoprogrammierer belegt das Netzteil. Öffne ihn auf SERVO und tippe auf VERLASSEN."],
   ["`ESC-Programmierung belegt das Netzteil. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.`", "Die ESC-Programmierung belegt das Netzteil."],
   ["`Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.`", "Ein Programmierport belegt das PROG 5V. Solange er es tut, schaltet ein Tippen auf das PROG-5V-Feld nichts."],
@@ -150,7 +150,7 @@ more = "[Carrier: PROG 5V missing or lost](Carrier.md#prog-5v-missing-or-lost)"
 
 [problem.de]
 title = "Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde"
-see = "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE."
+see = "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus, auch SERVO und MOTOR."
 why = "INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
@@ -201,7 +201,7 @@ do_table = [
   ["`INA3221-Einstellungen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt."],
   ["`INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.`", "Ein bestückter Baustein hat alle drei Shunts auf AUS. Es wird keine Zuordnung geschrieben, bis einer wieder an ist."],
   ["`INA3221-Grenzen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert."],
-  ["`IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.`", "Der IOmcu ist ARMED und behält die Einstellung, die er hält."],
+  ["`SERVO oder MOTOR ist EIN. Sensorwerte bleiben. Schalte aus, dann ändere SENSORS erneut.`", "SERVO oder MOTOR ist EIN, und der IOmcu behält die Einstellung, die er hält."],
 ]
 more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)"
 
@@ -267,7 +267,7 @@ why = "ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.`", "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228-Höchststrom auf SENSORS."],
+  ["`Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.`", "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Einschalten. Erhöhe INA228-Höchststrom auf SENSORS."],
   ["`INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.`", "Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last."],
   ["`Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.`", "Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."],
 ]

@@ -73,7 +73,7 @@ do = """\
   Suche die Meldung in der Tabelle und tue, was die letzte Spalte sagt."""
 do_table = [
   ["Meldung", "Was geschah", "Was du tust"],
-  ["`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.`", "keine Karte ist eingebunden, der Lauf wurde nie geöffnet", "Lege eine Karte ein, dann halte ARM erneut."],
+  ["`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.`", "keine Karte ist eingebunden, der Lauf wurde nie geöffnet", "Lege eine Karte ein, dann schalte neu ein."],
   ["`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`", "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden", "Formatiere die Karte am Computer."],
   ["`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`", "die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden", "Lege die Karte neu ein."],
   ["`Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.`", "es ließ sich keine Laufnummer anlegen", "Prüfe den Riegel, oder lösche Dateien in FILES."],
@@ -124,7 +124,7 @@ see = """\
 why = """\
   es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein \
   fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand \
-  schaltet auf SAFE und das Netzteil aus."""
+  schaltet SERVO, MOTOR und das Netzteil aus."""
 why_table = [
   ["Meldung", "Was geschah"],
   ["`Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.`", "einige Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo"],
@@ -171,8 +171,8 @@ title = "Die Browserseite zeigt die neuesten Aufzeichnungen nicht"
 see = "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst."
 why = """\
   `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN \
-  und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des \
-  Netzteils liegen in `BENCH/LOGS`."""
+  und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR und \
+  Netzteil liegen in `BENCH/LOGS`."""
 steps = [
   """\
     Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen \
@@ -243,11 +243,11 @@ more = "[Wi-Fi](Screens-setup.md#wi-fi)"
 [problem.de]
 title = "Die Tasten auf WI-FI sind grau"
 see = """\
-  Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` \
+  Die Karte rechts zeigt `WLAN benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` \
   und `Es darf kein Aufzeichnungslauf offen sein.`"""
 why = "Das WLAN startet nur in diesem Zustand."
 steps = [
-  "Tippe auf DISARM.",
+  "Tippe auf SERVO AUS oder MOTOR AUS.",
   "Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.",
   """\
     Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk \

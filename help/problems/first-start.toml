@@ -177,8 +177,8 @@ do = "Antworte mit JA, ohne das Gehäuse zu öffnen:"
 steps = [
   """\
     Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und \
-    tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der \
-    Prüfstand SAFE ist und nichts läuft.""",
+    tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange \
+    SERVO und MOTOR AUS sind und nichts läuft.""",
   """\
     JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt \
     1 PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.""",

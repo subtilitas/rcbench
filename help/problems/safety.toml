@@ -33,20 +33,21 @@ more = "[STOP: stop and reset](Stop.md)"
 [problem.de]
 title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
 see = """\
-  ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser \
-  Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip \
-  für den Zustand lautet STOP statt SAFE oder ARMED."""
+  SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start eines \
+  Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen \
+  Rahmen, und der Zustandschip im Band zeigt STOP."""
 why = """\
   ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm \
-  wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht."""
+  wechselt und wenn die Verbindung zurückkommt. Das Halten \
+  von SERVO EIN oder MOTOR EIN löst ihn nicht."""
 do = "Löse den STOP."
 steps = [
   """\
     Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
     von Rot zur Farbe des Rahmens.""",
   """\
-    Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt \
-    nach dem Lösen SAFE.""",
+    Halte SERVO EIN, MOTOR EIN, NETZTEIL EIN oder PROG 5V EIN erneut 2s. \
+    Nach dem Lösen bleibt alles aus.""",
 ]
 limit = """\
   der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite \
@@ -132,17 +133,17 @@ more = "[Render-loop watchdog](Safety.md#render-loop-watchdog)"
 
 [problem.de]
 title = """\
-  `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; \
-  kommt es wieder, melde es.`"""
+  `Das Bild stand 1s still, alles ist aus. Schalte neu ein; kommt es \
+  wieder, melde es.`"""
 see = "diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet."
 why = """\
-  die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand \
-  ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo \
+  die Render-Schleife bewegte sich 1000ms nicht, während SERVO oder \
+  MOTOR EIN war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo \
   Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der \
   Heartbeat fiel, und die Ausgänge schalteten ab."""
-do = "Halte ARM, um weiterzumachen."
+do = "Schalte neu ein, um weiterzumachen."
 steps = [
-  "Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
+  "Halte SERVO EIN oder MOTOR EIN 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
   "Kommt es wieder, melde es.",
 ]
 more = """\
@@ -172,13 +173,13 @@ more = "[The alert band](Screens.md#the-alert-band)"
 
 [problem.de]
 title = """\
-  `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel \
+  `Der Touchscreen antwortet nicht: Einschalten gesperrt. Schalte das Panel \
   aus und ein.`"""
 see = "diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x."
 why = """\
   der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt \
-  bis zum Neustart, weil keine Berührung zum Antippen da ist. Der \
-  Prüfstand startet SAFE und kann nicht auf ARMED schalten."""
+  bis zum Neustart, weil keine Berührung zum Antippen da ist. SERVO \
+  und MOTOR sind nach dem Start AUS und gehen nicht an."""
 do = "Starte das Panel neu."
 steps = [
   "Schalte das Panel aus und ein.",
@@ -227,8 +228,8 @@ see = """\
 why = """\
   der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, \
   INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch \
-  der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Der Prüfstand \
-  startet SAFE wie bei jedem Start."""
+  der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Wie nach \
+  jedem Start sind SERVO und MOTOR AUS."""
 do = "Richte dich nach dem Wort in der Klammer."
 steps = [
   """\
@@ -276,13 +277,13 @@ limit = "how long an update takes is not measured."
 more = "[The update over SDIO](C6.md#the-update-over-sdio)"
 
 [problem.de]
-title = "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`"
+title = "`Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`"
 see = """\
-  ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung \
-  wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet \
-  `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das \
-  des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es \
-  fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät \
+  SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start einer \
+  Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet \
+  `Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das \
+  des C6-Funks `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es \
+  fertig ist.` und das eines Bluetooth-Geräts `Einschalten gesperrt: Ein Funkgerät \
   wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten \
   `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, \
   `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` \
@@ -291,14 +292,14 @@ see = """\
 why = """\
   ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des \
   Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen \
-  nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden \
+  nicht. AUS, STOP und das VERLASSEN einer Programmierung werden \
   nie abgelehnt."""
 do = "Warte das Ende des Updates ab."
 steps = [
   """\
     Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf \
     UPDATES.""",
-  "Halte ARM, das EIN oder den Start der Programmierung erneut.",
+  "Halte das EIN oder den Start der Programmierung erneut.",
 ]
 limit = "wie lange ein Update dauert, ist nicht gemessen."
 more = "[Das Update über SDIO](C6-de.md#das-update-über-sdio)"
@@ -332,21 +333,21 @@ more = "[The programming port](Carrier.md#the-programming-port)"
 
 [problem.de]
 title = """\
-  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, \
+  `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, \
   tippe auf VERLASSEN.`"""
 see = """\
-  diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine \
+  diese Zeile, wenn SERVO EIN oder MOTOR EIN gehalten wird, oder `PROG 5V bleibt aus: Eine \
   Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG \
-  5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE \
-  PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`."""
+  5V EIN gehalten wird. Der Zustandschip im Band zeigt in Bernstein \
+  `PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `PROG J1-3`."""
 why = """\
   eine Sitzung der Servoprogrammierung belegt einen Programmierport und \
-  seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, \
-  solange das gilt. Das Verlassen von SERVO behält den belegten Port."""
+  seine 5V. SERVO und MOTOR gehen auf keiner Seite an, solange das \
+  gilt. Das Verlassen von SERVO behält den belegten Port."""
 do = "Verlasse die Programmierung."
 steps = [
   "Öffne die Programmierung auf SERVO.",
   "Tippe auf VERLASSEN.",
-  "Halte ARM oder PROG 5V EIN erneut.",
+  "Halte SERVO EIN, MOTOR EIN oder PROG 5V EIN erneut.",
 ]
 more = "[Der Programmierport](Carrier-de.md#der-programmierport)"

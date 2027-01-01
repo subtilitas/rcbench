@@ -168,14 +168,14 @@
    },
    "de": {
     "title": "Am Servo-Port (J2) bewegt sich nichts",
-    "see": "Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du hältst ARM (einschalten), und es bleibt stehen.",
+    "see": "Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du hältst SERVO EIN, und es bleibt stehen.",
     "why": "Der Servo-Port hat keine Spannung, sein Platz ist nicht angemeldet, oder auf dem Panel ist ein anderer Anschluss gewählt.",
     "steps": [
      "Prüfe den Stecker: ganz links am Servo-Port, das Signalkabel (orange, gelb oder weiß) oben. Nur beim älteren Carrier V1 ist es unten.",
      "Gib das Netzteil frei: Tippe auf der Startseite auf SUPPLY, dann auf OPTIONEN. Stelle PD mini auf EIN und tippe auf SPEICHERN.",
      "Melde den Platz an: Tippe auf der Startseite auf SETUP, dann auf OUTPUTS. Wähle SERVO PWM und tippe auf J2-1.",
      "Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.",
-     "Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am gezeichneten Servohorn."
+     "Halte SERVO EIN 2s. Oben steht dann rot SERVO EIN. Ziehe am gezeichneten Servohorn."
     ],
     "more": "Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten). Genauer: [Ein Servo an J2](https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"
    }
@@ -991,7 +991,7 @@
     "why": "Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest.",
     "do": "Antworte mit JA, ohne das Gehäuse zu öffnen:",
     "steps": [
-     "Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der Prüfstand SAFE ist und nichts läuft.",
+     "Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange SERVO und MOTOR AUS sind und nichts läuft.",
      "JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt 1 PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.",
      "Nach dem Neustart hat SETUP die Kachel LAYOUT."
     ],
@@ -1683,7 +1683,7 @@
    },
    "de": {
     "title": "`Panel vom Bus getrennt.` oder `Panel verbindet sich neu.`",
-    "see": "der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.",
+    "see": "der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei SERVO oder MOTOR EIN bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.",
     "why": "zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des Panels das Senden eingestellt. Er wartet vor dem Neuverbinden auf Busruhe. Eine fehlende Bestätigung hat mehrere Ursachen, darunter ein IOmcu ohne Strom und ein abgezogenes Kabel.",
     "do": "Warte. Das Panel verbindet sich von selbst neu.",
     "steps": [
@@ -1831,20 +1831,20 @@
     {
      "id": "ALERT_ARM_HEARTBEAT",
      "en": "ARM refused: IOmcu gets no heartbeat. Check wire IO28 to GPIO 3 or stop button (FAULT 10).",
-     "de": "ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10)."
+     "de": "Geht nicht an: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10)."
     },
     {
      "id": "ALERT_ARM_HWSTOP",
      "en": "ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.",
-     "de": "ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3."
+     "de": "Geht nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#arm-refused-iomcu-gets-no-heartbeat",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#arm-refused-iomcu-gets-no-heartbeat",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#arm-abgelehnt-iomcu-ohne-heartbeat",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#arm-abgelehnt-iomcu-ohne-heartbeat",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#geht-nicht-an-iomcu-ohne-heartbeat",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#geht-nicht-an-iomcu-ohne-heartbeat",
    "en": {
     "title": "`ARM refused: IOmcu gets no heartbeat.`",
     "see": "the line ends with `Check wire IO28 to GPIO 3 or stop button (FAULT 10).` With the setting for a stop button it reads `ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`",
@@ -1857,13 +1857,13 @@
     "more": "[The heartbeat wire](https://github.com/subtilitas/rcbench/wiki/FirstRun#3-the-heartbeat-wire)"
    },
    "de": {
-    "title": "`ARM abgelehnt: IOmcu ohne Heartbeat.`",
-    "see": "Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`",
+    "title": "`Geht nicht an: IOmcu ohne Heartbeat.`",
+    "see": "Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `Geht nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`",
     "why": "Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist offen, oder ein STOP-Taster darin ist gedrückt.",
     "steps": [
      "Löse den STOP-Taster.",
      "Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu. Auf dem rbmod-Carrier liegt GPIO 3 an J3.",
-     "Halte ARM erneut."
+     "Halte SERVO EIN oder MOTOR EIN erneut."
     ],
     "more": "[Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)"
    }
@@ -1908,11 +1908,11 @@
    "de": {
     "title": "`Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`",
     "see": "Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports beginnt die Zeile mit `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt.`",
-    "why": "Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.",
+    "why": "Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SERVO und MOTOR AUS, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.",
     "steps": [
-     "Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.",
+     "Drücke STOP. Alles bleibt aus, und kein Ausgang schaltet ein.",
      "Halte STOP 2s. Das Lösen löscht den Failsafe.",
-     "Halte EIN erneut 2s. Ein Neustart ist nicht nötig."
+     "Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s. Ein Neustart ist nicht nötig."
     ],
     "more": "[Verhalten bei Linkausfall](https://github.com/subtilitas/rcbench/wiki/Link-de#verhalten-bei-linkausfall)"
    }
@@ -1961,7 +1961,7 @@
     "steps": [
      "Löse den STOP-Taster.",
      "Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.",
-     "Halte EIN erneut 2s."
+     "Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s."
     ],
     "more": "[Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)"
    }
@@ -1977,15 +1977,15 @@
     {
      "id": "ALERT_MISMATCH",
      "en": "Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.",
-     "de": "Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES."
+     "de": "Firmware von Panel und IOmcu passt nicht: Einschalten gesperrt. Aktualisiere über UPDATES."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#panel-and-iomcu-have-firmware-that-does-not-fit-armed-is-blocked-update-on-updates",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#panel-and-iomcu-have-firmware-that-does-not-fit-armed-is-blocked-update-on-updates",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#firmware-von-panel-und-iomcu-passt-nicht-zusammen-armed-gesperrt-aktualisiere-über-updates",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#firmware-von-panel-und-iomcu-passt-nicht-zusammen-armed-gesperrt-aktualisiere-über-updates",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#firmware-von-panel-und-iomcu-passt-nicht-einschalten-gesperrt-aktualisiere-über-updates",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#firmware-von-panel-und-iomcu-passt-nicht-einschalten-gesperrt-aktualisiere-über-updates",
    "en": {
     "title": "`Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.`",
     "see": "this line in the alert band. The splash marks the IOmcu step failed beside the version the IOmcu reported.",
@@ -1998,7 +1998,7 @@
     "more": "[Protocol](https://github.com/subtilitas/rcbench/wiki/Link#protocol)"
    },
    "de": {
-    "title": "`Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`",
+    "title": "`Firmware von Panel und IOmcu passt nicht: Einschalten gesperrt. Aktualisiere über UPDATES.`",
     "see": "diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als fehlgeschlagen, neben der Version, die der IOmcu gemeldet hat.",
     "why": "der IOmcu meldet eine andere Hauptversion des Verbindungsprotokolls als das Panel. Das Panel behandelt ihn als abwesend: Die Verbindung bleibt unten, kein Schreibzugriff erreicht den IOmcu, und seine Ausgänge bleiben aus.",
     "do": "Bringe beide Platinen auf ein Release.",
@@ -2020,15 +2020,15 @@
     {
      "id": "ALERT_IOMCU_WATCHDOG",
      "en": "THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS",
-     "de": "DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES"
+     "de": "DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES"
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-hing-und-startete-neu-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-hing-und-startete-neu-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-hing-und-startete-neu-alles-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-hing-und-startete-neu-alles-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
    "en": {
     "title": "`THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`",
     "see": "this line in the alert band, with `FAULT 80` in the band.",
@@ -2041,12 +2041,12 @@
     "more": "[IOmcu loop watchdog](https://github.com/subtilitas/rcbench/wiki/Safety#iomcu-loop-watchdog)"
    },
    "de": {
-    "title": "`DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`",
+    "title": "`DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`",
     "see": "diese Zeile im Alarmband, mit `FEHLER 80` im Band.",
-    "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
-    "do": "Halte ARM, um weiterzumachen.",
+    "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus: SERVO, MOTOR und der Ausgang des Netzteils. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
+    "do": "Schalte neu ein, um weiterzumachen.",
     "steps": [
-     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP.",
+     "Halte SERVO EIN oder MOTOR EIN 2s. Der Fehler geht mit dem nächsten Einschalten, mit dem FAILSAFE LÖSEN von SERVO EIN + START oder mit dem Lösen von STOP.",
      "Kommt es wieder, melde es mit der Version des IOmcu."
     ],
     "more": "[Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)"
@@ -2087,12 +2087,12 @@
    },
    "de": {
     "title": "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`",
-    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.",
-    "why": "ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.",
+    "see": "SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Zustandschip im Band zeigt STOP.",
+    "why": "ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Das Halten von SERVO EIN oder MOTOR EIN löst ihn nicht.",
     "do": "Löse den STOP.",
     "steps": [
      "Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot zur Farbe des Rahmens.",
-     "Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE."
+     "Halte SERVO EIN, MOTOR EIN, NETZTEIL EIN oder PROG 5V EIN erneut 2s. Nach dem Lösen bleibt alles aus."
     ],
     "limit": "der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-nicht-gelöst-nach-dem-halten)).",
     "more": "[STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
@@ -2159,15 +2159,15 @@
     {
      "id": "ALERT_SCREEN_STALLED",
      "en": "The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.",
-     "de": "Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es."
+     "de": "Das Bild stand 1s still, alles ist aus. Schalte neu ein; kommt es wieder, melde es."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-screen-stood-still-for-1s-so-all-is-off-hold-arm-to-go-on-report-it-if-it-returns",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-screen-stood-still-for-1s-so-all-is-off-hold-arm-to-go-on-report-it-if-it-returns",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-bild-stand-1s-still-alles-ist-aus-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-bild-stand-1s-still-alles-ist-aus-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-bild-stand-1s-still-alles-ist-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-bild-stand-1s-still-alles-ist-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
    "en": {
     "title": "`The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`",
     "see": "this line in the alert band after the screen drew again.",
@@ -2180,12 +2180,12 @@
     "more": "[Render-loop watchdog](https://github.com/subtilitas/rcbench/wiki/Safety#render-loop-watchdog)"
    },
    "de": {
-    "title": "`Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`",
+    "title": "`Das Bild stand 1s still, alles ist aus. Schalte neu ein; kommt es wieder, melde es.`",
     "see": "diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet.",
-    "why": "die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.",
-    "do": "Halte ARM, um weiterzumachen.",
+    "why": "die Render-Schleife bewegte sich 1000ms nicht, während SERVO oder MOTOR EIN war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.",
+    "do": "Schalte neu ein, um weiterzumachen.",
     "steps": [
-     "Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
+     "Halte SERVO EIN oder MOTOR EIN 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
      "Kommt es wieder, melde es."
     ],
     "more": "[Watchdog der Render-Schleife](https://github.com/subtilitas/rcbench/wiki/Safety-de#watchdog-der-render-schleife)"
@@ -2202,15 +2202,15 @@
     {
      "id": "ALERT_TOUCH_NO_ANSWER",
      "en": "The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.",
-     "de": "Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein."
+     "de": "Der Touchscreen antwortet nicht: Einschalten gesperrt. Schalte das Panel aus und ein."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-touchscreen-does-not-answer-armed-is-blocked-switch-the-panel-off-and-on",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-touchscreen-does-not-answer-armed-is-blocked-switch-the-panel-off-and-on",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-touchscreen-antwortet-nicht-armed-ist-gesperrt-schalte-das-panel-aus-und-ein",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-touchscreen-antwortet-nicht-armed-ist-gesperrt-schalte-das-panel-aus-und-ein",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-touchscreen-antwortet-nicht-einschalten-gesperrt-schalte-das-panel-aus-und-ein",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-touchscreen-antwortet-nicht-einschalten-gesperrt-schalte-das-panel-aus-und-ein",
    "en": {
     "title": "`The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.`",
     "see": "this line in the alert band after the start screen. It has no x.",
@@ -2222,9 +2222,9 @@
     "more": "[The alert band](https://github.com/subtilitas/rcbench/wiki/Screens#the-alert-band)"
    },
    "de": {
-    "title": "`Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.`",
+    "title": "`Der Touchscreen antwortet nicht: Einschalten gesperrt. Schalte das Panel aus und ein.`",
     "see": "diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x.",
-    "why": "der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. Der Prüfstand startet SAFE und kann nicht auf ARMED schalten.",
+    "why": "der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. SERVO und MOTOR sind nach dem Start AUS und gehen nicht an.",
     "do": "Starte das Panel neu.",
     "steps": [
      "Schalte das Panel aus und ein."
@@ -2271,7 +2271,7 @@
    "de": {
     "title": "Das Panel ist nach einem Fehler oder nach einem Einbruch der Versorgungsspannung neu gestartet",
     "see": "nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil.`",
-    "why": "der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Der Prüfstand startet SAFE wie bei jedem Start.",
+    "why": "der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Wie nach jedem Start sind SERVO und MOTOR AUS.",
     "do": "Richte dich nach dem Wort in der Klammer.",
     "steps": [
      "Nach einem Fehler der Firmware: Melde ihn mit dem Wort in der Klammer.",
@@ -2292,17 +2292,17 @@
     {
      "id": "ALERT_ARM_C6",
      "en": "Cannot switch to ARMED: the C6 radio update is running. Wait for its end.",
-     "de": "ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist."
+     "de": "Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist."
     },
     {
      "id": "ALERT_ARM_CU",
      "en": "Cannot switch to ARMED: the IOmcu update is running. Wait for its end.",
-     "de": "ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist."
+     "de": "Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist."
     },
     {
      "id": "ALERT_ARM_DEVUPD",
      "en": "Cannot switch to ARMED: a wireless device is being updated. Wait for its end.",
-     "de": "ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist."
+     "de": "Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist."
     },
     {
      "id": "ALERT_SUPPLY_UPD",
@@ -2324,8 +2324,8 @@
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#cannot-switch-to-armed-the-iomcu-update-is-running-wait-for-its-end",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#cannot-switch-to-armed-the-iomcu-update-is-running-wait-for-its-end",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#armed-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#armed-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#einschalten-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#einschalten-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
    "en": {
     "title": "`Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`",
     "see": "ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a programmer is refused with a line of this kind. The IOmcu's update reads `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`, the C6 radio's `Cannot switch to ARMED: the C6 radio update is running. Wait for its end.`, and a wireless device's `Cannot switch to ARMED: a wireless device is being updated. Wait for its end.` The other three read `Supply stays off: the Dial update is running. Wait for its end.`, `PROG 5V stays off: the IOmcu update is running. Wait for its end.` and `Programmer not started: the node update is running. Wait for its end.`",
@@ -2339,13 +2339,13 @@
     "more": "[The update over SDIO](https://github.com/subtilitas/rcbench/wiki/C6#the-update-over-sdio)"
    },
    "de": {
-    "title": "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
-    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
-    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
+    "title": "`Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
+    "see": "SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Bluetooth-Geräts `Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
+    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
     "do": "Warte das Ende des Updates ab.",
     "steps": [
      "Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.",
-     "Halte ARM, das EIN oder den Start der Programmierung erneut."
+     "Halte das EIN oder den Start der Programmierung erneut."
     ],
     "limit": "wie lange ein Update dauert, ist nicht gemessen.",
     "more": "[Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)"
@@ -2363,7 +2363,7 @@
     {
      "id": "ALERT_ARM_PROG",
      "en": "Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.",
-     "de": "ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN."
+     "de": "Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN."
     },
     {
      "id": "ALERT_P5_HELD",
@@ -2375,8 +2375,8 @@
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#cannot-switch-to-armed-the-servo-programmer-holds-a-port-open-it-on-servo-tap-leave",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#cannot-switch-to-armed-the-servo-programmer-holds-a-port-open-it-on-servo-tap-leave",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#armed-gesperrt-die-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#armed-gesperrt-die-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#einschalten-gesperrt-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#einschalten-gesperrt-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
    "en": {
     "title": "`Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`",
     "see": "this line when ARM is held, or `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip reads `SAFE PROG 2` in amber, with the number of the port, on the rbmod carrier `SAFE J1-3`.",
@@ -2390,14 +2390,14 @@
     "more": "[The programming port](https://github.com/subtilitas/rcbench/wiki/Carrier#the-programming-port)"
    },
    "de": {
-    "title": "`ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`",
-    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`.",
-    "why": "eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.",
+    "title": "`Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`",
+    "see": "diese Zeile, wenn SERVO EIN oder MOTOR EIN gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Zustandschip im Band zeigt in Bernstein `PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `PROG J1-3`.",
+    "why": "eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. SERVO und MOTOR gehen auf keiner Seite an, solange das gilt. Das Verlassen von SERVO behält den belegten Port.",
     "do": "Verlasse die Programmierung.",
     "steps": [
      "Öffne die Programmierung auf SERVO.",
      "Tippe auf VERLASSEN.",
-     "Halte ARM oder PROG 5V EIN erneut."
+     "Halte SERVO EIN, MOTOR EIN oder PROG 5V EIN erneut."
     ],
     "more": "[Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)"
    }
@@ -2555,13 +2555,13 @@
    },
    "de": {
     "title": "Ein Servo an J2 des rbmod-Carriers bewegt sich nicht",
-    "see": "Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.",
+    "see": "Das Servo an J2 steht still, obwohl SERVO EIN ist.",
     "why": "PORT steht auf einem Programmierport von J1, die Position an J2 ist nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`.",
     "steps": [
      "Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position, J2-1 bis J2-4.",
      "Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.",
      "J2 bekommt seine Versorgungsspannung vom PD mini. Richte ihn ein ([`ANTWORTET NICHT`](https://github.com/subtilitas/rcbench/wiki/Problems-de#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).",
-     "Halte ARM 2s."
+     "Halte SERVO EIN 2s."
     ],
     "more": "[Carrier: Am Panel](https://github.com/subtilitas/rcbench/wiki/Carrier-de#am-panel)"
    }
@@ -2759,7 +2759,7 @@
     "title": "Ein Servo an J1 hat Spannung und bewegt sich nicht",
     "see": "PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position des Servos, und das Servo bekommt keinen Puls.",
     "why": "Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.",
-    "do": "Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos erneut.",
+    "do": "Schalte SERVO, MOTOR und alle Versorgungen aus. Öffne SETUP > LAYOUT und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos erneut.",
     "more": "[V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)"
    }
   },
@@ -2814,11 +2814,11 @@
      ],
      [
       "das Servo auf LIVE, SWEEP oder RUDER bewegen",
-      "ARM"
+      "SERVO EIN"
      ],
      [
       "ein Servo auf KST oder HITEC auslesen oder programmieren",
-      "VERBINDEN, bei SAFE"
+      "VERBINDEN, bei SERVO und MOTOR AUS"
      ],
      [
       "jeder andere Zweck",
@@ -3190,7 +3190,7 @@
    "de": {
     "title": "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet",
     "see": "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.",
-    "why": "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.",
+    "why": "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, SERVO und MOTOR sind AUS, und kein STOP ist gesetzt. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.",
     "do_table": [
      [
@@ -3211,7 +3211,7 @@
      ],
      [
       "`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`",
-      "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."
+      "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE."
      ],
      [
       "`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.`",
@@ -3251,7 +3251,7 @@
      ],
      [
       "`Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.`",
-      "Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort."
+      "Der Prüfstand wurde ausgeschaltet. Der Pin ist frei. LÖSEN setzt fort."
      ],
      [
       "`Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`",
@@ -3908,7 +3908,7 @@
     {
      "id": "KP_M_NEED_DISARM",
      "en": "Tap DISARM first. The port cannot be taken over while ARMED.",
-     "de": "Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden."
+     "de": "SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden."
     },
     {
      "id": "KP_M_SUPPLY_CAPS",
@@ -4003,7 +4003,7 @@
    "de": {
     "title": "VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung",
     "see": "die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung.",
-    "why": "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.",
+    "why": "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, SERVO oder MOTOR ist EIN, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.",
     "do_table": [
      [
@@ -4023,8 +4023,8 @@
       "Ein anderer Ausgang, eine Programmierung oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. Tu, was die Zeile sagt."
      ],
      [
-      "`Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.`",
-      "Der Prüfstand ist ARMED oder soll es werden. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf DISARM, dann auf VERBINDEN."
+      "`SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`",
+      "SERVO oder MOTOR ist EIN oder schaltet gerade ein. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf SERVO AUS oder MOTOR AUS, dann auf VERBINDEN."
      ],
      [
       "`Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.`",
@@ -4071,12 +4071,12 @@
     {
      "id": "KP_R_UNSAFE_NODE",
      "en": "The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.",
-     "de": "Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM."
+     "de": "Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus."
     },
     {
      "id": "KP_R_UNSAFE_NODE_HELD",
      "en": "The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.",
-     "de": "Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM."
+     "de": "Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS."
     },
     {
      "id": "KP_R_NO_BEAT",
@@ -4152,12 +4152,12 @@
       "Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn."
      ],
      [
-      "`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`",
-      "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."
+      "`Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.`",
+      "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Nur das Einschalten löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."
      ],
      [
-      "`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`",
-      "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN."
+      "`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`",
+      "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt das Einschalten ab. Tippe zuerst auf VERLASSEN."
      ],
      [
       "`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`",
@@ -5836,7 +5836,7 @@
     {
      "id": "PB_BUSY",
      "en": "THE BENCH IS BUSY: WAIT, OR SWITCH IT TO SAFE",
-     "de": "DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE"
+     "de": "DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE SERVO UND MOTOR AUS"
     },
     {
      "id": "PB_NODE_OFF",
@@ -5950,7 +5950,7 @@
    "de": {
     "title": "Eine Serie für ein Modell startet nicht oder meldet ein ungespeichertes Ergebnis",
     "see": "eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte.",
-    "why": "eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht ARMED und nicht beschäftigt ist. Alles geht nach jedem Servo auf die Karte.",
+    "why": "eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht beschäftigt ist, und SERVO und MOTOR müssen AUS sein. Alles geht nach jedem Servo auf die Karte.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -5962,8 +5962,8 @@
       "NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht."
      ],
      [
-      "`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE`",
-      "Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist."
+      "`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE SERVO UND MOTOR AUS`",
+      "Die Werte des Laufs wurden abgelehnt, weil SERVO oder MOTOR EIN oder der Prüfstand beschäftigt ist."
      ],
      [
       "`SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH`",
@@ -6017,8 +6017,8 @@
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-beeps-while-the-bench-is-safe",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-beeps-while-the-bench-is-safe",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-während-der-prüfstand-auf-safe-steht",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-während-der-prüfstand-auf-safe-steht",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-solange-motor-aus-ist",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-solange-motor-aus-ist",
    "en": {
     "title": "The ESC beeps while the bench is SAFE",
     "see": "the ESC repeats its tones until ARM.",
@@ -6030,11 +6030,11 @@
     "more": "[A stopped pin is driven low](https://github.com/subtilitas/rcbench/wiki/DShot#a-stopped-pin-is-driven-low)"
    },
    "de": {
-    "title": "Der ESC piept, während der Prüfstand auf SAFE steht",
-    "see": "Der ESC wiederholt seine Töne bis ARM.",
-    "why": "Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.",
+    "title": "Der ESC piept, solange MOTOR AUS ist",
+    "see": "Der ESC wiederholt seine Töne, bis du MOTOR EIN hältst.",
+    "why": "Der Prüfstand sendet bei MOTOR AUS kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.",
     "steps": [
-     "Halte ARM 2s. Der Prüfstand sendet dann das Signal.",
+     "Halte MOTOR EIN 2s. Der Prüfstand sendet dann das Signal.",
      "Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei AM32 die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke und die Beacon-Stärke."
     ],
     "more": "[Ein gestoppter Pin wird low getrieben](https://github.com/subtilitas/rcbench/wiki/DShot-de#ein-gestoppter-pin-wird-low-getrieben)"
@@ -6052,8 +6052,8 @@
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-beeps-after-arm-and-the-motor-does-not-start",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-beeps-after-arm-and-the-motor-does-not-start",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-nach-motor-ein-und-der-motor-läuft-nicht-an",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-nach-motor-ein-und-der-motor-läuft-nicht-an",
    "en": {
     "title": "The ESC beeps after ARM and the motor does not start",
     "see": "the bench is ARMED with MOTOR PWM, and the ESC does not accept zero throttle.",
@@ -6067,14 +6067,14 @@
     "more": "[Help: Motor settings](https://subtilitas.github.io/rcbench/help/motor-settings.html)"
    },
    "de": {
-    "title": "Der ESC piept nach ARM, und der Motor läuft nicht an",
-    "see": "Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 nicht an.",
+    "title": "Der ESC piept nach MOTOR EIN, und der Motor läuft nicht an",
+    "see": "MOTOR ist EIN, der Ausgang steht auf MOTOR PWM, und der ESC nimmt das Gas 0 nicht an.",
     "why": "Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter den 1000us des Prüfstands liegt.",
     "steps": [
      "Öffne MOTOR & ESC > OPTIONEN.",
      "Stelle Leerlaufpuls auf den kürzesten Puls des Senders oder darunter.",
      "Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein Sender mit 985us bis 2012us braucht 980us und 2020us.",
-     "Tippe auf SPEICHERN und halte ARM erneut."
+     "Tippe auf SPEICHERN und halte MOTOR EIN erneut."
     ],
     "more": "[Hilfe: Motoreinstellungen](https://subtilitas.github.io/rcbench/help/de/motor-settings.html)"
    }
@@ -6109,7 +6109,7 @@
     "see": "keine Drehzahl auf MOTOR & ESC, während der Motor dreht.",
     "why": "Der Pin ist DSHOT300 oder DSHOT600 zugeordnet. Diese Protokolle haben keinen Rückweg.",
     "steps": [
-     "Schalte den Prüfstand auf SAFE und öffne SETUP > OUTPUTS.",
+     "Schalte SERVO und MOTOR aus und öffne SETUP > OUTPUTS.",
      "Ordne den Pin DSHOT300 BIDIR oder DSHOT600 BIDIR zu.",
      "Die Drehzahl kommt von jedem ESC, der antwortet. Spannung, Strom und Temperatur kommen nur von Firmware mit Extended Telemetry."
     ],
@@ -6205,7 +6205,7 @@
     {
      "id": "EW_REF_UNSAFE_NODE",
      "en": "The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.",
-     "de": "Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM."
+     "de": "Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus."
     },
     {
      "id": "EW_REF_OTHER",
@@ -6319,8 +6319,8 @@
       "Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut."
      ],
      [
-      "`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`",
-      "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."
+      "`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.`",
+      "Der IOmcu eines Servo Moduls ist noch gestoppt. Nur das Einschalten löst es am Modul."
      ],
      [
       "`Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.`",
@@ -6654,7 +6654,7 @@
     {
      "id": "ALERT_ESC_NOT_BACK_PORT",
      "en": "ESC wire: %s did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
-     "de": "ESC-Leitung: %s nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS."
+     "de": "ESC-Leitung: %s nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS."
     },
     {
      "id": "EW_MSG_STOPPED",
@@ -6689,7 +6689,7 @@
     {
      "id": "EW_MSG_NOT_BACK",
      "en": "The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.",
-     "de": "Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS."
+     "de": "Der Ausgang nahm den Pin nicht zurück, kein Einschalten: Tippe auf PIN NOCHMALS."
     },
     {
      "id": "EW_BACK_FIRST",
@@ -6699,35 +6699,35 @@
     {
      "id": "ALERT_ARM_ESC",
      "en": "No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).",
-     "de": "Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK."
+     "de": "Geht nicht an: ESC-Programmierung belegt einen Pin. Öffne sie, tippe ZURÜCK oder PIN ZURÜCK."
     },
     {
      "id": "ALERT_ESC_NOT_BACK_SLOT",
      "en": "ESC wire: %s did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
-     "de": "ESC-Leitung: %s nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS."
+     "de": "ESC-Leitung: %s nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS."
     },
     {
      "id": "ALERT_ESC_NOT_BACK_NODE",
      "en": "ESC wire: NODE S%u did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
-     "de": "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS."
+     "de": "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS."
     },
     {
      "id": "ALERT_YGE_NOT_BACK",
      "en": "YGE ESC: %s did not take its pin back, no ARM. Tap TRY PIN AGAIN there.",
-     "de": "YGE-ESC: %s nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS."
+     "de": "YGE-ESC: %s nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS."
     },
     {
      "id": "ALERT_YGE_NOT_BACK_NODE",
      "en": "YGE ESC: NODE S%u did not take its pin back, no ARM. Tap TRY PIN AGAIN there.",
-     "de": "YGE-ESC: MODUL S%u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS."
+     "de": "YGE-ESC: MODUL S%u nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-signal-wire-page-keeps-the-pin-after-a-stop-or-a-fault-or-arm-is-refused-for-a-pin",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-signal-wire-page-keeps-the-pin-after-a-stop-or-a-fault-or-arm-is-refused-for-a-pin",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-seite-esc-signalleitung-behält-den-pin-nach-einem-stopp-oder-fehler-oder-arm-wird-wegen-eines-pins-abgelehnt",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-seite-esc-signalleitung-behält-den-pin-nach-einem-stopp-oder-fehler-oder-arm-wird-wegen-eines-pins-abgelehnt",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-seite-esc-signalleitung-behält-den-pin-nach-einem-stopp-oder-fehler-oder-das-einschalten-wird-wegen-eines-pins-abgelehnt",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-seite-esc-signalleitung-behält-den-pin-nach-einem-stopp-oder-fehler-oder-das-einschalten-wird-wegen-eines-pins-abgelehnt",
    "en": {
     "title": "The ESC signal wire page keeps the pin after a stop or a fault, or ARM is refused for a pin",
     "see": "the page offers CLEAR STOP and PIN BACK, or only PIN BACK, after a stop, a fault or a refused command, or the alert band says no ARM for an ESC pin. A line names the next step.",
@@ -6794,9 +6794,9 @@
     "more": "[ESC signal wire: Stops and other writers](https://github.com/subtilitas/rcbench/wiki/EscWire#stops-and-other-writers)"
    },
    "de": {
-    "title": "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt",
-    "see": "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.",
-    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.",
+    "title": "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder das Einschalten wird wegen eines Pins abgelehnt",
+    "see": "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband lehnt das Einschalten wegen eines ESC-Pins ab. Eine Zeile nennt den nächsten Schritt.",
+    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. SERVO und MOTOR gehen nicht an, solange ein Pin belegt ist.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -6828,31 +6828,31 @@
       "Der IOmcu antwortete nicht."
      ],
      [
-      "`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`",
-      "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."
+      "`Der Ausgang nahm den Pin nicht zurück, kein Einschalten: Tippe auf PIN NOCHMALS.`",
+      "Der Ausgang nahm den Pin nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."
      ],
      [
       "`Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.`",
       "Ein zweiter Schritt braucht zuerst den Pin zurück."
      ],
      [
-      "`Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.`",
-      "ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."
+      "`Geht nicht an: ESC-Programmierung belegt einen Pin. Öffne sie, tippe ZURÜCK oder PIN ZURÜCK.`",
+      "SERVO und MOTOR gehen nicht an, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."
      ],
      [
-      "`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`",
-      "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."
+      "`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`",
+      "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."
      ],
      [
-      "`ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`",
+      "`ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`",
       "Dasselbe für einen Port eines Servo Moduls."
      ],
      [
-      "`YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`",
+      "`YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`",
       "Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS."
      ],
      [
-      "`YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`",
+      "`YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`",
       "Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls."
      ]
     ],
@@ -7329,7 +7329,7 @@
     {
      "id": "SP_WHY_TOUCH",
      "en": "A touch was lost before the bench was ARMED. Start again.",
-     "de": "Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu."
+     "de": "Eine Berührung ging verloren, bevor MOTOR EIN war. Starte neu."
     },
     {
      "id": "SP_WHY_TAP_LOST",
@@ -7408,7 +7408,7 @@
    },
    "de": {
     "title": "Ein Lauf der ESC-STICK-Programmierung endet mit einem Grund",
-    "see": "die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und der Prüfstand SAFE. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.",
+    "see": "die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und MOTOR AUS. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.",
     "why": "der Lauf zählt die Pieptöne des ESC am Phasenabgriff oder am Strom eines INA3221-Kanals und überwacht das Netzteil. Jeder Grund der Tabelle beendet den Lauf.",
     "do": "suche den Grund in der Tabelle, tu, was er sagt, und starte den Lauf neu.",
     "do_table": [
@@ -7418,7 +7418,7 @@
      ],
      [
       "`Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.`",
-      "Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Wechsel auf ARMED, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche."
+      "Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Einschalten, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche."
      ],
      [
       "`Das Netzteil ging aus, von selbst oder per Abschaltung. Prüfe SUPPLY, dann starte neu.`",
@@ -7441,8 +7441,8 @@
       "Das Netzteil meldete seinen Ausgang nicht aus, bei gesunkenem Strom, innerhalb von 3000ms nach der Aufforderung des Laufs. Das rote Licht leuchtet."
      ],
      [
-      "`Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu.`",
-      "Touch-Ereignisse gingen verloren, solange das ARM des Laufs noch nicht angenommen oder der Prüfstand noch nicht ARMED war."
+      "`Eine Berührung ging verloren, bevor MOTOR EIN war. Starte neu.`",
+      "Touch-Ereignisse gingen verloren, bevor MOTOR EIN war."
      ],
      [
       "`Ein Piepton ging auf dem Weg zum Panel verloren. Starte neu.`",
@@ -7873,7 +7873,7 @@
    "de": {
     "title": "Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat",
     "see": "das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.",
-    "why": "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest.",
+    "why": "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf NETZTEIL EIN wieder einschaltest.",
     "do": "suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein.",
     "do_table": [
      [
@@ -8030,7 +8030,7 @@
    "de": {
     "title": "Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt",
     "see": "eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.",
-    "why": "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. AUSGANG EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.",
+    "why": "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. NETZTEIL EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -8039,7 +8039,7 @@
      ],
      [
       "`PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.`",
-      "Ein Tippen auf AUSGANG EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."
+      "Ein Tippen auf NETZTEIL EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."
      ],
      [
       "`Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.`",
@@ -8219,11 +8219,11 @@
      ],
      [
       "`Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.`",
-      "Beim Einschalten ging eine Berührung verloren. Der Prüfstand geht auf SAFE."
+      "Beim Einschalten ging eine Berührung verloren. Der Prüfstand schaltet SERVO und MOTOR aus."
      ],
      [
       "`Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.`",
-      "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert AUSGANG AUS und die Abschaltungen. Schließe zuerst das Koppeln ab."
+      "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert NETZTEIL AUS und die Abschaltungen. Schließe zuerst das Koppeln ab."
      ],
      [
       "`Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`",
@@ -8299,7 +8299,7 @@
    },
    "de": {
     "title": "Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde",
-    "see": "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.",
+    "see": "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus, auch SERVO und MOTOR.",
     "why": "INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
@@ -8375,7 +8375,7 @@
     {
      "id": "ALERT_SENSE_KEPT",
      "en": "IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.",
-     "de": "IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut."
+     "de": "SERVO oder MOTOR ist EIN. Sensorwerte bleiben. Schalte aus, dann ändere SENSORS erneut."
     }
    ],
    "from": null,
@@ -8476,8 +8476,8 @@
       "Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert."
      ],
      [
-      "`IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.`",
-      "Der IOmcu ist ARMED und behält die Einstellung, die er hält."
+      "`SERVO oder MOTOR ist EIN. Sensorwerte bleiben. Schalte aus, dann ändere SENSORS erneut.`",
+      "SERVO oder MOTOR ist EIN, und der IOmcu behält die Einstellung, die er hält."
      ]
     ],
     "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
@@ -8659,7 +8659,7 @@
      ],
      [
       "`Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.`",
-      "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228-Höchststrom auf SENSORS."
+      "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Einschalten. Erhöhe INA228-Höchststrom auf SENSORS."
      ],
      [
       "`INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.`",
@@ -8861,15 +8861,15 @@
     {
      "id": "ALERT_ARM_PNODE",
      "en": "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
-     "de": "Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED."
+     "de": "Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-no-power-node-readings-connect-the-node-or-set-ina228-source-to-wired",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-no-power-node-readings-connect-the-node-or-set-ina228-source-to-wired",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-arm-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-arm-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#geht-nicht-an-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#geht-nicht-an-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
    "en": {
     "title": "`No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`",
     "see": "this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK.",
@@ -8882,8 +8882,8 @@
     "more": "[The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup#wireless-the-power-node)"
    },
    "de": {
-    "title": "`Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`",
-    "see": "Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst.",
+    "title": "`Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`",
+    "see": "Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK einschaltest.",
     "why": "INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert des Leistungsmoduls.",
     "steps": [
      "Schalte das Modul ein und warte, bis SETUP > WIRELESS seine Verbindung zeigt.",
@@ -8905,15 +8905,15 @@
     {
      "id": "ALERT_ARM_PNODE_UNREAD",
      "en": "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
-     "de": "Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu."
+     "de": "Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu."
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-arm-leistungsmodul-liest-einen-wert-nicht-stelle-seine-ina228-adresse-in-wireless-neu",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-arm-leistungsmodul-liest-einen-wert-nicht-stelle-seine-ina228-adresse-in-wireless-neu",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-seine-ina228-adresse-in-wireless-neu",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-seine-ina228-adresse-in-wireless-neu",
    "en": {
     "title": "`No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`",
     "see": "this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.",
@@ -8926,8 +8926,8 @@
     "more": "[A shunt or address that cannot be read](https://github.com/subtilitas/rcbench/wiki/Nodes-setup#a-shunt-or-address-that-cannot-be-read)"
    },
    "de": {
-    "title": "`Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`",
-    "see": "Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.",
+    "title": "`Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`",
+    "see": "Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK einschaltest, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.",
     "why": "Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.",
     "steps": [
      "Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.",
@@ -8959,12 +8959,12 @@
     {
      "id": "SNODE_ARM_OFF_LATE",
      "en": "NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF. PULL THE NODE'S SUPPLY",
-     "de": "KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE DIE VERSORGUNG DES MODULS"
+     "de": "GEHT NICHT AN: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE SEINE VERSORGUNG"
     },
     {
      "id": "ALERT_SRV_LOST",
      "en": "SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM",
-     "de": "SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM"
+     "de": "SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN"
     }
    ],
    "from": null,
@@ -8987,11 +8987,11 @@
    },
    "de": {
     "title": "`SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`",
-    "see": "Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`",
+    "see": "Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes Einschalten wird abgelehnt mit `GEHT NICHT AN: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE SEINE VERSORGUNG`.",
     "why": "Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands ausgeschaltet und wiederholt das AUS.",
     "steps": [
      "Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.",
-     "Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die verlorene Verbindung.",
+     "Danach kann das Band `SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN` zeigen. Das ist die verlorene Verbindung.",
      "Löse den STOP: Halte ihn 2s.",
      "Schließe die Versorgung des Moduls wieder an und warte, bis SETUP > WIRELESS seine Verbindung zeigt."
     ],
@@ -9179,7 +9179,7 @@
     {
      "id": "ALERT_NO_CARD_RUN",
      "en": "No card: this run is not recorded. Insert one, then arm again.",
-     "de": "Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu."
+     "de": "Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein."
     },
     {
      "id": "ALERT_CARD_NO_FAT_RUN",
@@ -9259,9 +9259,9 @@
       "Was du tust"
      ],
      [
-      "`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.`",
+      "`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.`",
       "keine Karte ist eingebunden, der Lauf wurde nie geöffnet",
-      "Lege eine Karte ein, dann halte ARM erneut."
+      "Lege eine Karte ein, dann schalte neu ein."
      ],
      [
       "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`",
@@ -9360,7 +9360,7 @@
    "de": {
     "title": "Eine Aufzeichnung hat Lücken oder endet früh",
     "see": "das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf aufgezeichnet wird oder wenn er endet.",
-    "why": "es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet auf SAFE und das Netzteil aus.",
+    "why": "es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet SERVO, MOTOR und das Netzteil aus.",
     "why_table": [
      [
       "Meldung",
@@ -9419,7 +9419,7 @@
    "de": {
     "title": "Die Browserseite zeigt die neuesten Aufzeichnungen nicht",
     "see": "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst.",
-    "why": "`USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des Netzteils liegen in `BENCH/LOGS`.",
+    "why": "`USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR und Netzteil liegen in `BENCH/LOGS`.",
     "steps": [
      "Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.",
      "Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`."
@@ -9473,7 +9473,7 @@
     {
      "id": "WF_NEEDS_1",
      "en": "Wi-Fi requires SAFE, %s off,",
-     "de": "WLAN benötigt SAFE, %s aus."
+     "de": "WLAN benötigt: SERVO AUS, MOTOR AUS, %s aus."
     },
     {
      "id": "WF_NEEDS_2",
@@ -9506,10 +9506,10 @@
    },
    "de": {
     "title": "Die Tasten auf WI-FI sind grau",
-    "see": "Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`",
+    "see": "Die Karte rechts zeigt `WLAN benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`",
     "why": "Das WLAN startet nur in diesem Zustand.",
     "steps": [
-     "Tippe auf DISARM.",
+     "Tippe auf SERVO AUS oder MOTOR AUS.",
      "Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.",
      "Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.",
      "Starte das WLAN erneut."
