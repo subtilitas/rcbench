@@ -162,7 +162,7 @@ TEST_CASE(a_servo_node_lost_with_its_rail_off_is_not_sicher)
 
     memset(&c, 0, sizeof(c));
     band_supply_from_node(&c, false, 0u, 1000u, &in);
-    band_supply_step(&t, &in, 1000u);
+    band_supply_step(&t, &in, 400u);
     st.supply[BAND_SUPPLY_NODE] = t.out;             /* no node bound */
     chip_reads(&st, "SAFE", "SICHER", TX_BH_SAFE);
     node_linked(&c);

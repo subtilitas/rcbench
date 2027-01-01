@@ -677,7 +677,7 @@ TEST_CASE(the_pd_mini_on_or_not_known_is_not_sicher)
 TEST_CASE(an_arm_under_way_a_fault_and_a_live_rail_are_not_sicher)
 {
     static node_srv_view_t v;
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < 9; ++i) {
         int want = NSS_T_SIGNAL_OFF;
         board3(&v, 2u);
         v.power[LINK_PW_PORT_ON] = 0u;
@@ -690,6 +690,16 @@ TEST_CASE(an_arm_under_way_a_fault_and_a_live_rail_are_not_sicher)
         case 4: v.status[LINK_ST_FAULTS] = LINK_FAULT_STORE_OFF;   break;
         case 5: v.power[LINK_PW_TRIPPED] = 1u;                     break;
         case 6: v.supply[LINK_SP_V_MV] = NSS_RAIL_OFF_MV;          break;
+        case 7:                 /* board 4, its controller OFF again */
+            v.board = 4u;
+            v.identity[LINK_ID_HARDWARE] = 4u;
+            v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+            v.need_rows = node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL, 0u);
+            v.read_rows = v.need_rows;
+            v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+            CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+            v.power[LINK_PW_TRIPPED] = 1u;
+            break;
         default: v.supply[LINK_SP_V_MV] = NSS_RAIL_OFF_MV - 1u;
                  want = NSS_T_SAFE;                                break;
         }

@@ -11,11 +11,11 @@ history is in git.
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
   refusal says "Geht nicht an" and "erst ausschalten". English, the protocol, the console, the log columns and the file names keep
   ARM, DISARM, ARMED and SAFE.
-- Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off, no
-  programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or with a
-  servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its
-  way or still at 500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. The servo node's screen follows the same rule, the Dial says SIGNAL AUS. The
-  English band says SAFE in both cases. No hold, STOP or output changes.
+- Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off,
+  no programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or
+  with a servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its way or still at
+  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. The servo node's screen follows the same
+  rule, the Dial says SIGNAL AUS. The English band says SAFE in both cases. No hold, STOP or output changes.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
   Docker Hub failed the job.
 
