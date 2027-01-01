@@ -71,7 +71,7 @@ Tap SERVO, then LIVE. On this page you move a servo from the panel.
    else, tap it and choose J2 SERVO OUTPUTS.
 2. **Set the voltage:** tap SET V, enter 5.0 and tap OK. 5.0V suits most servos.
    Never set more than it says on your servo.
-3. **Plug it in:** now plug the servo into the servo port, the place at the far
+3. **Plug it in:** plug the servo into the servo port, the place at the far
    left, the signal wire on top.
 4. **Switch the servo on:** the top of the screen reads SAFE (at rest, no signal).
    Take your fingers off the servo. Then hold the green button ARM (switch on) at

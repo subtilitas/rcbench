@@ -74,7 +74,7 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
    anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
 2. **Spannung einstellen:** Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V
    passen für die meisten Servos. Stelle nie mehr ein, als auf deinem Servo steht.
-3. **Anstecken:** Stecke das Servo jetzt an den Servo-Port, auf den Platz ganz
+3. **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz
    links, das Signalkabel nach oben.
 4. **Servo einschalten:** Oben steht SAFE (Ruhezustand, kein Signal). Nimm die
    Finger vom Servo. Halte dann unten die grüne Taste ARM (einschalten)
