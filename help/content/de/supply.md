@@ -16,7 +16,7 @@ SUPPLY ist das eingebaute Netzteil, der PD mini. Es macht die einstellbare Spann
 2. Schiebe die Liste nach oben, bis PD MINI kommt. Stelle PD mini auf EIN.
 3. Tippe auf SPEICHERN. SIMULIERT verschwindet.
 
-Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten).
+Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung).
 
 ## Selbst Spannung anlegen
 

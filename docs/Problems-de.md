@@ -56,8 +56,8 @@ Problem 106
      muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.
   5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am
      gezeichneten Servohorn.
-- **Mehr:** Mit Bildern: [Das erste
-  Servo](FirstServo-de.md#einmal-vorbereiten). Genauer: [Ein Servo an
+- **Mehr:** Mit Bildern: [Servo anschließen und
+  testen](FirstServo-de.md#vorbereitung). Genauer: [Ein Servo an
   J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
 
 ### Am Programmierport (J1) bewegt sich nichts
@@ -70,7 +70,7 @@ Problem 107
   und hat keine Spannung, bis du verbindest.
 - **Was du tust:**
   1. Willst du das Servo bewegen, stecke es links daneben an den Servo-Port
-     (J2): [Das erste Servo](FirstServo-de.md).
+     (J2): [Servo anschließen und testen](FirstServo-de.md).
   2. Willst du seine Einstellungen ändern, tippe auf der Startseite auf SERVO,
      dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos stehen,
      J1-1 ist der ganz links.

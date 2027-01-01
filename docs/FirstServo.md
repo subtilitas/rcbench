@@ -1,26 +1,28 @@
-# Your first servo
+# Connect and test a servo
 
 <sub>**English** · [Deutsch](FirstServo-de.md)</sub>
 
-Does my servo work? Here you plug it in, move it by hand and see how much current
-it takes.
+Does my servo work? Here you plug it in, move it from the panel and see how much
+current it draws and how long its control pulse is. Some servos you can program
+too. There are two ports to plug it in: J1 and J2.
+
+![The closed RCbench from the front, on the left the USB-C input for the charger. On the right the ports for servos: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
+
+It starts with port 2, the **servo port (J2)**: it is there to move and test
+servos and is the left one, seen from the front. The programming port (J1) on its
+right stays free.
 
 ## What you need
-
-![The closed RCbench from the front: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
 - the finished RCbench with its USB-C charger
 - a servo with a servo horn, so that you see it move. It lies loose on the table.
 - the voltage your servo takes. It is on the servo or in the data sheet, for
   example "4.8 to 6V".
 
-The **servo port (J2)** is there to move and test servos. It is the left one, seen
-from the front. The programming port (J1) on its right stays free.
-
 ## Prepare once
 
-You do this the first time only. The RCbench remembers it. The servo is not plugged
-in yet.
+You do this the first time only: the servo port (J2) has to be supplied with
+voltage. The RCbench remembers the settings. **No servo** may be plugged in yet.
 
 1. **Switch the RCbench on:** plug the USB-C charger into the wall socket, then
    its USB-C cable into the RCbench. The start page appears on the panel.
@@ -34,14 +36,23 @@ in yet.
 
    **Assign the place:** this tells the RCbench that a servo is on J2-1. Tap SETUP,
    then OUTPUTS. Tap the field under PROTOCOL and choose SERVO PWM. Then tap J2-1.
-   It is the place at the far left.
+   It is the place at the far left. There is no need to save: the RCbench does
+   that by itself. What the other entries mean: [What you choose for
+   PROTOCOL](Glossary.md#what-you-choose-for-protocol).
+
+   Does the panel ask whether to move the pin? Then the place was assigned to
+   another device, for example an ESC (motor controller). Unplug that one and tap
+   MOVE PIN.
 5. Tap OUTPUTS at the top left, then SETUP. You are back on the start page.
+
+**Up to 4 servos:** in step 4, tap J2-2, J2-3 and J2-4 the same way. On LIVE they
+all move together then. They get the same voltage.
 
 ## The way to LIVE
 
 ![The start page with a frame around SERVO, beside it the SERVO page with a frame around LIVE](img/first-servo-way.png)
 
-Tap SERVO, then LIVE. On this page you move a servo by hand.
+Tap SERVO, then LIVE. On this page you move a servo from the panel.
 
 ## Plug the servo in and move it
 

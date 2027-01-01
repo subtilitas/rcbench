@@ -29,7 +29,7 @@ The menu is the start page of RCbench. Tap a tile to open its page. The field at
 - **STOP**: a press switches everything off at once. After that hold STOP for 2 seconds to go on.
 - **?**: explains the page you are on.
 
-A tile reads SIMULATED? Then its page works with example values, because a part is missing or switched off. For SUPPLY you enable the supply unit: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once) shows it with pictures.
+A tile reads SIMULATED? Then its page works with example values, because a part is missing or switched off. For SUPPLY you enable the supply unit: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once) shows it with pictures.
 
 ## Details
 

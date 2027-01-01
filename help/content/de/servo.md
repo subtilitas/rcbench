@@ -8,7 +8,7 @@ order: 20
 
 ![Die Seite SERVO mit allen Kacheln](view:servo-hub-rbmod)
 
-Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
+Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
 
 ## Wohin mit dem Servo
 
@@ -19,7 +19,7 @@ Das Signalkabel (orange, gelb oder weiß) kommt nach oben.
 
 ## Ein Servo bewegen
 
-Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten).
+Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung).
 
 1. Tippe auf LIVE. Rechts oben bei PORT muss der Platz deines Servos stehen, zum Beispiel J2-1.
 2. Tippe auf SET V und stelle die Spannung ein. Nie mehr, als auf deinem Servo steht.

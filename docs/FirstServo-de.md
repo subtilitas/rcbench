@@ -1,13 +1,19 @@
-# Das erste Servo
+# Servo anschließen und testen
 
 <sub>[English](FirstServo.md) · **Deutsch**</sub>
 
-Geht mein Servo? Hier steckst du es an, bewegst es von Hand und siehst, wie viel
-Strom es braucht.
+Funktioniert mein Servo? Hier steckst du es an, bewegst es manuell über das Panel
+und siehst, wie viel Strom es zieht und welche Ansteuerzeit (Impulslänge) es
+bekommt. Manche Servos kannst du auch programmieren. Zum Anstecken gibt es zwei
+Ports: J1 und J2.
+
+![Die geschlossene RCbench von vorn, links der Eingang USB-C für das Steckernetzteil. Rechts die Ports für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
+
+Los geht es mit Port 2, dem **Servo-Port (J2)**: Er ist zum Bewegen und Prüfen
+da und von vorn gesehen der linke. Der Programmierport (J1) rechts daneben bleibt
+frei.
 
 ## Was du brauchst
-
-![Die geschlossene RCbench von vorn: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
 - ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem
@@ -15,13 +21,11 @@ Strom es braucht.
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
 
-Zum Bewegen und Prüfen ist der **Servo-Port (J2)** da. Er ist von vorn gesehen
-der linke. Der Programmierport (J1) rechts daneben bleibt frei.
+## Vorbereitung
 
-## Einmal vorbereiten
-
-Das machst du nur beim ersten Mal. Die RCbench merkt es sich. Das Servo steckt
-noch nicht.
+Das musst du nur beim ersten Mal machen: Der Servo-Port (J2) muss mit Spannung
+versorgt werden. Die RCbench merkt sich die Einstellungen. Es darf noch **kein
+Servo** angesteckt sein.
 
 1. **RCbench einschalten:** Stecke das Steckernetzteil in die 230V-Steckdose,
    dann das USB-C-Kabel in die RCbench. Auf dem Panel erscheint die Startseite.
@@ -35,15 +39,24 @@ noch nicht.
 
    **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
    Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
-   SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links.
+   SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links. Speichern musst
+   du nicht, das macht die RCbench von selbst. Was die anderen Einträge
+   bedeuten: [Was du bei PROTOKOLL wählst](Glossary-de.md#was-du-bei-protokoll-wählst).
+
+   Fragt das Panel, ob es den Pin verschieben soll? Dann war der Platz für ein
+   anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Ziehe es ab und
+   tippe auf PIN VERSCHIEBEN.
 5. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
    Startseite.
+
+**Bis zu 4 Servos:** Tippe in Schritt 4 genauso auf J2-2, J2-3 und J2-4. Auf LIVE
+bewegen sich dann alle zusammen. Sie bekommen dieselbe Spannung.
 
 ## Der Weg zu LIVE
 
 ![Die Startseite mit einem Rahmen um SERVO, daneben die Seite SERVO mit einem Rahmen um LIVE](img/de/first-servo-way.png)
 
-Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
+Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
 
 ## Das Servo anstecken und bewegen
 

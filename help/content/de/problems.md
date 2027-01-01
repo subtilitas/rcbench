@@ -30,7 +30,7 @@ Problem 106
 4. Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.
 5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am gezeichneten Servohorn.
 
-**Mehr:** Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten). Genauer: [Ein Servo an J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
+**Mehr:** Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung). Genauer: [Ein Servo an J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
 
 ### Am Programmierport (J1) bewegt sich nichts
 
@@ -42,7 +42,7 @@ Problem 107
 
 **Was du tust:**
 
-1. Willst du das Servo bewegen, stecke es links daneben an den Servo-Port (J2): [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de).
+1. Willst du das Servo bewegen, stecke es links daneben an den Servo-Port (J2): [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de).
 2. Willst du seine Einstellungen ändern, tippe auf der Startseite auf SERVO, dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos stehen, J1-1 ist der ganz links.
 3. Halte VERBINDEN 2s. Danach liest das Panel das Servo aus.
 

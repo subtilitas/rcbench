@@ -20,7 +20,7 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    Teilen zum fertigen Gerät.
 2. [Der erste Start](FirstRun-de.md): einschalten und das Panel auf Deutsch
    stellen.
-3. [Das erste Servo](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
+3. [Servo anschließen und testen](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
 4. [Ist mein Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) Das Servo fährt
    von allein hin und her, zum Beispiel nach einem Getriebetausch.
 5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
@@ -95,7 +95,7 @@ Konfigurator.
 
 | Aufgabe | Seite |
 | --- | --- |
-| Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Das erste Servo](FirstServo-de.md) |
+| Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |

@@ -164,7 +164,7 @@
      "Tap SERVO on the start page, then LIVE. PORT at the top right has to read J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.",
      "Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag the drawn servo horn."
     ],
-    "more": "with pictures: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once). In detail: [A servo on J2](https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"
+    "more": "with pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once). In detail: [A servo on J2](https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"
    },
    "de": {
     "title": "Am Servo-Port (J2) bewegt sich nichts",
@@ -177,7 +177,7 @@
      "Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.",
      "Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am gezeichneten Servohorn."
     ],
-    "more": "Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten). Genauer: [Ein Servo an J2](https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"
+    "more": "Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung). Genauer: [Ein Servo an J2](https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"
    }
   },
   {
@@ -199,7 +199,7 @@
     "see": "the servo is plugged into the programming port, the right one of the two connectors, and stands still.",
     "why": "the programming port is there to change the settings in the servo, and it has no voltage until you connect.",
     "steps": [
-     "To move the servo, plug it into the servo port (J2) on the left of it: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo).",
+     "To move the servo, plug it into the servo port (J2) on the left of it: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo).",
      "To change its settings, tap SERVO on the start page, then KST or HITEC. PORT has to name the place of your servo, J1-1 is the far left one.",
      "Hold CONNECT for 2s. The panel then reads the servo."
     ],
@@ -210,7 +210,7 @@
     "see": "Das Servo steckt am Programmierport, dem rechten der beiden Anschlüsse, und bleibt stehen.",
     "why": "Der Programmierport ist zum Ändern der Einstellungen im Servo da und hat keine Spannung, bis du verbindest.",
     "steps": [
-     "Willst du das Servo bewegen, stecke es links daneben an den Servo-Port (J2): [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de).",
+     "Willst du das Servo bewegen, stecke es links daneben an den Servo-Port (J2): [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de).",
      "Willst du seine Einstellungen ändern, tippe auf der Startseite auf SERVO, dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos stehen, J1-1 ist der ganz links.",
      "Halte VERBINDEN 2s. Danach liest das Panel das Servo aus."
     ],

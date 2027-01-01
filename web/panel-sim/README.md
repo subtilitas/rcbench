@@ -18,6 +18,7 @@ say so.
 | `sim_card.c`, `sim_plane.c` | The card: FILES, LOGS, SETUP > SD CARD's settings backup and PLANE. The panel alone has an empty slot. |
 | `sim_real.c` | What needs a real RCbench: the requests the page cannot answer, counted for the line beside the panel. |
 | `sim_routes.c` | The address of each screen. |
+| `sim_scroll.c`, `sim_scroll_logs.c`, `sim_scroll_files.c` | The mouse wheel: the list under the pointer moves, and nothing is pressed. |
 | `build.sh` | The build: the sources of `tools/ui_sources.py`, the modules the files above run, the files above. It fetches emsdk 7.0.5 itself or takes one, and checks the version. |
 | `index.html` | The page: the canvas, the pointer events, the switches, the list of screens, the line for what needs a real RCbench. `tools/gen_web_tokens.py` writes its colors, `tools/web_nav.py` its links to the other pages. |
 | `e2e/`, `playwright.config.ts` | The browser test, in English at 1280 x 800px and in German at 360 x 740px. |
@@ -43,8 +44,8 @@ The build also needs `uv` or `python3`, and `git` for `--fetch-emsdk`. Nothing
 has to be generated first. A page opened from `file://` does not load: the
 browser refuses `sim.wasm` there.
 
-`out/` holds `index.html` (19kB), `sim.js` (11kB) and `sim.wasm` (3.1MB, 1.2MB
-with gzip). The 614 sources compile in 10s on 48 cores; `--fetch-emsdk` into an
+`out/` holds `index.html` (21kB), `sim.js` (11kB) and `sim.wasm` (3.1MB, 1.2MB
+with gzip). The 618 sources compile in 10s on 48 cores; `--fetch-emsdk` into an
 empty folder takes 17s more at the download rate of that machine.
 
 ```bash
@@ -56,7 +57,7 @@ npm run e2e        # port 4176, E2E_PORT names another
 ```
 
 The browser test opens every address of the list, holds ARM for 2s, presses
-STOP, switches the language and turns the phone. The host suite
+STOP, turns the wheel, switches the language and turns the phone. The host suite
 `test/host/test_panel_sim.c` runs the C files on a clock of its own, in the
 ordinary and in the sanitizer job. The job `panel-sim` of `pages.yml` builds,
 tests and keeps the page; the deploy publishes it when every web job passed.
@@ -107,6 +108,7 @@ fault, an update's progress, the questions at start) have none.
 | Settings | The defaults, on every load. SAVE keeps a change until the page loads again. SETUP > PANEL > Demo mode starts ON, where the firmware's default is OFF: no watermark. OFF draws it. |
 | SIM | The chip in the header of every screen that has a header; the splash has none. |
 | Touch | Up to 5 contacts. A queue of 64 events a frame; on a full one the oldest goes and every gesture is dropped, as on the panel. A window that loses the focus lifts every contact. |
+| Mouse wheel | The panel has none. A turn of the wheel, or two fingers on a trackpad, moves the settings list, the FILES pane, the text viewer, the LOGS list, the comparison's choice list or ABOUT under the pointer, and turns the open guide a page, one in 300ms at most. It sets the list's scroll and is no touch on the list, so no value changes. Where the panel has nothing to scroll, the text beside or under the panel scrolls. |
 | STOP | Applied at the press, as `control_pump()` applies it, behind a full queue as well. The router's own STOP is the backstop. Every stop switches the supply's output off. |
 | STOP reset | The 2s hold on STOP, through `stop_latch.c` with the link down. |
 | ARM | The 2s hold, through `cmd_judge.c`, `arming.c` and `servo_link.c`. An ARM while a STOP stands is refused with the panel's alert. |
@@ -164,6 +166,8 @@ panel. ARM, STOP and the supply under them run as described above.
 - No power node, angle node or Dial is bound in the example.
 - Two parts of the panel's loss rules (`touch_loss.c`) have no counterpart: the
   driver's own queue, and the watch on an ARM not yet drawn.
+- A list that turns by its keys alone, such as the makers and models of
+  MOTOR & ESC's PROGRAM pages, takes no wheel.
 - Screen rotation and Dim after change nothing.
 - `?perf=1` shows the frame time of the device at hand; no figure is recorded
   here.

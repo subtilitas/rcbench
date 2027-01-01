@@ -919,7 +919,7 @@ SCREENS = {
     "servo-hub-rbmod": ("servo-hub-rbmod.png", "servo", "dark"),
     "servo-port-rbmod": ("servo-port-rbmod.png", "servo", "dark"),
     "servo-kst-rbmod": ("servo-kst-rbmod.png", "servo", "dark"),
-    # The page "Your first servo", on a carrier used for the first time:
+    # The page "Connect and test a servo", on a carrier used the first time:
     # SUPPLY and its OPTIONS with the PD mini set to ON, J2-1 assigned on
     # OUTPUTS, the hub, LIVE before ARM and ARMED, SWEEP before its start.
     "supply-first-rbmod": ("supply-first-rbmod.png", "supply", "dark"),
