@@ -590,6 +590,11 @@ ENGLISH_QUOTES = {
     ("Screens-bench-de.md", "NODE"),
     ("Screens-setup-de.md", "NODE"),
     ("Servo-de.md", "NODE"),
+    # The events of a run's file and their word in the graph, the codes of the
+    # panel's web answers, and the IOmcu's register.
+    ("Screens-bench-de.md", "SAFE"),
+    ("Screens-setup-de.md", "ARMED"),
+    ("Screens-setup-de.md", "ARM"),
     # The flags of the RX_FRAME page.
     ("LinkRx-de.md", "ON"),
     ("LinkRx-de.md", "LINK"),

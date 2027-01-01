@@ -3679,8 +3679,8 @@ Ein Lauf, in seiner Reihenfolge:
 
 | Zustand | Was geschieht | Endet |
 | --- | --- | --- |
-| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; QUELLE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: `ARM`; 3000ms: der Lauf endet, nichts eingeschaltet |
-| `ARM` | SRV_ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas aus: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modulsignal EIN: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, Modulsignal AUS |
+| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; QUELLE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: SIGNAL; 3000ms: der Lauf endet, nichts eingeschaltet |
+| SIGNAL | SRV_ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas aus: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modulsignal EIN: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, Modulsignal AUS |
 | POWER | die Blockierregel des Moduls (SRV_STALL), jeder Kanal des Laufs in der Mitte, SCHIENE EIN, das EIN jedes Ports des Laufs | die Schiene auf der Stufe auf 0.05V genau und jeder Port des Laufs ein, unter 3000ms nach dem EIN; bei 3000ms ein Fehler |
 | SETZEN | der Sollwert einer späteren Stufe; ein Anheben trägt das Halten des Laufs | die Schiene auf 0.05V genau daran unter 3000ms; bei 3000ms ein Fehler |
 | EINSCHWINGEN | jeder Kanal in der Mitte | Einschwingzeit |

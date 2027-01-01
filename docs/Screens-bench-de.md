@@ -561,7 +561,7 @@ es derselbe Wert:
   das der IOmcu bestätigt hat. Der IOmcu gibt es ohne Rampengrenze aus.
   Ein Gas, das das Panel nach diesem Lesen in derselben Abfrage schreibt,
   steht in der nächsten Zeile. Ein Schreiben, das der IOmcu ablehnt oder
-  nicht beantwortet, ändert nichts. Ein Schreiben von `ARM` = 0, etwa nach
+  nicht beantwortet, ändert nichts. Ein Schreiben von `ARM = 0`, etwa nach
   STOP, setzt 0. Die Verzögerung vom Schreiben bis zum Pin ist nicht
   gemessen. Einen Failsafe, den der IOmcu ohne Schreiben selbst einnimmt,
   sieht das Panel nicht.
