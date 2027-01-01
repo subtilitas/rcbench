@@ -242,7 +242,7 @@ Bildschirm oder ein Central sie wieder einschaltet.
 
 MODUL-INFO zeigt, nur zum Lesen: den beworbenen Namen des Moduls, seine
 Firmware, das Board aus IDENTITY, die eigene Bluetooth-LE-Adresse des
-Moduls, Protokoll und Firmware des IOmcu aus IDENTITY (`FW 0.24.2-rc2`, `-rc?` von einem IOmcu vor Protokoll 4.50), die Verbindung mit dem Namen des gekoppelten Panels und
+Moduls, Protokoll und Firmware des IOmcu aus IDENTITY (`FW 0.24.2-rc3`, `-rc?` von einem IOmcu vor Protokoll 4.50), die Verbindung mit dem Namen des gekoppelten Panels und
 die geltende Sprache mit ihrer Quelle. Ein noch unbekannter Wert lautet
 `UNBEKANNT`.
 
