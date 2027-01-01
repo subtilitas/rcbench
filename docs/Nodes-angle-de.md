@@ -49,7 +49,8 @@ Dafür brauchst du kein Servo an der RCbench. Du bewegst das Ruder von Hand.
 2. Öffne im Menü SERVO, dann RUDER.
 3. Tippe rechts auf die Zeile WINKEL und wähle dein Modul.
 4. Stelle das Ruder gerade und tippe auf NULLPUNKT. Nach dem Einschalten wärmt
-   sich das Modul auf, mindestens 2min. So lange lehnt das Panel NULLPUNKT ab.
+   sich das Modul auf, und sein Winkel verschiebt sich um bis zu 0,5°. Warte
+   deshalb 2min, bevor du NULLPUNKT antippst.
 5. Bewege das Ruder. AUSSCHLAG zeigt den Winkel in Grad.
 
 Bleibt der Winkel fast gleich, obwohl sich das Ruder dreht, liegt das Scharnier

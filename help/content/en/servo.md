@@ -8,7 +8,7 @@ order: 20
 
 ![The SERVO page with all its tiles](view:servo-hub-rbmod)
 
-Here you move and test a servo or change its settings. First time here? [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
+Here you move and test a servo or change its settings. First time here? [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures. For SWEEP, TEST, LIMIT RUN and RUDDER the page is named beside the tile.
 
 ## Where the servo goes
 
@@ -31,9 +31,9 @@ You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wi
 ## What the tiles do
 
 - **LIVE:** move the servo by hand and see its current. Servo port.
-- **SWEEP:** the servo runs back and forth on its own. It shows whether it runs smoothly. Servo port.
-- **TEST:** tests the servo at several voltages, for example after a gear change. Servo port.
-- **LIMIT RUN:** finds where an installed servo hits a stop. Servo port.
+- **SWEEP:** the servo runs back and forth on its own. It shows whether it runs smoothly. Servo port. First time here? [Let a servo run on its own](https://github.com/subtilitas/rcbench/wiki/FirstSweep)
+- **TEST:** measures the servo at several voltages, for example after a gear change. Servo port. First time here? [Check a servo automatically](https://github.com/subtilitas/rcbench/wiki/FirstServoTest)
+- **LIMIT RUN:** finds where an installed servo hits a stop. Servo port. First time here? [Find where a servo hits a stop](https://github.com/subtilitas/rcbench/wiki/FirstLimitRun)
 - **KST** and **HITEC:** read and change the settings in the servo. KST is for Chaservo too. Programming port.
 - **PLANE:** set all servos of a model one after the other. Programming port, and an SD memory card.
 
@@ -41,7 +41,7 @@ You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wi
 
 You need an add-on device for these.
 
-- **RUDDER:** shows how far a control surface moves. Servo port and angle node.
+- **RUDDER:** shows how far a control surface moves. Servo port and angle node. First time here? [Measure how far a control surface moves](https://github.com/subtilitas/rcbench/wiki/FirstRudder)
 - **RUDDER AUTO:** sets the travel you want in the servo. Programming port and angle node.
 - **SERVO NODE:** 9 more places for servos, without a cable to RCbench.
 

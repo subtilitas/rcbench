@@ -106,4 +106,4 @@ Carrier V1 etwas: Tippe bei CARRIER auf V1. Mehr: [Layout](Screens-setup-de.md#l
 - Die Kachel LAYOUT fehlt, obwohl dein Carrier eingebaut ist:
   [Die Software für den Carrier](Problems-de.md#auf-dem-rbmod-carrier-lassen-sich-pins-ändern-oder-pd-mini-tx-und-rx-zeigen--1)
 
-Jede Einzelheit: [Bildschirme: SETUP](Screens-setup-de.md).
+Jede Einzelheit: [Alle Seiten von SETUP](Screens-setup-de.md).

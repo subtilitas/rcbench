@@ -48,7 +48,7 @@ You need no servo on the RCbench for this. You move the surface by hand.
 2. Open SERVO in the menu, then RUDDER.
 3. Tap the row ANGLE on the right and choose your node.
 4. Set the surface straight and tap ZERO. After it is switched on the node warms
-   up, for 2min at least. Until then the panel refuses ZERO.
+   up, and its angle drifts by up to 0.5°. So wait 2min before you tap ZERO.
 5. Move the surface. DEFLECTION shows the angle in degrees.
 
 If the angle hardly changes though the surface turns, the hinge runs along the

@@ -13,11 +13,9 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import math
 import pathlib
 
 from build_canvas import CARD, INK, MARK, TITLE, Canvas
-from matplotlib.patches import Polygon
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 IMG = ROOT / "docs" / "img"
@@ -296,7 +294,7 @@ def once(what, lang):
     return c
 
 
-# --- the steps on LIVE and SWEEP ---------------------------------------------
+# --- the steps on LIVE -------------------------------------------------------
 
 STEPS = {
     "de": {
@@ -311,10 +309,6 @@ STEPS = {
             ("Strom:", "beim Fahren hoch, im Stand wieder runter."),
             ("SERVO AUS", "antippen, wenn du fertig bist."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
-        "sweep": ("Das Servo von allein laufen lassen", (
-            ("SWEEP", "antippen. Das Servo fährt hin und her."),
-            ("Strom:", "Er soll bei jeder Fahrt etwa gleich sein."),
-            ("SERVO AUS", "antippen, wenn du fertig bist."))),
     },
     "en": {
         "arm": ("Switch the servo on", (
@@ -328,10 +322,6 @@ STEPS = {
             ("Current:", "up while it moves, down again at rest."),
             ("DISARM", "(switch off): tap it when you are done."),
             ("STOP:", "press it when something is wrong."))),
-        "sweep": ("Let the servo run on its own", (
-            ("SWEEP:", "tap it. The servo runs back and forth."),
-            ("Current:", "about the same on every movement."),
-            ("DISARM", "(switch off): tap it when you are done."))),
     },
 }
 
@@ -344,16 +334,28 @@ MARKS = {
         ((664, -42), (664, 14)), ((345, 135), (462, 198)),
         ((362, 468), (420, 468)), ((400, 580), (440, 545)),
         ((980, -42), (960, 14)))),
-    "sweep": ("servo-sweep-first-rbmod", (
-        ((590, 380), (652, 424)), ((362, 468), (420, 468)),
-        ((400, 580), (440, 545)))),
 }
 
 
 def steps(what, lang):
     """A screen with its numbers and the line of each number below."""
     title, rows = STEPS[lang][what]
-    name, marks = MARKS[what]
+    return numbered(title, *MARKS[what], rows, lang)
+
+
+def numbered(title, name, marks, rows, lang):
+    """A screen with its numbers and the line of each number below.
+
+    Args:
+        title: The picture's title.
+        name: The screen's file.
+        marks: For each number the disc and the tip, the panel's pixels.
+        rows: For each number the bold words and the rest of its line.
+        lang: The language of the screen.
+
+    Returns:
+        The canvas.
+    """
     k, top = 1.25, 90
     if any(disc[1] < 0 for disc, _ in marks):
         top = 160
@@ -362,103 +364,6 @@ def steps(what, lang):
     for n, (disc, tip) in enumerate(marks):
         screen.mark(n + 1, disc, tip)
     legend(c, top + SH * k + 16, rows)
-    return c
-
-
-# --- the test under load -----------------------------------------------------
-
-LOAD = {
-    "de": ("Servo unter Last prüfen", "Tisch", "Schraubzwinge", "Servo",
-           "1,5", "Liter", "Volle Flasche = 1,5kg", "Loch bei",
-           ("3kg·cm", "7,5kg·cm", "15kg·cm"),
-           ("Unter der Stellkraft aus", "dem Datenblatt bleiben."),
-           "Füße weg von der Flasche"),
-    "en": ("Check a servo under load", "Table", "Clamp", "Servo",
-           "1.5", "liters", "Full bottle = 1.5kg", "Hole at",
-           ("3kg·cm", "7.5kg·cm", "15kg·cm"),
-           ("Stay below the torque", "in the data sheet."),
-           "Keep your feet away from the bottle"),
-}
-
-
-def bottle(c, x, y):
-    """A full bottle; x is its center, y the top of its cap."""
-    c.rect(x - 17, y, 34, 24, "#2277cc", round_=4)
-    turn = [math.radians(10 * i) for i in range(10)]
-    right = [(14, 24), *((14 + 42 * math.sin(a), 110 - 68 * math.cos(a))
-                         for a in turn),
-             *((40 + 16 * math.cos(a), 284 + 16 * math.sin(a))
-               for a in turn)]
-    outline = [(x + a, y + b) for a, b in right]
-    outline += [(x - a, y + b) for a, b in reversed(right)]
-    c.ax.add_patch(Polygon(outline, closed=True, fc="#bfe3fb", ec="#2277cc",
-                           lw=4 * c.k * 0.72, zorder=c._top()))
-
-
-def load(lang):
-    """A servo clamped to a table lifts a bottle of water."""
-    (title, table, clamp, servo, amount, unit, full, hole, torques, below,
-     feet) = LOAD[lang]
-    c = Canvas(1400, 1000, title)
-    c.rect(0, 430, 520, 46, "#b98a5a", "#5b3f22", 3)
-    c.rect(70, 476, 50, 474, "#a5784b", "#5b3f22", 3)
-    c.text(150, 560, table, 30, colour="#5b3f22")
-    c.rect(190, 396, 400, 34, "#e6c795", "#7a5a30", 3)
-    grey = "#444444"
-    c.line([(336, 478), (336, 590)], "#777777", 12)
-    c.line([(345, 520), (300, 520), (300, 340), (360, 340), (360, 396)],
-           grey, 18)
-    c.rect(340, 386, 40, 10, grey)
-    c.rect(318, 476, 36, 10, grey)
-    c.rect(306, 590, 60, 16, "#cc3333", round_=6)
-    for i, colour in enumerate(("#ee8800", "#cc3333", "#663311")):
-        c.line([(380, 330 + 16 * i), (430, 330 + 16 * i)], colour, 5)
-    c.rect(430, 296, 190, 100, "#2f3b4a", "#111111", 3, 8)
-    c.text(455, 355, servo, 28, colour="white")
-    # the horn's lever: a hole every cm, cm canvas units apart
-    cx, cy, cm = 590, 346, 46
-
-    def ray(deg, r):
-        """A point r units from the shaft."""
-        a = math.radians(deg)
-        return cx + r * math.cos(a), cy + r * math.sin(a)
-
-    for deg, edge, fill in ((-28, "#e2d9b8", "#fff1c9"),
-                            (28, "#e2d9b8", "#fff1c9"),
-                            (0, "#8a6a00", "#ffd34d")):
-        end = ray(deg, 10 * cm + 25)
-        for width, colour in ((40, edge), (34, fill)):
-            c.line([ray(deg, 0), end], colour, width)
-            c.disc(*end, width / 2, colour)
-    for i in range(2, 11):
-        c.disc(cx + i * cm, cy, 7, "white", "#8a6a00", 3)
-    c.disc(cx, cy, 17, "#dddddd", "#333333", 4)
-    for i in (2, 5, 10):
-        c.text(cx + i * cm, cy - 36, f"{i}cm", 28, ha="center")
-    # the way of the sweep
-    red, r = "#d32222", 570
-    c.line([ray(d, r) for d in range(-24, 25)], red, 8)
-    for end, way_ in ((-24, -1), (24, 1)):
-        x, y = ray(end + 3.2 * way_, r)
-        c.ax.add_patch(Polygon([(x, y), ray(end, r - 20), ray(end, r + 20)],
-                               closed=True, fc=red, ec="none",
-                               zorder=c._top()))
-    c.text(1180, 358, "SWEEP", 36, bold=True, colour=red, room=210)
-    x = cx + 5 * cm
-    c.line([(x, cy + 4), (x, 610)], "#333333", 4)
-    bottle(c, x, 606)
-    c.text(x, 782, amount, 34, bold=True, ha="center", colour="#112244")
-    c.text(x, 820, unit, 28, ha="center", colour="#112244")
-    c.text(920, 640, full, 31, bold=True, room=460)
-    for i, (n, s) in enumerate(zip((2, 5, 10), torques, strict=True)):
-        c.text(920, 692 + 42 * i, f"{hole} {n}cm:", 29, room=250)
-        c.text(1190, 692 + 42 * i, s, 29, room=200)
-    for i, s in enumerate(below):
-        c.text(920, 834 + 36 * i, s, 28, room=460)
-    c.text(205, 300, clamp, 28)
-    c.line([(300, 310), (320, 332)], INK, 3)
-    c.line([(0, 950), (1400, 950)], "#999999", 4)
-    c.text(890, 934, feet, 27, colour="#aa0000", room=500)
     return c
 
 
@@ -472,6 +377,4 @@ PICTURES = {
     "first-servo-outputs": lambda lang: once("outputs", lang),
     "first-servo-arm": lambda lang: steps("arm", lang),
     "first-servo-live": lambda lang: steps("live", lang),
-    "first-servo-sweep": lambda lang: steps("sweep", lang),
-    "first-servo-load": load,
 }

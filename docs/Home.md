@@ -20,17 +20,21 @@ Start at the top. Every page begins with a picture.
    finished device.
 2. [The first start](FirstRun.md): switch it on and choose the language.
 3. [Connect and test a servo](FirstServo.md): plug it in, move it, look at the current.
-4. [Is my servo healthy?](FirstServo.md#does-it-run-smoothly) The servo runs back
-   and forth on its own, for example after a gear change.
-5. [The servo in the model](Servo.md#what-else-servo-does): find where it hits a
-   stop, and compare left with right.
-6. [Set a voltage and feed a device](FirstSupply.md): use the built-in supply unit.
-7. [Look at saved measurements](FirstLogs.md): read a curve and get it onto the
+4. [Let a servo run on its own](FirstSweep.md): is it all right? You see a broken tooth
+   and a worn potentiometer.
+5. [Check a servo automatically](FirstServoTest.md): the RCbench measures the servo and
+   says whether it passed.
+6. [Find where a servo hits a stop](FirstLimitRun.md): how far an installed servo may
+   move.
+7. [Measure how far a control surface moves](FirstRudder.md): only with the angle node,
+   an add-on.
+8. [Set a voltage and feed a device](FirstSupply.md): use the built-in supply unit.
+9. [Look at saved measurements](FirstLogs.md): read a curve and get it onto the
    computer.
-8. [Connect and check a receiver](FirstReceiver.md): move a stick and see its channel.
-9. [Set up the RCbench](FirstSetup.md): language, brightness and what is where.
-10. [Connect and test a motor](FirstMotor.md): run a motor with its speed controller.
-11. [Balance a propeller](FirstBalance.md): only with the balance node, an add-on.
+10. [Connect and check a receiver](FirstReceiver.md): move a stick and see its channel.
+11. [Set up the RCbench](FirstSetup.md): language, brightness and what is where.
+12. [Connect and test a motor](FirstMotor.md): run a motor with its speed controller.
+13. [Balance a propeller](FirstBalance.md): only with the balance node, an add-on.
 
 - **Something does not work?** [Problems and solutions](Problems.md) begins with
   the five problems of a first start.
@@ -104,6 +108,10 @@ way.
 | Task | Page |
 | --- | --- |
 | Plug in and move the first servo, step by step with pictures | [Connect and test a servo](FirstServo.md) |
+| Check a servo for a broken tooth and a worn potentiometer, step by step with pictures | [Let a servo run on its own](FirstSweep.md) |
+| Have a used servo measured, step by step with pictures | [Check a servo automatically](FirstServoTest.md) |
+| Find the servo travel for the transmitter, step by step with pictures | [Find where a servo hits a stop](FirstLimitRun.md) |
+| Measure the throw of a control surface in degrees and millimeters, step by step with pictures | [Measure how far a control surface moves](FirstRudder.md) |
 | Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](FirstSupply.md) |
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](FirstMotor.md) |

@@ -72,6 +72,10 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](docs/FirstServo-de.md) |
+| Ein Servo auf einen defekten Zahn und ein verschlissenes Poti prüfen, Schritt für Schritt mit Bildern | [Servo von allein laufen lassen](docs/FirstSweep-de.md) |
+| Ein gebrauchtes Servo durchmessen lassen, Schritt für Schritt mit Bildern | [Servo automatisch prüfen](docs/FirstServoTest-de.md) |
+| Den Servoweg für den Sender finden, Schritt für Schritt mit Bildern | [Finden, wo das Servo anstößt](docs/FirstLimitRun-de.md) |
+| Den Ausschlag eines Ruders in Grad und Millimetern messen, Schritt für Schritt mit Bildern | [Messen, wie weit ein Ruder ausschlägt](docs/FirstRudder-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](docs/FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](docs/FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](docs/FirstMotor-de.md) |

@@ -104,46 +104,8 @@ If nothing moves:
 [A servo on J2 does not move](Problems.md#a-servo-on-j2-of-the-rbmod-carrier-does-not-move).
 If your servo needs more than 6.0V: [More than 6.0V](Servo.md#more-than-60v).
 
-### Does it run smoothly?
-
-![SWEEP, switched on: 1 points at the button SWEEP, 2 at the current, 3 at DISARM](img/first-servo-sweep.png)
-
-On the SWEEP page the servo runs evenly back and forth on its own. It shows whether
-the servo runs smoothly, for example after a gear change. The servo is plugged into
-the servo port again, far left.
-
-1. Tap LIVE at the top left. You are back on the SERVO page.
-2. Tap SWEEP. PORT reads J2-1, SET V your voltage. If RCbench was off in the
-   meantime, SET V is back at 6.0V: set your voltage again.
-3. Hold ARM at the bottom for 2 seconds.
-4. Tap SWEEP on the right. The servo starts to run.
-5. Look and listen: no wobble, no trembling, no catching. If it always jumps at the
-   same place, the potentiometer is usually worn. That is a small variable resistor
-   in the servo. It tells the electronics where the servo horn is.
-6. Tap DISARM.
-
-**Tip:** how much current is normal differs from servo to servo. Best compare it
-with a second one of the same type.
-
-### Does it hold a bottle of water?
-
-![A servo is held to the table with a clamp. A full water bottle of 1.5kg hangs on its extended servo horn: hole at 2cm 3kg·cm, at 5cm 7.5kg·cm, at 10cm 15kg·cm](img/first-servo-load.png)
-
-Extend the servo horn with a strip that has holes, hang a full 1.5-liter bottle on
-it and run SWEEP. If the servo slips or jumps only with the bottle, a tooth of its
-gears is usually broken.
-
-So that nothing breaks:
-
-- **Hole:** stay below the torque in the data sheet. It holds for the voltage that
-  stands beside it. Use less water for a small servo.
-- **Way:** on SWEEP set Range to 30% and Speed to 0.20Hz under OPTIONS before you
-  switch on. Then it lifts the bottle slowly and not too far. Afterwards set them
-  back to 80% and 0.50Hz.
-- **Order:** first hold ARM, then hang the bottle on, then SWEEP. At the end tap
-  PAUSE, take the bottle off, then DISARM. Without voltage the servo does not hold
-  the bottle.
-- **Keep your feet away.** If the servo gets stuck, press STOP at once.
+Does the servo also run smoothly on its own, and does it hold a bottle of water? That
+is what you check next: [Let a servo run on its own](FirstSweep.md).
 
 ## Extensions
 
@@ -151,7 +113,9 @@ You need none of this at the start:
 
 | You want to | This is how |
 | --- | --- |
-| measure how far a control surface moves | with the angle node, a small extra device: [The angle node on the panel](Nodes-angle.md) |
+| know whether a used servo is all right | TEST measures it in 3 minutes: [Check a servo automatically](FirstServoTest.md) |
+| know how far it may move in the model | LIMIT RUN: [Find where a servo hits a stop](FirstLimitRun.md) |
+| measure how far a control surface moves | with the angle node, a small extra device: [Measure how far a control surface moves](FirstRudder.md) |
 | change the settings in the servo | at the programming port (J1), with a programmable servo: [KST and Chaservo](ServoProgrammer.md), [Hitec](HitecProgrammer.md) |
 | print a label for your servo | with a label printer: [Printer files for label printers](Printers.md) |
 | connect 9 more servos | with the servo node, without a cable to the RCbench: [The servo node](RemoteServo.md) |

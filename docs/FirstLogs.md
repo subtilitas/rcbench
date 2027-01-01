@@ -48,7 +48,7 @@ behind it counts up.
 ## Example: How much current does my servo draw at most?
 
 You let a servo lift something, for example a
-[full water bottle](FirstServo.md#does-it-hold-a-bottle-of-water), and read the
+[full water bottle](FirstSweep.md#example-lift-a-bottle-of-water), and read the
 highest current afterwards. How the servo gets to the servo port (J2) is shown in
 [Connect and test a servo](FirstServo.md).
 

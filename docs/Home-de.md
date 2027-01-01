@@ -21,20 +21,24 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
 2. [Der erste Start](FirstRun-de.md): einschalten und das Panel auf Deutsch
    stellen.
 3. [Servo anschließen und testen](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
-4. [Ist mein Servo gesund?](FirstServo-de.md#läuft-es-ruhig) Das Servo fährt
-   von allein hin und her, zum Beispiel nach einem Getriebetausch.
-5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
-   anstößt, und links mit rechts vergleichen.
-6. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
+4. [Servo von allein laufen lassen](FirstSweep-de.md): Ist es in Ordnung? So siehst du
+   einen defekten Zahn und ein verschlissenes Poti.
+5. [Servo automatisch prüfen](FirstServoTest-de.md): Die RCbench misst das Servo durch
+   und sagt, ob es bestanden hat.
+6. [Finden, wo das Servo anstößt](FirstLimitRun-de.md): wie weit ein eingebautes Servo
+   fahren darf.
+7. [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md): nur mit dem
+   Winkelmodul, einem Zusatzgerät.
+8. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
    Netzteil benutzen.
-7. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+9. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
    Computer holen.
-8. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
-   seinen Kanal sehen.
-9. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
-10. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+10. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+    seinen Kanal sehen.
+11. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
+12. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
     Motorregler laufen lassen.
-11. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+13. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
     Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
@@ -109,6 +113,10 @@ Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
+| Ein Servo auf einen defekten Zahn und ein verschlissenes Poti prüfen, Schritt für Schritt mit Bildern | [Servo von allein laufen lassen](FirstSweep-de.md) |
+| Ein gebrauchtes Servo durchmessen lassen, Schritt für Schritt mit Bildern | [Servo automatisch prüfen](FirstServoTest-de.md) |
+| Den Servoweg für den Sender finden, Schritt für Schritt mit Bildern | [Finden, wo das Servo anstößt](FirstLimitRun-de.md) |
+| Den Ausschlag eines Ruders in Grad und Millimetern messen, Schritt für Schritt mit Bildern | [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
