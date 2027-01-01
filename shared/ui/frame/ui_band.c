@@ -180,23 +180,11 @@ bool ui_band_at_rest(const ui_bench_status_t *st)
            && !band_supply_on(st->supply);
 }
 
-/**
- * @brief Whether nothing has power as read: the link up, no fault, every
- *        supply off as read, the servo node's rail and ports off.
- * @param st the bench status
- * @return true while nothing has; a port a programmer holds does not count
- */
-static bool power_off(const ui_bench_status_t *st)
-{
-    return st->link_up && st->faults == 0u
-           && (st->node == UI_NODE_NONE || st->node == UI_NODE_CONFIRM)
-           && band_supply_all_off(st->supply);
-}
-
 bool ui_band_all_off(const ui_bench_status_t *st)
 {
-    return st != NULL && !st->armed && !st->stop_latched && power_off(st)
-           && safe_word(st) == SAFE_PLAIN;
+    return st != NULL && st->link_up && !st->armed && !st->stop_latched
+           && st->faults == 0u && st->node == UI_NODE_NONE
+           && safe_word(st) == SAFE_PLAIN && band_supply_all_off(st->supply);
 }
 
 const char *ui_band_safe_label(const ui_bench_status_t *st)
@@ -923,8 +911,7 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
             default:           break;
             }
             ids[n++] = w == SAFE_NODE  ? TX_BH_NODE_SAFE
-                       : power_off(st) && !st->prog_moving
-                           ? TX_BH_SAFE : TX_BH_SIGNAL_OFF;
+                       : ui_band_all_off(st) ? TX_BH_SAFE : TX_BH_SIGNAL_OFF;
             break;
         }
         switch (st->armed_roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {

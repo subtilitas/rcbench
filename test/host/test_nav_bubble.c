@@ -433,6 +433,44 @@ static int chips_left(const ui_bench_status_t *st)
     return left;
 }
 
+/* The servo node's words on MOTOR & ESC, whose tag is the widest: MODULSIGNAL
+ * EIN has 15 cells, with a supply on, a clock over 60min and every fault bit
+ * beside it.  The word, the fault, LINK and the supply stand, right of the
+ * tag. */
+TEST_CASE(the_nodes_words_clear_the_widest_home_tag)
+{
+    static const uint8_t k_node[] = { UI_NODE_ARMED, UI_NODE_RAIL,
+                                      UI_NODE_CONFIRM, UI_NODE_PORT };
+    static const uint32_t k_run[] = { 257u, 3601u, 36000u };
+    const gfx_rect_t tag = ui_home_tag_rect(ui_router_title(SCREEN_MOTOR));
+
+    for (int i = 0; i < 2 * 4 * 3 * 2 * 2; ++i) {
+        ui_bench_status_t st;
+        int q = i;
+        memset(&st, 0, sizeof(st));
+        ui_text_set_language(q % 2 ? UI_LANG_DE : UI_LANG_EN);  q /= 2;
+        st.node = k_node[q % 4];                                q /= 4;
+        st.run_seconds = k_run[q % 3];                          q /= 3;
+        st.faults = q % 2 ? 0x7Fu : 0u;                         q /= 2;
+        if (q % 2) {
+            st.supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = BAND_SUPPLY_ON, .mv = 20000u, .has_mv = true };
+        }
+        st.link_up = true;
+        st.mode = ui_band_mode(true);
+        if (chips_left(&st) - 2 < tag.x + tag.w) {
+            T_FAIL("case %d: chips from x %d, the tag ends at %d", i,
+                   chips_left(&st), tag.x + tag.w);
+        }
+        CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_ARMED, NULL));
+        CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_LINK, NULL));
+        CHECK_EQ(ui_band_chip_rect(&st, UI_BAND_CHIP_FAULT, NULL),
+                 st.faults != 0u);
+        CHECK_EQ(ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, NULL), q % 2);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /*
  * Every screen with the band and a home tag (all but the splash, the menu,
  * the bus-fault screen and the panel's own update, as in ui_router.c), every
@@ -1113,6 +1151,7 @@ int main(void)
     RUN(a_tap_on_another_chip_moves_the_bubble_to_it);
     RUN(stop_works_through_an_open_bubble);
     RUN(the_bubble_never_covers_stop_and_fits_in_both_languages);
+    RUN(the_nodes_words_clear_the_widest_home_tag);
     RUN(the_widest_chip_row_clears_the_home_tag);
     RUN(the_fault_bubble_follows_the_bits_while_open);
     RUN(a_bubble_whose_chip_goes_closes);

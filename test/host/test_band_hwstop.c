@@ -299,10 +299,15 @@ TEST_CASE(the_hwstop_box_names_the_button_the_cable_and_the_other_bits)
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         CHECK(strstr(ui_tr(TX_BH_HWSTOP), "HWSTOP") == NULL);
-        CHECK(strstr(ui_tr(TX_BH_HWSTOP), "SAFE") != NULL);
-        CHECK(strstr(ui_tr(TX_BH_HWSTOP), "ARM") != NULL);
+        CHECK(strstr(ui_tr(TX_BH_HWSTOP),
+                     lang == 0 ? "is SAFE" : "Ausgang sind aus") != NULL);
+        CHECK(strstr(ui_tr(TX_BH_HWSTOP),
+                     lang == 0 ? "refuses ARM" : "sperrt das Einschalten")
+              != NULL);
         CHECK(strstr(ui_tr(TX_BH_HWSTOP_CLEAR), "HWSTOP") != NULL);
-        CHECK(strstr(ui_tr(TX_BH_HWSTOP_CLEAR), "ARM") != NULL);
+        CHECK(strstr(ui_tr(TX_BH_HWSTOP_CLEAR),
+                     lang == 0 ? "hold ARM for 2s"
+                               : "Halte SERVO EIN oder MOTOR EIN 2s") != NULL);
         CHECK_STR_EQ(ui_tr(TX_BAND_HWSTOP), "HWSTOP");
     }
     ui_text_set_language(UI_LANG_DE);
@@ -368,7 +373,7 @@ TEST_CASE(a_watchdog_restart_has_its_own_fault_text)
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "outputs off") != NULL);
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(ui_tr(TX_ALERT_IOMCU_WATCHDOG),
-                 "DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES");
+                 "DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES");
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "500ms") != NULL);
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "Watchdog") != NULL);
     ui_text_set_language(UI_LANG_EN);

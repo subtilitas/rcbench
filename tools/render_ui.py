@@ -1941,6 +1941,7 @@ FIT_ONLY = {
     "band-safe-supply":  (None, "overview", "dark"),
     "band-supply-node":  (None, "overview", "dark"),
     "band-node-only":    (None, "overview", "dark"),
+    "band-node-wide":    (None, "overview", "dark"),
     # SAFE with the node's rail on, and with a port on alone.
     "band-node-rail":    (None, "overview", "dark"),
     "band-node-port":    (None, "overview", "dark"),

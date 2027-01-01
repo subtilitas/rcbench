@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
+  buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
+  `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
+  refusal says "Geht nicht an" and "erst ausschalten". English, the protocol, the console, the log columns and the file names keep
+  ARM, DISARM, ARMED and SAFE.
 - Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off, no
   programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or with a
   servo node that does not answer it says SIGNAL AUS. The servo node's screen follows the same rule, the Dial says SIGNAL AUS. The

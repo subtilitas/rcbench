@@ -335,7 +335,7 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
     }
     ui_text_set_language(UI_LANG_DE);
     CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU, FW_C6_ASK_ARM));
-    CHECK_STR_EQ(line, "ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.");
+    CHECK_STR_EQ(line, "Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.");
     ui_text_set_language(UI_LANG_EN);
     /* Nothing runs, an OFF: no line. */
     CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_NONE,

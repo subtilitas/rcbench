@@ -240,7 +240,7 @@ TEST_CASE(the_hint_shows_in_the_language_showing)
     const char *de = ui_router_alert();
     CHECK(de != NULL);
     CHECK(de != NULL
-          && strcmp(de, "Halte 2s, um auf ARMED zu schalten.") == 0);
+          && strcmp(de, "Halte 2s, um einzuschalten.") == 0);
     ui_text_set_language(UI_LANG_EN);
 }
 

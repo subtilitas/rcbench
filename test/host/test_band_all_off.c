@@ -120,22 +120,25 @@ TEST_CASE(a_held_port_a_moving_servo_and_the_node_are_not_sicher)
         st.node = k_node[i];
         CHECK(!ui_band_all_off(&st));
     }
-    st.node = UI_NODE_RAIL;
-    chip_reads(&st, TR(BAND_NODE_RAIL), ui_tr_in(UI_LANG_DE, TX_BAND_NODE_RAIL),
-               TX_BH_SIGNAL_OFF);
+    static const struct { uint8_t node; ui_text_id_t word; } k_box[] = {
+        { UI_NODE_RAIL, TX_BAND_NODE_RAIL },        /* the rail on */
+        { UI_NODE_CONFIRM, TX_BAND_CONFIRM_NODE },  /* its card waits */
+        { UI_NODE_PORT, TX_BAND_NODE_PORT },        /* a port switched on */
+    };
+    for (size_t i = 0; i < sizeof(k_box) / sizeof(k_box[0]); ++i) {
+        st = all_off();
+        st.node = k_box[i].node;
+        chip_reads(&st, ui_tr_in(UI_LANG_EN, k_box[i].word),
+                   ui_tr_in(UI_LANG_DE, k_box[i].word), TX_BH_SIGNAL_OFF);
+    }
     st = all_off();
-    st.prog_port = UI_PROG_PORT_SOME;        /* held, nothing on */
+    st.prog_port = UI_PROG_PORT_SOME;                /* a port held */
     CHECK(!ui_band_all_off(&st));
-    chip_reads(&st, TR(BAND_SAFE_PROG_ANY),
-               ui_tr_in(UI_LANG_DE, TX_BAND_SAFE_PROG_ANY), TX_BH_SAFE);
-    st.supply[BAND_SUPPLY_PROG5V] = on_at(5000u, true);
-    chip_reads(&st, TR(BAND_SAFE_PROG_ANY),
-               ui_tr_in(UI_LANG_DE, TX_BAND_SAFE_PROG_ANY), TX_BH_SIGNAL_OFF);
+    chip_reads(&st, "SAFE PROG", "PROG BELEGT", TX_BH_SIGNAL_OFF);
     st = all_off();
-    st.prog_moving = true;                   /* a servo that moves is fed */
+    st.prog_moving = true;                           /* a servo moves */
     CHECK(!ui_band_all_off(&st));
-    chip_reads(&st, TR(BAND_SAFE_MOVE), ui_tr_in(UI_LANG_DE, TX_BAND_SAFE_MOVE),
-               TX_BH_SIGNAL_OFF);
+    chip_reads(&st, "SAFE MOVE", "BEWEGUNG", TX_BH_SIGNAL_OFF);
     st = all_off();
     st.armed = true;
     CHECK(!ui_band_all_off(&st));
