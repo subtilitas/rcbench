@@ -52,7 +52,7 @@ static ui_bench_status_t all_off(void)
 {
     ui_bench_status_t st;
     memset(&st, 0, sizeof(st));
-    st.link_up = true;
+    st.link_up = st.iomcu_safe = true;
     st.mode = ui_band_mode(true);
     for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
         st.supply[i].off_read = true;
@@ -102,6 +102,9 @@ TEST_CASE(the_german_band_says_sicher_only_with_everything_off_as_read)
     }
     st = all_off();                                      /* no link */
     st.link_up = false;
+    chip_reads(&st, "SAFE", "SIGNAL AUS", TX_BH_SIGNAL_OFF);
+    st = all_off();         /* STATUS not read, or an ARM or DISARM waits */
+    st.iomcu_safe = false;
     chip_reads(&st, "SAFE", "SIGNAL AUS", TX_BH_SIGNAL_OFF);
     st = all_off();                                      /* a fault */
     st.faults = (uint16_t)LINK_FAULT_STORE_OFF;
@@ -166,6 +169,9 @@ TEST_CASE(a_servo_node_lost_with_its_rail_off_is_not_sicher)
     c.frame.flags = RCNODE_SF_IOMCU;
     band_supply_from_node(&c, false, 0u, 1000u, &in);
     band_supply_step(&t, &in, 1000u);
+    st.supply[BAND_SUPPLY_NODE] = t.out;             /* bound: its first */
+    chip_reads(&st, "SAFE", "SIGNAL AUS", TX_BH_SIGNAL_OFF);
+    band_supply_step(&t, &in, 1000u + BAND_SUPPLY_SETTLE_MS);
     st.supply[BAND_SUPPLY_NODE] = t.out;             /* answers, rail off */
     chip_reads(&st, "SAFE", "SICHER", TX_BH_SAFE);
     band_supply_from_node(&c, false, 0u, 1000u + SRV_STALE_MS, &in);
@@ -175,6 +181,9 @@ TEST_CASE(a_servo_node_lost_with_its_rail_off_is_not_sicher)
     chip_reads(&st, "SAFE", "SIGNAL AUS", TX_BH_SIGNAL_OFF);
     band_supply_from_node(&c, false, 0u, 1000u, &in);
     band_supply_step(&t, &in, 1100u + SRV_STALE_MS);
+    st.supply[BAND_SUPPLY_NODE] = t.out;             /* its first frame */
+    chip_reads(&st, "SAFE", "SIGNAL AUS", TX_BH_SIGNAL_OFF);
+    band_supply_step(&t, &in, 1100u + SRV_STALE_MS + BAND_SUPPLY_SETTLE_MS);
     st.supply[BAND_SUPPLY_NODE] = t.out;             /* back */
     chip_reads(&st, "SAFE", "SICHER", TX_BH_SAFE);
 }
@@ -211,11 +220,178 @@ TEST_CASE(the_radio_takes_sicher_only_with_a_servo_node_bound)
     }
 }
 
+/** @brief Whether the band says SICHER with one output's facts standing for
+ *         1000ms and all else off.
+ *  @param id The output.  @param in Its facts.  @return true for SICHER. */
+static bool sicher_with(band_supply_id_t id, const band_supply_in_t *in)
+{
+    band_supply_track_t t = { 0 };
+    ui_bench_status_t st = all_off();
+    band_supply_step(&t, in, 1000u);
+    band_supply_step(&t, in, 2000u);
+    /* Through the word between the two tasks, as on the panel. */
+    st.supply[id] = band_supply_unpack(band_supply_pack(&t.out));
+    return ui_band_all_off(&st);
+}
+
+/** @brief The PD mini's page, enabled, read at 2000ms.
+ *  @param l Receives it.  @param flags LINK_SP_* of FLAGS. */
+static void pd_page(supply_link_t *l, uint16_t flags)
+{
+    supply_link_init(l);
+    l->want.en = l->read_any = true;
+    l->read_ms = l->sample_ms = 2000u;
+    l->regs[LINK_SP_ENABLE] = 1u;
+    l->regs[LINK_SP_FLAGS] = flags;
+}
+
+/* The PD mini in use: off only once it answers and says so. */
+TEST_CASE(a_pd_mini_not_known_off_is_not_sicher)
+{
+    supply_link_t l;
+    supply_state_t m;
+    band_supply_in_t in;
+    memset(&m, 0, sizeof(m));
+    for (int i = 0; i < 9; ++i) {
+        bool want = false;
+        bool enabled = true;
+        pd_page(&l, LINK_SP_ONLINE);
+        switch (i) {
+        case 0: want = true;                                     break;
+        case 1: l.regs[LINK_SP_FLAGS] = 0u;                      break; /* silent */
+        case 2: l.regs[LINK_SP_FLAGS] = l.regs[LINK_SP_ENABLE] = 0u; break; /* just enabled */
+        case 3: l.want.en = false;      /* enabled, its wiring not taken up */
+                l.regs[LINK_SP_FLAGS] = l.regs[LINK_SP_ENABLE] = 0u; break;
+        case 4: l.regs[LINK_SP_OUTPUT] = 1u;                     break; /* coming on */
+        case 5: l.on = true;                                     break; /* an ON waits */
+        case 6: l.off_owed = true;                               break; /* an OFF waits */
+        case 7: l.regs[LINK_SP_FLAGS] |= LINK_SP_WIRE_WAIT;      break; /* rewired */
+        default: l.regs[LINK_SP_FLAGS] |= LINK_SP_PORT;          break; /* a port's */
+        }
+        band_supply_main(&l, enabled, &m, true, 0u, 2000u, &in);
+        CHECK_EQ(sicher_with(BAND_SUPPLY_MAIN, &in), want);
+    }
+}
+
+/* Set to OFF: the page still has to say so once on this link. */
+TEST_CASE(a_pd_mini_set_to_off_is_read_once_before_sicher)
+{
+    supply_link_t l;
+    supply_state_t m;
+    band_supply_in_t in;
+    memset(&m, 0, sizeof(m));
+    pd_page(&l, 0u);
+    l.want.en = false;
+    l.regs[LINK_SP_ENABLE] = 0u;
+    band_supply_main(&l, false, &m, true, 0u, 2000u, &in);
+    CHECK(sicher_with(BAND_SUPPLY_MAIN, &in));
+    supply_link_lost(&l);                       /* the link back, not read */
+    band_supply_main(&l, false, &m, true, 0u, 2000u, &in);
+    CHECK(!in.fitted);
+    CHECK(!sicher_with(BAND_SUPPLY_MAIN, &in));
+    band_supply_main(NULL, false, &m, true, 0u, 2000u, &in);
+    CHECK(!sicher_with(BAND_SUPPLY_MAIN, &in));
+}
+
+/* The ports' 5V: not answered yet, an ON or an OFF to be written, a port's
+ * hold.  A board without the switch has no such supply. */
+TEST_CASE(the_ports_5v_not_known_off_is_not_sicher)
+{
+    for (int i = 0; i < 7; ++i) {
+        prog_supply_link_t l;
+        band_supply_in_t in;
+        bool want = false;
+        uint16_t regs[LINK_PS_COUNT] = { 0 };
+        prog_supply_link_init(&l, true);
+        regs[LINK_PS_FLAGS] = LINK_PS_FITTED;
+        prog_supply_link_read(&l, regs, 2000u);
+        switch (i) {
+        case 0: want = true;                          break;
+        case 1: prog_supply_link_init(&l, true);      break;    /* not read */
+        case 2: l.on_owed = true;                     break;
+        case 3: l.owed = true;                        break;
+        case 4: l.port = true;                        break;
+        case 5: l.on = true;                          break;
+        default: prog_supply_link_init(&l, false); want = true; break;
+        }
+        band_supply_from_prog(&l, 0u, true, &in);
+        CHECK_EQ(sicher_with(BAND_SUPPLY_PROG5V, &in), want);
+    }
+}
+
+/* The servo node's frame: RAIL 0 alone is no off. */
+TEST_CASE(a_servo_node_not_known_off_is_not_sicher)
+{
+    static srv_node_t c;
+    for (int i = 0; i < 14; ++i) {
+        band_supply_in_t in;
+        bool want = false;
+        bool held = false;
+        node_linked(&c);
+        rcnode_srv_t *f = &c.frame;
+        f->flags = RCNODE_SF_IOMCU;
+        f->panel = RCNODE_SRV_LINKED;
+        switch (i) {
+        case 0: want = true;                                      break;
+        case 1: f->flags |= RCNODE_SF_RAIL_BUSY;                  break;
+        case 2: f->rail_mv = 6000u;                               break; /* board 3's PD mini on */
+        case 3: f->rail_mv = BAND_SUPPLY_NODE_OFF_MV;             break;
+        case 4: f->rail_mv = BAND_SUPPLY_NODE_OFF_MV - 1u; want = true; break;
+        case 5: f->panel = RCNODE_SRV_STOPPED;                    break;
+        case 6: f->panel = RCNODE_SRV_LOST;                       break;
+        case 7: f->faults = 1u;                                   break;
+        case 8: f->tripped = 1u;                                  break;
+        case 9: f->port_on = 1u;                                  break;
+        case 10: f->arm = RCNODE_SRV_ARM_WAIT;                    break;
+        case 11: f->arm = RCNODE_SRV_ARM_WRITE;                   break;
+        case 12: held = true;                                     break;
+        default: f->flags |= RCNODE_SF_RAIL;                      break;
+        }
+        band_supply_from_node(&c, held, 0u, 1000u, &in);
+        CHECK_EQ(sicher_with(BAND_SUPPLY_NODE, &in), want);
+    }
+    band_supply_in_t in;
+    band_supply_from_node(NULL, false, 0u, 1000u, &in);
+    CHECK(!sicher_with(BAND_SUPPLY_NODE, &in));
+}
+
+/* A node that has its IOmcu's IDENTITY and not yet its pages sends 0 for
+ * them: off for BAND_SUPPLY_SETTLE_MS without a break first. */
+TEST_CASE(a_servo_nodes_first_frames_are_not_sicher)
+{
+    static srv_node_t c;
+    band_supply_track_t t = { 0 };
+    band_supply_in_t off, busy;
+    node_linked(&c);
+    c.frame.flags = RCNODE_SF_IOMCU;
+    band_supply_from_node(&c, false, 0u, 1000u, &off);
+    c.frame.flags |= RCNODE_SF_RAIL_BUSY;
+    band_supply_from_node(&c, false, 0u, 1000u, &busy);
+    band_supply_step(&t, &off, 1000u);
+    band_supply_step(&t, &off, 999u + BAND_SUPPLY_SETTLE_MS);
+    CHECK(!t.out.off_read);
+    band_supply_step(&t, &off, 1000u + BAND_SUPPLY_SETTLE_MS);
+    CHECK(t.out.off_read);
+    band_supply_step(&t, &busy, 1600u);          /* starts again */
+    CHECK(!t.out.off_read);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);      /* the chip as before */
+    band_supply_step(&t, &off, 1700u);
+    band_supply_step(&t, &off, 1699u + BAND_SUPPLY_SETTLE_MS);
+    CHECK(!t.out.off_read);
+    band_supply_step(&t, &off, 1700u + BAND_SUPPLY_SETTLE_MS);
+    CHECK(t.out.off_read);
+}
+
 int main(void)
 {
     RUN(the_german_band_says_sicher_only_with_everything_off_as_read);
     RUN(a_held_port_a_moving_servo_and_the_node_are_not_sicher);
     RUN(a_servo_node_lost_with_its_rail_off_is_not_sicher);
     RUN(the_radio_takes_sicher_only_with_a_servo_node_bound);
+    RUN(a_pd_mini_not_known_off_is_not_sicher);
+    RUN(a_pd_mini_set_to_off_is_read_once_before_sicher);
+    RUN(the_ports_5v_not_known_off_is_not_sicher);
+    RUN(a_servo_node_not_known_off_is_not_sicher);
+    RUN(a_servo_nodes_first_frames_are_not_sicher);
     return test_summary("band_all_off");
 }

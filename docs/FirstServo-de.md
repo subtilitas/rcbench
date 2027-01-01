@@ -59,7 +59,8 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
    Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
    schwarz) nach unten. Nur beim älteren Carrier V1 ist es
    [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
-4. **Servo einschalten:** Oben steht SICHER: Alles ist aus. Nimm die Finger vom
+4. **Servo einschalten:** Oben steht SICHER: Alles ist aus. Steht dort SIGNAL
+   AUS, tippe darauf: Der Kasten nennt mögliche Gründe. Nimm die Finger vom
    Servo. Halte dann unten die grüne Taste SERVO EIN 2 Sekunden. Oben steht
    danach rot SERVO EIN. Das Servo bekommt seine Spannung und fährt in die
    Mitte.

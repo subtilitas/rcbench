@@ -157,7 +157,7 @@ Der Zustandschip nennt die Ausgänge, die angesteuert werden:
 
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
-| SICHER | keine: Pulse, jede Versorgung und das Servo Modul sind als aus gelesen, die Verbindung steht, kein Fehler steht an und kein Programmierport ist belegt. Ein Akku, der direkt am ESC oder Servo steckt, zählt nicht dazu |
+| SICHER | keine: Pulse, jede Versorgung und das Servo Modul sind als aus gelesen, die Verbindung steht, kein Fehler steht an und kein Programmierport ist belegt. Ein direkt angesteckter Akku, ein Netzteil, das unter SUPPLY > OPTIONEN auf AUS steht, oder ein Servo Modul, das in SETUP auf AUS steht, kann trotzdem an sein |
 | SIGNAL AUS | keine; aber eine Versorgung ist an oder antwortet nicht, die Verbindung fehlt oder ein Fehler steht an |
 | PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4, auf dem rbmod-Carrier nach seinem Steckplatz, `PROG J1-4`, oder nach seinem GPIO, `PROG GPIO 0`, solange die Version des Carriers nicht ausgelesen ist; `PROG BELEGT`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und das Einschalten ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
 | BEWEGUNG (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während SERVO AUS ist ([SERVO BEWEGEN](HitecMove-de.md)) |
@@ -297,7 +297,7 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten Einschalten, bis FAILSAFE LÖSEN von SERVO EIN + START oder bis zum Lösen von STOP |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; die Pulse sind aus, der Ausgang des Netzteils geht erst danach aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten Einschalten, bis FAILSAFE LÖSEN von SERVO EIN + START oder bis zum Lösen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
 ist, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release

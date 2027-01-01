@@ -25,6 +25,24 @@ static void follow_mv(band_supply_t *out, uint16_t mv)
     out->has_mv = true;
 }
 
+/**
+ * @brief Whether the output is off as read, into off_read: off_known for
+ *        settle_ms without a break.
+ * @param t      the tracker
+ * @param in     the facts
+ * @param now_ms the time, ms
+ */
+static void off_step(band_supply_track_t *t, const band_supply_in_t *in,
+                     uint32_t now_ms)
+{
+    if (in->off_known && !t->settling) {
+        t->known_ms = now_ms;
+    }
+    t->settling     = in->off_known;
+    t->out.off_read = in->off_known
+                      && (uint32_t)(now_ms - t->known_ms) >= in->settle_ms;
+}
+
 void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
                       uint32_t now_ms)
 {
@@ -32,16 +50,23 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
         return;
     }
     if (!in->fitted) {
+        const band_supply_track_t was = *t;
         memset(t, 0, sizeof(*t));
-        t->out.off_read = true;
+        t->settling = was.settling;
+        t->known_ms = was.known_ms;
+        off_step(t, in, now_ms);
         return;
+    }
+    if (!t->fitted) {
+        t->fitted   = true;
+        t->settling = false;    /* known anew of a supply that came */
     }
     if (!in->fresh) {
         if (t->seen && (uint32_t)(now_ms - t->read_ms) < in->grace_ms) {
             return;
         }
         t->seen = false;
-        t->out.off_read = false;
+        t->settling = t->out.off_read = false;
         if (t->out.state != (uint8_t)BAND_SUPPLY_OFF || in->due) {
             t->out.state  = (uint8_t)BAND_SUPPLY_UNKNOWN;
             t->out.has_mv = false;
@@ -58,8 +83,8 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
     }
     t->port = in->port;
     if (in->on) {
-        t->on_ms        = now_ms;
-        t->out.off_read = false;
+        t->on_ms = now_ms;
+        t->settling = t->out.off_read = false;
         t->out.state   = (uint8_t)BAND_SUPPLY_ON;
         t->out.nominal = in->nominal;
         if (in->has_mv) {
@@ -77,7 +102,7 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
         return;
     }
     memset(&t->out, 0, sizeof(t->out));
-    t->out.off_read = true;
+    off_step(t, in, now_ms);
 }
 
 /** @brief The packed word's bit for a nominal voltage, above the voltage's 16

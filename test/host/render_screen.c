@@ -1002,6 +1002,7 @@ static uint16_t s_caps;
 static const ui_bench_status_t k_status = {
     .link_up     = true,
     .armed       = false,
+    .iomcu_safe  = true,
     .faults      = 0,
     .run_seconds = 257,
     .mode        = NULL,    /* ui_band_mode() of the link, per view */

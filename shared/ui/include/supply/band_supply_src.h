@@ -24,6 +24,13 @@ extern "C" {
 /** @brief How long the ports' 5V and its state stand after a read that was
  *         not answered, ms: the SUPPLY page's own limit. */
 #define BAND_SUPPLY_PROG_GRACE_MS SUPPLY_LINK_STALE_MS
+/** @brief How long the ports' 5V and the servo node read off without a break
+ *         before they count as off as read, ms: 5 periods of the servo
+ *         node's frame and of its reads of POWER and SUPPLY. */
+#define BAND_SUPPLY_SETTLE_MS 500u
+/** @brief Below this the servo node's rail_mv is no supply, mV: half of the
+ *         PD mini's lowest set point, 1000mV. */
+#define BAND_SUPPLY_NODE_OFF_MV 500u
 
 /**
  * @brief Whether the SUPPLY page tells the output, and not the model: the PD
@@ -69,7 +76,9 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
  *        Not known while the link of a bound node brings no frame, or its
  *        frames say that it has no IOmcu, if the rail was on before: a node
  *        whose rail never read on stays off (band_supply_in_t.due).  With no
- *        node bound it is not fitted, whatever the radio does.
+ *        node bound it is not fitted, whatever the radio does.  Off as read
+ *        takes more than RAIL 0: no RAIL ON under way, no port on, no
+ *        voltage, no STOP, lost panel, fault or trip on the node.
  * @param c      the node's controller
  * @param held   a programmer holds a node port; its power cycle has the rail
  *               off only on a board without port switches (FITTED 0)

@@ -95,6 +95,10 @@ static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
  * @brief LINK_ST_FAULTS from the IOmcu's last status poll, shown in the band.
  */
 static uint16_t s_dev_faults;
+/** @brief LINK_ST_STATE of the last status poll. */
+static uint16_t s_dev_state;
+/** @brief s_dev_state is this link's: a STATUS was read since it came up. */
+static bool s_dev_state_read;
 
 /**
  * @brief What the sensor bus, the PD mini and the phase tap hold on the
@@ -740,6 +744,8 @@ static bool read_status_counters(void)
          * words, once per link-up.  The restart is an error: the IOmcu
          * came back with every output off, and the panel follows whatever
          * it still reads of the bench (bench_error_stop()). */
+        s_dev_state      = st.regs[LINK_ST_STATE];
+        s_dev_state_read = true;
         const uint16_t rose = sense_link_faults(&s_sense_link, s_dev_faults);
         if ((rose & (uint16_t)LINK_FAULT_WATCHDOG) != 0u) {
             bench_error_stop(LOG_SITE_WATCHDOG);
@@ -860,6 +866,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
             /* The PD mini goes with it: its readings stop, and the step
              * switches an ON off as a supply not answering. */
             s_supply_page = false;
+            s_dev_state_read = false;
             supply_link_lost(&s_supply_link);
             /* The IOmcu switches the ports' own supply off on its own. */
             prog_supply_link_init(&s_psup_link, false);
@@ -1193,6 +1200,10 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
     s_snap.armed       = outputs_armed(&s_out);
     s_snap.armed_roles = outputs_armed_roles(&s_out);
     s_snap.arm_wanted  = arming_link_needed(&s_arm, s_snap.armed);
+    s_snap.iomcu_safe  = link_up
+                         && arming_reads_safe(&s_arm, s_snap.armed,
+                                              panel_disarm_pending(),
+                                              s_dev_state_read, s_dev_state);
     s_snap.arm_gen     = s_arm_gen;
     s_snap.arm_refused = arming_refused_ask(&s_arm);
     s_snap.stopped     = arming_stopped(&s_arm);

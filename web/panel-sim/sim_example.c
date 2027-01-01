@@ -203,6 +203,7 @@ void sim_example_status(ui_bench_status_t *st)
         return;
     }
     st->link_up = true;
+    st->iomcu_safe = !st->armed;
     st->capabilities = SIM_EX_CAPS;
     for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
         st->supply[i].off_read = !sim_supply_live_or_coming();

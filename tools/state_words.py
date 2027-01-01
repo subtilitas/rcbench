@@ -6,7 +6,7 @@ on.  Three ways of writing them say something else, and the glossary's list
 of forbidden words cannot tell them apart:
 
 - SICHER stands in the entries of SICHER_IN only, where a program has read
-  the supplies as off as well, or a text asks for that state.
+  the supplies as off as well.
 - "Halte EIN" is the German for "stop": the hold is named by its button
   ("Halte SERVO EIN 2s").
 - EIN SERVO and EIN MOTOR read as "a servo" and "a motor": the noun comes
@@ -33,8 +33,6 @@ SICHER_IN = {
     "BAND_SAFE": "the band, while ui_band_all_off()",
     "NSS_T_SAFE": "the servo node's pill, while nss_all_off()",
     "HG_OV_ARM": "the guide's item at the band's chip",
-    "CREV_WHY_LOCKED": "asks for the supplies off as well",
-    "IOM_RB_WAIT": "asks for the supplies off as well",
 }
 
 SICHER = re.compile(r"(?<!\w)SICHER(?!\w)")

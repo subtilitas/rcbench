@@ -182,7 +182,8 @@ bool ui_band_at_rest(const ui_bench_status_t *st)
 
 bool ui_band_all_off(const ui_bench_status_t *st)
 {
-    return st != NULL && st->link_up && !st->armed && !st->stop_latched
+    return st != NULL && st->link_up && !st->armed && st->iomcu_safe
+           && !st->stop_latched
            && st->faults == 0u && st->node == UI_NODE_NONE
            && safe_word(st) == SAFE_PLAIN && band_supply_all_off(st->supply);
 }

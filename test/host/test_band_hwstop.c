@@ -373,7 +373,7 @@ TEST_CASE(a_watchdog_restart_has_its_own_fault_text)
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "outputs off") != NULL);
     ui_text_set_language(UI_LANG_DE);
     CHECK_STR_EQ(ui_tr(TX_ALERT_IOMCU_WATCHDOG),
-                 "DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES");
+                 "DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES");
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "500ms") != NULL);
     CHECK(strstr(ui_tr(TX_BH_F_WATCHDOG), "Watchdog") != NULL);
     ui_text_set_language(UI_LANG_EN);

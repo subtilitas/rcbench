@@ -807,6 +807,7 @@ void panel_frame_loop(void)
         mcu_temp_c  = s_snap.mcu_temp_c;
         run_seconds = s_snap.run_seconds;
         const bool stop_latched = s_snap.held;
+        const bool iomcu_safe   = s_snap.iomcu_safe;
         have_alert  = ui_alert_slot_take(&s_snap.alert, alert, sizeof(alert));
         const bool have_done = ui_alert_slot_take_done(&s_snap.alert, done,
                                                        sizeof(done));
@@ -831,6 +832,7 @@ void panel_frame_loop(void)
         ui_bench_status_t status = {
             .link_up     = link_up,
             .armed       = armed,
+            .iomcu_safe  = iomcu_safe && !arm_wanted_now,
             .stop_latched = stop_latched,
             .armed_roles = (uint8_t)((motor_armed_now ? UI_ARMED_MOTOR : 0u)
                                      | (servo_armed_now ? UI_ARMED_SERVO

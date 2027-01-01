@@ -586,13 +586,13 @@ Problem 32
 
 **Mehr:** [Protokoll](https://github.com/subtilitas/rcbench/wiki/Link-de#protokoll)
 
-### `DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`
+### `DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`
 
 Problem 33
 
 **Was du siehst:** diese Zeile im Alarmband, mit `FEHLER 80` im Band.
 
-**Warum:** der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus: SERVO, MOTOR und der Ausgang des Netzteils. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.
+**Warum:** der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. SERVO und MOTOR bekommen keine Pulse mehr, der Ausgang des Netzteils geht erst danach aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.
 
 **Was du tust:** Schalte neu ein, um weiterzumachen.
 

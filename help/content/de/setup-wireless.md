@@ -265,7 +265,7 @@ Modul-Vorzeichen `-` kehrt nur den Winkel der Läufe um, nicht den Bildschirm de
 ## Das Servo Modul
 
 ![WIRELESS beim Eintrag SERVO MODUL: Board 4, Modulsignal EIN, die Schiene ein](view:setup-wireless-srv)
-![Dasselbe Modul bei Modulsignal AUS, bei den Zeilen Modulsignal EIN und Modulsignal AUS](view:setup-wireless-srv-arm)
+![Dasselbe Modul bei Modulsignal AUS, bei den Zeilen Signal einschalten und Signal ausschalten](view:setup-wireless-srv-arm)
 
 Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu (Board 3, der Core2350B, oder Board 4, das Servo Modul(9x)). Das Panel sendet ihm alle 50ms ein Keep-alive, solange das Panel läuft und kein STOP gesetzt ist; dieses Keep-alive ist die Heartbeat-Leitung des Moduls. Ohne es lehnt der IOmcu des Moduls das Modulsignal, die Schiene und jeden Port ab. Das Modul beendet seinen Heartbeat 300ms nach dem letzten Keep-alive, und ein STOP am Panel erreicht es sofort: das Modul hält STOP und schaltet alle Ausgänge aus.
 
@@ -284,8 +284,8 @@ Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu 
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| Modulsignal EIN | | | 2s halten: das Modul zeigt seine Karte EINSCHALTEN?; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal ein, das beendet STOP oder PANEL WEG am Modul. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sein Signal sofort ein, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
-| Modulsignal AUS | | | Tippen: schaltet das Modulsignal aus; die Schiene bleibt, wie sie ist |
+| Signal einschalten | | | 2s halten: das Modul zeigt seine Karte EINSCHALTEN?; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal ein, das beendet STOP oder PANEL WEG am Modul. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sein Signal sofort ein, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
+| Signal ausschalten | | | Tippen: schaltet das Modulsignal aus; die Schiene bleibt, wie sie ist |
 
 `--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `SIGNAL EIN` in Rot, `AM SERVO MODUL BESTÄTIGEN`, `SCHIENE STARTET` in Gelb, `SCHIENE EIN` in Rot mit einem Blitz, `PORTS EIN` ohne Farbe bei ausgeschalteter Schiene, dann `VERBUNDEN`, `STANDALONE`, `PANEL WEG` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: am Prüfstand gehen alle Ausgänge aus, `SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN`. Das Modul nimmt die Verbindung des Panels erst an, wenn du auf seinem eigenen Bildschirm das Einschalten hältst; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von Modulsignal EIN und dem Halten am Modul wieder; Modulsignal AUS schaltet das Signal danach wieder aus.
 

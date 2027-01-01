@@ -43,6 +43,12 @@ void band_supply_from_page(const supply_link_t *l, uint32_t offs,
     in->has_mv = (on || in->mv != 0u)
                  && (uint32_t)(now_ms - l->sample_ms) < SUPPLY_LINK_STALE_MS;
     in->offs   = offs;
+    /* A module in use is off once it answers and says so: one that never
+     * answered, or whose wiring the page does not hold yet, may be on.  An
+     * ON or an OFF still to be written is no off. */
+    in->off_known = in->fresh && online && !live && !in->port
+                    && l->regs[LINK_SP_OUTPUT] == 0u
+                    && (f & LINK_SP_WIRE_WAIT) == 0u && !l->on && !l->off_owed;
 }
 
 bool band_supply_page_in_use(const supply_link_t *l, bool enabled)
@@ -69,6 +75,7 @@ void band_supply_from_model(const supply_state_t *m, bool link_up,
     in->fitted = !link_up;
     in->fresh  = true;
     in->on     = m->output;
+    in->off_known = link_up || !m->output;
     in->has_mv = true;
     in->mv     = (uint16_t)lroundf(fmaxf(m->v, 0.0f) * 1000.0f);
 }
@@ -81,6 +88,10 @@ void band_supply_main(const supply_link_t *l, bool enabled,
         band_supply_from_page(l, offs, now_ms, in);
     } else {
         band_supply_from_model(m, link_up, in);
+        /* A PD mini set to OFF is the page's to tell: until its first read
+         * of this link a module left on is not ruled out. */
+        in->off_known = in->off_known
+                        && (!link_up || (l != NULL && l->read_any));
     }
 }
 
@@ -94,6 +105,7 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
     if (l == NULL) {
         return;
     }
+    in->settle_ms = BAND_SUPPLY_SETTLE_MS;
     const bool read = l->page && l->read_once;
     /* Fitted too while the page is there and no read of it was answered. */
     in->fitted   = !link_up || (l->page && (l->fitted || !l->answered));
@@ -106,6 +118,31 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
     in->mv       = 5000u;
     in->grace_ms = BAND_SUPPLY_PROG_GRACE_MS;
     in->offs     = offs;
+    /* A board without the switch or an IOmcu without the page has no such
+     * supply; an ON or an OFF still to be written is no off. */
+    in->off_known = link_up
+                    && (!l->page
+                        || (read && l->answered && !l->on && !l->port
+                            && !l->on_owed && !l->owed));
+}
+
+/**
+ * @brief Whether a frame says that nothing on the node is on or coming: SAFE
+ *        with no STOP and no lost panel latched, no fault and no trip, the
+ *        rail and the ports off with no RAIL ON under way, and no voltage
+ *        where the rail is fed.  Board 3 sends its PD mini's output there,
+ *        which its RAIL does not tell.
+ * @param f the frame
+ * @return true while all of it is off
+ */
+static bool node_off(const rcnode_srv_t *f)
+{
+    return (f->flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) == 0u
+           && (f->port_on & RCNODE_SPT_PORTS) == 0u
+           && f->rail_mv < BAND_SUPPLY_NODE_OFF_MV
+           && f->arm == RCNODE_SRV_SAFE
+           && f->panel != RCNODE_SRV_LOST && f->panel != RCNODE_SRV_STOPPED
+           && f->faults == 0u && f->tripped == 0u;
 }
 
 void band_supply_from_node(const srv_node_t *c, bool held, uint32_t offs,
@@ -135,4 +172,8 @@ void band_supply_from_node(const srv_node_t *c, bool held, uint32_t offs,
     in->mv     = c->frame.rail_mv;
     in->has_mv = in->mv != 0u;
     in->offs   = offs;
+    in->off_known = !in->fitted || (in->fresh && !held && node_off(&c->frame));
+    /* A node that has taken its IOmcu's IDENTITY sends 0 for each page it
+     * has not read yet. */
+    in->settle_ms = in->fitted ? BAND_SUPPLY_SETTLE_MS : 0u;
 }

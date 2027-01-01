@@ -42,7 +42,7 @@ static band_supply_in_t read_of(bool on, uint16_t mv)
 {
     const band_supply_in_t in = {
         .fitted = true, .fresh = true, .due = true, .on = on,
-        .has_mv = true, .mv = mv,
+        .has_mv = true, .mv = mv, .off_known = !on,
     };
     return in;
 }
@@ -546,7 +546,11 @@ TEST_CASE(only_a_read_or_no_supply_makes_an_output_off_as_read)
     in = read_of(true, 7400u);
     band_supply_step(&t, &in, 1800u);
     CHECK(!t.out.off_read);
-    in.fitted = false;                         /* no such supply */
+    in = (band_supply_in_t){ 0 };              /* unfitted, not known */
+    band_supply_step(&t, &in, 1850u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    CHECK(!t.out.off_read);
+    in.off_known = true;                       /* no such supply */
     band_supply_step(&t, &in, 1900u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
     CHECK(t.out.off_read);

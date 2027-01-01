@@ -30,7 +30,7 @@ Das Home-Feld führt zum [Menü](overview.md).
 
 | Chip | Ausgänge mit Pulsen |
 |---|---|
-| SICHER | keine, und das Netzteil, PROG 5V und das Servo Modul sind aus. Ein Akku, der direkt am ESC oder Servo steckt, zählt nicht dazu: Er bleibt an |
+| SICHER | keine, und das Netzteil, PROG 5V und das Servo Modul sind aus. Ein direkt angesteckter Akku, ein Netzteil, das unter SUPPLY > OPTIONEN auf AUS steht, oder ein Servo Modul, das in SETUP auf AUS steht, kann trotzdem an sein |
 | SIGNAL AUS | keine, aber vielleicht ist nicht alles aus: Eine Versorgung oder das Servo Modul ist an oder antwortet nicht, die Verbindung zum IOmcu fehlt, oder ein Fehler steht an |
 | PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Sitzung belegt, am rbmod-Carrier nach seinem Steckplatz, `PROG J1-3`, oder nach seinem GPIO, `PROG GPIO 13`, solange die Version des Carriers nicht ausgelesen ist; er bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und das Einschalten ist bis VERLASSEN oder PIN ZURÜCK auf ihrer Seite gesperrt. `PROG BELEGT`, solange die Sitzung den Pin eines Ausgangs oder einen Port des Servo Moduls belegt, und solange die Nummer des Ports nicht bekannt ist |
 | BEWEGUNG (roter Rand, Blitz) | das Servo, das [SERVO BEWEGEN](servo-programmer.md) am belegten Port bewegt, obwohl SERVO AUS ist |
@@ -98,7 +98,7 @@ Das Hilfefeld von FEHLER ist 1008px breit und erstreckt sich über das Panel. Je
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann in diesem Start nicht in seinen Flash schreiben, oder sein letztes Speichern ist gescheitert; Einstellungen, die er bekommt, gelten bis zu seinem Neustart. SPEICHERN auf SETUP speichert erneut |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; alle Ausgänge des IOmcu sind aus, und das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten Einschalten |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; die Pulse sind aus, der Ausgang des Netzteils geht erst danach aus, und das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten Einschalten |
 
 Bei einem Bit, das dieses Release nicht setzt, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release zu flashen.
 

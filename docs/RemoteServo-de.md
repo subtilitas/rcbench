@@ -172,7 +172,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | MOTOR & ESC > PROGRAMMIEREN, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-setup-de.md#zwei-boards-das-servo-modul) |
 | Statusband | `MODULSIGNAL EIN`, `MOTOR EIN + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
-| SETUP > WIRELESS > SERVO MODUL | Verbindung, Modulsignal EIN (jede Rolle, das Durchreichen des Moduls), Modulsignal AUS | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
+| SETUP > WIRELESS > SERVO MODUL | Verbindung, Signal einschalten (jede Rolle, das Durchreichen des Moduls), Signal ausschalten | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
 
 ## Was eine Aufgabe braucht
 
@@ -185,7 +185,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAMMIEREN, PORT `MODUL S3`, 2s Halten von VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Alle 9 Servos lesen | SERVO MODUL > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält |
-| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: MODULSIGNAL EIN` auf SERVO MODUL, oder Modulsignal EIN in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der Einschaltkarte binnen 10s |
+| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: MODULSIGNAL EIN` auf SERVO MODUL, oder Signal einschalten in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der Einschaltkarte binnen 10s |
 
 Die EIN von SERVO MODUL (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls

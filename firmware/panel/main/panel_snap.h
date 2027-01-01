@@ -75,6 +75,7 @@ typedef struct {
     /** @brief The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
     uint8_t       armed_roles;
     bool          arm_wanted;  /**< armed, or an arm waiting: arming_link_needed() */
+    bool          iomcu_safe;  /**< arming_reads_safe(), for the band's word */
     uint32_t      arm_gen;     /**< which arm, for the render side's ack */
     /** @brief The stamp of the newest ARM refused (arming_refused_ask()),
      *         for the screen still waiting on it. */

@@ -128,7 +128,7 @@ file names.
 | HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | the button |
 | DISARM | SERVO AUS, MOTOR AUS | the button |
 | ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | the band; SIGNAL EIN for both roles at once |
-| SAFE | SICHER | the band, while the link is up, every supply is read as off, no fault stands, no programming port is held and the servo node's rail and ports are off (`ui_band_all_off()`) |
+| SAFE | SICHER | the band, while the link is up, every supply is read as off, no fault stands, no programming port is held and on the servo node the rail and the ports are off, the rail is below 500mV and no STOP or fault stands (`ui_band_all_off()`) |
 | SAFE | SIGNAL AUS | the band in every other state without pulses: a supply is on, or something was not read |
 
 The servo node's screen follows the same rule for its own rail and ports
@@ -137,7 +137,7 @@ change no hold, no STOP and no output.
 
 `tools/check_literals.py` finds one of the English words in a C literal that
 a screen draws, `tools/check_texts.py` one in a German text or a German page,
-and `tools/state_words.py`, part of the same check, holds SICHER to 5 named
+and `tools/state_words.py`, part of the same check, holds SICHER to 3 named
 entries of the tables and finds "Halte EIN", which means "stop".
 
 ## Glossary

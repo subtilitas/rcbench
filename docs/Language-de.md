@@ -134,7 +134,7 @@ Register, die Konsole, die Log-Spalten und die Dateinamen.
 | HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | die Taste |
 | DISARM | SERVO AUS, MOTOR AUS | die Taste |
 | ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | das Statusband; SIGNAL EIN bei beiden Rollen zugleich |
-| SAFE | SICHER | das Statusband, solange die Verbindung steht, jede Versorgung als aus gelesen ist, kein Fehler ansteht, kein Programmierport belegt ist und Schiene und Ports des Servo Moduls aus sind (`ui_band_all_off()`) |
+| SAFE | SICHER | das Statusband, solange die Verbindung steht, jede Versorgung als aus gelesen ist, kein Fehler ansteht, kein Programmierport belegt ist und am Servo Modul Schiene und Ports aus sind, die Schiene unter 500mV liegt und weder STOP noch Fehler ansteht (`ui_band_all_off()`) |
 | SAFE | SIGNAL AUS | das Statusband in jedem anderen Zustand ohne Pulse: eine Versorgung ist an, oder etwas wurde nicht gelesen |
 
 Der Bildschirm des Servo Moduls folgt derselben Regel für die eigene Schiene
@@ -144,7 +144,7 @@ sagt SIGNAL AUS. Die Wörter ändern kein Halten, kein STOP und keinen Ausgang.
 `tools/check_literals.py` findet eines der englischen Wörter in einem
 C-Literal, das ein Bildschirm zeichnet, `tools/check_texts.py` eines in einem
 deutschen Text oder auf einer deutschen Seite. `tools/state_words.py`, Teil
-derselben Prüfung, lässt SICHER nur in 5 benannten Einträgen der Tabellen zu
+derselben Prüfung, lässt SICHER nur in 3 benannten Einträgen der Tabellen zu
 und findet "Halte EIN", denn das heißt "halte an".
 
 ## Glossar

@@ -95,9 +95,10 @@ Ein Neustart durch diesen Watchdog druckt `reset LOOP_WATCHDOG` auf der
 Konsole des IOmcu ([Inbetriebnahme des Links](Bringup-de.md)) und setzt
 das STATUS-Fault-Bit 7 (`LINK_FAULT_WATCHDOG`, Link-Protokoll 4.39) bis zu
 einem CLEAR. Das Panel behandelt das Bit beim ersten Lesen, das es zeigt,
-als Fehler: SERVO, MOTOR und der Ausgang des Netzteils gehen aus,
+als Fehler: SERVO und MOTOR sind mit dem Neustart ohne Pulse, der Ausgang des
+Netzteils geht erst danach aus,
 die Leiste zeigt `FEHLER 80` und das Alarmband
-`DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`. Das Bit geht mit dem nächsten Einschalten, mit
+`DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`. Das Bit geht mit dem nächsten Einschalten, mit
 FAILSAFE LÖSEN beim Halten von EIN + START oder mit dem Lösen von STOP. Der
 16,7s-Timer des Boot-ROM bei einem nicht gekauften Update und ein über USB
 angeforderter Neustart setzen es nicht.

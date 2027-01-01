@@ -302,6 +302,8 @@ typedef struct {
                                 from its start to its end, rail on or off */
     bool       sup_off;    /**< SUPPLY reads the PD mini's output as off, or no PD mini is
                                 enabled; false while it is on, may be on or is silent */
+    bool       arm_idle;   /**< the policy's switch is SAFE and no card waits: no ARM under way */
+    bool       no_fault;   /**< STATUS FAULTS and POWER TRIPPED read 0 */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
                                 ON is under way, whatever the other pages hold: the splash
                                 ends (node_srv_spl.h) */
@@ -558,12 +560,18 @@ typedef enum {
  */
 const char *nss_text(int id, uint8_t lang);
 
+/** @brief Below this a measured rail is no supply, mV: the panel's
+ *         BAND_SUPPLY_NODE_OFF_MV. */
+#define NSS_RAIL_OFF_MV 500u
+
 /**
  * @brief Whether everything on the node is off as read: SAFE, the IOmcu's
  *        pages read, no STOP and no lost panel latched, the rail off with no
  *        RAIL ON under way, no port on, none held by a programming session
- *        and the PD mini's output off, whoever switched it on.  The pill's
- *        word alone follows it: no hold, no STOP and no output reads it.
+ *        and the PD mini's output off, whoever switched it on; no ARM under
+ *        way, no fault, no trip, and the rail below NSS_RAIL_OFF_MV.  The
+ *        pill's word alone follows it: no hold, no STOP and no output reads
+ *        it.
  *
  * PORT_ON reads 0 on board 3 too once the rail is off, with the port
  * switches and without them (power_port_on() of power_page.h): a port that

@@ -54,7 +54,8 @@ Servo](FirstServo-de.md). So bleibt beides angemeldet.
 4. ![LIVE vor dem Einschalten: 1 zeigt auf SICHER, 2 auf J2-2 bei ZIEL, 3 auf die grüne Taste MOTOR EIN](img/de/first-motor-arm.png)
 
    **Einschalten:** Oben steht SICHER: An der RCbench ist alles aus. Der Akku am
-   Regler zählt nicht dazu. Halte unten MOTOR EIN 2 Sekunden. Oben steht dann
+   Regler zählt nicht dazu. Steht dort SIGNAL AUS, tippe darauf: Der Kasten
+   nennt mögliche Gründe. Halte unten MOTOR EIN 2 Sekunden. Oben steht dann
    rot MOTOR EIN. Der Regler bekommt Gas 0 und bestätigt das meist mit Tönen.
    Warte sie ab.
 5. ![LIVE, eingeschaltet: 1 zeigt auf MOTOR EIN, 2 auf den Balken GAS, 3 auf MOTOR AUS, 4 auf STOP](img/de/first-motor-live.png)

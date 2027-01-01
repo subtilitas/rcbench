@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "heartbeat.h"
+#include "link_pages_status.h"
 #include "mstime.h"
 
 /* The window outlasts the IOmcu's ceiling twice over, so its monitor has
@@ -395,6 +396,13 @@ arming_quiet_t arming_exchange_unanswered(arming_t *a, bool link_up,
 bool arming_link_needed(const arming_t *a, bool bank_armed)
 {
     return a != NULL && (bank_armed || a->armed || a->arming);
+}
+
+bool arming_reads_safe(const arming_t *a, bool bank_armed,
+                       bool disarm_pending, bool state_read, uint16_t state)
+{
+    return a != NULL && !arming_link_needed(a, bank_armed) && !disarm_pending
+           && state_read && state != (uint16_t)LINK_STATE_ARMED;
 }
 
 bool arming_link_lost(arming_t *a, bool bank_armed)

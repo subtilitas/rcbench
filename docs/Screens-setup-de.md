@@ -153,7 +153,7 @@ enden mit ihren seltenen Zeilen unter einer 34px hohen Überschrift:
 | WIRELESS, IMU | 13, dazu Letzter Fehler, solange es einen gibt | ERWEITERT | Frames, C6-Version, IMU-Rate, IMU-Algorithmus, IMU-Filter, IMU-Einschwingzeit, IMU-Genauigkeit |
 | WIRELESS, WINKELMODUL | 14 | ERWEITERT | Modul-Filter, Modul-Einschwingzeit, Modul-Genauigkeit |
 
-SERVO MODUL auf WIRELESS hat 15 Zeilen und keine Überschrift: Modulsignal AUS wirkt
+SERVO MODUL auf WIRELESS hat 15 Zeilen und keine Überschrift: Signal ausschalten wirkt
 beim Drücken und steht zuletzt, damit kein Ziehen zu einer Zeile darunter auf
 ihm beginnt. Jede andere Liste hat höchstens 12 Zeilen.
 
@@ -1464,8 +1464,8 @@ Port-EIN ab
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| Modulsignal EIN | `2s: SIGNAL EIN`, `AM MODUL HALTEN` | | 2s Halten schreibt SRV_ARM an das Modul, das seine Einschaltkarte öffnet ([Die Einschaltkarte](Nodes-servo-de.md#die-einschaltkarte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal nach den Regeln des Moduls ein und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort ein, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
-| Modulsignal AUS | | | Tippen schaltet die Pulse sofort aus, kein Halten; die Schiene bleibt |
+| Signal einschalten | `2s: SIGNAL EIN`, `AM MODUL HALTEN` | | 2s Halten schreibt SRV_ARM an das Modul, das seine Einschaltkarte öffnet ([Die Einschaltkarte](Nodes-servo-de.md#die-einschaltkarte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal nach den Regeln des Moduls ein und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort ein, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
+| Signal ausschalten | | | Tippen schaltet die Pulse sofort aus, kein Halten; die Schiene bleibt |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `SIGNAL EIN` (oder
@@ -1475,7 +1475,7 @@ in Gelb bei ausgeschalteter Schiene, dann die Sicht des Moduls auf das Panel:
 `VERBUNDEN` in Grün, `STANDALONE`, `PANEL WEG` und `STOP` in Gelb. Die Wörter
 sind die des Moduls auf seinem eigenen Bildschirm.
 
-![Dasselbe Modul bei MODULSIGNAL AUS, gezogen bis Modulsignal EIN und Modulsignal AUS](img/de/setup-wireless-srv-arm.png)
+![Dasselbe Modul bei MODULSIGNAL AUS, gezogen bis Signal einschalten und Signal ausschalten](img/de/setup-wireless-srv-arm.png)
 
 Ein am Panel abgelehntes Einschalten sagt im Band warum:
 `MODULSIGNAL GEHT NICHT AN, GESTOPPT: DRÜCKE STOP, HALTE IHN 2s, DANN SCHALTE NEU EIN`
@@ -1493,7 +1493,7 @@ ein Modul, das ein AUS ablehnt und den Ausgang weiter ein zeigt, liest
 `SERVO MODUL LEHNTE EIN AUS AB: ALLES AUS. TRENNE SEINE VERSORGUNG, WENN NOCH EINER AN IST`;
 ein Modul, das ein AUS 1000ms nicht annimmt, liest
 `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS`
-oder nennt seine Ports, und Modulsignal EIN zeigt
+oder nennt seine Ports, und Signal einschalten zeigt
 `AUS NICHT GENOMMEN: TRENNE DIE VERSORGUNG`, bis es das AUS annimmt ([Ein AUS,
 das das Modul nicht
 annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)); das Log des
@@ -5488,7 +5488,7 @@ nennt den Grund im Band:
 
 | Bedingung | Text |
 | --- | --- |
-| SERVO, MOTOR oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SICHER: Schalte SERVO, MOTOR und alle Versorgungen aus.` |
+| SERVO, MOTOR oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur, wenn alles aus ist: Schalte SERVO, MOTOR und alle Versorgungen aus.` |
 | ein IOmcu vor Protokoll 4.61 | `Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.` |
 | keine Verbindung oder das Logic-Analyser-Image | `Die Carrier-Version steht im IOmcu, und er antwortet nicht: Prüfe das CAN-Kabel.` |
 

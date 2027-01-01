@@ -90,7 +90,7 @@ MOTOR EIN schaltet die gesamte Gruppe der Gasausgänge ein, auch Pins, die hier 
 
 1. Halte MOTOR EIN 2s. Die Füllung geht von Grün nach Rot über. Am Ende des Übergangs geht der MOTOR an. Lässt du früher los, ändert sich der Zustand nicht, und das Alarmband zeigt `Halte 2s, um einzuschalten.`.
 2. Ziehe den Gasregler. Er folgt dem Weg des Fingers und springt nicht zur Stelle, an der du aufsetzt. `-1` und `+1` ändern den Wert um einen Prozentpunkt.
-3. Tippe auf MOTOR AUS oder drücke STOP, um den Lauf zu beenden. Beide stoppen den Ausgang sofort, ohne Rampe, und setzen Gas auf 0%.
+3. Tippe auf MOTOR AUS oder drücke STOP, um den Lauf zu beenden. Beide stoppen den Ausgang sofort, ohne Rampe, und setzen Gas auf 0%. Bei MOTOR AUS bleiben ESC-Akku und Netzteil an.
 
 Bei MOTOR EIN lautet die Beschriftung der Grafik `TELEMETRIE LIVE`; am rechten Rand steht `JETZT`. MOTOR EIN erscheint gesperrt, solange die [Servoprogrammierung](servo-programmer.md) einen Port belegt.
 

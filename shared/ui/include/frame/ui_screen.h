@@ -525,6 +525,12 @@ typedef struct {
     bool     link_up;  /**< the link to the IOmcu is up */
     bool     armed;  /**< the bench is armed */
     /**
+     * @brief The IOmcu's last STATUS of this link reads not ARMED, and no
+     *        ARM and no DISARM is under way (arming_reads_safe()).  Only the
+     *        German SICHER asks for it (ui_band_all_off()).
+     */
+    bool     iomcu_safe;
+    /**
      * @brief An operator's STOP is latched and the panel withholds the
      * heartbeat (arming_held()).  The armed chip reads STOP, STOP reads STOPPED -
      * HOLD 2s TO RESET, and a DOWN on STOP starts the reset's hold

@@ -2020,15 +2020,15 @@
     {
      "id": "ALERT_IOMCU_WATCHDOG",
      "en": "THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS",
-     "de": "DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES"
+     "de": "DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES"
     }
    ],
    "from": null,
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-hing-und-startete-neu-alles-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-hing-und-startete-neu-alles-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-hing-und-startete-neu-pulse-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-hing-und-startete-neu-pulse-aus-schalte-neu-ein-kommt-es-wieder-melde-es",
    "en": {
     "title": "`THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`",
     "see": "this line in the alert band, with `FAULT 80` in the band.",
@@ -2041,9 +2041,9 @@
     "more": "[IOmcu loop watchdog](https://github.com/subtilitas/rcbench/wiki/Safety#iomcu-loop-watchdog)"
    },
    "de": {
-    "title": "`DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`",
+    "title": "`DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`",
     "see": "diese Zeile im Alarmband, mit `FEHLER 80` im Band.",
-    "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus: SERVO, MOTOR und der Ausgang des Netzteils. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
+    "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. SERVO und MOTOR bekommen keine Pulse mehr, der Ausgang des Netzteils geht erst danach aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
     "do": "Schalte neu ein, um weiterzumachen.",
     "steps": [
      "Halte SERVO EIN oder MOTOR EIN 2s. Der Fehler geht mit dem nächsten Einschalten, mit dem FAILSAFE LÖSEN von SERVO EIN + START oder mit dem Lösen von STOP.",
