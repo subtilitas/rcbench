@@ -894,12 +894,14 @@ typedef struct {
 #define RCNODE_SF_OFFS_SHIFT 14u     /**< the lower one's place */
 /** @} */
 
-/** @brief RCNODE_T_SRV port_on's bit 14 on the wire, rcnode_srv_t's sup_off:
- *         board 3's PD mini is off as read, its output, its enable and its
- *         answer.  Clear while it is on, may be on, is held by a port, is
- *         being rewired or does not answer, and while its page is not read or
- *         the IOmcu is lost.  Clear with board 4, which has no PD mini, and
- *         from an older node: clear with board 3 is not known, never on. */
+/**
+ * @brief Bit 14 of RCNODE_T_SRV's bytes 18-19: board 3's PD mini is off as read.
+ *
+ * rcnode_srv_t's sup_off.  Clear while the PD mini is on, may be on, is held
+ * by a port, is being rewired or does not answer, and while its page is not
+ * read or the IOmcu is lost.  Clear with board 4, which has no PD mini, and
+ * from an older node: clear with board 3 is on or not known.
+ */
 #define RCNODE_SRV_PORT_SUP_OFF 0x4000u
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
