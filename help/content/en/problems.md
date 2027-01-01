@@ -1987,18 +1987,19 @@ Problem 101
 
 **More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)
 
-### The browser page does not show the latest logs
+### The browser page does not show the run you look for
 
 Problem 102
 
-**What you see:** the right pane shows `USER/LOGS`, without the run you look for.
+**What you see:** neither column of the page lists the run, or a folder you opened earlier is shown.
 
-**Why:** `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.
+**Why:** The left column opens on the Auto log folder (`BENCH/LOGS`), the right one on the User log folder (`USER/LOGS`), each with its newest log selected. The runs of a servo with a label are in neither: they are in the servo's folder in `Servos`. A browser tab keeps the folders opened in it.
 
 **What to do:**
 
-1. In the left pane open `BENCH`, then `LOGS`. The first tap selects a folder, the second opens it.
-2. To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to `USER/LOGS`.
+1. Tap RESCAN.
+2. For a servo with a label, tap the button with the folder's name until it shows the name of the card. Open `Servos`, then the folder with the servo's label. The first tap selects a folder, the second opens it.
+3. To see both log folders again, type the panel's address in a new tab.
 
 **More:** [Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-which-logs-are-written-and-where)
 

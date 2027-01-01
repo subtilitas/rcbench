@@ -26,8 +26,10 @@ Scripting, under /__mock/ and outside every guard and the request log:
 
   POST /__mock/reset   JSON {"lang": "en"|"de", "writes": "OPEN"|"HOLD"|"OFF",
                        "window": bool, "armed": bool, "logging": bool,
-                       "busy": [path, ...]} sets the state, rebuilds the card
-                       and clears the log.
+                       "busy": [path, ...], "user_logs": P, "auto_logs": P,
+                       "mount": N, "logs": N} sets the state, rebuilds the
+                       card, with "logs" of its 45 LOGnnn.CSV, and clears
+                       the log.
   POST /__mock/put     JSON {"path": P, "text": T}: the panel writes file P.
   GET  /__mock/read?path=P   the bytes of file P; 404 when there is none.
   GET  /__mock/tree    JSON {"dirs": [...], "files": {path: size}}.
@@ -500,6 +502,22 @@ def rank(e: dict) -> tuple:
     return (not e["d"], fold(e["n"]), e["n"])
 
 
+def newest_of(ents: list[dict]) -> str:
+    """The newest log of a folder (fm_tree_t.newest, log_name_rank).
+
+    Args:
+        ents: The folder's list entries.
+
+    Returns:
+        The name of the run log or report with the highest number, of two
+        with one number the first by name; "" when the folder holds none.
+    """
+    runs = [(-int(m.group(2)), fold(e["n"]), e["n"]) for e in ents
+            if not e["d"] and (m := RUN_NAME.fullmatch(e["n"]))
+            and int(m.group(2)) >= 1]
+    return min(runs)[2] if runs else ""
+
+
 def place_of(dirpath: str, name: str, is_dir: bool) -> str:
     """The place of an entry (fm_place_of).
 
@@ -546,6 +564,8 @@ class State:
         self.window = False
         self.armed = False
         self.logging = False
+        self.user_logs = USER_LOGS
+        self.auto_logs = AUTO_LOGS
         self.busy: set[str] = set()
         self.mount = 1
         self.log: list[dict] = []
@@ -563,8 +583,11 @@ class State:
         """
         return f"report_{self.lang}_{how}.txt"
 
-    def fixture(self) -> Card:
+    def fixture(self, logs: int = 45) -> Card:
         """The card the tests start from.
+
+        Args:
+            logs: How many LOGnnn.CSV stand in the User log folder.
 
         Returns:
             The card: the bench's folders, a root file, and the User log
@@ -591,7 +614,7 @@ class State:
             USER_LOGS + "/ATEST002.TXT":
                 (self.pages / self.report_name("fail")).read_bytes(),
         }
-        for n in range(3, 48):
+        for n in range(3, 3 + logs):
             files[f"{USER_LOGS}/LOG{n:03d}.CSV"] = (
                 b"t_ms,volt,amp\n" + b"".join(
                     f"{k * 100},{6.0 - k * 0.01:.2f},{0.5 + k * 0.01:.2f}\n"
@@ -628,9 +651,12 @@ class State:
         self.window = bool(opts.get("window", False))
         self.armed = bool(opts.get("armed", False))
         self.logging = bool(opts.get("logging", False))
+        self.user_logs = opts.get("user_logs", USER_LOGS)
+        self.auto_logs = opts.get("auto_logs", AUTO_LOGS)
         self.busy = set(opts.get("busy", []))
+        self.mount = int(opts.get("mount", 1))
         self.log = []
-        self.card = self.fixture()
+        self.card = self.fixture(int(opts.get("logs", 45)))
 
     def text(self, tid: str, de: bool) -> str:
         """A text of ui_text.def in a language.
@@ -696,7 +722,7 @@ class State:
             "card": {"mounted": True, "mount": self.mount, "name": "RCBENCH",
                      "total": CARD_BYTES, "free": CARD_BYTES - used},
             "page": PAGE_MAX, "file_max": FILE_MAX, "lines_max": LINES_MAX,
-            "user_logs": USER_LOGS}
+            "user_logs": self.user_logs, "auto_logs": self.auto_logs}
 
     def version(self) -> str:
         """The firmware version the page is built with.
@@ -1058,7 +1084,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         q = query_of(query)
         path = decode_path(q.get("path", ""))
         go = q.get("go", "first")
-        if go not in ("first", "next", "prev", "last", "same"):
+        if go not in ("first", "next", "prev", "last", "same", "newest"):
             raise Refused("REQUEST")
         if q.get("key_dir", "0") not in ("0", "1"):
             raise Refused("REQUEST")
@@ -1097,10 +1123,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if hi == lo and total > 0:
             # Nothing on the page's side of its key: the first or last page.
             lo, hi = take("first" if go == "prev" and key else "last", None)
+        newest = newest_of(ents) if go == "newest" else ""
+        if newest:
+            # The page of the pages NEXT steps through that holds it.
+            at = next(i for i, e in enumerate(ents)
+                      if e["n"] == newest and not e["d"])
+            lo = at - at % PAGE_MAX
+            hi = min(total, lo + PAGE_MAX)
         page = ents[lo:hi]
         self.json(200, {"path": found[0], "mount": self.st.mount,
                         "ahead": lo, "total": total, "unlisted": unlisted,
                         "prev": lo > 0, "next": lo + len(page) < total,
+                        **({"newest": newest} if go == "newest" else {}),
                         "entries": page})
 
     def entry(self, q: dict[str, str]) -> tuple[str, bool, str]:

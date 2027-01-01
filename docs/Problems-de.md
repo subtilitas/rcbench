@@ -2326,20 +2326,25 @@ Problem 101
 - **Mehr:** [Die Meldungen der Karte in einem
   Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)
 
-### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
+### Die Browserseite zeigt den gesuchten Lauf nicht
 
 Problem 102
 
-- **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du
-  suchst.
-- **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von
-  LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR
-  und Netzteil liegen in `BENCH/LOGS`.
+- **Was du siehst:** Der Lauf steht in keiner der beiden Spalten, oder die
+  Seite zeigt einen Ordner, den du vorher geöffnet hast.
+- **Warum:** Die linke Spalte öffnet im Ordner Auto-Aufzeichnungen
+  (`BENCH/LOGS`), die rechte im Ordner Testaufzeichnungen (`USER/LOGS`). In
+  jeder ist die neueste Aufzeichnung gewählt. Die Läufe eines Servos mit
+  Etikett liegen in keinem von beiden, sondern im Ordner des Servos in
+  `Servos`. Ein Tab im Browser behält die Ordner, die du darin geöffnet hast.
 - **Was du tust:**
-  1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt
-     einen Ordner, das zweite öffnet ihn.
-  2. Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner
-     Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.
+  1. Tippe auf AKTUALISIEREN.
+  2. Bei einem Servo mit Etikett tippe auf die Taste mit dem Ordnernamen, bis
+     sie den Namen der Karte zeigt. Öffne `Servos`, dann den Ordner mit der
+     Nummer vom Etikett. Das erste Tippen wählt einen Ordner, das zweite öffnet
+     ihn.
+  3. Willst du wieder beide Log-Ordner sehen, gib die Adresse des Panels in
+     einem neuen Tab ein.
 - **Mehr:** [Welche Logs geschrieben werden, und
   wohin](Screens-setup-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)
 

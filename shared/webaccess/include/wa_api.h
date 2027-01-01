@@ -20,9 +20,13 @@
  *
  * A page of a folder holds up to FM_PAGE_MAX entries, folders first, then
  * names with case folded (fm_tree.h).  G is first (the default), next,
- * prev, last or same.  next, prev and same name the page by the entry at
- * its edge: N, the name, and D, 1 for a folder.  next reads the page after
- * N, prev the page before it, same the page from N on.  Each answer carries
+ * prev, last, same or newest.  next, prev and same name the page by the
+ * entry at its edge: N, the name, and D, 1 for a folder.  next reads the
+ * page after N, prev the page before it, same the page from N on.  newest
+ * reads the page that holds the folder's newest log, the run log or report
+ * with the highest number (FM_GO_NEWEST), and its answer names it in
+ * "newest"; with no such file it is the first page and "".  Each answer
+ * carries
  * the mount number it was read from; a file or an INFO asked with
  * mount=M is refused with CARD_GONE when another card is in the slot since.
  *
@@ -211,6 +215,7 @@ typedef struct {
     wa_writes_t writes;   /**< SETUP's Browser writes                      */
     bool window;          /**< WA_WRITES_HOLD: the hold opened writes      */
     const char *user_logs; /**< USER LOG FOLDER; NULL or "" the default    */
+    const char *auto_logs; /**< AUTO LOG FOLDER; NULL or "" the default    */
 } wa_api_status_t;
 
 /**
@@ -302,8 +307,9 @@ const char *wa_api_text(wa_api_err_t e, bool de);
 void wa_api_error_json(wa_out_t *o, wa_api_err_t e, bool de);
 
 /**
- * @brief /api/status's body.  "user_logs" is the User log folder, where
- *        FILES opens its right pane.  "writes" is "open" or "closed",
+ * @brief /api/status's body.  "auto_logs" and "user_logs" are the log
+ *        folders, where the page opens its left and its right pane.
+ *        "writes" is "open" or "closed",
  *        "why" the first reason a write is refused now (the gate's word,
  *        WRITES_OFF, WRITES_HOLD) or "", "why_text" its sentence, and
  *        "mode" the setting: OPEN, CODE, HOLD or OFF.  With CODE the

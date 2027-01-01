@@ -2,7 +2,8 @@
 
 gen_build_pictures.py draws them.  Each is a screen of docs/img and docs/img/de
 that tools/render_ui.py writes, with numbers and one line for each number
-below; first-receiver-path is drawn, and first-logs-card stands on a render.
+below; web-logs, the page in the browser, is written by
+test/web/pictures.spec.ts.  first-receiver-path is drawn, and first-logs-card stands on a render.
 
 SPDX-License-Identifier: MIT
 """
@@ -205,13 +206,18 @@ MARKS = {
         ((1092, 104), (510, 104)), ((1092, 160), (430, 160)),
         ((1092, 216), (648, 216)), ((1092, 272), (430, 272)),
         ((-68, 514), (16, 514)))),
+    "first-logs-download": ("web-logs", (
+        ((-68, 308), (16, 308)), ((1092, 36), (1008, 36)),
+        ((249, 560), (249, 470)))),
     "first-receiver-live": ("analyser-rbmod", (
         ((1092, 108), (1004, 108)), ((-68, 189), (15, 189)),
         ((315, -42), (309, 180)))),
 }
-# The first number where the arrow passes the German band at another place:
-# between LINK and BENCH, which SICHER moves to the left.
-FIRST_DE = {"first-logs-peak": ((550, -42), (550, 90))}
+# The numbers whose arrow passes the German screen at another place: between
+# LINK and BENCH, which SICHER moves to the left, and between the buttons of
+# the page in the browser.
+MARKS_DE = {"first-logs-peak": {0: ((550, -42), (550, 90))},
+            "first-logs-download": {2: ((307, 560), (307, 470))}}
 
 TEXTS = {
     "de": {
@@ -231,6 +237,11 @@ TEXTS = {
             ("IP-Adresse:", "im Browser oben eintippen."),
             ("Zugangscode:", "auf der Seite im Browser eingeben."),
             ("WLAN AUS", "antippen, wenn du fertig bist."))),
+        "first-logs-download": ("Die Messung herunterladen", (
+            ("Deine Messung:", "die neueste ist schon markiert."),
+            ("Rechts", "stehen die Ergebnisse von TEST und LIMIT RUN."),
+            ("HERUNTERLADEN", "antippen. Die Datei ist auf dem "
+             "Computer."))),
         "first-receiver-live": ("Der Empfänger läuft", (
             ("LIVE", "in Grün heißt: Das Signal vom Sender kommt an."),
             ("Die Linie", "zeigt, wie sich der Kanal bewegt hat."),
@@ -253,6 +264,10 @@ TEXTS = {
             ("IP address:", "type it at the top of the browser."),
             ("Access code:", "enter it on the page in the browser."),
             ("WI-FI OFF:", "tap it when you are done."))),
+        "first-logs-download": ("Download the measurement", (
+            ("Your measurement:", "the newest is marked already."),
+            ("On the right", "are the results of TEST and LIMIT RUN."),
+            ("DOWNLOAD:", "tap it. The file is on the computer."))),
         "first-receiver-live": ("The receiver works", (
             ("LIVE", "in green means: the transmitter's signal arrives."),
             ("The line", "shows how the channel has moved."),
@@ -265,8 +280,9 @@ def glance(what, lang):
     """A screen with its numbers and the line of each number below."""
     title, rows = TEXTS[lang][what]
     name, marks = MARKS[what]
-    if lang == "de" and what in FIRST_DE:
-        marks = (FIRST_DE[what], *marks[1:])
+    if lang == "de":
+        other = MARKS_DE.get(what, {})
+        marks = tuple(other.get(n, m) for n, m in enumerate(marks))
     k = 1.25
     top = 160 if any(disc[1] < 0 for disc, _ in marks) else 90
     low = 30 if any(disc[1] > 570 for disc, _ in marks) else 0

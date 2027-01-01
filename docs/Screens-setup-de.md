@@ -2551,9 +2551,14 @@ Karte nur, so weit [Schreiben per Browser](#schreiben-per-browser) es
 erlaubt. Jede
 Spalte ist ein Ordner, bis zu 48 Einträge je Seite, Ordner zuerst, dann
 Namen ohne Rücksicht auf Groß- und Kleinschreibung. Die linke Spalte öffnet
-im Stammverzeichnis der Karte, die rechte im Ordner Testaufzeichnungen (vorgegeben
-`USER/LOGS`). Der Browser merkt sich beide Ordner für seinen Tab, solange dieselbe Karte
-im Slot steckt. Nach einem Kartenwechsel öffnen beide Spalten wieder an
+im Ordner Auto-Aufzeichnungen (vorgegeben `BENCH/LOGS`), die rechte im Ordner Testaufzeichnungen (vorgegeben
+`USER/LOGS`). In jeder ist die neueste Aufzeichnung gewählt, auf welcher Seite sie auch steht, und die linke Spalte ist
+die aktive: HERUNTERLADEN holt so die neueste Aufzeichnung der Läufe von SERVO, MOTOR und Netzteil. Die neueste ist
+das Lauf-Log oder der Bericht mit der höchsten Nummer, wie in LOGS. Nennen beide Einstellungen denselben Ordner,
+öffnet die linke Spalte im Stammverzeichnis. Ein Ordner, den es auf der Karte noch nicht gibt, zeigt
+`Dieser Ordner ist nicht auf der Karte: Tippe auf AKTUALISIEREN.`, bis AKTUALISIEREN ihn findet. Der Browser merkt sich beide Ordner für seinen Tab, solange dieselbe Karte
+im Slot steckt; eine Spalte, in der keine Zeile, keine Seite und kein Ordner angetippt wurde, wählt beim
+erneuten Laden der Seite wieder ihre neueste Aufzeichnung. Nach einem Kartenwechsel öffnen beide Spalten wieder an
 diesen Ausgangsorten.
 
 - Die oberste Zeile einer Spalte ist der Pfad ihres Ordners auf einer
@@ -2567,14 +2572,15 @@ diesen Ausgangsorten.
   (`WIRD GESCHRIEBEN`, `GESPERRT`, `FEST`).
 - Ein Klick oder ein Tipp wählt eine Zeile und macht ihre Spalte zur
   aktiven, mit dem Akzentrahmen. Ein zweiter Tipp, ein Doppelklick oder
-  Enter ist ÖFFNEN.
+  Enter ist ÖFFNEN. Der erste Tipp auf die Zeile, die die Seite selbst
+  gewählt hat, wählt auch sie nur aus.
 - AKTUALISIEREN, INFO, HERUNTERLADEN und ÖFFNEN, am Fuß des Fensters,
   wirken auf den gewählten Eintrag der aktiven Spalte. Eine Taste, die abgelehnt würde, ist
   gedimmt, und ein Tipp darauf sagt unter den Tasten, warum.
 
 | Taste | Was sie tut |
 |---|---|
-| AKTUALISIEREN | fragt den Zustand des Panels neu und liest dann jede Spalte auf der Seite neu, die sie zeigt; jede Auswahl bleibt auf ihrem Eintrag. [AKTUALISIEREN](Screens-bench-de.md#aktualisieren) in FILES liest seine Seiten ebenso und wählt zusätzlich den neuesten Lauf. Eine seitdem getauschte Karte beginnt beide Spalten wieder im Stammverzeichnis und im Ordner Testaufzeichnungen |
+| AKTUALISIEREN | fragt den Zustand des Panels neu und liest dann jede Spalte auf der Seite neu, die sie zeigt; jede Auswahl bleibt auf ihrem Eintrag. [AKTUALISIEREN](Screens-bench-de.md#aktualisieren) in FILES liest seine Seiten ebenso und wählt zusätzlich den neuesten Lauf. Eine seitdem getauschte Karte beginnt beide Spalten wieder in den beiden Log-Ordnern |
 | INFO | Name, Ordner, Art, Größe oder Einträge, Zeit und Regel des Eintrags wie der INFO-Kasten von FILES; die Zeit ist der Zeitstempel der Karte in der Zone von SETUP > PANEL, `Zeitzone`, `nicht bekannt` für einen Zeitstempel in 1980 |
 | HERUNTERLADEN | die gewählte Datei über `/card/<Pfad>`; auf einem Ordner gedimmt |
 | ÖFFNEN | geht in einen Ordner oder zeigt eine Datei im Betrachter über der Seite. Gedimmt auf einer Datei über 1.048.576 Bytes, einer Datei, die der Logger schreibt, und den Vermerken der Servoprogrammierung, die HERUNTERLADEN trotzdem sendet |
@@ -2786,8 +2792,8 @@ Code nötig; fehlt er, lautet die Antwort 403 mit `CODE`.
 
 | Anfrage | Antwort |
 | --- | --- |
-| `GET /api/status` | JSON (JavaScript Object Notation): Name, Version und Sprache des Panels, `"writes"` `open` oder `closed` mit dem ersten Grund, aus dem ein Schreibzugriff zum Zeitpunkt der Anfrage abgelehnt wird, und seinem Text (`WRITES_OFF`; `ARMED` oder `LOGGING`, solange die Schreibsperre greift; `WRITES_HOLD`; leer, wenn offen) und `"mode"`, die Einstellung (`OPEN`, `CODE`, `HOLD`, `OFF`; bei `CODE` entscheidet der Code jedes Schreibzugriffs), Mount-Nummer, Name, Größe und freie Bytes der Karte, die Grenzen: 48 Einträge je Seite, 1.048.576 Bytes und 65.536 Zeilenenden je Datei, und der Ordner Testaufzeichnungen, den SETUP > SD CARD nennt (vorgegeben `USER/LOGS`) |
-| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: bis zu 48 Einträge des Ordners `P`, Ordner zuerst, dann Namen ohne Rücksicht auf Groß- und Kleinschreibung, wie FILES sie listet. Jeder Eintrag hat Namen, ob er ein Ordner ist, Bytes, Art (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), Platz (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` für `Servos` und den ID-Ordner eines Servos) und ob der Logger ihn schreibt. Dazu die Mount-Nummer, die Einträge vor der Seite, die Summe des Ordners, die nicht gelisteten Einträge und ob davor und danach eine Seite steht. `G` ist `first` (voreingestellt), `last`, `next`, `prev` oder `same`; die letzten drei nennen die Seite über den Eintrag `N` an ihrem Rand, `D` 1 für einen Ordner. |
+| `GET /api/status` | JSON (JavaScript Object Notation): Name, Version und Sprache des Panels, `"writes"` `open` oder `closed` mit dem ersten Grund, aus dem ein Schreibzugriff zum Zeitpunkt der Anfrage abgelehnt wird, und seinem Text (`WRITES_OFF`; `ARMED` oder `LOGGING`, solange die Schreibsperre greift; `WRITES_HOLD`; leer, wenn offen) und `"mode"`, die Einstellung (`OPEN`, `CODE`, `HOLD`, `OFF`; bei `CODE` entscheidet der Code jedes Schreibzugriffs), Mount-Nummer, Name, Größe und freie Bytes der Karte, die Grenzen: 48 Einträge je Seite, 1.048.576 Bytes und 65.536 Zeilenenden je Datei, und die Log-Ordner, die SETUP > SD CARD nennt: `"user_logs"` (vorgegeben `USER/LOGS`) und `"auto_logs"` (vorgegeben `BENCH/LOGS`) |
+| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: bis zu 48 Einträge des Ordners `P`, Ordner zuerst, dann Namen ohne Rücksicht auf Groß- und Kleinschreibung, wie FILES sie listet. Jeder Eintrag hat Namen, ob er ein Ordner ist, Bytes, Art (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), Platz (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` für `Servos` und den ID-Ordner eines Servos) und ob der Logger ihn schreibt. Dazu die Mount-Nummer, die Einträge vor der Seite, die Summe des Ordners, die nicht gelisteten Einträge und ob davor und danach eine Seite steht. `G` ist `first` (voreingestellt), `last`, `newest`, `next`, `prev` oder `same`; die letzten drei nennen die Seite über den Eintrag `N` an ihrem Rand, `D` 1 für einen Ordner. `newest` liest die Seite mit dem Lauf-Log oder Bericht der höchsten Nummer und nennt ihn in `"newest"`; ohne einen ist es die erste Seite und `""`. |
 | `GET /api/info?path=P&dir=D&mount=M&etag=1` | JSON: Größe und FAT-Zeitstempel von `P`, -1 für keinen, und diese Zeit, wie INFO sie zeigt, `2027-01-01 00:00` in der Zone von SETUP > PANEL, `Zeitzone`, leer für einen Zeitstempel in 1980 oder keinen; für einen Ordner (`D` 1) seine Einträge, deren Bytes und die nicht gelisteten Einträge. Mit `etag=1` hat eine Datei auch `"etag"`, die CRC-32, die `/api/file` als ETag gibt, beliebiger Bytes: Das Panel liest dafür die Karte, und die Datei geht nicht über das Netz. `""` für eine Datei über 1.048.576 Bytes, die nicht gelesen wird |
 | `GET /api/file?path=P&mount=M` | die Bytes der Textdatei `P`, wie die Karte sie hält, BOM (Byte Order Mark) eingeschlossen, mit `ETag` (ihre CRC-32, Cyclic Redundancy Check), `X-Rcbench-Eol` (`lf`, `crlf`, `cr` oder `mixed`), `X-Rcbench-Lines` (die Zeilen, wie der Betrachter von FILES sie zählt: ein Zeilenende am Dateiende beginnt keine Zeile, also haben `a\nb\n` und `a\nb` 2 und eine leere Datei 0) und `X-Rcbench-Bom` (1 oder 0) |
 

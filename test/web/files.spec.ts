@@ -23,7 +23,7 @@ const IDS = [
   'SET_LEAVE_TITLE', 'CANCEL', 'P_FM_UPLOAD', 'P_FM_REPLACE',
   'P_FM_REPLACE_Q', 'P_FM_DOWNLOAD', 'P_API_CHANGED', 'P_API_NOT_EMPTY',
   'P_API_ARMED', 'P_API_WRITES_OFF', 'P_API_WRITES_HOLD', 'FM_DELETE_REPORT',
-  'P_UPLOAD', 'P_SIG_SIZE',
+  'P_UPLOAD', 'P_SIG_SIZE', 'FM_READING', 'FM_EMPTY', 'FM_NO_FOLDER',
 ];
 
 const REPORT = 'ATEST001.TXT';
@@ -56,7 +56,10 @@ function fmt(s: string, ...args: (string | number)[]): string {
   return s.replace(/%[sdu]/g, () => String(args[k++]));
 }
 
-type Opts = { writes?: 'OPEN' | 'HOLD' | 'OFF'; window?: boolean; armed?: boolean; logging?: boolean };
+type Opts = {
+  writes?: 'OPEN' | 'HOLD' | 'OFF'; window?: boolean; armed?: boolean; logging?: boolean;
+  auto_logs?: string; user_logs?: string; mount?: number;
+};
 
 /** One browser session of the page in a language, with the card as the tests start from. */
 class Fm {
@@ -161,34 +164,139 @@ class Fm {
   }
 }
 
-/** Resets the mock to a state and language and opens the page. */
-async function open(page: Page, lang: Lang, opts: Opts = {}): Promise<Fm> {
+/** Writes @p n run logs MOTOR001.CSV and up into the Auto log folder of the mock's card. */
+async function motorLogs(n: number, from = 1): Promise<void> {
+  for (let k = from; k <= n; k++) {
+    const path = `BENCH/LOGS/MOTOR${String(k).padStart(3, '0')}.CSV`;
+    const r = await mock.post('/__mock/put', { data: { path, text: `t_ms,rpm\n0,${k}\n` } });
+    expect(r.ok()).toBe(true);
+  }
+}
+
+/** Resets the mock to a state and language, with @p logs run logs in the Auto log folder, and opens the page as a new tab does. */
+async function start(page: Page, lang: Lang, opts: Opts = {}, logs = 0): Promise<Fm> {
   script_errors = [];
   page.on('pageerror', (e) => script_errors.push(e.message));
   const r = await mock.post('/__mock/reset', { data: { lang, ...opts } });
   expect(r.ok()).toBe(true);
+  await motorLogs(logs);
   const fm = new Fm(page, lang);
   await page.goto('/');
-  await expect(fm.rows(0).first()).toBeVisible();
   await expect(fm.rows(1).first()).toBeVisible();
+  await expect(fm.pane(0).locator('.pc')).not.toHaveText(fm.t('FM_READING'));
+  return fm;
+}
+
+/** The page with its left pane stepped up to the card's root, as the tests of one file use it. */
+async function open(page: Page, lang: Lang, opts: Opts = {}): Promise<Fm> {
+  const fm = await start(page, lang, opts);
+  const up = fm.pane(0).locator('.up');
+  await up.click();
+  await expect(up).toHaveText('‹ BENCH');
+  await up.click();
+  await expect(up).toHaveText('RCBENCH');
+  await expect(fm.row(0, 'HELLO.TXT')).toBeVisible();
   return fm;
 }
 
 for (const lang of LANGS) {
   test.describe(`the file manager in ${LANG_NAME[lang]}`, () => {
-    test('the page opens on the card root and the User log folder in the panel language', async ({ page }) => {
+    test('the page opens on both log folders in the panel language, the newest log of each selected', async ({ page }) => {
       const origins = new Set<string>();
       page.on('request', (q) => origins.add(new URL(q.url()).origin));
-      const fm = await open(page, lang);
+      const fm = await start(page, lang, {}, 3);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
-      await expect(fm.rows(0)).toHaveText([/^BENCH/, /^USER/, /^HELLO\.TXT/]);
-      await expect(fm.pane(0).locator('.pc')).toHaveText(fm.t('FM_ENTRIES', 3));
-      await expect(fm.pane(0).locator('.up')).toHaveText('RCBENCH');
+      await expect(fm.pane(0).locator('.up')).toHaveText('‹ BENCH/LOGS');
       await expect(fm.pane(1).locator('.up')).toHaveText('‹ USER/LOGS');
+      await expect(fm.pane(0)).toHaveClass(/ on/);
+      await expect(fm.pane(0).locator('.pc')).toHaveText(fm.t('FM_ENTRIES', 3));
+      await expect(fm.pane(0).locator('tr.sel .n')).toHaveText('MOTOR003.CSV');
+      await expect(fm.pane(1).locator('tr.sel .n')).toHaveText('ATEST002.TXT');
+      const link = page.locator('#fm .bar a.btn');
+      await expect(link).not.toHaveClass(/dim/);
+      await expect(link).toHaveAttribute('href', '/card/BENCH/LOGS/MOTOR003.CSV');
+      // The first tap on the row the page selected keeps the viewer shut.
+      await fm.row(0, 'MOTOR003.CSV').click();
+      await expect(page.locator('.viewer')).toBeHidden();
+      await fm.row(0, 'MOTOR003.CSV').click();
+      await expect(page.locator('.viewer')).toBeVisible();
+      await fm.head('FM_CLOSE').click();
       await expect(fm.bar('LOG_RESCAN')).toBeVisible();
       await expect(fm.bar('LOG_OPEN')).toBeVisible();
       await expect(fm.bar('FM_INFO')).toBeVisible();
       expect([...origins], 'the page loads nothing from elsewhere').toEqual([page.url().replace(/\/$/, '')]);
+    });
+
+    for (const [logs, rows] of [[48, 48], [49, 1], [97, 1]] as const) {
+      test(`of ${logs} logs the newest is selected and in view, on its page of ${rows}`, async ({ page }) => {
+        const fm = await start(page, lang, {}, logs);
+        const name = `MOTOR0${logs}.CSV`;
+        await expect(fm.rows(0)).toHaveCount(rows);
+        await expect(fm.pane(0).locator('tr.sel .n')).toHaveText(name);
+        await expect(page.locator('#fm .bar a.btn')).toHaveAttribute('href', `/card/BENCH/LOGS/${name}`);
+        // Above the buttons at the window's foot, not under them.
+        await expect.poll(async () => {
+          const row = (await fm.row(0, name).boundingBox())!;
+          const bar = (await page.locator('#fm .bar').boundingBox())!;
+          return row.y >= 0 && row.y + row.height <= bar.y + 1;
+        }).toBe(true);
+        if (logs > 48) {
+          await expect(fm.pane(0).locator('.pc')).toHaveText(fm.t('FM_ENTRIES_OF', logs, logs, logs));
+          await fm.pane(0).getByRole('button', { name: fm.t('LOG_PREV'), exact: true }).click();
+          await expect(fm.rows(0)).toHaveCount(48);
+        }
+      });
+    }
+
+    test('an empty Auto log folder selects nothing and a log made since is selected by RESCAN of a missing folder', async ({ page }) => {
+      let fm = await start(page, lang);
+      await expect(fm.pane(0).locator('tr.none')).toHaveText(fm.t('FM_EMPTY'));
+      await expect(page.locator('#fm .bar a.btn')).toHaveClass(/dim/);
+      // A folder the card lacks says so; once it is there RESCAN selects its newest log.
+      await page.evaluate(() => sessionStorage.clear());
+      fm = await start(page, lang, { auto_logs: 'RUNS' });
+      await expect(fm.pane(0).locator('tr.none')).toHaveText(fm.t('FM_NO_FOLDER'));
+      const made = await page.request.post('/api/mkdir', {
+        data: 'path=RUNS&mount=1',
+        headers: { Origin: new URL(page.url()).origin, 'X-Rcbench-Upload': '1', 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      expect(made.status()).toBe(201);
+      await mock.post('/__mock/put', { data: { path: 'RUNS/SERVO004.CSV', text: 't\n' } });
+      await fm.bar('LOG_RESCAN').click();
+      await expect(fm.pane(0).locator('tr.sel .n')).toHaveText('SERVO004.CSV');
+    });
+
+    test('one folder for both settings opens the left pane on the card root', async ({ page }) => {
+      const fm = await start(page, lang, { auto_logs: 'user/logs' });
+      await expect(fm.pane(0).locator('.up')).toHaveText('RCBENCH');
+      await expect(fm.rows(0)).toHaveText([/^BENCH/, /^USER/, /^HELLO\.TXT/]);
+      await expect(fm.pane(0).locator('tr.sel')).toHaveCount(0);
+      await expect(fm.pane(1).locator('.up')).toHaveText('‹ USER/LOGS');
+      await expect(fm.pane(1).locator('tr.sel .n')).toHaveText('ATEST002.TXT');
+    });
+
+    test('the tab keeps its folders over a reload, and another card starts at the log folders', async ({ page }) => {
+      const fm = await open(page, lang);
+      await page.reload();
+      await expect(fm.pane(0).locator('.up')).toHaveText('RCBENCH');
+      await expect(fm.row(0, 'HELLO.TXT')).toBeVisible();
+      // The right pane, where nothing was tapped, selects its newest again.
+      await mock.post('/__mock/put', { data: { path: 'USER/LOGS/LIMIT050.TXT', text: 't\n' } });
+      await page.reload();
+      await expect(fm.pane(1).locator('tr.sel .n')).toHaveText('LIMIT050.TXT');
+      await expect(fm.pane(0).locator('.up')).toHaveText('RCBENCH');
+      // A page turned by hand is kept as it stands.
+      await fm.pane(1).getByRole('button', { name: fm.t('LOG_NEXT'), exact: true }).click();
+      await expect(fm.rows(1).last()).toContainText('NOTES.TXT');
+      await page.reload();
+      await expect(fm.rows(1).last()).toContainText('NOTES.TXT');
+      await expect(fm.pane(1).locator('tr.sel')).toHaveCount(0);
+      const r = await mock.post('/__mock/reset', { data: { lang, mount: 2 } });
+      expect(r.ok()).toBe(true);
+      await motorLogs(2);
+      await page.reload();
+      await expect(fm.pane(0).locator('.up')).toHaveText('‹ BENCH/LOGS');
+      await expect(fm.pane(0).locator('tr.sel .n')).toHaveText('MOTOR002.CSV');
     });
 
     test('a folder of 49 entries is read as a page of 48 and a page of 1', async ({ page }) => {
@@ -206,7 +314,7 @@ for (const lang of LANGS) {
       await right.getByRole('button', { name: fm.t('LOG_PREV'), exact: true }).click();
       await expect(fm.rows(1)).toHaveCount(48);
       const lists = (await fm.log()).filter((r) => r.url.startsWith('/api/list') && r.url.includes('USER/LOGS'));
-      expect(lists.map((r) => r.url.replace(/.*&go=/, 'go=')).filter((u) => u !== 'go=first')).toEqual([
+      expect(lists.map((r) => r.url.replace(/.*&go=/, 'go=')).filter((u) => u !== 'go=newest')).toEqual([
         'go=next&key=LOG047.CSV&key_dir=0',
         'go=prev&key=NOTES.TXT&key_dir=0',
       ]);

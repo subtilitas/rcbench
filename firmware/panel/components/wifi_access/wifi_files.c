@@ -252,10 +252,11 @@ static bool sink_chunk(void *ctx, const void *data, size_t n)
  * @param st    takes them
  * @param pi    the page's name, version and language
  * @param card  room for the card's name, CARD_NAME_MAX bytes
- * @param logs  room for the User log folder, CARD_DIR_MAX bytes
+ * @param user_dir  room for the User log folder, CARD_DIR_MAX bytes
+ * @param auto_dir  room for the Auto log folder, CARD_DIR_MAX bytes
  */
 static void status_now(wa_api_status_t *st, const wa_page_info_t *pi,
-                       char *card, char *logs)
+                       char *card, char *user_dir, char *auto_dir)
 {
     memset(st, 0, sizeof(*st));
     st->name = pi->name;
@@ -276,9 +277,11 @@ static void status_now(wa_api_status_t *st, const wa_page_info_t *pi,
     st->gate = fm_gate(FM_OP_SAVE, &bench);
     st->writes = wifi_write_mode(&st->window);
     taskENTER_CRITICAL(&s_card.mux);
-    memcpy(logs, s_card.user_logs, CARD_DIR_MAX);
+    memcpy(user_dir, s_card.user_logs, CARD_DIR_MAX);
+    memcpy(auto_dir, s_card.auto_logs, CARD_DIR_MAX);
     taskEXIT_CRITICAL(&s_card.mux);
-    st->user_logs = logs;
+    st->user_logs = user_dir;
+    st->auto_logs = auto_dir;
 }
 
 /**
@@ -305,8 +308,9 @@ static esp_err_t answer_json(httpd_req_t *r, api_t kind, wa_api_err_t why,
         wifi_page_info(&pi);
         wa_api_status_t st;
         char card[CARD_NAME_MAX];
-        char logs[CARD_DIR_MAX];
-        status_now(&st, &pi, card, logs);
+        char user_dir[CARD_DIR_MAX];
+        char auto_dir[CARD_DIR_MAX];
+        status_now(&st, &pi, card, user_dir, auto_dir);
         wa_api_status_json(o, &st);
     } else if (kind == API_LIST) {
         wa_api_list_json(&s_room->api, o);

@@ -877,11 +877,13 @@ kein Netz.
 | --- | --- |
 | `test/host/wa_page_dump.c` | ein Host-Programm, das CMake-Target `wa_page_dump`: schreibt die Seite, die `wa_page_main()` baut, auf Englisch und Deutsch, mit den Hervorhebungswörtern und -farben des Panels, dazu die Berichte des Servotests, wie das Panel sie schreibt, mit den Spans, die `text_hl_line()` jeder ihrer Zeilen gibt |
 | `test/host/wa_mock_server.py` | liefert die geschriebene Seite Byte für Byte und beantwortet `/api/status`, `/api/list`, `/api/info`, `/api/file`, `PUT /api/file`, `/api/mkdir`, `/api/rename`, `/api/delete` und `/card/PATH` aus einer Karte im Speicher, mit dem JSON, den Headern, Statuscodes und Ablehnungen von `wa_api.c`, `If-Match` und `If-None-Match` mit 412 und 409 und dem Request-Guard von `wa_guard.c` (Host 421, Origin und `X-Rcbench-Upload` 403, Body-Grenzen von 1MiB für ein PUT und 1.024B für ein Formular 413). Eine Anfrage nach der anderen. Die Reason-Wörter und ihre Status liest er aus `wa_api.c`, die Sätze aus `ui_text.def`. Nur die Python-Standardbibliothek |
-| `test/web/` | Playwright 1.64.0, die Version des Configurators, ein Worker, Chromium: `files.spec.ts` führt 22 Tests auf Englisch und auf Deutsch aus |
+| `test/web/` | Playwright 1.64.0, die Version des Configurators, ein Worker, Chromium: `files.spec.ts` führt 28 Tests auf Englisch und auf Deutsch aus; `pictures.spec.ts` schreibt das Bild der Seite, das [FirstLogs](FirstLogs-de.md) zeigt, in den Ordner, den `WEB_PICTURES` nennt, und wird ohne ihn übersprungen |
 | `test/tools/test_wa_mock_server.py` | pytest-Fälle des Vertrags des Mocks: der Guard, die Statuscodes, die PUT-Prüfungen, das Blättern, die Regeln für Rename, Move und Delete |
 
-Die 22 Tests: Die Seite öffnet auf dem Wurzelordner der Karte und dem User-
-Log-Ordner; ein Ordner mit 49 Einträgen blättert als 48 und 1; ein Bericht
+Die 28 Tests: Die Seite öffnet auf beiden Log-Ordnern, in jedem die neueste
+Aufzeichnung gewählt, mit 3, 48, 49 und 97 Aufzeichnungen; ein leerer und ein
+fehlender Ordner Auto-Aufzeichnungen; ein Ordner für beide Einstellungen; die
+Orte, die ein Tab behält, und eine getauschte Karte; ein Ordner mit 49 Einträgen blättert als 48 und 1; ein Bericht
 wird angezeigt und jede Zeile trägt die Klassen von `text_hl_line()`; eine
 Änderung wird mit `If-Match` gespeichert; ein Speichern über eine geänderte
 Datei bekommt 412 und die Frage nach den ungespeicherten Änderungen, BLEIBEN
