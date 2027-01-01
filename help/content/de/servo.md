@@ -266,7 +266,7 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 
 | Zeile | Text | Bedingung |
 |---|---|---|
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Ein Pfeil: das Halten schaltet es ein |
+| PROG 5V | `PROG 5V AUS: START SCHALTET SIE EIN` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Ein Pfeil: das Halten schaltet es ein |
 | SIGNAL | `ZUERST EINSCHALTEN` | SERVO ist AUS. Ein Pfeil: das Halten schaltet es ein; ein Strich, solange ein anderer Grund das Halten sperrt |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
 | PORT | `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` | PORT ist J1-4 des rbmod-Carriers, und J2-1 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse J2-1 auf OUTPUTS |

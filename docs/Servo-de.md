@@ -349,7 +349,7 @@ Tippen auf die Zeile nennen den ganzen Text
 
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST EINSCHALTEN` genannt: der Puls des Ports braucht PROG 5V und wird nur bei SERVO AUS freigegeben ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
+| PROG 5V | `PROG 5V AUS: START SCHALTET SIE EIN` | `PROG 5V AUS` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST EINSCHALTEN` genannt: der Puls des Ports braucht PROG 5V und wird nur bei SERVO AUS freigegeben ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
 | SIGNAL | `ZUERST EINSCHALTEN` | der Text | SERVO ist AUS. Ein Pfeil: `START SCHALTET EIN`; ein Strich und `--`, solange ein anderer Grund das Halten sperrt |
 | SIGNAL | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
@@ -2686,7 +2686,7 @@ Eine Zeile mit einem Text, der das Halten sperrt, ist rot, auch wenn ein
 anderer ihrer Texte einer ist, den das Halten erledigt: ein Bericht, der
 noch geschrieben wird, steht rot auf SIGNAL, nicht `START SCHALTET EIN`.
 
-Ein Pfeil bei SERVO AUS, vom Halten erledigt: `PROG 5V AUS: START SCHALTET ES EIN`
+Ein Pfeil bei SERVO AUS, vom Halten erledigt: `PROG 5V AUS: START SCHALTET SIE EIN`
 (PROG 5V), `PROGRAMMIEREN: NETZTEIL AUS` (PD MINI, nur solange der INA3221 die
 Schiene unter 3.0V misst: eine Schiene, die bei ausgeschaltetem Ausgang mehr
 misst, wird anderweitig versorgt, und die Zeile ist rot),

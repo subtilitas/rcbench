@@ -231,7 +231,7 @@ dieser Stellen:
 | FUNC beim Start des IOmcu | NONE auf jedem Port; das Panel bittet erneut um SERVO PWM |
 | Gesperrt | SERVO oder MOTOR EIN oder ein Einschalten angefordert, ein Test, ein Sweep oder ein Endlagenlauf, ein Programmer, der einen Port hält |
 | J1-4 bei V2, J1-3 bei V1 | nicht angeboten, solange J2-1 einen PWM-Ausgang trägt: `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`, bei V1 mit J1-3. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, SERVO EIN ebenso |
-| Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: SERVO EIN SCHALTET SIE MIT EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET ES EIN` |
+| Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: SERVO EIN SCHALTET SIE MIT EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET SIE EIN` |
 | Versorgung | die festen 5V von M7 an GPIO 21; die Spannungsstufen eines Servotests erreichen die Servoschienen, nicht den Port, ein Test dort wird also mit `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` abgelehnt |
 | Strom | INA3221 0x40 CH3 misst alle vier Ports zusammen |
 

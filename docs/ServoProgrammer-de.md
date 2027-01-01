@@ -234,7 +234,7 @@ einen Neustart erhalten.
 - Die Ports laufen an den festen 5V von M7 auf GPIO 21. Der Puls des
   Testers geht nur hinaus, solange PROG 5V EIN zeigt; ein
   Endlagenlauf und ein Servotest sagen
-  `PROG 5V AUS: START SCHALTET ES EIN`, solange es aus ist. Die
+  `PROG 5V AUS: START SCHALTET SIE EIN`, solange sie aus ist. Die
   Spannungsstufen eines Servotests erreichen den Port nicht: ein Test auf
   ihm sagt `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN`.
 - Für den Endlagenlauf steht PROG 5V für den PD mini: SUCHEN + PROGRAMMIEREN
