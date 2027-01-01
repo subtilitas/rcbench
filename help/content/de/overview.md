@@ -29,7 +29,7 @@ Das Menü ist die Startseite der RCbench. Tippe auf eine Kachel, um ihre Seite z
 - **STOP**: Ein Druck schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es weiter.
 - **?**: erklärt die Seite, auf der du bist.
 
-Auf einer Kachel steht SIMULIERT? Dann rechnet die Seite mit Beispielwerten, weil ein Teil fehlt oder ausgeschaltet ist. Bei SUPPLY schaltest du dafür das Netzteil frei: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten) zeigt es mit Bildern.
+Auf einer Kachel steht SIMULIERT? Dann rechnet die Seite mit Beispielwerten, weil ein Teil fehlt oder ausgeschaltet ist. Bei SUPPLY schaltest du dafür das Netzteil frei: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten) zeigt es mit Bildern.
 
 ## Genauer
 

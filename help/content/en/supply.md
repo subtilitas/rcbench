@@ -16,7 +16,7 @@ SUPPLY is the built-in supply unit, the PD mini. It makes the adjustable voltage
 2. Push the list up until PD MINI appears. Set PD mini to ON.
 3. Tap SAVE. SIMULATED goes away.
 
-With pictures: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+With pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
 
 ## Apply a voltage yourself
 

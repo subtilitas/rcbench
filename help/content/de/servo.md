@@ -8,7 +8,7 @@ order: 20
 
 ![Die Seite SERVO mit allen Kacheln](view:servo-hub-rbmod)
 
-Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
+Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
 
 ## Wohin mit dem Servo
 

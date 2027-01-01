@@ -71,7 +71,7 @@ option for tinkerers; the bench configurator draws that way.
 
 | Task | Page |
 | --- | --- |
-| Plug in and move the first servo, step by step with pictures | [Your first servo](docs/FirstServo.md) |
+| Plug in and move the first servo, step by step with pictures | [Connect and test a servo](docs/FirstServo.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/): web page with every screen of the panel |
 | Know what stops the outputs | [Safety](docs/Safety.md), [STOP: stop and reset](docs/Stop.md) |
 | Test servos | [Servo procedures](docs/Servo.md) |

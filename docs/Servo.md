@@ -4,7 +4,7 @@
 
 SERVO moves a servo, measures its current and sets servos up.
 
-First time here? [Your first servo](FirstServo.md) shows it with pictures, step by
+First time here? [Connect and test a servo](FirstServo.md) shows it with pictures, step by
 step.
 
 ## Where does the servo go: J1 or J2?
@@ -63,7 +63,7 @@ Modern HV servos need 7.4V or 8.4V, for example. The panel asks twice for that:
 3. Tap the red row PD MINI. HV SERVOS ONLY appears once more: hold for 2s, and the
    voltage is on.
 4. Hold ARM (switch on) for 2s. Go on as on
-   [Your first servo](FirstServo.md#plug-the-servo-in-and-move-it).
+   [Connect and test a servo](FirstServo.md#plug-the-servo-in-and-move-it).
 
 ## What else SERVO does
 
@@ -71,7 +71,7 @@ Modern HV servos need 7.4V or 8.4V, for example. The panel asks twice for that:
 
 | Picture | What you do there |
 | --- | --- |
-| ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Your first servo](FirstServo.md) |
+| ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Connect and test a servo](FirstServo.md) |
 | ![SWEEP with its button SWEEP](img/servo-sweep-first-rbmod.png) | **SWEEP**: the servo runs back and forth on its own. It shows whether the servo runs smoothly. Connector: servo port. [Is the servo healthy?](FirstServo.md#is-the-servo-healthy) |
 | ![TEST before its start](img/servo-test.png) | **TEST**: checks a servo at several voltages one after the other, for example after a gear change, and says whether it passed. Connector: servo port. [Automatic test](#automatic-test) |
 | ![LIMIT RUN before its start](img/servo-limrun-ready.png) | **LIMIT RUN**: finds where an installed servo hits a stop. Connector: servo port. [Installed limit](#installed-mechanical-limit) |

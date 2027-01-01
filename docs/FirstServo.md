@@ -1,4 +1,4 @@
-# Your first servo
+# Connect and test a servo
 
 <sub>**English** · [Deutsch](FirstServo-de.md)</sub>
 
@@ -8,15 +8,16 @@ too. There are two ports to plug it in: J1 and J2.
 
 ![The closed RCbench from the front, on the left the USB-C input for the charger. On the right the ports for servos: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
+It starts with port 2, the **servo port (J2)**: it is there to move and test
+servos and is the left one, seen from the front. The programming port (J1) on its
+right stays free.
+
 ## What you need
 
 - the finished RCbench with its USB-C charger
 - a servo with a servo horn, so that you see it move. It lies loose on the table.
 - the voltage your servo takes. It is on the servo or in the data sheet, for
   example "4.8 to 6V".
-
-The **servo port (J2)** is there to move and test servos. It is the left one, seen
-from the front. The programming port (J1) on its right stays free.
 
 ## Prepare once
 

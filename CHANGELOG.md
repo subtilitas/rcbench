@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: the page for the first movement of a servo is called [Connect and test a servo](docs/FirstServo.md). It starts
+  with what it is for, the picture of the ports and the servo port (J2). The picture names the power supply at the USB-C input.
 - Documentation: [A 4S LiPo as the input](docs/Carrier.md#a-4s-lipo-as-the-input) says that the USB-C board passes the pack's
   voltage on without a limit, measured on one board, and asks for a 5A fuse in the battery cable.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of

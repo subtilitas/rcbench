@@ -2729,7 +2729,7 @@ static bool first_servo_armed(const char *view)
 }
 
 /**
- * @brief The views of the page "Your first servo" on SERVO: a servo on J2-1
+ * @brief The views of the page "Connect and test a servo" on SERVO: a servo on J2-1
  *        of the carrier, the PD mini set to 5.0V, no angle sensor.
  *        servo-first-rbmod: LIVE before ARM is held;
  *        servo-first-armed-rbmod: ARMED, the horn dragged to +20 degrees;

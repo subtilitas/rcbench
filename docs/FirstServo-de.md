@@ -1,4 +1,4 @@
-# Das erste Servo
+# Servo anschließen und testen
 
 <sub>[English](FirstServo.md) · **Deutsch**</sub>
 
@@ -9,6 +9,10 @@ Ports: J1 und J2.
 
 ![Die geschlossene RCbench von vorn, links der Eingang USB-C für das Steckernetzteil. Rechts die Ports für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
+Los geht es mit Port 2, dem **Servo-Port (J2)**: Er ist zum Bewegen und Prüfen
+da und von vorn gesehen der linke. Der Programmierport (J1) rechts daneben bleibt
+frei.
+
 ## Was du brauchst
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
@@ -16,9 +20,6 @@ Ports: J1 und J2.
   Tisch.
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
-
-Zum Bewegen und Prüfen ist der **Servo-Port (J2)** da. Er ist von vorn gesehen
-der linke. Der Programmierport (J1) rechts daneben bleibt frei.
 
 ## Einmal vorbereiten
 

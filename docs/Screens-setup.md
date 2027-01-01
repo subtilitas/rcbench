@@ -17,7 +17,7 @@ it can stay as it is. You need no other device for it.
    at the top left, then OUTPUTS, and assign it there ([Outputs](#outputs)). The
    programming port (J1) needs no assignment.
 
-[Your first servo](FirstServo.md) shows each step with pictures, also the supply of
+[Connect and test a servo](FirstServo.md) shows each step with pictures, also the supply of
 the servo port, which you enable once.
 
 ## Tile by tile

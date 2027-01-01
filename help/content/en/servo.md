@@ -8,7 +8,7 @@ order: 20
 
 ![The SERVO page with all its tiles](view:servo-hub-rbmod)
 
-Here you move and test a servo or change its settings. First time here? [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
+Here you move and test a servo or change its settings. First time here? [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
 
 ## Where the servo goes
 

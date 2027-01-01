@@ -17,7 +17,7 @@ soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein weiteres Ger�
    links auf SETUP, dann auf OUTPUTS, und melde ihn dort an
    ([Outputs](#outputs)). Am Programmierport (J1) meldest du nichts an.
 
-[Das erste Servo](FirstServo-de.md) zeigt jeden Schritt mit Bildern, auch das
+[Servo anschließen und testen](FirstServo-de.md) zeigt jeden Schritt mit Bildern, auch das
 Netzteil für den Servo-Port, das du einmal freigibst.
 
 ## Kachel für Kachel

@@ -70,7 +70,7 @@ Problem 107
   und hat keine Spannung, bis du verbindest.
 - **Was du tust:**
   1. Willst du das Servo bewegen, stecke es links daneben an den Servo-Port
-     (J2): [Das erste Servo](FirstServo-de.md).
+     (J2): [Servo anschließen und testen](FirstServo-de.md).
   2. Willst du seine Einstellungen ändern, tippe auf der Startseite auf SERVO,
      dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos stehen,
      J1-1 ist der ganz links.
