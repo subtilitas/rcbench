@@ -130,11 +130,12 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
 }
 
 /**
- * @brief Whether a frame says that nothing on the node is on or coming: SAFE
- *        with no STOP and no lost panel latched, no fault and no trip, the
- *        rail and the ports off with no RAIL ON under way, and no voltage
- *        where the rail is fed.  Board 3 sends its PD mini's output there,
- *        which its RAIL does not tell.
+ * @brief Whether a frame says that nothing on the node is on or coming.
+ *
+ * SAFE with no STOP and no lost panel latched, no fault and no trip, the
+ * rail and the ports off with no RAIL ON under way, and no voltage where
+ * the rail is fed.  Board 3 sends its PD mini's output there, which its
+ * RAIL does not tell.
  * @param f the frame
  * @return true while all of it is off
  */

@@ -29,7 +29,17 @@ down](#details).
 | **ARM** (switch on) | The button you hold for 2 seconds so that servo or motor can move. |
 | **ARMED** (switched on) | Servo or motor get their signal and can move at any time. |
 | **DISARM** (switch off) | The button that returns to SAFE at a tap. |
+| **SIGNAL AUS** (German panel only) | No servo and no motor gets a signal, but something else may be on, for example the supply. |
 | **STOP** | The red button at the top right that switches everything off at once; after that you hold it for 2 seconds to go on. |
+
+The German panel shows other words for the same states and buttons:
+
+| English panel | German panel |
+| --- | --- |
+| **ARM** | SERVO EIN or MOTOR EIN |
+| **DISARM** | SERVO AUS or MOTOR AUS |
+| **ARMED** | SERVO EIN, MOTOR EIN or SIGNAL EIN |
+| **SAFE** | SICHER when everything is off, else SIGNAL AUS |
 
 ## Current, voltage, signal
 

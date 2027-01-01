@@ -16,6 +16,7 @@
 
 #include "band_supply_src.h"
 #include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "srv_node.h"
 #include "ui_band.h"
 #include "ui_screen.h"

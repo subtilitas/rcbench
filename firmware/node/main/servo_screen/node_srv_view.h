@@ -565,13 +565,13 @@ const char *nss_text(int id, uint8_t lang);
 #define NSS_RAIL_OFF_MV 500u
 
 /**
- * @brief Whether everything on the node is off as read: SAFE, the IOmcu's
- *        pages read, no STOP and no lost panel latched, the rail off with no
- *        RAIL ON under way, no port on, none held by a programming session
- *        and the PD mini's output off, whoever switched it on; no ARM under
- *        way, no fault, no trip, and the rail below NSS_RAIL_OFF_MV.  The
- *        pill's word alone follows it: no hold, no STOP and no output reads
- *        it.
+ * @brief Whether everything on the node is off as read.
+ *
+ * SAFE, the IOmcu's pages read, no STOP and no lost panel latched, the rail
+ * off with no RAIL ON under way, no port on, none held by a programming
+ * session and the PD mini's output off, whoever switched it on; no ARM under
+ * way, no fault, no trip, and the rail below NSS_RAIL_OFF_MV.  The pill's
+ * word alone follows it: no hold, no STOP and no output reads it.
  *
  * PORT_ON reads 0 on board 3 too once the rail is off, with the port
  * switches and without them (power_port_on() of power_page.h): a port that

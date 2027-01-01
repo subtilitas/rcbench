@@ -111,7 +111,6 @@ docs/Link-de.md: word: SUPPLY ON
 docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
 docs/Screens-de.md: word: MOTOR & ESC LIVE
 docs/Screens-setup-de.md: word: MOTOR & ESC LIVE
-docs/Screens-bench-de.md: word: MOTOR & ESC ARM
 
 # Names of parts, terminals and plugs, printed so on them.
 *: word: USB-C PD

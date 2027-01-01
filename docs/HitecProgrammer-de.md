@@ -964,7 +964,7 @@ und verlässt wie oben; **BLEIBEN** schließt die Seite und behält sie.
 Wenn der PD mini das Servo versorgt, endet VERLASSEN bei beiden Serien
 normalerweise mit eingeschaltetem Ausgang bei Programmierspannung und
 Strombegrenzung der Sitzung. Weichen die Sollwerte von vor VERBINDEN davon
-ab, fragt SERVO, sobald der Port wieder in PWM ist: `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?`, unter AUSGANG IST
+ab, fragt SERVO, sobald der Port wieder in PWM ist: `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?`, unter NETZTEIL IST
 EINGESCHALTET, mit der Änderung jedes abweichenden Sollwerts.
 
 - **JA** gibt dem eingeschalteten Ausgang beide Sollwerte von vor

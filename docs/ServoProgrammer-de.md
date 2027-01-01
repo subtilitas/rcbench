@@ -476,7 +476,7 @@ dann verworfen.
 
 Ein Verlassen, das den Ausgang bei den Sollwerten des Ports eingeschaltet
 lässt, während die Sollwerte von vor der Sitzung andere sind, lässt SERVO
-fragen, sobald der Port in PWM ist: `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?`, unter AUSGANG IST
+fragen, sobald der Port in PWM ist: `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?`, unter NETZTEIL IST
 EINGESCHALTET, mit der Änderung jedes abweichenden Sollwerts.
 
 - **JA** gibt dem eingeschalteten Ausgang beide Sollwerte von vor der
@@ -1948,7 +1948,7 @@ Tastenfeld und Frage von SERVO und das Halten von NETZTEIL EIN davor, ein
 Ausschalten, das Ausschalten eines Fehlers, NETZTEIL AUS und einen STOP,
 NETZTEIL AUS, während sie oder die HV-Warnung steht, Sollwerte, die nicht
 abweichen, einen geänderten Sollwert, eine gesenkte Grenze und die gezeichnete
-Frage in beiden Sprachen: AUSGANG IST EINGESCHALTET in ihrem Rahmen, JA und NEIN
+Frage in beiden Sprachen: NETZTEIL IST EINGESCHALTET in ihrem Rahmen, JA und NEIN
 je gedrückt; keine Frage auf einer Platine, deren Ports aus ihrer eigenen
 Versorgung laufen und auf der eine Sitzung den SUPPLY-Bildschirm nicht hält; und
 keine Frage bei einem Ende des Haltens ohne Verlassen, bei einem Verlassen des

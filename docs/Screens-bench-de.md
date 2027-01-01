@@ -1884,7 +1884,7 @@ Druck.
 - Tippe auf einen Sollwert, um das Tastenfeld über dem linken Feld zu
   öffnen. Werte außerhalb der Grenzen werden wie auf SUPPLY begrenzt.
 - Bei eingeschaltetem Ausgang wartet ein eingegebener Sollwert auf
-  AUSGANG IST EINGESCHALTET mit ÜBERNEHMEN und ABBRECHEN. Ausgenommen ist
+  NETZTEIL IST EINGESCHALTET mit ÜBERNEHMEN und ABBRECHEN. Ausgenommen ist
   ein ausgeschaltetes TASTENFELD unter SUPPLY > OPTIONEN > RÜCKFRAGE IM
   BETRIEB. Die Rückfrage schließt unbeantwortet bei ausgeschaltetem
   Ausgang oder STOP. ÜBERNEHMEN im selben Frame wie STOP ändert nichts,
@@ -1902,7 +1902,7 @@ Druck.
   ![Die HV-Warnung](img/de/servo-hv.png)
 
 - Lässt VERLASSEN einer KST- oder Hitec-Sitzung den Ausgang mit den
-  Sitzungssollwerten eingeschaltet, fragt SERVO unter AUSGANG IST
+  Sitzungssollwerten eingeschaltet, fragt SERVO unter NETZTEIL IST
   EINGESCHALTET nach deren Wiederherstellung:
   `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?`
   mit JA und NEIN. JA behandelt die Werte wie eine Eingabe, einschließlich
