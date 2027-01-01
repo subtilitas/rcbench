@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [A 4S LiPo as the input](docs/Carrier.md#a-4s-lipo-as-the-input) says that the USB-C board passes the pack's
+  voltage on without a limit, measured on one board, and asks for a 5A fuse in the battery cable.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
   Docker Hub failed the job.
 

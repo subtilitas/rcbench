@@ -399,11 +399,13 @@ nie Ladegerät und Akku gleichzeitig an.
 
 So schließt du ihn an:
 
-1. Nimm einen Akku mit 4 Zellen (4S), keinen mit mehr. Die Wandler hinter dem
-   Eingang vertragen bis 20V.
+1. Nimm einen Akku mit 4 Zellen (4S), nie einen mit mehr: Ein voller 5S hat 21V.
+   Die USB-C-Platine reicht die Akkuspannung unverändert durch, egal was ihr
+   DIP-Schalter sagt, und die Wandler dahinter vertragen bis 20V.
 2. Du brauchst ein Kabel vom USB-C-Stecker auf XT30 oder XT60, passend zum
    Stecker deines Akkus. Miss vor dem ersten Gebrauch die Polung am Stecker:
-   Plus gehört auf VBUS, Minus auf GND.
+   Plus gehört auf VBUS, Minus auf GND. Setze eine 5A-Sicherung in die
+   Plusleitung, nah am Akku.
 3. Stelle SETUP > PANEL > 4S-LiPo-Wächter auf EIN, solange der Prüfstand noch
    am Ladegerät hängt, und tippe auf SPEICHERN. Er warnt bei 3,0V pro Zelle und
    schaltet nichts ab. Er braucht den PD mini, eingeschaltet unter SUPPLY >
