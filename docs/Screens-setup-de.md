@@ -1459,12 +1459,12 @@ Port-EIN ab
 | Bond löschen | `2s HALTEN: LÖSCHEN` | | 2s Halten löscht den Schlüssel des Panels; gesperrt und abgelehnt wie Modul koppeln, ohne Verbindung aber nicht gesperrt |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `ERST MODULSIGNAL`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `ERST MODULSIGNAL`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen Einschalten an |
 | IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (das Servo Modul(9x)) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
-| Modulzustand | `SIGNAL AUS`, `AM MODUL HALTEN`, `WARTET`, `SCHALTET EIN`, `SIGNAL EIN` | | das Ein- und Ausschalten der Pulse, wie das Modul es führt; `AM MODUL HALTEN`, solange die Karte des Moduls auf ihr 2s-Halten wartet |
+| Modulzustand | `SIGNAL AUS`, `AM MODUL HALTEN`, `WARTET`, `SCHALTET EIN`, `SIGNAL EIN` | | das Ein- und Ausschalten der Pulse, wie das Modul es führt; `AM MODUL HALTEN`, solange die Einschaltkarte des Moduls auf ihr 2s-Halten wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| Modulsignal EIN | `2s: SIGNAL EIN`, `AM MODUL HALTEN` | | 2s Halten schreibt SRV_ARM an das Modul, das seine Karte EINSCHALTEN? öffnet ([Die Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal nach den Regeln des Moduls ein und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort ein, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
+| Modulsignal EIN | `2s: SIGNAL EIN`, `AM MODUL HALTEN` | | 2s Halten schreibt SRV_ARM an das Modul, das seine Einschaltkarte öffnet ([Die Einschaltkarte](Nodes-servo-de.md#die-einschaltkarte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet das Modulsignal nach den Regeln des Moduls ein und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort ein, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
 | Modulsignal AUS | | | Tippen schaltet die Pulse sofort aus, kein Halten; die Schiene bleibt |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
@@ -4912,7 +4912,7 @@ solange:
 
 | Bedingung | Zeile |
 | --- | --- |
-| das Modulsignal EIN ist oder die Karte des Moduls wartet | `MODULSIGNAL IST EIN: SCHALTE ES ERST AUS, DANN ORDNE ZU` |
+| das Modulsignal EIN ist oder die Einschaltkarte des Moduls wartet | `MODULSIGNAL IST EIN: SCHALTE ES ERST AUS, DANN ORDNE ZU` |
 | eine Programmier-Sitzung den Tunnel des Moduls hält | `PROGRAMMIERUNG BELEGT DAS SERVO MODUL: VERLASSE SIE ERST` |
 | ein LIMIT RUN oder RUDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF NUTZT DEN MODULPORT: BEENDE IHN AUF SERVO` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |

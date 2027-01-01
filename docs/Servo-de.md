@@ -349,7 +349,7 @@ Tippen auf die Zeile nennen den ganzen Text
 
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST EINSCHALTEN` genannt: der Puls des Ports braucht PROG 5V und kommt nur bei SERVO AUS ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
+| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST EINSCHALTEN` genannt: der Puls des Ports braucht PROG 5V und wird nur bei SERVO AUS freigegeben ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
 | SIGNAL | `ZUERST EINSCHALTEN` | der Text | SERVO ist AUS. Ein Pfeil: `START SCHALTET EIN`; ein Strich und `--`, solange ein anderer Grund das Halten sperrt |
 | SIGNAL | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
@@ -363,7 +363,7 @@ Tippen auf die Zeile nennen den ganzen Text
 | PROGRAMMER | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
 | PORT-PWM | `PORT-PWM AUS: ERST SERVO AUS, DANN IN OUTPUTS EINSCHALTEN` | `PWM FEHLT: ERST AUS` | PORT auf PROG-PORT mit PORT-PWM aus, bei SERVO oder MOTOR EIN |
 | PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SERVO und MOTOR AUS. Ein Pfeil: das Halten schaltet es ein und speichert es |
-| PORT-PWM | `PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN` | `WARTET AUF SERVO AUS` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Ein Puls kommt nur bei SERVO AUS, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Ein Pfeil bei SERVO AUS: die Rückmeldung wartet auf ihn |
+| PORT-PWM | `PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN` | `WARTET AUF SERVO AUS` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Der Puls wird nur bei SERVO AUS freigegeben, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Ein Pfeil bei SERVO AUS: die Rückmeldung wartet auf ihn |
 | BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | `MITTE AUSSERHALB` | PULS MITTE liegt nicht zwischen PULS MIN und PULS MAX |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | `5.0V NICHT ERLAUBT` | ein PD mini speist das Servo, und der erlaubte Sollwertbereich von SUPPLY, eingeengt durch seine AUSGANGSGRENZEN, lässt 5,0V aus. Ein Tippen auf die Zeile öffnet die Einstellungen von SUPPLY bei AUSGANGSGRENZEN |
 
@@ -2239,7 +2239,7 @@ Das Panel zentriert die Ruderflächen, bevor es SERVO einschaltet, und der
 Bildschirm zeigt die Ruhelage, wenn der Prüfstand SERVO EIN meldet; die Zeit
 zwischen beidem ist auf einem Prüfstand nicht gemessen.
 
-## SERVO EIN schaltet die Versorgung auf LIVE, SWEEP und RUDER ein
+## SERVO EIN schaltet die Versorgung auf LIVE, SWEEP und RUDER
 
 LIVE, SWEEP und RUDER zeigen Zeilen von BEREIT an der Stelle der Ausgangskarte:
 PORT, VERSORGUNG und SIGNAL, auf LIVE dazu NULLPUNKT und auf RUDER WINKEL und
@@ -3426,7 +3426,7 @@ als aktiv.
 | ein Tab | Tippen | öffnet ihn |
 | `2s: SCHIENE EIN` | 2s Halten | die Schiene ein (SRV_POWER) |
 | `SCHIENE AUS` | Drücken | die Schiene aus; jeder Port geht mit ihr aus |
-| `2s HALTEN: MODULSIGNAL EIN` | 2s Halten | SRV_ARM: das Modul öffnet seine Karte EINSCHALTEN?; das Modulsignal geht an auf 2s Halten am Modul binnen 10s |
+| `2s HALTEN: MODULSIGNAL EIN` | 2s Halten | SRV_ARM: das Modul öffnet seine Einschaltkarte; das Modulsignal geht an auf 2s Halten am Modul binnen 10s |
 | `2s AM MODUL HALTEN` | Drücken | SRV_SAFE: die Karte wartet am Modul; das Drücken beendet sie |
 | `MODULSIGNAL AUS` | Drücken | SRV_SAFE |
 
@@ -4018,7 +4018,7 @@ im Band und rot in der Zeile PORT, solange:
 | dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS. ÄNDERE IHN AUF OUTPUTS` |
 | der STOP des Panels gesetzt | `MODUL S3: GESTOPPT. DRÜCKE STOP, DANN HALTE IHN 2s` |
 | SERVO oder MOTOR EIN | `MODUL S3: SERVO ODER MOTOR IST EIN, ERST AUSSCHALTEN` |
-| das Modulsignal EIN, beim Einschalten oder mit offener Karte am Modul | `MODUL S3: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS` |
+| das Modulsignal EIN, beim Einschalten oder mit offener Einschaltkarte am Modul | `MODUL S3: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: EINE ANDERE PROGRAMMIERUNG BELEGT EINEN MODULPORT. TIPPE DORT AUF VERLASSEN` |
 | ein BEC speist den Port | `MODUL S3: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER` |
 | HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KEINE KLASSISCHE HITEC AM MODUL. NIMM EINEN PROG-PORT ODER D-SERIE` |

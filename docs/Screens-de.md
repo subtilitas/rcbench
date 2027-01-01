@@ -142,7 +142,7 @@ Bildschirme, die das Panel selbst öffnet.
 
 Das Statusband ist auf allen Seiten gleich. Von rechts nach links zeigt es STOP,
 "?" auf einer Seite mit [Hilfe](#die-bildschirmhilfe), die Laufzeituhr (bei
-SERVO oder MOTOR EIN oder nach einem Lauf), den Zustands-Chip, einen gemeldeten
+SERVO oder MOTOR EIN oder nach einem Lauf), den Zustandschip, einen gemeldeten
 FEHLER-Code oder [HWSTOP](#hwstop), den Modus und VERBINDUNG oder KEINE
 VERBINDUNG.
 
@@ -153,7 +153,7 @@ INJECT ersetzt den Modus, solange ein Touch-Injector an der I2C-Adresse
 0x14 (Inter-Integrated Circuit) antwortet. Das Panel sucht einmal beim
 Start nach einem Injector.
 
-Der Zustands-Chip nennt die Ausgänge, die angesteuert werden:
+Der Zustandschip nennt die Ausgänge, die angesteuert werden:
 
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
@@ -177,7 +177,7 @@ HALTEN, MODUL PORT EIN, PROG 2, dann SICHER oder SIGNAL AUS.
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet die Pulse und die Versorgungen
 aus und bleibt gesetzt. STOP zeigt dann `GESTOPPT` über `2s HALTEN ZUM LÖSEN` in
-einem hellen Rahmen (dunkel im hellen Thema), der Zustands-Chip zeigt STOP.
+einem hellen Rahmen (dunkel im hellen Thema), der Zustandschip zeigt STOP.
 Jedes Einschalten wird abgelehnt.
 
 Ein Seitenwechsel, das Ende eines Hinweises, die Rückkehr der Verbindung oder
@@ -242,7 +242,7 @@ selbst bei der breitesten Reihe bleiben 2px Abstand zum Verbindungschip.
 ### Hilfe zu den Chips
 
 Tippe auf einen Status-Chip, um sein Hilfefeld zu öffnen: VERBINDUNG oder KEINE
-VERBINDUNG, Modus, FEHLER, HWSTOP, Zustands-Chip oder Laufzeituhr. Das Feld
+VERBINDUNG, Modus, FEHLER, HWSTOP, Zustandschip oder Laufzeituhr. Das Feld
 erklärt den aktuellen Zustand und was du tun kannst. Es beginnt 4px unter dem
 Band an der linken Kante des Chips. Falls nötig, wird es nach links verschoben,
 damit es mindestens 8px vom Panelrand entfernt bleibt.
@@ -355,7 +355,7 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
 Mit SETUP > PANEL > 4S-LiPo-Wächter auf EIN zeigt ein Akku, der 3s lang 12,0V
 oder weniger hat, den roten Chip AKKU LEER, und ein Eingang über 17,0V den
 roten Chip KEIN 4S. Sein Kasten nennt die Spannung des letzten Messwerts. Der Chip
-steht links vom Zustands-Chip und vom Chip der Versorgung, bis die Spannung zurück
+steht links vom Zustandschip und vom Chip der Versorgung, bis die Spannung zurück
 ist ([Carrier, Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
 In einer Reihe mit zu wenig Platz weichen ihm die Laufzeituhr und der
 Modus-Chip, danach zeigt er `4S`. Er entfällt nur in Reihen mit KEINE
@@ -384,7 +384,7 @@ zeigen keinen Chip.
 ![Ein Ausgang, der nicht antwortet](img/de/band-supply-lost.png)
 
 Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf jedem
-Bildschirm links vom Zustands-Chip: ein Blitz und `7.4V EIN` in Rot in einem
+Bildschirm links vom Zustandschip: ein Blitz und `7.4V EIN` in Rot in einem
 roten Rand. Die vollen roten Flächen gehören SERVO EIN, MOTOR EIN und STOP. Ein
 Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche; neben einem
 anderen, der ein ist, bleibt der Chip rot mit seinem Blitz und endet mit einem
@@ -426,7 +426,7 @@ verlangt hat.
 - Reicht der Platz rechts von x 272 nicht, weicht zuerst die Laufuhr. Dann
   wird der Servo-Chip gekürzt, danach entfallen RX>PWM, der Servo-Chip und
   BENCH oder SIM. Zuletzt lässt der Chip das Wort EIN weg und dann jede
-  Spannung außer der höchsten: `20.0V+`. STOP, der Zustands-Chip, FEHLER oder
+  Spannung außer der höchsten: `20.0V+`. STOP, der Zustandschip, FEHLER oder
   HWSTOP, LINK und die höchste Spannung bleiben immer stehen.
 
 ### Servo-Chip
@@ -602,7 +602,7 @@ Die Hilfe des Menüs hat vier Seiten:
 
 1. Die linken beiden Kachelspalten, mit dem Hilfefeld rechts.
 2. Die rechten beiden Kachelspalten, mit dem Hilfefeld links.
-3. STOP, Zustands-Chip, "?" und SIMULIERT, mit dem Hilfefeld links.
+3. STOP, Zustandschip, "?" und SIMULIERT, mit dem Hilfefeld links.
 4. Die leere Stelle im Band für die Screenshot-Haltegeste, mit dem Hilfefeld
    rechts.
 

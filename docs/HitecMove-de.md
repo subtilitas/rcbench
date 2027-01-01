@@ -9,7 +9,7 @@ Register 0x1E, das Ziel, ins RAM (Arbeitsspeicher) des Servos und speichert nie:
 ein Wert erreicht den Speicher des Servos nur über [n WERTE
 SCHREIBEN](HitecProgrammer-de.md#schreiben). Die Regel des Prüfstands für diese
 Bewegung steht unter [Ein Hitec-Servo bewegt sich bei SERVO
-AUS](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-safe). Klassische Servos haben
+AUS](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-servo-aus). Klassische Servos haben
 keine Zeile SERVO BEWEGEN.
 
 Die Zeile steht unter DREHRICHTUNG auf WEG. Ein Tippen auf AUS öffnet die
@@ -73,7 +73,7 @@ Solange es an ist:
 ![ENDE LINKS außerhalb der Reichweite](img/de/servo-hitec-move-reach.png)
 
 Ein Durchlauf wird beurteilt wie unter
-[Sicherheit](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-safe)
+[Sicherheit](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-servo-aus)
 beschrieben. Eine Blockierung fährt das Servohorn auf die letzte freie
 Position, 75 Zählwerte (1.0°) zur Neutralstellung hin, und beendet die
 Schleife wie AUS. Eine Blockierung ist kein Fehler: die Versorgung bleibt

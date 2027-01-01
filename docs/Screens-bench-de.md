@@ -303,7 +303,7 @@ Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
 nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms; RUN wird mit
 `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht SERVO MODUL ist
 oder binnen 200ms keine Page mit Spannung und Strom des INA228 des Moduls
-(`SENSED` gesetzt) kam. Solange die Karte des Moduls wartet, wartet MOTOR
+(`SENSED` gesetzt) kam. Solange die Einschaltkarte des Moduls wartet, wartet MOTOR
 SCHALTET EIN auf die 11000ms des Paars; seine 3000ms zählen ab der Antwort der
 Karte, und eine aufgegebene oder abgelehnte Karte beendet den Lauf sofort mit
 `MOTOR GING NICHT AN`. Ob eine Page von 50ms jeden Piepton von 128ms erfasst,
@@ -2311,7 +2311,7 @@ die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
 
 Solange ein Port gehalten wird, öffnet das Home-Feld PROGRAMMIERMODUS VERLASSEN.
 Während des Wechsels in den Programmiermodus oder zurück hat es keine Wirkung.
-Das Verlassen von SERVO erhält den gehaltenen Port, und der Zustands-Chip des
+Das Verlassen von SERVO erhält den gehaltenen Port, und der Zustandschip des
 Bands nennt ihn auf jeder Seite: `PROG 2` in Bernsteinfarbe, auf dem
 rbmod-Carrier `PROG J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist,
 öffnet auf ihrem eigenen Bildschirm wieder: von einem anderen
