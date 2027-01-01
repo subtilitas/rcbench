@@ -56,8 +56,8 @@ Problem 106
      muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.
   5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am
      gezeichneten Servohorn.
-- **Mehr:** Mit Bildern: [Das erste
-  Servo](FirstServo-de.md#einmal-vorbereiten). Genauer: [Ein Servo an
+- **Mehr:** Mit Bildern: [Servo anschließen und
+  testen](FirstServo-de.md#einmal-vorbereiten). Genauer: [Ein Servo an
   J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
 
 ### Am Programmierport (J1) bewegt sich nichts
