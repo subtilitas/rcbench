@@ -7,7 +7,7 @@ history is in git.
 ## Unreleased
 
 - Documentation: the page for the first movement of a servo is called [Connect and test a servo](docs/FirstServo.md). It starts
-  with what it is for, the picture of the ports and the servo port (J2). The picture names the power supply at the USB-C input.
+  with what it is for, the picture of the ports and the servo port (J2). Its parts are connect, set up, example, extensions. The picture names the power supply at the USB-C input.
   It says what is saved by itself, what MOVE PIN asks, and that J2 takes up to 4 servos. The [glossary](docs/Glossary.md)
   lists the entries of PROTOCOL on OUTPUTS and which of them go together.
 - Browser bench: the mouse wheel and two fingers on a trackpad scroll the list under the pointer, in the settings lists,

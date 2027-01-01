@@ -20,7 +20,7 @@ Start at the top. Every page begins with a picture.
    finished device.
 2. [The first start](FirstRun.md): switch it on and choose the language.
 3. [Connect and test a servo](FirstServo.md): plug it in, move it, look at the current.
-4. [Is my servo healthy?](FirstServo.md#is-the-servo-healthy) The servo runs back
+4. [Is my servo healthy?](FirstServo.md#does-it-run-smoothly) The servo runs back
    and forth on its own, for example after a gear change.
 5. [The servo in the model](Servo.md#what-else-servo-does): find where it hits a
    stop, and compare left with right.

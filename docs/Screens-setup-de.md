@@ -4331,7 +4331,7 @@ Die RCbench muss auf SAFE (Ruhezustand, kein Signal) stehen.
 Wähle zuerst als Protokoll die Signalart: SERVO PWM für ein Servo, MOTOR PWM
 oder eine Zeile mit DSHOT für einen Motorregler. Tippe dann auf den Platz, zum
 Beispiel J2-1. Die RCbench merkt sich das auch nach dem Ausschalten. Weiter
-geht es mit dem [ersten Servo](FirstServo-de.md#das-servo-anstecken-und-bewegen)
+geht es mit dem [ersten Servo](FirstServo-de.md#beispiel-ein-servo-bewegen)
 oder mit [Motor & ESC](Screens-bench-de.md#motor--esc).
 
 Öffne OUTPUTS über die Kachel unter SETUP, die Zeile ZIEL auf MOTOR & ESC, den

@@ -30,7 +30,7 @@ Problem 106
 4. Tap SERVO on the start page, then LIVE. PORT at the top right has to read J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.
 5. Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag the drawn servo horn.
 
-**More:** with pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once). In detail: [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)
+**More:** with pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up). In detail: [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)
 
 ### Nothing moves at the programming port (J1)
 
