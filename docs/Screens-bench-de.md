@@ -2977,6 +2977,9 @@ Aktuelle Einschränkungen:
 SUPPLY ist das einstellbare Netzteil der RCbench. Du stellst Spannung und
 höchsten Strom ein und siehst, was wirklich anliegt und fließt.
 
+**Zum ersten Mal hier?** [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md)
+zeigt jeden Schritt mit Bildern.
+
 **Das brauchst du:** ein Gerät, dessen Versorgungsspannung du kennst. Es kommt an
 die XT60-Buchse. Dort gibt es 1V bis etwa 14V und höchstens 3A. Die Buchse ist nur
 ein Ausgang: Stecke dort nie einen Akku an.

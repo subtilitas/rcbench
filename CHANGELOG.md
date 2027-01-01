@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: two pages for beginners, in English and German. [Set a voltage and feed a device](docs/FirstSupply.md) feeds a
+  servo with 5.0V from SUPPLY, reads its current and names what the XT60 socket is for.
+  [Set up the RCbench](docs/FirstSetup.md) says what each tile of SETUP is for and which ones save by themselves.
 - Documentation: the page for the first movement of a servo is called [Connect and test a servo](docs/FirstServo.md). It starts
   with what it is for, the picture of the ports and the servo port (J2). The picture names the power supply at the USB-C input.
   It says what is saved by itself, what MOVE PIN asks, and that J2 takes up to 4 servos. The [glossary](docs/Glossary.md)

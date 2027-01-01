@@ -6,6 +6,8 @@ order: 60
 
 # Setup
 
+First time here? [Set up the RCbench](https://github.com/subtilitas/rcbench/wiki/FirstSetup) explains each tile in one line, with pictures.
+
 SETUP contains bench-wide panel settings under PANEL, SENSORS, WIRELESS and SD CARD. ESC (electronic speed controller) settings are under [MOTOR & ESC, OPTIONS](motor-settings.md). Open SETUP from the [menu](overview.md) to see its 3-by-3 tile grid. Each category opens a full-width settings list.
 
 ## The tiles

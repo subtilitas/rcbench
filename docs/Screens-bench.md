@@ -2756,6 +2756,9 @@ Current limitations:
 SUPPLY is the adjustable supply unit of the RCbench. You set the voltage and the
 highest current and see the real values.
 
+**The first time here?** [Set a voltage and feed a device](FirstSupply.md)
+shows every step with pictures.
+
 **What you need:** a device whose supply voltage you know. It goes to the XT60
 socket. There you get 1V to about 14V and 3A at most. The socket is an output only:
 never plug a battery in there.

@@ -2774,9 +2774,50 @@ static void first_servo_view(ui_screen_id_t id, const char *view)
 }
 
 /**
- * @brief The views of that page on SUPPLY, the PD mini never enabled.
- *        supply-first-rbmod: SUPPLY as it opens; supply-first-list-rbmod:
- *        its OPTIONS at the PD mini's heading, the row set to ON.
+ * @brief The PD mini enabled and set to 5.0V and 2.0A with a servo at rest on
+ *        J2, its input at 14.95V; SUPPLY is open.
+ * @param on The output is on, for 31s, and the servo draws 0.12A.
+ */
+static void first_supply_try(bool on)
+{
+    supply_caps_t caps = SUPPLY_CAPS_PDMINI;
+    supply_state_t st;
+
+    caps.v_max = (float)(14950u - 700u) / 1000.0f;
+    settings_set(SET_PDMINI_EN, 1.0f);
+    settings_request_save();
+    supply_screen_set_caps(&caps);
+    supply_screen_set_model(false);
+    supply_screen_set_pins(7, 6);
+    supply_screen_set_baud(19200u);
+    supply_screen_put(5.0f, 2.0f);
+    supply_screen_set_output(on);
+    memset(&st, 0, sizeof(st));
+    st.set_v = 5.0f;
+    st.set_i = 2.0f;
+    st.online = true;
+    st.output = on;
+    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
+    if (on) {
+        st.i = 0.12f;
+        st.v = 4.99f;
+        st.p = st.v * st.i;
+        st.mode = SUPPLY_MODE_CV;
+        supply_reset_peaks(&st);
+    }
+    for (unsigned n = 1u; n <= 620u; ++n) {
+        supply_count_totals(&st, on ? 0.05f : 0.0f);
+        supply_screen_push(&st);
+        ui_router_tick(0.05f);
+    }
+}
+
+/**
+ * @brief The views of SUPPLY on a carrier used the first time.
+ *        supply-first-rbmod: SUPPLY as it opens, the PD mini never enabled;
+ *        supply-first-list-rbmod: its OPTIONS at the PD mini's heading, the
+ *        row set to ON; supply-first-off-rbmod and supply-first-on-rbmod:
+ *        first_supply_try().
  * @param view The golden's name.
  */
 static void first_supply_view(const char *view)
@@ -2792,7 +2833,10 @@ static void first_supply_view(const char *view)
     supply_screen_set_output(false);
     supply_screen_push(&st);
     ui_router_goto(SCREEN_SUPPLY);
-    if (strcmp(view, "supply-first-list-rbmod") == 0) {
+    if (strcmp(view, "supply-first-off-rbmod") == 0
+        || strcmp(view, "supply-first-on-rbmod") == 0) {
+        first_supply_try(strcmp(view, "supply-first-on-rbmod") == 0);
+    } else if (strcmp(view, "supply-first-list-rbmod") == 0) {
         supply_screen_open_pdmini();
         settings_set(SET_PDMINI_EN, 1.0f);
         supply_screen_set_model(false);

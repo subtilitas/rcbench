@@ -96,6 +96,8 @@ Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
+| Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
+| Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |

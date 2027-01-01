@@ -7,6 +7,9 @@
 In SETUP legst du einmal fest, was an der RCbench steckt und wie sie sich verhalten
 soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein weiteres Gerät.
 
+**Zum ersten Mal hier?** [Die RCbench einstellen](FirstSetup-de.md) zeigt mit Bildern, welche
+Kachel wofür ist.
+
 ## Was du am Anfang einstellst
 
 1. **Die Sprache.** Tippe im Menü auf SETUP, dann auf PANEL. Die vierte Zeile heißt

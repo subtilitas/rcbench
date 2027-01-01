@@ -925,6 +925,11 @@ SCREENS = {
     "supply-first-rbmod": ("supply-first-rbmod.png", "supply", "dark"),
     "supply-first-list-rbmod": ("supply-first-list-rbmod.png", "supply",
                                 "dark"),
+    # The page on SUPPLY: 5.0V and 2.0A set, a servo at rest on J2, the
+    # output off and on.
+    "supply-first-off-rbmod": ("supply-first-off-rbmod.png", "supply",
+                               "dark"),
+    "supply-first-on-rbmod": ("supply-first-on-rbmod.png", "supply", "dark"),
     "outputs-first-rbmod": ("outputs-first-rbmod.png", "outputs", "dark"),
     "servo-hub-first-rbmod": ("servo-hub-first-rbmod.png", "servo", "dark"),
     "servo-first-rbmod": ("servo-first-rbmod.png", "servo", "dark"),

@@ -7,6 +7,9 @@
 In SETUP you tell the RCbench once what is connected and how it should behave. Most of
 it can stay as it is. You need no other device for it.
 
+**The first time here?** [Set up the RCbench](FirstSetup.md) shows with pictures which
+tile is for what.
+
 ## What you set at the start
 
 1. **The language.** In the menu tap SETUP, then PANEL. The fourth row is Language.

@@ -15,8 +15,9 @@ stand on images/pads-top.png, and their rings take the places of the pads from
 kicad/rbmod.kicad_pcb, so gen_pad_maps.py runs first when the board changes.
 The pictures of docs/FirstServo.md are in first_servo_pictures.py, those of
 docs/FirstMotor.md and of the menu pages in menu_pictures.py, those of
-docs/Home.md and docs/FirstRun.md in start_pictures.py.  All show screens of
-docs/img, so tools/render_ui.py runs first when a screen changes.
+docs/FirstSupply.md and docs/FirstSetup.md in supply_setup_pictures.py, those
+of docs/Home.md and docs/FirstRun.md in start_pictures.py.  All show screens
+of docs/img, so tools/render_ui.py runs first when a screen changes.
 A text that does not fit its box or column ends the run with an error.
 
 SPDX-License-Identifier: MIT
@@ -33,6 +34,7 @@ import first_servo_pictures
 import gen_pad_maps as maps
 import menu_pictures
 import start_pictures
+import supply_setup_pictures
 from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
 from PIL import Image
 
@@ -1060,7 +1062,7 @@ PICTURES = {
     "build-panel-in": panel_in,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
     **first_servo_pictures.PICTURES, **menu_pictures.PICTURES,
-    **start_pictures.PICTURES,
+    **start_pictures.PICTURES, **supply_setup_pictures.PICTURES,
 }
 
 

@@ -6,6 +6,8 @@ order: 60
 
 # Setup
 
+Zum ersten Mal hier? [Die RCbench einstellen](https://github.com/subtilitas/rcbench/wiki/FirstSetup-de) erklärt jede Kachel in einem Satz, mit Bildern.
+
 SETUP enthält die prüfstandsweiten Paneleinstellungen in den Kategorien PANEL, SENSORS, WIRELESS und SD CARD. ESC-Einstellungen (Electronic Speed Controller) stehen unter [MOTOR & ESC, OPTIONEN](motor-settings.md). Öffne SETUP im [Menü](overview.md), um das Raster aus 3 mal 3 Kacheln zu sehen. Jede Kategorie öffnet ihre Einstellungsliste über die volle Seitenbreite.
 
 ## Die Kacheln

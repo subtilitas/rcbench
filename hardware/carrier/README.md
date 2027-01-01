@@ -37,6 +37,7 @@ connectors and supplies.
 | `gen_pad_maps.py` | draws `images/pads-top.png` and `images/pads-bottom.png` from the board file |
 | `gen_build_pictures.py`, `build_canvas.py` | draw the pictures of [Build the RCbench](../../docs/BuildBench.md) in `docs/img/` and `docs/img/de/` from `images/pads-top.png`, the board file and the renders |
 | `menu_pictures.py` | the pictures of [Your first motor](../../docs/FirstMotor.md) and at the start of the menu pages, drawn the same way |
+| `supply_setup_pictures.py` | the pictures of [Set a voltage and feed a device](../../docs/FirstSupply.md) and [Set up the RCbench](../../docs/FirstSetup.md), drawn the same way |
 | `first_servo_pictures.py` | the pictures of [Connect and test a servo](../../docs/FirstServo.md), drawn by `gen_build_pictures.py` on the screens of `docs/img/` that `tools/render_ui.py` writes |
 
 ![The four copper layers](images/copper-layers.png)

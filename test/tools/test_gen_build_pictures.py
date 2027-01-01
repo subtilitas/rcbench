@@ -20,7 +20,8 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
-       "first_servo_pictures", "menu_pictures", "start_pictures")
+       "first_servo_pictures", "menu_pictures", "start_pictures",
+       "supply_setup_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -152,6 +153,32 @@ def test_the_first_servo_has_a_line_for_each_number(gen):
     assert set(first.MARKS) == set(first.STEPS["en"])
     for what, (name, marks) in first.MARKS.items():
         assert len(marks) == len(first.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_supply_and_setup_pages_show_their_pictures(gen):
+    """Each page shows its pictures in its own language, and no other's."""
+    own = set(gen.supply_setup_pictures.PICTURES)
+    for page, start in (("FirstSupply", "first-supply-"),
+                        ("FirstSetup", "first-setup-")):
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            text = (ROOT / "docs" / (page + end)).read_text("utf-8")
+            shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+            assert {part for part, _ in shown} == {folder}
+            assert {name for _, name in shown if name.startswith(start)} == {
+                name for name in own if name.startswith(start)}
+
+
+def test_the_supply_and_setup_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, in both languages, on a real screen."""
+    own = gen.supply_setup_pictures
+    for table in (own.PORTS, own.TILES, own.STEPS, own.PANEL):
+        assert shape(table["en"]) == shape(table["de"])
+    assert len(own.PLACES) == len(own.PORTS["en"][1])
+    assert set(own.MARKS) == set(own.STEPS["en"])
+    for what, (name, marks) in own.MARKS.items():
+        assert len(marks) == len(own.STEPS["en"][what][1])
         for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
 

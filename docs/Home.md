@@ -94,6 +94,8 @@ way.
 | Task | Page |
 | --- | --- |
 | Plug in and move the first servo, step by step with pictures | [Connect and test a servo](FirstServo.md) |
+| Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](FirstSupply.md) |
+| Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](FirstSetup.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |
