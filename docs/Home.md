@@ -25,6 +25,9 @@ Start at the top. Every page begins with a picture.
 5. [The servo in the model](Servo.md#what-else-servo-does): find where it hits a
    stop, and compare left with right.
 6. [Your first motor](FirstMotor.md): run a motor with its speed controller.
+7. [Connect and check a receiver](FirstReceiver.md): move a stick and see its channel.
+8. [Look at saved measurements](FirstLogs.md): read a curve and get it onto the
+   computer.
 
 - **Something does not work?** [Problems and solutions](Problems.md) begins with
   the five problems of a first start.
@@ -94,6 +97,8 @@ way.
 | Task | Page |
 | --- | --- |
 | Plug in and move the first servo, step by step with pictures | [Connect and test a servo](FirstServo.md) |
+| Plug in a receiver and see its channels, step by step with pictures | [Connect and check a receiver](FirstReceiver.md) |
+| Look at a saved measurement and get it onto the computer, step by step with pictures | [Look at saved measurements](FirstLogs.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |

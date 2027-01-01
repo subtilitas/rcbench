@@ -420,6 +420,10 @@ static size_t g_servo_len;
 /* The run's rows: 600, 31.8s; logs-table-cut's 4,200, past TABLE's 4,096
  * (LOG_FIG_ROWS). */
 static int g_servo_rows = 600;
+/** logs-first-: the SERVO run lifts a weight on its horn. */
+static bool g_servo_lifts;
+/** From the plot's left edge to the second lift's highest current, px. */
+#define FIRST_PEAK_DX 312
 
 static int servo_csv_write(void *ctx, const void *data, size_t len)
 {
@@ -446,7 +450,7 @@ static void make_servo_csv(void)
     b.valid = true;
     bench_totals_t t;
     bench_totals_reset(&t);
-    float angle = 0.0f;
+    float angle = g_servo_lifts ? -45.0f : 0.0f;
     for (int i = 0; i < g_servo_rows; ++i) {
         const float ts = 0.036f + 0.053f * (float)i;
         const float ph = fmodf(ts, 8.0f) / 8.0f;
@@ -459,6 +463,12 @@ static void make_servo_csv(void)
         log_rail_t r;
         memset(&r, 0, sizeof(r));
         r.i  = 0.035f + 0.06f * moving + 0.004f * fabsf(angle);
+        if (g_servo_lifts) {
+            /* A bottle on the horn: lifted, then let down; the lever is
+             * longest at the center. */
+            r.i = 0.12f + (ph < 0.5f ? 0.95f : 0.25f)
+                          * cosf(angle * 2.0f * 0.0174533f);
+        }
         r.v  = 6.0f - 0.05f * r.i;
         r.p  = r.v * r.i;
         r.ok = (uint8_t)(SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT);
@@ -3207,6 +3217,13 @@ static void pose_wifi(const char *view)
         strcpy(v.kept_code, WIFI_KEPT_63);
         v.channel = 6;
         v.idle_left_s = 574;
+    } else if (strcmp(view, "wifi-first") == 0) {
+        /* The hotspot as it starts: no upload, no request yet. */
+        v.radio = WIFI_RADIO_AP;
+        strcpy(v.pass, "k7mqx3ha");
+        strcpy(v.code, "r4tcw9pe");
+        v.channel = 6;
+        v.idle_left_s = 600;
     } else if (strcmp(view, "wifi-ap") == 0) {
         v.radio = WIFI_RADIO_AP;
         strcpy(v.pass, "k7mqx3ha");
@@ -5600,7 +5617,8 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
-    if (strcmp(view, "analyser-silent") == 0) {
+    if (strcmp(view, "analyser-silent") == 0
+        || strcmp(view, "analyser-first-off-rbmod") == 0) {
         /* The IOmcu answers and the line listens; no frame has come. */
         f.have = false;
         f.gen = 0u;
@@ -5673,6 +5691,7 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
         render_rxbus_pose(view);
     } else if (id == SCREEN_ANALYSER
                && strcmp(view, "analyser-silent") != 0
+               && strcmp(view, "analyser-first-off-rbmod") != 0
                && strcmp(view, "analyser-raw-nodata-rbmod") != 0) {
         /*
          * Fed through the real S.BUS decoder frame by frame with the channels
@@ -6971,6 +6990,7 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         /* logs-table-cut: the SERVO run past TABLE's rows. */
         const bool table_cut = strcmp(view, "logs-table-cut") == 0;
         g_servo_rows = table_cut ? 4200 : 600;
+        g_servo_lifts = strncmp(view, "logs-first-", 11) == 0;
         make_servo_csv();
         /* logs-nocard: a lister that finds no volume; logs-nofat: and a
          * card in the slot that holds no FAT volume. */
@@ -7002,6 +7022,10 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         /* The tables of figures: the graph of a LIMIT RUN, an AUTOMATIC
          * TEST and a SERVO run, then TABLE. */
         const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
+        /* logs-first-cursors: the SERVO run with A and B; logs-first-peak:
+         * the cursor where its current is highest. */
+        const bool first_peak = strcmp(view, "logs-first-peak") == 0;
+        const bool first_cursors = strcmp(view, "logs-first-cursors") == 0;
         const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
         const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0
                                  || table_cut;
@@ -7112,14 +7136,16 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo
+                   || first_cursors || first_peak) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
              * second opens it in the plot with the SERVO preset.  On
              * logs-servo-more MORE opens its list; on logs-servo-pulse its
              * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
-            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo) {
+            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo
+                && !first_cursors && !first_peak) {
                 tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
             }
             if (strcmp(view, "logs-servo-pulse") == 0) {
@@ -7133,14 +7159,18 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         if (table_limit || table_atest || table_servo) {
             tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
         } else if (strcmp(view, "logs-plot-cursors") == 0
+                   || first_cursors
                    || strcmp(view, "logs-plot-analysis") == 0) {
-            /* The MOTOR run: the cursor a third into it, CURSOR sets B a
-             * quarter of the plot further; ANALYSIS. */
-            tap(LV_PV_X0 + 330, UI_BAND_H + LV_PV_CY);
+            /* The MOTOR or the SERVO run: the cursor a third into it, CURSOR
+             * sets B a quarter of the plot further; ANALYSIS. */
+            tap(LV_PV_X0 + (first_cursors ? FIRST_PEAK_DX : 330),
+                UI_BAND_H + LV_PV_CY);
             tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
             if (strcmp(view, "logs-plot-analysis") == 0) {
                 tap(LV_PV_ANA_CX, UI_BAND_H + LV_FOOT_CY);
             }
+        } else if (first_peak) {
+            tap(LV_PV_X0 + FIRST_PEAK_DX, UI_BAND_H + LV_PV_CY);
         } else if (limit_cursors) {
             /* The LIMIT RUN: CURSOR, and B 8 points back; ANALYSIS. */
             tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);

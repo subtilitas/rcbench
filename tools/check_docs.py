@@ -235,20 +235,22 @@ def help_images() -> set[pathlib.Path]:
 def drawn_images() -> set[pathlib.Path]:
     """The screenshots that other pictures of docs/img are drawn on.
 
-    hardware/carrier/first_servo_pictures.py and menu_pictures.py name each
-    without its suffix, and draw numbers and arrows over it; a page shows the
-    result, which counts as shown by the page alone.
+    hardware/carrier/first_servo_pictures.py, menu_pictures.py and
+    menu_first_pictures.py name each without its suffix, and
+    draw numbers and arrows over it; a page shows the result, which counts
+    as shown by the page alone.
 
     Returns:
         The paths of the screenshots, both languages; empty without the files.
     """
     scripts = [HARDWARE / "carrier" / f"{name}_pictures.py"
-               for name in ("first_servo", "menu")]
+               for name in ("first_servo", "menu", "menu_first")]
     names = [name for script in scripts if script.is_file()
              for name in re.findall(r'"([a-z][a-z0-9-]*)"', read(script))]
     return {(folder / f"{name}.png").resolve()
             for name in names for folder in (IMG, IMG / "de")
             if not name.startswith(("first-servo-", "first-motor-",
+                                    "first-logs-", "first-receiver-",
                                     "menu-"))}
 
 

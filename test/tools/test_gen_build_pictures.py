@@ -20,7 +20,8 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
-       "first_servo_pictures", "menu_pictures", "start_pictures")
+       "first_servo_pictures", "menu_pictures", "start_pictures",
+       "menu_first_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -182,6 +183,32 @@ def test_the_menu_pictures_have_a_line_for_each_number(gen):
     assert set(menu.MARKS) == set(menu.TEXTS["en"])
     for what, (name, marks) in menu.MARKS.items():
         assert len(marks) == len(menu.TEXTS["en"][what][1])
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_first_logs_and_receiver_show_their_pictures(gen):
+    """Each picture stands on its page, in its language, with all its lines."""
+    first = gen.menu_first_pictures
+    own = set(first.PICTURES)
+    for page, start in (("FirstLogs", "first-logs-"),
+                        ("FirstReceiver", "first-receiver-")):
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            shown = set(re.findall(
+                rf"\]\({folder}({start}[\w-]+)\.png\)",
+                (ROOT / "docs" / f"{page}{end}").read_text("utf-8")))
+            assert shown == {n for n in own if n.startswith(start)}
+    for table in (first.PATH, first.SLOT, first.WAY, first.TEXTS,
+                  first.STATES, first.SHOT):
+        assert shape(table["en"]) == shape(table["de"])
+    screens = {what: (name, marks, first.TEXTS["en"][what][1])
+               for what, (name, marks) in first.MARKS.items()}
+    screens |= {what: (name, marks, first.WAY["en"][what][2])
+                for what, (_, name, marks) in first.WAY_MARKS.items()}
+    for name, marks, rows in screens.values():
+        assert len(marks) == len(rows)
         assert not any(crosses(p, q) for i, p in enumerate(marks)
                        for q in marks[i + 1:])
         for folder in ("img", "img/de"):

@@ -72,6 +72,8 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](docs/FirstServo-de.md) |
+| Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](docs/FirstReceiver-de.md) |
+| Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](docs/FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html): Webseite mit jeder Seite des Panels |
 | Wissen, was die Ausgänge stoppt | [Sicherheit](docs/Safety-de.md), [STOP: anhalten und lösen](docs/Stop-de.md) |
 | Servos testen | [Servoverfahren](docs/Servo-de.md) |

@@ -6,6 +6,8 @@ order: 50
 
 # Logs
 
+Zum ersten Mal hier? [Gespeicherte Messungen ansehen](https://github.com/subtilitas/rcbench/wiki/FirstLogs-de) zeigt jeden Schritt mit Bildern.
+
 LOGS listet CSV-Aufzeichnungen (Comma-Separated Values) und Berichte auf der SD-Karte (Secure Digital) des Panels. Die Seite zeigt eine Importvorschau, zeichnet bis zu 4 CSV-Spalten und öffnet Berichte im [Textbetrachter von Files](files.md#der-textbetrachter). Öffne sie über die Kachel LOGS im [Menü](overview.md).
 
 Vier Reiter oben links wählen den Ordner: STAMM für das Stammverzeichnis, USER für den Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`), BENCH für den Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`) und MODELLE für die Modelle des Bildschirms MODELL und ihre Serien. WI-FI unten links öffnet [WLAN](wifi.md). FILES im Streifen über den Reitern öffnet [Files](files.md) zum Kopieren, Verschieben, Umbenennen und Löschen.

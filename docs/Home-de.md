@@ -27,6 +27,10 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    anstößt, und links mit rechts vergleichen.
 6. [Der erste Motor](FirstMotor-de.md): einen Motor mit seinem Motorregler laufen
    lassen.
+7. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+   seinen Kanal sehen.
+8. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+   Computer holen.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
@@ -96,6 +100,8 @@ Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
+| Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
+| Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
