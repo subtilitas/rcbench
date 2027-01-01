@@ -341,6 +341,25 @@ static inline gfx_rect_t pb_ask_area(void)
  *  @param r The row.  @param buf Room for the words.  @param n Its size.
  *  @return The text, not always in @p buf; "" for no reason. */
 const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
+/* --- plane_linkage.c ------------------------------------------------------ */
+
+/** @brief A row's share of the servo's travel, "44% TOO LITTLE".
+ *  @param r The row.  @param buf Room.  @param n Its bytes.
+ *  @param ink Receives its color, a ui_color_id_t.
+ *  @return false for a row without a linkage check. */
+bool pb_used_text(const plane_row_t *r, char *buf, size_t n, int *ink);
+/** @brief The same with TRAVEL USED before it.
+ *  @param r The row.  @param buf Room.  @param n Its bytes.
+ *  @param ink Receives its color, a ui_color_id_t.
+ *  @return false for a row without a linkage check. */
+bool pb_linkage_text(const plane_row_t *r, char *buf, size_t n, int *ink);
+/** @brief The levers, one of which to change: "SERVO ARM 0.5x, SHORTER", then
+ *         "OR RUDDER HORN 2.0x, LONGER"; the one that helps alone.
+ *  @param r The row.  @param i The line, from 0.
+ *  @param buf Room; left as it is past the last.  @param n Its bytes.
+ *  @return How many lines there are, 0 to 2. */
+int pb_lever_text(const plane_row_t *r, int i, char *buf, size_t n);
+
 /** @brief What to check then, 84 cells.
  *  @param code See pb_why_what().  @return The text; "" for 0. */
 const char *pb_why_check(uint16_t code);

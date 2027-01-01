@@ -344,6 +344,7 @@ set(SRCS
     plane/plane_batch_ready.c
     plane/plane_batch_fine.c
     plane/plane_batch_why.c
+    plane/plane_linkage.c
     plane/plane_batch_parts.c
     plane/plane_batch_run.c
     plane/plane_ctl.c

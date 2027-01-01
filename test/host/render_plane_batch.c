@@ -513,8 +513,15 @@ static void pose_step(const char *what)
                   : what[0] == 's' ? (uint16_t)SERVO_RUN_C_STOP
                   : what[0] == 'e' ? (uint16_t)SERVO_RUN_C_ANGLE_SILENT
                                    : (uint16_t)PLANE_WHY_MOVE_WAY);
+        plane_row_t *row = &plane_ctl_batch()->row[b->key];
+        if (pass) {
+            row->used_pct[0] = 44u;
+            row->used_pct[1] = 40u;
+            row->arm_x10 = 5u;
+            row->horn_x10 = 20u;
+        }
         if (fail) {
-            plane_ctl_batch()->row[b->key].idle_ma = 240u;
+            row->idle_ma = 240u;
         }
         if (what[0] == 'k' || what[0] == 's') {
             plane_ctl_batch()->row[b->key].throws = false;

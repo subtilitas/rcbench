@@ -194,6 +194,20 @@ function putThrows(lang: Lang, dl: HTMLElement, e: Side, r: Row): void {
   line(dl, w(lang, 'about'), r.about === 'LINE' ? w(lang, 'line', Math.abs(r.line) / 10) : w(lang, r.about === 'AXIS' ? 'axis' : 'unknown'));
 }
 
+/** The share of the servo's travel the goals use, and the levers (put_linkage()). */
+function putLinkage(lang: Lang, dl: HTMLElement, r: Row): void {
+  if (r.used === null) return;
+  const used = Math.max(...r.used);
+  const word: WordKey = used > 100 ? 'travelShort' : used < 80 ? 'travelLittle' : 'travelGood';
+  line(dl, w(lang, 'travelUsed'), `${used}% ${w(lang, word)}`, word === 'travelGood' ? 'ok' : 'warn');
+  const x = (v: number): string => `${(v / 10).toFixed(1)}x`;
+  const [shorter, longer] = used < 80 ? ['shorter', 'longer'] as const : ['longer', 'shorter'] as const;
+  const arm = r.arm > 0 ? w(lang, 'arm', x(r.arm), w(lang, shorter)) : '';
+  const horn = r.horn > 0 ? w(lang, 'horn', x(r.horn), w(lang, longer)) : '';
+  const text = arm !== '' && horn !== '' ? `${arm}; ${w(lang, 'orLever', horn)}` : arm + horn;
+  if (text !== '') line(dl, w(lang, 'changeLever'), text);
+}
+
 /** The ends a run found (put_ends()). */
 function putEnds(lang: Lang, dl: HTMLElement, k: number, r: Row): void {
   if (r.ends === null) return;
@@ -222,7 +236,10 @@ function card(lang: Lang, v: View, b: Batch, shape: Shape, e: Side, now: Plane |
   const why = WHY[r.code];
   if (why !== undefined) box.append(el('p', '', `${pick(lang, why[0])}. ${pick(lang, CHECKS[why[1]]!)}`));
   const dl = el('dl', '');
-  if (b.run === 'rudder_auto') putThrows(lang, dl, e, r);
+  if (b.run === 'rudder_auto') {
+    putThrows(lang, dl, e, r);
+    putLinkage(lang, dl, r);
+  }
   if (b.run === 'test') putTest(lang, dl, e, r);
   else putEnds(lang, dl, e.at, r);
   if (r.noAngles) line(dl, w(lang, 'angle'), w(lang, 'noAngles'), 'warn');

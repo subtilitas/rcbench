@@ -18185,6 +18185,12 @@ UI_TEXT(HG_LK_FULL, 0,
 UI_TEXT(HG_LK_READY, 0,
     "Back to the READY card. TRAVEL beside GRAPH shows this one again.",
     "Zurück zur Karte BEREIT. WEG neben GRAFIK zeigt diese wieder.")
+UI_TEXT(PB_LK_CHANGE, 14,
+    "CHANGE",
+    "ÄNDERN")
+UI_TEXT(PB_LK_OR, 0,
+    "OR %s",
+    "ODER %s")
 /* AUTO's box on RUDDER (servo_rudder_auto_panel.c): the button that
  * shows it and the one back, its rows, its START, its lines and why a
  * START is refused. */

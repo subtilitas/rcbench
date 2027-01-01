@@ -1,5 +1,5 @@
 // batch_NNN.csv: a batch's results (shared/plane/plane_batch_file.c), formats
-// 1 to 4.  Format 3 ends after `neutral_was_dus`, format 2 after `restore_2`.  Format 1 has neither the line `plane` nor the cells after `run`:
+// 1 to 5.  Format 4 ends after `angles`, format 3 after `neutral_was_dus`, format 2 after `restore_2`.  Format 1 has neither the line `plane` nor the cells after `run`:
 // what those say is not known then, neither what its throws were read about.
 
 import {
@@ -39,6 +39,10 @@ export interface Row {
   centerWas: number;
   /** LIMIT RUN, TEST: the angle source was on and did not answer at the start, so the run went without angles. */
   noAngles: boolean;
+  /** RUDDER AUTO: the share of the servo's whole travel each goal uses, %; null for none. */
+  used: [number, number] | null;
+  /** The factor of the servo arm, or else of the rudder horn, that makes the travel fit, 0.1; 0 for none. */
+  arm: number; horn: number;
 }
 
 /** A batch's file in memory. */
@@ -120,10 +124,25 @@ function share(s: string, no: number): number | null {
   return v;
 }
 
+/** A lever's factor, 0.1 to 9.9, in tenths; 0 for an empty cell (read_lever()). */
+function lever(s: string, no: number): number {
+  const v = s === '' ? 0 : deg(s, no);
+  if (s !== '' && (v < 1 || v > 99)) throw new Refused('VALUE', no);
+  return v;
+}
+
+/** The linkage check's cells (read_linkage()). */
+function readLinkage(c: Record<string, string>, no: number): Pick<Row, 'used' | 'arm' | 'horn'> {
+  const used = two(c.used_1000us_pct ?? '', c.used_2000us_pct ?? '', no, num);
+  const [arm, horn] = [lever(c.arm_x ?? '', no), lever(c.horn_x ?? '', no)];
+  if (used === null ? arm + horn > 0 : used.some((v) => v < 1 || v > 999)) throw new Refused('VALUE', no);
+  return { used, arm, horn };
+}
+
 /** The cells since format 2; for format 1 what they say is not known. */
-function readMore(c: Record<string, string>, no: number, format: number, throws: boolean): Pick<Row, 'about' | 'line' | 'travel' | 'hold' | 'free' | 'way' | 'own' | 'supply' | 'restore' | 'left' | 'center' | 'centerWas' | 'noAngles'> {
+function readMore(c: Record<string, string>, no: number, format: number, throws: boolean): Pick<Row, 'about' | 'line' | 'travel' | 'hold' | 'free' | 'way' | 'own' | 'supply' | 'restore' | 'left' | 'center' | 'centerWas' | 'noAngles' | 'used' | 'arm' | 'horn'> {
   if (format < 2) {
-    return { about: throws ? 'UNKNOWN' : 'AXIS', line: 0, travel: 0, hold: 0, free: [0, 0], way: '', own: false, supply: 0, restore: [0, 0], left: [null, null], center: '', centerWas: 0, noAngles: false };
+    return { about: throws ? 'UNKNOWN' : 'AXIS', line: 0, travel: 0, hold: 0, free: [0, 0], way: '', own: false, supply: 0, restore: [0, 0], left: [null, null], center: '', centerWas: 0, noAngles: false, used: null, arm: 0, horn: 0 };
   }
   const about = c.line_deg === 'unknown' ? 'UNKNOWN' : c.line_deg === '' ? 'AXIS' : 'LINE';
   const supply = c.supply_v === '' ? 0 : deg(c.supply_v!, no);
@@ -135,7 +154,7 @@ function readMore(c: Record<string, string>, no: number, format: number, throws:
     own: place(c.current_of!, ['rail', 'port'], no) === 1, supply, restore: [numOr0(c.restore_1!, no), numOr0(c.restore_2!, no)],
     left: [share(c.left_1000us_pct ?? '', no), share(c.left_2000us_pct ?? '', no)],
     center: CENTERS[place(c.center ?? '', CENTERS, no)]!, centerWas: numOr0(c.neutral_was_dus ?? '', no),
-    noAngles: place(c.angles ?? '', ['', 'none'], no) === 1,
+    noAngles: place(c.angles ?? '', ['', 'none'], no) === 1, ...readLinkage(c, no),
   };
 }
 

@@ -7,11 +7,11 @@ export type Words = readonly [string, string];
 /** The newest format of a plane file that the page reads. */
 export const PLANE_FORMAT = 1;
 /** The newest format of a batch file that the page reads. */
-export const BATCH_FORMAT = 4;
+export const BATCH_FORMAT = 5;
 /** The most bytes of a plane file the page reads. */
 export const PLANE_MAX = 4096;
 /** The most bytes of a batch file the page reads. */
-export const BATCH_MAX = 6144;
+export const BATCH_MAX = 8192;
 /** The rest current in mA up to which the currents of two runs are compared. */
 export const REST_MA = 200;
 
@@ -25,9 +25,9 @@ export const GROUP_COLUMNS = 'group,up_left_deg,down_right_deg,reserve_pct,toler
 /** The head of the table of the positions in a plane file. */
 export const PLANE_COLUMNS = 'position,name,servo,port,supply_v,axis,sign,at_1000us,state,run';
 /** The head of the rows of a batch file in the newest format; an older one has the first cells of it. */
-export const BATCH_COLUMNS = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct,center,neutral_was_dus,angles';
+export const BATCH_COLUMNS = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct,center,neutral_was_dus,angles,used_1000us_pct,used_2000us_pct,arm_x,horn_x';
 /** How many cells a row of a batch file has, from format 1 on. */
-export const BATCH_CELLS = [30, 40, 44, 45];
+export const BATCH_CELLS = [30, 40, 44, 45, 49];
 
 /** The words of the types of a plane, by their number. */
 export const TYPES = ['glider', 'aerobatics', 'motor', 'delta', 'helicopter', 'servos'] as const;

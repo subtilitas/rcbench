@@ -73,6 +73,11 @@ WORDS = (
     ("before", "PS_D_BEFORE"), ("openRun", "PS_OPEN_RUN"),
     ("restore", "PS_RESTORE"),
     ("angle", "RDY_ANGLE"), ("noAngles", "PB_NO_ANGLES"),
+    ("travelUsed", "LK_TITLE"), ("travelGood", "LK_GOOD"),
+    ("travelLittle", "LK_LITTLE"), ("travelShort", "LK_SHORT"),
+    ("changeLever", "PB_LK_CHANGE"), ("orLever", "PB_LK_OR"),
+    ("arm", "LK_ARM"), ("horn", "LK_HORN"),
+    ("shorter", "LK_SHORTER"), ("longer", "LK_LONGER"),
     ("up", "PL_UP"), ("down", "PL_DOWN"),
     ("left", "PL_LEFT"), ("right", "PL_RIGHT"),
     ("passed", "PB_V_PASSED"), ("failed", "PB_V_FAILED"),
@@ -115,7 +120,8 @@ HEADS = (
     ("BATCH_COLUMNS", BATCH_C, "COLUMNS"),
 )
 # The heads of a batch file's rows, by its format from 1 on.
-BATCH_HEADS = ("COLUMNS_1", "COLUMNS_2", "COLUMNS_3", "COLUMNS")
+BATCH_HEADS = ("COLUMNS_1", "COLUMNS_2", "COLUMNS_3", "COLUMNS_4",
+               "COLUMNS")
 # The words a file spells a number with.
 LISTS = (
     ("TYPES", FILE_C, "k_types"), ("ASKS", FILE_C, "k_asks"),

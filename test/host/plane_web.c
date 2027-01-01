@@ -123,6 +123,14 @@ static void fill_throws(plane_row_t *r, plane_key_t key)
     const unsigned first = r->way == 2u ? 1u : 0u;
     r->throw_ddeg[first] = (int16_t)(r->throws ? up : 0);
     r->throw_ddeg[1u - first] = (int16_t)(r->throws ? down : 0);
+    if ((unsigned)key % 4u != 0u) {
+        /* No draw of the sequence: the figures of the other cells stay. */
+        const unsigned used = 20u + 7u * (unsigned)key;
+        r->used_pct[0] = (uint16_t)used;
+        r->used_pct[1] = (uint16_t)(used / 2u);
+        r->arm_x10 = (uint8_t)(used < 80u ? 5u : 0u);
+        r->horn_x10 = (uint8_t)(used < 80u ? 20u : used > 100u ? 9u : 0u);
+    }
 }
 
 /** @brief A row's figures.  @param r The row.  @param key Its position. */
@@ -345,7 +353,7 @@ static plane_key_t row_at(unsigned from)
 typedef enum {
     GAP_BENCH_SINCE,   /**< format 1 of S1 to S6, the plane on the bench */
     GAP_CHECK_ONLY,    /**< format 1, a port in the line `check` alone   */
-    GAP_TARGET,        /**< format 4 of a node, the plane on the bench   */
+    GAP_TARGET,        /**< a batch of a node, the plane on the bench   */
     GAP_COUNTS,        /**< another count since                          */
     GAP_NO_GOALS,      /**< the goals taken away since                   */
     GAP_REST_200,      /**< AT REST exactly at its limit                 */
@@ -459,12 +467,17 @@ typedef struct {
 /** @brief The changes, each to the last case's files without their
  *         checksum but for those that name it. */
 static const edit_t k_edits[] = {
-    { true, "format 4", "format 5" },
-    { true, "format 4", "format 0" },
-    { true, "format 4", "format 2" },
-    { true, "format 4", "format 3" },
+    { true, "format 5", "format 6" },
+    { true, "format 5", "format 0" },
+    { true, "format 5", "format 2" },
+    { true, "format 5", "format 3" },
+    { true, "format 5", "format 4" },
     { true, "down,rail,,,,,", "down,rail,,,,99,0" },
     { true, "down,rail,,,,,", "down,rail,,,,100," },
+    { true, ",,,,\nend\n", ",44,40,0.5,2.0\nend\n" },
+    { true, ",,,,\nend\n", ",44,,0.5,2.0\nend\n" },
+    { true, ",,,,\nend\n", ",1000,40,,\nend\n" },
+    { true, ",,,,\nend\n", ",44,40,10.0,\nend\n" },
     { true, "rcbench batch", "something else" },
     { true, "\nend\n", "\n" },
     { true, "\nend\n", "\nend\nchecksum,00000000\n" },

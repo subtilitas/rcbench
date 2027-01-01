@@ -3,9 +3,9 @@
  * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
  *        with its result, its figures and the servo as the run left it.
  *
- * The text plane_batch_format() writes, format 4:
+ * The text plane_batch_format() writes, format 5:
  *
- *     rcbench batch, format 4
+ *     rcbench batch, format 5
  *     # ...                                   3 comment lines
  *     batch,007
  *     run,rudder_auto                         limit_run, test
@@ -51,12 +51,14 @@
  * | center                  | FINE CENTER: straight, or set where a new center was written; empty while no person has said that the surface stands straight |
  * | neutral_was_dus         | FINE CENTER: the servo's NEUTRAL before its first write, 0.1us; empty for none |
  * | angles                  | LIMIT RUN, TEST: none where the angle source was switched on and did not answer at the start; else empty |
+ * | used_1000us_pct, used_2000us_pct | RUDDER AUTO: the share of the servo's whole travel each goal uses, 1 to 999% (servo_linkage.h); empty for none |
+ * | arm_x, horn_x           | RUDDER AUTO: how many times as long a servo arm, or else a rudder horn, makes the travel fit, 0.1 to 9.9; empty for no advice |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
  * about, the hinge line or NODE AXIS.  Format 2 is read too; it has every
- * cell up to restore_2, format 3 every one but the last; those it has not are
- * empty then.
+ * cell up to restore_2, format 3 up to neutral_was_dus, format 4 up to angles;
+ * those it has not are empty then.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -76,6 +78,7 @@
 #include "fm_name.h"
 #include "plane.h"
 #include "plane_file.h"
+#include "servo_linkage.h"
 #include "servo_ask.h"
 
 #ifdef __cplusplus
@@ -83,9 +86,9 @@ extern "C" {
 #endif
 
 /** @brief The format written and the newest one read. */
-#define PLANE_BATCH_FORMAT 4u
+#define PLANE_BATCH_FORMAT 5u
 /** @brief Bytes of a file at most. */
-#define PLANE_BATCH_MAX 6144u
+#define PLANE_BATCH_MAX 8192u
 /** @brief Bytes of its path and the terminator, "batch_007.csv". */
 #define PLANE_BATCH_PATH_SIZE (PLANE_DIR_SIZE + 14u)
 
@@ -187,6 +190,11 @@ typedef struct {
     bool     no_angles;      /**< LIMIT RUN, TEST: the angle source was
                                   switched on and did not answer at the
                                   start: the run went without angles      */
+    uint16_t used_pct[2];    /**< RUDDER AUTO: the share of the servo's
+                                  whole travel each goal uses, %, toward
+                                  1000us and 2000us; 0 none               */
+    uint8_t  arm_x10;        /**< the servo arm's factor, 0.1; 0 no advice */
+    uint8_t  horn_x10;       /**< the rudder horn's, in its stead         */
 } plane_row_t;
 
 /** @brief What a plane was when its batch's file was written. */
