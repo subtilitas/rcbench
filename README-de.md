@@ -74,6 +74,8 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](docs/FirstServo-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](docs/FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](docs/FirstSetup-de.md) |
+| Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](docs/FirstMotor-de.md) |
+| Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](docs/FirstBalance-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html): Webseite mit jeder Seite des Panels |
 | Wissen, was die Ausgänge stoppt | [Sicherheit](docs/Safety-de.md), [STOP: anhalten und lösen](docs/Stop-de.md) |
 | Servos testen | [Servoverfahren](docs/Servo-de.md) |

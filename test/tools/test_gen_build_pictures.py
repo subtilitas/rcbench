@@ -185,6 +185,7 @@ def test_the_supply_and_setup_pictures_have_a_line_for_each_number(gen):
 
 MENU_PAGES = {
     "first-motor-": ("FirstMotor",),
+    "first-balance-": ("FirstBalance",),
     "menu-": ("Screens-bench", "StickProgramming", "EscWire",
               "YgeProgramming", "Receivers"),
 }
@@ -192,7 +193,8 @@ MENU_PAGES = {
 
 def test_the_menu_pages_show_their_pictures(gen):
     """Each picture of menu_pictures.py stands on a page, in its language."""
-    own = set(gen.menu_pictures.PICTURES)
+    own = (set(gen.menu_pictures.PICTURES)
+           | set(gen.first_balance_pictures.PICTURES))
     for start, pages in MENU_PAGES.items():
         for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
             shown = {name for page in pages for name in re.findall(
@@ -209,6 +211,21 @@ def test_the_menu_pictures_have_a_line_for_each_number(gen):
     assert set(menu.MARKS) == set(menu.TEXTS["en"])
     for what, (name, marks) in menu.MARKS.items():
         assert len(marks) == len(menu.TEXTS["en"][what][1])
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_balance_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, on a real screen, and no arrows cross."""
+    balance = gen.first_balance_pictures
+    for table in (balance.RIG, balance.STRIPS, balance.NODE, balance.TEXTS):
+        assert shape(table["en"]) == shape(table["de"])
+    assert len(balance.NODE_MARKS) == len(balance.NODE["en"][3])
+    assert set(balance.MARKS) == set(balance.TEXTS["en"])
+    for what, (name, marks) in balance.MARKS.items():
+        assert len(marks) == len(balance.TEXTS["en"][what][1])
         assert not any(crosses(p, q) for i, p in enumerate(marks)
                        for q in marks[i + 1:])
         for folder in ("img", "img/de"):

@@ -937,16 +937,24 @@ SCREENS = {
                                 "dark"),
     "servo-sweep-first-rbmod": ("servo-sweep-first-rbmod.png", "servo",
                                 "dark"),
-    # The page "Your first motor" and the starts of the pages on ESCs, on the
-    # carrier with an ESC on J2-2: MOTOR PWM on OUTPUTS, LIVE before ARM,
-    # ARMED, and with a power node's readings; PROGRAM's list, ESC STICK's
-    # profile, the signal wire's and the YGE page's connect with BY HAND.
+    # The page "Connect and test a motor" and the starts of the pages on
+    # ESCs, on the carrier with an ESC on J2-2: MOTOR PWM on OUTPUTS, LIVE
+    # before ARM, ARMED, and with a power node's readings; PROGRAM's list,
+    # ESC STICK's profile, the signal wire's and the YGE page's connect with
+    # BY HAND.
     "outputs-motor-rbmod": ("outputs-motor-rbmod.png", "outputs", "dark"),
     "motor-first-rbmod": ("motor-first-rbmod.png", "motor", "dark"),
     "motor-first-armed-rbmod": ("motor-first-armed-rbmod.png", "motor",
                                 "dark"),
     "motor-first-meter-rbmod": ("motor-first-meter-rbmod.png", "motor",
                                 "dark"),
+    # docs/FirstBalance.md: 3 RUNS chosen, BARE to press, the result.
+    "motor-first-bal-set-rbmod": ("motor-first-bal-set-rbmod.png", "motor",
+                                  "dark"),
+    "motor-first-bal-bare-rbmod": ("motor-first-bal-bare-rbmod.png", "motor",
+                                   "dark"),
+    "motor-first-bal-done-rbmod": ("motor-first-bal-done-rbmod.png", "motor",
+                                   "dark"),
     "motor-program-rbmod": ("motor-program-rbmod.png", "motor", "dark"),
     "motor-stick-items-rbmod": ("motor-stick-items-rbmod.png", "motor",
                                 "dark"),

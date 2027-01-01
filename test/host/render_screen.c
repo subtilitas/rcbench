@@ -4254,11 +4254,13 @@ static uint8_t s_motor_gpio;
 static bool s_motor_first_armed;
 
 /**
- * @brief The views of the page "Your first motor" on the rbmod carrier, an
+ * @brief The views of the page "Connect and test a motor" on the rbmod carrier, an
  *        ESC on J2-2.
  *        motor-first: MOTOR PWM and no meter, before ARM is held;
  *        motor-first-armed: the same, ARMED at 12% throttle;
- *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%.
+ *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%;
+ *        motor-first-bal-*: BALANCE of docs/FirstBalance.md
+ *        (pose_first_balance()), -bare ARMED at 30%, the others SAFE.
  * @param view The golden's name without its -rbmod.
  */
 static void motor_first_view(const char *view)
@@ -4268,7 +4270,9 @@ static void motor_first_view(const char *view)
     bench_state_t bench;
     bench_totals_t totals;
 
-    s_motor_first_armed = strcmp(view, "motor-first") != 0;
+    const bool bare = strcmp(view, "motor-first-bal-bare") == 0;
+    s_motor_first_armed = meter || bare
+                          || strcmp(view, "motor-first-armed") == 0;
     memset(&bench, 0, sizeof(bench));
     telemetry_sim_init(&tsim, NULL);
     bench_totals_reset(&totals);
@@ -4282,7 +4286,7 @@ static void motor_first_view(const char *view)
         bench_totals_show(&totals, &bench);
         motor_screen_push(&bench);
     }
-    motor_screen_set_throttle(meter ? 30.0f
+    motor_screen_set_throttle(meter || bare ? 30.0f
                               : s_motor_first_armed ? 12.0f : 0.0f);
     motor_screen_set_throttle_pins((uint64_t)1u << 2, true);
     motor_screen_set_throttle_protocol(proto_named(meter ? "DSHOT300 BIDIR"
@@ -5298,6 +5302,43 @@ static void pose_motor_balance(const char *view)
     r.rpm = 0u;
     r.mag_1x = 0u;
     bal_feed(&r, 1u);
+}
+
+/**
+ * @brief The three views of docs/FirstBalance.md: 3 RUNS with a node that
+ *        has no index sensor, a two-blade propeller and an ESC on J2-2.
+ *        motor-first-bal-set: 3 RUNS chosen, the motor still;
+ *        motor-first-bal-bare: the motor at 6000rpm, BARE to press;
+ *        motor-first-bal-done: 0.42g bare, 0.62g with the strip on A and
+ *        0.22g with it on B, so 2 strips go on blade B; the rotor still.
+ * @param view The golden's name without its -rbmod.
+ */
+static void pose_first_balance(const char *view)
+{
+    static const uint16_t mag[3] = { 420u, 622u, 224u };
+    const bool done = strcmp(view, "motor-first-bal-done") == 0;
+    rcnode_bal_report_t r;
+
+    node_balance_reset();
+    nb_set_method(node_balance_session(), NB_THREE_RUNS);
+    memset(&r, 0, sizeof r);
+    r.hdr.type = RCNODE_T_BAL_REPORT;
+    r.flags = RCNODE_BF_DC_OK | RCNODE_BF_NO_INDEX;
+    if (strcmp(view, "motor-first-bal-set") == 0) {
+        bal_feed(&r, 1u);
+        return;
+    }
+    r.flags |= RCNODE_BF_VALID | RCNODE_BF_BLADE_OK | RCNODE_BF_QUALITY;
+    r.quality = 94u;
+    r.revs = 25u;
+    r.rpm = 6000u;
+    r.mag_1x = mag[0];
+    bal_feed(&r, 1u);
+    for (uint8_t run = 0; done && run < 3u; ++run) {
+        r.mag_1x = mag[run];
+        (void)nb_take(node_balance_session(), run, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+    }
 }
 
 /**
@@ -6667,6 +6708,10 @@ static void pose_shown_views(const char *view)
             tap(k.x + k.w / 2, UI_BAND_H + k.y + k.h / 2);
             kp_type(mbal_keypad(), "3");
         }
+    }
+    if (strncmp(view, "motor-first-bal-", 16) == 0) {
+        pose_first_balance(view);
+        tap(MO_BAL_TAB_X, UI_BAND_H + MO_PANE_Y);       /* BALANCE */
     }
     /* MOTOR & ESC's SETTINGS list: the footer's SETTINGS; the keypad of
      * Capacity, the second setting; scrolled to its end with a change not

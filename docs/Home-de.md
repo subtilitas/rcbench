@@ -25,8 +25,10 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    von allein hin und her, zum Beispiel nach einem Getriebetausch.
 5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
    anstößt, und links mit rechts vergleichen.
-6. [Der erste Motor](FirstMotor-de.md): einen Motor mit seinem Motorregler laufen
-   lassen.
+6. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+   Motorregler laufen lassen.
+7. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+   Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
@@ -98,6 +100,8 @@ Konfigurator.
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
+| Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
+| Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
