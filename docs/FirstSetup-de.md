@@ -80,6 +80,27 @@ dafür änderst du nichts. Tippst du unten in der Liste auf Einstellungen sicher
 die RCbench eine Kopie deiner Einstellungen auf die Karte. Mehr:
 [SD CARD](Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen).
 
+### Die SD-Karte leeren oder lesbar machen: SD CARD
+
+![Der Weg in 4 Schritten: SETUP auf der Startseite, SD CARD, die Zeile Karte formatieren, die Taste 2s HALTEN ZUM FORMATIEREN](img/de/first-setup-format.png)
+
+Das Panel liest deine Karte nicht, oder sie soll leer werden? Dann formatiere sie hier.
+Das löscht **alles** darauf: deine Messungen, Modelle und Servo-Backups. Deine
+Einstellungen bleiben in der RCbench.
+
+1. Tippe auf der Startseite auf SETUP, dann auf SD CARD.
+2. Schiebe die Liste nach oben und tippe auf Karte formatieren, die letzte Zeile. Du
+   siehst, was auf der Karte ist.
+3. Brauchst du etwas davon? Dann lade es erst herunter:
+
+   ![Brauchst du noch Dateien von der Karte? Ja: WI-FI: ERST HERUNTERLADEN, danach formatieren. Nein: gleich formatieren](img/de/first-setup-format-way.png)
+4. Halte 2s HALTEN ZUM FORMATIEREN 2 Sekunden gedrückt. Die Taste wird dabei rot. Kurz
+   antippen bewirkt nichts.
+5. Lass die Karte stecken, bis dort `Formatiert` steht. Dann ist sie fertig.
+
+Ist die Taste grau, steht darüber, was du erst ausschalten oder schließen musst.
+Mehr: [KARTE FORMATIEREN](Screens-setup-de.md#sd-card-karte-formatieren).
+
 ### Ein Zusatzgerät verbinden: WIRELESS
 
 Ein Zusatzgerät ohne Kabel, zum Beispiel das Winkelmodul für Ruderausschläge,

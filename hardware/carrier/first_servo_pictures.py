@@ -216,21 +216,23 @@ WAY = {
 }
 
 
-def pair(c, lang, screens):
+def pair(c, lang, screens, y=0, first=1):
     """Two small screens side by side, the tile to tap in a frame.
 
     Args:
         c: The canvas.
         lang: The language of the screens.
         screens: (file, tile, heading) of the first and of the second.
+        y: How far down from the top of the canvas the pair starts.
+        first: The number of the first screen.
     """
     k = 0.72
     for n, (x, (name, tile, head)) in enumerate(
             zip((20, 1580 - SW * k), screens, strict=True)):
-        number(c, x + 30, 118, n + 1)
-        c.text(x + 72, 130, head, 32, bold=True, colour=TITLE, room=660)
-        Screen(c, name, lang, x, 170, k).frame(*tile)
-    c.arrow(764, 400, 838, 400, 9)
+        number(c, x + 30, y + 118, n + first)
+        c.text(x + 72, y + 130, head, 32, bold=True, colour=TITLE, room=660)
+        Screen(c, name, lang, x, y + 170, k).frame(*tile)
+    c.arrow(764, y + 400, 838, y + 400, 9)
 
 
 def way(lang):
