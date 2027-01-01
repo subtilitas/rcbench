@@ -25,16 +25,17 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    von allein hin und her, zum Beispiel nach einem Getriebetausch.
 5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
    anstößt, und links mit rechts vergleichen.
-6. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
-   Motorregler laufen lassen.
-7. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
-   Zusatzgerät.
-6. [Der erste Motor](FirstMotor-de.md): einen Motor mit seinem Motorregler laufen
-   lassen.
-7. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
-   seinen Kanal sehen.
-8. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+6. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
+   Netzteil benutzen.
+7. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
    Computer holen.
+8. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+   seinen Kanal sehen.
+9. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
+10. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+    Motorregler laufen lassen.
+11. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+    Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
