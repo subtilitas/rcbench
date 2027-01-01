@@ -20,7 +20,7 @@ Kacheln von SETUP [Bildschirme: SETUP](Screens-setup-de.md).
 
 ## Motor & ESC
 
-![MOTOR & ESC mit 7 Nummern: LIVE und PROGRAMMIEREN, Grafik, Gas, DISARM, Messwerte, ZIEL, OPTIONEN](img/de/menu-motor.png)
+![MOTOR & ESC mit 7 Nummern: LIVE und PROGRAMMIEREN, Grafik, Gas, MOTOR AUS, Messwerte, ZIEL, OPTIONEN](img/de/menu-motor.png)
 
 MOTOR & ESC lässt einen Motor laufen und zeigt dabei seine Werte. Unter
 PROGRAMMIEREN stellst du den ESC ein, das ist der Motorregler.
@@ -35,10 +35,10 @@ Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
 
 1. Tippe auf MOTOR & ESC. Bei ZIEL steht der Platz deines Reglers.
 2. Stecke zuletzt den Akku an den Regler.
-3. Halte ARM (einschalten) 2 Sekunden. Oben steht ARMED (eingeschaltet).
+3. Halte MOTOR EIN 2 Sekunden. Oben steht dann rot MOTOR EIN.
 4. Ziehe den Balken bei GAS.
-5. Tippe auf DISARM (ausschalten). Oben steht wieder SAFE (Ruhezustand, kein
-   Signal).
+5. Tippe auf MOTOR AUS. Der Regler bekommt kein Signal mehr, der Akku bleibt noch
+   an.
 6. Ziehe zuerst den Akku ab.
 
 **Was du hier tun kannst:**
@@ -101,7 +101,7 @@ MOTOR-Log geschlossen wurde
 | LIVE | die Grafik oder die Tabelle über dem Gas |
 | PROGRAMMIEREN | die Liste der ESC-Programmierverfahren; eine Zeile öffnet ihre Sitzung über den gesamten Inhalt ([Programmieren](#programmieren)) |
 
-Die Fußleiste zeigt `[MOTOR & ESC] [ARM / DISARM] [OPTIONEN]`
+Die Fußleiste zeigt `[MOTOR & ESC] [MOTOR EIN / MOTOR AUS] [OPTIONEN]`
 ([Die Fußleiste und die Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste)).
 Ihr linkes Feld nennt Protokoll und Pins von ZIEL; OPTIONEN öffnet die 8
 ESC-Einstellungen ([MOTOR & ESC, Optionen](#motor--esc-optionen)).
@@ -114,9 +114,9 @@ drei Temperaturen in einer Zeile bei y 12 des Inhalts,
 Ziffern in 32 x 44) und das Feld STEUERUNG. Es enthält eine Titelzeile mit
 mAh und Wh des Laufs, die ZIEL-Zeile (48px) und SPITZENWERTE ZURÜCKSETZEN
 (48px). Beide Spalten enden bei y 436 des Inhalts; die Gastasten enden
-48px über ARM.
+48px über MOTOR EIN.
 
-ARM belegt das mittlere Feld der Fußleiste, y 444 bis 492 des Inhalts,
+MOTOR EIN belegt das mittlere Feld der Fußleiste, y 444 bis 492 des Inhalts,
 x 348 bis 676. Es wirkt auf LIVE und auf der Liste von PROGRAMMIEREN. Eine
 geöffnete Programmiersitzung verdeckt Leiste und Fußleiste. Der
 eingeschaltete Drehknopf ändert auf LIVE das Gas
@@ -131,7 +131,7 @@ Das Home-Feld führt eine Navigationsebene zurück:
 | der Optionsliste | LIVE oder PROGRAMMIEREN, über die Warnung beim Verlassen, solange eine Änderung ungeschrieben ist |
 | einer Sitzung auf PROGRAMMIEREN | eine Ebene höher in der Sitzung; von ihrer obersten Ebene zur Liste von PROGRAMMIEREN ([Programmieren](#programmieren)) |
 | der Tastatur von LOG UMBENENNEN | LIVE oder der Liste von PROGRAMMIEREN; nichts wird umbenannt |
-| LIVE oder der Liste von PROGRAMMIEREN | dem Menü; der Prüfstand schaltet auf SAFE |
+| LIVE oder der Liste von PROGRAMMIEREN | dem Menü; der Motor schaltet aus |
 
 ### ZIEL nennt das Protokoll und die Pins
 
@@ -169,14 +169,14 @@ Mit DShot-Programmierports:
 
 ![ZIEL nennt PROG-PORT 2 als DSHOT300](img/de/motor-port.png)
 
-Das Gas lässt sich auch in den beiden Warnzuständen bewegen. ARM schaltet
-die gesamte Ausgangsgruppe auf ARMED, nicht nur die hier genannten Pins.
+Das Gas lässt sich auch in den beiden Warnzuständen bewegen. MOTOR EIN schaltet
+die gesamte Ausgangsgruppe ein, nicht nur die hier genannten Pins.
 
 Tippe auf ZIEL, um [OUTPUTS](Screens-setup-de.md#outputs) zu öffnen. Die Seite zeigt das den
 Gas-Pins zugeordnete Protokoll, den Eintrag PROG-PORT bei alleiniger
 Gasansteuerung durch einen DShot-Programmierport oder die Übersicht bei
 mehreren oder unbekannten Protokollen. Das Verlassen von MOTOR & ESC
-schaltet den Prüfstand auf SAFE.
+schaltet den Motor aus.
 
 Das Home-Feld auf OUTPUTS führt zur Aufgabe zurück, auf der du ZIEL
 angetippt hast. Öffnest du zwischendurch eine andere Seite, beginnt der
@@ -185,9 +185,9 @@ in folgenden Fällen grau und nimmt keinen Druck an:
 
 | Bedingung | Grund |
 | --- | --- |
-| ARMED, eine unbeantwortete ARM- oder DISARM-Anfrage | eine Zuordnung ändert die angesteuerten Pins |
-| ARM gehalten | der Druck gehört ARM |
-| die [Servoprogrammierung](ServoProgrammer-de.md) hält einen Port | ARM ist aus demselben Grund gesperrt |
+| MOTOR EIN, eine unbeantwortete Anfrage zum Ein- oder Ausschalten | eine Zuordnung ändert die angesteuerten Pins |
+| MOTOR EIN gehalten | der Druck gehört MOTOR EIN |
+| die [Servoprogrammierung](ServoProgrammer-de.md) hält einen Port | das Einschalten ist aus demselben Grund gesperrt |
 
 ### MOTOR & ESC am Servo Modul
 
@@ -204,40 +204,38 @@ das Panel nennt, sind die, die das Modul nimmt.
 | --- | --- |
 | `MODUL S3` | S3 des Moduls ist ein Gasausgang, und kein Pin und kein Port des IOmcu des Prüfstands |
 | `MODUL S3 MODUL S5` | zwei Ausgänge des Moduls; so viele wie passen, dann `+N` |
-| `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: ARM wird abgelehnt |
+| `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: MOTOR EIN wird abgelehnt |
 
-ARM schaltet zuerst das Modul auf ARMED, dann den IOmcu des Prüfstands, wie
-jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)):
-das Band zeigt `AM MODUL HALTEN`, bei eingeschalteter Schiene des Moduls
-`MODUL SCHIENE EIN`, bis die Karte des Moduls 2s auf seinem
-Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
-Modul ist nur für die Gasrolle ARMED, der IOmcu des Prüfstands für seine
-Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
-schaltet ARM nicht. Der IOmcu des Moduls bildet die Drehzahl aus
-bidirektionalem DShot mit der Polzahl des Motors, wie der des Prüfstands:
-das Panel schreibt sie über den Seitentunnel auf jeder Verbindung, bei
-jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms nach
-einem nicht bestätigten Write. Leerlauf- und Vollgaspuls schreibt es ebenso
-in jeden Kanal mit Gasrolle der CHAN_CFG-Pages des Moduls, solange der
-Snapshot einen zeigt, der sie nicht hält, erneut 1000ms nach seinem
-letzten Write. Ein Neustart des IOmcu des Moduls bei stehender Verbindung
-setzt seine Polzahl auf 0 zurück: das Panel liest alle 500ms die Laufzeit
-des IOmcu, nimmt eine Laufzeit, die mehr als 500ms hinter der letzten plus
-der Zeit zwischen den Lesungen liegt, als Neustart, schreibt dann die
-Polzahl erneut und beurteilt die Endpunkte erst aus einem
-Snapshot-Durchlauf, der danach begann. Der Endpunkt-Write und ein
+MOTOR EIN schaltet zuerst das Modulsignal ein, dann den IOmcu des Prüfstands,
+wie jeder Lauf mit dem Modul ([Sicherheit, Zwei
+IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)): das Band zeigt
+`AM MODUL HALTEN`, bei eingeschalteter Schiene des Moduls `MODUL SCHIENE EIN`,
+bis die Karte des Moduls 2s auf seinem Bildschirm gehalten wurde, binnen 10s,
+dann `MOTOR EIN + MODUL`. Das Modulsignal ist nur für die Gasrolle EIN, der
+IOmcu des Prüfstands für seine Gasrolle wie in jedem Lauf von MOTOR & ESC.
+Schiene und Ports des Moduls schaltet MOTOR EIN nicht. Der IOmcu des Moduls
+bildet die Drehzahl aus bidirektionalem DShot mit der Polzahl des Motors, wie
+der des Prüfstands: das Panel schreibt sie über den Seitentunnel auf jeder
+Verbindung, bei jeder Änderung, solange der Lauf nicht treibt, und erneut 1000ms
+nach einem nicht bestätigten Write. Leerlauf- und Vollgaspuls schreibt es ebenso
+in jeden Kanal mit Gasrolle der CHAN_CFG-Pages des Moduls, solange der Snapshot
+einen zeigt, der sie nicht hält, erneut 1000ms nach seinem letzten Write. Ein
+Neustart des IOmcu des Moduls bei stehender Verbindung setzt seine Polzahl auf 0
+zurück: das Panel liest alle 500ms die Laufzeit des IOmcu, nimmt eine Laufzeit,
+die mehr als 500ms hinter der letzten plus der Zeit zwischen den Lesungen liegt,
+als Neustart, schreibt dann die Polzahl erneut und beurteilt die Endpunkte erst
+aus einem Snapshot-Durchlauf, der danach begann. Der Endpunkt-Write und ein
 Zuordnungs-Write von OUTPUTS laufen nie auf einer Lesung: solange der
 Endpunkt-Write unterwegs ist, wird ein Tippen auf das Raster des Moduls
-abgelehnt, und die Endpunkte werden nur aus einem Snapshot-Durchlauf
-beurteilt und geschrieben, der nach dem Ende des letzten Zuordnungs-Writes
-begann. ARM braucht eine Laufzeit-Lesung,
-die jünger als 1000ms ist; ein Neustart in den letzten 500ms vor dem
-Halten kann unbemerkt bleiben. ARM wird ohne einen Write aus diesen Gründen
-abgelehnt, in dieser Reihenfolge:
+abgelehnt, und die Endpunkte werden nur aus einem Snapshot-Durchlauf beurteilt
+und geschrieben, der nach dem Ende des letzten Zuordnungs-Writes begann. MOTOR
+EIN braucht eine Laufzeit-Lesung, die jünger als 1000ms ist; ein Neustart in den
+letzten 500ms vor dem Halten kann unbemerkt bleiben. Das Einschalten wird ohne
+einen Write aus diesen Gründen abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
-| `GEHT NICHT AN: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT. SIEH ZIEL AN, DANN SCHALTE EIN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
+| `GEHT NICHT AN: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT. SIEH ZIEL AN, DANN SCHALTE EIN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf MOTOR EIN zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das Einschalten geht an keine Platine |
 | `GEHT NICHT AN: DER LINK ZUM SERVO MODUL HAT KEINEN BOND: KOPPLE ZUERST DAS SERVO MODUL` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `GEHT NICHT AN: MOTORPINS AM PRÜFSTAND UND AM SERVO MODUL. LASS AUF OUTPUTS NUR EINE PLATINE` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `GEHT NICHT AN: DIESER LAUF BRAUCHT DAS SERVO MODUL(9x). BINDE EINS UNTER WIRELESS IM SETUP` | der IOmcu des Moduls ist nicht Platine 4 |
@@ -247,101 +245,104 @@ abgelehnt, in dieser Reihenfolge:
 | `GEHT NICHT AN: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS. TRENNE DIE PLUSADER DES BEC` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
 | `GEHT NICHT AN: KEINE INA228-MESSWERTE VOM SERVO MODUL. PRÜFE DIE KABEL DES INA228 AM MODUL` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist, oder kein Übersteuerungsbit seines INA228 (SENSE-FLAGS), das 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
-Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
-die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
-Moduls ändert sie nicht. Ab dem ARMED des Moduls sendet das Panel ihm alle
-50ms ein Gas, 0 bis auch der Prüfstand ARMED ist
-([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
-Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen
-hat, die erste BENCH-Page des Laufs kam und der Regler nach beidem auf 0%
-stand. Ein Regler, der vorher angehoben wurde oder während 150ms lang kein
-Gas das Modul erreichte, startet keinen Motor; das Band zeigt `DER MOTOR BLEIBT BEI 0: DAS SERVO MODUL FOLGTE NICHT. STELLE ZUERST DAS GAS AUF 0`. Die
-Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
-ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
-noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: KNÜPPEL BLEIBT BEI 0, DAS SERVO MODUL FOLGTE NICHT: STARTE DEN LAUF NEU`. Ein
-am Modul gedrücktes AUS, das den Ausgang des Motors betrifft, stellt das Gas bis
-zum nächsten ARM auf 0 ([Ein AUS am Modul](Nodes-servo-de.md#ein-aus-am-modul)).
+Vom angenommenen Einschalten bis zu seinem Ende behält der Lauf die Ausgänge,
+für die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
+Moduls ändert sie nicht. Ab MODULSIGNAL EIN sendet das Panel dem Modul alle 50ms
+ein Gas, 0 bis auch am Prüfstand MOTOR EIN ist ([Nodes-servo, Der Motorlauf des
+Panels](Nodes-servo-de.md#der-motorlauf-des-panels)). Ein Lauf beginnt bei 0:
+das Gas zählt, sobald das Modul eine 0 genommen hat, die erste BENCH-Page des
+Laufs kam und der Regler nach beidem auf 0% stand. Ein Regler, der vorher
+angehoben wurde oder während 150ms lang kein Gas das Modul erreichte, startet
+keinen Motor; das Band zeigt
+`DER MOTOR BLEIBT BEI 0: DAS SERVO MODUL FOLGTE NICHT. STELLE ZUERST DAS GAS AUF 0`.
+Die Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
+ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist noch
+aus. Nach einer Lücke von 150ms zeigt sein Band
+`ESC STICK: KNÜPPEL BLEIBT BEI 0, DAS SERVO MODUL FOLGTE NICHT: STARTE DEN LAUF NEU`.
+Ein am Modul gedrücktes AUS, das den Ausgang des Motors betrifft, stellt das Gas
+bis zum nächsten Einschalten auf 0 ([Ein AUS am
+Modul](Nodes-servo-de.md#ein-aus-am-modul)).
 
 Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
-aus, auch vor ARMED:
+aus, auch vor MOTOR EIN:
 
 | Bandzeile | Bedingung |
 | --- | --- |
-| `MOTORPINS DES MODULS BEI MOTOR EIN GEÄNDERT: PRÜFE OUTPUTS. STOP, 2s HALTEN, DANN NEU EIN` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
+| `MOTORPINS DES MODULS BEI MOTOR EIN GEÄNDERT: PRÜFE OUTPUTS. STOP, 2s HALTEN, DANN NEU EIN` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modulsignal EIN ist, nach 1500ms, solange seine Karte wartet |
 | `SERVO MODUL LEHNTE DAS GAS AB: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN SCHALTE NEU EIN` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
 
 STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
-Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
+Ohne KEEPALIVE schaltet das Modul sein Signal bei 300ms aus. Jeder Fehler beendet
 den Lauf mit allen Ausgängen aus, auch denen des Moduls.
 
-Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
-SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
-Bond im Lauf, ab dem angenommenen ARM, ist das ein Fehler: ab diesem Durchlauf
-geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
-und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM SERVO MODUL VERLOREN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN KOPPLE ES NEU`.
+Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt SRV_THR,
+SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der Bond im Lauf, ab
+dem angenommenen Einschalten, ist das ein Fehler: ab diesem Durchlauf geht kein
+THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht und alle Ausgänge
+werden ausgeschaltet; das Band zeigt
+`BOND ZUM SERVO MODUL VERLOREN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN KOPPLE ES NEU`.
 Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
 innerhalb der 300ms des KEEPALIVE.
 
-Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul
-liegen. Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des
-ESC; mit INA228-QUELLE `SERVO MODUL` (SETUP > WIRELESS, nur bei SAFE
-einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des
-Logs lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit
-SERVO MODUL dessen INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung
-und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
-SERVO MODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
-alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
-und Leistung `--`. Während der Lauf
-treibt, kommt die erste Page binnen 1000ms nach dem ARMED des Moduls; eine Lücke von
-200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
-eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
+Die BENCH-Page des Moduls kommt alle 50ms, solange die Motoren am Modul liegen.
+Sie liefert die Drehzahl, ihre Spitze und die Temperaturen des ESC; mit
+INA228-QUELLE `SERVO MODUL` (SETUP > WIRELESS, nur bei SERVO und MOTOR AUS
+einstellbar) auch Spannung, Strom und Leistung, und die Quellspalte des Logs
+lautet `node`; ein Lauf am IOmcu des Prüfstands liest mit SERVO MODUL dessen
+INA228. Eine Page, die 200ms alt ist, zeigt Drehzahl, Spannung und Strom als
+`--`; ab 2000ms auch die Temperaturen. Mit QUELLE SERVO MODUL ist CLIPPED das
+des INA228 des Moduls, aus seinen SENSE-FLAGS alle 50ms; ohne dieses Bit, 199ms
+alt oder jünger, zeigen Spannung, Strom und Leistung `--`. Während der Lauf
+treibt, kommt die erste Page binnen 1000ms nach MODULSIGNAL EIN; eine Lücke von
+200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder eine
+Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
 `MOTORMESSWERTE DES MODULS BLIEBEN AUS: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN NEU EIN`.
 
-[ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
-ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
-RUN wird mit `KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht
-SERVO MODUL ist oder binnen 200ms keine Page mit Spannung und Strom des
-INA228 des Moduls (`SENSED` gesetzt) kam. Solange die ARM-Karte des
-Moduls wartet, wartet ARMING auf die 11000ms des Paars; seine 3000ms
-zählen ab der Antwort der Karte, und eine aufgegebene oder abgelehnte
-Karte beendet den Lauf sofort mit `WEITERHIN SAFE`. Ob eine Page
-von 50ms jeden Piepton von 128ms erfasst, ist nicht bekannt.
+[ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des ESC
+nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms; RUN wird mit
+`KEINE PIEPTONQUELLE` abgelehnt, solange INA228-QUELLE nicht SERVO MODUL ist
+oder binnen 200ms keine Page mit Spannung und Strom des INA228 des Moduls
+(`SENSED` gesetzt) kam. Solange die Karte des Moduls wartet, wartet MOTOR
+SCHALTET EIN auf die 11000ms des Paars; seine 3000ms zählen ab der Antwort der
+Karte, und eine aufgegebene oder abgelehnte Karte beendet den Lauf sofort mit
+`MOTOR GING NICHT AN`. Ob eine Page von 50ms jeden Piepton von 128ms erfasst,
+ist nicht bekannt.
 
-Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer
-Verbindung gelesen, die einen Halt auf der Karte des Moduls nahm (ARM
-oder seine Annahmekarte), und die BENCH-Page wird vorher abgelehnt: bis
-dahin nennt ZIEL keinen Ausgang des Moduls, und die INA228-Messung, die
-ARM mit QUELLE SERVO MODUL braucht, kann nicht kommen. Jeder Gasausgang des
-Moduls bekommt das eine THROTTLE.
+Aktuelle Einschränkungen: die Pages des Moduls werden nur auf einer Verbindung
+gelesen, die einen Halt auf der Karte des Moduls nahm (MODULSIGNAL EIN oder
+seine Annahmekarte), und die BENCH-Page wird vorher abgelehnt: bis dahin nennt
+ZIEL keinen Ausgang des Moduls, und die INA228-Messung, die MOTOR EIN mit QUELLE
+SERVO MODUL braucht, kann nicht kommen. Jeder Gasausgang des Moduls bekommt das
+eine THROTTLE.
 
 ### Der Plot zeigt einen Lauf
 
 ![Motor und ESC, Telemetrie angehalten](img/de/motor-held.png)
 
-Die Grafik zeichnet einen Lauf auf. Sie läuft nur in ARMED: Der Wechsel
-auf ARMED löscht sie, der Wechsel auf SAFE hält sie an. Während der
-Aufzeichnung steht `TELEMETRIE LIVE` über der Grafik, beim angehaltenen
-Lauf `LETZTE TELEMETRIE`. Vor dem ersten ARM steht dort
-`TELEMETRIE INAKTIV` und in der Grafik `Noch kein Lauf aufgezeichnet.`
-Die rechte Achsenbeschriftung zeigt während der Aufzeichnung `JETZT`,
-am Ende eines angehaltenen Laufs `ENDE`. Beide Zeitbeschriftungen, `JETZT`
-oder `ENDE` und die Spanne links, liegen auf dem Hintergrund der Grafik,
-2px um ihre Zeichen: Eine Kurve am unteren Rand läuft unter ihnen. Messwertanzeigen, TABELLE,
-Summen und Temperaturleiste werden in ARMED und SAFE laufend aktualisiert.
+Die Grafik zeichnet einen Lauf auf. Sie läuft nur bei MOTOR EIN: Das Einschalten
+löscht sie, das Ausschalten hält sie an. Während der Aufzeichnung steht
+`TELEMETRIE LIVE` über der Grafik, beim angehaltenen Lauf `LETZTE TELEMETRIE`.
+Vor dem ersten Einschalten steht dort `TELEMETRIE INAKTIV` und in der Grafik
+`Noch kein Lauf aufgezeichnet.` Die rechte Achsenbeschriftung zeigt während der
+Aufzeichnung `JETZT`, am Ende eines angehaltenen Laufs `ENDE`. Beide
+Zeitbeschriftungen, `JETZT` oder `ENDE` und die Spanne links, liegen auf dem
+Hintergrund der Grafik, 2px um ihre Zeichen: Eine Kurve am unteren Rand läuft
+unter ihnen. Messwertanzeigen, TABELLE, Summen und Temperaturleiste werden bei
+MOTOR EIN und AUS laufend aktualisiert.
 
 Die Grafik ist 600 x 184px groß. Bei 20 Abtastungen pro Sekunde decken ihre
 600 Spalten 30,0s ab. Bei längeren Läufen zeigt sie die letzten 30,0s;
 der frühere Verlauf bleibt in der CSV-Datei.
 
-Die Kurve endet beim Wechsel auf SAFE, auch wenn der Motor danach noch
-ausläuft. SAFE fordert 0% Gas an. Das Auslaufen der Luftschraube ist in
+Die Kurve endet beim Ausschalten, auch wenn der Motor danach noch
+ausläuft. MOTOR AUS fordert 0% Gas an. Das Auslaufen der Luftschraube ist in
 den laufenden Messwertanzeigen sichtbar, nicht in der Grafik oder der
-CSV-Datei; diese schließt ebenfalls beim Wechsel auf SAFE.
+CSV-Datei; diese schließt ebenfalls beim Ausschalten.
 
-Der Wechsel auf ARMED löscht die Grafik. Das Lösen eines gesetzten
-STOP lässt den Prüfstand SAFE; die Kurve des gestoppten Laufs bleibt daher
-bis zum nächsten ARM erhalten. Jeder Wechsel auf ARMED beginnt eine
+Das Einschalten löscht die Grafik. Das Lösen eines gesetzten
+STOP lässt MOTOR AUS; die Kurve des gestoppten Laufs bleibt daher
+bis zum nächsten Einschalten erhalten. Jedes Einschalten beginnt eine
 CSV-Datei, die LOGS darstellen kann.
 
 
@@ -368,53 +369,52 @@ nicht an ihrem Ende. Eine Ziehbewegung über die gesamte Bahn fordert den
 ganzen Bereich an; der Pin folgt ohne Rampe. `-1` und `+1` an den Enden
 ändern das Gas um einen Prozentpunkt.
 
-Das Gas lässt sich nur in ARMED ändern:
+Das Gas lässt sich nur bei MOTOR EIN ändern:
 
-| Bedienelement | SAFE | ARMED |
+| Bedienelement | MOTOR AUS | MOTOR EIN |
 | --- | --- | --- |
 | Die Reglerbahn | abgelehnt: kein Befehl, Schieberegler und Anzeige bleiben; gedimmt gezeichnet | bewegt das Gas um den Weg des Fingers |
 | `-1`, `+1` | abgelehnt; gedimmt gezeichnet | schalten um einen Prozentpunkt |
 | Drehknopf | abgelehnt; die Drehung wird nicht gespeichert | bewegt das Gas von seinem Wert aus |
-| ARM | schaltet nach seinem Halten von 2s die Gas-Ausgänge auf ARMED; gesperrt gezeichnet und ohne Wirkung, solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port hält | schaltet bei einem Tipp auf SAFE |
+| MOTOR EIN | schaltet nach seinem Halten von 2s die Gas-Ausgänge ein; gesperrt gezeichnet und ohne Wirkung, solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port hält | heißt dann MOTOR AUS und schaltet bei einem Tipp aus |
 | SPITZENWERTE ZURÜCKSETZEN | setzt die Spitzen zurück | setzt die Spitzen zurück |
 | GRAFIK, TABELLE | wechseln die Ansicht von LIVE | wechseln die Ansicht von LIVE |
 
-In SAFE steht unter der Reglerbahn `ZUERST ARM`. Die Gasbedienung bleibt
-gesperrt, bis der Prüfstand ARMED meldet, auch zwischen dem Ende der
-ARM-Haltegeste und dieser Meldung. Die Sperre beginnt ebenfalls sofort,
-wenn die Seite DISARM anfordert (durch Antippen oder Verlassen) oder STOP
-bei ARMED gedrückt wird. Sie bleibt bestehen, solange die SAFE-Meldung
-des Prüfstands aussteht.
+Bei MOTOR AUS steht unter der Reglerbahn `ZUERST EINSCHALTEN`. Die Gasbedienung
+bleibt gesperrt, bis der Prüfstand MOTOR EIN meldet, auch zwischen dem Ende der
+Haltegeste und dieser Meldung. Die Sperre beginnt ebenfalls sofort, wenn die
+Seite das Ausschalten anfordert (durch Antippen oder Verlassen) oder STOP bei
+MOTOR EIN gedrückt wird. Sie bleibt bestehen, solange die Meldung MOTOR AUS des
+Prüfstands aussteht.
 
-Jeder Wechsel auf SAFE setzt das Gas auf 0%: DISARM, STOP,
-Verbindungsverlust, ein nicht antwortender Touch-Controller oder das
-Verlassen der Seite. Regler, Anzeige und `-1`/`+1` bleiben bis zum nächsten
-ARM bei 0,0%. Das erste `+1` oder eine erste Knopfdrehung um 1% fordert
-danach 1,0% an. Auch ein Stick-Lauf unter PROGRAMMIEREN beginnt bei 0%,
-obwohl er ohne Halten der ARM-Taste auf ARMED schaltet.
+Jedes Ausschalten setzt das Gas auf 0%: MOTOR AUS, STOP, Verbindungsverlust, ein
+nicht antwortender Touch-Controller oder das Verlassen der Seite. Regler,
+Anzeige und `-1`/`+1` bleiben bis zum nächsten Einschalten bei 0,0%. Das erste
+`+1` oder eine erste Knopfdrehung um 1% fordert danach 1,0% an. Auch ein
+Stick-Lauf unter PROGRAMMIEREN beginnt bei 0%, obwohl er ohne Halten der Taste
+MOTOR EIN einschaltet.
 
-Eine von der Seite angeforderte, aber beim Wechsel auf SAFE noch nicht
-vom Panel gesendete Gasvorgabe wird verworfen. Liegt bei einem Wechsel
-auf ARMED oder SAFE ein Finger auf der Reglerbahn, kann er nichts ändern.
-Hebe ihn ab und setze ihn erneut auf.
+Eine von der Seite angeforderte, aber beim Ausschalten noch nicht vom Panel
+gesendete Gasvorgabe wird verworfen. Liegt beim Ein- oder Ausschalten ein Finger
+auf der Reglerbahn, kann er nichts ändern. Hebe ihn ab und setze ihn erneut auf.
 
-Halte ARM 2s. Die Füllung wechselt dabei von Grün nach Gefahrenrot. Am Ende
-des Farbwechsels schaltet der Prüfstand auf ARMED. Früheres Loslassen
-bricht die Haltegeste ab; das Loslassen selbst schaltet nie auf ARMED.
+Halte MOTOR EIN 2s. Die Füllung wechselt dabei von Grün nach Gefahrenrot. Am Ende
+des Farbwechsels schaltet der Motor ein. Früheres Loslassen
+bricht die Haltegeste ab; das Loslassen selbst schaltet nie ein.
 
-Der Finger muss während der gesamten Haltegeste auf ARM bleiben.
-Herausgleiten bricht sie ab; Zurückgleiten setzt sie nicht fort. Hebe den
-Finger ab und drücke erneut, um eine neue Haltegeste zu beginnen. Ein
-Wechsel auf SAFE beendet auch eine noch gehaltene Berührung. So kann die
-zum Anhalten verwendete Berührung den Prüfstand nicht 2s später erneut
-auf ARMED schalten.
+Der Finger muss während der gesamten Haltegeste auf MOTOR EIN bleiben.
+Herausgleiten bricht sie ab; Zurückgleiten setzt sie nicht fort. Hebe den Finger
+ab und drücke erneut, um eine neue Haltegeste zu beginnen. Ein Ausschalten
+beendet auch eine noch gehaltene Berührung. So kann die zum Anhalten verwendete
+Berührung den Motor nicht 2s später erneut einschalten.
 
-Sobald das Halten vollständig ist, blitzt die ganze Taste zweimal in der
-Folge Weiß, Schwarz, Rot auf, 50ms je Farbe ([Das Aufblitzen](Screens-de.md#das-aufblitzen)). In ARMED bleibt
-sie gefahrenrot und dient als DISARM. DISARM wirkt sofort beim Aufsetzen,
-ohne Halten oder Warten auf das Loslassen. DISARM und STOP halten den
-Ausgang ohne Rampe an. SPITZENWERTE ZURÜCKSETZEN löscht die Spitzenmarken
-und lässt die laufenden Messwerte unverändert.
+Sobald das Halten vollständig ist, blitzt die ganze Taste zweimal in der Folge
+Weiß, Schwarz, Rot auf, 50ms je Farbe ([Das
+Aufblitzen](Screens-de.md#das-aufblitzen)). Bei MOTOR EIN bleibt sie gefahrenrot
+und dient als MOTOR AUS. MOTOR AUS wirkt sofort beim Aufsetzen, ohne Halten oder
+Warten auf das Loslassen. MOTOR AUS und STOP halten den Ausgang ohne Rampe an.
+SPITZENWERTE ZURÜCKSETZEN löscht die Spitzenmarken und lässt die laufenden
+Messwerte unverändert.
 
 ### WIRK. ist eine Schätzung
 
@@ -487,7 +487,7 @@ Ist der INA228 unter SETUP > SENSORS eingeschaltet und antwortet er
 werden die Mittelwerte des letzten 50ms-Fensters des IOmcu, ausgelesen mit
 20Hz. Die Spitzen des Laufs stammen aus seinen Abtastungen mit 500Hz.
 Die Kopfzeile nennt `INA228` und ergänzt `ÜBERSTEUERT`, wenn der Strom im
-letzten Fenster oder seit ARM das Ende des Messbereichs erreicht hat.
+letzten Fenster oder seit dem Einschalten das Ende des Messbereichs erreicht hat.
 Strom und Leistung beziehungsweise ihre Spitzen sind dann Grenzwerte,
 keine genauen Messwerte.
 
@@ -500,12 +500,12 @@ wechselt nicht zur ESC-Telemetrie. Die gemessenen Spitzen des Laufs bleiben
 hier und in der rechten Leiste sichtbar. Ohne INA228 zeigen die Kanäle
 ESC-Telemetrie; `ESC MELDET` ist ausgeblendet.
 
-Solange BENCH-Flag Bit 6 gesetzt ist, stammen die mAh- und Wh-Summen im
-Feld STEUERUNG vom INA228. Er summiert Ladung und Energie seit ARM bei
+Solange BENCH-Flag Bit 6 gesetzt ist, stammen die mAh- und Wh-Summen im Feld
+STEUERUNG vom INA228. Er summiert Ladung und Energie seit dem Einschalten bei
 jeder Wandlung und meldet sie in Schritten von 0,01mAh und 0,01Wh. Beim
-ARM entfernt der IOmcu die Summen des vorherigen Laufs und Bit 6 aus der
-BENCH-Page. Das Panel berechnet außerdem die ersten 100ms selbst. Dadurch
-kann eine vor ARM erstellte Page keine alten Summen in den neuen Lauf
+Einschalten entfernt der IOmcu die Summen des vorherigen Laufs und Bit 6 aus der
+BENCH-Page. Das Panel berechnet außerdem die ersten 100ms selbst. Dadurch kann
+eine vor dem Einschalten erstellte Page keine alten Summen in den neuen Lauf
 übertragen.
 
 Ohne Bit 6 berechnet das Panel beide Summen aus angezeigtem Strom und
@@ -531,7 +531,7 @@ Die CSV-Datei enthält Zeilen nur für Abtastungen des Panels:
   Kartenwarteschlange sie nicht auf, wird sie verworfen und gezählt.
   Das Band meldet verworfene Zeilen am Laufende (siehe [Logs](#logs)).
 
-`time` ist die seit ARM verstrichene Zeit in Sekunden, geschrieben auf
+`time` ist die seit dem Einschalten verstrichene Zeit in Sekunden, geschrieben auf
 1ms. Sie ist kein Zeilenzähler: Die erste Zeile beginnt nicht bei 0.
 Fehlende Abtastungen oder verworfene Zeilen hinterlassen einen entsprechend
 langen Zeitsprung. In den ersten 4,5h eines Laufs beträgt die Auflösung
@@ -561,13 +561,13 @@ es derselbe Wert:
   das der IOmcu bestätigt hat. Der IOmcu gibt es ohne Rampengrenze aus.
   Ein Gas, das das Panel nach diesem Lesen in derselben Abfrage schreibt,
   steht in der nächsten Zeile. Ein Schreiben, das der IOmcu ablehnt oder
-  nicht beantwortet, ändert nichts. Ein Schreiben von ARM = 0, etwa nach
+  nicht beantwortet, ändert nichts. Ein Schreiben von `ARM` = 0, etwa nach
   STOP, setzt 0. Die Verzögerung vom Schreiben bis zum Pin ist nicht
   gemessen. Einen Failsafe, den der IOmcu ohne Schreiben selbst einnimmt,
   sieht das Panel nicht.
 - In einer `model`-Zeile ist es das Gas, mit dem das Modell läuft: der
   Befehl nach der Rampengrenze.
-- Solange der Motor nicht ARMED ist, steht 0.0 darin.
+- Solange der Motor nicht EIN ist, steht 0.0 darin.
 - Eine Zeile, die nur ein Fenster hält, hat die Zelle leer.
 
 `rpm` enthält `>65535` in einer Zeile, deren Drehzahl über 65.535rpm liegt,
@@ -584,9 +584,8 @@ gemessener rpm sind das `voltage`, `current`, `power` und `rpm`. Ohne
 rpm-Telemetrie, etwa von einem PWM-ESC, ist `throttle` in einer Datei mit
 dieser Spalte die vierte.
 
-Eine durch ARM auf SERVO begonnene SERVO-Datei hat keine Spalte
-`throttle`: Dieses ARM schaltet keinen Motor. Vor `source` hat sie zwei
-zusätzliche Spalten:
+Eine durch SERVO EIN begonnene SERVO-Datei hat keine Spalte `throttle`: SERVO
+EIN schaltet keinen Motor. Vor `source` hat sie zwei zusätzliche Spalten:
 
 ```
 ...;ch3 voltage (V);pulse (us);angle (deg);source;event;info
@@ -599,7 +598,7 @@ zusätzliche Spalten:
     und ihr Produkt;
   - sonst der letzte Messwert des PD mini zum Zeitpunkt der Abtastung.
   - Spannung und Leistung stehen auf 0,01, Strom auf 0,001.
-  - Ladung und Energie zählt das Panel aus diesen Messwerten seit dem ARM,
+  - Ladung und Energie zählt das Panel aus diesen Messwerten seit dem Einschalten,
     auf 1mAh und 0,01Wh.
 - `pulse` ist der Puls, den SOLL-PULSBREITE zeigt, in ganzen us. Leer, solange
   eine Programmiersitzung den Port hält.
@@ -669,7 +668,7 @@ oben.
   mit der Abtastung. Ein Fenster des Moduls, das zwischen zwei Abtastungen
   ankommt, wartet auf die nächste Abtastung und steht in einer ihrer
   Zeilen.
-- Solange ein solcher Lauf ARMED ist, sendet der Strom des Moduls 20
+- Solange ein solcher Lauf Pulse ausgibt, sendet der Strom des Moduls 20
   Pakete in der Sekunde, eines je 50ms-Fenster. Ein Schritt von 1 in
   `node window` zwischen zwei Zeilen mit Fenster ist keine Lücke. Ein
   Schritt von 2 ist ein Fenster, das die Datei nicht hält: ein Paket, das
@@ -701,9 +700,9 @@ Zeile leer außer in diesen:
 | --- | --- | --- |
 | `STOP` | die letzte des Laufs | ein STOP des Bedieners beendete den Lauf: der STOP des Panels oder der STOP-Taster am Prüfstand mit SETUP > PANEL > Hardware-STOP auf EIN |
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
-| `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
+| `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Ausschalten |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
-| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, das Einschalten von SERVO oder MOTOR übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
 | `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
 
 Die Stellen:
@@ -713,30 +712,30 @@ Die Stellen:
 | `LIMIT` | ein INA3221-Kanal über seiner Grenze |
 | `PROG5V` | die 5V der Programmierports fehlen nach einem EIN oder brechen darunter weg |
 | `WATCHDOG` | der IOmcu von seinem Watchdog neu gestartet |
-| `TOUCH` | Touch verloren, während ein Wechsel auf ARMED, ein Netzteil-EIN oder ein PROG-5V-EIN übergeben wurde |
+| `TOUCH` | Touch verloren, während ein Einschalten von SERVO oder MOTOR, ein Netzteil-EIN oder ein PROG-5V-EIN übergeben wurde |
 | `SUPPLY` | ein Ereignis der SUPPLY-Seite, das ein Fehler ist |
 | `TRIP` | CURRENT TRIP oder VOLTAGE TRIP des Panels |
 | `READING` | das Netzteil schweigt oder antwortet ohne Messwert |
 | `CARD` | ein Schreiben auf die Karte schlug fehl |
 | `PROG` | ein Sitzungsfehler eines Programmers |
-| `DIAL` | das Dial bei ARMED verloren |
+| `DIAL` | das Dial bei SERVO oder MOTOR EIN verloren |
 | `NODE` | die Messwerte des Leistungsmoduls verloren |
-| `LINK` | der IOmcu lehnte den Wechsel auf ARMED oder das ARM eines Prüfstands bei ARMED ab, verstummte oder erschien unter einem Prüfstand bei ARMED; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
+| `LINK` | der IOmcu lehnte das Einschalten ab, auch ein wiederholtes bei SERVO oder MOTOR EIN, verstummte oder erschien bei SERVO oder MOTOR EIN; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
 | `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
 
 - Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
   Ereignis, jede andere Zelle leer, so viele Zellen wie der Kopf. Ihre Zeit
-  ist die Zeit des Laufs beim Wechsel auf SAFE oder beim Abschalten des
+  ist die Zeit des Laufs beim Ausschalten oder beim Abschalten des
   Ausgangs, nach der Zeile der letzten Messung.
 - Der erste STOP oder Fehler seit dem Start des Laufs ist das Endwort, wenn
   der Lauf mit abgeschalteten Ausgängen endet. Ein Fehler, der die Ausgänge
   an ließ, etwa bei einem Programmierport, der das Netzteil hält, ist das
-  Endwort des Wechsels auf SAFE oder OFF, der ihm folgt.
+  Endwort `SAFE` oder `OFF` des Ausschaltens, das ihm folgt.
 - Der STOP-Taster am Prüfstand und ein unterbrochenes Heartbeat-Kabel
   öffnen beide die Heartbeat-Leitung, und das Panel kann sie nicht
   unterscheiden ([STOP-Taster am
   Prüfstand](Safety-de.md#stop-taster-am-prüfstand)). Mit SETUP > PANEL >
-  Hardware-STOP auf EIN folgt auf ein abgelehntes ARM ein Lesen von STATUS,
+  Hardware-STOP auf EIN folgt auf ein abgelehntes Einschalten ein Lesen von STATUS,
   nachdem alle Ausgänge aus sind: FEHLER 10 ohne FEHLER 01 beendet den Lauf
   mit `STOP`, wie das Band für beide HWSTOP zeigt. FEHLER 10 zusammen mit
   FEHLER 01, eine Antwort ohne FEHLER 10 oder keine Antwort beendet ihn mit
@@ -766,15 +765,15 @@ in diesem Fenster bleibt leer. Ebenso bleiben die Strom- oder
 Spannungszellen von CH1 leer, wenn das Fenster keine Abtastung dieser
 Größe enthält.
 
-Mit IOmcu-Protokoll 4.11 und eingeschaltetem CH1 erreicht jedes CH1-Fenster
-die Datei, solange aufeinanderfolgende Lesezugriffe höchstens 200ms
+Mit IOmcu-Protokoll 4.11 und eingeschaltetem CH1 erreicht jedes CH1-Fenster die
+Datei, solange aufeinanderfolgende Lesezugriffe höchstens 200ms
 auseinanderliegen. Ein Sprung über mehr als 1 in `window` bedeutet ein
-verlorenes Fenster oder eine vom IOmcu übersprungene Nummer. In SAFE
+verlorenes Fenster oder eine vom IOmcu übersprungene Nummer. Bei MOTOR AUS
 erfasste Fenster werden nicht geschrieben. CH1 berücksichtigt übersteuerte
-Abtastungen am Ende des Bereichs, 1,638A am Shunt mit 0,1Ω, und bewahrt
-das Vorzeichen negativer Ströme. CH2 und CH3 stehen in ihrer Fensterzeile,
-wenn das Panel beide Pages innerhalb dieses Fensters liest. In nachgeholten
-Zeilen bleiben sie leer.
+Abtastungen am Ende des Bereichs, 1,638A am Shunt mit 0,1Ω, und bewahrt das
+Vorzeichen negativer Ströme. CH2 und CH3 stehen in ihrer Fensterzeile, wenn das
+Panel beide Pages innerhalb dieses Fensters liest. In nachgeholten Zeilen
+bleiben sie leer.
 
 Bei einem älteren IOmcu oder ausgeschaltetem CH1 enthalten die Spalten nur
 das letzte Fenster jeder Abfrage. Abfrageintervalle über 50ms überspringen
@@ -844,25 +843,23 @@ misst 600 x 150px, von oben nach unten:
   SETUP > WIRELESS). Ein Bericht, der älter als 1000ms ist, oder ein
   gebundenes Modul ohne Verbindung zeigt `--`. Sind alle Läufe
   aufgenommen, steht dort die Zeile unter der Korrektur.
-- Für jeden Lauf eine fingerhohe Taste, unter ihrer Beschriftung der
-  Zustand des Laufs: REFERENZ und TEST 0° bei 2 LÄUFE, REFERENZ, TEST 0°,
-  TEST 120° und TEST 240° bei 4 LÄUFE, OHNE, STREIFEN A und STREIFEN B bei
-  3 LÄUFE. Ein Druck nimmt die nächsten 8 Berichte auf, 2s, während die
-  anderen Tasten warten. Der Zustand: `LÄUFT n/8`, der Mittelwert
-  (`0.42g 265°` bei zwei Läufen, der Betrag bei vier) oder der Grund des
-  Abbruchs: `KEIN BERICHT` (1000ms ohne Bericht), `SENSORFEHLER`,
-  `ÜBERSTEUERT`, `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein
-  Bericht, den das Modul als unbrauchbar kennzeichnet,
-  [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)),
-  `DREHZAHL NÖTIG` (keine Drehzahl geschrieben, und zwei Spitzen sind die
-  Harmonische der jeweils anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei
-  Läufe brauchen den Index), `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten
-  Bericht des Laufs) oder, unter einem Testlauf, `ANDERE DREHZAHL` (seine
-  mittlere Drehzahl mehr als 5% von der der Referenz). Bei Auswuchtmodul
-  AUS oder ohne gebundenes Modul nimmt AUSWUCHTMODUL diese Reihe ein,
-  600 x 48px: bei SAFE öffnet es SETUP > WIRELESS auf dem Eintrag
-  AUSWUCHTMODUL, und das Home-Feld dort führt zurück zu MOTOR & ESC. Bei
-  ARMED ist es grau, öffnet nichts, und das Band zeigt
+- Für jeden Lauf eine fingerhohe Taste, unter ihrer Beschriftung der Zustand des
+  Laufs: REFERENZ und TEST 0° bei 2 LÄUFE, REFERENZ, TEST 0°, TEST 120° und TEST
+  240° bei 4 LÄUFE, OHNE, STREIFEN A und STREIFEN B bei 3 LÄUFE. Ein Druck nimmt
+  die nächsten 8 Berichte auf, 2s, während die anderen Tasten warten. Der
+  Zustand: `LÄUFT n/8`, der Mittelwert (`0.42g 265°` bei zwei Läufen, der Betrag
+  bei vier) oder der Grund des Abbruchs: `KEIN BERICHT` (1000ms ohne Bericht),
+  `SENSORFEHLER`, `ÜBERSTEUERT`, `DREHZAHLBEREICH`, `INDEXFEHLER`,
+  `MODUS GEÄNDERT` (ein Bericht, den das Modul als unbrauchbar kennzeichnet,
+  [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)), `DREHZAHL NÖTIG`
+  (keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils
+  anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe brauchen den Index),
+  `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten Bericht des Laufs) oder, unter
+  einem Testlauf, `ANDERE DREHZAHL` (seine mittlere Drehzahl mehr als 5% von der
+  der Referenz). Bei Auswuchtmodul AUS oder ohne gebundenes Modul nimmt
+  AUSWUCHTMODUL diese Reihe ein, 600 x 48px: bei MOTOR AUS öffnet es SETUP >
+  WIRELESS auf dem Eintrag AUSWUCHTMODUL, und das Home-Feld dort führt zurück zu
+  MOTOR & ESC. Bei MOTOR EIN ist es grau, öffnet nichts, und das Band zeigt
   `TIPPE ERST AUF MOTOR AUS: AUSWUCHTMODUL ÖFFNET SETUP NUR BEI MOTOR AUS`.
 - Die untere Reihe, Tasten 48px hoch in 8 x 16: 2 LÄUFE, 3 LÄUFE (nur bei
   BLÄTTER 2, [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE
@@ -870,10 +867,10 @@ misst 600 x 150px, von oben nach unten:
   `+` (48px); PROPELLER (84px) und EDF (50px). Blattzahl und Rotor sind die
   von BALANCE: eine Änderung auf einem der beiden Bildschirme zeigt der
   andere. `-` und `+` stellen beim Aufsetzen 2 bis 12 ein. Ein Tipp auf die
-  Zahl öffnet bei SAFE ihr Tastenfeld, das von BALANCE (1008 x 428px ab
-  Körper-y 64, Tasten 242 x 72px); bei ARMED zeigt das Band
+  Zahl öffnet bei MOTOR AUS ihr Tastenfeld, das von BALANCE (1008 x 428px ab
+  Körper-y 64, Tasten 242 x 72px); bei MOTOR EIN zeigt das Band
   `TIPPE FÜR DIE EINGABE DER BLÄTTER AUF MOTOR AUS; - UND + GEHEN BEI MOTOR EIN`.
-  Das Tastenfeld deckt DISARM ab, daher schließt es ein Wechsel auf ARMED;
+  Das Tastenfeld deckt MOTOR AUS ab, daher schließt es das Einschalten;
   ABBRECHEN und das Home-Feld schließen es ohne Änderung.
 
 Ein Wechsel der Methode löscht die Läufe, ebenso BLÄTTER, PROPELLER oder
@@ -921,10 +918,10 @@ jeweils gefolgt von `, <Taste> NOCHMAL DRÜCKEN`.
 | **Vier Läufe an einem EDF mit 11 Blättern** | **Das Tastenfeld der Blattzahl** |
 | ![Schritt 4 an einem EDF](img/de/motor-balance-edf.png) | ![Das Tastenfeld über dem Körper](img/de/motor-balance-keypad.png) |
 
-Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie
-auch bei ARMED; AUSWUCHTMODUL und das Tastenfeld der Blattzahl brauchen
-SAFE. Ohne frischen Bericht nimmt eine Lauftaste nichts auf, und das Band
-zeigt `NICHTS VOM AUSWUCHTMODUL, NICHTS GEMESSEN: SCHALTE ES EIN`.
+Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie auch
+bei MOTOR EIN; AUSWUCHTMODUL und das Tastenfeld der Blattzahl brauchen MOTOR
+AUS. Ohne frischen Bericht nimmt eine Lauftaste nichts auf, und das Band zeigt
+`NICHTS VOM AUSWUCHTMODUL, NICHTS GEMESSEN: SCHALTE ES EIN`.
 
 ### LOG UMBENENNEN
 
@@ -938,7 +935,7 @@ Platz unter [Logs](#logs), und der nächste Lauf erhält die Nummer darüber.
 LOG UMBENENNEN ist ein Tipp, kein Halten: Umbenennen schaltet keinen
 Ausgang. Der Knopf ist aktiv, solange alles davon gilt:
 
-- der Prüfstand ist SAFE, und ARM wird nicht gehalten;
+- MOTOR ist AUS, und MOTOR EIN wird nicht gehalten;
 - keine Log-Datei ist offen: kein Lauf, keine CSV und kein Bericht eines Tests;
 - seit dem Einschalten wurde ein MOTOR-Log geschlossen;
 - die Karte, auf die das Log geschrieben wurde, ist noch eingebunden.
@@ -947,15 +944,15 @@ Sonst ist er gedimmt, und ein Tipp nennt den ersten Grund im Alarmband:
 
 | Bedingung | Meldung |
 | --- | --- |
-| ARMED, oder ARM gehalten | `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` |
+| MOTOR EIN, auch nur gehalten | `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` |
 | eine Log-Datei offen | `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` |
 | eine Umbenennung läuft | `Die Karte ist belegt. Benenne die Datei gleich noch einmal um.` |
 | seit dem Einschalten kein MOTOR-Log | `Seit dem Start kein MOTOR-Log.`; bei Auto-Aufzeichnungen AUS `AUTO-AUFZEICHNUNGEN AUS unter SD CARD.` |
 | die Karte seit dem Lauf entnommen oder getauscht | `MOTOR042.CSV ist nicht auf der Karte. Tippe in LOGS auf eine andere.` |
 
-Die Meldung verschwindet, sobald der Knopf wieder aktiv ist, etwa wenn der
-Prüfstand wieder SAFE ist, und wenn die Tastatur öffnet. Eine seither
-gesetzte Meldung bleibt.
+Die Meldung verschwindet, sobald der Knopf wieder aktiv ist, etwa wenn MOTOR
+wieder AUS ist, und wenn die Tastatur öffnet. Eine seither gesetzte Meldung
+bleibt.
 
 Ein Aus- und Einschalten vergisst das Log: Der Knopf bleibt gedimmt, bis
 der nächste MOTOR-Lauf endet. Ältere Logs benennt [Files](#files) um.
@@ -972,19 +969,19 @@ Log mit Label den einfachen Namen zurück; bei einem Log ohne Label schließt
 es die Tastatur ohne Änderung. ABBRECHEN und das Home-Feld schließen die
 Tastatur ohne Änderung.
 
-Die Tastatur verdeckt ARM und das Gas. Der Prüfstand bleibt SAFE, der
-Drehknopf wirkt nicht, und ein Schalten auf ARMED von anderer Stelle
+Die Tastatur verdeckt MOTOR EIN und das Gas. MOTOR bleibt AUS, der
+Drehknopf wirkt nicht, und ein Einschalten von anderer Stelle
 schließt die Tastatur. Das Band mit STOP bleibt sichtbar.
 
-Die Logger-Task des Panels benennt die Datei unter der Auftragssperre der
-Karte um, die FILES und die Schreibzugriffe des Browsers teilen, und wartet
-höchstens 100ms darauf. Das Umbenennen ist ein Umbenennen von FILES: SAFE
+Die Logger-Task des Panels benennt die Datei unter der Auftragssperre der Karte
+um, die FILES und die Schreibzugriffe des Browsers teilen, und wartet höchstens
+100ms darauf. Das Umbenennen ist ein Umbenennen von FILES: SERVO und MOTOR AUS,
 ohne offene Log-Datei, die Namensregeln, und kein vorhandener Name wird
 überschrieben. FatFs läuft auf diesem Panel ohne Dateisperre
 (`CONFIG_FATFS_FS_LOCK` 0), und eine offen umbenannte Datei verlöre ihre
-späteren Zeilen; die Sperre hält das Log geschlossen. Die Antwort erscheint
-im Alarmband: ein Umbenennen als Erfolg, 4s in Grün, jedes andere
-Ergebnis als rote Meldung für 30s.
+späteren Zeilen; die Sperre hält das Log geschlossen. Die Antwort erscheint im
+Alarmband: ein Umbenennen als Erfolg, 4s in Grün, jedes andere Ergebnis als rote
+Meldung für 30s.
 
 | Ergebnis | Meldung |
 | --- | --- |
@@ -1011,10 +1008,10 @@ drei Überschriften
 | MOTOR | Motorpole, Nenn-kV |
 | GASAUSGANG | Leerlaufpuls, Vollgaspuls, Rampengrenze |
 
-Die Liste öffnet bei einem Prüfstand in SAFE ohne gehaltenes ARM und
-schließt, sobald er SAFE verlässt. Ihre Leiste zeigt
-`[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`; unter dem Namen
-stehen Protokoll und Pins von ZIEL.
+Die Liste öffnet bei MOTOR AUS ohne gehaltenes MOTOR EIN und schließt, sobald
+MOTOR eingeschaltet wird. Ihre Leiste zeigt
+`[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`; unter dem Namen stehen
+Protokoll und Pins von ZIEL.
 
 Tippe auf einen Wert, um das Tastenfeld zu öffnen. Es verdeckt den Inhalt
 über der Leiste (1004 x 482px). Das Tastenfeld zeigt Name, Bereich und
@@ -1036,26 +1033,25 @@ Das Panel prüft denselben Abstand vor dem Senden des Paars an den IOmcu.
 Dessen eigene Schreibprüfung begrenzt jeden Puls auf 400 bis 2500us,
 prüft aber nicht den Abstand.
 
-Leerlaufpuls und Vollgaspuls ändern sich nur in SAFE. Der IOmcu
-übernimmt die Endpunkte, solange der Prüfstand SAFE ist, 300ms nach der letzten
-Änderung. Beim Wechsel auf ARMED werden keine Endpunkte gesendet. In ARMED
-ist die Liste geschlossen; verlässt der Prüfstand SAFE bei offener Liste,
-schließt sie, und ein offenes Endpunkt-Tastenfeld schließt mit ihr, ohne
-die Eingabe zu übernehmen.
+Leerlaufpuls und Vollgaspuls ändern sich nur bei MOTOR AUS. Der IOmcu übernimmt
+die Endpunkte, solange MOTOR AUS ist, 300ms nach der letzten Änderung. Beim
+Einschalten werden keine Endpunkte gesendet. Bei MOTOR EIN ist die Liste
+geschlossen; wird MOTOR bei offener Liste eingeschaltet, schließt sie, und ein
+offenes Endpunkt-Tastenfeld schließt mit ihr, ohne die Eingabe zu übernehmen.
 
 Die 2s-Haltegeste gibt einer zuvor eingegebenen Änderung Zeit, den IOmcu zu
-erreichen. Ist bei bestehender Verbindung noch eine Übertragung offen,
-wird ARM mit `Pulsbereich noch nicht an den IOmcu gesendet. Schalte neu ein.`
-abgelehnt; der Prüfstand bleibt SAFE. Lehnt der IOmcu das Paar ab oder
-speichert er andere Werte, bleibt ARM gesperrt. Eine Meldung nennt die
-nötige Änderung. Erst eine Änderung hier, eine Zuordnung auf OUTPUTS oder
-eine wiederhergestellte Verbindung kann das Paar wirksam machen
-([Ein Pulsbereich unterwegs](Safety-de.md#ein-pulsbereich-unterwegs)).
-Die übrigen 6 Einstellungen lassen sich jederzeit ändern.
+erreichen. Ist bei bestehender Verbindung noch eine Übertragung offen, wird das
+Einschalten mit `Pulsbereich noch nicht an den IOmcu gesendet. Schalte neu ein.`
+abgelehnt; MOTOR bleibt AUS. Lehnt der IOmcu das Paar ab oder speichert er
+andere Werte, bleibt das Einschalten gesperrt. Eine Meldung nennt die nötige
+Änderung. Erst eine Änderung hier, eine Zuordnung auf OUTPUTS oder eine
+wiederhergestellte Verbindung kann das Paar wirksam machen ([Ein Pulsbereich
+unterwegs](Safety-de.md#ein-pulsbereich-unterwegs)). Die übrigen 6 Einstellungen
+lassen sich jederzeit ändern.
 
 Alle Einstellungen nutzen einen gemeinsamen Speicher. Eine Änderung gilt
 sofort; SPEICHERN fordert das Schreiben an. Das Panel schreibt den gesamten
-Speicher im ersten Frame mit Prüfstand SAFE, Netzteilausgang aus und ohne
+Speicher im ersten Frame mit SERVO, MOTOR und Netzteilausgang aus und ohne
 geladene oder gerade abgerufene Platinenzeichnung, derselbe Vorgang, den
 SPEICHERN auf SETUP anfordert ([Werte behalten](Screens-setup-de.md#werte-behalten)).
 Ungespeicherte SETUP-Änderungen werden mitgeschrieben. Wird das Schreiben
@@ -1093,35 +1089,34 @@ Herstellerliste zeigt dasselbe Kennzeichen in ihrer Kopfzeile rechts von
 Gruppenüberschriften erscheinen erst bei mehr als 8 Zeilen. Das
 Ausgangsfeld bleibt rechts neben der Liste sichtbar.
 
-Tippe auf die Gasknüppel-Zeile, um ESC STICK eine Ebene tiefer zu öffnen.
-Die Sitzung belegt die gesamte Breite und verdeckt Aufgabenbereich,
-rechte Leiste und Registerkarten. ARM und Registerkarten können dadurch
-keine Berührung erhalten. Beim Öffnen schaltet der Prüfstand bei Bedarf
-auf SAFE, auch wenn ein anderer Finger DISARM hält. Anstelle der
-Registerkarten erscheint ein Ausgangsstreifen mit einer Zeile in der
-Schrift 10 x 20 ab x 12, y 4:
+Tippe auf die Gasknüppel-Zeile, um ESC STICK eine Ebene tiefer zu öffnen. Die
+Sitzung belegt die gesamte Breite und verdeckt Aufgabenbereich, rechte Leiste
+und Registerkarten. MOTOR EIN und Registerkarten können dadurch keine Berührung
+erhalten. Beim Öffnen schaltet der Motor bei Bedarf aus, auch wenn ein anderer
+Finger MOTOR AUS hält. Anstelle der Registerkarten erscheint ein
+Ausgangsstreifen mit einer Zeile in der Schrift 10 x 20 ab x 12, y 4:
 
 ![ESC STICK unter dem Ausgangsstreifen](img/de/motor-stick.png)
 
 ```
-ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE
+ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   MOTOR AUS
 ```
 
 | Teil | Zeigt |
 | --- | --- |
 | `ZIEL` | das Protokoll und die zugeordneten Gas-Pins, wie sie die Zeile ZIEL des Felds STEUERUNG nennt, in höchstens 26 Zeichen; in der Warnfarbe, solange kein Pin zugeordnet oder die Zuordnung nicht ausgelesen ist |
 | `NETZTEIL` | den gemeldeten Ausgangszustand des PD mini: `NETZTEIL 7.60V  1.00A`; `NETZTEIL EIN`, solange er eingeschaltet ist, aber Spannungs- und Stromwerte fehlen; `NETZTEIL AUS`; `NETZTEIL --`, solange das Netzteil nicht antwortet |
-| `SAFE` oder `ARMED` | der Prüfstand; ARMED in der Gefahrenfarbe |
+| `MOTOR AUS` oder `MOTOR EIN` | der Zustand des Motors; MOTOR EIN in der Gefahrenfarbe |
 
 Der Streifen ist höchstens 100 Zeichen breit, 1000px, auf Englisch und auf
 Deutsch. Er wird neu gezeichnet, wenn sich sein Text ändert. Seine Werte
 stehen mit Dezimalpunkt, wie auf dem Panel.
 
-In der Herstellerliste von ESC STICK schließt das Home-Feld die Sitzung
-und führt zu PROGRAMMIEREN zurück, von dort zum Menü. Das Verlassen von
-MOTOR & ESC auf jeder Ebene beendet einen Stick-Lauf, schaltet den von
-ihm eingeschalteten Netzteilausgang aus, schaltet den Prüfstand auf SAFE
-und schließt ESC STICK. Beim Zurückkehren zeigt PROGRAMMIEREN seine Liste.
+In der Herstellerliste von ESC STICK schließt das Home-Feld die Sitzung und
+führt zu PROGRAMMIEREN zurück, von dort zum Menü. Das Verlassen von MOTOR & ESC
+auf jeder Ebene beendet einen Stick-Lauf, schaltet den von ihm eingeschalteten
+Netzteilausgang aus, schaltet den Motor aus und schließt ESC STICK. Beim
+Zurückkehren zeigt PROGRAMMIEREN seine Liste.
 
 Die Zeile `AM32, Bluejay, BLHeli_S, ESCape32`, rechts `SIGNALLEITUNG`, öffnet die Sitzung auf der Signalleitung: [ESC-Signalleitung](EscWire-de.md). Sie ist abgeblendet, bis der IOmcu `LINK_CAP_PROGRAM` meldet.
 
@@ -1239,7 +1234,7 @@ die letzte Gruppe und die Pieptonquelle: `PIEPTÖNE VOM PHASENABGRIFF`, oder
 den INA3221-Kanal mit seinem Strom, seinem Grundwert und dem Abstand seiner
 Fenster, `INA 0x40 CH2   STROM 750mA   GRUNDSTROM 150mA   ALLE 50ms`
 ([Woher die Pieptöne kommen](StickProgramming-de.md#woher-die-pieptöne-kommen)). ABBRECHEN, Home-Feld, STOP und Verlassen der Seite
-beenden den Lauf: Gas auf MIN, Netzteil aus, Prüfstand SAFE. Grün an der
+beenden den Lauf: Gas auf MIN, Netzteil aus, MOTOR AUS. Grün an der
 Signalsäule zeigt einen erkannten Piepton für mindestens 150ms:
 
 ![Ein Lauf](img/de/motor-stick-run.png)
@@ -1281,13 +1276,13 @@ bleibt sie aus
 
 ![Vom Netzteil beendet](img/de/motor-stick-failed.png)
 
-OPTIONEN in der Fußleiste öffnet die Optionsliste
-([Die Fußleiste und die Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste)):
-Spannung und Strombegrenzung unter NETZTEIL, die Zeiten der Pieptöne unter
-TIMING UND ERKENNUNG. Keine davon ist gemessen. OPTIONEN nimmt einen Druck
-bei SAFE und ohne laufenden Lauf an; sonst ist es grau, und ein Tippen
-zeigt `OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.` im Meldeband. Ein
-Prüfstand, der unter der offenen Liste auf ARMED schaltet, schließt sie.
+OPTIONEN in der Fußleiste öffnet die Optionsliste ([Die Fußleiste und die
+Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste)): Spannung und
+Strombegrenzung unter NETZTEIL, die Zeiten der Pieptöne unter TIMING UND
+ERKENNUNG. Keine davon ist gemessen. OPTIONEN nimmt einen Druck bei MOTOR AUS
+und ohne laufenden Lauf an; sonst ist es grau, und ein Tippen zeigt
+`OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.` im Meldeband. Ein
+Einschalten unter der offenen Liste schließt sie.
 
 ![Die Optionsliste](img/de/motor-stick-timing.png)
 
@@ -1324,10 +1319,10 @@ Reihenfolge der Nutzung.
 | MODELL | MODELL | die Modelle auf der Karte, jedes mit Servos, Ports und Ausschlägen ([Modelle](Planes-de.md)) |
 | LIVE | LIVE | das Zifferblatt, den Drehknopf, die Anzeigen SOLL-PULSBREITE, GEMESSEN und STROM; OPTIONEN öffnet das Servoprofil |
 | SWEEP | SWEEP | das Zifferblatt mit dem Sweep; OPTIONEN öffnet KURVE, TEMPO, BEREICH und HALTEZEIT |
-| TEST | TEST | das Feld AUTOMATISCHER TEST, die Grenzen von SUPPLY, der Verlauf und das Feld des Laufs, die Karte BEREIT an der Stelle des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste; OPTIONEN öffnet die Liste des automatischen Tests |
-| LIMIT RUN | LIMIT RUN | Modus- und Ausgangszeile, UNTERES ENDE und OBERES ENDE und die Zustandszeilen auf der linken Karte, die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste; OPTIONEN öffnet MODUS, SERVO, SERVOPULSE, STROM, Warten vor PWM, den Namen des Prüflings, die Notiz zum Lauf und die Testaufzeichnungen ([Starten](Servo-de.md#starten)) |
+| TEST | TEST | das Feld AUTOMATISCHER TEST, die Grenzen von SUPPLY, der Verlauf und das Feld des Laufs, die Karte BEREIT an der Stelle des Ausgangsfelds, 2s HALTEN: SERVO EIN + START in der Fußleiste; OPTIONEN öffnet die Liste des automatischen Tests |
+| LIMIT RUN | LIMIT RUN | Modus- und Ausgangszeile, UNTERES ENDE und OBERES ENDE und die Zustandszeilen auf der linken Karte, die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: SERVO EIN + START in der Fußleiste; OPTIONEN öffnet MODUS, SERVO, SERVOPULSE, STROM, Warten vor PWM, den Namen des Prüflings, die Notiz zum Lauf und die Testaufzeichnungen ([Starten](Servo-de.md#starten)) |
 | RUDER | RUDER | Ausschlag in ° und mm, LÄNGE, 1000us, ZENTRIEREN, 2000us, NULLPUNKT und MAX LÖSCHEN, -10us und +10us ohne antwortenden Drehknopf ([Ruderausschlag](Servo-de.md#ruderausschlag)) |
-| RUDER AUTO | RUDER AUTO | das Feld von AUTO statt LÄNGE und der Fahrtasten, GRAFIK rechts von TOLERANZ nach einem Lauf ([GRAFIK auf den Ergebniskarten](#grafik-auf-den-ergebniskarten)), die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste ([AUTO-Endpoints](Servo-de.md#auto-endpoints)) |
+| RUDER AUTO | RUDER AUTO | das Feld von AUTO statt LÄNGE und der Fahrtasten, GRAFIK rechts von TOLERANZ nach einem Lauf ([GRAFIK auf den Ergebniskarten](#grafik-auf-den-ergebniskarten)), die Karte BEREIT statt des Ausgangsfelds, 2s HALTEN: SERVO EIN + START in der Fußleiste ([AUTO-Endpoints](Servo-de.md#auto-endpoints)) |
 | KST | KST | die Programmierung für KST und Chaservo über dem linken Feld, die Karte BEREIT statt des Ausgangsfelds, WERTE SCHREIBEN in der Fußleiste ([Programmierer](#programmierer)) |
 | HITEC | HITEC | die Programmierung für Hitec über dem linken Feld, Karte und Fußleiste wie KST |
 
@@ -1345,14 +1340,14 @@ Mit den Ruder-Pins als S.BUS belegt enden die Listen von LIVE und SWEEP im
 S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
 ([S.BUS-Servos](Servo-de.md#sbus-servos)).
 
-Der Hub steuert nichts. Seine Fußleiste zeigt SERVO mit der Portzeile
-darunter, einen leeren mittleren Platz und OPTIONEN, das die Liste des
-Servoprofils öffnet. Solange die 5V der Programmierports EIN lesen, steht
-im mittleren Platz `PROG 5V EIN 5.02V 0.120A` in Rot hinter einem Blitz, das
-letzte Fenster des INA3221-Kanals, der die 5V überwacht, ohne Fenster
-`PROG 5V EIN --V --A`: die 5V schalten nur die Funktionsbildschirme, und
-sie bleiben von einem SERVO-Bildschirm zum nächsten an. Auf dem Hub ist der Prüfstand SAFE: jedes Verlassen
-eines Funktionsbildschirms schaltet auf SAFE.
+Der Hub steuert nichts. Seine Fußleiste zeigt SERVO mit der Portzeile darunter,
+einen leeren mittleren Platz und OPTIONEN, das die Liste des Servoprofils
+öffnet. Solange die 5V der Programmierports EIN lesen, steht im mittleren Platz
+`PROG 5V EIN 5.02V 0.120A` in Rot hinter einem Blitz, das letzte Fenster des
+INA3221-Kanals, der die 5V überwacht, ohne Fenster `PROG 5V EIN --V --A`: die 5V
+schalten nur die Funktionsbildschirme, und sie bleiben von einem
+SERVO-Bildschirm zum nächsten an. Auf dem Hub ist SERVO AUS: jedes Verlassen
+eines Funktionsbildschirms schaltet aus.
 
 Das Home-Feld führt eine Ebene hinauf: vom Funktionsbildschirm zum Hub,
 vom Hub ins Menü. Eine Liste, die Zeilen eines Laufs oder ein Feld darüber
@@ -1360,30 +1355,28 @@ schließt zuerst. Auf KST und HITEC ist das Home-Feld der Weg aus der
 Sitzung: es beendet eine Sitzung, die keinen Port hält, und führt zum Hub
 ([Programmierer](#programmierer)).
 
-Jeder Funktionsbildschirm hat denselben Rahmen. Das linke Feld ist 620px
-breit und reicht von y 8 bis zum Feldboden bei y 436. Das rechte Feld, x
-636 bis 1016, beginnt mit der Taste PORT (y 8 bis 56). Auf LIVE, SWEEP
-und RUDER trägt es die Zeilen von BEREIT und die Bedienelemente darunter,
-auf TEST, LIMIT RUN, RUDER AUTO, KST und HITEC die Karte BEREIT. Kein
-Funktionsbildschirm hat AUSGANG EIN oder ein Feld PROG 5V: AUSGANG EIN
-gehört zu SUPPLY, und das 2s-Halten von ARM schaltet die Versorgung ein.
-TEST, LIMIT RUN und RUDER AUTO setzen SET A von SUPPLY über ihre
-Zeile PD MINI. Die Fußleiste bei y
-444 bis 492 hat drei Plätze von 328 x 48px: den Namen der Funktion mit
-der Portzeile darunter, ARM oder DISARM (WERTE SCHREIBEN auf KST und
-HITEC) und OPTIONEN.
-OPTIONEN ist grau, solange der Prüfstand nicht SAFE ist oder ein Sweep
-oder ein Lauf läuft, und nennt das beim Tippen im Alarmband. Auf LIVE
-öffnet OPTIONEN das Servoprofil, die Liste des Hubs
-([Einstellungen](#einstellungen)).
+Jeder Funktionsbildschirm hat denselben Rahmen. Das linke Feld ist 620px breit
+und reicht von y 8 bis zum Feldboden bei y 436. Das rechte Feld, x 636 bis 1016,
+beginnt mit der Taste PORT (y 8 bis 56). Auf LIVE, SWEEP und RUDER trägt es die
+Zeilen von BEREIT und die Bedienelemente darunter, auf TEST, LIMIT RUN, RUDER
+AUTO, KST und HITEC die Karte BEREIT. Kein Funktionsbildschirm hat NETZTEIL EIN
+oder ein Feld PROG 5V: NETZTEIL EIN gehört zu SUPPLY, und das 2s-Halten von
+SERVO EIN schaltet die Versorgung ein. TEST, LIMIT RUN und RUDER AUTO setzen SET
+A von SUPPLY über ihre Zeile PD MINI. Die Fußleiste bei y 444 bis 492 hat drei
+Plätze von 328 x 48px: den Namen der Funktion mit der Portzeile darunter, SERVO
+EIN oder SERVO AUS (WERTE SCHREIBEN auf KST und HITEC) und OPTIONEN. OPTIONEN
+ist grau, solange SERVO EIN ist oder ein Sweep oder ein Lauf läuft, und nennt
+das beim Tippen im Alarmband. Auf LIVE öffnet OPTIONEN das Servoprofil, die
+Liste des Hubs ([Einstellungen](#einstellungen)).
 
-LIVE, SWEEP und RUDER zeigen BEREIT unter der Taste PORT: Zeilen von 30px
-ab y 96, jede mit [Zeichen](#die-zeichen-einer-ready-zeile), Bezeichnung von 10 Zellen und Zustand von 20.
-LIVE hat PORT, NULLPUNKT, VERSORGUNG und ARM; SWEEP hat PORT, VERSORGUNG
-und ARM; RUDER hat PORT, WINKEL, NULLPUNKT, VERSORGUNG und ARM. 4px unter
-der letzten Zeile folgt die SET-Zeile, y 220 bis 268 auf LIVE, y 190 bis
-238 auf SWEEP und y 250 bis 298 auf RUDER: SET V und SET A, je 80 x 48px,
-8px Abstand, und die Grafik bis zum Ende der Spalte, 180 x 48px.
+LIVE, SWEEP und RUDER zeigen BEREIT unter der Taste PORT: Zeilen von 30px ab y
+96, jede mit [Zeichen](#die-zeichen-einer-ready-zeile), Bezeichnung von 10
+Zellen und Zustand von 20. LIVE hat PORT, NULLPUNKT, VERSORGUNG und SIGNAL;
+SWEEP hat PORT, VERSORGUNG und SIGNAL; RUDER hat PORT, WINKEL, NULLPUNKT,
+VERSORGUNG und SIGNAL. 4px unter der letzten Zeile folgt die SET-Zeile, y 220
+bis 268 auf LIVE, y 190 bis 238 auf SWEEP und y 250 bis 298 auf RUDER: SET V und
+SET A, je 80 x 48px, 8px Abstand, und die Grafik bis zum Ende der Spalte, 180 x
+48px.
 
 | Element | LIVE | SWEEP | RUDER |
 | --- | --- | --- | --- |
@@ -1392,23 +1385,22 @@ der letzten Zeile folgt die SET-Zeile, y 220 bis 268 auf LIVE, y 190 bis
 | Tasten, je 174 x 48px | ZENTRIEREN und FREIGEBEN, y 360 bis 408 | SWEEP und FREIGEBEN, y 356 bis 404 | keine |
 
 Ein Tippen auf die Typzeile öffnet das Servoprofil, die Liste des Hubs, an
-der Stelle der OPTIONEN-Liste mit TYP im Blick; es öffnet nur bei SAFE und
+der Stelle der OPTIONEN-Liste mit TYP im Blick; es öffnet nur bei SERVO AUS und
 nennt sonst die Ablehnung im Alarmband, wie OPTIONEN. Die Schienenzeile bei
 y 412 nennt das Messgerät dessen, was das Servo speist, und zeigt seine
 Volt und Ampere, `5.02V  0.120A`, ohne Messwert `--V  --A`; mit dem
 Netzteilmodell des Panels folgt SIMULIERT auf den Namen.
 
-SET V und SET A sind die Sollwerte von SUPPLY, keine Kopie. Tippen öffnet
-das Tastenfeld von SUPPLY, SPANNUNG oder STROMBEGRENZUNG, in den Grenzen von
-SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Ein Wert, der bei
-eingeschaltetem Ausgang eingegeben wird, wartet auf die Rückfrage von
-SUPPLY, wo OPTIONEN, RÜCKFRAGE IM BETRIEB, TASTENFELD sie verlangt, bei ARMED
-wie bei SAFE; eine Spannung über 6.0V wartet auf das 2s-Halten der
-HV-Warnung. Solange ein Programmierport den PD mini hält, sind die Werte
-blass, und Tippen nennt den Grund im Alarmband. Am Programmierport des
-rbmod-Carriers läuft das Servo an den festen PROG 5V: die Zeile zeigt
-`PROG 5V` über `5V FEST` und nimmt kein Tippen an. Die Grafik ist die,
-die jeder Funktionsbildschirm zeigt, unten.
+SET V und SET A sind die Sollwerte von SUPPLY, keine Kopie. Tippen öffnet das
+Tastenfeld von SUPPLY, SPANNUNG oder STROMBEGRENZUNG, in den Grenzen von SUPPLY,
+eingeengt durch dessen AUSGANGSGRENZEN. Ein Wert, der bei eingeschaltetem
+Ausgang eingegeben wird, wartet auf die Rückfrage von SUPPLY, wo OPTIONEN,
+RÜCKFRAGE IM BETRIEB, TASTENFELD sie verlangt, bei SERVO EIN wie bei SERVO AUS;
+eine Spannung über 6.0V wartet auf das 2s-Halten der HV-Warnung. Solange ein
+Programmierport den PD mini hält, sind die Werte blass, und Tippen nennt den
+Grund im Alarmband. Am Programmierport des rbmod-Carriers läuft das Servo an den
+festen PROG 5V: die Zeile zeigt `PROG 5V` über `5V FEST` und nimmt kein Tippen
+an. Die Grafik ist die, die jeder Funktionsbildschirm zeigt, unten.
 
 Jeder Funktionsbildschirm zeigt dieselbe Grafik dessen, was das Servo
 speist:
@@ -1438,14 +1430,14 @@ Adresse es tut. Ohne Fenster dieses Kanals zeigt die Schienenzeile
 `PROG 5V KEIN MESSWERT` und `--V  --A`, die Legende `--V  --A  --W`; die
 Werte des PD mini stehen nie für die PROG 5V.
 
-| Zeile | Haken, an: Blitz | Pfeil: ARM erledigt es | Dreieck oder Strich: ARM ist nicht gesperrt | Kreuz: ARM wird abgelehnt |
+| Zeile | Haken, an: Blitz | Pfeil: SERVO EIN erledigt es | Dreieck oder Strich: SERVO EIN ist nicht gesperrt | Kreuz: SERVO EIN wird abgelehnt |
 | --- | --- | --- | --- | --- |
-| PORT | die Portzeile; auf einem Programmierport ist PORT-PWM an | auf einem Programmierport in SAFE mit PORT-PWM aus, `J1-1 PWM AUS` | PORT-PWM aus, und ARM schaltet es nicht ein, etwa solange eine Programmierung den Port hält; kein Ziel, oder seine Pins sind nicht ausgelesen | ein Port, der keinen Puls gibt, mit seinem Grund |
+| PORT | die Portzeile; auf einem Programmierport ist PORT-PWM an | auf einem Programmierport bei SERVO AUS mit PORT-PWM aus, `J1-1 PWM AUS` | PORT-PWM aus, und SERVO EIN schaltet es nicht ein, etwa solange eine Programmierung den Port hält; kein Ziel, oder seine Pins sind nicht ausgelesen | ein Port, der keinen Puls gibt, mit seinem Grund |
 | WINKEL, RUDER | der Name der Winkelquelle | - | Dreieck, `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | - |
 | NULLPUNKT, LIVE | `GESETZT` | - | Strich, `NICHT GESETZT`: LIVE treibt auch ohne ihn; ein Tippen setzt den Nullpunkt, von dem GEMESSEN misst | - |
 | NULLPUNKT, RUDER | `GESETZT` | - | Dreieck, `NICHT GESETZT`; ein Tippen setzt den Nullpunkt | - |
-| VERSORGUNG | Blitz: `EIN` für PROG 5V, `EIN 6.00V` für den PD mini. Haken: die Schiene hat 3.0V oder mehr ohne PD mini, `FREMD GESPEIST` | in SAFE und aus, `GEHT MIT SERVO AN` | Dreieck: eine Schiene mit 3.0V oder mehr bei PD mini aus, `FREMD GESPEIST`, und ARM lässt den PD mini aus; kein PD mini antwortet, `EXTERN`; ein Programmierport hält den PD mini. Strich: PROG 5V wartet auf einen Port mit Kreuz | ein Sollwert über 6.0V, `TIPPEN: HV-WARNUNG`; PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
-| ARM | Blitz, `ARMED` | `2s HALTEN`; `ARM ANGEFRAGT`, solange die Schritte des Haltens laufen, an einem Modulport `AM MODUL HALTEN` | Strich: eine andere Zeile nennt den Grund, aus dem ARM abgelehnt wird | eine Servoprogrammierung, ein Endlagenlauf oder ein automatischer Test, der ARM sperrt, mit Namen |
+| VERSORGUNG | Blitz: `EIN` für PROG 5V, `EIN 6.00V` für den PD mini. Haken: die Schiene hat 3.0V oder mehr ohne PD mini, `FREMD GESPEIST` | bei SERVO AUS und aus, `GEHT MIT SERVO AN` | Dreieck: eine Schiene mit 3.0V oder mehr bei PD mini aus, `FREMD GESPEIST`, und SERVO EIN lässt den PD mini aus; kein PD mini antwortet, `EXTERN`; ein Programmierport hält den PD mini. Strich: PROG 5V wartet auf einen Port mit Kreuz | ein Sollwert über 6.0V, `TIPPEN: HV-WARNUNG`; PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
+| SIGNAL | Blitz, `EIN` | `2s HALTEN`; `SCHALTET EIN`, solange die Schritte des Haltens laufen, an einem Modulport `AM MODUL HALTEN` | Strich: eine andere Zeile nennt den Grund, aus dem SERVO EIN abgelehnt wird | eine Servoprogrammierung, ein Endlagenlauf oder ein automatischer Test, der das Einschalten sperrt, mit Namen |
 
 Die Bezeichnung der Zeile VERSORGUNG nennt die Quelle: PROG 5V am
 Programmierport des rbmod-Carriers, PD MINI, wo ein PD mini antwortet,
@@ -1454,8 +1446,8 @@ Zustand im Alarmband, zum Beispiel `VERSORGUNG: Kein PD mini antwortet: Schalte 
 behebt ihn. PORT öffnet die Portliste, WINKEL die Liste WINKELQUELLE
 ([Servo](Servo-de.md#winkelquelle)), die rote Zeile VERSORGUNG über 6.0V die
 HV-Warnung. Keine Zeile nimmt einen Druck an,
-solange ein anderer Druck gehalten wird oder die Schritte von ARM laufen.
-NULLPUNKT nimmt sein Tippen bei ARMED und bei SAFE: ein Nullpunkt treibt
+solange ein anderer Druck gehalten wird oder die Schritte von SERVO EIN laufen.
+NULLPUNKT nimmt sein Tippen bei SERVO EIN und bei SERVO AUS: ein Nullpunkt treibt
 nichts an, und das Ruder steht in Neutrallage, während das Servo
 ZENTRIEREN hält.
 
@@ -1479,53 +1471,52 @@ und ändert keine SENSOR-MITTE. Aktuelle Einschränkung: ein Zählerstand 0,
 als SENSOR-MITTE übernommen, zeigt bis zum Neustart GESETZT und danach
 `NICHT GESETZT`.
 
-Die Schritte von ARM prüfen die Schiene in jedem Frame neu, bis sie das
+Die Schritte von SERVO EIN prüfen die Schiene in jedem Frame neu, bis sie das
 EIN des PD mini anfordern. Eine Schiene, die bis dahin von anderswo
 gespeist wird, beendet sie abgelehnt, alle Ausgänge aus. Aktuelle
 Einschränkung: vom EIN des PD mini bis zu seiner Rückmeldung, bis zu
 1000ms, kann der INA3221 eine an die Schiene angeschlossene Versorgung
 nicht vom Ausgang des PD mini unterscheiden. Eine in dieser Zeit
 angeschlossene Versorgung speist die Schiene neben dem PD mini, und die
-Schritte schalten ARMED.
+Schritte schalten SERVO ein.
 
-![LIVE auf dem rbmod-Carrier: PORT-PWM und PROG 5V hinter Pfeilen, ARM schaltet sie ein](img/de/servo-rbmod.png)
+![LIVE auf dem rbmod-Carrier: PORT-PWM und PROG 5V hinter Pfeilen, SERVO EIN schaltet sie ein](img/de/servo-rbmod.png)
 
-RUDER AUTO und LIMIT RUN behalten die Taste PORT und zeigen eine Karte
-BEREIT an der Stelle des Ausgangsfelds: Zeilen von 30px ab y 96, je zehn,
-so viele, wie die Karte über der Schienenzeile bei y 404 fasst, jede mit einem
+RUDER AUTO und LIMIT RUN behalten die Taste PORT und zeigen eine Karte BEREIT an
+der Stelle des Ausgangsfelds: Zeilen von 30px ab y 96, je zehn, so viele, wie
+die Karte über der Schienenzeile bei y 404 fasst, jede mit einem
 [Zeichen](#die-zeichen-einer-ready-zeile), einer Bezeichnung von 10 Zellen und
-einem Zustand von 20. Jeder Zustand
-steht auf einem erhabenen Schild von 24px Höhe, sein rechtes Ende um 30°
-gegen die Senkrechte geschnitten, und die Schilder einer Karte teilen die
-linke Kante, die der breiteste angezeigte Zustand braucht: sein Text, je
-9px links und rechts und der Schnitt von 14px. Die Mitte
-ihrer Fußleiste ist 2s HALTEN: ARM + START, das PORT-PWM und die
-Versorgung einschaltet, auf ihre Rückmeldung wartet, ARM schaltet und den
-Lauf in einem Halten startet
-([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints),
-[Servo: Starten](Servo-de.md#starten)). Nichts vom Ausgangsfeld nimmt auf
-einem der beiden Bildschirme einen Druck an. Ein Tippen auf BEREICH, PULS
-MIN bis PULS MAX, öffnet das Servoprofil mit PULS MIN im Blick. Die
-Testaufzeichnungen haben auf keiner der beiden vollen Karten eine Zeile:
-ihre OPTIONEN-Listen führen sie, neben dem Namen des Prüflings.
+einem Zustand von 20. Jeder Zustand steht auf einem erhabenen Schild von 24px
+Höhe, sein rechtes Ende um 30° gegen die Senkrechte geschnitten, und die
+Schilder einer Karte teilen die linke Kante, die der breiteste angezeigte
+Zustand braucht: sein Text, je 9px links und rechts und der Schnitt von 14px.
+Die Mitte ihrer Fußleiste ist 2s HALTEN: SERVO EIN + START, das PORT-PWM und die
+Versorgung einschaltet, auf ihre Rückmeldung wartet, die Pulse einschaltet und
+den Lauf in einem Halten startet ([Servo:
+AUTO-Endpoints](Servo-de.md#auto-endpoints), [Servo:
+Starten](Servo-de.md#starten)). Nichts vom Ausgangsfeld nimmt auf einem der
+beiden Bildschirme einen Druck an. Ein Tippen auf BEREICH, PULS MIN bis PULS
+MAX, öffnet das Servoprofil mit PULS MIN im Blick. Die Testaufzeichnungen haben
+auf keiner der beiden vollen Karten eine Zeile: ihre OPTIONEN-Listen führen sie,
+neben dem Namen des Prüflings.
 
-TEST zeigt an derselben Stelle eine Karte BEREIT: acht Zeilen ab y 96,
-PORT, MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH, ARM und LOG, und die
+TEST zeigt an derselben Stelle eine Karte BEREIT: acht Zeilen ab y 96, PORT,
+MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH, SIGNAL und LOG, und die
 Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, gelb, solange sie
-eingeschaltet ist und nicht antwortet; sie verweigert nichts,
-und ein Tippen darauf öffnet die Liste WINKELQUELLE
-([Servo](Servo-de.md#winkelquelle)). Ein Tippen auf BEREICH öffnet die
-OPTIONEN-Liste von TEST bei ihrer Zeile Bereich. LOG zeigt die
-Testaufzeichnungen: `EIN`, oder `AUS` hinter einem Strich, dann schreibt ein Lauf
-keine Datei. Ein Tippen schaltet sie um und speichert; während eines Laufs
-oder seiner Startschritte wird es mit `LOG: Der Lauf behält seine
-Einstellung. Schalte nach dem Lauf um.` abgelehnt, und die Zeile zeigt den
-Stand vom Start des Laufs. LOG verweigert nichts. Die Mitte seiner Fußleiste ist 2s HALTEN: ARM + START, das
-PORT-PWM einschaltet, wo der Port es braucht, ARM schaltet und den
-automatischen Test in einem Halten startet; die Stufen des Laufs schalten
-den PD mini bei der Spannung jeder Stufe. Während des Laufs lautet die
-Taste TEST BEENDEN und beendet den Lauf beim Drücken. Die Grafik dessen,
-was das Servo speist, steht im linken Feld unter den Grenzen von SUPPLY.
+eingeschaltet ist und nicht antwortet; sie verweigert nichts, und ein Tippen
+darauf öffnet die Liste WINKELQUELLE ([Servo](Servo-de.md#winkelquelle)). Ein
+Tippen auf BEREICH öffnet die OPTIONEN-Liste von TEST bei ihrer Zeile Bereich.
+LOG zeigt die Testaufzeichnungen: `EIN`, oder `AUS` hinter einem Strich, dann
+schreibt ein Lauf keine Datei. Ein Tippen schaltet sie um und speichert; während
+eines Laufs oder seiner Startschritte wird es mit
+`LOG: Der Lauf behält seine Einstellung. Schalte nach dem Lauf um.` abgelehnt,
+und die Zeile zeigt den Stand vom Start des Laufs. LOG verweigert nichts. Die
+Mitte seiner Fußleiste ist 2s HALTEN: SERVO EIN + START, das PORT-PWM
+einschaltet, wo der Port es braucht, die Pulse einschaltet und den automatischen
+Test in einem Halten startet; die Stufen des Laufs schalten den PD mini bei der
+Spannung jeder Stufe. Während des Laufs lautet die Taste TEST BEENDEN und
+beendet den Lauf beim Drücken. Die Grafik dessen, was das Servo speist, steht im
+linken Feld unter den Grenzen von SUPPLY.
 
 KST und HITEC behalten die Taste PORT und zeigen an der Stelle des
 Ausgangsfelds eine Karte BEREIT: PORT, die Versorgung, die VERBINDEN der
@@ -1534,26 +1525,27 @@ zusätzlich SERIE, D-SERIE oder KLASSISCH, deren Tippen die beiden über dem
 linken Feld öffnet, solange die Sitzung keinen Port hält. Solange
 die Versorgung EIN zeigt, schaltet ein Tippen auf ihre Zeile sie aus, auch
 unter einem Feld über dem linken Feld. Die Mitte ihrer Fußleiste ist
-WERTE SCHREIBEN der Sitzung; keiner der beiden Bildschirme hat ARM
+WERTE SCHREIBEN der Sitzung; keiner der beiden Bildschirme hat SERVO EIN
 ([Programmierer](#programmierer)).
 
-![RUDER AUTO auf dem rbmod-Carrier, die Folge ARM + START wartet auf die Rückmeldung von PROG 5V](img/de/servo-rudder-auto-start-rbmod.png)
+![RUDER AUTO auf dem rbmod-Carrier, die Folge SERVO EIN + START wartet auf die Rückmeldung von PROG 5V](img/de/servo-rudder-auto-start-rbmod.png)
 
-PROG 5V, eingeschaltet von ARM auf LIVE, SWEEP oder RUDER oder von ARM +
-START auf LIMIT RUN und RUDER AUTO, bleibt von einem SERVO-Bildschirm
-zum nächsten an, auch auf dem Hub, und schaltet aus, sobald SERVO zu einem anderen Bildschirm
-verlassen wird. Das Ende eines Laufs von LIMIT RUN oder RUDER AUTO schaltet es aus.
+PROG 5V, eingeschaltet von SERVO EIN auf LIVE, SWEEP oder RUDER oder von SERVO
+EIN + START auf LIMIT RUN und RUDER AUTO, bleibt von einem SERVO-Bildschirm zum
+nächsten an, auch auf dem Hub, und schaltet aus, sobald SERVO zu einem anderen
+Bildschirm verlassen wird. Das Ende eines Laufs von LIMIT RUN oder RUDER AUTO
+schaltet es aus.
 
 Tastenfeld, Tastatur, Liste, Warnung, Bestätigungsdialog oder
 Servoprogrammierung verdecken das linke Feld bis zum Feldboden. Das
 rechte Feld, die Taste PORT und die Fußleiste bleiben sichtbar.
 
-LIVE zeigt oben links den Winkel des Servohorns, darunter in SAFE
-`ZUERST ARM`, sowie das Servo-Zifferblatt mit 150px Radius. Am unteren
+LIVE zeigt oben links den Winkel des Servohorns, darunter bei SERVO AUS
+`ZUERST EINSCHALTEN`, sowie das Servo-Zifferblatt mit 150px Radius. Am unteren
 Rand stehen drei gleich breite Anzeigen: SOLL-PULSBREITE in Mikrosekunden,
-GEMESSEN in Grad und STROM in Ampere. Name und Einheit stehen über 44px
-hohen Ziffern; die Anzeigen enden 8px über dem Feldboden. +90 und -90
-stehen links ihrer Skalenstriche.
+GEMESSEN in Grad und STROM in Ampere. Name und Einheit stehen über 44px hohen
+Ziffern; die Anzeigen enden 8px über dem Feldboden. +90 und -90 stehen links
+ihrer Skalenstriche.
 
 Zahlen, die nicht in ihre 198px breite Spalte passen, etwa ein auf
 `-1000000.00` begrenzter Strom, verwenden eine kleinere Schrift. Diese
@@ -1568,16 +1560,15 @@ neuen Position in jedem Bildpuffer neu, etwa 160px breit, sowie die
 Ziffern für Winkel, SOLL-PULSBREITE und GEMESSEN. Die beiden Felder
 werden nicht vollständig neu gezeichnet.
 
-Ziehe bei ARMED auf dem Bogen des LIVE-Zifferblatts, um eine Position
+Ziehe bei SERVO EIN auf dem Bogen des LIVE-Zifferblatts, um eine Position
 vorzugeben. Der kräftige Arm zeigt die gemessene, der blasse die
 angeforderte Position. Ihr Abstand entspricht der Verzögerung des Servos.
 Ringe um die Spitze pulsieren, solange das Servo angesteuert wird.
 
-Beim Abheben bleibt die Position gehalten: Die Seite wiederholt den
-letzten Befehl alle SERVO_HOLD_MS. **FREIGEBEN** führt die Ruder in die
-Mitte ihres Wegs zurück, lässt die Pins aber zugeordnet und pulsend.
-Erst SAFE beendet die Pulsflanken; das Verlassen von SERVO schaltet
-ebenfalls auf SAFE.
+Beim Abheben bleibt die Position gehalten: Die Seite wiederholt den letzten
+Befehl alle SERVO_HOLD_MS. **FREIGEBEN** führt die Ruder in die Mitte ihres Wegs
+zurück, lässt die Pins aber zugeordnet und pulsend. Erst SERVO AUS beendet die
+Pulsflanken; das Verlassen von SERVO schaltet ebenfalls aus.
 
 Der eingeschaltete Drehknopf bewegt das Servohorn auf LIVE, SWEEP, RUDER
 und RUDER AUTO von seiner aktuellen Position aus
@@ -1604,19 +1595,19 @@ Der Filter gleicht die unterschiedlichen Intervalle der Touch-Abfragen
 Loslassen läuft das Ziel bis zum letzten Fingerwinkel weiter und legt
 99% des Restwegs in 100ms zurück.
 
-Jeder andere Befehl beendet den Filter sofort: SAFE, DISARM, STOP,
-FREIGEBEN, ZENTRIEREN, SWEEP oder eine Knopfdrehung, selbst wenn sie
-denselben Puls wie der letzte Filterbefehl ergibt. Auch eine vorzeitige
-Unterbrechung der Ziehbewegung beendet ihn: ein Finger auf dem Statusband,
-STOP oder Alarmband, ein Druck mit der Track-ID des ziehenden Fingers,
-nachdem dessen Abheben verloren ging, oder das Hineingleiten des ziehenden
-Fingers ins Statusband. Ein zweiter Finger an anderer Stelle der Seite lässt
-die Ziehbewegung weiterlaufen: Auf SPEED ändert er die Rate, und die
-laufende Bewegung übernimmt sie. Ein zweiter Finger auf dem Zifferblatt
-nimmt dem ersten nichts; ZENTRIEREN, SWEEP und FREIGEBEN unter einem
-zweiten Finger beenden die Ziehbewegung und übernehmen das Servohorn. Der Filter stoppt am erreichten Winkel
-und sendet keine weiteren Befehle. In SAFE bewegt er nichts. Das nächste
-ARM beginnt in Ruhelage ohne verbleibende Zieheingabe.
+Jeder andere Befehl beendet den Filter sofort: SERVO AUS, STOP, FREIGEBEN,
+ZENTRIEREN, SWEEP oder eine Knopfdrehung, selbst wenn sie denselben Puls wie der
+letzte Filterbefehl ergibt. Auch eine vorzeitige Unterbrechung der Ziehbewegung
+beendet ihn: ein Finger auf dem Statusband, STOP oder Alarmband, ein Druck mit
+der Track-ID des ziehenden Fingers, nachdem dessen Abheben verloren ging, oder
+das Hineingleiten des ziehenden Fingers ins Statusband. Ein zweiter Finger an
+anderer Stelle der Seite lässt die Ziehbewegung weiterlaufen: Auf SPEED ändert
+er die Rate, und die laufende Bewegung übernimmt sie. Ein zweiter Finger auf dem
+Zifferblatt nimmt dem ersten nichts; ZENTRIEREN, SWEEP und FREIGEBEN unter einem
+zweiten Finger beenden die Ziehbewegung und übernehmen das Servohorn. Der Filter
+stoppt am erreichten Winkel und sendet keine weiteren Befehle. Bei SERVO AUS
+bewegt er nichts. Das nächste Einschalten beginnt in Ruhelage ohne verbleibende
+Zieheingabe.
 
 SERVO steuert die der Rolle Ruder zugeordneten Kanäle. Pins und Protokolle
 ergeben sich aus deren Zuordnung. Die acht PPM-Kanäle zählen ebenfalls
@@ -1632,77 +1623,80 @@ dreimal so lange wie bei 90%. Eine Änderung gilt sofort für eine gehaltene
 Position. Ohne Rückmeldung folgt die Zeichnung demselben Tempo; bei 100%
 springt sie direkt zur angeforderten Position.
 
-**Vor jeder Servobewegung ARM.** ARM aktiviert die Ruderausgänge und einen
-pulsenden PROG-PORT. Gas-Ausgänge senden dabei keinen Puls
-([Ein Arm für eine Rolle](Link-de.md#ein-arm-für-eine-rolle)). Sind die
-Ruderausgänge SAFE, schreibt der IOmcu Pulse der Länge null auf die
-PWM-Pins und die Seite nimmt keine Position an. Die Sollposition ändert
-sich nur, wenn das Servo ihr folgen kann.
+**Vor jeder Servobewegung SERVO EIN.** SERVO EIN aktiviert die Ruderausgänge und
+einen pulsenden PROG-PORT. Gas-Ausgänge senden dabei keinen Puls ([Einschalten
+je Rolle](Link-de.md#ein-arm-für-eine-rolle)). Sind die Ruderausgänge aus,
+schreibt der IOmcu Pulse der Länge null auf die PWM-Pins und die Seite nimmt
+keine Position an. Die Sollposition ändert sich nur, wenn das Servo ihr folgen
+kann.
 
-ARM benötigt dieselbe 2s-Haltegeste und denselben Farbwechsel wie auf
-MOTOR & ESC. In ARMED schaltet ein Druck auf SAFE. Auch das Verlassen von
-SERVO schaltet auf SAFE und gibt den Pin frei. Eine unsichtbare Seite
-kann so weder ein Servo halten noch den Prüfstand ARMED lassen.
+SERVO EIN benötigt dieselbe 2s-Haltegeste und denselben Farbwechsel wie auf
+MOTOR & ESC. Bei SERVO EIN heißt die Taste SERVO AUS, ein Druck schaltet aus.
+Auch das Verlassen von SERVO schaltet aus und gibt den Pin frei. Eine
+unsichtbare Seite kann so weder ein Servo halten noch SERVO EIN lassen.
 
-Auf LIVE, SWEEP und RUDER schaltet ARM auch ein, was aus ist und was ARM
+Auf LIVE, SWEEP und RUDER schaltet SERVO EIN auch ein, was aus ist und was es
 schalten kann: PORT-PWM auf einem Programmierport, dann PROG 5V auf dem
 rbmod-Carrier oder den Ausgang des PD mini. Der Hinweis des Haltens lautet
-`Halte 2s: Port, Versorgung und Pulse gehen an.`, und die Taste blinkt
-300ms, wenn das Halten auslöst. Das Halten führt dann die gemeinsamen
-Schritte des Starts von RUDER AUTO aus: PORT-PWM, die Versorgung, ihre
-Rückmeldung in 1000ms, ARM, ARMED in 500ms. Die Taste nennt jeden Schritt
-in Gelb, `RÜCKMELDUNG ...`; ein Tippen darauf beendet
-sie mit allem aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus
-und nennt sich im Alarmband, zum Beispiel
-`PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`; das Band geht, wenn
-der Bildschirm verlassen wird. Ist nichts aus,
-schaltet das Halten sofort auf ARMED.
+`Halte 2s: Port, Versorgung und Pulse gehen an.`, und die Taste blinkt 300ms,
+wenn das Halten auslöst. Das Halten führt dann die gemeinsamen Schritte des
+Starts von RUDER AUTO aus: PORT-PWM, die Versorgung, ihre Rückmeldung in 1000ms,
+dann das Signal in 500ms. Die Taste nennt jeden Schritt in Gelb,
+`RÜCKMELDUNG ...`; ein Tippen darauf beendet sie mit allem aus. Ein Schritt, der
+scheitert, schaltet alle Ausgänge aus und nennt sich im Alarmband, zum Beispiel
+`PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`;
+das Band geht, wenn der Bildschirm verlassen wird. Ist nichts aus, schaltet das
+Halten die Pulse sofort ein.
 
-Der IOmcu weist jedes ON einer Versorgung ab, solange sein Failsafe
-ausgelöst ist (FEHLER 01, zum Beispiel nach einem Neustart nur des
-Panels). Zeigt das Band beim Halten FEHLER 01 und kein FEHLER 10, beginnen
-die Schritte mit FAILSAFE LÖSEN: Das Panel schreibt CLEAR, dasselbe
-Schreiben wie vor dem Schalten auf ARMED, bei SAFE, und liest STATUS erneut.
-FEHLER 01 muss innerhalb von 500ms erlöschen; sonst enden die Schritte mit
-allem aus und `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH AUSGELÖST`.
-FAILSAFE LÖSEN hebt nur auf, was das CLEAR von ARM aufhebt. FEHLER 10, ein
-gedrückter STOP und ein Programmierer, der einen Port hält, bleiben. Bei
-einem FEHLER 01, der erst nach dem ON der Versorgung gelesen wird, enden die
-Schritte sofort mit `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` und warten auf keine Rückmeldung. Bei FEHLER 10
-enden sie sofort mit `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+Der IOmcu weist jedes ON einer Versorgung ab, solange sein Failsafe ausgelöst
+ist (FEHLER 01, zum Beispiel nach einem Neustart nur des Panels). Zeigt das Band
+beim Halten FEHLER 01 und kein FEHLER 10, beginnen die Schritte mit FAILSAFE
+LÖSEN: Das Panel schreibt CLEAR, dasselbe Schreiben wie vor jedem Einschalten,
+bei SERVO AUS, und liest STATUS erneut. FEHLER 01 muss innerhalb von 500ms
+erlöschen; sonst enden die Schritte mit allem aus und
+`FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH AUSGELÖST`. FAILSAFE LÖSEN hebt
+nur auf, was das CLEAR vor dem Einschalten aufhebt. FEHLER 10, ein gedrückter
+STOP und ein Programmierer, der einen Port hält, bleiben. Bei einem FEHLER 01,
+der erst nach dem ON der Versorgung gelesen wird, enden die Schritte sofort mit
+`Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
+und warten auf keine Rückmeldung. Bei FEHLER 10 enden sie sofort mit
+`Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
 
-AUSGANG EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
+NETZTEIL EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
 EIN auf RECEIVER beginnen mit demselben FAILSAFE LÖSEN. Am Ende des 2s-Haltens
-schreibt das Panel CLEAR, wenn der Prüfstand SAFE ist, FEHLER 01 als einziger
+schreibt das Panel CLEAR, wenn SERVO und MOTOR AUS sind, FEHLER 01 als einziger
 Fehler steht, kein STOP gesetzt ist, kein Port gehalten wird und der Link
 steht. Das ON geht, sobald FEHLER 01 erloschen ist; vorher ist nichts an. Nach
 500ms endet das Halten mit `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH
 AUSGELÖST` und ohne ON. Ein STOP in der Wartezeit verwirft das ON
 ([Arm-Latch](Safety-de.md#arm-latch), `test_on_clear`).
 
-Bei ARMED, einem gehaltenen Port oder einem weiteren Fehler neben FEHLER 01
-wird das ON nicht gesendet, und das Alarmband sagt es. Weist das Panel oder
-der IOmcu ein ON von AUSGANG auf SUPPLY oder der Servoversorgung auf RECEIVER
-ab, erscheinen die zwei Warnungen von oben. Bei PROG 5V EIN lauten sie
-`PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` und `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.` Das Lösen von STOP löscht FEHLER 01 auf jedem Bildschirm, FEHLER
-10 nicht (`test_supply_refused`).
+Bei SERVO oder MOTOR EIN, einem gehaltenen Port oder einem weiteren Fehler neben
+FEHLER 01 wird das ON nicht gesendet, und das Alarmband sagt es. Weist das Panel
+oder der IOmcu ein ON von AUSGANG auf SUPPLY oder der Servoversorgung auf
+RECEIVER ab, erscheinen die zwei Warnungen von oben. Bei PROG 5V EIN lauten sie
+`PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
+und
+`PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
+Das Lösen von STOP löscht FEHLER 01 auf jedem Bildschirm, FEHLER 10 nicht
+(`test_supply_refused`).
 
-ARM lässt den PD mini aus, wenn sein Sollwert über 6.0V liegt: nur die
-HV-Warnung von AUSGANG EIN schaltet ihn dann ein, und ein Tippen auf die
-rote Zeile VERSORGUNG öffnet sie. ARM lässt ihn auch aus neben einer
+SERVO EIN lässt den PD mini aus, wenn sein Sollwert über 6.0V liegt: nur die
+HV-Warnung von NETZTEIL EIN schaltet ihn dann ein, und ein Tippen auf die
+rote Zeile VERSORGUNG öffnet sie. SERVO EIN lässt ihn auch aus neben einer
 Schiene, die ein INA3221 bei PD mini aus mit 3.0V oder mehr misst; ohne
-INA3221-Fenster auf der Schiene misst sie nichts, und ARM schaltet den PD
+INA3221-Fenster auf der Schiene misst sie nichts, und SERVO EIN schaltet den PD
 mini ein. Eine rote Zeile lehnt das Halten ab und nennt sich im
 Alarmband.
 
-Auf diesen drei Bildschirmen schalten DISARM, STOP, ein Fehler und eine
-verlorene Verbindung alle Ausgänge aus: den Prüfstand auf SAFE, PROG 5V
-und den Ausgang des PD mini. Ein Verlassen schaltet auf SAFE und den PD
-mini aus; PROG 5V bleibt zwischen den SERVO-Bildschirmen an.
+Auf diesen drei Bildschirmen schalten SERVO AUS, STOP, ein Fehler und eine
+verlorene Verbindung alle Ausgänge aus: die Pulse, PROG 5V und den Ausgang des
+PD mini. Ein Verlassen schaltet die Pulse und den PD mini aus; PROG 5V bleibt
+zwischen den SERVO-Bildschirmen an.
 
 Die Bedienelemente verhalten sich je nach Zustand so:
 
-| Bedienelement | SAFE | ARMED |
+| Bedienelement | SERVO AUS | SERVO EIN |
 | --- | --- | --- |
 | Das Zifferblatt | abgelehnt: kein Befehl, Horn und SOLL-PULSBREITE bleiben | fordert die Stellung unter dem Finger an |
 | Drehknopf | abgelehnt; die Drehung wird nicht gespeichert | bewegt das Horn vom befohlenen Wert aus |
@@ -1711,38 +1705,38 @@ Die Bedienelemente verhalten sich je nach Zustand so:
 | SWEEP, PAUSE, PAUSIERT | abgelehnt; gedimmt gezeichnet | startet, pausiert und setzt den Sweep fort |
 | FREIGEBEN | sendet die Freigabe; der gezeigte Wert bleibt | zentriert die Ruderflächen; der gezeigte Wert wird zur Ruhelage |
 | TEMPO | wird gesetzt; sendet nichts | wird gesetzt; eine gehaltene Stellung wird mit der neuen Rate erneut gesendet |
-| Die Liste des Hubs: TYP, PULSRATE, PULS MIN, MITTE und MAX, TRIMMUNG, WEG, UMKEHREN | werden auf dem Hub gesetzt, wo der Prüfstand SAFE ist; das nächste ARM ruht unter ihnen | nicht erreichbar: das Verlassen eines Funktionsbildschirms zum Hub schaltet auf SAFE |
+| Die Liste des Hubs: TYP, PULSRATE, PULS MIN, MITTE und MAX, TRIMMUNG, WEG, UMKEHREN | werden auf dem Hub gesetzt, wo SERVO AUS ist; das nächste Einschalten ruht unter ihnen | nicht erreichbar: das Verlassen eines Funktionsbildschirms zum Hub schaltet aus |
 | PORT | ein Tippen öffnet die Liste mit OUTPUTS und den 4 Programmierports | gesperrt; nennt die Sperre im Alarmband |
 | SET V, SET A auf LIVE, SWEEP und RUDER | ein Tippen öffnet das Tastenfeld | ein Tippen öffnet das Tastenfeld |
 | Die Zeilen von BEREIT auf LIVE, SWEEP und RUDER | ein Tippen behebt die Zeile oder nennt ihren Zustand | kein Druck |
-| 2s HALTEN: ARM + START auf TEST | schaltet ARMED und startet den Lauf nach der Haltegeste | startet den Lauf nach der Haltegeste |
+| 2s HALTEN: SERVO EIN + START auf TEST | schaltet SERVO ein und startet den Lauf nach der Haltegeste | startet den Lauf nach der Haltegeste |
 
-In SAFE ist das Servohorn abgeblendet und LIVE zeigt `ZUERST ARM`.
+Bei SERVO AUS ist das Servohorn abgeblendet und LIVE zeigt `ZUERST EINSCHALTEN`.
 Servohorn und SOLL-PULSBREITE behalten die zuletzt angesteuerte Position,
-nach einem Neustart PULS MITTE. Eine in SAFE geänderte Pulsbreite ändert
+nach einem Neustart PULS MITTE. Eine bei SERVO AUS geänderte Pulsbreite ändert
 die für diesen Winkel angezeigten Mikrosekunden; WEG begrenzt den Winkel
 nicht.
 
-Die Spalte SAFE gilt bereits, sobald die Seite DISARM anfordert, durch
-Antippen oder Verlassen, oder STOP bei ARMED gedrückt wird, bevor die
-SAFE-Meldung eintrifft. Sweep, Pause, gehaltene Position und automatischer
+Die Spalte SERVO AUS gilt bereits, sobald die Seite das Ausschalten anfordert,
+durch Antippen oder Verlassen, oder STOP bei SERVO EIN gedrückt wird, bevor die
+Meldung SERVO AUS eintrifft. Sweep, Pause, gehaltene Position und automatischer
 Test enden mit dieser Anforderung.
 
-Bei ARM wird die Sollposition zur Ruhelage der Pins: der Mitte zwischen
-den Kanalendpunkten, 1500us bei STANDARD PWM oder 760us bei NARROW 760,
-ohne TRIMMUNG. Ohne Rückmeldung erscheint das Servohorn sofort dort.
-Die erste Ziehbewegung oder Knopfdrehung beginnt bei diesem Wert,
-unabhängig von der vorherigen Anzeige. Eine Drehung um 1% mit STANDARD
-PWM fordert 1510us an. Eine Änderung von Typ oder Pulsbreite in ARMED
-vor dem ersten Positionsbefehl verschiebt Ruhelage und Anzeige gemeinsam.
+Beim Einschalten wird die Sollposition zur Ruhelage der Pins: der Mitte zwischen
+den Kanalendpunkten, 1500us bei STANDARD PWM oder 760us bei NARROW 760, ohne
+TRIMMUNG. Ohne Rückmeldung erscheint das Servohorn sofort dort. Die erste
+Ziehbewegung oder Knopfdrehung beginnt bei diesem Wert, unabhängig von der
+vorherigen Anzeige. Eine Drehung um 1% mit STANDARD PWM fordert 1510us an. Eine
+Änderung von Typ oder Pulsbreite bei SERVO EIN vor dem ersten Positionsbefehl
+verschiebt Ruhelage und Anzeige gemeinsam.
 
-Liegt beim Wechsel auf ARMED oder SAFE oder bei einem Stopp ein Finger
-auf dem Zifferblatt, kann er nichts ändern. Hebe ihn ab und drücke erneut.
-Eine noch nicht gesendete Position, ein Sweep oder eine Pause wird beim
-Wechsel auf SAFE oder beim Stopp verworfen. Eine Knopfdrehung in diesem
-Zustand wird zurückgenommen; die Anzeige kehrt zum Wert davor zurück.
+Liegt beim Ein- oder Ausschalten oder bei einem Stopp ein Finger auf dem
+Zifferblatt, kann er nichts ändern. Hebe ihn ab und drücke erneut. Eine noch
+nicht gesendete Position, ein Sweep oder eine Pause wird beim Ausschalten oder
+beim Stopp verworfen. Eine Knopfdrehung in diesem Zustand wird zurückgenommen;
+die Anzeige kehrt zum Wert davor zurück.
 
-FREIGEBEN in ARMED stellt dieselbe Ruhelage wie ARM her: 1500us bei
+FREIGEBEN bei SERVO EIN stellt dieselbe Ruhelage wie das Einschalten her: 1500us bei
 STANDARD PWM oder 760us bei NARROW 760, ohne TRIMMUNG. Die Sollposition
 folgt; das Servohorn wird mit TEMPO dorthin laufend gezeichnet. Eine
 Ziehbewegung endet. Drücke auf das Zifferblatt, um wieder eine Position
@@ -1793,31 +1787,32 @@ das CH1 des einzelnen über SENSE ausgelesenen Bausteins.
 
 ![Das Modell des Panels als Netzteil](img/de/servo-model.png)
 
-Auf dem [rbmod-Carrier](Carrier-de.md#versorgung) zeigt kein
-SERVO-Bildschirm das Feld PROG 5V. Auf LIVE, SWEEP und RUDER nennt die
-Zeile VERSORGUNG PROG 5V, und ARM schaltet sie ein; auf LIMIT RUN und
-RUDER AUTO tut es ARM + START. Auf KST und HITEC zeigt die Zeile der
-Versorgung EIN, solange die 5V an sind, und ein Tippen schaltet sie aus.
-Hält ein Programmierport die 5V, schaltet das Tippen nichts, und das
-Alarmband meldet `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` Beim Verlassen von SERVO werden die von ARM, von ARM +
-START oder von VERBINDEN der Servoprogrammierung eingeschalteten 5V
-abgeschaltet, auch nach einer Sitzung, die sie aus- und eingeschaltet hat.
-Solange eine Sitzung den Port hält, bleiben die 5V an und gehen mit der
-Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet; wird SERVO in der
-Auszeit des Versorgungszyklus der Sitzung verlassen, kommen die 5V nicht
-wieder. Ein laufendes VERBINDEN wird abgebrochen, und seine 5V gehen aus.
+Auf dem [rbmod-Carrier](Carrier-de.md#versorgung) zeigt kein SERVO-Bildschirm
+das Feld PROG 5V. Auf LIVE, SWEEP und RUDER nennt die Zeile VERSORGUNG PROG 5V,
+und SERVO EIN schaltet sie ein; auf LIMIT RUN und RUDER AUTO tut es SERVO EIN +
+START. Auf KST und HITEC zeigt die Zeile der Versorgung EIN, solange die 5V an
+sind, und ein Tippen schaltet sie aus. Hält ein Programmierport die 5V, schaltet
+das Tippen nichts, und das Alarmband meldet
+`Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.`
+Beim Verlassen von SERVO werden die von SERVO EIN, von SERVO EIN + START oder
+von VERBINDEN der Servoprogrammierung eingeschalteten 5V abgeschaltet, auch nach
+einer Sitzung, die sie aus- und eingeschaltet hat. Solange eine Sitzung den Port
+hält, bleiben die 5V an und gehen mit der Portfreigabe aus, außer SERVO wurde
+zuvor wieder geöffnet; wird SERVO in der Auszeit des Versorgungszyklus der
+Sitzung verlassen, kommen die 5V nicht wieder. Ein laufendes VERBINDEN wird
+abgebrochen, und seine 5V gehen aus.
 
 SUPPLY zeigt das Feld PROG 5V ([Netzteil](#netzteil)); die Regeln stehen
 unter [Carrier, Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v). Nach
-jedem ON, dem des Felds, von ARM oder einer Sitzung, müssen die 5V
-innerhalb von 200ms 4750mV oder mehr lesen; sonst SAFE, alle Ausgänge aus
+jedem ON, dem des Felds, von SERVO EIN oder einer Sitzung, müssen die 5V
+innerhalb von 200ms 4750mV oder mehr lesen; sonst gehen alle Ausgänge aus
 und die Bandmeldung `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`.
 Zwei Fenster unter 3000mV danach lösen denselben Fehler aus, mit
 `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`
 ([Carrier, PROG 5V fehlt oder ausgefallen](Carrier-de.md#prog-5v-fehlt-oder-ausgefallen)).
 Solange der PD mini den Eingang des Carriers unter 13,5V liest, zeigt die
 Zeile PROG 5V der Karte BEREIT auf KST, HITEC, LIMIT RUN und RUDER AUTO
-`EINGANG 5.1V < 15V` in Rot, und VERBINDEN und ARM + START werden mit
+`EINGANG 5.1V < 15V` in Rot, und VERBINDEN und SERVO EIN + START werden mit
 `EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN` abgelehnt
 ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)).
 
@@ -1882,7 +1877,7 @@ Servorückmeldung den Winkel. SOLL-PULSBREITE daneben zeigt Mikrosekunden.
 auf LIVE, SWEEP und RUDER zeigen SET V und SET A Spannungssollwert und
 Strombegrenzung von SUPPLY. Beide Seiten verwenden dieselben Werte; eine
 Änderung gilt sofort auf beiden. Einen Ausgangsschalter gibt es hier nicht:
-ARM schaltet das Netzteil ein, DISARM und STOP schalten es aus. Am
+SERVO EIN schaltet das Netzteil ein, SERVO AUS und STOP schalten es aus. Am
 Programmierport des rbmod-Carriers steht dort PROG 5V mit festen 5V, ohne
 Druck.
 
@@ -1916,23 +1911,22 @@ Druck.
   Andere Arten der Portfreigabe lösen diese Rückfrage nicht aus.
 
 - Über einem Spannungssollwert von 6,0V, unabhängig vom Eingabeort, schaltet
-  ARM den PD mini nicht ein. Die Zeile VERSORGUNG hat dann ein Kreuz und zeigt
+  SERVO EIN den PD mini nicht ein. Die Zeile VERSORGUNG hat dann ein Kreuz und zeigt
   `TIPPEN: HV-WARNUNG`; ein Tippen öffnet NUR HV-SERVOS mit der Spannung. Nur
-  das vollständige 2s HALTEN: AUSGANG EIN dort schaltet ein; STOP beendet das
+  das vollständige 2s HALTEN: NETZTEIL EIN dort schaltet ein; STOP beendet das
   Halten.
-- Beim Verlassen schaltet SERVO einen Ausgang aus, den es über ARM,
-  die HV-Warnung, einen Test oder VERBINDEN eingeschaltet hat. Hält eine
+- Beim Verlassen schaltet SERVO einen Ausgang aus, den es über SERVO EIN, die
+  HV-Warnung, einen Test oder VERBINDEN eingeschaltet hat. Hält eine
   Servoprogrammierung den Port, bleibt der Ausgang an, damit Sitzung und
-  Schreibvorgang nicht unterbrochen werden. Er schaltet bei der
-  Portfreigabe aus, außer SERVO wurde zuvor wieder geöffnet. In der Auszeit
-  des Versorgungszyklus der Sitzung verlassen, kommt der Ausgang nicht
-  wieder. Ein laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht
-  aus. Auch eine
-  noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der
-  Port das Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter
-  Ausgang bleibt unverändert; einer, den keine Seite eingeschaltet hat, geht
-  aus (siehe SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu
-  SERVO; ihr Öffnen ist kein Verlassen.
+  Schreibvorgang nicht unterbrochen werden. Er schaltet bei der Portfreigabe
+  aus, außer SERVO wurde zuvor wieder geöffnet. In der Auszeit des
+  Versorgungszyklus der Sitzung verlassen, kommt der Ausgang nicht wieder. Ein
+  laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht aus. Auch eine
+  noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der Port das
+  Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter Ausgang bleibt
+  unverändert; einer, den keine Seite eingeschaltet hat, geht aus (siehe
+  SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu SERVO; ihr
+  Öffnen ist kein Verlassen.
 
 **SWEEP führt eine Kurve auf dem IOmcu aus.** Ihr Timing hängt damit nicht
 von der Verbindung ab. Die Liste von SWEEP bestimmt KURVE (Rechteck, Sinus
@@ -2007,7 +2001,7 @@ Ruhelage. Der IOmcu setzt die Ruder 500ms nach dem letzten empfangenen
 Schreiben in Ruhe. Nach Rückkehr der Verbindung werden keine alten Sweep-
 oder Haltebefehle gesendet; der nächste Tipp startet einen neuen Sweep.
 
-Zifferblatt, ZENTRIEREN, FREIGEBEN, STOP, ein Wechsel auf SAFE und das
+Zifferblatt, ZENTRIEREN, FREIGEBEN, STOP, das Ausschalten und das
 Verlassen der Seite beenden laufende und pausierte Sweeps. Die Taste zeigt
 wieder SWEEP. Änderungen von Typ, Pulsrate, Pulsbreite, TRIMMUNG, WEG oder
 UMKEHREN beenden ebenfalls eine Pause und halten ihren Winkel als Position.
@@ -2024,7 +2018,7 @@ Befehl. Ändern sich TEMPO oder KURVE während eines ausstehenden Starts,
 kann eine ältere Bestätigung daher nicht den neueren Befehl zeichnen.
 Profil- und Pulsratenänderungen gelten sofort.
 
-SWEEP ist in ARMED mit zugeordnetem Ruder, bestehender Verbindung und
+SWEEP ist bei SERVO EIN mit zugeordnetem Ruder, bestehender Verbindung und
 IOmcu-Protokoll 4.2 verfügbar; sonst ist die Taste abgeblendet. Der IOmcu
 stoppt einen 500ms lang nicht wiederholten Sweep und lässt jedes Ruder
 an der erreichten Ausgangsposition.
@@ -2045,7 +2039,7 @@ ab TEMPO 63%, beim Dreieck ab 40%.
 
 ![TEMPO begrenzt einen Sweep](img/de/servo-sweep.png)
 
-**2s HALTEN: ARM + START beginnt den automatischen Test** in der
+**2s HALTEN: SERVO EIN + START beginnt den automatischen Test** in der
 Fußleiste von TEST. Er fährt das Servo bei den gewählten
 Netzteilspannungen, misst Strom in Ruhe, Bewegung und Halten sowie die
 Stellzeit und sucht die Spannung, bei der die Bewegung endet.
@@ -2062,12 +2056,12 @@ Die Karte BEREIT nennt, was das Halten braucht, eine Zeile je Teil:
 
 | Zeile | Haken, an: Blitz | Pfeil: das Halten erledigt es | Kreuz: das Halten wird abgelehnt |
 | --- | --- | --- | --- |
-| PORT | der Port, der das Servo ansteuert | PORT-PWM aus bei SAFE | ein Port, den eine Programmierung hält; PORT-PWM aus bei ARMED; ein Programmierport des rbmod-Carriers mit festen 5V: `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` |
+| PORT | der Port, der das Servo ansteuert | PORT-PWM aus bei SERVO AUS | ein Port, den eine Programmierung hält; PORT-PWM aus bei SERVO EIN; ein Programmierport des rbmod-Carriers mit festen 5V: `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` |
 | MESSGERÄT | das Messgerät der Servoschiene | - | - |
 | PD MINI | der Ausgang und SET A von SUPPLY, die Strombegrenzung des Laufs: `EIN 2.00A` | `EIN BEI START 2.00A`: der PD mini aus, die Stufen des Laufs schalten ihn ein | kein Netzteil antwortet; der PD mini aus, während der INA3221 3.0V oder mehr auf der Schiene misst: `SCHIENE UNTER SPANNUNG BEI PD MINI AUS: FREMD GESPEIST` |
 | STUFEN | die Stufen, `4.8-6.0V, BROWN-OUT` | eine Stufe über 6.0V, hinter einem Dreieck: ein Tipp öffnet NUR HV-SERVOS | keine Stufe gewählt; eine Stufe außerhalb der Spannungsgrenzen von SUPPLY |
 | BEREICH | die beiden Enden in us | - | BEREICH und WEG legen beide Enden auf PULS MITTE |
-| ARM | ARMED | SAFE: das Halten schaltet ARMED; `--` hinter einem Strich, solange ein anderer Grund das Halten sperrt | ein Endlagenlauf oder RUDER AUTO läuft; ein Bericht wird noch geschrieben |
+| SIGNAL | EIN | AUS: das Halten schaltet ein; `--` hinter einem Strich, solange ein anderer Grund das Halten sperrt | ein Endlagenlauf oder RUDER AUTO läuft; ein Bericht wird noch geschrieben |
 
 Eine Zeile hat ein Kreuz, sobald einer ihrer Texte das Halten ablehnt; das
 Halten ist dann grau. Ein Tipp auf PORT öffnet die Portliste, ein Tipp auf
@@ -2096,14 +2090,13 @@ Messbereichs, erscheint
 keiner der beiden Hinweise. Der Hinweis lehnt das Halten nicht ab; siehe
 [Blockieren und Konstantstrom](Servo-de.md#blockieren-und-konstantstrom).
 
-Das Halten dauert 2s, weil es auf ARMED schaltet, das Netzteil einschaltet
-und das Servo bewegt. Die Einstellungen werden gelesen, wenn das Halten
-auslöst; eine Änderung danach gilt für den nächsten Lauf. Der Prüfstand hat
-500ms, um ARMED zu melden; danach scheitert die Folge als `ARM: ...`, alle
-Ausgänge aus und der Prüfstand SAFE. Bei eingeschaltetem HV-SERVO und einer
-Stufe über 6.0V öffnet ein Tipp stattdessen NUR HV-SERVOS mit der höchsten
-Stufe; dessen 2s HALTEN: ARM + START schaltet ARMED und startet. Jeder
-Neustart schaltet HV-SERVO aus.
+Das Halten dauert 2s, weil es die Pulse und das Netzteil einschaltet und das
+Servo bewegt. Die Einstellungen werden gelesen, wenn das Halten auslöst; eine
+Änderung danach gilt für den nächsten Lauf. Der Prüfstand hat 500ms, um SERVO
+EIN zu melden; danach scheitert die Folge als `SIGNAL: ...`, SERVO und alle
+Ausgänge aus. Bei eingeschaltetem HV-SERVO und einer Stufe über 6.0V öffnet ein
+Tipp stattdessen NUR HV-SERVOS mit der höchsten Stufe; dessen 2s HALTEN: SERVO
+EIN + START schaltet ein und startet. Jeder Neustart schaltet HV-SERVO aus.
 
 TEST bleibt beim Start sichtbar; die Zustandszeile nennt die aktuelle
 Stufe. Ein 346px breites Lauffeld unter dem Feld, ab y 204, zeigt Stufe
@@ -2113,22 +2106,21 @@ zum Ende das beim Start gewählte Messgerät
 ([Der Strommesser des Laufs](Servo-de.md#der-strommesser-des-laufs)) und
 steuert Servo, Sollwerte und Schalter von SUPPLY.
 
-Jedes Ende des Laufs, BESTANDEN und TEST BEENDEN eingeschlossen, schaltet
-den Prüfstand auf SAFE; der nächste Lauf schaltet mit seinem Halten wieder
-ARMED. Der Lauf endet vorzeitig mit Ausgang aus und zur Mitte
-freigegebenem Servo bei TEST BEENDEN (in der Fußleiste oder im Lauffeld),
-STOP, SAFE, Verbindungsverlust,
-Verlassen von SERVO, Berühren des Zifferblatts, ZENTRIEREN, SWEEP,
-FREIGEBEN, Antippen eines Sollwerts, Änderungen von Typ, Pulsen, TRIMMUNG,
-WEG, UMKEHREN oder TEMPO, verlorenen Touch-Ereignissen oder den
-Netzteilbedingungen in [der Liste](Servo-de.md#was-einen-lauf-beendet).
+Jedes Ende des Laufs, BESTANDEN und TEST BEENDEN eingeschlossen, schaltet SERVO
+aus; der nächste Lauf schaltet es mit seinem Halten wieder ein. Der Lauf endet
+vorzeitig mit Ausgang aus und zur Mitte freigegebenem Servo bei TEST BEENDEN (in
+der Fußleiste oder im Lauffeld), STOP, SERVO AUS, Verbindungsverlust, Verlassen
+von SERVO, Berühren des Zifferblatts, ZENTRIEREN, SWEEP, FREIGEBEN, Antippen
+eines Sollwerts, Änderungen von Typ, Pulsen, TRIMMUNG, WEG, UMKEHREN oder TEMPO,
+verlorenen Touch-Ereignissen oder den Netzteilbedingungen in [der
+Liste](Servo-de.md#was-einen-lauf-beendet).
 
 Nach dem Lauf werden die vorherigen SUPPLY-Sollwerte wiederhergestellt,
 unabhängig von der sichtbaren Seite. Das wartet auf den gesendeten
 AUS-Befehl und einen danach erfassten Messwert, mit dem das Netzteil
 selbst AUS bestätigt. Die Panelanforderung genügt nicht: Der PD mini folgt
 erst einen Verbindungsaustausch und eine Modultransaktion später. Keine
-Einschaltanforderung darf ausstehen, und AUSGANG EIN darf weder auf SUPPLY
+Einschaltanforderung darf ausstehen, und NETZTEIL EIN darf weder auf SUPPLY
 noch auf der HV-Warnung von SERVO gehalten werden. Nach dem Laufende geänderte Sollwerte
 bleiben unverändert.
 
@@ -2151,7 +2143,7 @@ in der Zeile über der Grafik:
 
 ![Ein Ergebnis am INA3221](img/de/servo-result-ina.png)
 
-**2s HALTEN: ARM + START beginnt die Endlagensuche** auf LIMIT RUN.
+**2s HALTEN: SERVO EIN + START beginnt die Endlagensuche** auf LIMIT RUN.
 Das Servo fährt in 10us-Schritten nach außen, bis der Strom ein
 blockiertes Gestänge erkennen lässt. SUCHEN + PROGRAMMIEREN verringert
 zusätzlich die Endwerte der gewählten Servofamilie, bis beide Enden frei
@@ -2176,29 +2168,28 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 | UNTERES ENDE, OBERES ENDE | zwei Felder von 295 x 96px ab y 70, 10px Abstand | das Ende, das der letzte Lauf zuerst fand, in Ziffern von 32 x 44 mit `us`; `FREI` in Grün; `-` vor einem Lauf |
 | Zustandszeilen | ab y 178, 24px Abstand, 10 x 20 | Titel und Schritt des Laufs; sonst die Startschritte, ein Fehler oder warum das Halten gesperrt ist; warum der Modus nicht angeboten wird; Urteil, Werte oder Grund, ZURÜCKSPIELEN, die Bereiche oder der Ausgang, die Datei des Berichts; der Hinweis des Modus |
 
-Die zehn Zeilen der Karte BEREIT sind PORT, SERVO, MESSGERÄT, WINKEL,
-SCHIENE, BEREICH, PROGRAMMER, die Versorgung (PROG 5V, PD MINI oder
-VERSORGUNG), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD
-MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`, und ein
-Tipp auf PD MINI öffnet das Tastenfeld von SET A
-([Servo: Die Strombegrenzung des Laufs](Servo-de.md#die-strombegrenzung-des-laufs)).
-2s HALTEN: ARM + START stellt ein PD mini auf 5,0V, schaltet
-PORT-PWM und die Versorgung ein, liest sie zurück, schaltet ARM und
-startet den Lauf ([Servo: Die 5,0V des Laufs](Servo-de.md#die-50v-des-laufs)). Während des Laufs zeigt das Halten LAUF BEENDEN, und OPTIONEN ist
-grau. Für jedes Schreiben schaltet der Lauf selbst auf SAFE und zurück auf
-ARMED; die Zeile ARM zeigt SAFE, solange eine Sitzung den Prüfstand SAFE
-hält. Nach dem letzten Befehl des Laufs schaltet der Prüfstand auf SAFE und
-die Versorgung des Servos aus.
-STOP, SAFE, Link-Verlust, das Verlassen des Bildschirms, ein Abbruchgrund
-des automatischen Tests oder ein NICHT BESTANDEN beenden den Lauf mit
-allen Ausgängen aus; nach einem NICHT BESTANDEN in einer Sitzung geht die
-Versorgung aus, sobald das LEAVE den Port zurückgegeben hat. Der Lauf schreibt
-`LIMITnnn.CSV`, eine Zeile je bewerteter Stellung, und den Bericht
-`LIMITnnn.TXT`. Urteil, Werte oder Endlagen und `LIMITnnn.TXT`, bei ausgeschalteten
-Testaufzeichnungen `TESTAUFZEICHNUNGEN AUS`, bleiben bis zum nächsten Lauf
-auf den Zustandszeilen. GRAFIK neben der Zeile des Berichts öffnet
-`LIMITnnn.CSV` als Grafik in LOGS
-([GRAFIK auf den Ergebniskarten](#grafik-auf-den-ergebniskarten)).
+Die zehn Zeilen der Karte BEREIT sind PORT, SERVO, MESSGERÄT, WINKEL, SCHIENE,
+BEREICH, PROGRAMMER, die Versorgung (PROG 5V, PD MINI oder VERSORGUNG), PORT-PWM
+und SIGNAL. PROG 5V zeigt `EIN 5.0V`, PD MINI mit SET A von SUPPLY
+`EIN 5.0V 2.00A`, und ein Tipp auf PD MINI öffnet das Tastenfeld von SET A
+([Servo: Die Strombegrenzung des
+Laufs](Servo-de.md#die-strombegrenzung-des-laufs)). 2s HALTEN: SERVO EIN + START
+stellt ein PD mini auf 5,0V, schaltet PORT-PWM und die Versorgung ein, liest sie
+zurück, schaltet die Pulse ein und startet den Lauf ([Servo: Die 5,0V des
+Laufs](Servo-de.md#die-50v-des-laufs)). Während des Laufs zeigt das Halten LAUF
+BEENDEN, und OPTIONEN ist grau. Für jedes Schreiben schaltet der Lauf SERVO
+selbst aus und wieder ein; die Zeile SIGNAL zeigt AUS, solange eine Sitzung die
+Pulse aus hält. Nach dem letzten Befehl des Laufs gehen SERVO und die Versorgung
+des Servos aus. STOP, SERVO AUS, Link-Verlust, das Verlassen des Bildschirms,
+ein Abbruchgrund des automatischen Tests oder ein NICHT BESTANDEN beenden den
+Lauf mit allen Ausgängen aus; nach einem NICHT BESTANDEN in einer Sitzung geht
+die Versorgung aus, sobald das LEAVE den Port zurückgegeben hat. Der Lauf
+schreibt `LIMITnnn.CSV`, eine Zeile je bewerteter Stellung, und den Bericht
+`LIMITnnn.TXT`. Urteil, Werte oder Endlagen und `LIMITnnn.TXT`, bei
+ausgeschalteten Testaufzeichnungen `TESTAUFZEICHNUNGEN AUS`, bleiben bis zum
+nächsten Lauf auf den Zustandszeilen. GRAFIK neben der Zeile des Berichts öffnet
+`LIMITnnn.CSV` als Grafik in LOGS ([GRAFIK auf den
+Ergebniskarten](#grafik-auf-den-ergebniskarten)).
 
 Am Programmierport des rbmod-Carriers versorgt PROG 5V den Lauf und
 übernimmt das Aus- und Einschalten anstelle des PD mini. Das Halten
@@ -2222,9 +2213,9 @@ kein START an, eine ohne nimmt es an.
 | Zeichen | Farbe | Zustand |
 | --- | --- | --- |
 | Haken | grün | erfüllt |
-| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
-| Pfeil | grün | START, ARM oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
-| Blitz | rot, der Wert auch | Spannung oder Pulse sind über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED |
+| Kreuz auf einer Scheibe | rot | fehlt: sperrt START, SERVO EIN oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
+| Pfeil | grün | START, SERVO EIN oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
+| Blitz | rot, der Wert auch | Spannung oder Pulse sind über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, SIGNAL |
 | Strich | grau | nicht nötig: wartet auf PORT, oder der Teil ist aus |
 | Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein; ein Port, den eine Sitzung hält: seine Spannung nennt die Zeile der Versorgung |
 
@@ -2232,11 +2223,11 @@ Die erste Zeile der Karte sagt, was als Nächstes kommt:
 
 | Zeile | Bedeutung |
 | --- | --- |
-| `BEREIT` | START, ARM oder VERBINDEN nimmt einen Druck an |
+| `BEREIT` | START, SERVO EIN oder VERBINDEN nimmt einen Druck an |
 | `1 FEHLT: MESSGERÄT ANTIPPEN` | ein Grund dagegen, und die Zeile, deren Tippen ihn beheben kann; bei mehreren die erste solche Zeile und die Anzahl, `2 FEHLEN: PORT ANTIPPEN` |
-| `1 FEHLT: ARM` | kein Tippen auf der Karte behebt es; ein Tippen auf die Zeile nennt den Grund im Alarmband |
+| `1 FEHLT: SIGNAL` | kein Tippen auf der Karte behebt es; ein Tippen auf die Zeile nennt den Grund im Alarmband |
 | `LÄUFT` | die Schritte des Starts, der Lauf oder ein Schritt der Sitzung laufen |
-| `ARMED`, rot hinter einem Blitz | der Prüfstand ist ARMED |
+| `SERVO EIN`, rot hinter einem Blitz | die Pulse am Servo sind an |
 
 Das Soll von RUDER AUTO hat keine Zeile. Liegt es innerhalb der doppelten
 Toleranz, steht dort `1 FEHLT: TOLERANZ ANTIPPEN`, das Feld auf der linken
@@ -2285,8 +2276,8 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
 | BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; das gelbe Dreieck, solange die Sitzung den Port hält |
-| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN` hinter einem Pfeil, solange aus; `EIN` hinter einem Blitz, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND` hinter einem Dreieck. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT PD MINI`. Rot auch bei Grenzen von SUPPLY gegen die Sitzung, `ÜBER SUPPLY-GRENZE`, und unter 4.8V |
-| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, rot mit einem Grund gegen VERBINDEN, der weder am Port noch an der Versorgung liegt (`STOP GESETZT`, `PRÜFSTAND ARMED`, `KEINE VERBINDUNG`), `LÄUFT` hinter einem Pfeil, solange ein Schritt läuft, `NICHT AUSGELESEN` hinter einem Dreieck bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
+| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN` hinter einem Pfeil, solange aus; `EIN` hinter einem Blitz, solange an, dann schaltet ein Druck sie aus wie NETZTEIL AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND` hinter einem Dreieck. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT PD MINI`. Rot auch bei Grenzen von SUPPLY gegen die Sitzung, `ÜBER SUPPLY-GRENZE`, und unter 4.8V |
+| BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, rot mit einem Grund gegen VERBINDEN, der weder am Port noch an der Versorgung liegt (`STOP GESETZT`, `SERVO/MOTOR IST EIN`, `KEINE VERBINDUNG`), `LÄUFT` hinter einem Pfeil, solange ein Schritt läuft, `NICHT AUSGELESEN` hinter einem Dreieck bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |
 | Fußleiste, Mitte | WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus: dasselbe 2s-Halten wie auf der Taste der Sitzung, von Grün nach Bernstein; ein Tippen zeigt `Halte 2s, um zu schreiben.` und sendet nichts. Solange ein Finger darauf liegt, nimmt die Sitzung keinen Druck an: `Ein Finger hält noch ein anderes Element. Lass es erst los.` Grau, ein Tippen nennt den Grund: vor VERBINDEN und Lesen, ohne geänderten Wert, solange ein Schritt läuft und solange eine Seite der Sitzung oder von SERVO offen ist |
 | Fußleiste, rechts | OPTIONEN: die Seite KST EXPERT MODE, bei HITEC Hitec-Serie und Hitec-D-Empfang; grau, solange die Sitzung den Port hält |
@@ -2320,12 +2311,13 @@ die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
 
 Solange ein Port gehalten wird, öffnet das Home-Feld PROGRAMMIERMODUS VERLASSEN.
 Während des Wechsels in den Programmiermodus oder zurück hat es keine Wirkung.
-Das Verlassen von SERVO erhält den gehaltenen Port, und der Arm-Chip des Bands
-nennt ihn auf jeder Seite: `PROG 2` in Bernsteinfarbe, auf dem rbmod-Carrier
-`SAFE J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet auf ihrem
-eigenen Bildschirm wieder: von einem anderen SERVO-Funktionsbildschirm wechselt
-das Panel dorthin. KST und HITEC haben kein ARM. Auf den anderen
-SERVO-Bildschirmen und auf MOTOR & ESC ist ARM gesperrt. Ein Druck zeigt
+Das Verlassen von SERVO erhält den gehaltenen Port, und der Zustands-Chip des
+Bands nennt ihn auf jeder Seite: `PROG 2` in Bernsteinfarbe, auf dem
+rbmod-Carrier `PROG J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist,
+öffnet auf ihrem eigenen Bildschirm wieder: von einem anderen
+SERVO-Funktionsbildschirm wechselt das Panel dorthin. KST und HITEC haben kein
+SERVO EIN. Auf den anderen SERVO-Bildschirmen und auf MOTOR & ESC ist das
+Einschalten gesperrt. Ein Druck zeigt
 `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
 STOP bleibt überall aktiv, ZENTRIEREN und FREIGEBEN auf LIVE. SOLL-PULSBREITE
 zeigt `---`, weil der Tester keine Pulse an den gehaltenen Port sendet.
@@ -2335,8 +2327,8 @@ Der Reiter SERVO von KST beginnt mit einem Kopf: Port und GPIO,
 Warnfarbe), über der Versorgung, die VERBINDEN stellt: `PD MINI  5.0V
 1000mA` mit antwortendem PD mini, `5V FEST` am Carrier oder
 `VERSORGUNG UNVERÄNDERT`. Während der
-Portbelegung sind die Sollwerte und AUSGANG EIN auf SUPPLY und den anderen
-SERVO-Bildschirmen gesperrt; AUSGANG AUS und ein Druck auf die Zeile PD
+Portbelegung sind die Sollwerte und NETZTEIL EIN auf SUPPLY und den anderen
+SERVO-Bildschirmen gesperrt; NETZTEIL AUS und ein Druck auf die Zeile PD
 MINI von KST oder HITEC, solange sie EIN liest, bleiben aktiv. Am rbmod-Carrier haben die Ports
 eigene 5V, deshalb bleiben diese Netzteilbedienelemente aktiv
 ([Carrier, Versorgung](Carrier-de.md#versorgung)). Das Verlassen des
@@ -2404,15 +2396,14 @@ Liste mit bis zu 7 Einträgen, ab 6 zu zweit in einer Zeile, oder das
 Tastenfeld zu öffnen. Die Hinweise beginnen 8px unter den Zeilen;
 brauchen sie mehr Platz, blättern sie mit `1/2` und einem Tipp.
 
-Bei gehaltenem Port gelten dieselben Regeln für ARM und Netzteilbedienung
-wie bei KST, einschließlich der getrennten 5V am Carrier. Ein gesperrtes
-Netzteilelement meldet beim Antippen
+Bei gehaltenem Port gelten dieselben Regeln für das Einschalten und
+Netzteilbedienung wie bei KST, einschließlich der getrennten 5V am Carrier. Ein
+gesperrtes Netzteilelement meldet beim Antippen
 `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`
-DATEIEN nimmt bei gehaltenem Port einen Druck an und öffnet
-`BENCH/HITEC/CONF`, mit 5 Dateien pro Seite, zu zweit in einer Zeile,
-unter dem Speichereintrag. Ein neuer Name öffnet die Tastatur;
-Dateien für andere Modelle oder außerhalb weicher Regeln öffnen
-DIESE DATEI PRÜFEN.
+DATEIEN nimmt bei gehaltenem Port einen Druck an und öffnet `BENCH/HITEC/CONF`,
+mit 5 Dateien pro Seite, zu zweit in einer Zeile, unter dem Speichereintrag. Ein
+neuer Name öffnet die Tastatur; Dateien für andere Modelle oder außerhalb
+weicher Regeln öffnen DIESE DATEI PRÜFEN.
 
 ZURÜCKSPIELEN schreibt das Sitzungsbackup zurück; wo der Prüfstand nicht
 prüfen kann, ob das Servo das des Backups ist, bestätigt sein 2s Halten das
@@ -2422,19 +2413,17 @@ klassische Servos WERKSEINSTELLUNG. Ein Port einer anderen HITEC-Sitzung
 an PWM zurück. [Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md)
 beschreibt Zeilen, Ablauf und Meldungen.
 
-SERVO BEWEGEN, die fünfte Zeile von WEG bei einem Servo der D-Serie,
-fährt das Servohorn auf die bearbeitete Position, während der Prüfstand
-SAFE bleibt ([SERVO BEWEGEN in der Hitec-Programmierung](HitecMove-de.md)). Ein
-Tippen auf AUS öffnet seine Seite; 2s HALTEN: BEWEGEN schaltet es ein.
-Solange es an ist, zeigen NEUTRAL, ENDE LINKS und ENDE RECHTS Tasten `-`
-und `+` mit 56 x 48px um einen 140px breiten Wert; eine Taste ändert beim
-Drücken um 8 Zählwerte und wiederholt nach 0.45s mit 8Hz, ab 2.25s mit
-30Hz. Der Name der verfolgten Zeile steht in der Akzentfarbe. Die
-Hinweise zeigen Port und GPIO, `POSITION 3344 (-65.1°)` mit dem
+SERVO BEWEGEN, die fünfte Zeile von WEG bei einem Servo der D-Serie, fährt das
+Servohorn auf die bearbeitete Position, während SERVO AUS bleibt ([SERVO BEWEGEN
+in der Hitec-Programmierung](HitecMove-de.md)). Ein Tippen auf AUS öffnet seine
+Seite; 2s HALTEN: BEWEGEN schaltet es ein. Solange es an ist, zeigen NEUTRAL,
+ENDE LINKS und ENDE RECHTS Tasten `-` und `+` mit 56 x 48px um einen 140px
+breiten Wert; eine Taste ändert beim Drücken um 8 Zählwerte und wiederholt nach
+0.45s mit 8Hz, ab 2.25s mit 30Hz. Der Name der verfolgten Zeile steht in der
+Akzentfarbe. Die Hinweise zeigen Port und GPIO, `POSITION 3344 (-65.1°)` mit dem
 AS5600-Winkel und dem Versorgungsstrom, die Reichweite und den Hinweis zur
-Endlage. Ein Druck auf EIN, ein Wechsel der Registerkarte und das
-Home-Feld schalten es aus; die Taste zeigt WARTEN, bis das Servo neu
-gestartet ist.
+Endlage. Ein Druck auf EIN, ein Wechsel der Registerkarte und das Home-Feld
+schalten es aus; die Taste zeigt WARTEN, bis das Servo neu gestartet ist.
 
 Solange die Schleife läuft, steht ANSCHLAG SUCHEN in der Zeile von
 DREHRICHTUNG: zwei Tasten mit 126 x 48px, ENDE LINKS und ENDE RECHTS. Ein
