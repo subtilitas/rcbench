@@ -1,7 +1,8 @@
 // The page against the build of build.sh: it loads from its own folder and
 // keeps nothing, every address of its list opens its own screen, ARM takes a
 // 2s hold, STOP acts on the press, the texts follow the language, and the
-// panel fits the window after a turn of the phone.
+// panel fits the window after a turn of the phone.  The mouse wheel moves the
+// list under the pointer and no value, and the web page where no list is.
 //
 // The bench is read through sim_state(), the screen through sim_where(); a
 // touch goes the way of a finger, through the canvas.
@@ -239,6 +240,129 @@ test('the header says SIM and no watermark lies over the screen, in both modes',
     expect(seen.letters).toBeGreaterThan(50);
     expect(seen.raster).toBeLessThan(50);
   }
+});
+
+/** The panel's picture, or the part of it from `from` to `to`, as one string, once two frames have drawn. */
+const picture = (page: Page, from = { x: 0, y: 0 }, to = { x: 1024, y: 600 }): Promise<string> =>
+  page.locator('#panel').evaluate(
+    async (c, [a, b]) => {
+      for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+      const { data } = ((c as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D).getImageData(a.x, a.y, b.x - a.x, b.y - a.y);
+      let hash = 2166136261;
+      for (const byte of data) hash = Math.imul(hash ^ byte, 16777619);
+      return String(hash >>> 0);
+    },
+    [from, to] as const,
+  );
+
+/** Turns the wheel over a point of the panel; true when the panel took the turn from the web page. */
+async function wheel(page: Page, point: { x: number; y: number }, dy: number, mode = 0): Promise<boolean> {
+  const to = await at(page, point);
+  return page.locator('#panel').evaluate(
+    (c, [x, y, deltaY, deltaMode]) =>
+      !c.dispatchEvent(new WheelEvent('wheel', { clientX: x, clientY: y, deltaY, deltaMode, bubbles: true, cancelable: true })),
+    [to.x, to.y, dy, mode] as const,
+  );
+}
+
+/** OPTIONS in the footer, the middle of a list, and the voltage's slider. */
+const OPTIONS = { x: 868, y: 527 };
+const LIST = { x: 400, y: 250 };
+const SLIDER = { x: 260, y: 380 };
+
+test('the wheel moves the options of SUPPLY and back, in every unit, and holds at both ends', async ({ page }) => {
+  await open(page, './#supply', 'supply');
+  await hold(page, OPTIONS, 100);
+  const list = await at(page, LIST);
+  await page.mouse.move(list.x, list.y);
+  const top = await picture(page);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => picture(page)).not.toBe(top);
+  await page.mouse.wheel(0, -120);
+  await expect.poll(() => picture(page)).toBe(top);
+  // 3 lines, then a page.
+  for (const [dy, mode] of [[3, 1], [1, 2]] as const) {
+    expect(await wheel(page, LIST, dy, mode)).toBe(true);
+    expect(await picture(page)).not.toBe(top);
+    expect(await wheel(page, LIST, -dy, mode)).toBe(true);
+    expect(await picture(page)).toBe(top);
+  }
+  expect(await wheel(page, LIST, 5000)).toBe(true);
+  const end = await picture(page);
+  expect(await wheel(page, LIST, 5000)).toBe(true);
+  expect(await picture(page)).toBe(end);
+  expect(await wheel(page, LIST, -5000)).toBe(true);
+  expect(await picture(page)).toBe(top);
+  // A finger on the list holds it still.
+  await press(page, LIST);
+  const held = await picture(page);
+  expect(await wheel(page, LIST, 120)).toBe(true);
+  expect(await picture(page)).toBe(held);
+  await page.mouse.up();
+});
+
+test('the wheel moves SETUP, FILES and the guide', async ({ page }) => {
+  for (const name of ['setup/sd-card', 'setup/panel', 'setup/about', 'logs/files']) {
+    await open(page, `./?load=${name.replace('/', '-')}#${name}`, name);
+    await page.waitForTimeout(300);
+    const before = await picture(page);
+    expect(await wheel(page, LIST, 400), name).toBe(true);
+    expect(await picture(page), name).not.toBe(before);
+  }
+  await open(page, './?load=guide#supply', 'supply');
+  await hold(page, { x: 820, y: 32 }, 100);
+  const first = await picture(page);
+  expect(await wheel(page, LIST, 120)).toBe(true);
+  expect(await picture(page)).not.toBe(first);
+});
+
+test('the wheel over the voltage slider and the horn changes no value', async ({ page }) => {
+  const set = [{ x: 0, y: 310 }, { x: 640, y: 505 }] as const;
+  await open(page, './#supply', 'supply');
+  const before = await picture(page, ...set);
+  for (const dy of [120, 120, -360]) {
+    expect(await wheel(page, SLIDER, dy)).toBe(false);
+    expect(await picture(page, ...set)).toBe(before);
+  }
+  // The same place takes a drag: the picture shows a value that moves.
+  await press(page, SLIDER);
+  await page.mouse.up();
+  await expect.poll(() => picture(page, ...set)).not.toBe(before);
+  await page.evaluate(() => { location.hash = 'servo/live'; });
+  await expect.poll(() => where(page)).toBe('servo/live');
+  await page.waitForTimeout(300);
+  for (let x = 100; x < 1000; x += 100) expect(await wheel(page, { x, y: 250 }, 120)).toBe(false);
+  expect(await state(page)).toBe(0);
+});
+
+test('where the panel has no list the wheel scrolls the web page', async ({ page }) => {
+  for (const size of [{ width: 420, height: 480 }, { width: 800, height: 400 }]) {
+    await page.setViewportSize(size);
+    await open(page, `./?load=${size.width}#supply`, 'supply');
+    await page.locator('#screens').evaluate((e) => ((e as HTMLDetailsElement).open = true));
+    const scrolled = (): Promise<number> => page.locator('#side').evaluate((e) => e.scrollTop);
+    const over = await at(page, SLIDER);
+    await page.mouse.move(over.x, over.y);
+    await page.mouse.wheel(0, 60);
+    await expect.poll(scrolled).toBeGreaterThan(0);
+    await page.mouse.wheel(0, -60);
+    await expect.poll(scrolled).toBe(0);
+    // Over a list the page stands still.
+    await hold(page, OPTIONS, 100);
+    const top = await picture(page);
+    const list = await at(page, LIST);
+    await page.mouse.move(list.x, list.y);
+    await page.mouse.wheel(0, 60);
+    await expect.poll(() => picture(page)).not.toBe(top);
+    expect(await scrolled()).toBe(0);
+  }
+});
+
+test('a line tells mouse users how to scroll, in both languages', async ({ page }) => {
+  await open(page, './?lang=en#menu', 'menu');
+  await expect(page.locator('#mouse')).toContainText('scroll a list with the wheel');
+  await page.locator('#lang-de').click();
+  await expect(page.locator('#mouse')).toContainText('mit dem Mausrad scrollen');
 });
 
 test('a simulation that does not load says so', async ({ page }) => {

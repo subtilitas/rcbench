@@ -32,6 +32,17 @@ void sim_init(double now_ms, int de, int example);
 void sim_touch(int type, int id, int x, int y);
 
 /**
+ * @brief A turn of the mouse wheel at a point, in panel pixels: the list
+ *        there moves, and nothing is pressed (sim_scroll.h).  While a touch
+ *        waits for the next frame it moves nothing.
+ * @param x  the column
+ * @param y  the line
+ * @param px how far the content moves up; negative down
+ * @return 1 when something there scrolls, 0 where nothing does
+ */
+int sim_wheel(int x, int y, double px);
+
+/**
  * @brief One frame's logic at @p now_ms; sim_paint() draws it.
  * @param now_ms the page's clock, ms
  */
