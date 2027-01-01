@@ -554,6 +554,9 @@ UI_DIR = REPO / "shared" / "ui"
 # language, values of an ESC profile's fields, the register names of a
 # link page, and the words of the IOmcu's console.
 ENGLISH_QUOTES = {
+    # SAFE as a value of the CSV column `event`, English in every language.
+    ("help/content/de/logs.md", "SAFE"),
+    ("Screens-bench-de.md", "SAFE"),
     # The servo node's own screen, whose buttons the page names in English.
     ("Nodes-servo-de.md", "RAIL OFF"),
     ("Nodes-servo-de.md", "PORT OFF"),

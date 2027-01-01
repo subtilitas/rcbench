@@ -256,7 +256,7 @@ UI_TEXT(BH_MODE_INJECT_LOST, 0,
 #endif
 UI_TEXT(BH_SAFE, 0,
     "Motor and servo outputs send no pulses. To activate them, hold ARM for 2s on MOTOR & ESC or SERVO. The PD mini output on SUPPLY is switched separately. STOP turns it off too.",
-    "Keine Pulse an Motor und Servo, Netzteil und Servo Modul aus. Ein Akku, der direkt am ESC oder Servo steckt, zählt nicht dazu: Er bleibt an. Zum Einschalten halte MOTOR EIN oder SERVO EIN 2s.")
+    "Keine Pulse an Motor und Servo, Netzteil und Servo Modul aus. Ein direkt angesteckter Akku oder ein Servo Modul, das in SETUP auf AUS steht, kann trotzdem an sein. Zum Einschalten halte MOTOR EIN oder SERVO EIN 2s.")
 UI_TEXT(BH_SIGNAL_OFF, 0,
     "Motor and servo outputs send no pulses. To activate them, hold ARM for 2s on MOTOR & ESC or SERVO. The PD mini output on SUPPLY is switched separately. STOP turns it off too.",
     "Motor- und Servoausgänge geben keine Pulse aus, aber vielleicht ist nicht alles aus: Eine Versorgung oder das Servo Modul ist an oder antwortet nicht, ein Port ist belegt oder ein Fehler steht an. STOP schaltet am Prüfstand alles aus.")
@@ -3380,7 +3380,7 @@ UI_TEXT(SUP_NOBODYS_OFF, 94,
     "Das Netzteil war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.")
 UI_TEXT(P5_NOBODYS_OFF, 94,
     "PROG 5V was on without a screen asking, so it is off now. Report it if it returns.",
-    "PROG 5V war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.")
+    "PROG 5V war an, ohne dass ein Bildschirm sie wollte, jetzt aus. Kommt es wieder, melde es.")
 UI_TEXT(SUP_P5_NOBODYS_OFF, 94,
     "Supply and PROG 5V were on without a screen asking, now off. Report it if it returns.",
     "Netzteil und PROG 5V waren ungewollt an, jetzt aus. Kommt es wieder, melde es.")
@@ -16488,7 +16488,7 @@ UI_SERVO_TEXT(SERVO_STR_START_LIMIT_RUNS,
     "LIMIT RUN LÄUFT")
 UI_SERVO_TEXT(SERVO_STR_START_PROG_5V,
     "PROG 5V OFF: START SWITCHES IT ON",
-    "PROG 5V AUS: START SCHALTET ES EIN")
+    "PROG 5V AUS: START SCHALTET SIE EIN")
 UI_SERVO_TEXT(SERVO_STR_START_PROG_STEPS,
     "PROG PORTS RUN AT 5V FIXED: NO STEPS",
     "PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN")

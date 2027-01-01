@@ -300,6 +300,8 @@ typedef struct {
                                 ALL OFF shows (with rail_asked) */
     bool       port_held;  /**< SUPPLY's LINK_SP_PORT: a programming session holds a port,
                                 from its start to its end, rail on or off */
+    bool       sup_off;    /**< SUPPLY reads the PD mini's output as off, or no PD mini is
+                                enabled; false while it is on, may be on or is silent */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
                                 ON is under way, whatever the other pages hold: the splash
                                 ends (node_srv_spl.h) */
@@ -559,9 +561,9 @@ const char *nss_text(int id, uint8_t lang);
 /**
  * @brief Whether everything on the node is off as read: SAFE, the IOmcu's
  *        pages read, no STOP and no lost panel latched, the rail off with no
- *        RAIL ON under way, no port on and none held by a programming
- *        session.  The pill's word alone follows it: no hold, no STOP and
- *        no output reads it.
+ *        RAIL ON under way, no port on, none held by a programming session
+ *        and the PD mini's output off, whoever switched it on.  The pill's
+ *        word alone follows it: no hold, no STOP and no output reads it.
  *
  * PORT_ON reads 0 on board 3 too once the rail is off, with the port
  * switches and without them (power_port_on() of power_page.h): a port that
