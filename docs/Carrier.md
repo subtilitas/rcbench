@@ -373,11 +373,12 @@ charger. Never connect a charger and a pack at the same time.
 
 To connect it:
 
-1. Take a pack of 4 cells (4S), not of more. The converters behind the input
-   take up to 20V.
+1. Take a pack of 4 cells (4S), never of more: a full 5S has 21V. The USB-C
+   board passes the pack's voltage on as it is, whatever its DIP switch says,
+   and the converters behind it take up to 20V.
 2. You need a cable from a USB-C plug to XT30 or XT60, to match the plug of your
    pack. Measure the polarity at the plug before the first use: plus belongs on
-   VBUS, minus on GND.
+   VBUS, minus on GND. Put a 5A fuse into the plus wire, close to the pack.
 3. While the bench runs from the charger, set SETUP > PANEL > 4S LiPo watch to
    ON and tap SAVE. It warns at 3.0V a cell and switches nothing off. It needs
    the PD mini, switched on under SUPPLY > OPTIONS > PD MINI.
