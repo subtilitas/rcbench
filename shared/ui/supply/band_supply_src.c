@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "link_pages_supply.h"
+#include "out_bind.h"
 #include "rcnode.h"
 
 void band_supply_from_page(const supply_link_t *l, uint32_t offs,
@@ -135,7 +136,9 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
  * SAFE with no STOP and no lost panel latched, no fault and no trip, the
  * rail and the ports off with no RAIL ON under way, and no voltage where
  * the rail is fed.  Board 3 sends its PD mini's output there, which its
- * RAIL does not tell.
+ * RAIL does not tell, and 0 for one that never answered: its frame has to say
+ * that the PD mini is off as read (sup_off), which an older node does not.
+ * Board 4 has no PD mini.
  * @param f the frame
  * @return true while all of it is off
  */
@@ -143,6 +146,7 @@ static bool node_off(const rcnode_srv_t *f)
 {
     return (f->flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) == 0u
            && (f->port_on & RCNODE_SPT_PORTS) == 0u
+           && (f->board == (uint8_t)OUTBIND_BOARD_RSN9 || f->sup_off)
            && f->rail_mv < BAND_SUPPLY_NODE_OFF_MV
            && f->arm == RCNODE_SRV_SAFE
            && f->panel != RCNODE_SRV_LOST && f->panel != RCNODE_SRV_STOPPED

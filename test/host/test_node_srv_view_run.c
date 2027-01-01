@@ -655,6 +655,7 @@ TEST_CASE(the_pd_mini_on_or_not_known_is_not_sicher)
         { 1u, 0u, 0u, NSS_T_SIGNAL_OFF },               /* silent */
         { 0u, 0u, 0u, NSS_T_SAFE },                     /* none enabled */
         { 0u, 0u, LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 0u, 0u, LINK_SP_WIRE_WAIT, NSS_T_SIGNAL_OFF },  /* being rewired */
     };
     for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
         for (int mine = 0; mine < 2; ++mine) {
@@ -671,6 +672,12 @@ TEST_CASE(the_pd_mini_on_or_not_known_is_not_sicher)
     v.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE;
     v.read_rows &= ~(1u << NODE_SRV_ROW_SUPPLY);        /* never read */
     CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+    /* An IOmcu without the page: board 4 has no PD mini to ask for. */
+    v.read_rows = v.need_rows;
+    v.absent_rows = 1u << NODE_SRV_ROW_SUPPLY;
+    CHECK(!node_srv_sup_off(&v));
+    v.board = NODE_SRV_IOMCU_BOARD_RSN9;
+    CHECK(node_srv_sup_off(&v));
 }
 
 /* An ARM under way, its card, a fault, a trip and a rail that still shows

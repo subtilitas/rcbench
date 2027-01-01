@@ -60,6 +60,7 @@
 #include <stdint.h>
 
 #include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "link_uart.h"
 #include "node_srv.h"
 
@@ -352,6 +353,33 @@ static inline node_srv_hb_t node_srv_hb_seen(const node_srv_view_t *v)
     }
     return (v->status[LINK_ST_FAULTS] & (uint16_t)LINK_FAULT_HEARTBEAT) != 0u
                ? NODE_SRV_HB_NOT_SEEN : NODE_SRV_HB_SEEN;
+}
+
+/**
+ * @brief Whether the PD mini behind the IOmcu is off as read: the node's pill
+ *        and RCNODE_T_SRV's sup_off both follow it.
+ *
+ * Off takes the IOmcu there and its SUPPLY page read: OUTPUT 0, neither on
+ * nor possibly on, no port's hold, no wiring waiting, and an enabled module
+ * that answers.  An enabled module that never answered reads 0 everywhere
+ * and is not known.
+ * @param v The view; NULL is not off.
+ * @return true when it is off as read.  With an IOmcu that has no SUPPLY page
+ *         true on board 4 alone, which has no PD mini.
+ */
+static inline bool node_srv_sup_off(const node_srv_view_t *v)
+{
+    const uint32_t row = 1u << NODE_SRV_ROW_SUPPLY;
+    if (v == NULL || !v->linked || v->pol.iomcu_lost || (v->read_rows & row) == 0u) {
+        return false;
+    }
+    if ((v->absent_rows & row) != 0u) {
+        return v->board == NODE_SRV_IOMCU_BOARD_RSN9;
+    }
+    const uint16_t f = v->supply[LINK_SP_FLAGS];
+    return v->supply[LINK_SP_OUTPUT] == 0u
+           && (f & (LINK_SP_ON | LINK_SP_LIVE | LINK_SP_PORT | LINK_SP_WIRE_WAIT)) == 0u
+           && (v->supply[LINK_SP_ENABLE] == 0u || (f & LINK_SP_ONLINE) != 0u);
 }
 
 #ifdef __cplusplus

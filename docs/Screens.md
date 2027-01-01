@@ -154,7 +154,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | Chip | Outputs that drive |
 | --- | --- |
 | SAFE | none |
-| SIGNAL AUS (German panel only) | none; a supply or the servo node is on or does not answer, the link is down, a port is held, or a fault or STOP stands, on the servo node too. With everything read as off the German band says SICHER |
+| SIGNAL AUS (German panel only) | none; a supply or the servo node is on or does not answer, the link is down, a port is held, or a fault or STOP stands, on the servo node too. A servo node with board 3 whose PD mini never answered, or whose release does not report the PD mini, gives it too. With everything read as off the German band says SICHER |
 | SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4, on the rbmod carrier by its plug, `SAFE J1-4`, or by its GPIO, `SAFE GPIO 0`, while the carrier's version is not read; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on the session's page; a pin another writer holds has RELEASE PORT or RELEASE PIN there |
 | SAFE MOVE (red outline, bolt) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |

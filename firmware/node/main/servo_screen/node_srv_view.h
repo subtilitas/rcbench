@@ -300,8 +300,8 @@ typedef struct {
                                 ALL OFF shows (with rail_asked) */
     bool       port_held;  /**< SUPPLY's LINK_SP_PORT: a programming session holds a port,
                                 from its start to its end, rail on or off */
-    bool       sup_off;    /**< SUPPLY reads the PD mini's output as off, or no PD mini is
-                                enabled; false while it is on, may be on or is silent */
+    bool       sup_off;    /**< node_srv_sup_off(): SUPPLY reads the PD mini's output as off,
+                                or no PD mini is enabled */
     bool       arm_idle;   /**< the policy's switch is SAFE and no card waits: no ARM under way */
     bool       no_fault;   /**< STATUS FAULTS and POWER TRIPPED read 0 */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL

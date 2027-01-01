@@ -183,6 +183,55 @@ TEST_CASE(board_4_reads_its_rail_from_power_and_board_3_from_supply)
     CHECK_EQ(f.vin_mv, 20000u);
 }
 
+/* The PD mini's state on the wire: set only for board 3 with its SUPPLY page
+ * read and the module answering that it is off.  Every page but that reads 0
+ * for a module that never answered. */
+TEST_CASE(board_3_says_its_pd_mini_is_off_only_as_read)
+{
+    enum { ROW = 1u << NODE_SRV_ROW_SUPPLY };
+    static const struct {
+        uint16_t board, en, out, flags; uint32_t read, absent; bool lost, want;
+    } k[] = {
+        { 3u, 1u, 0u, LINK_SP_ONLINE, ROW, 0u, false, true },  /* answered off */
+        { 3u, 0u, 0u, 0u, ROW, 0u, false, true },              /* none enabled */
+        { 3u, 1u, 0u, 0u, ROW, 0u, false, false },             /* never answered */
+        { 3u, 1u, 1u, LINK_SP_ONLINE | LINK_SP_ON | LINK_SP_LIVE, ROW, 0u, false, false },
+        { 3u, 1u, 1u, LINK_SP_ONLINE, ROW, 0u, false, false }, /* asked on */
+        { 3u, 1u, 0u, LINK_SP_ONLINE | LINK_SP_LIVE, ROW, 0u, false, false },
+        { 3u, 0u, 0u, LINK_SP_LIVE, ROW, 0u, false, false },
+        { 3u, 1u, 0u, LINK_SP_ONLINE | LINK_SP_PORT, ROW, 0u, false, false },
+        { 3u, 0u, 0u, LINK_SP_WIRE_WAIT, ROW, 0u, false, false },
+        { 3u, 0u, 0u, 0u, 0u, 0u, false, false },              /* not read */
+        { 3u, 0u, 0u, 0u, ROW, ROW, false, false },            /* no such page */
+        { 3u, 1u, 0u, LINK_SP_ONLINE, ROW, 0u, true, false },  /* IOmcu lost: old */
+        { 4u, 1u, 0u, LINK_SP_ONLINE, ROW, 0u, false, false }, /* no PD mini */
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        node_srv_view_t v;
+        rcnode_srv_t f;
+        rcnode_pkt_t p;
+        uint8_t b[RCNODE_SRV_LEN];
+        view(&v, k[i].board);
+        v.read_rows = k[i].read;
+        v.absent_rows = k[i].absent;
+        v.pol.iomcu_lost = k[i].lost;
+        v.supply[LINK_SP_ENABLE] = k[i].en;
+        v.supply[LINK_SP_OUTPUT] = k[i].out;
+        v.supply[LINK_SP_FLAGS] = k[i].flags;
+        memset(&f, 0, sizeof f);
+        node_srv_frame_fill(&v, 0u, &f);
+        CHECK_EQ(f.sup_off, k[i].want);
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+        CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+        CHECK_EQ(p.u.srv.sup_off, k[i].want);
+        CHECK_EQ(p.u.srv.port_on, 0x0003u);
+        v.linked = false;                       /* its IDENTITY not taken */
+        node_srv_frame_fill(&v, 0u, &f);
+        CHECK(!f.sup_off);
+    }
+    CHECK(!node_srv_sup_off(NULL));
+}
+
 TEST_CASE(the_frame_carries_the_policys_arm_why)
 {
     node_srv_view_t v;
@@ -796,6 +845,7 @@ int main(void)
     RUN(the_panels_name_is_posted);
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
+    RUN(board_3_says_its_pd_mini_is_off_only_as_read);
     RUN(the_frame_carries_the_policys_arm_why);
     RUN(the_offs_pressed_here_ride_in_bits_14_and_15);
     RUN(nothing_of_the_iomcu_before_its_identity);

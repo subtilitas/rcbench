@@ -17,6 +17,8 @@
 #include "band_supply_src.h"
 #include "link_pages_status.h"
 #include "link_pages_supply.h"
+#include "out_bind.h"
+#include "rcnode.h"
 #include "srv_node.h"
 #include "ui_band.h"
 #include "ui_screen.h"
@@ -32,7 +34,8 @@ static band_supply_t on_at(uint16_t mv, bool nominal)
     return s;
 }
 
-/** @brief A node bound and linked, its INFO read, a frame at 1000ms.
+/** @brief A node bound and linked with board 4, its INFO read, a frame at
+ *         1000ms.
  *  @param c Receives it. */
 static void node_linked(srv_node_t *c)
 {
@@ -46,6 +49,7 @@ static void node_linked(srv_node_t *c)
     c->info_role = RCNODE_ROLE_SERVO;
     c->info_ok = c->linked = c->have_frame = true;
     c->frame_ms = 1000u;
+    c->frame.board = (uint8_t)OUTBIND_BOARD_RSN9;
 }
 
 /** @brief A bench whose every part is off as read. */
@@ -356,6 +360,46 @@ TEST_CASE(a_servo_node_not_known_off_is_not_sicher)
     CHECK(!sicher_with(BAND_SUPPLY_NODE, &in));
 }
 
+/* Board 3's PD mini, from the bytes of the frame on: a PD mini that never
+ * answered sends 0mV as one that is off does, so 0mV alone is no off there.
+ * A node older than sup_off leaves bytes 18 and 19 at PORT_ON. */
+TEST_CASE(a_board_3_node_is_sicher_only_with_its_pd_mini_read_off)
+{
+    static srv_node_t c;
+    static const struct {
+        uint8_t board, hi; uint16_t mv, flags; bool want;
+    } k[] = {
+        { 3u, 0x40u, 0u, RCNODE_SF_IOMCU, true },        /* answered off */
+        { 3u, 0x00u, 0u, RCNODE_SF_IOMCU, false },       /* never answered, or an older node */
+        { 3u, 0x00u, 6000u, RCNODE_SF_IOMCU, false },    /* answered on */
+        { 3u, 0x40u, 6000u, RCNODE_SF_IOMCU, false },    /* off, its voltage still there */
+        { 3u, 0x40u, 0u, RCNODE_SF_IOMCU | RCNODE_SF_IOMCU_LOST, false },
+        { 4u, 0x00u, 0u, RCNODE_SF_IOMCU, true },        /* no PD mini */
+        { 4u, 0x00u, 6000u, RCNODE_SF_IOMCU, false },
+        { 0u, 0x00u, 0u, RCNODE_SF_IOMCU, false },       /* a board not named */
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        band_supply_in_t in;
+        uint8_t b[RCNODE_SRV_LEN];
+        rcnode_pkt_t p;
+        node_linked(&c);
+        rcnode_srv_t f = c.frame;
+        f.panel = RCNODE_SRV_LINKED;
+        f.board = k[i].board;
+        f.flags = k[i].flags;
+        f.rail_mv = k[i].mv;
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof(b)), RCNODE_SRV_LEN);
+        b[19] = k[i].hi;
+        CHECK_EQ(rcnode_decode(b, sizeof(b), &p), RCNODE_OK);
+        c.frame = p.u.srv;
+        band_supply_from_node(&c, false, 0u, 1000u, &in);
+        CHECK_EQ(sicher_with(BAND_SUPPLY_NODE, &in), k[i].want);
+        /* The frame too old: what it said last is no off. */
+        band_supply_from_node(&c, false, 0u, 1000u + SRV_STALE_MS, &in);
+        CHECK(!sicher_with(BAND_SUPPLY_NODE, &in));
+    }
+}
+
 /* A node that has its IOmcu's IDENTITY and not yet its pages sends 0 for
  * them: off for BAND_SUPPLY_SETTLE_MS without a break first. */
 TEST_CASE(a_servo_nodes_first_frames_are_not_sicher)
@@ -393,6 +437,7 @@ int main(void)
     RUN(a_pd_mini_set_to_off_is_read_once_before_sicher);
     RUN(the_ports_5v_not_known_off_is_not_sicher);
     RUN(a_servo_node_not_known_off_is_not_sicher);
+    RUN(a_board_3_node_is_sicher_only_with_its_pd_mini_read_off);
     RUN(a_servo_nodes_first_frames_are_not_sicher);
     return test_summary("band_all_off");
 }

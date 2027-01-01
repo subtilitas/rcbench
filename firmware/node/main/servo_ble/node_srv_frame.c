@@ -254,6 +254,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     } else if (id && v->board == NODE_SRV_IOMCU_BOARD) {
         out->rail_mv = v->supply[LINK_SP_V_MV];
         out->vin_mv = v->supply[LINK_SP_VIN_MV];
+        out->sup_off = node_srv_sup_off(v);
     }
     out->events = events;
     out->arm_why = v->pol.arm_why;
