@@ -324,7 +324,7 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
         return 0u;
     }
     if (svs_run_going(kind) || svs_seq_busy()) {
-        const servo_run_why_t w = { ui_servo_str(k_going[kind]), "ARM",
+        const servo_run_why_t w = { ui_servo_str(k_going[kind]), TR(RDY_L_ARM),
                                     false, false, false };
         return add_why(list, max, 0u, &w);
     }
@@ -462,16 +462,16 @@ void svs_row_bench_on(rdy_row_t *r, bool arm)
                              && told->drive_pwm && value_live())) {
         return;
     }
-    ready_say_on(r, arm ? "ARMED" : ui_on_off(1), NULL);
+    ready_say_on(r, arm ? TR(RDY_V_ARMED) : ui_on_off(1), NULL);
 }
 
 void svs_row_arm_value(char *b, size_t n, uint8_t *st)
 {
     if (value_live()) {
-        snprintf(b, n, "ARMED");
+        snprintf(b, n, "%s", TR(RDY_V_ARMED));
         *st = (uint8_t)RDY_LIVE;
     } else {
-        snprintf(b, n, "%s", TR(BAND_SAFE));
+        snprintf(b, n, "%s", TR(RDY_V_SAFE));
     }
 }
 

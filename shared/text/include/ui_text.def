@@ -44,8 +44,10 @@
  * that set.  Text is UTF-8.
  *
  * What stays English in every language is not in the table and is written
- * where it is drawn: ARM, DISARM, STOP, the screen titles, protocol and
- * mode names, units, and the field's own terms.
+ * where it is drawn: STOP, the screen titles, protocol and mode names,
+ * units, and the field's own terms.  The bench's states and the buttons
+ * that switch it are in the table, one entry a use: another language can
+ * need another word for the throttle, the servo and the servo node.
  *
  * The German: a label is a noun where a noun will do.  An instruction
  * speaks to the operator in the du-imperative (Prüfe, Tippe, Halte); no
@@ -155,6 +157,15 @@ UI_TEXT(PL_STRIP_SUP_NONE, 26,
 UI_TEXT(BAND_SAFE, 0,
     "SAFE",
     "SAFE")
+UI_TEXT(BAND_ARMED_MOTOR, 0,
+    "ARMED MOTOR",
+    "ARMED MOTOR")
+UI_TEXT(BAND_ARMED_SERVO, 0,
+    "ARMED SERVO",
+    "ARMED SERVO")
+UI_TEXT(BAND_ARMED_ALL, 0,
+    "ARMED",
+    "ARMED")
 UI_TEXT(BAND_SAFE_MOVE, 0,
     "SAFE MOVE",
     "SAFE MOVE")
@@ -1654,6 +1665,12 @@ UI_TEXT(RXP_SWITCH_OFF, 27,
 UI_TEXT(RXP_SWITCH_ON, 27,
     "PASS-THROUGH ON",
     "DURCHLEITUNG EIN")
+UI_TEXT(RXP_ARMING, 27,
+    "ARMING",
+    "ARMING")
+UI_TEXT(RXP_ROW_SAFE, 0,
+    "SAFE",
+    "SAFE")
 UI_TEXT(RXP_ST_OFF, 9,
     "OFF",
     "AUS")
@@ -2639,6 +2656,9 @@ UI_TEXT(IOM_END, 0,
 UI_TEXT(IOM_END_FULL, 40,
     "BUFFER FULL",
     "PUFFER VOLL")
+UI_TEXT(IOM_END_ARMED, 40,
+    "ARM",
+    "ARM")
 UI_TEXT(IOM_END_TIMEOUT, 40,
     "TIMEOUT",
     "TIMEOUT")
@@ -2711,6 +2731,9 @@ UI_TEXT(IOM_PIN_NONE, 0,
 UI_TEXT(IOM_SAVE, 0,
     "SAVE TO CARD",
     "AUF KARTE SPEICHERN")
+UI_TEXT(IOM_ARM, 0,
+    "ARM",
+    "ARM")
 /* IOMCU's RBMOD CARRIER under the normal image: the answer to the question
  * of board_ask.h, 1 row of 40 cells of the label face, ASK AGAIN and why it
  * is grey, 56 cells. */
@@ -3266,6 +3289,18 @@ UI_TEXT(ALERT_PACK_BLIND, 94,
 UI_TEXT(MO_RESET_PEAKS, 0,
     "RESET PEAKS",
     "SPITZENWERTE ZURÜCKSETZEN")
+UI_TEXT(MO_ARM_HOLD, 0,
+    "HOLD 2s: ARM",
+    "2s HALTEN: ARM")
+UI_TEXT(MO_DISARM, 0,
+    "DISARM",
+    "DISARM")
+UI_TEXT(MO_STRIP_ARMED, 0,
+    "ARMED",
+    "ARMED")
+UI_TEXT(MO_STRIP_SAFE, 0,
+    "SAFE",
+    "SAFE")
 /* RENAME LOG in the strip row, the title of its keyboard (the run's plain
  * name), and its notices in the alert band. */
 UI_TEXT(MO_LOG_RENAME, 0,
@@ -4408,6 +4443,9 @@ UI_TEXT(HG_RX_OUTPUT_NAME, 0,
 UI_TEXT(HG_RX_PORT_NAME, 0,
     "PORT",
     "PORT")
+UI_TEXT(HG_RX_ARM_NAME, 0,
+    "ARM",
+    "ARM")
 UI_TEXT(HG_RX_P5_NAME, 0,
     "PROG 5V",
     "PROG 5V")
@@ -6202,6 +6240,9 @@ UI_TEXT(PB_L_GOES_ON, 0,
 UI_TEXT(PB_T_GOES_ON, 20,
     "%u.%02uV%s%s, ARM",
     "%u.%02uV%s%s, ARM")
+UI_TEXT(PB_T_GOES_ON_TEST, 20,
+    "%s, ARM",
+    "%s, ARM")
 UI_TEXT(PB_PULSE_TEST_N, 49,
     "TEST ON A NODE RUNS 1000 TO 2000us: TAP STANDARD",
     "TEST AM MODUL MIT 1000 BIS 2000us: TIPPE STANDARD")
@@ -10094,6 +10135,9 @@ UI_TEXT(HG_SV_SIDE_NAME, 0,
 UI_TEXT(HG_SV_MARGIN_NAME, 0,
     "MARGIN",
     "RESERVE")
+UI_TEXT(HG_SV_START_NAME, 0,
+    "ARM + START",
+    "ARM + START")
 UI_TEXT(HG_SV_ANGLE, 0,
     "Where the horn is drawn: the measured angle with an angle source, else the commanded one.",
     "Wo das Servohorn steht: mit Winkelquelle der gemessene Winkel, sonst der Sollwinkel.")
@@ -18037,6 +18081,12 @@ UI_TEXT(RA_TOL, 0,
 UI_TEXT(RA_START, 0,
     "HOLD 2s: ARM + START",
     "2s HALTEN: ARM + START")
+UI_TEXT(SV_ARM_HOLD, 0,
+    "HOLD 2s: ARM",
+    "2s HALTEN: ARM")
+UI_TEXT(SV_DISARM, 0,
+    "DISARM",
+    "DISARM")
 /* The pulse range a run leaves the servo with and the deflection at its
  * two ends by the linear map, target x (1 + margin): "PULSES 750-2250us:
  * 135.0°, 135.0°" at the largest, 33 cells, one row of the box. */
@@ -18159,6 +18209,9 @@ UI_TEXT(HOLD_HINT_RUDDER_AUTO, 94,
 UI_TEXT(RDY_TITLE, 0,
     "READY",
     "BEREIT")
+UI_TEXT(RDY_ARMED, 0,
+    "ARMED",
+    "ARMED")
 /* The card's first line where START takes no press: how many rows are red
  * and the first a tap mends, else the first; the name is a row's label. */
 UI_TEXT(RDY_MISS_ONE_TAP, 33,
@@ -18248,6 +18301,9 @@ UI_TEXT(SQ_NOT_ARMED, 60,
 UI_TEXT(SQ_CLEAR, 20,
     "FAILSAFE CLEAR",
     "FAILSAFE LÖSEN")
+UI_TEXT(SQ_ARM, 20,
+    "ARM",
+    "ARM")
 UI_TEXT(SQ_STILL_LATCHED, 60,
     "STILL STOPPED AFTER %ums. PRESS STOP, THEN HOLD IT 2s",
     "NACH %ums NOCH GESTOPPT. DRÜCKE STOP, DANN HALTE IHN 2s")
@@ -18296,6 +18352,15 @@ UI_TEXT(RDY_PWM_BY_ARM, 94,
 UI_TEXT(RDY_ARM_HOLD, 0,
     "HOLD 2s",
     "2s HALTEN")
+UI_TEXT(RDY_L_ARM, 0,
+    "ARM",
+    "ARM")
+UI_TEXT(RDY_V_ARMED, 0,
+    "ARMED",
+    "ARMED")
+UI_TEXT(RDY_V_SAFE, 0,
+    "SAFE",
+    "SAFE")
 UI_TEXT(RDY_EXTERNAL, 20,
     "EXTERNAL",
     "EXTERN")
@@ -20065,6 +20130,12 @@ UI_TEXT(SNODE_A_WAIT, 17,
 UI_TEXT(SNODE_A_WRITE, 17,
     "ARM WRITE",
     "ARM GESENDET")
+UI_TEXT(SNODE_A_ARMED, 17,
+    "ARMED",
+    "ARMED")
+UI_TEXT(SNODE_A_SAFE, 17,
+    "SAFE",
+    "SAFE")
 UI_TEXT(SNODE_BEAT_ON, 6,
     "HB ON",
     "HB EIN")
@@ -20328,6 +20399,9 @@ UI_TEXT(SVN_NO_STREAM_SHORT, 22,
 UI_TEXT(SVN_ARM_HOLD, 32,
     "HOLD 2s: ARM NODE",
     "2s HALTEN: ARM MODUL")
+UI_TEXT(SVN_DISARM, 32,
+    "DISARM",
+    "DISARM")
 UI_TEXT(SVN_ARM_ASK, 32,
     "HOLD 2s ON THE NODE",
     "2s AM MODUL HALTEN")
@@ -21895,6 +21969,15 @@ UI_DIAL_TEXT(DIAL_OUTPUTS_OFF,
 UI_DIAL_TEXT(DIAL_ARM_PANEL,
     "ARM ON THE PANEL",
     "ARM AM PANEL")
+UI_DIAL_TEXT(DIAL_STATE_SAFE,
+    "SAFE",
+    "SAFE")
+UI_DIAL_TEXT(DIAL_STATE_ARMED,
+    "ARMED",
+    "ARMED")
+UI_DIAL_TEXT(DIAL_STATE_ARMED_FOR,
+    "ARMED %s",
+    "ARMED %s")
 UI_DIAL_TEXT(DIAL_NOTHING_HERE,
     "THE TURN MOVES NOTHING HERE",
     "DREHEN BEWEGT HIER NICHTS")

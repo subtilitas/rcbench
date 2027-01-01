@@ -138,7 +138,7 @@ bool pb_node_rows(bool center)
     }
     if (!center && pb.run == (uint8_t)PLANE_RUN_TEST) {
         /* SUPPLY names the voltages of a TEST. */
-        (void)snprintf(r->value, sizeof(r->value), "%s, ARM", port);
+        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON_TEST), port);
         return true;
     }
     (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON),

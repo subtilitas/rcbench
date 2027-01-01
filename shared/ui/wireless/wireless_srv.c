@@ -279,8 +279,8 @@ static const char *arm_word(uint8_t arm)
     switch (arm) {
     case RCNODE_SRV_ARM_WAIT:  return TR(SNODE_A_WAIT);
     case RCNODE_SRV_ARM_WRITE: return TR(SNODE_A_WRITE);
-    case RCNODE_SRV_ARMED:     return "ARMED";
-    default:                   return "SAFE";
+    case RCNODE_SRV_ARMED:     return TR(SNODE_A_ARMED);
+    default:                   return TR(SNODE_A_SAFE);
     }
 }
 

@@ -647,12 +647,12 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
     }
     ui_footer_name(c, nm, "RECEIVER", line, warn);
     if (f->armed_own) {
-        ui_action_hold(c, st, "DISARM", UI_ACTION_ACTIVE, UI_ACTION_ACTIVE,
+        ui_action_hold(c, st, TR(SV_DISARM), UI_ACTION_ACTIVE, UI_ACTION_ACTIVE,
                        &s_arm_hold, false, true, UI_FONT_BODY);
     } else {
         const bool waits = s_ask != 0u;
 
-        ui_action_hold(c, st, waits ? "ARMING" : TR(SNODE_ARM_HOLD),
+        ui_action_hold(c, st, waits ? TR(RXP_ARMING) : TR(SV_ARM_HOLD),
                        waits ? UI_ACTION_WAITING : UI_ACTION_AVAILABLE,
                        UI_ACTION_ACTIVE, &s_arm_hold, s_arm_press >= 0,
                        waits || arm_why() == NULL, UI_FONT_BODY);

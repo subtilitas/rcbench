@@ -80,9 +80,9 @@ const char *ui_band_mode_inject(void)
 const char *ui_band_armed_label(uint8_t roles)
 {
     switch (roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {
-    case UI_ARMED_MOTOR: return "ARMED MOTOR";
-    case UI_ARMED_SERVO: return "ARMED SERVO";
-    default:             return "ARMED";
+    case UI_ARMED_MOTOR: return TR(BAND_ARMED_MOTOR);
+    case UI_ARMED_SERVO: return TR(BAND_ARMED_SERVO);
+    default:             return TR(BAND_ARMED_ALL);
     }
 }
 

@@ -913,7 +913,7 @@ static const char *part_name(servo_seq_part_t p)
     case SERVO_SEQ_PART_PWM:     return TR(RDY_PWM);
     case SERVO_SEQ_PART_PROG_5V: return "PROG 5V";
     case SERVO_SEQ_PART_PD_MINI: return "PD MINI";
-    case SERVO_SEQ_PART_ARM:     return "ARM";
+    case SERVO_SEQ_PART_ARM:     return TR(SQ_ARM);
     default:                     return "START";
     }
 }
@@ -1203,7 +1203,7 @@ static const char *step_name(servo_seq_step_t st)
     case SERVO_SEQ_READBACK:
         return TR(SQ_READBACK);
     case SERVO_SEQ_ARM:
-        return "ARM";
+        return TR(SQ_ARM);
     default:
         return "START";
     }

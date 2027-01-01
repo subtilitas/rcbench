@@ -199,11 +199,14 @@ static void pill(dial_scene_t *s, bool armed, const char *clock)
 {
     s->pill = armed ? DIAL_PILL_ARMED : DIAL_PILL_SAFE;
     if (!armed) {
-        dk_text_copy(s->pill_text, sizeof s->pill_text, "SAFE");
+        dk_text_copy(s->pill_text, sizeof s->pill_text,
+                     dial_text(s->lang, DIAL_STATE_SAFE));
     } else if (clock != NULL) {
-        snprintf(s->pill_text, sizeof s->pill_text, "ARMED %s", clock);
+        snprintf(s->pill_text, sizeof s->pill_text,
+                 dial_text(s->lang, DIAL_STATE_ARMED_FOR), clock);
     } else {
-        dk_text_copy(s->pill_text, sizeof s->pill_text, "ARMED");
+        dk_text_copy(s->pill_text, sizeof s->pill_text,
+                     dial_text(s->lang, DIAL_STATE_ARMED));
     }
 }
 

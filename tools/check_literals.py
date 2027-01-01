@@ -57,7 +57,7 @@ LITERAL_FILES = (
 #: The words those files draw without the table: the same in German.
 ENGLISH = {
     "the bench's states, controls and sources":
-        ("SAFE", "ARMED", "STOP", "DISARM", "BENCH", "PASS", "PASS-THROUGH"),
+        ("SAFE", "STOP", "BENCH", "PASS", "PASS-THROUGH"),
     "a screen's title": ("SERVO NODE",),
     "protocols, makers and boards":
         ("KST", "HITEC", "HITEC D", "YGE", "ESC WIRE", "SERVO PWM",

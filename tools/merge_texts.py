@@ -143,8 +143,8 @@ HEADER = """\
  * holds every string the panel draws to that set.  Text is UTF-8.
  *
  * What stays English in every language is not in the table and is written
- * where it is drawn: ARM, DISARM, STOP, the screen titles, protocol and
- * mode names, units, and the field's own terms.
+ * where it is drawn: STOP, the screen titles, protocol and mode names,
+ * units, and the field's own terms.
  *
  * The German: a label is a noun where a noun will do.  An instruction
  * speaks to the operator in the du-imperative (Prüfe, Tippe, Halte); no

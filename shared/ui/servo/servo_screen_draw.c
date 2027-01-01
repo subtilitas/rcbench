@@ -476,7 +476,7 @@ void draw_arm(gfx_canvas_t *c)
     }
     const bool armed = svs_arm_stops();
     ui_action_hold(c, svs_arm_rect(),
-                   armed ? "DISARM" : TR(SNODE_ARM_HOLD),
+                   armed ? TR(SV_DISARM) : TR(SV_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
                    UI_ACTION_ACTIVE, svs_arm_hold(), svs_arm_down(),
                    !svs_arm_locked(), SV_FONT_LABEL);

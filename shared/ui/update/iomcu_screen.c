@@ -525,7 +525,7 @@ static const char *end_text(void)
     switch (v.view.end) {
     case LINK_LA_END_FULL:    return TR(IOM_END_FULL);
     case LINK_LA_END_STOP:    return "STOP";
-    case LINK_LA_END_ARMED:   return "ARM";
+    case LINK_LA_END_ARMED:   return TR(IOM_END_ARMED);
     case LINK_LA_END_TIMEOUT: return TR(IOM_END_TIMEOUT);
     case LINK_LA_END_PIN:     return TR(IOM_END_PIN);
     default:                  return "-";
@@ -725,7 +725,7 @@ static void draw_controls(gfx_canvas_t *c)
                                  IM_RW - 2 * IM_KEY_W, IM_ROW_H),
                 pin, UI_FONT_HEAD, UI_TEXT, 1, GFX_ALIGN_CENTER);
     ui_tabs_render_locked(&v.mode, c, !iomcu_screen_ready(IOMCU_PART_EDGE));
-    button(c, IOMCU_PART_ARM, "ARM",
+    button(c, IOMCU_PART_ARM, TR(IOM_ARM),
            ui_action_fill(iomcu_screen_ready(IOMCU_PART_ARM)
                               ? UI_ACTION_AVAILABLE : UI_ACTION_REFUSED));
     button(c, IOMCU_PART_STOP, "STOP",

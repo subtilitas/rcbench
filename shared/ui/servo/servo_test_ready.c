@@ -360,7 +360,7 @@ static const char *row_label(int i)
     case TRR_STEPS: return TR(TST_STEPS);
     case TRR_RANGE: return TR(RDY_RANGE);
     case TRR_LOG:   return TR(RDY_LOG);
-    default:        return "ARM";
+    default:        return TR(RDY_L_ARM);
     }
 }
 
@@ -433,7 +433,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         break;
     }
     default:
-        snprintf(b, n, "ARMED");
+        snprintf(b, n, "%s", TR(RDY_V_ARMED));
         *st = (uint8_t)RDY_LIVE;
         break;
     }
