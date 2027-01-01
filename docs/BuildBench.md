@@ -118,7 +118,7 @@ Details: [The first image](BuildCarrier.md#the-first-image),
 
 ## 6. Measure the voltage, on the table
 
-![The carrier from above with 5 places to measure: 15V at the USB-C board, 5V at J7, 3.3V at J4, 0V at J1 and J2](img/build-voltage.png)
+![The carrier from above with 5 places to measure: 15V at the USB-C board, 5V at J7, 3.3V at J4, 0V at J2 and J1](img/build-voltage.png)
 
 Check with the multimeter that the boards get the correct supply voltage. Lay
 the carrier on something that does not conduct, for example wood or cardboard.
@@ -134,8 +134,8 @@ then the USB-C cable into the USB-C board.
 
 **Here there must be no voltage:**
 
-4. J1, middle row: **0V**
-5. J2, middle row: **0V**
+4. Servo port (J2), middle row: **0V**
+5. Programming port (J1), middle row: **0V**
 
 If everything is right: unplug the USB-C cable.
 
@@ -207,9 +207,11 @@ Details: [Screws for the case](BuildCarrier.md#screws-for-the-case),
 
 ## What comes next?
 
-The RCbench is built. Go on with [First run](FirstRun.md#quick-start), the quick
-start from point 6. If something does not work:
-[Problems and solutions](Problems.md).
+The RCbench is built. Go on with [the first start](FirstRun.md): switch it on and
+choose the language. Then comes [your first servo](FirstServo.md). If something
+does not work: [Problems and solutions](Problems.md).
+
+If you want to measure everything, [The first start](FirstRun.md#details) has each check.
 
 ## On the go with the RCbench
 

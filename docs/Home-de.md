@@ -1,9 +1,61 @@
-# rcbench
+# RCbench
 
 <sub>[English](Home.md) · **Deutsch**</sub>
 
-<sub>Diese Seiten werden aus `docs/` im Repository erzeugt und bei jedem Push
-auf `main` überschrieben. Bearbeite deshalb die Dateien im Repository.</sub>
+![Die RCbench von vorn: XT60-Buchse, USB-C-Buchse für das Steckernetzteil, Servo-Port (J2) mit einem angesteckten Servo, Programmierport (J1) und oben das Panel, auf dem du tippst](img/de/start-bench.png)
+
+Die RCbench ist ein Prüfstand für die Elektronik in deinem RC-Modell. Du bewegst
+und prüfst damit Servos, änderst ihre Einstellungen, lässt Motoren laufen und
+siehst auf dem Panel, wie viel Spannung und Strom sie bekommen.
+
+**Ohne Teile ausprobieren:**
+[das Panel in deinem Browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=de).
+Dort kann nichts kaputtgehen.
+
+## Schritt für Schritt
+
+Fang oben an. Jede Seite beginnt mit einem Bild.
+
+1. [Die RCbench aufbauen](BuildBench-de.md): in 8 Schritten vom Paket mit den
+   Teilen zum fertigen Gerät.
+2. [Der erste Start](FirstRun-de.md): einschalten und das Panel auf Deutsch
+   stellen.
+3. [Das erste Servo](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
+4. [Ist mein Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) Das Servo fährt
+   von allein hin und her, zum Beispiel nach einem Getriebetausch.
+5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
+   anstößt, und links mit rechts vergleichen.
+6. [Der erste Motor](FirstMotor-de.md): einen Motor mit seinem Motorregler laufen
+   lassen.
+
+- **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
+  fünf Problemen vom Anfang.
+- **Ein Wort ist neu?** [Die Begriffe der RCbench](Glossary-de.md) erklärt jedes
+  in einem Satz.
+- **Sofort alles aus?** Drücke [STOP](Stop-de.md).
+
+## Extras
+
+Zusatzgeräte. Am Anfang brauchst du keins davon.
+
+| Du willst | Seite |
+| --- | --- |
+| wissen, welche Module es gibt, sie bauen und verbinden | [Die Sensormodule](Nodes-de.md) |
+| messen, wie weit ein Ruder ausschlägt | [Das Winkelmodul am Panel](Nodes-angle-de.md) |
+| einen Propeller oder Impeller auswuchten | [Auswuchten](Balance-de.md) |
+| ein Auswuchtmodul bauen, das ohne Indexsensor auskommt | [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md) |
+| 9 weitere Servos anschließen, ohne Kabel zur RCbench | [Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md), [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) |
+| Werte mit einem kabellosen Drehknopf verstellen | [Das M5Stack Dial](Dial-de.md) |
+| einen Winkel mit einem fertigen Bluetooth-Sensor messen, einer IMU (Inertial Measurement Unit) | [Die Bluetooth-IMU](IMU-de.md) |
+| Etiketten für deine Servos drucken | [Druckerdateien für Etikettendrucker](Printers-de.md) |
+| das runde Modul bedienen | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
+| das 1.69-Modul bauen und bedienen | [Das 1.69-Modul](Nodes-ws169-de.md) |
+| ein Modul an seinem eigenen Bildschirm einstellen | [Die eigenen Einstellungen der Module](Nodes-setup-de.md) |
+| wissen, was die Leuchte an einem Modul mit dem ESP32-C6-Zero bedeutet | [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md) |
+
+## Zum Nachschlagen
+
+Ab hier stehen alle Seiten mit den technischen Einzelheiten.
 
 rcbench ist ein Prüfstand für Motoren, ESCs (Electronic Speed Controller,
 Motorregler) und Servos mit zwei Prozessoren. Das Panel, ein Waveshare
@@ -14,15 +66,7 @@ ESP32-C6. Der RP2350-IOmcu (Input/Output-Mikrocontroller) übernimmt Messungen,
 Ausgänge und alle Protokolle mit Zeitanforderungen. CAN (Controller Area
 Network) mit 1Mbit/s verbindet die beiden.
 
-Neu hier? [Die Begriffe der RCbench](Glossary-de.md) erklärt die Wörter,
-denen du zuerst begegnest; Vorkenntnisse in Elektronik brauchst du dafür
-nicht.
-
-Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
-[Entwickeln](#entwickeln). Wenn etwas nicht funktioniert:
-[Probleme und Lösungen](Problems-de.md).
-
-## Aufbauen
+### Aufbauen
 
 Es gibt zwei Wege zum Prüfstand. Empfohlen ist der rbmod-Carrier, eine
 Trägerplatine, auf die du die Module lötest: Er hat weniger Drähte und damit
@@ -38,21 +82,20 @@ Konfigurator.
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |
 | Die Firmware eines Release im Browser auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) (Webseite, Chrome oder Edge auf einem Desktop-Computer) |
 | Ohne Messgerät von den Teilen bis zum Menü | [Schnellstart](FirstRun-de.md#schnellstart) |
-| Beide Platinen flashen und den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](FirstRun-de.md) |
+| Beide Platinen flashen und den Prüfstand beim ersten Einschalten nachmessen | [Das Inbetriebnahmeprotokoll](FirstRun-de.md#das-inbetriebnahmeprotokoll) |
 | Den Prüfstand zum ersten Mal aufbauen, in 8 Schritten mit Bildern | [Die RCbench aufbauen](BuildBench-de.md) |
 | Den rbmod-Carrier löten, durchmessen und zum ersten Mal einschalten | [Den Carrier aufbauen](BuildCarrier-de.md) |
 | Pins, Stecker, Versorgung und Nacharbeit an Rev 1 der Trägerplatine nachschlagen | [Der rbmod-Carrier](Carrier-de.md) |
 | Die beiden Platinen verkabeln und den Bus prüfen | [Den Link in Betrieb nehmen](Bringup-de.md) |
-| Ein Funkmodul bauen, flashen und binden | [Die Sensormodule](Nodes-de.md) |
-| Das Auswuchtmodul ohne Indexsensor bauen | [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md) |
 | Ein Gehäuse oder Teil drucken, das ein Nutzer konstruiert hat | [Modelle von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/) (Webseite: Bilder, Änderungen, STEP- und STL-Dateien) |
 | Die Einlage einer Transportbox entwerfen | [Der Inlay-Creator](Inlay-de.md) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 
-## Benutzen
+### Benutzen
 
 | Aufgabe | Seite |
 | --- | --- |
+| Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Das erste Servo](FirstServo-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
@@ -68,22 +111,11 @@ Konfigurator.
 | Einen ESC über sein Gasknüppel-Menü programmieren | [Stick-Programmierung](StickProgramming-de.md) |
 | Sehen, was bei ESCs mit BLHeli_32-Firmware unterstützt wird und was nicht | [Parameter von ESCs mit BLHeli_32-Firmware](BLHeli32-de.md) |
 | Einen Empfänger anschließen und seine Ausgabe prüfen | [Empfängerbusse](Receivers-de.md) |
-| Einen Propeller oder Impeller auswuchten | [Auswuchten](Balance-de.md) |
-| Einen Winkel mit einer Bluetooth-IMU (Inertial Measurement Unit) messen | [Die Bluetooth-IMU](IMU-de.md) |
-| Werte mit dem kabellosen Drehknopf verstellen | [Das M5Stack Dial](Dial-de.md) |
-| Den Winkel eines Ruders messen | [Das Winkelmodul am Panel](Nodes-angle-de.md) |
-| Die 9 Ports des Servo Moduls vom Panel aus ansteuern | [Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md) |
-| Das Servo Modul an seinem eigenen Bildschirm bedienen | [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) |
-| Das runde Modul bedienen | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
-| Das 1.69-Modul bauen und bedienen | [Das 1.69-Modul](Nodes-ws169-de.md) |
-| Ein Modul an seinem eigenen Bildschirm einstellen | [Die eigenen Einstellungen der Module](Nodes-setup-de.md) |
-| Die Status-LED eines Moduls mit dem ESP32-C6-Zero lesen | [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md) |
-| Einen Etikettendrucker über eine Beschreibungsdatei ergänzen | [Druckerdateien für Etikettendrucker](Printers-de.md) |
 | Den QR-Scanner (Quick Response) für Servoetiketten verdrahten und einrichten | [Verdrahtung des QR-Scanners](Building-de.md#verdrahtung-des-qr-scanners), [SENSORS: der QR-Scanner](Screens-setup-de.md#sensors-der-qr-scanner) |
 | Ein Bild der Anzeige speichern oder die Einstellungen sichern | [Screenshot](Screens-de.md#screenshot), [Die Sicherung der Einstellungen](Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen) |
 | Eine Lauf-Datei im Browser ansehen | [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) (Webseite; die Dateien bleiben im Browser) |
 
-## Entwickeln
+### Entwickeln
 
 | Thema | Seite |
 | --- | --- |
@@ -120,3 +152,6 @@ und dienen nur dazu, Kompatibilität zu beschreiben:
 
 Jede Seite gibt es auch auf Englisch; der Umschalter steht oben auf jeder
 Seite.
+
+<sub>Diese Seiten werden aus `docs/` im Repository erzeugt und bei jedem Push
+auf `main` überschrieben. Bearbeite deshalb die Dateien im Repository.</sub>

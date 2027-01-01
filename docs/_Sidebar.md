@@ -1,36 +1,56 @@
-**rcbench**
+**RCbench**
 
 _English_
+
+Step by step
+
+- [Start here](Home.md)
+- [Try it in the browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en)
+- [Build the RCbench](BuildBench.md)
+- [The first start](FirstRun.md)
+- [Your first servo](FirstServo.md)
+- [Servo: every page](Servo.md)
+- [Your first motor](FirstMotor.md)
+- [Problems and solutions](Problems.md)
+- [The words of RCbench](Glossary.md)
+- [STOP: stop and reset](Stop.md)
+
+Extras
+
+- [The sensor nodes](Nodes.md)
+- [The angle node on the panel](Nodes-angle.md)
+- [Balancing](Balance.md)
+- [The ADXL345 balance node](Nodes-adxl345.md)
+- [The servo node in the bench's screens](RemoteServo.md)
+- [The servo node's screen](Nodes-servo.md)
+- [The M5Stack Dial](Dial.md)
+- [The Bluetooth IMU](IMU.md)
+- [Label printer files](Printers.md)
+- [The round node's screens](Nodes-round.md)
+- [The 1.69 node](Nodes-ws169.md)
+- [The nodes' own settings](Nodes-setup.md)
+- [The C6-Zero node's status LED](Nodes-led.md)
 
 Build
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
-- [Try RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/)
 - [Parts on Amazon.de (ad)](AmazonParts.md)
 - [Web flasher](https://subtilitas.github.io/rcbench/flash/)
 - [Quick start](FirstRun.md#quick-start)
-- [First run on hardware](FirstRun.md)
-- [Build the RCbench](BuildBench.md)
 - [Build the carrier](BuildCarrier.md)
 - [The rbmod carrier](Carrier.md)
 - [Bringing up the link](Bringup.md)
-- [The sensor nodes](Nodes.md)
-- [The ADXL345 balance node](Nodes-adxl345.md)
 - [The inlay creator](Inlay.md)
 - [Models from users](https://subtilitas.github.io/rcbench/contributions/)
 
 Use
 
-- [The words of RCbench](Glossary.md)
 - [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
-- [Problems and solutions](Problems.md)
 - [Safety](Safety.md)
-- [STOP: stop and reset](Stop.md)
 - [Screens](Screens.md)
 - [Screens: working on the bench](Screens-bench.md)
 - [Screens: SETUP](Screens-setup.md)
-- [Servo procedures](Servo.md)
 - [Planes](Planes.md)
 - [Servo programmer for KST and Chaservo servos](ServoProgrammer.md)
 - [Servo programmer for Hitec servos](HitecProgrammer.md)
@@ -40,17 +60,6 @@ Use
 - [Stick programming](StickProgramming.md)
 - [Parameters of ESCs with BLHeli_32 firmware](BLHeli32.md)
 - [Receiver buses](Receivers.md)
-- [Balancing](Balance.md)
-- [The Bluetooth IMU](IMU.md)
-- [The M5Stack Dial](Dial.md)
-- [The angle node on the panel](Nodes-angle.md)
-- [The servo node in the bench's screens](RemoteServo.md)
-- [The servo node's screen](Nodes-servo.md)
-- [The round node's screens](Nodes-round.md)
-- [The 1.69 node](Nodes-ws169.md)
-- [The nodes' own settings](Nodes-setup.md)
-- [The C6-Zero node's status LED](Nodes-led.md)
-- [Label printer files](Printers.md)
 - [Log viewer](https://subtilitas.github.io/rcbench/logs/)
 
 Develop
@@ -79,35 +88,55 @@ Develop
 
 _Deutsch_
 
+Schritt für Schritt
+
+- [Hier anfangen](Home-de.md)
+- [Im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/?lang=de)
+- [Die RCbench aufbauen](BuildBench-de.md)
+- [Der erste Start](FirstRun-de.md)
+- [Das erste Servo](FirstServo-de.md)
+- [Servo: alle Seiten](Servo-de.md)
+- [Der erste Motor](FirstMotor-de.md)
+- [Probleme und Lösungen](Problems-de.md)
+- [Die Begriffe der RCbench](Glossary-de.md)
+- [STOP: anhalten und lösen](Stop-de.md)
+
+Extras
+
+- [Die Sensormodule](Nodes-de.md)
+- [Das Winkelmodul am Panel](Nodes-angle-de.md)
+- [Auswuchten](Balance-de.md)
+- [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)
+- [Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)
+- [Der Bildschirm des Servo Moduls](Nodes-servo-de.md)
+- [Das M5Stack Dial](Dial-de.md)
+- [Die Bluetooth-IMU](IMU-de.md)
+- [Druckerdateien für Etikettendrucker](Printers-de.md)
+- [Die Bildschirme des runden Moduls](Nodes-round-de.md)
+- [Das 1.69-Modul](Nodes-ws169-de.md)
+- [Die eigenen Einstellungen der Module](Nodes-setup-de.md)
+- [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md)
+
 Aufbauen
 
 - [Bench configurator](https://subtilitas.github.io/rcbench/)
-- [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/)
 - [Teile bei Amazon.de (Anzeige)](AmazonParts-de.md)
 - [Web-Flasher](https://subtilitas.github.io/rcbench/flash/)
 - [Schnellstart](FirstRun-de.md#schnellstart)
-- [Erster Lauf auf der Hardware](FirstRun-de.md)
-- [Die RCbench aufbauen](BuildBench-de.md)
 - [Den Carrier aufbauen](BuildCarrier-de.md)
 - [Der rbmod-Carrier](Carrier-de.md)
 - [Den Link in Betrieb nehmen](Bringup-de.md)
-- [Die Sensormodule](Nodes-de.md)
-- [Das ADXL345-Auswuchtmodul](Nodes-adxl345-de.md)
 - [Der Inlay-Creator](Inlay-de.md)
 - [Modelle von Nutzern](https://subtilitas.github.io/rcbench/contributions/de/)
 
 Benutzen
 
-- [Die Begriffe der RCbench](Glossary-de.md)
 - [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
-- [Probleme und Lösungen](Problems-de.md)
 - [Sicherheit](Safety-de.md)
-- [STOP: anhalten und lösen](Stop-de.md)
 - [Bildschirme](Screens-de.md)
 - [Bildschirme: Arbeiten am Prüfstand](Screens-bench-de.md)
 - [Bildschirme: SETUP](Screens-setup-de.md)
-- [Servoverfahren](Servo-de.md)
 - [Modelle](Planes-de.md)
 - [Servoprogrammierung für KST- und Chaservo-Servos](ServoProgrammer-de.md)
 - [Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md)
@@ -117,17 +146,6 @@ Benutzen
 - [Stick-Programmierung](StickProgramming-de.md)
 - [Parameter von ESCs mit BLHeli_32-Firmware](BLHeli32-de.md)
 - [Empfängerbusse](Receivers-de.md)
-- [Auswuchten](Balance-de.md)
-- [Die Bluetooth-IMU](IMU-de.md)
-- [Das M5Stack Dial](Dial-de.md)
-- [Das Winkelmodul am Panel](Nodes-angle-de.md)
-- [Das Servo Modul in den Bildschirmen des Prüfstands](RemoteServo-de.md)
-- [Der Bildschirm des Servo Moduls](Nodes-servo-de.md)
-- [Die Bildschirme des runden Moduls](Nodes-round-de.md)
-- [Das 1.69-Modul](Nodes-ws169-de.md)
-- [Die eigenen Einstellungen der Module](Nodes-setup-de.md)
-- [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md)
-- [Druckerdateien für Etikettendrucker](Printers-de.md)
 - [Log-Viewer](https://subtilitas.github.io/rcbench/logs/)
 
 Entwickeln

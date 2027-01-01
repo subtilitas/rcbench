@@ -1,0 +1,132 @@
+# Das erste Servo
+
+<sub>[English](FirstServo.md) · **Deutsch**</sub>
+
+Geht mein Servo? Hier steckst du es an, bewegst es von Hand und siehst, wie viel
+Strom es braucht.
+
+## Was du brauchst
+
+![Die geschlossene RCbench von vorn: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
+
+- die fertig aufgebaute RCbench mit ihrem Steckernetzteil
+- ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem
+  Tisch.
+- die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
+  Datenblatt, zum Beispiel "4,8 bis 6V".
+
+Zum Bewegen und Prüfen ist der **Servo-Port (J2)** da. Er ist von vorn gesehen
+der linke. Der Programmierport (J1) rechts daneben bleibt frei.
+
+## Einmal vorbereiten
+
+Das machst du nur beim ersten Mal. Die RCbench merkt es sich. Das Servo steckt
+noch nicht.
+
+1. **RCbench einschalten:** Stecke das Steckernetzteil in die 230V-Steckdose,
+   dann das USB-C-Kabel in die RCbench. Auf dem Panel erscheint die Startseite.
+2. ![Der Weg in 4 Schritten: SUPPLY auf der Startseite, OPTIONEN, PD mini auf EIN, SPEICHERN](img/de/first-servo-supply.png)
+
+   **Netzteil freigeben:** Der Servo-Port bekommt seine Spannung vom PD mini, dem
+   einstellbaren Netzteil. Tippe auf SUPPLY, dann auf OPTIONEN. Schiebe die Liste
+   nach oben, bis PD MINI kommt. Stelle PD mini auf EIN und tippe auf SPEICHERN.
+3. Tippe links oben auf SUPPLY, bis du wieder auf der Startseite bist.
+4. ![Der Weg in 4 Schritten: SETUP auf der Startseite, OUTPUTS, Protokoll SERVO PWM, J2-1](img/de/first-servo-outputs.png)
+
+   **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
+   Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
+   SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links.
+5. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
+   Startseite.
+
+## Der Weg zu LIVE
+
+![Die Startseite mit einem Rahmen um SERVO, daneben die Seite SERVO mit einem Rahmen um LIVE](img/de/first-servo-way.png)
+
+Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
+
+## Das Servo anstecken und bewegen
+
+![LIVE vor dem Einschalten: 1 zeigt auf SAFE, 2 auf J2-1 bei PORT, 3 auf SET V, 4 auf die grüne Taste ARM](img/de/first-servo-arm.png)
+
+1. **Anschluss prüfen:** Rechts oben bei PORT steht J2-1. Steht dort etwas
+   anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
+2. **Spannung einstellen:** Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V
+   passen für die meisten Servos. Stelle nie mehr ein, als auf deinem Servo steht.
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz links.
+   Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
+   schwarz) nach unten. Nur beim älteren Carrier V1 ist es
+   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
+4. **Servo einschalten:** Oben steht SAFE (Ruhezustand, kein Signal). Nimm die
+   Finger vom Servo. Halte dann unten die grüne Taste ARM (einschalten)
+   2 Sekunden. Oben steht danach rot ARMED (eingeschaltet). Das Servo bekommt
+   seine Spannung und fährt in die Mitte.
+5. ![LIVE, eingeschaltet: 1 zeigt auf ARMED, 2 auf das gezeichnete Servohorn, 3 auf den Strom, 4 auf DISARM, 5 auf STOP](img/de/first-servo-live.png)
+
+   **Bewegen:** Lege den Finger auf das gezeichnete Servohorn und ziehe nach oben
+   oder unten. Das echte Servo geht mit.
+6. **Auf den Strom schauen:** Er steht unten bei STROM, in Ampere (A). Beim
+   Fahren geht er hoch, im Stand wieder runter.
+7. **Ausschalten:** Tippe unten auf DISARM (ausschalten). Am Servo-Port liegt
+   keine Spannung mehr.
+8. **Abstecken:** Ziehe den Stecker vom Servo ab.
+
+**Bleibt der Strom im Stand hoch?** Dann klemmt etwas, oder das Servo drückt
+gegen einen Anschlag. Ein Servo hält seine Stellung, auch wenn du nichts tust.
+Muss es sich dabei gegen etwas stemmen, braucht es viel Strom und wird warm.
+
+**STOP** schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht
+es weiter.
+
+Bewegt sich nichts:
+[Ein Servo an J2 bewegt sich nicht](Problems-de.md#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht).
+Dein Servo braucht mehr als 6,0V:
+[Mehr als 6,0V](Servo-de.md#mehr-als-60v).
+
+## Ist das Servo gesund?
+
+![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf DISARM](img/de/first-servo-sweep.png)
+
+Auf der Seite SWEEP fährt das Servo von allein gleichmäßig hin und her. So siehst
+du, ob es ruhig läuft, zum Beispiel nach einem Getriebetausch. Das Servo steckt
+wieder am Servo-Port, ganz links.
+
+1. Tippe links oben auf LIVE. Du bist wieder auf der Seite SERVO.
+2. Tippe auf SWEEP. Bei PORT steht J2-1, bei SET V deine Spannung. War die
+   RCbench inzwischen aus, steht dort wieder 6,0V: Stelle deine Spannung neu ein.
+3. Halte unten ARM 2 Sekunden.
+4. Tippe rechts auf SWEEP. Das Servo fährt los.
+5. Schau und hör hin: kein Wackeln, kein Zittern, kein Haken. Springt es immer an
+   derselben Stelle, ist meist das Poti defekt. Das ist ein kleiner Drehwiderstand
+   im Servo. Er meldet der Elektronik, wo das Servohorn gerade steht.
+6. Tippe auf DISARM.
+
+**Tipp:** Wie viel Strom normal ist, ist bei jedem Servo anders. Vergleiche es am
+besten mit einem zweiten vom gleichen Typ.
+
+## Tipp: das Servo unter Last prüfen
+
+![Ein Servo ist mit einer Schraubzwinge am Tisch befestigt. An seinem verlängerten Servohorn hängt eine volle Wasserflasche mit 1,5kg: Loch bei 2cm 3kg·cm, bei 5cm 7,5kg·cm, bei 10cm 15kg·cm](img/de/first-servo-load.png)
+
+Verlängere das Servohorn mit einer gelochten Leiste, hänge eine volle
+1,5-Liter-Flasche ein und lass SWEEP laufen. Rutscht oder springt das Servo nur
+mit der Flasche, ist meist ein Zahn im Getriebe defekt.
+
+Damit nichts kaputtgeht:
+
+- **Loch:** Bleib unter der Stellkraft aus dem Datenblatt. Sie gilt für die
+  Spannung, die daneben steht. Für ein kleines Servo nimmst du weniger Wasser.
+- **Weg:** Stelle auf SWEEP unter OPTIONEN vor dem Einschalten Bereich auf 30%
+  und Tempo auf 0,20Hz. Dann hebt es die Flasche langsam und nicht zu weit.
+  Danach stellst du zurück auf 80% und 0,50Hz.
+- **Reihenfolge:** Erst ARM halten, dann die Flasche einhängen, dann SWEEP. Zum
+  Schluss auf PAUSE tippen, die Flasche abnehmen, dann DISARM. Ohne Spannung hält
+  das Servo die Flasche nicht.
+- **Füße weg.** Bleibt das Servo stehen, drücke sofort STOP.
+
+## Wie geht es weiter?
+
+Was SERVO noch kann, zeigt die [Liste aller Kacheln](Servo-de.md#was-servo-noch-kann),
+jede mit Bild.

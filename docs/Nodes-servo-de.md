@@ -2,6 +2,29 @@
 
 <sub>[English](Nodes-servo.md) · **Deutsch**</sub>
 
+![Der Bildschirm des Servo Moduls mit 3 Plätzen: oben die Kurve des Stroms, unten je Platz eine Kachel](img/de/node-srv-3.png)
+
+Das Servo Modul(9x) hat einen eigenen kleinen Touchscreen. Dort siehst du, wie viel
+Strom jedes Servo zieht, und kannst alles ausschalten. Bedienen musst du es dort
+kaum: Eingestellt wird am Panel.
+
+Hast du das Modul noch nicht verbunden, beginne hier:
+[Das Servo Modul](RemoteServo-de.md#einmal-verbinden).
+
+## Was du am Bildschirm tun kannst
+
+- **Ablesen:** Jede Kachel ist ein Platz, S1 bis S9. Sie zeigt Spannung, Signal und
+  Strom. Tippe auf eine Kachel für mehr Werte.
+- **Ausschalten:** SCHIENE AUS nimmt allen Servos sofort die Spannung. Die Schiene
+  ist der gemeinsame Plusanschluss aller 9 Plätze.
+- **Einschalten bestätigen:** Fragt das Modul nach, halte die Taste 2s.
+- **Einstellen:** Nach dem Einschalten steht 10s lang die Taste MENÜ da. Dahinter
+  liegen BOND (das Panel koppeln), SPRACHE, HELLIGKEIT und NEUSTART.
+
+Verpasst du die 10s, schalte das Modul aus und wieder ein.
+
+## Genauer
+
 Der ES3C28P des Servo Moduls ([Das Servo Modul](Nodes-de.md#das-servo-modul))
 zeigt die Ausgänge des IOmcu, den er abfragt, auf seinem
 320x240-Touchscreen: Board 3, der Core2350B, oder Board 4, der RP2354B

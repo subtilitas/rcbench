@@ -4,11 +4,16 @@
 
 On the HITEC screen you change the settings stored in a Hitec servo, for
 example center, end points and direction. You need only the servo. It is best to
-have an SD card in the panel: the RCbench saves the old values on it before the first write. On
-the carrier the servo goes to J1, an HV (high-voltage) servo too.
+have an SD card in the panel: the RCbench saves the old values on it before the first write.
 
-Open SERVO from the menu, then HITEC. First tap PORT and choose the place on
-J1. Then choose under SERIES what you have: D SERIES for servos like the
+![A servo sits in the programming port (J1), the right one of the two connectors for servos, on the place at the far left. The orange signal wire is on top](img/first-servo-program.png)
+
+Plug the servo into the programming port (J1), signal (orange, yellow or white) on
+top. Only on the older carrier V1 does it go at the bottom. An HV (high-voltage)
+servo goes here too.
+
+Open SERVO from the menu, then HITEC. First tap PORT and choose the place, for
+example J1-1 at the far left. Then choose under SERIES what you have: D SERIES for servos like the
 D485HW, CLASSIC for HS-5xxx and HS-7xxx. After that, hold CONNECT for 2s. Go
 on: [CONNECT](#connect) and [Editing](#editing).
 

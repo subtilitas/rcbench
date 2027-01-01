@@ -2,15 +2,78 @@
 
 <sub>**English** · [Deutsch](RemoteServo-de.md)</sub>
 
-The servo node gives you 9 more places for servos, S1 to S9, with no cable to
-the RCbench. It pays off when many servos are plugged in at once, for example
-those of a whole model. You need the servo node with a supply of its own. All 9
-places get the same voltage.
+![SERVO NODE on the panel: the 9 places S1 to S9 with voltage and current](img/snode.png)
 
-First connect it to the panel once: SETUP > WIRELESS > SERVO NODE
-([The link](#the-link)). After that, S1 to S9 are in the same PORT list on
-SERVO as J1 and J2. You confirm switching on at the node itself too:
-[What a task takes](#what-a-task-takes).
+The servo node(9x) gives you 9 more places for servos, S1 to S9, with no cable to
+the RCbench. It pays off when many servos are plugged in at once, for example those
+of a whole model. It is an extra: for single servos J1 and J2 are enough.
+
+## What you need
+
+- **The servo node(9x)** with a supply voltage of its own. The panel and its
+  supplies must not feed it while you connect it.
+- **Servos that fit.** All 9 places get the same voltage, 0.8 to 8.4V. Above 4.0A at
+  one place the node switches everything off.
+
+On the node and on the panel the common plus of all 9 places is called RAIL.
+
+## Connect it once
+
+![SETUP > WIRELESS, SERVO NODE chosen on the left, on the right the rows to scan and pair; here the node runs already](img/setup-wireless-srv.png)
+
+First the panel finds the node:
+
+1. On the panel open SETUP > WIRELESS in the menu. Tap SERVO NODE on the left.
+2. Set Servo node to ON with `>`. Wait until the left list stops showing BLUETOOTH
+   STARTING.
+3. Tap Scan for node, wait 10s, tap your node and then BIND.
+4. Tap SEARCH at the top left, then SAVE.
+
+Then you pair the two. Only after that may the panel switch servos on at the node:
+
+![The node's boot screen with the MENU button](img/node-srv-splash.png)
+
+1. Switch the node off and on. On the node tap MENU within 10s.
+2. Tap BOND and hold PAIR for 2s.
+3. Within 30s hold Pair node on the panel for 2s.
+4. Both show the same number. Hold SAME NUMBER on the node for 2s and Same number on
+   the panel for 2s. The panel shows BONDED (paired).
+
+## Move the first servo
+
+![SERVO NODE, the TEST tab](img/snode-test.png)
+
+The test moves the servo at 4.8V and then at 6.0V. Take a servo that stands 6.0V.
+
+1. Plug the servo into S1. Its horn must be free to turn.
+2. Open SERVO in the menu, then SERVO NODE. Under CHANNELS tap the source of S1 and
+   choose BENCH. The panel then drives this place, not a receiver.
+3. Open SETUP > OUTPUTS in the menu. Tap SERVO NODE on the left, choose SERVO PWM as
+   the protocol and tap S1. Wait for WRITTEN.
+4. Go back to SERVO > SERVO NODE and tap TEST.
+5. Tap CHANNELS and choose S1 alone.
+6. Hold `HOLD 2s: ARM + START`. The servo moves. The right side then shows how much
+   current it draws and whether it passed.
+
+STOP on the panel switches the node off too. If the node asks on its own screen,
+hold there for 2s.
+
+## What else you can do with it
+
+- **Set up a whole model:** SERVO > PLANE takes you through it servo by servo:
+  [Planes](Planes.md).
+- **Move a servo by hand:** S1 to S9 are in the same PORT list on SERVO as J1 and
+  J2. What you have to switch on first: [What a task takes](#what-a-task-takes).
+- **Program servos:** KST, Chaservo and Hitec work on S1 to S9 too.
+
+## Extras
+
+- **The screen on the node** shows current and voltage of every place:
+  [The servo node's screen](Nodes-servo.md).
+- **With a receiver:** The node can pass your receiver's signals on to the servos
+  while it is ARMED (switched on). The panel calls this source PASS-THROUGH.
+
+## Details
 
 The servo node is an
 ES3C28P display board beside a second IOmcu: board 4, the servo node(9x)'s

@@ -6,29 +6,102 @@ order: 90
 
 # Problems and solutions
 
-Each entry starts with what the panel shows or what you see on the bench, then gives the cause and the steps to take. The sections follow the order in which a builder meets them. Texts in `code` are the panel's own. An error on the panel ends with its number here, for example `Problem 12`: search the page for it. An error without a number is found by its text.
+Each entry starts with what you see, then gives the cause and the steps to take. Your first start does not work? Look under [The first five](#the-first-five). After them the sections follow the order in which a builder meets them. Texts in `code` are the panel's own. An error on the panel ends with its number here, for example `Problem 12`: search the page for it. An error without a number is found by its text.
 
 The IOmcu (input/output microcontroller) is the RP2350-CAN module. The rbmod carrier is the board that holds this module ([The rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier)).
 
 If your problem is not here, open an [issue](https://github.com/subtilitas/rcbench/issues). Name the board, the firmware versions of the panel and the IOmcu, the steps and the exact text on the screen. SETUP > PANEL > About rcbench shows the versions.
 
-## Building and power
+## The first five
+
+### Nothing moves at the servo port (J2)
+
+Problem 106
+
+**What you see:** the servo is plugged into the servo port, the left one of the two connectors. You hold ARM (switch on), and it stands still.
+
+**Why:** the servo port has no voltage, its place is not assigned, or another connector is chosen on the panel.
+
+**What to do:**
+
+1. Check the plug: far left in the servo port, the signal wire (orange, yellow or white) on top. Only on the older carrier V1 it is at the bottom.
+2. Enable the supply unit: tap SUPPLY on the start page, then OPTIONS. Set PD mini to ON and tap SAVE.
+3. Assign the place: tap SETUP on the start page, then OUTPUTS. Choose SERVO PWM and tap J2-1.
+4. Tap SERVO on the start page, then LIVE. PORT at the top right has to read J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.
+5. Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag the drawn servo horn.
+
+**More:** with pictures: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once). In detail: [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)
+
+### Nothing moves at the programming port (J1)
+
+Problem 107
+
+**What you see:** the servo is plugged into the programming port, the right one of the two connectors, and stands still.
+
+**Why:** the programming port is there to change the settings in the servo, and it has no voltage until you connect.
+
+**What to do:**
+
+1. To move the servo, plug it into the servo port (J2) on the left of it: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo).
+2. To change its settings, tap SERVO on the start page, then KST or HITEC. PORT has to name the place of your servo, J1-1 is the far left one.
+3. Hold CONNECT for 2s. The panel then reads the servo.
+
+**More:** [A servo on J1 has no power](#a-servo-on-j1-has-no-power), [A servo on J1 has power and does not move](#a-servo-on-j1-has-power-and-does-not-move)
+
+### The panel stays dark
+
+Problem 108
+
+**What you see:** the charger is plugged in, and the panel shows nothing.
+
+**Why:** the panel gets no voltage, or its software is missing.
+
+**What to do:**
+
+1. Plug the USB-C charger into the wall socket and its cable fully into RCbench. Try another wall socket and another USB-C cable.
+2. Unplug the USB-C cable and open the case. Check the cable from the connector J7 of the carrier to the panel.
+3. Pull this cable off the panel and plug the USB-C charger in again. Between 5V and GND of the plug there have to be 5V. Then unplug the charger and put the cable back.
+4. Check the small switch ON OFF on the rear side of the panel. It has to stand at ON, also when it is to be cut off.
+5. If the 5V are there, install the software on the panel again: [Load the software](https://github.com/subtilitas/rcbench/wiki/BuildBench#5-load-the-software).
+
+**More:** [The first start](https://github.com/subtilitas/rcbench/wiki/FirstRun) shows what appears when all is well. [First power](https://github.com/subtilitas/rcbench/wiki/BuildCarrier#first-power) has the values to measure.
+
+### `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`
+
+Problem 9
+
+**What you see:** this line in red at the bottom of the panel, or a servo at the programming port (J1) that does not answer CONNECT.
+
+**Why:** RCbench gets 5V in place of 15V, because the charger, its cable or the extension in the case does not pass the 15V on.
+
+**What to do:**
+
+1. Unplug the USB-C cable from RCbench.
+2. Use a USB-C PD (Power Delivery) charger of at least 45W. Its print has to name 15V and 3A.
+3. Open the case. On the USB-C board the DIP switch has to stand at 15V: 1 off, 2 off, 3 on.
+4. Plug the charger directly into the USB-C board, without the extension of the case. If the 15V come then, replace the extension by one that is compatible with USB 3.1 or 3.2.
+
+**Limit:** the line needs a PD mini that is switched on in the settings and answers. Without one there is no warning from the input.
+
+**More:** the USB-C board is M6, the USB-C trigger of the rbmod carrier. PD agrees on the voltage over the CC (Configuration Channel) line of the cable; an extension in a case did not forward all signals. With 5V at the input the converter of the programming port has too little for its own 5V: [The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)
 
 ### The display does not fit into the bench case
 
 Problem 1
 
-**What you see:** the glass meets the edge of the case window before the board sits flat.
+**What you see:** the glass of the panel meets the edge of the case before the panel sits flat.
 
-**Why:** the case is drawn without play. The glass sits about 0.5mm off center to the board's screw holes.
+**Why:** the case is drawn without play, so the panel goes in tilted only, and the small switch ON OFF on its rear side hits the wall.
 
-**What to do:** do not press on a corner of the glass.
+**What to do:** do not press on a corner of the glass. [The picture](https://github.com/subtilitas/rcbench/blob/main/docs/img/build-panel-in.png) shows the way.
 
-1. Cut off the switch on the display board with a side cutter.
-2. Put the side with the ribbon cables into the recess in the rim.
-3. Press the display in past the switch's place, then press in the rest.
+1. Set the small switch ON OFF to ON and cut it off with a side cutter.
+2. Hold the panel tilted, about 30 degrees. Put the long side with the ribbon cables into the recess in the rim first, at the wall with the STOP button.
+3. Lower the other side and press it in.
 
-**More:** [The bench enclosure's display](https://github.com/subtilitas/rcbench/blob/main/hardware/mechanical/README.md#the-bench-enclosures-display)
+**More:** [Put in the panel](https://github.com/subtilitas/rcbench/wiki/BuildCarrier#put-in-the-panel). The glass sits about 0.5mm off center to the screw holes of its board: [The bench enclosure's display](https://github.com/subtilitas/rcbench/blob/main/hardware/mechanical/README.md#the-bench-enclosures-display)
+
+## Building and power
 
 ### The soldering iron does not reach the pins of the module on the carrier
 
@@ -115,25 +188,6 @@ Problem 8
 **What to do:** measure VIN3+ against the output of M7. This is a direct connection. The leads of a meter read 0.1Ω to 0.2Ω by themselves.
 
 **More:** [The current monitor](https://github.com/subtilitas/rcbench/wiki/Carrier#the-current-monitor)
-
-### `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`
-
-Problem 9
-
-**What you see:** this line in the alert band, or a servo on J1 that does not answer CONNECT. A USB-C PD (Power Delivery) supply gives no 15V on the bench.
-
-**Why:** the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V. A cause seen on a bench is the USB-C extension inside the case, which did not forward all signals. PD agrees on the voltage over the CC (Configuration Channel) line of the cable.
-
-**What to do:**
-
-1. Disconnect the bench from its supply.
-2. Set the DIP switch of the USB-C trigger to 15V.
-3. Use a USB-C PD charger of at least 45W that offers 15V at 3A.
-4. Plug the charger directly into the USB-C trigger M6, without the extension of the case. If the 15V come then, replace the extension by one that is compatible with USB 3.1 or 3.2.
-
-**Limit:** the line needs a PD mini that is switched on in the settings and answers. Without one there is no warning from the input.
-
-**More:** [The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)
 
 ### The alert band names the 4S pack that feeds the bench
 

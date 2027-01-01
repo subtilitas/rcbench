@@ -2,14 +2,49 @@
 
 <sub>[English](YgeProgramming.md) · **Deutsch**</sub>
 
-Hier änderst du einzelne Einstellungen eines Motorreglers (ESC) von YGE über
-sein Telemetriekabel. Du brauchst den Regler ohne Propeller am Motor, seinen
-eigenen Akku und am besten eine SD-Speicherkarte im Panel für die Sicherung der alten
-Werte. Stecke nur Telemetriesignal und Masse an J1. Zieh das Gaskabel ab.
+![Die Seite YGE-ESCs mit 3 Nummern: PORT J1-1, VERSORGUNG VON HAND, VERBINDEN](img/de/menu-yge.png)
 
-Öffne im Menü MOTOR & ESC, dann PROGRAMMIEREN, dann `YGE-ESCs`. Wähle zuerst
-unter PORT den Platz an J1 und unter VERSORGUNG `VON HAND`: YGE erlaubt nur
-Akkus. Weiter: [Verbinden](#verbinden).
+Hier liest du die Einstellungen eines Motorreglers (ESC) von YGE aus und änderst
+einzelne Werte, zum Beispiel die BEC-Spannung.
+
+## Was du brauchst
+
+- den YGE-Regler. Am Motor ist **kein Propeller**. Seine Betriebsart (Mode) ist schon
+  eingestellt: Das Einstellen der Betriebsart ändert alle Werte, deshalb kommt es
+  zuerst.
+- seinen eigenen Akku. Er bleibt bis Schritt 4 ab.
+- am besten eine SD-Speicherkarte im Panel. Darauf sichert die RCbench die alten
+  Werte.
+
+Das **Telemetriekabel** des Reglers kommt an den Programmierport (J1), von vorn gesehen
+der rechte, Platz 1 ganz links. Nur Signal (oben) und Minus (unten) kommen an die
+RCbench. Das Gaskabel steckst du ab.
+
+## Eine Einstellung ändern
+
+1. Öffne MOTOR & ESC, dann PROGRAMMIEREN, dann `YGE-ESCs`.
+2. Bei PORT steht J1-1. Tippe bei VERSORGUNG auf das Feld und wähle VON HAND. YGE
+   erlaubt für den Regler nur Akkus.
+3. Halte VERBINDEN 2 Sekunden.
+4. Sagt das Panel es an, stecke den Akku an und tippe auf VERSORGUNG EIN. Dafür hast
+   du 60 Sekunden.
+5. Wähle oben einen Reiter, tippe auf einen Wert und ändere ihn. Noch ist im Regler
+   nichts geändert.
+6. Halte 1 WERTE SCHREIBEN 2 Sekunden. Die Zahl zählt deine Änderungen. Die RCbench sichert die alten Werte, schreibt und
+   liest zur Kontrolle noch einmal.
+7. Tippe auf VERLASSEN.
+8. Ziehe den Akku ab.
+
+**Klappt es nicht?** [VERBINDEN endet mit einer
+Zeile](Problems-de.md#verbinden-auf-der-yge-seite-endet-mit-einer-zeile-zum-port).
+
+## Extras
+
+- **DATEIEN:** eine Sicherung zurückholen.
+- **NEU AUSLESEN:** die Werte noch einmal aus dem Regler holen.
+- **BOOT-WARTEZEIT:** wie lange die RCbench auf den Start des Reglers wartet.
+
+## Genauer
 
 Die Zeile trägt rechts `OPENYGE`. Ihre Sitzung liest und schreibt die Parametertabelle des Reglers auf dem Pin eines Programmier-Ports. Die Zeile bleibt gedimmt, bis der IOmcu `LINK_CAP_YGE` (Bit 9) meldet. Die Link-Seiten beschreibt [Programmierung für YGE-ESCs](LinkYge-de.md), Leitung und Tabelle [OpenYGE](OpenYGE-de.md).
 

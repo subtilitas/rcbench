@@ -2,15 +2,55 @@
 
 <sub>**English** · [Deutsch](Receivers-de.md)</sub>
 
-RECEIVER shows the channels your receiver puts out and whether its signal
-arrives. If you want, the receiver also moves servos on J2 with them. You need
-a receiver that is bound to your transmitter and puts out S.BUS, SUMD, CRSF, EX
-Bus or PPM, and a servo cable. On the carrier it goes to J1 and gets a fixed 5V
-there: check in its data sheet first that it takes 5V.
+![RECEIVER with 5 numbers: kind of signal, place, PROG 5V ON, LIVE, channels](img/menu-receiver.png)
 
-First choose the place it is plugged into, J1-1 to J1-4. Then choose AUTO as
-the bus: the RCbench finds the kind of signal itself. Step by step:
-[Connect a receiver](#connect-a-receiver).
+Does the signal of the transmitter arrive? RECEIVER shows all channels of your
+receiver. You move a stick and see which channel moves.
+
+## What you need
+
+- a receiver that is bound to your transmitter. It puts out all channels over a single
+  cable: S.BUS, SUMD, CRSF, EX Bus or PPM. One of them is on the receiver or in its
+  manual.
+- a connecting cable with servo plugs at both ends
+- a receiver that takes 5V. Check in its data sheet first.
+
+The receiver goes to the **programming port (J1)**, the right one seen from the front.
+It always has 5V there, as soon as you switch them on.
+
+![The plug on place 1: signal on top, + in the middle, minus at the bottom](img/first-servo-pins.png)
+
+## Check the receiver
+
+1. **Plug it in:** connect the bus output of the receiver to J1, place 1 at the far left.
+   The signal goes on top. Check on the receiver where signal, + and minus are.
+2. Switch the transmitter on.
+3. Tap RECEIVER on the start page.
+4. Tap the field for the kind of signal at the top and choose AUTO. The RCbench then
+   searches by itself.
+5. Tap the field beside it and choose J1-1 PROG PORT.
+6. Hold PROG 5V ON for 2 seconds. The receiver gets its voltage.
+7. After a few seconds the right reads LIVE in green. Move the sticks: the lines move
+   along.
+8. Tap PROG 5V OFF and unplug the receiver.
+
+**It reads something else?**
+
+- **NO SIGNAL:** nothing arrives. Check plug, place and whether the receiver has its
+  light on ([help](Problems.md#receiver-shows-no-signal)).
+- **FAILSAFE:** the receiver runs but does not hear the transmitter.
+
+**Tip:** switch the transmitter off. Then you see what your receiver puts out when the
+signal is lost.
+
+## Extras
+
+- **Move servos from the transmitter:** under MAPPING you give each servo on the servo
+  port (J2) a channel, then you switch PASS-THROUGH ON
+  ([step by step](#receiver-to-pwm-outputs)).
+- **RAW DATA** shows what exactly arrives on the wire.
+
+## Details
 
 ## Support
 

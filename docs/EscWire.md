@@ -2,17 +2,50 @@
 
 <sub>**English** · [Deutsch](EscWire-de.md)</sub>
 
-Here you change the settings of an ESC (electronic speed controller) with the
-software AM32, Bluejay, BLHeli_S or ESCape32 over its signal cable. You need
-the ESC, with no propeller on the motor, and best an SD card in the panel for the
-backup of the old values. Plug only signal and ground into J2, the middle wire
-stays free. Assign the place on [OUTPUTS](Screens-setup.md#outputs) before
-that, for example as MOTOR PWM.
+![The page ESC SIGNAL WIRE with 3 numbers: TARGET J2-2, POWER BY HAND, CONNECT](img/menu-esc-wire.png)
 
-Open MOTOR & ESC from the menu, then PROGRAM, then the row `AM32, Bluejay,
-BLHeli_S, ESCape32`. First choose under TARGET the place on J2, and under POWER
-where the ESC gets its voltage: SWITCHED from the PD mini, BY HAND from its
-battery. Go on: [Connect](#connect).
+Here you read the settings of an ESC (electronic speed controller) and change them on
+the panel, for example the direction or the brake. It works with ESCs that run AM32,
+Bluejay, BLHeli_S or ESCape32.
+
+## What you need
+
+- the ESC. There is **no propeller** on the motor.
+- its battery. It stays unplugged until step 4.
+- best an SD card in the panel. The RCbench saves the old values on it.
+
+Plug it in as for [your first motor](FirstMotor.md): servo port (J2), place 2, only
+signal and minus. The middle wire stays free and insulated. The place is assigned as
+MOTOR PWM on OUTPUTS. Unplug servos.
+
+## Change a setting
+
+1. Open MOTOR & ESC, then PROGRAM, then the row `AM32, Bluejay, BLHeli_S, ESCape32`.
+2. TARGET reads J2-2. Tap the field at POWER and choose BY HAND. It means: the ESC gets
+   its voltage from its battery.
+3. Hold CONNECT for 2 seconds. The battery is still off, because the ESC listens only
+   for a short time after it is plugged in.
+4. When the panel says so, plug the battery in and tap POWER IS ON. You have 60 seconds
+   for it.
+5. The settings appear. Tap a value and change it. Nothing has changed in the ESC yet.
+6. Tap WRITE 1 VALUES. The number counts your changes. Read the list, then hold HOLD 2s
+   TO WRITE. Leave the battery plugged in meanwhile.
+7. When it says that the values are written, tap BACK and hold HOLD 2s
+   TO LEAVE.
+8. Unplug the battery.
+
+**It does not work?** When there is no answer, the ESC often runs other software:
+[The page reads no ESC](Problems.md#the-esc-signal-wire-page-reads-no-esc-or-reads-one-it-does-not-write).
+
+## Extras
+
+- **FILES:** get a backup back, or set up a second ESC the same way.
+- **READ AGAIN:** get the values from the ESC once more.
+- **POWER SWITCHED:** the RCbench supplies the ESC itself over the XT60 socket and
+  switches it on at the right moment. There is no battery on the ESC then. The middle
+  row of J2 has the same voltage meanwhile.
+
+## Details
 
 The row has `SIGNAL WIRE` on its right. Its session uses a throttle slot or a DShot port. The row stays dimmed until the IOmcu reports `LINK_CAP_PROGRAM`. The data layouts are described in [The ESC settings pages](LinkEsc.md).
 

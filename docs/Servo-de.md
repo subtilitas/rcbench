@@ -2,84 +2,99 @@
 
 <sub>[English](Servo.md) · **Deutsch**</sub>
 
-SERVO bewegt ein Servo, misst seinen Strom und stellt Servos ein. Zuerst
-entscheidest du, an welchen Anschluss dein Servo kommt.
+SERVO bewegt ein Servo, misst seinen Strom und stellt Servos ein.
+
+Zum ersten Mal hier? [Das erste Servo](FirstServo-de.md) zeigt es mit Bildern,
+Schritt für Schritt.
 
 ## Wohin mit dem Servo: J1 oder J2?
 
-![Die Liste PORT auf LIVE: links die Auswahl J2 SERVOAUSGÄNGE und J1-1 bis J1-4, rechts daneben die Stifte von J1 und J2, Signal oben](img/de/servo-port-rbmod.png)
+![Die geschlossene RCbench von vorn, links mit dem Ausgang XT60 und dem Eingang USB-C. Rechts die beiden Anschlüsse für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen mit einstellbarer Spannung, daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo, immer 5V. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
-J1 und J2 sitzen unten am Gehäuse, von vorn gesehen rechts. J2 ist der linke
-der beiden, J1 der rechte; auf dem Panel stehen sie hier untereinander. Jeder hat 4 Plätze für Servostecker, von links nach
-rechts 1 bis 4.
+Von vorn gesehen sitzt J2 links und J1 rechts.
 
-**J1: feste 5V.** Für den schnellen Test, ob ein Servo läuft, und zum
-Programmieren von Servos. An den 5V kannst du nichts verstellen. Alle 4 Plätze
-sind Programmierports. Es bewegt sich nur das Servo an dem Platz, den du
-auswählst. Wie viel Strom J1 höchstens liefert, ist nicht gemessen.
+![Der Servostecker auf Platz 1, daneben die Plätze 2, 3 und 4. Oben: Impuls (Signal), orange, gelb oder weiß. Mitte: +, rot. Unten: Minus, braun oder schwarz](img/de/first-servo-pins.png)
 
-**J2: Spannung einstellbar.** Hier stellst du ein, was dein Servo braucht, zum
-Beispiel 6,0V, 7,4V oder 8,4V. Möglich sind 1V bis etwa 14V. Moderne HV-Servos
-(Hochvolt) gehören hierhin. Alle Servos an J2 bekommen dieselbe Spannung,
-zusammen höchstens 3A. Nur zum Programmieren steckst du auch ein HV-Servo an
-J1.
+**Servo-Port (J2):** Hier bewegst und prüfst du Servos. Die Spannung stellst du
+ein.
+
+**Programmierport (J1):** Hier änderst du die Einstellungen im Servo, zum
+Beispiel die Mitte. Er hat immer 5V.
 
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
 mehr ein, als dort steht.
 
-**Wie herum?** Die Signalleitung kommt nach oben, + ist in der Mitte. Nur beim
-älteren Carrier V1 kommt sie nach unten
-([V1 oder V2](Carrier-de.md#die-stecker-j1-und-j2)).
+Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#einmal-vorbereiten),
+dann [das Servo anstecken und
+bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
 
-### Einmal vorbereiten, nur für J2
+### Genauer
 
-J1 geht ohne Vorbereitung. J2 braucht zwei Einstellungen, die gespeichert
-bleiben:
+- Jeder Port hat 4 Plätze für Servostecker, von links nach rechts 1 bis 4. Das
+  Panel nennt sie J2-1 bis J2-4 und J1-1 bis J1-4.
+- Beim älteren Carrier V1 ist es umgekehrt: Signal unten, Minus oben
+  ([V1 oder V2](Carrier-de.md#die-stecker-j1-und-j2)).
+- **Servo-Port:** 1V bis etwa 14V. Alle Servos daran bekommen dieselbe Spannung,
+  zusammen höchstens 3A. Jeden Platz meldest du einmal auf SETUP > OUTPUTS an.
+- **Programmierport:** Es arbeitet nur der Platz, den du bei PORT auswählst. Zum
+  Programmieren kommt auch ein HV-Servo (Hochvolt) hierher. Wie viel Strom er
+  höchstens liefert, ist nicht gemessen.
+- Ein Servo, das 5V verträgt, kannst du auch am Programmierport bewegen, ohne
+  Vorbereitung: Tippe auf LIVE auf PORT und wähle den Platz, zum Beispiel
+  `J1-1 PROG-PORT`.
+- Ist J2-1 angemeldet, lässt sich J1-4 nicht auswählen (beim Carrier V1 J1-3).
+  Nimm dann einen anderen Platz.
+- Nach jedem Einschalten der RCbench steht SET V wieder auf 6,0V. SET A daneben
+  ist der höchste Strom, ab Werk 2A.
+- Bewegt sich nichts:
+  [Ein Servo am Servo-Port](Problems-de.md#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht),
+  [ein Servo am Programmierport](Problems-de.md#ein-servo-an-j1-hat-keine-spannung).
+- Eine von Hand verdrahtete RCbench hat kein J1 und J2: Dort wählst du die Pins
+  auf SETUP > OUTPUTS, und auch die Programmierports hängen am PD mini.
 
-1. **Netzteil einschalten:** Öffne im Menü SUPPLY > OPTIONEN. Stelle unter
-   PD MINI die Zeile PD mini auf EIN und tippe auf SPEICHERN. Der PD mini ist
-   das Netzteil für J2.
-2. **Platz anmelden:** Öffne im Menü SETUP > OUTPUTS. Wähle als Protokoll
-   SERVO PWM und tippe auf den Platz deines Servos, J2-1 bis J2-4. Vorher
-   bekommt der Platz kein Signal.
+Bei PORT wählst du auf dem Panel den Anschluss. Rechts daneben siehst du die
+Stifte:
 
-Ist J2-1 angemeldet, lässt sich J1-4 nicht auswählen (beim Carrier V1 J1-3).
-Nimm dann einen anderen Platz.
+![Die Liste PORT auf LIVE: links die Auswahl J2 SERVOAUSGÄNGE und J1-1 bis J1-4, rechts daneben die Stifte von J1 und J2, Signal oben](img/de/servo-port-rbmod.png)
 
-### Das Servo zum ersten Mal bewegen
+### Mehr als 6,0V
 
-1. Öffne im Menü SERVO, dann LIVE. Oben steht SAFE (Ruhezustand, kein Signal).
-2. Tippe rechts oben auf PORT. Wähle `J2 SERVOAUSGÄNGE` oder den Platz an J1,
-   zum Beispiel `J1-1 PROG-PORT`.
-3. Nur bei J2: Tippe auf SET V und gib die Spannung ein. Ab Werk sind es 6,0V.
-   Gehst du darüber, zeigt das Panel NUR HV-SERVOS: Halte die Taste dort 2s.
-   SET A daneben ist der höchste Strom, ab Werk 2A.
-4. Stecke das Servo an. Noch liegt keine Spannung an.
-5. Nur bei J2 über 6,0V: Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS
-   erscheint noch einmal: Halte 2s, dann liegt die Spannung an.
-6. Halte ARM (einschalten) 2s. Das Servo fährt in die Mitte. Ziehe am Bogen,
-   und es folgt.
-7. Tippe auf DISARM (ausschalten). Signal und Spannung sind wieder aus.
+Moderne HV-Servos brauchen zum Beispiel 7,4V oder 8,4V. Dafür fragt das Panel
+zweimal nach:
 
-Bewegt es sich nicht:
-[Ein Servo an J2](Problems-de.md#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht),
-[ein Servo an J1](Problems-de.md#ein-servo-an-j1-hat-keine-spannung).
-
-Das alles gilt für die RCbench mit dem Carrier. Eine von Hand verdrahtete hat
-kein J1 und J2: Dort wählst du die Pins auf SETUP > OUTPUTS, und auch die
-Programmierports hängen am PD mini.
+1. Tippe auf SET V und gib die Spannung ein. Das Panel zeigt NUR HV-SERVOS: Halte
+   die Taste dort 2s.
+2. Stecke das Servo an den Servo-Port. Noch liegt keine Spannung an.
+3. Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS erscheint noch einmal: Halte
+   2s, dann liegt die Spannung an.
+4. Halte ARM (einschalten) 2s. Weiter geht es wie auf
+   [Das erste Servo](FirstServo-de.md#das-servo-anstecken-und-bewegen).
 
 ## Was SERVO noch kann
 
-| Du willst | Kachel | Abschnitt |
-| --- | --- | --- |
-| ein Servo hin und her laufen lassen | SWEEP | [Sweep und TEMPO](#sweep-und-tempo) |
-| ein Servo prüfen, zum Beispiel nach einem Getriebetausch | TEST | [Automatischer Test](#automatischer-test) |
-| wissen, wo ein eingebautes Servo anstößt | LIMIT RUN | [Eingebaute mechanische Endlage](#eingebaute-mechanische-endlage) |
-| den Ausschlag eines Ruders in ° und mm messen | RUDER | [Ruderausschlag](#ruderausschlag) |
-| den Ausschlag im Servo einstellen lassen, Servo an J1 | RUDER AUTO | [AUTO-Endpoints](#auto-endpoints) |
-| alle Servos eines Modells einstellen | MODELL | [Modelle](Planes-de.md) |
-| ein Servo programmieren | KST, HITEC | [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
+![Die Seite SERVO mit allen Kacheln](img/de/servo-hub-rbmod.png)
+
+| Bild | Das machst du dort |
+| --- | --- |
+| ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo von Hand über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Das erste Servo](FirstServo-de.md) |
+| ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) |
+| ![TEST vor dem Start](img/de/servo-test.png) | **TEST**: Prüft ein Servo nacheinander mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch, und sagt am Ende, ob es bestanden hat. Anschluss: Servo-Port. [Automatischer Test](#automatischer-test) |
+| ![LIMIT RUN vor dem Start](img/de/servo-limrun-ready.png) | **LIMIT RUN**: Findet, wo ein eingebautes Servo anstößt. Anschluss: Servo-Port. [Endlage](#eingebaute-mechanische-endlage) |
+| ![RUDER mit dem Ausschlag in Grad und Millimeter](img/de/servo-rudder.png) | **RUDER**: Zeigt, wie weit ein Ruder ausschlägt, in Grad und in Millimetern. Anschluss: Servo-Port. Zum Messen brauchst du das Winkelmodul, siehe Extras. [Ruderausschlag](#ruderausschlag) |
+| ![MODELL mit der Zeichnung eines Seglers und seinen Servos](img/de/plane-edit.png) | **MODELL**: Alle Servos eines Modells nacheinander einstellen und links mit rechts vergleichen. Anschluss: Programmierport, 4 Servos auf einmal. Du brauchst eine SD-Speicherkarte im Panel. [Modelle](Planes-de.md) |
+| ![KST mit einem Servo am Programmierport](img/de/servo-kst-rbmod.png) | **KST**: Die Einstellungen auslesen und ändern, die in einem Servo von KST oder Chaservo gespeichert sind, zum Beispiel Mitte und Drehrichtung. Anschluss: Programmierport. [KST und Chaservo](ServoProgrammer-de.md) |
+| ![HITEC mit einem ausgelesenen Servo](img/de/servo-hitec-read.png) | **HITEC**: Dasselbe für Servos von Hitec. Anschluss: Programmierport. [Hitec](HitecProgrammer-de.md) |
+
+### Extras
+
+Hierfür brauchst du Zusatzgeräte. Am Anfang lässt du sie weg.
+
+| Bild | Das machst du dort |
+| --- | --- |
+| ![Der Bildschirm des Winkelmoduls mit dem Ausschlag](img/de/rnode-angle.png) | **Winkelmodul**: Ein kleines Gerät mit Bluetooth, das du ans Ruder klemmst. Es misst den Winkel. Mit dem Winkelmodul siehst du auf LIVE auch den gemessenen Winkel. [Das Winkelmodul](Nodes-angle-de.md) |
+| ![RUDER AUTO vor dem Start](img/de/servo-rudder-auto-rbmod.png) | **RUDER AUTO**: Du gibst den gewünschten Ausschlag ein, die RCbench stellt ihn in einem Servo von KST, Chaservo oder Hitec ein. Anschluss: Programmierport, dazu das Winkelmodul. [Ausschlag einstellen lassen](#auto-endpoints) |
+| ![SERVO MODUL mit den Plätzen S1 bis S9](img/de/snode.png) | **SERVO MODUL**: Ein Zusatzgerät mit 9 weiteren Plätzen für Servos, über Bluetooth. Die Servos steckst du an das Modul. [Das Servo Modul](RemoteServo-de.md) |
+| ![Die Liste SERVO-ETIKETT](img/de/servo-label-rows.png) | **Etiketten und Scanner**: Jedes Servo bekommt eine Nummer. Ein Etikettendrucker druckt sie, ein Scanner liest sie wieder ein, und die RCbench ordnet die Ergebnisse dem Servo zu. Keine eigene Kachel: OPTIONEN auf der Seite SERVO. [Etiketten](#gelabelte-servos-ablage) |
 
 Ab hier beschreibt die Seite jedes Verfahren im Einzelnen.
 

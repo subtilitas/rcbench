@@ -2,6 +2,77 @@
 
 <sub>**English** · [Deutsch](Nodes-angle-de.md)</sub>
 
+![Computer picture: the angle node in its case, below it the blue clip](../hardware/mechanical/renders/casing/lcd169_case_assembled.png)
+
+The angle node measures how far a control surface turns. You clip it onto the
+surface, move the surface and read the angle in degrees. That way you set both
+ailerons to the same throw, for example. It is an extra: you can move and set
+servos without the node.
+
+## What you need
+
+- **The node** with a charged battery. It charges over its USB-C socket. There is a
+  rectangular and a round version; both measure alike.
+- **The clip** that fits your surface: 2 to 5mm or 5 to 9mm thick. The number is on
+  the clip.
+- **A model with its hinge level.** The node measures against gravity. For a rudder
+  you lay the model on its side.
+
+## Prepare it once, on the node
+
+1. Hold the PWR key until the screen lights up.
+2. Tap SETUP within 10s.
+3. Round version only: tap NODE, then ROLE and choose ANGLE. Tap SAVE. The node
+   restarts; tap SETUP again within 10s.
+4. Tap CALIBRATE. Lay the node on its 6 sides one after the other, as the screen
+   says, and hold it still for 2s each time. After that it measures more precisely.
+
+## Connect it to the panel once
+
+![SETUP > WIRELESS, ANGLE NODE chosen on the left, its rows on the right](img/setup-wireless-ang.png)
+
+1. On the panel open SETUP > WIRELESS in the menu. Tap ANGLE NODE on the left.
+2. Set Angle node to ON with `>`. Wait until the left list stops showing BLUETOOTH
+   STARTING.
+3. Tap Scan for node and wait 10s.
+4. Tap your node, then BIND.
+5. Tap SEARCH at the top left, then SAVE. The left list shows SENDING ANGLES.
+
+## Measure the first angle
+
+![RUDDER: the deflection at the top left, ZERO below it, the row ANGLE on the right](img/servo-rudder.png)
+
+You need no servo on the RCbench for this. You move the surface by hand.
+
+1. Clip the node flat onto the surface, one edge parallel to the hinge.
+2. Open SERVO in the menu, then RUDDER.
+3. Tap the row ANGLE on the right and choose your node.
+4. Set the surface straight and tap ZERO. After it is switched on the node warms
+   up, for 2min at least. Until then the panel refuses ZERO.
+5. Move the surface. DEFLECTION shows the angle in degrees.
+
+If the angle hardly changes though the surface turns, the hinge runs along the
+other edge of the node. Then set SETUP > WIRELESS > ANGLE NODE > Node axis from X
+to Y.
+
+## What else you can do with it
+
+- **RUDDER** moves the servo and shows the angle and the travel of the surface:
+  [Servo procedures](Servo.md).
+- **RUDDER AUTO** sets a programmable servo so that the surface reaches your angle:
+  [AUTO end points](Servo.md#auto-end-points).
+- **PLANE** does that for all surfaces of a model, one after the other:
+  [Planes](Planes.md).
+
+## Extras
+
+- **Measure without the panel:** The node shows the angle on its own screen too,
+  with its own ZERO button: [The round node's screens](Nodes-round.md).
+- **Build it yourself:** Parts, case and clips are under
+  [Parts and mounting](#parts-and-mounting).
+
+## Details
+
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85
 ([The round node's screens](Nodes-round.md)) or ESP32-S3-Touch-LCD-1.69
 ([The 1.69 node](Nodes-ws169.md)) in the ANGLE role (role 4), clamped flat to a control surface. Its QMI8658 accelerometer measures gravity in the surface's frame; the node sends the

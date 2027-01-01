@@ -2,6 +2,18 @@
 
 <sub>**English** · [Deutsch](Nodes-led-de.md)</sub>
 
+The small nodes without a screen have a light. It tells you whether the node is
+connected to the panel:
+
+| Light | Meaning | What you do |
+| --- | --- | --- |
+| blinks blue, every 2s | waits for the panel | switch the panel on; the first time [connect it](Nodes.md#connect-a-node-to-the-panel) |
+| green for 1s | connected this moment | nothing |
+| off | connected, asleep or switched off | if the panel shows no values, press RESET on the node |
+| blinks white, twice a second | new software waits | hold BOOT on the node for 1s to accept it |
+
+## Details
+
 The power node and the balance node on the Waveshare ESP32-C6-Zero show
 the link on the board's WS2812 RGB LED (GPIO8). The node cannot tell a
 bound panel from none: the panel keeps the bind, and the node advertises

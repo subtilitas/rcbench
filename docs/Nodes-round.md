@@ -2,6 +2,40 @@
 
 <sub>**English** · [Deutsch](Nodes-round-de.md)</sub>
 
+![Computer picture: the round node in its case with the clip](../hardware/mechanical/renders/casing/lcd185_case_assembled.png)
+
+The round node is a small add-on device with a screen and a battery of its own. It can
+do two things, one at a time:
+
+- **ANGLE:** measure how far a control surface turns. Guide:
+  [The angle node](Nodes-angle.md).
+- **POWER:** measure voltage, current and power of a motor. It needs a measuring board
+  for that. Guide: [The power node](Nodes.md#the-power-node).
+
+## Choose what it measures
+
+![ROLE: POWER or ANGLE](img/rnode-setup-role.png)
+
+1. Hold the PWR key until the screen lights up.
+2. Tap SETUP within 10s.
+3. Tap NODE, then ROLE. The factory setting is POWER.
+4. Choose ANGLE or POWER and tap SAVE. The node restarts.
+
+## Switch it off
+
+Hold PWR for 5s and let go. Tap OFF. If you hold the key for 10s, the panel forgets the
+node, and you have to connect it again.
+
+## Read the angle without the panel
+
+![The angle on the node, the ZERO button at the bottom](img/rnode-angle-local.png)
+
+Clip the node onto the surface, set the surface straight and tap ZERO. DEFLECTION then
+shows the angle in degrees. After it is switched on the node warms up for 2min at
+least; until then it does not take ZERO.
+
+## Details
+
 The round node is the node image on the Waveshare
 ESP32-S3-Touch-LCD-1.85 Rev2.1: an ESP32-S3R8 with a round ST77916
 display of 360 × 360 pixels, a CST816 touch controller, a QMI8658 IMU

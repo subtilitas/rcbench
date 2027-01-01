@@ -2,6 +2,25 @@
 
 <sub>[English](Nodes-ws169.md) · **Deutsch**</sub>
 
+![Computerbild: das eckige Modul in seinem Gehäuse mit Klammer](../hardware/mechanical/renders/casing/lcd169_case_assembled.png)
+
+Das ist die eckige Bauform des Winkelmoduls: Du klemmst es auf ein Ruder und liest den
+Winkel ab. So verbindest und benutzt du es: [Das Winkelmodul](Nodes-angle-de.md).
+Diese Seite sagt, was nur für die eckige Bauform gilt.
+
+- **Einschalten:** Halte PWR, bis der Bildschirm leuchtet.
+- **Bildschirm dunkel oder hell:** Drücke PWR kurz.
+- **Ausschalten:** Halte PWR 5s, lass los und tippe auf AUS.
+- **Laden:** Stecke ein USB-C-Kabel an. Der Akku bleibt im Modul.
+- **Akku zum ersten Mal anstecken:** Das rote Kabel muss auf der Seite mit dem
+  Aufdruck + liegen. Die Platine hat keinen Schutz gegen Vertauschen
+  ([Polung prüfen](AmazonParts-de.md#polung-des-akkus-prüfen)).
+
+Als Extra misst dasselbe Modul mit einer Messplatine auch Spannung und Strom eines
+Motors: [Das Leistungsmodul](Nodes-de.md#das-leistungsmodul).
+
+## Genauer
+
 Das 1.69-Modul ist das Modul-Image auf dem Waveshare
 ESP32-S3-Touch-LCD-1.69: ein ESP32-S3R8 (8MB PSRAM im Gehäuse, 16MB Flash)
 mit einem 1,69"-IPS-Display von 240 × 280 Pixeln mit runden Ecken an einem

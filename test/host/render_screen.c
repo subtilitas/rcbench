@@ -2717,6 +2717,90 @@ static void servo_sweep_view(bool pause)
     }
 }
 
+/**
+ * @brief Whether a view of first_servo_view() shows the bench ARMED.
+ * @param view The golden's name.
+ * @return true for the views of LIVE while driving and of SWEEP.
+ */
+static bool first_servo_armed(const char *view)
+{
+    return strcmp(view, "servo-first-armed-rbmod") == 0
+           || strcmp(view, "servo-sweep-first-rbmod") == 0;
+}
+
+/**
+ * @brief The views of the page "Your first servo" on SERVO: a servo on J2-1
+ *        of the carrier, the PD mini set to 5.0V, no angle sensor.
+ *        servo-first-rbmod: LIVE before ARM is held;
+ *        servo-first-armed-rbmod: ARMED, the horn dragged to +20 degrees;
+ *        servo-sweep-first-rbmod: SWEEP on the same supply, not started.
+ * @param id   The screen of the shot.
+ * @param view The golden's name.
+ */
+static void first_servo_view(ui_screen_id_t id, const char *view)
+{
+    const bool on = first_servo_armed(view);
+    supply_sim_t m;
+    supply_state_t st;
+
+    supply_screen_put(5.0f, 2.0f);
+    supply_screen_set_output(on);
+    supply_sim_init(&m);
+    supply_sim_set(&m, 5.0f, 2.0f);
+    supply_sim_output(&m, on);
+    memset(&st, 0, sizeof(st));
+    servo_screen_set_sweep(true);
+    ui_router_goto(id);
+    servo_screen_set_armed(true);
+    servo_screen_set_commanded(
+        strcmp(view, "servo-first-armed-rbmod") == 0 ? 20.0f : 0.0f);
+    servo_screen_feedback(0u, 0.0f, false);
+    servo_screen_set_armed(on);
+    servo_cmd_t taken;
+    while (servo_screen_take(&taken)) { }
+    /* 31s of readings: the current of a servo that moves every 4.5s. */
+    for (unsigned n = 1u; n <= 620u; ++n) {
+        const unsigned at = n % 90u;
+        supply_sim_step(&m, 0.05f, &st);
+        if (on) {
+            st.i = (at > 40u && at < 56u) ? 0.42f : 0.12f;
+            st.v = 5.0f - st.i * 0.05f;
+            st.p = st.v * st.i;
+        }
+        servo_screen_supply(&st);
+        supply_screen_push(&st);
+        ui_router_tick(0.05f);
+    }
+}
+
+/**
+ * @brief The views of that page on SUPPLY, the PD mini never enabled.
+ *        supply-first-rbmod: SUPPLY as it opens; supply-first-list-rbmod:
+ *        its OPTIONS at the PD mini's heading, the row set to ON.
+ * @param view The golden's name.
+ */
+static void first_supply_view(const char *view)
+{
+    supply_state_t st;
+
+    memset(&st, 0, sizeof(st));
+    st.set_v = 6.0f;
+    st.set_i = 2.0f;
+    st.online = true;
+    st.modelled = true;
+    supply_screen_set_model(true);
+    supply_screen_set_output(false);
+    supply_screen_push(&st);
+    ui_router_goto(SCREEN_SUPPLY);
+    if (strcmp(view, "supply-first-list-rbmod") == 0) {
+        supply_screen_open_pdmini();
+        settings_set(SET_PDMINI_EN, 1.0f);
+        supply_screen_set_model(false);
+        supply_screen_set_pins(7, 6);
+        ui_router_tick(0.02f);
+    }
+}
+
 /*
  * A stick run on a modelled bench, as the panel drives one with no
  * IOmcu: the bench arms when asked, the supply switches when asked and
@@ -4118,6 +4202,49 @@ static bool motor_linked(const char *view)
 /** @brief The rpm of the last sample a view of MOTOR & ESC was fed ARMED. */
 static float s_motor_rpm;
 
+/** @brief The pin a programmer's view of MOTOR & ESC has its ESC on: GPIO 0,
+ *         on the carrier GPIO 2, J2-2. */
+static uint8_t s_motor_gpio;
+
+/** @brief The driving views of motor_first_view() are ARMED. */
+static bool s_motor_first_armed;
+
+/**
+ * @brief The views of the page "Your first motor" on the rbmod carrier, an
+ *        ESC on J2-2.
+ *        motor-first: MOTOR PWM and no meter, before ARM is held;
+ *        motor-first-armed: the same, ARMED at 12% throttle;
+ *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%.
+ * @param view The golden's name without its -rbmod.
+ */
+static void motor_first_view(const char *view)
+{
+    const bool meter = strcmp(view, "motor-first-meter") == 0;
+    telemetry_sim_t tsim;
+    bench_state_t bench;
+    bench_totals_t totals;
+
+    s_motor_first_armed = strcmp(view, "motor-first") != 0;
+    memset(&bench, 0, sizeof(bench));
+    telemetry_sim_init(&tsim, NULL);
+    bench_totals_reset(&totals);
+    motor_screen_set_armed(s_motor_first_armed);
+    for (int i = 0; meter && i < 600; ++i) {
+        telemetry_sim_step(&tsim, i < 100 ? 0.0f : i < 340 ? 18.0f : 30.0f,
+                           0.05f, &bench);
+        bench.flags = (uint16_t)((bench.flags & (uint16_t)~LINK_BN_SIMULATED)
+                                 | LINK_BN_SENSED);
+        bench_totals_count(&totals, &bench, 0.05f, true);
+        bench_totals_show(&totals, &bench);
+        motor_screen_push(&bench);
+    }
+    motor_screen_set_throttle(meter ? 30.0f
+                              : s_motor_first_armed ? 12.0f : 0.0f);
+    motor_screen_set_throttle_pins((uint64_t)1u << 2, true);
+    motor_screen_set_throttle_protocol(proto_named(meter ? "DSHOT300 BIDIR"
+                                                         : "MOTOR PWM"));
+}
+
 /**
  * @brief MOTOR's run and SUPPLY's offline views: the samples, the bindings and
  *        the PD mini.
@@ -4154,8 +4281,11 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         }
     } else if (mo_prog) {
         motor_screen_set_armed(false);
-        motor_screen_set_throttle_pins(1u, true);
-        motor_screen_set_throttle_protocol(proto_named("DSHOT300"));
+        motor_screen_set_throttle_pins((uint64_t)1u << s_motor_gpio, true);
+        motor_screen_set_throttle_protocol(
+            proto_named(s_motor_gpio == 0u ? "DSHOT300" : "MOTOR PWM"));
+    } else if (id == SCREEN_MOTOR && strncmp(view, "motor-first", 11) == 0) {
+        motor_first_view(view);
     } else if (id == SCREEN_MOTOR && strcmp(view, "motor-live") == 0) {
         pose_motor_live();
     } else if (id == SCREEN_MOTOR) {
@@ -4323,6 +4453,9 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         st.set_i  = 2.0f;
         st.online = vin > 0u;
         supply_screen_push(&st);
+    } else if (id == SCREEN_SUPPLY
+               && strncmp(view, "supply-first-", 13) == 0) {
+        first_supply_view(view);
     } else if (id == SCREEN_SUPPLY
                && strncmp(view, "supply-pdmini", 13) != 0) {
         /* A run of the panel's model, as the panel drives it: the output on
@@ -5729,6 +5862,28 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
         return true;
     }
     ui_router_goto(SCREEN_OUTPUTS);
+    if (strcmp(view, "outputs-first-rbmod") == 0) {
+        /* The first servo: SERVO PWM picked, J2-1 tapped, nothing else. */
+        outbind_init(&b);
+        outbind_set_board(&b, brd);
+        outbind_set_proto(&b, proto_named("SERVO PWM"));
+        (void)outbind_toggle(&b, outbind_index_of(brd, 1u));
+        outputs_screen_set_binding(&b);
+        outputs_screen_select(proto_named("SERVO PWM"));
+        return true;
+    }
+    if (strcmp(view, "outputs-motor-rbmod") == 0) {
+        /* The first motor: the first servo's J2-1, and J2-2 as MOTOR PWM. */
+        outbind_init(&b);
+        outbind_set_board(&b, brd);
+        outbind_set_proto(&b, proto_named("SERVO PWM"));
+        (void)outbind_toggle(&b, outbind_index_of(brd, 1u));
+        outbind_set_proto(&b, proto_named("MOTOR PWM"));
+        (void)outbind_toggle(&b, outbind_index_of(brd, 2u));
+        outputs_screen_set_binding(&b);
+        outputs_screen_select(proto_named("MOTOR PWM"));
+        return true;
+    }
     outputs_screen_select(proto_named("MOTOR PWM"));
     /* J2-4, the grid's last cell. */
     touch_event_t d = { TOUCH_EVENT_DOWN,
@@ -5740,6 +5895,30 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
     ui_router_event(&d);
     ui_router_event(&u);
     return true;
+}
+
+/**
+ * @brief A view of MOTOR & ESC named -rbmod: the carrier recorded before the
+ *        poses, the ESC on J2-2.
+ * @param id   The screen of the shot.
+ * @param view The golden's name.
+ * @return The view to pose, without its -rbmod; any other view as it is.
+ */
+static const char *motor_carrier_view(ui_screen_id_t id, const char *view)
+{
+    static char base[40];
+    const size_t n = strlen(view);
+    const size_t end = sizeof("-rbmod") - 1u;
+
+    if (id != SCREEN_MOTOR || n <= end || n - end >= sizeof(base)
+        || strcmp(view + n - end, "-rbmod") != 0) {
+        return view;
+    }
+    (void)pose_carrier_views(id, view);
+    s_motor_gpio = 2u;
+    memcpy(base, view, n - end);
+    base[n - end] = '\0';
+    return base;
 }
 
 /**
@@ -6180,10 +6359,14 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
         } else if (strcmp(view, "servo-rate-unsupported") == 0) {
             servo_screen_rate(SERVO_RATE_UNSUPPORTED, 50u);
         }
-        /* The binding read: one SERVO PWM output on GP2; none for PORT's
+        /* The binding read: one SERVO PWM output on GP2, the first servo's
+         * on GP1, J2-1 of the carrier; none for PORT's
          * list whose OUTPUTS entry opens OUTPUTS. */
         servo_screen_set_pins(strcmp(view, "servo-port-nopin") == 0
-                                  ? 0u : (uint64_t)1u << 2, true);
+                                  ? 0u
+                                  : (uint64_t)1u
+                                        << (strstr(view, "-first-") != NULL
+                                                ? 1u : 2u), true);
         /* The output encoder on, its center at count 3000 and the horn
          * read at the commanded 38 degrees: 38 * 4096 / 360 = 432
          * counts on. */
@@ -6297,6 +6480,9 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
         } else if (strcmp(view, "servo-sweep") == 0
                    || strcmp(view, "servo-paused") == 0) {
             servo_sweep_view(strcmp(view, "servo-paused") == 0);
+        } else if (strncmp(view, "servo-first", 11) == 0
+                   || strcmp(view, "servo-sweep-first-rbmod") == 0) {
+            first_servo_view(id, view);
         } else {
             if (strcmp(view, "servo-dut-expert") == 0) {
                 settings_set(SET_KST_EXPERT, 1.0f); /* after the 2s hold */
@@ -7068,6 +7254,7 @@ int main(int argc, char **argv)
 #endif
     ui_router_init();
     pose_splash();
+    view = motor_carrier_view(id, view);
     /* PROGRAM's views: a SAFE bench before a run, DSHOT300 on GP0 as the
      * output strip names it. */
     const bool mo_prog = id == SCREEN_MOTOR
@@ -7126,9 +7313,12 @@ int main(int argc, char **argv)
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
                     && strcmp(view, "motor-port") != 0
+                    && (strncmp(view, "motor-first", 11) != 0
+                        || s_motor_first_armed)
                     && !mo_prog
                     && strncmp(view, "motor-settings", 14) != 0)
                    || strcmp(view, "servo-armed") == 0
+                   || first_servo_armed(view)
                    || strncmp(view, "analyser-map-full", 17) == 0
                    || strncmp(view, "analyser-pass-disarm", 20) == 0
                    || strncmp(view, "analyser-pass-armed", 19) == 0
@@ -7202,6 +7392,9 @@ int main(int argc, char **argv)
     }
     if (id == SCREEN_MOTOR) {
         check_motor_arm(view);
+    }
+    if (strcmp(view, "supply-first-list-rbmod") == 0) {
+        settings_cancel_save();     /* the poses' own: SAVE not yet tapped */
     }
     gfx_canvas_t c;
     gfx_canvas_init(&c, fb, W, H, W);

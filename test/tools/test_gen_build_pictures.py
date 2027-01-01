@@ -19,7 +19,8 @@ CARRIER = ROOT / "hardware" / "carrier"
 FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
-OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps")
+OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
+       "first_servo_pictures", "menu_pictures", "start_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -99,3 +100,117 @@ def test_the_pages_show_the_pictures_of_the_script(gen):
         assert {name for _, name in shown} == own | {"gehaeuse-teile"}
         for name in gen.PICTURES:
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_start_pages_show_their_pictures(gen):
+    """Home, FirstRun and Glossary show the start pictures."""
+    own = {name for name in gen.PICTURES if name.startswith("start-")}
+    assert own == set(gen.start_pictures.PICTURES)
+    places = {"start-bench": ("Home", "Glossary"),
+              "start-first": ("FirstRun",), "start-language": ("FirstRun",)}
+    assert own == set(places)
+    for name, pages in places.items():
+        for page in pages:
+            for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+                text = (ROOT / "docs" / (page + end)).read_text("utf-8")
+                assert f"]({folder}{name}.png)" in text
+
+
+def test_the_start_pictures_have_the_same_texts_in_both_languages(gen):
+    """No label of a start picture stands in one language only."""
+    start = gen.start_pictures
+    for table in (start.BENCH, start.FIRST, start.LANGUAGE):
+        assert shape(table["en"]) == shape(table["de"])
+
+
+def test_the_first_servo_shows_its_pictures(gen):
+    """The page shows each picture of the first servo, in its language."""
+    own = {name for name in gen.PICTURES if name.startswith("first-servo-")}
+    assert own == set(gen.first_servo_pictures.PICTURES)
+    other = {"first-servo-pins": ("Servo",),
+             "first-servo-program": ("ServoProgrammer", "HitecProgrammer")}
+    for page, folder in (("FirstServo.md", "img/"),
+                         ("FirstServo-de.md", "img/de/")):
+        text = (ROOT / "docs" / page).read_text("utf-8")
+        shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+        assert {part for part, _ in shown} == {folder}
+        assert {name for _, name in shown} == own - set(other)
+        for name, pages in other.items():
+            for other_page in pages:
+                there = other_page + page.removeprefix("FirstServo")
+                assert f"]({folder}{name}.png)" in (
+                    ROOT / "docs" / there).read_text("utf-8")
+
+
+def test_the_first_servo_has_a_line_for_each_number(gen):
+    """Each arrow has its line below, in both languages, on a real screen."""
+    first = gen.first_servo_pictures
+    for table in (first.SOCKETS, first.PORTS, first.PINS,
+                  first.PLUGGED_TEXT, first.WAY, first.ONCE,
+                  first.STEPS, first.LOAD):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(first.MARKS) == set(first.STEPS["en"])
+    for what, (name, marks) in first.MARKS.items():
+        assert len(marks) == len(first.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+MENU_PAGES = {
+    "first-motor-": ("FirstMotor",),
+    "menu-": ("Screens-bench", "StickProgramming", "EscWire",
+              "YgeProgramming", "Receivers"),
+}
+
+
+def test_the_menu_pages_show_their_pictures(gen):
+    """Each picture of menu_pictures.py stands on a page, in its language."""
+    own = set(gen.menu_pictures.PICTURES)
+    for start, pages in MENU_PAGES.items():
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            shown = {name for page in pages for name in re.findall(
+                rf"\]\({folder}({start}[\w-]+)\.png\)",
+                (ROOT / "docs" / f"{page}{end}").read_text("utf-8"))}
+            assert shown == {n for n in own if n.startswith(start)}
+
+
+def test_the_menu_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, on a real screen, and no arrows cross."""
+    menu = gen.menu_pictures
+    for table in (menu.WIRING, menu.WAY, menu.TEXTS):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(menu.MARKS) == set(menu.TEXTS["en"])
+    for what, (name, marks) in menu.MARKS.items():
+        assert len(marks) == len(menu.TEXTS["en"][what][1])
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def crosses(p, q):
+    """Whether two arrows, each (target, start), cross."""
+    def side(a, b, c):
+        """Which side of the line a to b the point c is on."""
+        return ((b[0] - a[0]) * (c[1] - a[1])
+                > (b[1] - a[1]) * (c[0] - a[0]))
+    return (side(*p, q[0]) != side(*p, q[1])
+            and side(*q, p[0]) != side(*q, p[1]))
+
+
+@pytest.mark.parametrize("name, at", [
+    ("CARRIER_ROWS", (240, 110)), ("OPEN_ROWS", (380, 90)),
+    ("ALL_ROWS", (380, 90))])
+def test_no_arrow_of_a_label_crosses_another(gen, name, at):
+    """Each arrow runs clear, so a label is read at its own part."""
+    rows = [(row[0], ((at[0] + row[4], at[1] + row[5]), row[6:]))
+            for row in getattr(gen, name)]
+    assert [(a, b) for i, (a, p) in enumerate(rows)
+            for b, q in rows[i + 1:] if crosses(p, q)] == []
+
+
+@pytest.mark.parametrize("name", ["OPEN_ROWS", "ALL_ROWS"])
+def test_the_servo_port_stands_left_of_the_programming_port(gen, name):
+    """The labels of J2 and J1 stand as the connectors do in the case."""
+    left = {row[0]: row[1] for row in getattr(gen, name)}
+    assert left["j2"] < left["j1"]

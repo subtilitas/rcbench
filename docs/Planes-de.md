@@ -2,25 +2,31 @@
 
 <sub>[English](Planes.md) · **Deutsch**</sub>
 
+![Ein Segler auf dem Panel: jedes Servo ist ein Punkt an seinem Ruder](img/de/plane-edit.png)
+
 Ein Modell hat bis zu 16 Servos. Jedes muss sein Ruder um den richtigen Winkel
 drehen und darf nicht gegen einen Anschlag drücken. MODELL erledigt das für das
 ganze Modell: Es merkt sich, welches Servo wo sitzt, lässt die Servos eins nach
 dem anderen laufen, schreibt ihnen die Endpunkte und zeigt am Ende die linke gegen
 die rechte Seite.
 
-Du brauchst den Prüfstand mit einer SD-Karte im Panel, das Modell mit eingebauten
-Servos und für die Ausschläge das [Winkelmodul](Nodes-angle-de.md): ein kleines
-Display mit Funk, das auf dem Ruder liegt und misst, wie weit es sich dreht. Die
-Servos stecken am Prüfstand, 4 auf einmal, oder an einem
-[Servo Modul(9x)](RemoteServo-de.md), 9 auf einmal. Endpunkte schreibt der
-Prüfstand in Servos von KST, Chaservo und Hitec; die Anschläge findet er bei jedem
-Servo.
+**Was du brauchst:**
+
+- die RCbench mit einer SD-Speicherkarte im Panel;
+- das Modell mit eingebauten Servos. Sie stecken am Programmierport (J1), 4 auf
+  einmal. Dort sind es immer 5V;
+- nur wenn du Winkel einstellen willst: das [Winkelmodul](Nodes-angle-de.md), ein
+  kleines Zusatzgerät, das auf dem Ruder liegt und misst, wie weit es sich dreht.
+
+Endpunkte schreibt die RCbench in Servos von KST, Chaservo und Hitec. Die Anschläge
+findet sie bei jedem Servo. Als Extra nimmt ein
+[Servo Modul(9x)](RemoteServo-de.md) 9 Servos auf einmal.
 
 Bevor du ein Servo einsteckst:
 
 - Zieh den Akku des Modells ab und nimm die Luftschraube ab, oder trenne den Regler
   vom Motor.
-- Zieh die Servokabel aus dem Empfänger. Nur der Prüfstand versorgt und bewegt die
+- Zieh die Servokabel aus dem Empfänger. Nur die RCbench versorgt und bewegt die
   Servos.
 
 Die nächsten zehn Schritte führen vom Modell zu Servos, die eingestellt sind.
@@ -39,8 +45,8 @@ was es ist. Für Servos auf dem Tisch gibt es SERVOS OHNE MODELL.
 ![Die Fragen eines neuen Modells](img/de/plane-new.png)
 
 Tippe auf NAME und gib ihn ein. Sag, wie viele Querruder, Klappen und so weiter es
-hat: Die Zeichnung folgt jedem Tippen. Tippe dann auf SERVOS STECKEN AN und wähle
-den Prüfstand oder das Servo Modul. ANLEGEN schreibt das Modell auf die Karte und
+hat: Die Zeichnung folgt jedem Tippen. Unter SERVOS STECKEN AN bleibt AM PRÜFSTAND
+stehen, das ist die RCbench; mit einem Servo Modul wählst du dort das Modul. ANLEGEN schreibt das Modell auf die Karte und
 öffnet seine Zeichnung.
 
 ### 2. Jedem Ruder sein Servo geben
@@ -60,14 +66,16 @@ Servo, das dort sitzt. Dafür gibt es drei Wege:
 
 ![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
 
-An der ID findet der Prüfstand die früheren Läufe des Servos wieder. WEITER springt
+An der ID findet die RCbench die früheren Läufe des Servos wieder. WEITER springt
 zum nächsten Punkt, dem etwas fehlt.
 
 ### 3. Sagen, wo jedes Servo steckt
 
-PORT gibt dem gewählten Servo seinen Port: PROG-PORT 1 bis 4 am Prüfstand oder S1
-bis S9 am Servo Modul. Der Punkt zeigt ihn dann, `P2` oder `S4`. Gibt es mehr Servos
-als Ports, lass die übrigen ohne: Der Prüfstand fragt später danach, in Schritt 8.
+PORT gibt dem gewählten Servo seinen Platz: J1-1 bis J1-4 am Programmierport, von
+links nach rechts, oder S1 bis S9 am Servo Modul. Der Punkt zeigt ihn dann. Ist auf
+[OUTPUTS](Screens-setup-de.md#outputs) der Platz J2-1 angemeldet, geht J1-4 nicht.
+Gibt es mehr Servos als Plätze, lass die übrigen ohne: Die RCbench fragt später
+danach, in Schritt 8. Eine RCbench ohne Carrier nennt die Plätze `P1` bis `P4`.
 
 ### 4. Die Ausschläge einstellen
 
@@ -90,15 +98,15 @@ Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
 | dass jedes Ruder seinen Ausschlag erreicht | RUDER AUTO, mit dem Winkelmodul |
 | wissen, ob eine Anlenkung gegen einen Anschlag drückt, und nichts ändern | LIMIT RUN, NUR SUCHEN |
 | Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SUCHEN+PROG |
-| Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
+| Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST; nicht an J1, weil dort fest 5V anliegen |
 
 RUDER AUTO und SUCHEN+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
 schreiben nichts.
 
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
 jedes Servo mit 5.0V, auch eines für Hochvolt. Der AUTOMATISCHE TEST läuft mit 4.8V und
-6.0V und danach von 5.0V abwärts, am Prüfstand und am Servo Modul, und jedes Servo, das
-dort steckt, bekommt das. Verträgt eines davon keine 6.0V, schalte vor dem Start unter
+6.0V und danach von 5.0V abwärts, am Servo Modul und an einer RCbench ohne Carrier, und
+jedes Servo, das dort steckt, bekommt das. Verträgt eines davon keine 6.0V, schalte vor dem Start unter
 SERVO > TEST > OPTIONEN `Stufe 6.0V` aus, oder lass das Servo abgezogen und ohne PORT.
 
 Lass die Pulse auf STANDARD, außer bei zwei Arten von Servos. Ein Heckservo mit der
@@ -112,7 +120,7 @@ ihre Servos ([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN
 
 Lass das Winkelmodul noch weg und sieh nach, ob sich jedes Ruder bewegen kann. Halte
 die Taste 2s. Die Servos fahren eins nach dem anderen zur Mitte, jedes mit seiner vollen
-Geschwindigkeit: Der Prüfstand kann nicht wissen, wo ein Servo steht, und deshalb nicht
+Geschwindigkeit: Die RCbench kann nicht wissen, wo ein Servo steht, und deshalb nicht
 langsam anfangen. Halte Hände und Werkzeug von allen Rudern weg. Prüfe danach die
 Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 
@@ -136,13 +144,13 @@ nennt SPANNUNG jede Spannung des Laufs.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
 
-Beim ersten RUDER AUTO eines Ruders bewegt der Prüfstand es ein wenig und fragt, wohin es
+Beim ersten RUDER AUTO eines Ruders bewegt die RCbench es ein wenig und fragt, wohin es
 gegangen ist. Antworte so, wie du es von hinten siehst.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
 Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Steht
-ein Fehler des Prüfstands dahinter, nennt eine Zeile dazwischen seinen Ort,
+ein Fehler der RCbench dahinter, nennt eine Zeile dazwischen seinen Ort,
 `ERROR LINK`; die Datei der Serie behält nur die Kennzahl des Grundes. Dann nennt
 die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,

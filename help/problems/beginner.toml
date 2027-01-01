@@ -1,0 +1,307 @@
+# The problems of the section "beginner" (see index.toml): the five a person
+# meets first, in plain words.  The technical entry of the same subject stands
+# in its own section, and `more` links it.  tools/problems.py writes the pages
+# from them; the schema is in index.toml.
+
+[[problem]]
+id = "servo-port-still"
+number = 106
+where = ["servo"]
+
+[problem.en]
+title = "Nothing moves at the servo port (J2)"
+see = """\
+  the servo is plugged into the servo port, the left one of the two \
+  connectors. You hold ARM (switch on), and it stands still."""
+why = """\
+  the servo port has no voltage, its place is not assigned, or another \
+  connector is chosen on the panel."""
+steps = [
+  """\
+    Check the plug: far left in the servo port, the signal wire (orange, \
+    yellow or white) on top. Only on the older carrier V1 it is at the \
+    bottom.""",
+  """\
+    Enable the supply unit: tap SUPPLY on the start page, then OPTIONS. Set \
+    PD mini to ON and tap SAVE.""",
+  """\
+    Assign the place: tap SETUP on the start page, then OUTPUTS. Choose \
+    SERVO PWM and tap J2-1.""",
+  """\
+    Tap SERVO on the start page, then LIVE. PORT at the top right has to \
+    read J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.""",
+  """\
+    Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag \
+    the drawn servo horn.""",
+]
+more = """\
+  with pictures: [Your first servo](FirstServo.md#prepare-once). In detail: \
+  [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"""
+
+[problem.de]
+title = "Am Servo-Port (J2) bewegt sich nichts"
+see = """\
+  Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du \
+  hältst ARM (einschalten), und es bleibt stehen."""
+why = """\
+  Der Servo-Port hat keine Spannung, sein Platz ist nicht angemeldet, oder \
+  auf dem Panel ist ein anderer Anschluss gewählt."""
+steps = [
+  """\
+    Prüfe den Stecker: ganz links am Servo-Port, das Signalkabel (orange, \
+    gelb oder weiß) oben. Nur beim älteren Carrier V1 ist es unten.""",
+  """\
+    Gib das Netzteil frei: Tippe auf der Startseite auf SUPPLY, dann auf \
+    OPTIONEN. Stelle PD mini auf EIN und tippe auf SPEICHERN.""",
+  """\
+    Melde den Platz an: Tippe auf der Startseite auf SETUP, dann auf \
+    OUTPUTS. Wähle SERVO PWM und tippe auf J2-1.""",
+  """\
+    Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT \
+    muss J2-1 stehen. Wenn nicht, tippe darauf und wähle \
+    `J2 SERVOAUSGÄNGE`.""",
+  """\
+    Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am \
+    gezeichneten Servohorn.""",
+]
+more = """\
+  Mit Bildern: [Das erste Servo](FirstServo-de.md#einmal-vorbereiten). \
+  Genauer: [Ein Servo an \
+  J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"""
+
+[[problem]]
+id = "programming-port-still"
+number = 107
+where = ["servo"]
+
+[problem.en]
+title = "Nothing moves at the programming port (J1)"
+see = """\
+  the servo is plugged into the programming port, the right one of the two \
+  connectors, and stands still."""
+why = """\
+  the programming port is there to change the settings in the servo, and it \
+  has no voltage until you connect."""
+steps = [
+  """\
+    To move the servo, plug it into the servo port (J2) on the left of it: \
+    [Your first servo](FirstServo.md).""",
+  """\
+    To change its settings, tap SERVO on the start page, then KST or HITEC. \
+    PORT has to name the place of your servo, J1-1 is the far left one.""",
+  "Hold CONNECT for 2s. The panel then reads the servo.",
+]
+more = """\
+  [A servo on J1 has no power](#a-servo-on-j1-has-no-power), [A servo on J1 \
+  has power and does not \
+  move](#a-servo-on-j1-has-power-and-does-not-move)"""
+
+[problem.de]
+title = "Am Programmierport (J1) bewegt sich nichts"
+see = """\
+  Das Servo steckt am Programmierport, dem rechten der beiden Anschlüsse, \
+  und bleibt stehen."""
+why = """\
+  Der Programmierport ist zum Ändern der Einstellungen im Servo da und hat \
+  keine Spannung, bis du verbindest."""
+steps = [
+  """\
+    Willst du das Servo bewegen, stecke es links daneben an den Servo-Port \
+    (J2): [Das erste Servo](FirstServo-de.md).""",
+  """\
+    Willst du seine Einstellungen ändern, tippe auf der Startseite auf \
+    SERVO, dann auf KST oder HITEC. Bei PORT muss der Platz deines Servos \
+    stehen, J1-1 ist der ganz links.""",
+  "Halte VERBINDEN 2s. Danach liest das Panel das Servo aus.",
+]
+more = """\
+  [Ein Servo an J1 hat keine \
+  Spannung](#ein-servo-an-j1-hat-keine-spannung), [Ein Servo an J1 hat \
+  Spannung und bewegt sich \
+  nicht](#ein-servo-an-j1-hat-spannung-und-bewegt-sich-nicht)"""
+
+[[problem]]
+id = "panel-dark"
+number = 108
+where = ["build", "boot"]
+
+[problem.en]
+title = "The panel stays dark"
+see = "the charger is plugged in, and the panel shows nothing."
+why = "the panel gets no voltage, or its software is missing."
+steps = [
+  """\
+    Plug the USB-C charger into the wall socket and its cable fully into \
+    RCbench. Try another wall socket and another USB-C cable.""",
+  """\
+    Unplug the USB-C cable and open the case. Check the cable from the \
+    connector J7 of the carrier to the panel.""",
+  """\
+    Pull this cable off the panel and plug the USB-C charger in again. \
+    Between 5V and GND of the plug there have to be 5V. Then unplug the \
+    charger and put the cable back.""",
+  """\
+    Check the small switch ON OFF on the rear side of the panel. It has to \
+    stand at ON, also when it is to be cut off.""",
+  """\
+    If the 5V are there, install the software on the panel again: [Load the \
+    software](BuildBench.md#5-load-the-software).""",
+]
+more = """\
+  [The first start](FirstRun.md) shows what appears when all is well. \
+  [First power](BuildCarrier.md#first-power) has the values to \
+  measure."""
+
+[problem.de]
+title = "Das Panel bleibt dunkel"
+see = "Das Steckernetzteil steckt, und das Panel zeigt nichts."
+why = "Das Panel bekommt keine Spannung, oder seine Software fehlt."
+steps = [
+  """\
+    Stecke das Steckernetzteil in die 230V-Steckdose und sein Kabel ganz in \
+    die RCbench. Probiere eine andere Steckdose und ein anderes \
+    USB-C-Kabel.""",
+  """\
+    Ziehe das USB-C-Kabel ab und öffne das Gehäuse. Prüfe das Kabel vom \
+    Stecker J7 des Carriers zum Panel.""",
+  """\
+    Ziehe dieses Kabel vom Panel ab und stecke das Steckernetzteil wieder \
+    an. Am Stecker müssen zwischen 5V und GND 5V anliegen. Ziehe das \
+    Steckernetzteil dann ab und stecke das Kabel wieder an.""",
+  """\
+    Prüfe den kleinen Schalter ON OFF auf der Rückseite des Panels. Er muss \
+    auf ON stehen, auch wenn du ihn abschneidest.""",
+  """\
+    Sind die 5V da, spiele die Software noch einmal auf das Panel: \
+    [Software aufspielen](BuildBench-de.md#5-software-aufspielen).""",
+]
+more = """\
+  [Der erste Start](FirstRun-de.md) zeigt, was erscheint, wenn alles \
+  stimmt. [Erstes Einschalten](BuildCarrier-de.md#erstes-einschalten) nennt \
+  die Messwerte."""
+
+[[problem]]
+id = "input-needs-15v"
+number = 9
+where = ["band", "supply"]
+texts = ["P5_IN_WHY"]
+
+[problem.en]
+title = "`INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`"
+see = """\
+  this line in red at the bottom of the panel, or a servo at the \
+  programming port (J1) that does not answer CONNECT."""
+why = """\
+  RCbench gets 5V in place of 15V, because the charger, its cable or the \
+  extension in the case does not pass the 15V on."""
+steps = [
+  "Unplug the USB-C cable from RCbench.",
+  """\
+    Use a USB-C PD (Power Delivery) charger of at least 45W. Its print has \
+    to name 15V and 3A.""",
+  """\
+    Open the case. On the USB-C board the DIP switch has to stand at 15V: 1 \
+    off, 2 off, 3 on.""",
+  """\
+    Plug the charger directly into the USB-C board, without the extension \
+    of the case. If the 15V come then, replace the extension by one that is \
+    compatible with USB 3.1 or 3.2.""",
+]
+limit = """\
+  the line needs a PD mini that is switched on in the settings and \
+  answers. Without one there is no warning from the input."""
+more = """\
+  the USB-C board is M6, the USB-C trigger of the rbmod carrier. PD agrees on \
+  the voltage over the CC (Configuration Channel) line of the cable; an \
+  extension in a case did not forward all signals. With 5V at the input the \
+  converter of the programming port has too little for its own 5V: [The input \
+  supply](Carrier.md#the-input-supply)"""
+
+[problem.de]
+title = "`EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`"
+see = """\
+  diese Zeile unten in Rot auf dem Panel, oder ein Servo am Programmierport \
+  (J1), das nicht auf VERBINDEN antwortet."""
+why = """\
+  Die RCbench bekommt 5V statt 15V, weil das Steckernetzteil, sein Kabel \
+  oder die Verlängerung im Gehäuse die 15V nicht liefert."""
+steps = [
+  "Ziehe das USB-C-Kabel von der RCbench ab.",
+  """\
+    Nimm ein Steckernetzteil mit USB-C PD (Power Delivery) und mindestens \
+    45W. Im Aufdruck müssen 15V und 3A stehen.""",
+  """\
+    Öffne das Gehäuse. Auf der USB-C-Platine muss der DIP-Schalter auf 15V \
+    stehen: 1 aus, 2 aus, 3 ein.""",
+  """\
+    Stecke das Steckernetzteil direkt in die USB-C-Platine, ohne die \
+    Verlängerung des Gehäuses. Kommen die 15V dann, ersetze die Verlängerung \
+    durch eine, die zu USB 3.1 oder 3.2 kompatibel ist.""",
+]
+limit = """\
+  Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet \
+  ist und antwortet. Ohne ihn warnt am Eingang nichts."""
+more = """\
+  Die USB-C-Platine ist M6, der USB-C-Trigger des rbmod-Carriers. PD handelt \
+  die Spannung über die Leitung CC (Configuration Channel) des Kabels aus; \
+  eine Verlängerung im Gehäuse leitete nicht alle Signale weiter. Bei 5V am \
+  Eingang hat der Wandler des Programmierports zu wenig für seine eigenen \
+  5V: [Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)"""
+
+[[problem]]
+id = "display-fit"
+number = 1
+where = ["build"]
+
+[problem.en]
+title = "The display does not fit into the bench case"
+see = """\
+  the glass of the panel meets the edge of the case before the panel sits \
+  flat."""
+why = """\
+  the case is drawn without play, so the panel goes in tilted only, and the \
+  small switch ON OFF on its rear side hits the wall."""
+do = """\
+  do not press on a corner of the glass. [The picture](../docs/img/build-panel-in.png) \
+  shows the way."""
+steps = [
+  """\
+    Set the small switch ON OFF to ON and cut it off with a side cutter.""",
+  """\
+    Hold the panel tilted, about 30 degrees. Put the long side with the \
+    ribbon cables into the recess in the rim first, at the wall with the \
+    STOP button.""",
+  "Lower the other side and press it in.",
+]
+more = """\
+  [Put in the panel](BuildCarrier.md#put-in-the-panel). The glass sits about \
+  0.5mm off center to the screw holes of its board: [The bench enclosure's \
+  display](../hardware/mechanical/README.md#the-bench-enclosures-display)"""
+
+[problem.de]
+title = "Das Display passt nicht in das Gehäuse"
+see = """\
+  Das Glas des Panels stößt an den Rand des Gehäuses, bevor das Panel plan \
+  aufliegt."""
+why = """\
+  Das Gehäuse ist ohne Spiel gezeichnet, deshalb geht das Panel nur schräg \
+  hinein, und sein kleiner Schalter ON OFF auf der Rückseite stößt an die \
+  Wand."""
+do = """\
+  Drücke nicht auf eine Ecke des Glases. [Das \
+  Bild](../docs/img/de/build-panel-in.png) zeigt den Weg."""
+steps = [
+  """\
+    Stelle den kleinen Schalter ON OFF auf ON und schneide ihn mit einem \
+    Seitenschneider ab.""",
+  """\
+    Halte das Panel schräg, etwa 30 Grad. Setze zuerst die lange Seite mit \
+    den Flachbandkabeln in die Vertiefung im Rand, an der Wand mit dem \
+    STOP-Taster.""",
+  "Senke die andere Seite ab und drücke sie hinein.",
+]
+more = """\
+  [Das Panel einsetzen](BuildCarrier-de.md#das-panel-einsetzen). Das Glas \
+  sitzt etwa 0,5mm außermittig zu den Schraublöchern seiner Platine: [Das \
+  Display im Gehäuse \
+  (englisch)](../hardware/mechanical/README.md#the-bench-enclosures-display)"""

@@ -6,10 +6,38 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Home](docs/Home.md) leads a beginner in 6 steps from building RCbench to the first motor, in English and
+  German. Add-on devices and technical pages follow. [The first start](docs/FirstRun.md) shows what a correct start looks like
+  and how to change the panel to German. The [glossary](docs/Glossary.md) explains each word in one sentence.
+- Documentation: [Your first motor](docs/FirstMotor.md), in English and German, leads from the plug of the ESC (electronic speed
+  controller) to the first throttle, with pictures: no propeller, the red wire free, the battery on last and off first.
+- Documentation: MOTOR & ESC, SUPPLY, RECEIVER, LOGS and FILES in [Screens](docs/Screens-bench.md) and the pages on programming
+  ESCs and on receivers open with a numbered picture and the first steps. The details follow below.
+  `hardware/carrier/menu_pictures.py` and `start_pictures.py` draw the pictures.
+- Documentation: the [module overview](docs/Nodes.md) opens with a table of what each module is good for and one procedure to
+  connect any of them. The page of each module opens with what it needs, how to connect it once and the first use. The SETUP
+  page says tile by tile what a beginner has to change.
+- Documentation: [Problems and solutions](docs/Problems.md) begins with five problems of a first start. 106, 107 and 108 are new:
+  nothing moves at the servo port, nothing moves at the programming port, the panel stays dark.
+- Web help: the pages of the menu, SERVO and SUPPLY begin with plain steps.
+- Documentation: the [model page](docs/Planes.md) names the places of J1 and says that the automatic test does not run there. The
+  SETUP page names the third INA228 source, SERVO NODE.
+- Documentation: [Your first servo](docs/FirstServo.md), in English and German, leads a beginner to the first movement: the
+  servo port (J2) prepared once, a servo plugged in, moved on LIVE and switched off in 8 steps, then SWEEP and a load test with
+  a bottle of water. Each step on the panel has a picture with numbers. Home, the sidebar, the README and
+  [Build the RCbench](docs/BuildBench.md) link to it. `hardware/carrier/first_servo_pictures.py` draws the pictures on the
+  panel's rendered screens.
+- Documentation: [Servo](docs/Servo.md) gives each connector one purpose: the servo port (J2) moves and tests servos, the
+  programming port (J1) changes what is stored in them. The first pictures show both on the closed case and which wire goes
+  where. The page lists every tile of the SERVO page with a picture, what it is for and its connector. The angle node, RUDDER
+  AUTO, the servo node, the labels and the scanner follow as extras.
+- Documentation: the forewords of the [KST and Chaservo](docs/ServoProgrammer.md) and the [Hitec](docs/HitecProgrammer.md)
+  programmer show a servo plugged into the programming port (J1), signal wire on top.
+- Documentation: the pictures of the open case, its parts, the carrier and the voltage check name the connectors servo port (J2)
+  and programming port (J1). In the case J2 stands left of J1, as seen from the front, and no arrow of a label crosses another.
 - Documentation: the page or section of each menu starts with a foreword for beginners, in English and German: what the menu is
-  for, what it needs, the first choice and a link to the first step. [Servo](docs/Servo.md) explains J1 (fixed 5V, quick test
-  and programming) and J2 (1V to about 14V, 3A), the two settings J2 needs once, and the first movement on LIVE. The German
-  forewords give the meaning of ARM, DISARM and SAFE in brackets.
+  for, what it needs, the first choice and a link to the first step. The German forewords give the meaning of ARM, DISARM and
+  SAFE in brackets.
 - Documentation: [Build the RCbench](docs/BuildBench.md), [Build the carrier](docs/BuildCarrier.md) and the README of the
   mechanical models say how the panel goes into the case: cut off its ON OFF switch, tilt it about 30 degrees, put the long side
   with the ribbon cables into the recess at the wall of the STOP button, lower the other side. A picture numbers the 3 steps.
