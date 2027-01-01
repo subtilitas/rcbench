@@ -5,8 +5,7 @@
 > **Werbung.** Die Verweise auf Amazon.de auf dieser Seite sind Affiliate-Verweise
 > und mit *Anzeige* gekennzeichnet. Als Amazon-Partner verdiene ich an
 > qualifizierten Verkäufen: Der Autor des Projekts, Julian Wingert, erhält von
-> Amazon eine Provision, wenn du über einen davon kaufst. Der Preis
-> bleibt für dich gleich.
+> Amazon eine Provision, wenn du über einen davon kaufst.
 
 Hier findest du die Teile für die RCbench und wo du sie bekommst. Zu jedem Teil
 steht, was es macht und worauf du beim Kauf achtest. Du kannst alles auch woanders kaufen.

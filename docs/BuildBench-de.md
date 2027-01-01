@@ -25,7 +25,7 @@ Einzelheiten zum Nachschlagen stehen auf der Seite
 
 Die Angebote, die geprüft sind und passen, sind auf der Seite
 [Teile bei Amazon.de](AmazonParts-de.md) direkt verlinkt. Anzeige: Der Autor des
-Projekts bekommt eine Provision, für dich bleibt der Preis gleich.
+Projekts bekommt eine Provision.
 
 Einzelheiten: [Teile](BuildCarrier-de.md#teile),
 [Werkzeug](BuildCarrier-de.md#werkzeug)
