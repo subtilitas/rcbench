@@ -40,6 +40,7 @@
 #include "sim_plane.h"
 #include "sim_real.h"
 #include "sim_routes.h"
+#include "sim_scroll.h"
 #include "sim_supply.h"
 #include "splash_screen.h"
 #include "stop_hold.h"
@@ -270,6 +271,20 @@ SIM_EXPORT void sim_touch(int type, int id, int x, int y)
         evt.flags |= (uint8_t)TOUCH_FLAG_STOP_LATCHED;
     }
     touch_put(&evt);
+}
+
+/**
+ * @brief A turn of the mouse wheel at a point, in panel pixels.  A touch in
+ *        the queue was made on the list as it stands: the list holds still
+ *        until the screen has it.
+ * @param x  the column
+ * @param y  the line
+ * @param px how far the content moves up; negative down
+ * @return 1 when something there scrolls, 0 where nothing does
+ */
+SIM_EXPORT int sim_wheel(int x, int y, double px)
+{
+    return sim_scroll(x, y, s_touch_count > 0 ? 0.0 : px, s_frame_ms) ? 1 : 0;
 }
 
 /** @brief The control passes due by @p now, one each SIM_CONTROL_PERIOD_MS. */

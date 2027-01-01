@@ -116,6 +116,9 @@ SOURCES+=(
     web/panel-sim/sim_plane.c
     web/panel-sim/sim_real.c
     web/panel-sim/sim_routes.c
+    web/panel-sim/sim_scroll.c
+    web/panel-sim/sim_scroll_files.c
+    web/panel-sim/sim_scroll_logs.c
     web/panel-sim/sim_main.c
 )
 
@@ -155,7 +158,7 @@ emcc -O2 "${BROWSERS[@]}" "$OBJ"/*.o -o "$OUT/sim.js" -lm \
     -sSTACK_SIZE=1MB \
     -sINITIAL_MEMORY=64MB \
     -sALLOW_MEMORY_GROWTH=0 \
-    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_frame,_sim_paint,_sim_rgba,_sim_set_lang,_sim_lang,_sim_routes,_sim_route,_sim_route_label,_sim_go,_sim_start,_sim_where,_sim_real,_sim_state \
+    -sEXPORTED_FUNCTIONS=_sim_init,_sim_touch,_sim_wheel,_sim_frame,_sim_paint,_sim_rgba,_sim_set_lang,_sim_lang,_sim_routes,_sim_route,_sim_route_label,_sim_go,_sim_start,_sim_where,_sim_real,_sim_state \
     -sEXPORTED_RUNTIME_METHODS=HEAPU8,ccall,UTF8ToString
 cp "$HERE/index.html" "$OUT/index.html"
 end=$(date +%s)

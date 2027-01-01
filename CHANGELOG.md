@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Browser bench: the mouse wheel and two fingers on a trackpad scroll the list under the pointer, in the settings lists,
+  LOGS, FILES, the text viewer and ABOUT, and turn the pages of the "?" guide. No value changes. Where the panel has no
+  list, the web page scrolls. A line on the page tells mouse users how to scroll.
 - Documentation: [A 4S LiPo as the input](docs/Carrier.md#a-4s-lipo-as-the-input) says that the USB-C board passes the pack's
   voltage on without a limit, measured on one board, and asks for a 5A fuse in the battery cable.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
