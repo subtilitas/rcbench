@@ -236,6 +236,8 @@ set(SRCS
     setup/sbk_screen.c
     setup/sbk_draw.c
     setup/sbk_rows.c
+    setup/fmt_screen.c
+    setup/fmt_draw.c
     setup/settings_panes.c
     setup/sensors_rows.c
     setup/sensors_watch.c

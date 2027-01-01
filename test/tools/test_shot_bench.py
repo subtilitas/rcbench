@@ -39,7 +39,7 @@ def test_a_screenshot_waits_for_every_programmers_file():
     """
     main = REPO / "firmware/panel/main"
     shot = (main / "panel_shot.c").read_text(encoding="utf-8")
-    assert re.search(r"\.card_job_out =\s+prog_card_busy\(\) \|\|", shot)
+    assert re.search(r"\.card_job_out =\s+panel_prog_card_busy\(\) \|\|", shot)
     assert "return PROG_FAMILIES(PROG_CARD_OUT) false;" in shot
     text = "".join((main / name).read_text(encoding="utf-8") for name in (
         "panel_card.c", "hitec_files.c", "panel_esc_card.c"))

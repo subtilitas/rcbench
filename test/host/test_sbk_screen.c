@@ -154,7 +154,7 @@ static void open_card_list(void)
     touch_event_t e = { .type = TOUCH_EVENT_DOWN,
                         .point = { .id = 1, .x = 300, .y = 400 } };
     ui_router_event(&e);
-    for (int y = 390; y >= 250; y -= 10) {
+    for (int y = 390; y >= 120; y -= 10) {
         e.type = TOUCH_EVENT_MOVE;
         e.point.y = (int16_t)y;
         ui_router_event(&e);
@@ -163,11 +163,11 @@ static void open_card_list(void)
     ui_router_event(&e);
 }
 
-/** @brief SD CARD's row @p i of the backup's two, panel coordinates. */
+/** @brief SD CARD's row @p i of the backup's two, before FORMAT CARD. */
 static void tap_card_row(int i)
 {
-    const int rows = settings_screen_rows(SET_CAT_CARD);
-    const gfx_rect_t r = settings_screen_row_rect(rows - SBK_SETUP_ROWS + i);
+    const int first = settings_screen_rows(SET_CAT_CARD) - 1 - SBK_SETUP_ROWS;
+    const gfx_rect_t r = settings_screen_row_rect(first + i);
     tap(r.x + r.w / 3, UI_BAND_H + r.y + r.h / 2);
 }
 
@@ -194,7 +194,7 @@ TEST_CASE(save_settings_writes_the_stored_settings_and_says_so)
     start(false, true);
     settle();
     open_card_list();
-    CHECK_EQ(settings_screen_rows(SET_CAT_CARD), 7);
+    CHECK_EQ(settings_screen_rows(SET_CAT_CARD), 8);
     CHECK_STR_EQ(row_value(0), "");
     tap_card_row(0);
     CHECK_STR_EQ(row_value(0), "WRITING");

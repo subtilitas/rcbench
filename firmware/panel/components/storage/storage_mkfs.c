@@ -22,9 +22,8 @@
 /** @brief The data area's boundary on a larger card, sectors: 4MiB. */
 #define ALIGN_LARGE 8192u
 
-/** @brief The disk f_mkfs() writes to and how far it is.  One format runs
- *         at a time, under storage_format_begin(). */
-static struct {
+/** @brief The disk f_mkfs() writes to and how far it is. */
+typedef struct {
     const storage_disk_t *disk;  /**< the disk                            */
     bool     dry;                /**< count only                          */
     bool     failed;             /**< a write failed: no further one      */
@@ -33,7 +32,11 @@ static struct {
     /** @brief The caller's progress. */
     void   (*progress)(uint32_t done, uint32_t total, void *ctx);
     void    *ctx;                /**< its context                         */
-} m;
+} mkfs_run_t;
+
+/** @brief The format under way: one runs at a time, under
+ *         storage_format_begin(). */
+static mkfs_run_t m;
 
 /** @brief ff_diskio_impl_t init and status: the disk is ready.
  *  @param pdrv unused @return 0 */
@@ -65,7 +68,7 @@ static DRESULT mk_read(unsigned char pdrv, unsigned char *buff,
 /**
  * @brief ff_diskio_impl_t write: counted, or written and counted.
  * @param pdrv   unused
- * @param buff   the bytes
+ * @param buff   what is written, whole sectors
  * @param sector the first sector
  * @param count  how many
  * @return RES_OK, or RES_ERROR from the first failed write on

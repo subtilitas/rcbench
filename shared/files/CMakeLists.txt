@@ -11,7 +11,7 @@
 # rename left of a plane's folder (fm_ren.c), and the
 # runner of the FILES screen's requests on the card's task (fm_req.c).
 # png_enc.c encodes a picture row by row and shot_file.c writes it as a
-# screenshot.  Nothing here draws or reaches a card: the panel supplies the card
+# screenshot.  card_fmt.c holds FORMAT CARD's rules.  Nothing here draws or reaches a card: the panel supplies the card
 # (firmware/panel), the host suite a card in memory that fails on request.
 set(SRCS
     text_buf.c
@@ -26,6 +26,7 @@ set(SRCS
     fm_req.c
     png_enc.c
     shot_file.c
+    card_fmt.c
 )
 
 if(ESP_PLATFORM)

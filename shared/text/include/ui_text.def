@@ -2292,6 +2292,144 @@ UI_TEXT(SBK_V_FULL, 20,
 UI_TEXT(SBK_V_FAILED, 20,
     "FAILED, CODE %u",
     "FEHLER, CODE %u")
+/* FORMAT CARD (fmt_draw.c), from SETUP > SD CARD's last row.  Left, the head
+ * line in 53 cells of the body face, the counts' labels in 40; the notes
+ * wrapped in 64 cells of the label face; how a format ended wrapped in 53
+ * cells of the body face.  Right, the reasons wrapped in 32 cells of the
+ * label face, up to 6 lines, and the buttons' labels in 38 cells of 8 x 16. */
+UI_TEXT(FMT_TITLE, 0,
+    "FORMAT CARD",
+    "KARTE FORMATIEREN")
+UI_TEXT(FMT_ROW, 0,
+    "Format card",
+    "Karte formatieren")
+UI_TEXT(FMT_ROW_HELP, 0,
+    "Erases the card, also one the panel cannot read",
+    "Löscht die Karte, auch eine, die das Panel nicht lesen kann")
+UI_TEXT(FMT_HEAD_COUNTING, 53,
+    "Reading what is on the card ...",
+    "Das Panel liest, was auf der Karte ist ...")
+UI_TEXT(FMT_HEAD_ERASES, 0,
+    "Formatting erases everything on this card:",
+    "Formatieren löscht alles auf dieser Karte:")
+UI_TEXT(FMT_HEAD_NO_CARD, 53,
+    "No card: insert one, then tap RESCAN.",
+    "Keine Karte: Lege eine ein, tippe AKTUALISIEREN.")
+UI_TEXT(FMT_HEAD_UNKNOWN, 0,
+    "The panel cannot read this card.",
+    "Das Panel kann diese Karte nicht lesen.")
+UI_TEXT(FMT_HEAD_NO_START, 53,
+    "This card does not start: use another card.",
+    "Diese Karte startet nicht: Nimm eine andere.")
+UI_TEXT(FMT_NOTE_UNKNOWN, 0,
+    "So the panel cannot say what is on it. A computer may still read it. Formatting erases everything on it.",
+    "Darum kann es nicht sagen, was darauf ist. Vielleicht liest ein Computer sie noch. Formatieren löscht alles darauf.")
+UI_TEXT(FMT_L_SERVOS, 0,
+    "Labelled servos",
+    "Servos mit Etikett")
+UI_TEXT(FMT_L_PLANES, 0,
+    "Saved planes",
+    "Gespeicherte Modelle")
+UI_TEXT(FMT_L_LOGS, 0,
+    "Logs",
+    "Logs")
+UI_TEXT(FMT_L_BACKUPS, 0,
+    "Backups of servos and ESCs",
+    "Backups von Servos und ESCs")
+UI_TEXT(FMT_L_PRINTERS, 0,
+    "Printer files",
+    "Druckerdateien")
+UI_TEXT(FMT_L_FILES, 0,
+    "All files",
+    "Alle Dateien")
+UI_TEXT(FMT_PARTIAL, 128,
+    "Some folders could not be read: there is more on the card than these numbers say.",
+    "Einige Ordner waren nicht lesbar: Auf der Karte ist mehr, als die Zahlen sagen.")
+UI_TEXT(FMT_NOTE_DOWNLOAD, 0,
+    "To keep the files, download the whole card first: one ZIP file, about %lumin by Wi-Fi.",
+    "Willst du die Dateien behalten, lade erst die ganze Karte herunter: eine ZIP-Datei, etwa %lumin über WLAN.")
+UI_TEXT(FMT_NOTE_KEEPS, 0,
+    "The panel keeps its settings and saves them to the new card.",
+    "Das Panel behält seine Einstellungen und sichert sie auf die neue Karte.")
+UI_TEXT(FMT_NOTE_SERVO, 0,
+    "The servo labels go on counting after %s.",
+    "Die Servo-Etiketten zählen nach %s weiter.")
+UI_TEXT(FMT_NOTE_BECOMES, 0,
+    "New format: %s.",
+    "Neues Format: %s.")
+UI_TEXT(FMT_WHY_SUPPLY, 192,
+    "A supply is on: switch it off first.",
+    "Ein Netzteil ist eingeschaltet: Schalte es erst aus.")
+UI_TEXT(FMT_WHY_RUN, 192,
+    "A run is being logged: end it first.",
+    "Ein Lauf wird aufgezeichnet: Beende ihn erst.")
+UI_TEXT(FMT_WHY_PROGRAMMER, 192,
+    "A servo or ESC programmer is open: close it first.",
+    "Ein Servo- oder ESC-Programmer ist offen: Schließe ihn erst.")
+UI_TEXT(FMT_WHY_UPDATE, 192,
+    "An update is running: wait until it ends.",
+    "Ein Update läuft: Warte, bis es fertig ist.")
+UI_TEXT(FMT_WHY_JOB, 192,
+    "Files are being written to the card: wait until that ends.",
+    "Dateien werden auf die Karte geschrieben: Warte, bis das fertig ist.")
+UI_TEXT(FMT_WHY_HELD, 0,
+    "A file of the card is open, as in a download in the browser: wait until it ends.",
+    "Eine Datei der Karte ist offen, etwa ein Download im Browser: Warte, bis er fertig ist.")
+UI_TEXT(FMT_WIFI, 0,
+    "WI-FI: DOWNLOAD FIRST",
+    "WI-FI: ERST HERUNTERLADEN")
+UI_TEXT(FMT_AGAIN, 0,
+    "RESCAN",
+    "AKTUALISIEREN")
+UI_TEXT(FMT_HOLD, 0,
+    "HOLD 2s TO FORMAT",
+    "2s HALTEN ZUM FORMATIEREN")
+UI_TEXT(FMT_RUN_HEAD, 0,
+    "Formatting the card ...",
+    "Karte wird formatiert ...")
+UI_TEXT(FMT_RUN_KEEP, 0,
+    "Leave the card in and the panel switched on.",
+    "Lass die Karte stecken und das Panel eingeschaltet.")
+UI_TEXT(FMT_DONE, 0,
+    "Formatted: %s, %s",
+    "Formatiert: %s, %s")
+UI_TEXT(FMT_DONE_NOTE, 0,
+    "The card is empty: the folders for the logs and the panel's settings are on it.",
+    "Die Karte ist leer: Darauf sind die Ordner für die Logs und die Einstellungen des Panels.")
+UI_TEXT(FMT_DONE_PRINTERS, 0,
+    "UPDATES in SETUP fetches the printer files again.",
+    "UPDATES in SETUP holt die Druckerdateien wieder.")
+/* How a format ended, by card_fmt_code_t: up to 4 lines. */
+UI_TEXT(FMT_END_IN_USE, 212,
+    "Not formatted: a file of the card was open. Nothing is erased. Wait, then tap RESCAN.",
+    "Nicht formatiert: Eine Datei der Karte war offen. Nichts ist gelöscht. Warte, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_REFUSED, 212,
+    "Not formatted: the bench was in use. Nothing is erased. Switch everything off, then tap RESCAN.",
+    "Nicht formatiert: Der Prüfstand war in Betrieb. Nichts ist gelöscht. Schalte alles aus, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_GONE, 212,
+    "Not formatted: no card answers. Insert it again, then tap RESCAN.",
+    "Nicht formatiert: Keine Karte antwortet. Lege sie neu ein, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_CHANGED, 212,
+    "Not formatted: this is another card. Nothing is erased. Tap RESCAN to see what is on it.",
+    "Nicht formatiert: Das ist eine andere Karte. Nichts ist gelöscht. Tippe auf AKTUALISIEREN, um zu sehen, was darauf ist.")
+UI_TEXT(FMT_END_SIZE, 212,
+    "Not formatted: the panel formats cards of 32MB to 2TB. Use another card.",
+    "Nicht formatiert: Das Panel formatiert Karten von 32MB bis 2TB. Nimm eine andere Karte.")
+UI_TEXT(FMT_END_MEMORY, 212,
+    "Not formatted: the panel has no memory left. Nothing is erased. Restart the panel.",
+    "Nicht formatiert: Das Panel hat keinen Speicher frei. Nichts ist gelöscht. Starte das Panel neu.")
+UI_TEXT(FMT_END_PROTECTED, 212,
+    "Not formatted: the card takes no writes. Its files are still on it. Copy them, then use another card.",
+    "Nicht formatiert: Die Karte nimmt nichts mehr an. Ihre Dateien sind noch da. Kopiere sie, dann nimm eine andere Karte.")
+UI_TEXT(FMT_END_WRITE, 0,
+    "Stopped: a write failed or the card was taken out. The card is erased and not formatted. Insert it, tap RESCAN, then format it again.",
+    "Abgebrochen: Ein Schreiben schlug fehl oder die Karte wurde entnommen. Sie ist gelöscht und nicht formatiert. Lege sie ein, tippe auf AKTUALISIEREN und formatiere sie noch einmal.")
+UI_TEXT(FMT_END_BAD, 212,
+    "The card is formatted and still does not work. Use another card.",
+    "Die Karte ist formatiert und funktioniert trotzdem nicht. Nimm eine andere Karte.")
+UI_TEXT(FMT_END_CODE, 0,
+    "Code %u",
+    "Code %u")
 /* LOAD SETTINGS (sbk_draw.c): left, the head line in 53 cells of the body
  * face and each file's line in 64 cells of the label face; the notes under
  * the files and the result's lines in 64 cells of the label face.  Right,
@@ -11338,6 +11476,9 @@ UI_TEXT(HOLD_HINT_DOWNLOAD, 94,
 UI_TEXT(HOLD_HINT_SBK_LOAD, 94,
     "Hold 2s to load the settings file.",
     "Halte 2s, um die Einstellungsdatei zu laden.")
+UI_TEXT(HOLD_HINT_FMT, 94,
+    "Hold 2s to erase and format the card.",
+    "Halte 2s, um die Karte zu löschen und zu formatieren.")
 UI_TEXT(HOLD_HINT_SNODE_PAIR, 94,
     "Hold 2s to pair.",
     "Halte 2s, um zu koppeln.")

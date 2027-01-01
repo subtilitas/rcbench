@@ -972,6 +972,7 @@ DISARM, OUTPUT OFF or a CONNECT that switches no supply, never carries it.
 | HOLD 2s TO LEAVE WITHOUT WRITING on the KST and HITEC programmers | `Hold 2s to leave without writing the edits.` |
 | HOLD 2s: MOVE on the Hitec programmer's MOVE SERVO page | `Hold 2s to move the servo.` |
 | HOLD 2s TO LOAD | `Hold 2s to load.` |
+| HOLD 2s TO FORMAT on FORMAT CARD | `Hold 2s to erase and format the card.` |
 | HOLD 2s TO RELEASE | `Hold 2s to release the port.` |
 | HOLD 2s TO REPAIR | `Hold 2s to repair.` |
 | HOLD 2s: RUN on a stick run's warning | `Hold 2s to run.` |
@@ -1062,7 +1063,7 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; the word of a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
-| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off, destroys data or raises a live voltage (APPLY of HV SERVOS ONLY while the output is on, with the bolt before its word; LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE, HOLD 2s TO FORMAT; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off, destroys data or raises a live voltage (APPLY of HV SERVOS ONLY while the output is on, with the bolt before its word; LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
 | Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
 | Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
@@ -1152,7 +1153,7 @@ BACK stands where the page has room for it:
 | Page | BACK |
 | --- | --- |
 | LOGS' import view, plot and table, ABOUT | bottom left |
-| UPDATES' SINGLE UPDATES and the wireless devices' page, BACKUP, SETUP CODE | bottom right: the footer's left slot holds the page's name, the right column its keys |
+| UPDATES' SINGLE UPDATES and the wireless devices' page, BACKUP, FORMAT CARD, SETUP CODE | bottom right: the footer's left slot holds the page's name, the right column its keys |
 | ESC STICK, ESC wire, YGE | top left, before the page's name or its tabs |
 | SERVO NODE's channel | in the right card, BACK TO CHANNELS |
 

@@ -31,7 +31,7 @@ typedef struct {
     /**
      * @brief Write @p n sectors.
      * @param ctx  @p ctx of the disk
-     * @param from the bytes
+     * @param from what is written, whole sectors
      * @param at   the first
      * @param n    how many
      * @return true when the disk took all

@@ -288,7 +288,7 @@ TEST_CASE(the_screens_of_setups_tiles_name_it_as_their_parent)
 static const ui_screen_id_t k_pressed[] = {
     SCREEN_OVERVIEW, SCREEN_OUTPUTS, SCREEN_WIFI, SCREEN_UPDATE,
     SCREEN_UPDATES, SCREEN_UPD_REMIND, SCREEN_WL_SEARCH, SCREEN_SET_LOAD,
-    SCREEN_SCAN_CODE, SCREEN_ABOUT, SCREEN_IOMCU, SCREEN_BOARD_ASK,
+    SCREEN_SET_FMT, SCREEN_SCAN_CODE, SCREEN_ABOUT, SCREEN_IOMCU, SCREEN_BOARD_ASK,
 };
 
 /* PANEL UPDATE asks whether an unsigned image is to be written: CANCEL, and

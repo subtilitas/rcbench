@@ -1,6 +1,6 @@
 ---
 screen: none
-title: Sicherung der Einstellungen
+title: Sicherung und Formatieren der Karte
 order: 61
 ---
 
@@ -10,7 +10,7 @@ Das Panel hält seine Einstellungen im NVS (non-volatile storage) seines eigenen
 
 ## Einstellungen sichern und Einstellungen laden
 
-Die letzten beiden Zeilen von [SETUP > SD CARD](setup.md#sd-card):
+Zwei Zeilen am Ende von [SETUP > SD CARD](setup.md#sd-card):
 
 ![SD CARD am Ende der Liste](view:setup-card-backup)
 
@@ -72,6 +72,27 @@ Das WLAN-Heimnetz und sein Passwort, HOTSPOT-PASSWORT und ZUGANGSCODE bleiben dr
 | `end` | die letzte Zeile |
 
 Eine Zeile je Einstellung, `<Schlüssel> = <Wert>`; `#` beginnt einen Kommentar. Eine Zahl wie geschrieben, ein Schalter und eine Auswahl mit dem englischen Wort, das die Datei schreibt, ein Text in doppelten Anführungszeichen. Behalte die letzte Zeile, `end`.
+
+## Karte formatieren
+
+Die letzte Zeile von [SETUP > SD CARD](setup.md#sd-card) löscht die Karte und gibt ihr ein neues Dateisystem: bis 32GB FAT32, ab 64GB exFAT. Eine Karte bis 2GB bekommt FAT16.
+
+![KARTE FORMATIEREN mit dem, was auf der Karte ist](view:setup-format)
+
+1. Lies, was auf der Karte ist. Eine Karte, die das Panel nicht lesen kann, zeigt keine Zahlen.
+2. Willst du die Dateien behalten, tippe auf WI-FI: ERST HERUNTERLADEN und lade die ganze Karte als eine ZIP-Datei herunter.
+3. Halte 2s HALTEN ZUM FORMATIEREN 2s lang. Loslassen vor 2s löscht nichts.
+4. Lass die Karte stecken und das Panel eingeschaltet, bis `Formatiert:` erscheint.
+
+Die Zeile über den Tasten sagt, warum die Taste keinen Druck nimmt: SERVO oder MOTOR EIN, ein eingeschaltetes Netzteil, ein Lauf, der aufgezeichnet wird, eine offene Programmierung, ein Update, eine Datei, die gerade geschrieben wird, oder ein offener Download.
+
+![Ein Download sperrt die Taste](view:setup-format-held)
+
+Die Einstellungen des Panels und die Zählung der Servo-Etiketten bleiben. SETUP > UPDATES holt die Druckerdateien wieder. Die alten Dateien werden nicht überschrieben: Ein Programm zur Wiederherstellung findet sie vielleicht noch.
+
+![Ein Schreiben schlug fehl](view:setup-format-failed)
+
+Nach `Abgebrochen:` ist die Karte gelöscht und nicht formatiert. Lege sie ein, tippe auf AKTUALISIEREN und formatiere sie noch einmal. Kommt dieselbe Meldung wieder, nimm eine andere Karte.
 
 ## Verwandte Seiten
 

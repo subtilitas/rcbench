@@ -319,10 +319,7 @@ static bool node_busy(void)
            || servo_node_runs_running();
 }
 
-/** @brief Whether a programmer's file request is out: a screenshot waits for
- *         the card.
- *  @return true while one is */
-static bool prog_card_busy(void)
+bool panel_prog_card_busy(void)
 {
 /// @cond X_MACRO
 #define PROG_CARD_OUT(name, NAME, panel, kind, wait) name##_card_busy() ||
@@ -350,7 +347,8 @@ void panel_shot_frame(const panel_shot_in_t *in, shot_facts_t *facts)
         .node_busy = node_busy(),
         .hitec_holds = ((drive >> DRIVE_HELD_SHIFT) & 0xFu) != 0u,
         .card_job_out =
-            prog_card_busy() || panel_sbk_busy() || panel_plane_busy(),
+            panel_prog_card_busy() || panel_sbk_busy()
+                || panel_plane_busy(),
         .testing = atomic_load(&s_servo_testing),
         .cu_active = in->cu_active,
         .update_busy = panel_update_busy(),

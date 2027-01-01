@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "files_screen.h"
@@ -20,6 +21,25 @@
  * Constant.
  */
 extern const files_io_t k_files_io;
+
+/**
+ * @brief A job of another screen on cardjob, under the card's job lock.
+ * @param chunk cardjob's buffer, internal and DMA-capable (direct memory
+ *              access)
+ * @param size  its bytes, FM_CHUNK
+ * @param ctx   the caller's context
+ */
+typedef void (*panel_files_job_t)(uint8_t *chunk, size_t size, void *ctx);
+
+/**
+ * @brief Run @p job on cardjob; k_files_io's idle() says when it has ended.
+ *        Render task.
+ * @param job the job
+ * @param ctx handed to it
+ * @return false with a request of FILES or another job under way, or
+ *         without the task
+ */
+bool panel_files_run(panel_files_job_t job, void *ctx);
 
 /**
  * @brief The card as FILES' core sees it (fm_io.h), for the Wi-Fi page's

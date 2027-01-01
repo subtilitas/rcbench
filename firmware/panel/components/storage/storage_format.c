@@ -26,7 +26,7 @@ static const char *TAG = "storage";
 /**
  * @brief Take @p n bytes into an FNV-1a hash (Fowler, Noll, Vo).
  * @param h the hash so far
- * @param p the bytes
+ * @param p the bytes, first one first
  * @param n how many
  * @return the hash
  */
@@ -51,7 +51,7 @@ uint32_t storage_key_of(const sdmmc_card_t *card)
 
 /**
  * @brief storage_disk_t read: the started card.
- * @param ctx the sdmmc_card_t
+ * @param ctx the started card, an sdmmc_card_t
  * @param to  takes the sectors
  * @param at  the first
  * @param n   how many
@@ -64,8 +64,8 @@ static bool card_get(void *ctx, uint8_t *to, uint32_t at, uint32_t n)
 
 /**
  * @brief storage_disk_t write: the started card.
- * @param ctx  the sdmmc_card_t
- * @param from the bytes
+ * @param ctx  the started card, an sdmmc_card_t
+ * @param from what is written, DMA-capable
  * @param at   the first sector
  * @param n    how many
  * @return true when the card took all

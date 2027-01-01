@@ -61,6 +61,7 @@
 #include "render_rxbus.h"
 #include "render_scanner.h"
 #include "render_plane.h"
+#include "render_fmt.h"
 #include "render_sbk.h"
 #include "render_outputs.h"
 #include "render_rudder.h"
@@ -3122,6 +3123,7 @@ static ui_screen_id_t id_of(const char *name)
         { "upd-remind", SCREEN_UPD_REMIND },
         { "layout",     SCREEN_LAYOUT },
         { "set-load",   SCREEN_SET_LOAD },
+        { "set-fmt",    SCREEN_SET_FMT },
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
@@ -7531,6 +7533,7 @@ int main(int argc, char **argv)
     render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
+    render_fmt_pose(view);
     render_plane_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */
     if (render_help_view(shot_view)) {

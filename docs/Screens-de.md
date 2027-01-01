@@ -1042,6 +1042,7 @@ NETZTEIL AUS oder ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 | 2s HALTEN: OHNE SCHREIBEN VERLASSEN in den Programmierern für KST und HITEC | `Halte 2s, um ohne Schreiben der Änderungen zu verlassen.` |
 | 2s HALTEN: BEWEGEN auf der Seite SERVO BEWEGEN der Hitec-Programmierung | `Halte 2s, um das Servo zu bewegen.` |
 | 2s HALTEN ZUM LADEN | `Halte 2s, um zu laden.` |
+| 2s HALTEN ZUM FORMATIEREN auf KARTE FORMATIEREN | `Halte 2s, um die Karte zu löschen und zu formatieren.` |
 | 2s HALTEN ZUM FREIGEBEN auf PORT FREIGEBEN | `Halte 2s, um den Port freizugeben.` |
 | 2s HALTEN ZUM REPARIEREN | `Halte 2s, um zu reparieren.` |
 | 2s HALTEN: STARTEN in der Warnung eines Stick-Laufs | `Halte 2s, um zu starten.` |
@@ -1137,7 +1138,7 @@ ab. Keine voll rote Taste startet, speichert, löscht, verlässt oder bestätigt
 | Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf MODELL, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; das Wort eines gewählten Reiters cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Modells | neutral, die Beschriftung rot | - | - | grau |
-| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet, Daten löscht oder eine anliegende Spannung erhöht (ÜBERNEHMEN von NUR HV-SERVOS bei eingeschaltetem Ausgang, mit dem Blitz vor seinem Wort; VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
+| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, 2s HALTEN ZUM FORMATIEREN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet, Daten löscht oder eine anliegende Spannung erhöht (ÜBERNEHMEN von NUR HV-SERVOS bei eingeschaltetem Ausgang, mit dem Blitz vor seinem Wort; VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
 | Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
 | Öffnet eine Rückfrage | n WERTE SCHREIBEN und BACKUP ZURÜCKSPIELEN der ESC-Leitung | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | Handgriff | MANUELLER EINGRIFF NÖTIG und das Schild MANUELL auf ESC STICK, ALLE HANDGRIFFE vor einem Lauf, bis sie gelesen sind | bernstein (`UI_C_WARN_FILL`): am ESC ist Handarbeit nötig | - | - | - |
@@ -1230,7 +1231,7 @@ ZURÜCK steht dort, wo die Seite Platz dafür hat:
 | Seite | ZURÜCK |
 | --- | --- |
 | Importansicht, Grafik und Tabelle von LOGS, ABOUT | unten links |
-| EINZELNE UPDATES und die Seite der Funkgeräte von UPDATES, BACKUP, SETUP CODE | unten rechts: Der linke Platz der Fußleiste trägt den Namen der Seite, die rechte Spalte ihre Tasten |
+| EINZELNE UPDATES und die Seite der Funkgeräte von UPDATES, BACKUP, KARTE FORMATIEREN, SETUP CODE | unten rechts: Der linke Platz der Fußleiste trägt den Namen der Seite, die rechte Spalte ihre Tasten |
 | ESC STICK, ESC-Signalleitung, YGE | oben links, vor dem Namen der Seite oder ihren Reitern |
 | der Kanal von SERVO MODUL | im rechten Feld, ZURÜCK ZU KANÄLEN |
 

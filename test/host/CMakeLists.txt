@@ -362,6 +362,7 @@ foreach(suite
     can_timing
     can_txq
     can_watch
+    card_fmt
     card_tree
     carrier_rev
     carrier_rev_pins
@@ -482,6 +483,7 @@ foreach(suite
     fm_req
     fm_servo
     fm_tree
+    fmt_screen
     footer
     frame_watch
     frame_work
@@ -1758,6 +1760,12 @@ target_link_libraries(render_sbk_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_sbk_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
+# FORMAT CARD's views (render_fmt.c), compiled here for the same reason.
+add_library(render_fmt_views OBJECT render_fmt.c)
+target_link_libraries(render_fmt_views PRIVATE ${UNDER_TEST} rcbench_mstime)
+target_include_directories(render_fmt_views PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}" ${RCBENCH_UI_PRIVATE})
+target_compile_options(render_fmt_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
             render_plane_batch.c render_plane_file.c render_plane_sum.c
@@ -2163,7 +2171,7 @@ foreach(suite i2c_txq i2c_txq_calls i2c_txq_wire sense_txq sense_txq_svc)
 endforeach()
 # The file manager's suites, and the Wi-Fi page's file API's, run the
 # core over a card in memory.
-foreach(suite fm_tree fm_ops fm_servo fm_logname fm_recheck fm_match fm_req wa_api wa_api_file
+foreach(suite card_fmt fm_tree fm_ops fm_servo fm_logname fm_recheck fm_match fm_req wa_api wa_api_file
               wa_api_write shot_file la_fetch)
     target_sources(test_${suite} PRIVATE
                    "${CMAKE_CURRENT_SOURCE_DIR}/fm_fake.c")
@@ -2171,7 +2179,7 @@ endforeach()
 # FILES' suites run the screen over that card behind a card task on the
 # test's own thread (files_host_io.c), and reach its layout through
 # files_int.h.
-foreach(suite files_screen files_ops files_open files_layout files_view
+foreach(suite fmt_screen files_screen files_ops files_open files_layout files_view
               files_edit files_save files_changed files_rescan logs_strip
               help_files)
     target_sources(test_${suite} PRIVATE
@@ -2398,7 +2406,7 @@ target_include_directories(test_fm_name PRIVATE
 # settings suite finds it.
 foreach(suite settings settings_sbus settings_stall settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
               keypad_rows_setup
-              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states settings_sensors settings_rows settings_grid
+              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states fmt_screen settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
               wireless_printer_drv wireless_ang wireless_srv wireless_role iomcu_pins_gen iomcu_pins_rbmod iomcu_pins_rsn iomcu_pins_rsn9)
