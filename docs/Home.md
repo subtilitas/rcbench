@@ -150,6 +150,7 @@ way.
 | The pages that read and write an ESC's settings over its signal wire | [The ESC settings pages](LinkEsc.md) |
 | The pages that read and write the settings of a YGE ESC | [Programming for YGE ESCs](LinkYge.md) |
 | The pages that carry a receiver's bus | [Receiver bus on a programming port](LinkRx.md) |
+| The pages that read a telemetry sensor | [Telemetry sensor on a programming port](LinkTelemetry.md) |
 | The INA3221 current monitors' map and sample windows | [The INA3221 map and windows](LinkSensors.md) |
 | The IOmcu's command console on its USB serial port, a bench tool | [The bench console](BenchConsole.md) |
 | The IOmcu's logic analyser image and its captures | [The bench logic analyser](LogicAnalyser.md) |

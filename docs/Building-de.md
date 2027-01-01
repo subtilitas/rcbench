@@ -237,9 +237,9 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
-| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` | ja | ja | ja |
+| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` · `sport` · `btline` | ja | ja | ja |
 | `witmotion` · `la_sr` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` · `sport` · `btline` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | ja | | ja |

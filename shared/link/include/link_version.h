@@ -156,6 +156,10 @@
  * link_pages_board.h): the carrier's version, which decides the GPIO of each
  * programming port.  An older IOmcu refuses it with LINK_NACK_BAD_PAGE and
  * numbers its ports as V2 does; the panel does not ask it.
+ * From 4.63 BUSTEL_CTL and BUSTEL_DATA (0x4C, 0x4D, link_pages_bustel.h)
+ * poll a telemetry sensor on a programming port and hold its current and
+ * voltage; IDENTITY reports LINK_CAP_BUSTEL.  An older IOmcu refuses both
+ * with LINK_NACK_BAD_PAGE; the panel does not ask it.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -168,15 +172,16 @@
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 61, with the carrier's version
- *         (LINK_MINOR_BOARD_REV) after CRSF in RX_PASS
+/** @brief The minor this build speaks: 63, with the telemetry sensor
+ *         (LINK_MINOR_BUSTEL) after the carrier's version
+ *         (LINK_MINOR_BOARD_REV, 61), CRSF in RX_PASS
  *         (LINK_MINOR_RX_PASS_CRSF, 60), the frames decoded on the IOmcu
  *         (LINK_MINOR_RX_FRAMES, 59), the PPM bus in RX_PASS
  *         (LINK_MINOR_RX_PASS_PPM, 58), the PPM bus of RX_CTL
  *         (LINK_MINOR_RX_PPM, 57), the S.BUS scale (LINK_MINOR_SBUS_SCALE,
  *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
  *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 61u
+#define LINK_PROTOCOL_MINOR 63u
 
 /**
  * @brief The first minor that answers LINK_OP_READ_HELD.

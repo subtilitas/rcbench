@@ -235,9 +235,9 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
-| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` | yes | yes | yes |
+| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` · `sport` · `btline` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` · `sport` · `btline` | | | yes |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
 | `ncore` | | | yes |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | yes | | yes |

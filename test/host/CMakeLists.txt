@@ -365,6 +365,8 @@ foreach(suite
     btl_pio
     busfault_reconnect
     busfault_screen
+    bustel_port
+    bustel_read
     can_selftest
     can_timing
     can_txq

@@ -102,7 +102,7 @@ shared/logfile: card fault log servo
 shared/mstime: mstime
 shared/ncore: ncore
 shared/node_link: node port rio rnode servo srv
-shared/outputs: bind board chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
+shared/outputs: bind board bustel chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
 shared/plane: plane
 shared/prnfiles: prn
 shared/rsn9: rsn9

@@ -93,13 +93,13 @@ Danach folgt `err output full, N bytes dropped`.
 
 ```text
 > r 0x00 0 2
-data page=0x00 off=0 n=2: 0x0004 0x003D
+data page=0x00 off=0 n=2: 0x0004 0x003F
 > w 0x2A 4 1 5000 1000
 nack page=0x2A off=4: NOT_ARMED (5)
 ```
 
 Getippte Zeilen stehen hier nach `> `; die Konsole gibt keinen Prompt aus.
-Die erste Zeile liest die Protokollversion, 4.61. Die zweite ist das
+Die erste Zeile liest die Protokollversion, 4.63. Die zweite ist das
 Einschalten von SUPPLY mit 5000mV und 1000mA, abgewiesen, weil kein Panel
 einen Heartbeat sendet. Mit laufendem Panel wird dieselbe Zeile angenommen:
 
@@ -713,7 +713,7 @@ Die Befehle erreichen die Pages über `link_dev_apply()`. Eine Anfrage der Konso
 
 Beim Start des IOmcu wartet seine Ausgabe im 2.048-Byte-Puffer auf einen
 USB-Host oder ein Panel, bis zur Kapazität des Puffers. Die erste Zeile,
-`rcbench-iomcu: firmware 0.24.2-rc3, protocol 4.61`, nennt den Build und
+`rcbench-iomcu: firmware 0.24.2-rc3, protocol 4.63`, nennt den Build und
 wird einmal gesagt; die Zeile danach, `rcbench-iomcu: reset ...`, nennt die
 Startursache und wiederholt sich alle 3s; die Zeile danach, `rcbench-iomcu: boot ...`, nennt den Eintrag des
 Boot-ROM zu diesem Boot ([Bringup](Bringup-de.md#warum-der-iomcu-zuletzt-gestartet-ist)). Eine Zeile vom Panel wird vollständig verarbeitet, ohne eine

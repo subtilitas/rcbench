@@ -27,7 +27,7 @@ firmware/panel: firmware/panel/components/art_flash
     shared/node_link shared/outputs shared/plane shared/prnfiles shared/rxbus shared/safety
     shared/scanner shared/servo shared/settings shared/theme shared/touch
     shared/ui shared/webaccess
-firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
+firmware/iomcu: protocols/btline protocols/dshot protocols/escwire protocols/hitec
     protocols/i2c_txq protocols/kst protocols/la protocols/openyge
     protocols/passthru protocols/pdmini protocols/phase_tap protocols/ppm
     protocols/rxuart protocols/sbus shared/bench shared/can shared/fwupdate
@@ -101,10 +101,11 @@ shared/webaccess: shared/base shared/clock shared/files shared/fwupdate
 [code 4 | Outputs, updates, a plane's set-up; the rules every node shares | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen]
 shared/fwupdate: shared/base shared/link shared/safety
 shared/ncore: shared/dial
-shared/outputs: protocols/dshot protocols/escwire protocols/hitec protocols/kst
+shared/outputs: protocols/btline protocols/dshot protocols/escwire protocols/hitec protocols/kst
     protocols/la protocols/openyge protocols/passthru protocols/pdmini
-    protocols/phase_tap protocols/rxuart protocols/sbus shared/base
-    shared/bench shared/link shared/rxbus shared/sense shared/servo
+    protocols/phase_tap protocols/rxuart protocols/sbus protocols/sport
+    shared/base shared/bench shared/link shared/rxbus shared/sense
+    shared/servo
 shared/plane: protocols/bleuart shared/base shared/files shared/logfile
     shared/servo
 

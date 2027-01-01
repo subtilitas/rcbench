@@ -48,7 +48,8 @@ uint8_t ports_wire(void)
     wire_facts_t f[WIRE_COUNT];
 
     ports_facts(f);
-    return (uint8_t)(wire_pins(f) | rx_port_pin_mask(&s_rx_port));
+    return (uint8_t)(wire_pins(f) | rx_port_pin_mask(&s_rx_port)
+                     | bustel_port_pin_mask(&s_bustel));
 }
 
 void ports_exclusive(void)
@@ -72,6 +73,8 @@ void ports_exclusive(void)
          * all of them, so every other wire page refuses every port.  It
          * holds neither the SUPPLY page nor ARM. */
         .rx = rx_port_hold(&s_rx_port),
+        /* So does the telemetry sensor's page, on the same terms. */
+        .bustel = bustel_port_hold(&s_bustel),
         .update = update_hw_holds_arm(),
         .attach = s_supply_attach && !s_pd_open,
         .bec = rsn_esc_refused(),
@@ -83,6 +86,7 @@ void ports_exclusive(void)
 #undef PORT_OTHERS
 /// @endcond
     rx_port_other(&s_rx_port, wire_rx_others(f, &bench));
+    bustel_port_other(&s_bustel, wire_bustel_others(f, &bench));
 }
 
 void ports_armed(bool armed)

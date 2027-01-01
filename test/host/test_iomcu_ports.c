@@ -24,9 +24,11 @@
 
 #include <string.h>
 
+#include "bustel_port.h"
 #include "esc_port.h"
 #include "hitec_port.h"
 #include "kst_port.h"
+#include "link_pages_bustel.h"
 #include "link_pages_esc.h"
 #include "link_pages_hitec.h"
 #include "link_pages_kst.h"
@@ -50,6 +52,7 @@ static hitec_port_t  s_hitec;
 static esc_port_t    s_esc;
 static yge_port_t    s_yge;
 static rx_port_t     s_rx_port;
+static bustel_port_t s_bustel;
 static prog_port_t   s_prog;
 static tone_page_t   s_tone;
 static supply_page_t s_supply;
@@ -132,6 +135,7 @@ static void fresh(void)
     memset(&s_esc, 0, sizeof(s_esc));
     memset(&s_yge, 0, sizeof(s_yge));
     memset(&s_rx_port, 0, sizeof(s_rx_port));
+    memset(&s_bustel, 0, sizeof(s_bustel));
     memset(&s_prog, 0, sizeof(s_prog));
     memset(&s_tone, 0, sizeof(s_tone));
     memset(&s_supply, 0, sizeof(s_supply));
@@ -209,6 +213,14 @@ TEST_CASE(the_bench_reaches_every_familys_mask)
     ports_exclusive();
     CHECK(all_refused());
     CHECK_EQ(s_rx_port.other, 0u);
+    CHECK(s_bustel.other >= 0x10u);
+    /* The telemetry sensor's page holds one: the same, the other way. */
+    fresh();
+    s_bustel.state = (uint8_t)LINK_BT_IDLE;
+    ports_exclusive();
+    CHECK(all_refused());
+    CHECK(s_rx_port.other >= RX_PORT_OTHER_SERVO);
+    CHECK_EQ(s_bustel.other, 0u);
     /* A PD mini wiring saved and not attached: the ESC families. */
     fresh();
     s_supply_attach = true;
@@ -227,6 +239,7 @@ TEST_CASE(the_bench_reaches_every_familys_mask)
     CHECK_EQ(s_hitec.other, 0x04u);
     CHECK_EQ(s_yge.other, 0x04u);
     CHECK_EQ(s_rx_port.other, 0x04u);
+    CHECK_EQ(s_bustel.other, 0x04u);
     CHECK_EQ(s_esc.other, 0u);
     /* And a session on an output: the ESC wire's. */
     fresh();
@@ -251,6 +264,7 @@ TEST_CASE(a_session_reaches_the_others_and_freezes_what_it_needs_back)
         CHECK_EQ(s_esc.other != 0u, who != (unsigned)WIRE_ESC);
         CHECK_EQ(s_yge.other != 0u, who != (unsigned)WIRE_YGE);
         CHECK(s_rx_port.other != 0u);
+        CHECK(s_bustel.other != 0u);
         CHECK_EQ(s_prog.frozen, who == (unsigned)WIRE_ESC);
         CHECK_EQ(s_tone.frozen, who == (unsigned)WIRE_ESC);
         CHECK_EQ(s_supply.wire_frozen, esc);
@@ -275,6 +289,12 @@ TEST_CASE(a_session_reaches_the_others_and_freezes_what_it_needs_back)
     s_rx_port.port = 3u;
     s_rx_port.has_pin = true;
     CHECK_EQ(ports_wire(), 0x08u);
+    CHECK_EQ(ports_quiet(), 0u);
+    /* And the telemetry sensor's. */
+    fresh();
+    s_bustel.port = 2u;
+    s_bustel.has_pin = true;
+    CHECK_EQ(ports_wire(), 0x04u);
     CHECK_EQ(ports_quiet(), 0u);
 }
 

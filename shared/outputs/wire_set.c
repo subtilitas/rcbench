@@ -165,6 +165,16 @@ uint8_t wire_open_ports(const wire_facts_t f[WIRE_COUNT])
     return wire_slot_held(f) ? 0xFFu : wire_port_quiet(f);
 }
 
+/**
+ * @brief Whether a page that measures on a port keeps every session out.
+ * @param bench the bench
+ * @return true while the receiver's or the telemetry sensor's page holds one
+ */
+static bool port_read(const wire_bench_t *bench)
+{
+    return bench->rx || bench->bustel;
+}
+
 uint8_t wire_others(const wire_facts_t f[WIRE_COUNT], wire_family_t me,
                     const wire_bench_t *bench)
 {
@@ -186,9 +196,9 @@ uint8_t wire_others(const wire_facts_t f[WIRE_COUNT], wire_family_t me,
         return (uint8_t)(ports | (bench->update ? 0x80u : 0u)
                          | (bench->attach ? 0x40u : 0u)
                          | (bench->bec ? 0x20u : 0u)
-                         | (bench->rx ? 0x10u : 0u));
+                         | (port_read(bench) ? 0x10u : 0u));
     case WIRE_ESC_PORT:
-        return yge_port_others((uint8_t)(servo | (bench->rx ? 0xFFu : 0u)),
+        return yge_port_others((uint8_t)(servo | (port_read(bench) ? 0xFFu : 0u)),
                                esc, bench->attach, bench->update,
                                bench->rail);
     case WIRE_SERVO:
@@ -196,13 +206,21 @@ uint8_t wire_others(const wire_facts_t f[WIRE_COUNT], wire_family_t me,
         /* A session started in an update would shut its flash gate, and the
          * restart at its end would cut the session. */
         return (uint8_t)(servo
-                         | (esc || bench->rx || bench->update ? 0xFFu : 0u)
+                         | (esc || port_read(bench) || bench->update
+                                ? 0xFFu : 0u)
                          | bench->rail);
     }
 }
 
-uint8_t wire_rx_others(const wire_facts_t f[WIRE_COUNT],
-                       const wire_bench_t *bench)
+/**
+ * @brief What keeps a page that measures on a port out, but for the other
+ *        such page.
+ * @param f     the families' facts
+ * @param bench the bench
+ * @return rx_port_others()
+ */
+static uint8_t read_others(const wire_facts_t f[WIRE_COUNT],
+                           const wire_bench_t *bench)
 {
     bool on_port = false;   /* an ESC session of the WIRE_ESC_PORT kind */
 
@@ -211,6 +229,20 @@ uint8_t wire_rx_others(const wire_facts_t f[WIRE_COUNT],
     }
     return rx_port_others(wire_servo_quiet(f), wire_slot_held(f), on_port,
                           bench->update, bench->rail);
+}
+
+uint8_t wire_rx_others(const wire_facts_t f[WIRE_COUNT],
+                       const wire_bench_t *bench)
+{
+    return (uint8_t)(read_others(f, bench)
+                     | (bench->bustel ? RX_PORT_OTHER_ALL : 0u));
+}
+
+uint8_t wire_bustel_others(const wire_facts_t f[WIRE_COUNT],
+                           const wire_bench_t *bench)
+{
+    return (uint8_t)(read_others(f, bench)
+                     | (bench->rx ? RX_PORT_OTHER_ALL : 0u));
 }
 
 wire_supply_t wire_supply(const wire_facts_t f[WIRE_COUNT], bool own)

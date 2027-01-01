@@ -61,6 +61,7 @@ hitec_port_t    s_hitec;
 esc_port_t      s_esc;
 yge_port_t      s_yge;
 rx_port_t       s_rx_port;
+bustel_port_t   s_bustel;
 sbus_page_t     s_sbus_page;
 link_dev_t      s_dev;
 heartbeat_mon_t s_beat;
@@ -348,6 +349,7 @@ void rig_boot(void)
     memset(&s_kst, 0, sizeof(s_kst));
     memset(&s_hitec, 0, sizeof(s_hitec));
     memset(&s_rx_port, 0, sizeof(s_rx_port));
+    memset(&s_bustel, 0, sizeof(s_bustel));
     memset(&s_esc, 0, sizeof(s_esc));
     memset(&s_yge, 0, sizeof(s_yge));
     memset(&s_beat, 0, sizeof(s_beat));

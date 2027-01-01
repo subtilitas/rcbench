@@ -132,6 +132,7 @@ typedef struct {
     uint8_t rail;   /**< ports whose CONNECT the board's rail refuses        */
     bool    rx;     /**< the receiver page holds a port: the ports' 5V is
                          common to all of them                               */
+    bool    bustel; /**< the telemetry sensor's page holds a port: the same  */
     bool    update; /**< a firmware update holds the bench                   */
     bool    attach; /**< a PD mini wiring is saved and not attached          */
     bool    bec;    /**< the rail refuses a session on an output             */
@@ -256,7 +257,8 @@ uint8_t wire_open_ports(const wire_facts_t f[WIRE_COUNT]);
  *
  * Two servo families exclude each other port by port.  An ESC session and
  * any other share the PD mini, so they exclude each other on every port.  The
- * receiver page and a firmware update keep every family out.
+ * receiver page, the telemetry sensor's page and a firmware update keep every
+ * family out.
  * @param f     the families' facts
  * @param me    the family asked for
  * @param bench what else keeps a session out
@@ -270,10 +272,20 @@ uint8_t wire_others(const wire_facts_t f[WIRE_COUNT], wire_family_t me,
  * @brief The mask of the receiver page, as rx_port_other() takes it.
  * @param f     the families' facts
  * @param bench what else keeps it out; rx, attach and bec do not
- * @return rx_port_others()
+ * @return rx_port_others(), and every port while bench->bustel
  */
 uint8_t wire_rx_others(const wire_facts_t f[WIRE_COUNT],
                        const wire_bench_t *bench);
+
+/**
+ * @brief The mask of the telemetry sensor's page, as bustel_port_other()
+ *        takes it: what keeps the receiver page out, and that page.
+ * @param f     the families' facts
+ * @param bench what else keeps it out; bustel, attach and bec do not
+ * @return bit n for port n; a bit from 4 up refuses every port
+ */
+uint8_t wire_bustel_others(const wire_facts_t f[WIRE_COUNT],
+                           const wire_bench_t *bench);
 
 /**
  * @brief What the sessions hold of the SUPPLY page and of PROG_SUPPLY.
