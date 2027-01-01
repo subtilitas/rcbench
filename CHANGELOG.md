@@ -6,6 +6,7 @@ history is in git.
 
 ## Unreleased
 
+- Web: the privacy policy of the Android app names the developer as Google Play shows it, "UV Software".
 - Documentation: [Home](docs/Home.md) leads a beginner in 6 steps from building RCbench to the first motor, in English and
   German. Add-on devices and technical pages follow. [The first start](docs/FirstRun.md) shows what a correct start looks like
   and how to change the panel to German. The [glossary](docs/Glossary.md) explains each word in one sentence.
