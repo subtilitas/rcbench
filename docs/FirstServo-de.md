@@ -39,9 +39,17 @@ Servo** angesteckt sein.
 
    **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
    Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
-   SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links.
+   SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links. Speichern musst
+   du nicht, das macht die RCbench von selbst.
+
+   Fragt das Panel, ob es den Pin verschieben soll? Dann war der Platz für ein
+   anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Ziehe es ab und
+   tippe auf PIN VERSCHIEBEN.
 5. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
    Startseite.
+
+**Bis zu 4 Servos:** Tippe in Schritt 4 genauso auf J2-2, J2-3 und J2-4. Auf LIVE
+bewegen sich dann alle zusammen. Sie bekommen dieselbe Spannung.
 
 ## Der Weg zu LIVE
 

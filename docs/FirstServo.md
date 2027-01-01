@@ -36,14 +36,22 @@ voltage. The RCbench remembers the settings. **No servo** may be plugged in yet.
 
    **Assign the place:** this tells the RCbench that a servo is on J2-1. Tap SETUP,
    then OUTPUTS. Tap the field under PROTOCOL and choose SERVO PWM. Then tap J2-1.
-   It is the place at the far left.
+   It is the place at the far left. There is no need to save: the RCbench does
+   that by itself.
+
+   Does the panel ask whether to move the pin? Then the place was assigned to
+   another device, for example an ESC (motor controller). Unplug that one and tap
+   MOVE PIN.
 5. Tap OUTPUTS at the top left, then SETUP. You are back on the start page.
+
+**Up to 4 servos:** in step 4, tap J2-2, J2-3 and J2-4 the same way. On LIVE they
+all move together then. They get the same voltage.
 
 ## The way to LIVE
 
 ![The start page with a frame around SERVO, beside it the SERVO page with a frame around LIVE](img/first-servo-way.png)
 
-Tap SERVO, then LIVE. On this page you move a servo by hand.
+Tap SERVO, then LIVE. On this page you move a servo from the panel.
 
 ## Plug the servo in and move it
 
