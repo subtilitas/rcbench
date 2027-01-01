@@ -255,7 +255,7 @@ solange APP MODE an ist: Das Modul beurteilt den Bond aus seinem eigenen
 Zustand der schreibenden Verbindung, beim Schreiben und noch einmal, wenn das
 ARM genommen wird (verschlüsselt, authentifiziert, Schlüssel gespeichert,
 Schlüssel von 16 Bytes; `nbd_bonded()`), und zählt kein Feld, das die Zentrale
-sendet. Das Modul kann das Panel nicht von einem Handy unterscheiden, ARM MODUL
+sendet. Das Modul kann das Panel nicht von einem Handy unterscheiden, MODULSIGNAL EIN
 des Panels auf einer Verbindung mit Bond nimmt also auch keine Karte, solange
 APP MODE an ist. Ein Modul ohne Bond nimmt die eigenen Schreibvorgänge des
 Panels von niemandem.
@@ -323,11 +323,11 @@ Physischer Zugriff auf Panel oder Modul gibt die Schlüssel. FORGET ALL am Modul
 und ein neues PAIR ersetzen sie.
 
 Das eigene ARM des Panels für das Modul nennt die Rollen des Laufs, der es
-anfragt (`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): ARM MODUL
+anfragt (`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): MODULSIGNAL EIN
 schreibt SRV_ARM mit jeder Rolle, der Lauf des Bildschirms SERVO auf einem
 Modulport auf Board 4 mit SURFACE allein. Ein Servolauf schaltet so keinen Kanal
 auf ARMED, der als Motor oder als Gas der Durchleitung zugewiesen ist, versorgt
-oder nicht. Ein Modul, das ARM MODUL für jede Rolle auf ARMED gelassen hat,
+oder nicht. Ein Modul, das MODULSIGNAL EIN für jede Rolle auf ARMED gelassen hat,
 bleibt so.
 
 Aktuelle Einschränkung, die Bluetooth-Clients des Panels: Das Panel bindet das

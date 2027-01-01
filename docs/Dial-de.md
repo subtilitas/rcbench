@@ -347,7 +347,7 @@ Tippen, also nimmt er nie ein Update an.
 Das Dial ist kein Sicherheitsgerät. Diese Regeln gehören dem Panel, und
 das Panel wendet sie an ([Das Panel](#das-panel)):
 
-- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM, AUSGANG EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
+- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM, NETZTEIL EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
   nur am Panel.
 - Der Link ist relativ: Jedes EVENT trägt den Rastungszähler des Dial, nie
   einen Wert. Das erste Paket nach einem Connect, ein Paket mehr als 300ms
@@ -680,7 +680,7 @@ und sucht 10.000ms nach bis zu 8 Geräten, die den dialknob-Dienst senden,
 das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
 Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche
 abgelehnt, und das Band zeigt
-`KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE
+`KEINE DIAL-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; bevor Bluetooth LE
 läuft, zeigt es `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet
 in jedem Fall, mit der letzten Liste. Eine bei SAFE gestartete Suche endet
 beim Schalten auf ARMED, und SEARCH und Dial suchen zeigen
@@ -751,7 +751,7 @@ Supervision Timeout:
 | --- | --- | --- | --- |
 | 0 bis 499ms | `VERBUNDEN` | | |
 | 500 bis 999ms | `GESTÖRT` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` |
-| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER` | ein Fehler: SAFE, alle Ausgänge aus, Band: `DIAL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM` |
+| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER` | ein Fehler: SAFE, alle Ausgänge aus, Band: `DIAL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN` |
 
 Die Uhr startet mit dem ersten EVENT einer Verbindung; eine Verbindung,
 die noch keins gesendet hat, während das Panel den Dienst sucht, ist also
@@ -958,12 +958,12 @@ innerhalb von Radius 100. Eine Zelle enthält den Namen des Messwerts im Font
 8x16, gedimmt, darunter den Wert im Font 10x20 mit seiner Einheit im Font
 8x16, beide in der Farbe des Messwerts. Ein Messwert ohne sein Gültig-Bit
 zeigt `--`. Solange der Prüfstand SAFE ist, stehen die Werte in halber
-Stärke, und die erste Hinweiszeile lautet `ARM AM PANEL` in Gelb.
+Stärke, und die erste Hinweiszeile lautet `PANEL: EINSCHALTEN` in Gelb.
 
 | Face | Messwerte, in Reihenfolge | Hinweise bei ARMED |
 | --- | --- | --- |
-| MOTOR & ESC | Gas, Drehzahl, Spannung, Strom, Leistung, ESC-Temperatur | `DRÜCKEN: 0%`, `HALTEN: DISARM` |
-| SERVO | Soll-Winkel, gemessener Winkel, Puls, Spannung, Strom und Leistung der Schiene | `DRÜCKEN: MITTE`, `HALTEN: DISARM` |
+| MOTOR & ESC | Gas, Drehzahl, Spannung, Strom, Leistung, ESC-Temperatur | `DRÜCKEN: 0%`, `HALTEN: AUS` |
+| SERVO | Soll-Winkel, gemessener Winkel, Puls, Spannung, Strom und Leistung der Schiene | `DRÜCKEN: MITTE`, `HALTEN: AUS` |
 
 Um die Zellen läuft je Messwert ein Ring, in der Reihenfolge des Rasters,
 der erste außen: Radius 118 nach innen im Abstand von 3px bis 103, 3px
@@ -1024,10 +1024,10 @@ das Dial kein EVENT und kein Keepalive mehr. Die Uhr des Panels zählt ab dem
 letzten EVENT: Das Panel sieht DEGRADED 500ms und LOST 1.000ms nach dem
 letzten EVENT und schaltet einen Prüfstand im Zustand ARMED bei LOST auf
 SAFE. Ab diesen 500ms zeigt das Face `VERBINDUNG VERLOREN`,
-`KEINE DREHUNG GESENDET`, `PRÜFSTAND WIRD SAFE` und `ARM AM PANEL` in
+`KEINE DREHUNG GESENDET`, `SERVO, MOTOR GEHEN AUS` und `PANEL: EINSCHALTEN` in
 einem gestrichelten roten Rand, der Titel gedimmt. Das Dial beendet den
 Link 500ms später; dann zeigt das Face `VERBINDUNG VERLOREN`,
-`DER PRÜFSTAND IST SAFE`, `ALLE AUSGÄNGE AUS` und `ARM AM PANEL`. Verbunden
+`SERVO UND MOTOR AUS`, `ALLE AUSGÄNGE AUS` und `PANEL: EINSCHALTEN`. Verbunden
 ohne Paket vom Panel oder gebunden und nicht verbunden zeigt es
 `WARTE AUF DAS PANEL` und `DREHEN BEWEGT NICHTS`, mit dem Namen des Dial auf
 dem gedimmten Titel-Tag; bis zum ersten Paket des Panels geht kein EVENT.

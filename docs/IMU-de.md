@@ -106,7 +106,7 @@ Suche, die auf Bluetooth LE wartet, endet ohne Scan, wenn der Start in
 
 Solange die Bench ARMED ist, starten Sensor suchen, AKTUALISIEREN von
 SEARCH und IMU SUCHEN auf SERVO keinen Scan, und das Band zeigt `KEINE
-IMU-SUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`. Dasselbe gilt, solange ein
+IMU-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`. Dasselbe gilt, solange ein
 ARM wartet: vom Ende des ARM-Haltens bis zur ersten ARMED-Meldung des
 IOmcu öffnet SEARCH, kein Scan läuft, und das Band zeigt denselben Text. Ein Scan, der beim Schalten auf ARMED
 läuft, wird beendet; die Liste behält, was er bis dahin gehört hat. Die

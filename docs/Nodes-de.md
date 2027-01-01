@@ -990,7 +990,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
 
 INA228-QUELLE (WIRED, NODE, SERVO MODUL; Vorgabe WIRED) legt fest, wessen
 INA228 MOTOR & ESC speist; SERVO MODUL ist der des Servo Moduls ([Bildschirme](Screens-setup-de.md#sensors-die-strommonitore)). Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
-Tasten, ein Druck darauf zeigt `Nur bei SAFE einstellbar` auf dem Band, und
+Tasten, ein Druck darauf zeigt `Nur bei SERVO und MOTOR AUS` auf dem Band, und
 `settings_set()` und Zurücksetzen lassen sie stehen
 (`settings_safe_only()`), ebenso MODUL-SHUNT. Mit NODE nach jedem Lesen
 der BENCH-Page des IOmcu:
@@ -1010,11 +1010,11 @@ und das Panel zählt aus den Messwerten, solange sie fehlen.
 
 **Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
 STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
-oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Kann das
+oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Kann das
 Modul seinen Shunt oder die Adresse seines INA228 nicht lesen ([Ein Shunt oder
 eine Adresse, die nicht lesbar
 sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)),
-zeigt es `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
+zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
 (`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.
@@ -1028,7 +1028,7 @@ Messsensors (`servo_gap.h`): ein Aussetzer bis 300ms wird überbrückt,
 einmal in 10s; ein längerer oder ein zweiter, der innerhalb von 10s nach
 dem Beginn des ersten beginnt, ist ein Fehler: SAFE und alle Ausgänge aus,
 mit
-`LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`
+`LEISTUNGSMODUL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN`
 im Band. Bei WIRED beendet die Verbindung des Moduls nichts.
 
 Die Zeiten der Aussetzer sind die Verarbeitungszeiten der Task `blec`: ein

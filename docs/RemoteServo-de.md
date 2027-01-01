@@ -135,7 +135,7 @@ sofort ARMED, ohne die ARM-Karte.
 | Karte | Geöffnet von | Ihr 2s Halten |
 | --- | --- | --- |
 | ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
-| RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
+| RUN-Karte, `LAUF EINSCHALTEN?` | dem ersten ARM eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
 | ANNEHMEN-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
 
 Der Seitentunnel liest und schreibt die Seiten des IOmcu im Modul. Lesen
@@ -171,7 +171,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAMMIEREN, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-setup-de.md#zwei-boards-das-servo-modul) |
-| Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
+| Statusband | `MODULSIGNAL EIN`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
 | SETUP > WIRELESS > SERVO MODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
 
 ## Was eine Aufgabe braucht
@@ -185,7 +185,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAMMIEREN, PORT `MODUL S3`, 2s Halten von VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Alle 9 Servos lesen | SERVO MODUL > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält |
-| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO MODUL, oder ARM Modul in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der ARM-Karte binnen 10s |
+| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: MODULSIGNAL EIN` auf SERVO MODUL, oder ARM Modul in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der ARM-Karte binnen 10s |
 
 Die EIN von SERVO MODUL (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls
@@ -198,7 +198,7 @@ Ports ein, nachdem das Modul ARMED meldet.
 
 - Erst wird das Modul ARMED, dann der lokale Prüfstand. Ein Lauf, der das
   Modul braucht, während der lokale Prüfstand ARMED ist, wird abgelehnt:
-  `ERST DISARM: DAS SERVO MODUL WIRD VOR DEM PRÜFSTAND ARMED`.
+  `SCHALTE ERST AUS: DAS MODULSIGNAL GEHT VOR DEM PRÜFSTAND AN`.
 - STOP und jeder Fehler schalten beide IOmcus auf SAFE mit allen
   Ausgängen aus, ebenso DISARM und das Ende eines Laufs, der das Modul
   hält.

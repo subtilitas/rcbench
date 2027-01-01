@@ -231,7 +231,7 @@ dieser Stellen:
 | FUNC beim Start des IOmcu | NONE auf jedem Port; das Panel bittet erneut um SERVO PWM |
 | Gesperrt | ARMED oder ARMED angefordert, ein Test, ein Sweep oder ein Endlagenlauf, ein Programmer, der einen Port hält |
 | J1-4 bei V2, J1-3 bei V1 | nicht angeboten, solange J2-1 einen PWM-Ausgang trägt: `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`, bei V1 mit J1-3. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, ARM ebenso |
-| Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: ARM SCHALTET ES EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET ES EIN` |
+| Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: SERVO EIN SCHALTET SIE MIT EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET ES EIN` |
 | Versorgung | die festen 5V von M7 an GPIO 21; die Spannungsstufen eines Servotests erreichen die Servoschienen, nicht den Port, ein Test dort wird also mit `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` abgelehnt |
 | Strom | INA3221 0x40 CH3 misst alle vier Ports zusammen |
 
@@ -245,7 +245,7 @@ Puls nur an, solange das Feld EIN zeigt.
 Das Panel schaltet den Puls des Ports nur bei SAFE ein, wie auf jedem
 Board; aus schaltet es ihn sofort. Ein bei ARMED eingeschaltetes PROG 5V
 lässt den Puls bis zum nächsten SAFE aus: der Endlagenlauf zeigt dann
-`PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM`.
+`PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN`.
 
 PORT-PWM liegt auf OUTPUTS. Das Feld PROG 5V liegt auf SUPPLY; SERVO
 schaltet die 5V über ARM und ARM + START
@@ -256,7 +256,7 @@ Sitzung der Servoprogrammierung, die es aus- und eingeschaltet hat.
 
 Auf LIVE, SWEEP und RUDER tragen die Zeilen PORT und PROG 5V der Karte
 BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus einen grünen Pfeil: PORT
-zeigt `J1-4 PWM AUS`, PROG 5V `ARM SCHALTET EIN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
+zeigt `J1-4 PWM AUS`, PROG 5V `GEHT MIT SERVO AN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
 wartet bis zu 1000ms auf ihre Rückmeldung, schaltet auf ARMED und wartet
 bis zu 500ms auf ARMED. Ein Schritt, der scheitert, nennt sich im
 Alarmband und schaltet alle Ausgänge aus. DISARM schaltet den Prüfstand
@@ -309,11 +309,11 @@ gemessen.
 | M6, USB-C-PD-Trigger (Power Delivery) | USB-C | das Netz +15V | sein DIP-Schalter stellt 5V, 9V, 12V, 15V oder 20V |
 | M7, Buck | das Netz +15V | 5V, VCC_PROGPORT_DCDC: die Programmierports an J1 | EN an GPIO 21, mit einem Pull-down an EN |
 | M8, Buck | das Netz +15V | +5V: VBUS des Moduls und J7 | immer an |
-| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page: AUSGANG EIN auf SUPPLY, ARM auf SERVO, das Feld der Servoversorgung auf RECEIVER ([Empfänger](Receivers-de.md#die-servoversorgung)) |
+| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page: NETZTEIL EIN auf SUPPLY, ARM auf SERVO, das Feld der Servoversorgung auf RECEIVER ([Empfänger](Receivers-de.md#die-servoversorgung)) |
 
 M7 versorgt die Programmierports mit festen 5V, unabhängig vom PD mini.
 Während einer KST- oder Hitec-Sitzung kannst du den PD mini weiter
-bedienen: SUPPLY nimmt AUSGANG EIN und
+bedienen: SUPPLY nimmt NETZTEIL EIN und
 Sollwerte an, die es während einer Sitzung auf anderen Platinen
 ablehnt. KST- und Chaservo-Servos werden mit 5V programmiert. Auf dem
 Carrier kann die Servoprogrammierung die Spannung der Programmierports
@@ -324,7 +324,7 @@ Spannung oder Strom an.
 Die Servoprogrammierung für KST und Hitec schaltet GPIO 21 während einer
 Sitzung über die Page PROG_SUPPLY ein und aus (Link 4.32). Manuell
 schaltest du sie im Feld PROG 5V unter LIVE auf SUPPLY oder auf RECEIVER: Halte PROG 5V EIN für 2s oder drücke
-PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SAFE und ARMED möglich, wie AUSGANG EIN
+PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SAFE und ARMED möglich, wie NETZTEIL EIN
 des PD mini. Das Feld nennt den Pin,
 `PROG-PORTS 5V, GPIO 21: AUS`, und zeigt das letzte Fenster von 50ms an
 0x40 CH3 mit seiner Leistung, `5.02V  0.120A  0.60W`, und rechts davon
@@ -480,7 +480,7 @@ Halten von 2s, PROG 5V AUS wirkt beim Aufsetzen. SERVO hat kein Feld: ARM auf LI
 SWEEP und RUDER und ARM + START auf LIMIT RUN und RUDER AUTO schalten
 die 5V ein, und auf KST und HITEC schaltet ein Druck auf die Zeile der
 Versorgung in der Karte BEREIT sie aus. Das Panel beurteilt das ON,
-wie es AUSGANG EIN des PD mini beurteilt:
+wie es NETZTEIL EIN des PD mini beurteilt:
 
 - Es gilt bei SAFE und bei ARMED; ein Wechsel nach ARMED wird nicht verlangt.
 - Es verfällt, wenn nach dem vollendeten Halten ein STOP, ein AUS oder ein
@@ -498,7 +498,7 @@ wie es AUSGANG EIN des PD mini beurteilt:
 - Ein Fehler, PROG 5V AUS und das Verlassen der Ansicht, deren Feld sie
   einschaltete, schreiben OFF, Letzteres auch bei einem ON unterwegs. Ein
   Fehler verwirft ein ungeschriebenes ON. Das OFF ist auch ein Flag, wie
-  AUSGANG AUS: eine volle Warteschlange verliert es nicht.
+  NETZTEIL AUS: eine volle Warteschlange verliert es nicht.
 - Die 5V bleiben über den Versorgungszyklus einer Servoprogrammierung die
   von SERVO oder SUPPLY, und ein VERBINDEN, das sie einschaltet, macht sie zu
   denen von SERVO. Die Zuordnung endet mit einem angeforderten AUS oder einem

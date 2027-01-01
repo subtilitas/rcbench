@@ -577,8 +577,8 @@ LEISTUNGSMODUL oder AUSWUCHTMODUL
 ![Die Namenstastatur am Panel](img/de/setup-wireless-pnode-name.png)
 
 Keine Moduleinstellung ändert sich, solange der Prüfstand ARMED ist oder
-ein Wechsel zu ARMED wartet: Die Zeilen zeigen `Nur bei SAFE einstellbar`,
-ein Druck zeigt `KEINE MODULEINSTELLUNG BEI ARMED: SCHALTE ERST AUF SAFE`, und ein bei SAFE erbetener Schreibzugriff wartet auf SAFE. Ein
+ein Wechsel zu ARMED wartet: Die Zeilen zeigen `Nur bei SERVO und MOTOR AUS`,
+ein Druck zeigt `KEINE MODULEINSTELLUNG BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`, und ein bei SAFE erbetener Schreibzugriff wartet auf SAFE. Ein
 nicht verbundenes Modul zeigt `MODUL NICHT VERBUNDEN, EINSTELLUNGEN GESPERRT: SCHALTE ES EIN`; ein Modul aus der Zeit vor diesen Einstellungen
 zeigt `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE
 AKTUALISIEREN` (`MODUL NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN` beim
