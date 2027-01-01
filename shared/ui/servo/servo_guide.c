@@ -236,6 +236,21 @@ static void page_ready(ui_help_page_t *p)
                       ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
+/** @brief TRAVEL USED in the READY card's place.  @param p The page. */
+static void page_linkage(ui_help_page_t *p)
+{
+    p->title = TX_HG_LK_TITLE;
+    p->side = UI_HELP_DOCK_LEFT;
+    p->armed_ok = false;
+    p->must_show = port_rect();
+    gfx_rect_t used = ready_row_rect(0);
+    used.h = READY_ROW_H + 8;
+    (void)ui_help_add(p, TR(LK_TITLE), TX_HG_LK_CARD, used);
+    (void)ui_help_add(p, TR(LK_FULL), TX_HG_LK_FULL, lk_full_rect());
+    (void)ui_help_add(p, TR(RDY_TITLE), TX_HG_LK_READY, lk_ready_rect());
+    (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_RDY_RAIL, ready_rail_rect());
+}
+
 /** @brief KST's and HITEC's READY card, its rail line, the footer's
  *         WRITE n VALUES and SETTINGS: the dock on the left, over the
  *         session, the PORT button kept in view.
@@ -701,7 +716,7 @@ static int pages_now(guide_fn out[GUIDE_MAX])
                 out[n++] = page_auto;
                 out[n++] = page_rudder_read;
             }
-            out[n++] = page_ready;
+            out[n++] = lk_shown() ? page_linkage : page_ready;
         }
         return n;
     }

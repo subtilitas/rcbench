@@ -327,6 +327,7 @@ void rauto_cancel(void)
         ++s.arm_rev;
     }
     ready_cancel();
+    lk_cancel();
 }
 
 /* ------------------------------------------------------------ the texts */
@@ -646,6 +647,7 @@ void rauto_render(gfx_canvas_t *c)
     }
     svs_gk_draw(c, GRAPH_KEY_RAUTO, svs_gk_rect(GRAPH_KEY_RAUTO),
                 s_box.pressed == RA_C_GRAPH);
+    lk_key_draw(c);
     const bool running = svs_rauto_running();
     const gfx_rect_t lr = rauto_lines_rect();
     gfx_fill_rect(c, lr.x, lr.y, lr.w, lr.h, ui_theme_color(UI_C_PANEL));
@@ -807,7 +809,7 @@ uint32_t rauto_sig(void)
         (uint32_t)svs_family_of(SERVO_FN_RAUTO),
         (uint32_t)s.min_us, (uint32_t)s.max_us,
         (uint32_t)lroundf(settings_get(SET_RUDDER_TOL) * 10.0f),
-        svs_gk_sig(GRAPH_KEY_RAUTO),
+        svs_gk_sig(GRAPH_KEY_RAUTO), lk_sig(),
         r->state == SERVO_RAUTO_DONE
             ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };

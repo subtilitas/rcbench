@@ -3041,6 +3041,57 @@ Host-Test hält sie gleich dem `hitec_run_to_reg()` des Schreibwegs. Der
 Bericht von LIMIT RUN nennt einen Endpoint der D-Serie weiter als
 Abstand von NEUTRAL.
 
+### Weg genutzt
+
+Nach einem Lauf steht die Karte WEG GENUTZT an der Stelle der Karte BEREIT.
+Sie sagt, wie viel vom ganzen Weg des Servos das Ruder nutzt und welcher
+Hebel zu ändern ist, wenn es zu wenig ist. Ein Servo, das für den größten
+Ausschlag nur 44% seines Weges dreht, verschenkt Drehmoment, und das Spiel
+seines Getriebes wird am Ruder zu einem größeren Winkel.
+
+![WEG GENUTZT nach einem Lauf: 44%, zu wenig; ein Servohorn mit 0,5x der Länge oder ein Ruderhorn mit 2,0x der Länge nutzt 98%](img/de/servo-rudder-auto-travel-rbmod.png)
+
+| Teil | Zeigt |
+| --- | --- |
+| `44% ZU WENIG` | den Anteil der Seite, die mehr nutzt. 80% bis 100% ist GUT, weniger ZU WENIG. Über 100% ist das Soll nicht zu erreichen: SOLL NICHT ERREICHT |
+| `1000us 20.0° VON 45.0°` | das Soll und den Winkel, den das Ruder beim ganzen Weg des Servos erreicht; rechts der Anteil dieser Seite |
+| SERVOHORN, RUDERHORN | den Faktor je Hebel für sich und den Anteil, den das Ruder danach nutzt. Ändere einen davon, nicht beide |
+| VOLLER WEG | den Endwert eines KST- oder Chaservo-Servos, der für den ganzen Weg steht, 50 bis 255, vorgegeben 150 (Einstellung `rud_full`). Ein Tippen öffnet das Tastenfeld. Der Weg eines Hitec-Servos gilt WIE GELESEN |
+| BEREIT | zurück zur Karte BEREIT. WEG, über GRAFIK, zeigt WEG GENUTZT wieder |
+
+Die Karte schaltet nichts. Sie geht beim nächsten Start und solange der
+Prüfstand eingeschaltet ist. Die Zahlen kommen aus den beiden ersten
+Messungen des Laufs, vor seinem ersten Schreiben:
+
+```text
+Anteil einer Seite = Soll x gelesener Wert / (gemessener Winkel x VOLLER WEG)
+k = sin(Soll x (1 + RESERVE)) / sin(voller Winkel x (1 + RESERVE))
+Servohorn = k, aufgerundet auf 0,1
+Ruderhorn = 1 / k, abgerundet auf 0,1
+```
+
+Die Seite mit dem größeren k entscheidet, so verliert keine Seite ihr Soll.
+RESERVE kürzt sich im Anteil heraus: Sie weitet Soll und Weg gleich. Ein
+gelesener Wert über VOLLER WEG gilt als ganzer Weg. Ein Hebel, dessen Faktor
+auf 1,0 gerundet wird, oder ein Servohorn über 9,9x gibt keinen Rat.
+
+| Soll | Voller Winkel | Genutzt | Servohorn | Danach | Ruderhorn | Danach |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20° | 45° | 44% | 0,5x | 98% | 2,0x | 98% |
+| 20° | 30° | 67% | 0,7x | 98% | 1,4x | 96% |
+| 12° | 45° | 27% | 0,4x | 75% | 3,3x | 99% |
+| 20° | 18° | 111% | 1,2x | 92% | 0,9x | 100% |
+
+Lass RUDER AUTO nach der Änderung noch einmal laufen: Es misst das neue
+Gestänge und schreibt die Endpoints, die zu ihr passen.
+
+Der Bericht führt dieselben Zahlen unter `GESTÄNGE`, und die Zelle `info`
+der CSV in der ersten Zeile den Schlüssel `linkage`, zum Beispiel
+`linkage=44% arm 0.5x horn 2.0x full 150`, wo er in die 208 Bytes der Zelle
+passt. Ein Lauf, der endete, bevor beide Seiten gemessen waren, an einem
+Anschlag vor dem Soll oder mit beiden Enden auf einer Seite des Nullpunkts,
+hat weder Karte noch Zeilen. Ein Lauf, der später nicht bestand, hat beides.
+
 ### Grenzen
 
 - Das Modell ist linear: der Ausschlag am Endpuls gilt als proportional zum
@@ -3052,6 +3103,10 @@ Abstand von NEUTRAL.
   die der Hauptdurchgang um weniger als den Restfehler der Einschwingregel
   (0,08° mit den Vorgaben auf dem langsamen Ausläufer der BWT901CL)
   innerhalb der Toleranz nahm, kann beim Nachmessen außerhalb liegen.
+- WEG GENUTZT nimmt ein Gestänge an, das in Mittelstellung rechtwinklig auf
+  beiden Hebeln steht. Mit einem anderen Winkel ist der Faktor eine
+  Schätzung; der nächste Lauf misst. Welchen Winkel ein KST-Servo beim
+  Endwert 150 erreicht und ob er darüber noch wächst, ist nicht gemessen.
 - Die Zahlen der Einschwingregel stammen von einem Sensor, einer BWT901CL
   im 6-AXIS mit IMU-Filter 1, an einem Aufbau, an zwei Tagen. 9-AXIS,
   IMU-Filter über 1 am Prüfstand und andere Sensoren sind nicht gemessen.

@@ -11,6 +11,7 @@
 
 #include "settings_int.h"
 
+#include "servo_linkage.h"
 #include "servo_range.h"
 #include "settings_opts.h"
 
@@ -602,6 +603,15 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_RUDDER_TOL] = {
         "rud_tol", "°",
         SET_CAT_SERVO, SET_TYPE_FLOAT, 0.1f, 5.0f, 0.1f, 0.5f, NULL, 0 },
+    /*
+     * FULL TRAVEL of the linkage check (servo_linkage.h): the end value a
+     * KST or Chaservo servo's two registers hold at its whole travel.  A
+     * larger value read wins.
+     */
+    [SET_RUDDER_FULL] = {
+        "rud_full", "",
+        SET_CAT_SERVO, SET_TYPE_INT, 50, 255, 1,
+        SERVO_LINKAGE_FULL_KST, NULL, 0 },
     /*
      * RUDDER's zero on the AS5600, kept across a restart: the angle ZERO
      * took, and 1 for a zero saved, 0 for none (servo_rudder_panel.c).

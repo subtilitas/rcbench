@@ -18079,6 +18079,112 @@ UI_SERVO_TEXT(SERVO_STR_RA_R_END_THERE,
 UI_SERVO_TEXT(SERVO_STR_RA_R_SEARCH_ROW,
     "%uus  %.3fA  %s",
     "%uus  %.3fA  %s")
+/* ------------------------------------------------- the linkage check */
+/* servo_linkage.h: in RUDDER AUTO's report, on its card in READY's place
+ * (servo_linkage_card.c), on RUDDER and on PLANE.  A factor is "0.5x"; the
+ * lever on the servo is the servo arm, the one on the surface the rudder
+ * horn. */
+UI_SERVO_TEXT(SERVO_STR_LK_R_HEAD,
+    "LINKAGE (before the first write; change one lever)",
+    "GESTÄNGE (vor dem ersten Schreiben; einen Hebel ändern)")
+UI_SERVO_TEXT(SERVO_STR_LK_R_USED,
+    "Travel used:    %u%%; 1000us %.1f° of %.1f°, %u%%; "
+    "2000us %.1f° of %.1f°, %u%%",
+    "Weg genutzt:     %u%%; 1000us %.1f° von %.1f°, %u%%; "
+    "2000us %.1f° von %.1f°, %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FULL,
+    "Full travel:    end value %u",
+    "Voller Weg:      Endwert %u")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FULL_READ,
+    "Full travel:    as read",
+    "Voller Weg:      wie gelesen")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FIT,
+    "Levers:         they fit, %u%% or more",
+    "Hebel:           sie passen, %u%% oder mehr")
+UI_SERVO_TEXT(SERVO_STR_LK_R_NONE,
+    "Levers:         no better factor in steps of 0.1x",
+    "Hebel:           kein besserer Faktor in Schritten von 0.1x")
+UI_SERVO_TEXT(SERVO_STR_LK_R_ARM,
+    "Servo arm:      %u.%ux, %s, then %u%%",
+    "Servohorn:       %u.%ux, %s, dann %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_HORN,
+    "Rudder horn:    %u.%ux, %s, then %u%%",
+    "Ruderhorn:       %u.%ux, %s, dann %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_SHORTER,
+    "shorter",
+    "kürzer")
+UI_SERVO_TEXT(SERVO_STR_LK_R_LONGER,
+    "longer",
+    "länger")
+UI_SETTING_LABEL(SET_RUDDER_FULL,
+    "AUTO full travel",
+    "AUTO voller Weg")
+UI_SETTING_HELP(SET_RUDDER_FULL,
+    "KST end value of the servo's whole travel, 50 to 255, for TRAVEL USED",
+    "KST-Endwert beim ganzen Servoweg, 50 bis 255, für WEG GENUTZT")
+UI_TEXT(LK_TITLE, 0,
+    "TRAVEL USED",
+    "WEG GENUTZT")
+UI_TEXT(LK_KEY, 0,
+    "TRAVEL",
+    "WEG")
+UI_TEXT(LK_GOOD, 0,
+    "GOOD",
+    "GUT")
+UI_TEXT(LK_LITTLE, 0,
+    "TOO LITTLE",
+    "ZU WENIG")
+UI_TEXT(LK_SHORT, 0,
+    "TARGET NOT REACHED",
+    "SOLL NICHT ERREICHT")
+UI_TEXT(LK_SIDE, 0,
+    "%uus %.1f° OF %.1f°",
+    "%uus %.1f° VON %.1f°")
+UI_TEXT(LK_FULL, 0,
+    "FULL TRAVEL",
+    "VOLLER WEG")
+UI_TEXT(LK_AS_READ, 0,
+    "AS READ",
+    "WIE GELESEN")
+UI_TEXT(LK_CHANGE, 0,
+    "CHANGE ONE LEVER",
+    "ÄNDERE EINEN HEBEL")
+UI_TEXT(LK_THEN, 0,
+    "THEN",
+    "DANN")
+UI_TEXT(LK_ARM, 0,
+    "SERVO ARM %s, %s",
+    "SERVOHORN %s, %s")
+UI_TEXT(LK_HORN, 0,
+    "RUDDER HORN %s, %s",
+    "RUDERHORN %s, %s")
+UI_TEXT(LK_SHORTER, 0,
+    "SHORTER",
+    "KÜRZER")
+UI_TEXT(LK_LONGER, 0,
+    "LONGER",
+    "LÄNGER")
+UI_TEXT(LK_AGAIN, 0,
+    "THEN RUN RUDDER AUTO AGAIN",
+    "DANN RUDER AUTO NOCH EINMAL")
+UI_TEXT(LK_FIT, 0,
+    "THE LEVERS FIT",
+    "DIE HEBEL PASSEN")
+UI_TEXT(LK_NONE, 30,
+    "NO BETTER FACTOR IN 0.1x STEPS",
+    "KEIN BESSERER FAKTOR IN 0.1x")
+UI_TEXT(HG_LK_TITLE, 0,
+    "SERVO: TRAVEL USED",
+    "SERVO: WEG GENUTZT")
+UI_TEXT(HG_LK_CARD, 0,
+    "GOOD from 80%: how much of the servo's travel the surface uses.",
+    "GUT ab 80%: wie viel vom Servoweg das Ruder nutzt.")
+UI_TEXT(HG_LK_FULL, 0,
+    "The KST end value of the whole travel, 150 from the start. A tap types it.",
+    "Der KST-Endwert beim ganzen Weg, zu Beginn 150. Tippen gibt ihn ein.")
+UI_TEXT(HG_LK_READY, 0,
+    "Back to the READY card. TRAVEL beside GRAPH shows this one again.",
+    "Zurück zur Karte BEREIT. WEG neben GRAFIK zeigt diese wieder.")
 /* AUTO's box on RUDDER (servo_rudder_auto_panel.c): the button that
  * shows it and the one back, its rows, its START, its lines and why a
  * START is refused. */

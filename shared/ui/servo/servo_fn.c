@@ -101,6 +101,7 @@ void servo_screen_show_fn(servo_fn_t fn)
     if (!svs_rauto_running()) {
         rauto_view(fn == SERVO_FN_RAUTO);
     }
+    lk_close();                 /* READY first on every screen */
     /* KST and HITEC open their session at once, as PROGRAM's row did; the
      * other session's pages go.  A run would go on behind the session,
      * stepping the rail and the position of the port CONNECT takes. */

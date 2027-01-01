@@ -137,6 +137,16 @@ Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setu
 
 Die OPTIONEN von RUDER AUTO führen die Ziele, RESERVE, TOLERANZ, SERVO, SERVOPULSE und WINKELQUELLE, dann STROM und Warten vor PWM wie die [Liste des Endlagenlaufs](servo-settings.md#die-optionen-des-endlagenlaufs): STROM ist SET A von SUPPLY, Warten vor PWM die Wartezeit des KST-Programmierers, die VERLASSEN des Laufs sendet. Dann der Name des Prüflings, die Notiz zum Lauf und die Testaufzeichnungen: der Name des Hubs, der über dem Bericht steht, die Notiz des Hubs, die die Spalte `info` der CSV trägt, und der Schalter von SETUP > SD CARD. Mit Testaufzeichnungen AUS schreibt der Lauf weder RUDDRnnn.TXT noch RUDDRnnn.CSV. Die Karte BEREIT hat zehn Zeilen, so viele, wie sie fasst; die Testaufzeichnungen sind hier eine Zeile der Liste.
 
+### WEG GENUTZT
+
+Nach einem Lauf steht WEG GENUTZT an der Stelle der Karte BEREIT. Die Karte sagt, wie viel vom ganzen Weg des Servos das Ruder nutzt. Von 80% bis 100% steht dort GUT. Darunter dreht das Servo für den Ausschlag zu wenig: Es verschenkt Drehmoment, und das Spiel seines Getriebes ist am Ruder stärker zu sehen. Über 100% erreicht das Gestänge das Soll nicht.
+
+![WEG GENUTZT: 44% sind zu wenig, zwei Wege zu 98%](view:servo-rudder-auto-travel-rbmod)
+
+Ändere einen Hebel, nicht beide: das Servohorn um den Faktor auf der Karte, 0,5x für die halbe Länge, oder das Ruderhorn, 2,0x für die doppelte Länge. Die Zahl rechts ist der Anteil danach. Lass RUDER AUTO dann noch einmal laufen; es misst das neue Gestänge und schreibt die Endpoints dafür.
+
+VOLLER WEG ist der Endwert eines KST- oder Chaservo-Servos, der für den ganzen Weg des Servos steht, zu Beginn 150; ein Tippen gibt ihn ein, 50 bis 255. Der Weg eines Hitec-Servos gilt wie gelesen. BEREIT bringt die Karte BEREIT zurück, WEG über GRAFIK zeigt WEG GENUTZT wieder. Solange der Prüfstand eingeschaltet ist, ist die Karte verborgen. Der Bericht führt dieselben Zahlen unter GESTÄNGE.
+
 ## Was der Winkel ist
 
 Der AS5600 misst den Winkel der Servoabtriebswelle. Durch ein Gestänge kann der Ruderausschlag vom Wellenwinkel abweichen; diese Differenz wird nicht gemessen. Die IMU misst den Winkel des Teils, an dem sie befestigt ist. Auf der Ruderfläche misst sie deren eigenen Winkel.

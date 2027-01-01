@@ -137,6 +137,16 @@ With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s
 
 RUDDER AUTO's OPTIONS list holds the targets, MARGIN, TOLERANCE, SERVO, SERVO PULSES and ANGLE SOURCE, then CURRENT and Wait before PWM as on [LIMIT RUN's list](servo-settings.md#the-limit-run-s-settings): CURRENT is SUPPLY's SET A, and Wait before PWM the KST programmer's wait the run's LEAVE sends. Then DUT name, Run note and User logs: the hub's name, which heads the report, the hub's note, which the CSV's `info` column carries, and SETUP > SD CARD's switch. With User logs OFF the run writes neither RUDDRnnn.TXT nor RUDDRnnn.CSV. The READY card holds ten rows, the most it has room for, so User logs is a list row here.
 
+### TRAVEL USED
+
+After a run TRAVEL USED stands in the READY card's place. It tells how much of the servo's whole travel the control surface uses. From 80% to 100% the card reads GOOD. Below that the servo turns too little for the deflection: it gives away torque, and the play of its gears shows more at the surface. Above 100% the linkage cannot reach the target.
+
+![TRAVEL USED: 44% is too little, two ways to 98%](view:servo-rudder-auto-travel-rbmod)
+
+Change one lever, not both: the servo arm by the factor on the card, 0.5x for half its length, or the rudder horn, 2.0x for twice its length. The number on the right is the share used after it. Then run RUDDER AUTO again; it measures the new linkage and writes the end points for it.
+
+FULL TRAVEL is the KST or Chaservo end value that stands for the servo's whole travel, 150 from the start; a tap types it, 50 to 255. A Hitec servo's travel counts as read. READY brings the READY card back, TRAVEL over GRAPH shows TRAVEL USED again. It is hidden while the bench is ARMED. The report holds the same figures under LINKAGE.
+
 ## What the angle is
 
 The AS5600 measures the servo output shaft. A linkage can make the control surface's deflection differ from the shaft reading; that difference is not measured. The IMU measures the object it is attached to. Mounted on the surface, it measures the surface's own angle.

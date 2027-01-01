@@ -37,8 +37,8 @@ static inline uint32_t digest_text(uint32_t h, const char *s)
 }
 
 /** @brief A run's CSV more, without what an aborted run's last row says ended
- *         it: `end=` to the line's end, and the `&` before it.  The digests
- *         are from before that key.
+ *         it: `end=` to the line's end, and the `&` before it; and without
+ *         the linkage check's pair.  The digests are from before those keys.
  *  @param h the digest  @param s the CSV  @return the digest with it */
 static inline uint32_t digest_csv(uint32_t h, const char *s)
 {
@@ -46,6 +46,10 @@ static inline uint32_t digest_csv(uint32_t h, const char *s)
         const size_t amp = *s == '&' ? 1u : 0u;
         if (strncmp(s + amp, "end=", 4u) == 0) {
             s += strcspn(s, "\n");
+            continue;
+        }
+        if (strncmp(s + amp, "linkage=", 8u) == 0) {
+            s += amp + strcspn(s + amp, "&\n");
             continue;
         }
         h = (h ^ (uint8_t)*s++) * 16777619u;

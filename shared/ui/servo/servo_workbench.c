@@ -311,6 +311,7 @@ bool opener_down(const touch_event_t *evt, gfx_rect_t r, int code)
 bool wb_rest(const touch_event_t *evt)
 {
     return rudder_rest(evt) || svs_gk_rauto_rest(evt) || rauto_rest(evt)
+           || lk_rest(evt)
            || ready_rest(evt) || foot_rest(evt);
 }
 

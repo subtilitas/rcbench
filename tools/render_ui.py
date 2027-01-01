@@ -1402,6 +1402,9 @@ SCREENS = {
     # bench.
     "servo-rudder-auto-graph-rbmod": ("servo-rudder-auto-graph-rbmod.png",
                                       "servo", "dark"),
+    # The same run with TRAVEL USED in the READY card's place.
+    "servo-rudder-auto-travel-rbmod": ("servo-rudder-auto-travel-rbmod.png",
+                                       "servo", "dark"),
     # The panel's supply model, the PD mini disabled, and the plot of a run
     # with an IOmcu answering.
     "supply-model": ("supply-model.png", "supply", "dark"),

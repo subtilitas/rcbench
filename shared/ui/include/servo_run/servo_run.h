@@ -85,6 +85,7 @@
 #include "servo_angle.h"
 #include "servo_fine.h"
 #include "servo_id.h"
+#include "servo_linkage.h"
 #include "servo_name.h"
 #include "settings.h"
 #include "srv_node.h"
@@ -474,6 +475,8 @@ typedef struct {
     bool     no_angles;     /**< LIMIT RUN, TEST on the bench: the run went
                                  without angles, its source switched on and
                                  not answering at the start              */
+    servo_linkage_t linkage; /**< RUDDER AUTO: the linkage check, of a run
+                                 that took both first measures           */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */

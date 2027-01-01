@@ -413,6 +413,17 @@ typedef enum {
     SERVO_STR_L_R_HELD,
     SERVO_STR_L_R_HELD_PULSES,
     SERVO_STR_L_R_HELD_RESTORE,
+    /* The linkage check in RUDDER AUTO's report (servo_linkage.h). */
+    SERVO_STR_LK_R_HEAD,
+    SERVO_STR_LK_R_USED,
+    SERVO_STR_LK_R_FULL,
+    SERVO_STR_LK_R_FULL_READ,
+    SERVO_STR_LK_R_FIT,
+    SERVO_STR_LK_R_NONE,
+    SERVO_STR_LK_R_ARM,
+    SERVO_STR_LK_R_HORN,
+    SERVO_STR_LK_R_SHORTER,
+    SERVO_STR_LK_R_LONGER,
     SERVO_STR_COUNT
 } servo_str_t;
 

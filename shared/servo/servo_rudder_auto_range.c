@@ -129,3 +129,43 @@ bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2])
     }
     return wide_lo || wide_hi;
 }
+
+/**
+ * @brief The end value a side's first measure was taken with.
+ * @param r Run state, the servo read.
+ * @param s The side.
+ * @return its register's, or the larger of the two while none is known to
+ *         move it
+ */
+static uint16_t value_before(const servo_rauto_t *r, uint8_t s)
+{
+    for (unsigned g = 0u; g < 2u; ++g) {
+        if (r->reg_side[g] == (int8_t)s) {
+            return r->servo.value[g];
+        }
+    }
+    return r->servo.value[0] > r->servo.value[1] ? r->servo.value[0]
+                                                 : r->servo.value[1];
+}
+
+void servo_rauto_linkage(const servo_rauto_t *r, uint16_t full,
+                         servo_linkage_t *out)
+{
+    const bool have = r != NULL && r->state == SERVO_RAUTO_DONE
+                      && r->have_first[0] && r->have_first[1]
+                      && r->sign[0] != 0 && r->sign[0] == -r->sign[1];
+    if (!have) {
+        servo_linkage_check(NULL, 0u, 0u, out);
+        return;
+    }
+    servo_linkage_side_t side[2];
+    for (uint8_t s = 0u; s < 2u; ++s) {
+        side[s] = (servo_linkage_side_t){ r->cfg.target_deg[s],
+                                          r->first_deg[s],
+                                          value_before(r, s) };
+    }
+    servo_linkage_check(side,
+                        r->cfg.family == (uint8_t)SERVO_RAUTO_FAM_KST ? full
+                                                                      : 0u,
+                        r->cfg.margin_pct, out);
+}

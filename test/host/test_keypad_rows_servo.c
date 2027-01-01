@@ -169,6 +169,8 @@ TEST_CASE(every_servo_number_has_a_keypad_row)
         SET_SERVO_SETTLE_MS, SET_SERVO_STALL_A, SET_SERVO_IDLE_MAX,
         SET_SERVO_HOLD_MAX, SET_SERVO_TRAVEL_MAX_MS, SET_SERVO_BO_FLOOR,
         SET_SERVO_BO_STEP,
+        /* TRAVEL USED after a run: test_servo_linkage_card. */
+        SET_RUDDER_FULL,
     };
     static const setting_id_t k_stored[] = {
         SET_RUDDER_ZERO_DEG, SET_RUDDER_ZERO_KEY,
@@ -194,7 +196,7 @@ TEST_CASE(every_servo_number_has_a_keypad_row)
         }
         CHECK_EQ(seen, 1);
     }
-    CHECK_EQ(numbers, 22);
+    CHECK_EQ(numbers, 23);
 }
 
 int main(void)
