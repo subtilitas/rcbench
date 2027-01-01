@@ -27,7 +27,7 @@ output is still off, there is no voltage at the servo port.
 ## Set up
 
 You do this only once. If you have [moved a servo with the
-RCbench](FirstServo.md#prepare-once) already, it is done.
+RCbench](FirstServo.md#set-up) already, it is done.
 
 ![The way in 4 steps: SUPPLY on the start page, OPTIONS, PD mini to ON, SAVE](img/first-servo-supply.png)
 
@@ -66,7 +66,7 @@ The servo is in the servo port, and SUPPLY is open.
 The servo does not move here: SUPPLY gives it a voltage only, no signal. That is why
 the top still reads SAFE (at rest, no signal). It needs little current this way, 0.12A in
 the picture. How much is normal differs from servo to servo. To move it, use
-[SERVO](FirstServo.md#plug-the-servo-in-and-move-it). The same set voltage holds
+[SERVO](FirstServo.md#example-move-a-servo). The same set voltage holds
 there.
 
 **You leave the page?** Then the RCbench switches the output off. **STOP** switches

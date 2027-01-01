@@ -57,7 +57,7 @@ take the same steps. When you load the page again, your changes are gone there.
 
 The RCbench has to know what is in the servo port (J2). For a servo you choose SERVO PWM
 at PROTOCOL and tap J2-1. With pictures:
-[Connect and test a servo](FirstServo.md#prepare-once). Never use SERVO PWM for an ESC
+[Connect and test a servo](FirstServo.md#set-up). Never use SERVO PWM for an ESC
 (motor controller), or the motor runs at half throttle when you switch on:
 [Your first motor](FirstMotor.md).
 

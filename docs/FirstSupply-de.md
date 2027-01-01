@@ -27,7 +27,7 @@ Datenblatt. Der Ausgang ist noch aus, am Servo-Port liegt keine Spannung.
 ## Einstellen
 
 Das machst du nur einmal. Hast du schon [ein Servo mit der RCbench
-bewegt](FirstServo-de.md#vorbereitung), ist es erledigt.
+bewegt](FirstServo-de.md#einstellen), ist es erledigt.
 
 ![Der Weg in 4 Schritten: SUPPLY auf der Startseite, OPTIONEN, PD mini auf EIN, SPEICHERN](img/de/first-servo-supply.png)
 
@@ -67,7 +67,7 @@ Das Servo steckt am Servo-Port, und SUPPLY ist offen.
 Das Servo bewegt sich hier nicht: SUPPLY gibt ihm nur Spannung, kein Signal. Darum
 steht oben weiter SAFE (Ruhezustand, kein Signal). Es braucht so nur wenig Strom, im
 Bild 0,12A. Wie viel normal ist, ist bei jedem Servo anders. Zum Bewegen nimmst du
-[SERVO](FirstServo-de.md#das-servo-anstecken-und-bewegen). Dort gilt dieselbe
+[SERVO](FirstServo-de.md#beispiel-ein-servo-bewegen). Dort gilt dieselbe
 eingestellte Spannung.
 
 **Du verlässt die Seite?** Dann schaltet die RCbench den Ausgang aus. **STOP** schaltet

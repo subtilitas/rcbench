@@ -58,7 +58,7 @@ dieselben Schritte. Lädst du die Seite neu, sind deine Änderungen dort wieder 
 
 Die RCbench muss wissen, was am Servo-Port (J2) steckt. Für ein Servo wählst du bei
 PROTOKOLL SERVO PWM und tippst auf J2-1. Mit Bildern:
-[Servo anschließen und testen](FirstServo-de.md#vorbereitung). Für einen Motorregler
+[Servo anschließen und testen](FirstServo-de.md#einstellen). Für einen Motorregler
 (ESC) nimmst du nie SERVO PWM, sonst läuft der Motor beim Einschalten mit halbem Gas:
 [Der erste Motor](FirstMotor-de.md).
 
