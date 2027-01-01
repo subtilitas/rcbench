@@ -199,7 +199,7 @@ Auf MOTOR & ESC geht PRESS schon beim Berühren hinaus, nicht beim Abheben:
 Weder eine Bewegung noch eine verlorene Berührung nimmt seine 0% zurück
 ([Sicherheit](#sicherheit)).
 
-HOLD schaltet auf MOTOR & ESC MOTOR aus und auf SERVO LIVE SERVO aus; das tut also auch
+HOLD schaltet den Motor auf MOTOR & ESC und das Servo auf SERVO LIVE aus; das tut also auch
 eine Hand, die bei SERVO oder MOTOR EIN 1s ruhig auf dem Glas liegt. EVENT trägt den
 Berührungspunkt von 0-359 auf 0-239 skaliert. Die Update-Frage lautet
 `TIPPEN: ANNEHMEN`, die Ausschalt-Wahl `TIPPEN: WÄHLEN`.
@@ -1187,7 +1187,7 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
 - Mit Schiebeschalter EIN zieht ein K518, den `AUS` schlafen gelegt hat,
   weiter Strom aus dem Akku, der Teiler allein etwa 190µA.
 - Eine Hand, die 1s ruhig auf dem Glas liegt, sendet HOLD, und das
-  schaltet auf MOTOR & ESC MOTOR und auf SERVO LIVE SERVO aus.
+  schaltet den Motor auf MOTOR & ESC und das Servo auf SERVO LIVE aus.
 - Die Board-Revision, V1.0 oder V2.0, liest die Firmware nicht; der
   zweite Versuch des DRV2605 mit GPIO38 auf high deckt den Enable von V1.0
   ab.
