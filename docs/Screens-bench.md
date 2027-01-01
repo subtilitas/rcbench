@@ -4,8 +4,8 @@
 
 For every tile of the start page this page says what you can do with it. Each
 section begins with a picture and the first steps. All details follow under "in
-detail". New here? Begin with [your first servo](FirstServo.md) or [your first
-motor](FirstMotor.md).
+detail". New here? Begin with [your first servo](FirstServo.md) or [Connect and
+test a motor](FirstMotor.md).
 
 The bar at the top and the buttons to hold are explained in [Screens](Screens.md),
 the tiles of SETUP in [Screens: SETUP](Screens-setup.md).
@@ -29,8 +29,8 @@ MOTOR & ESC runs a motor and shows its values. Under PROGRAM you set up the ESC
 battery of the ESC. The ESC is plugged into the servo port (J2), the left one.
 Only signal and minus go to the RCbench, the middle wire stays free.
 
-**The first time here?** [Your first motor](FirstMotor.md) takes you from the plug
-to the throttle, with pictures. After that it always goes like this:
+**The first time here?** [Connect and test a motor](FirstMotor.md) takes you
+from the plug to the throttle, with pictures. After that it always goes like this:
 
 1. Tap MOTOR & ESC. TARGET reads the place of your ESC.
 2. Connect the battery to the ESC last.
@@ -5159,7 +5159,8 @@ An interrupted copy says `not done`. The rate on a card is not measured.
 ## Balancing
 
 BALANCE shows where a balancing weight goes on a propeller or a ducted fan. You need
-the balance node for it, an add-on. Step by step: [Balancing](Balance.md).
+the balance node for it, an add-on. Step by step with
+pictures: [Balance a propeller](FirstBalance.md). All details: [Balancing](Balance.md).
 
 ### BALANCE in detail
 

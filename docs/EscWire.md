@@ -14,7 +14,7 @@ Bluejay, BLHeli_S or ESCape32.
 - its battery. It stays unplugged until step 4.
 - best an SD card in the panel. The RCbench saves the old values on it.
 
-Plug it in as for [your first motor](FirstMotor.md): servo port (J2), place 2, only
+Plug it in as [for the motor test](FirstMotor.md#connect): servo port (J2), place 2, only
 signal and minus. The middle wire stays free and insulated. The place is assigned as
 MOTOR PWM on OUTPUTS. Unplug servos.
 

@@ -17,8 +17,8 @@ beeps for you.
 
 **How to plug it in:**
 
-- The signal cable goes to the servo port (J2), place 2, as for [your first
-  motor](FirstMotor.md). The middle wire stays free and insulated.
+- The signal cable goes to the servo port (J2), place 2, as [for the motor
+  test](FirstMotor.md#connect). The middle wire stays free and insulated.
 - The battery plug of the ESC goes to the XT60 socket of the RCbench, not to a
   battery. The RCbench can then switch the ESC on and off itself.
 - Unplug servos from J2: the same voltage is on it during the run.

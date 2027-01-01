@@ -2,6 +2,9 @@
 
 <sub>**English** · [Deutsch](Balance-de.md)</sub>
 
+First time here? [Balance a propeller](FirstBalance.md) shows every step with
+pictures, for a propeller with two blades.
+
 ![BALANCE, the TEST RIG pane: the sensor sits on the motor mount, the second sensor looks at a line on the motor bell](img/balance-rig.png)
 
 BALANCE helps you balance a propeller or a ducted fan. The panel tells you where a
@@ -44,7 +47,9 @@ On a finished model the sensor sits on the firewall:
 
 ![BALANCE on MOTOR & ESC: the next step in green at the top, BASELINE and TRIAL 0° below it](img/motor-balance-step1.png)
 
-Never stand beside the running propeller, always behind it.
+Never stand beside the running propeller, always behind it. Before you touch the
+propeller: DISARM (switch off), wait until it stands still, unplug the battery of
+the ESC.
 
 1. Open MOTOR & ESC in the menu, stay on LIVE and tap BALANCE.
 2. Choose PROPELLER or EDF (ducted fan), the number of blades and 2 RUNS.
@@ -379,6 +384,10 @@ most such strips.
 
 ## Current limitations
 
+- After 3 RUNS the BALANCE tile shows `--` at ADD and WHERE. The result stands on
+  MOTOR & ESC > BALANCE alone.
+- With a two-blade propeller, 2 RUNS and 4 RUNS can place the mass between the
+  blades, where there is only the hub. 3 RUNS names one blade.
 - FILES does not see `BALANCE.CSV` as busy while a row is appended. The
   file rules (`shared/files/fm_rules.c`) mark only the log being written
   and the fault log busy. A delete or a move of the file in the few ms of

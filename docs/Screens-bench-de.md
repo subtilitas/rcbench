@@ -5,7 +5,7 @@
 Hier steht zu jeder Kachel der Startseite, was du damit tun kannst. Jeder
 Abschnitt beginnt mit einem Bild und den ersten Schritten. Unter „genauer“ folgen
 alle Einzelheiten. Neu hier? Beginne mit [dem ersten Servo](FirstServo-de.md) oder
-[dem ersten Motor](FirstMotor-de.md).
+[Motor anschließen und testen](FirstMotor-de.md).
 
 Die obere Leiste und die Halte-Tasten erklärt [Bildschirme](Screens-de.md), die
 Kacheln von SETUP [Bildschirme: SETUP](Screens-setup-de.md).
@@ -30,8 +30,8 @@ Motorregler und dessen Akku. Der Regler steckt am Servo-Port (J2), das ist der
 linke. Nur Signal und Minus kommen an die RCbench, die mittlere Ader bleibt
 frei.
 
-**Zum ersten Mal hier?** [Der erste Motor](FirstMotor-de.md) führt dich mit
-Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
+**Zum ersten Mal hier?** [Motor anschließen und testen](FirstMotor-de.md)
+führt dich mit Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
 
 1. Tippe auf MOTOR & ESC. Bei ZIEL steht der Platz deines Reglers.
 2. Stecke zuletzt den Akku an den Regler.
@@ -5607,7 +5607,8 @@ nicht gemessen.
 ## Auswuchten
 
 BALANCE zeigt dir, wohin an einem Propeller oder Impeller ein Ausgleichsgewicht
-gehört. Du brauchst dafür das Auswuchtmodul, ein Zusatzgerät. Schritt für Schritt:
+gehört. Du brauchst dafür das Auswuchtmodul, ein Zusatzgerät. Schritt für Schritt mit
+Bildern: [Propeller auswuchten](FirstBalance-de.md). Alle Einzelheiten:
 [Auswuchten](Balance-de.md).
 
 ### BALANCE genauer
