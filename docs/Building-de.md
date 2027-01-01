@@ -61,6 +61,7 @@ rcbench/
     openyge/              OpenYGE-Framing, CRC, Status und Parameter-Cache; kein Pin-Treiber
     pdmini/               PD-mini-Treiber · PIO-UART
     phase_tap/            ESC-Ton-Detektor · Leser des Flankenrings · PIO-Capture
+    pulse_in/             Eingang für einen Drehzahlsensor: Leser des Flankenrings · Drehzahl über ganze Umdrehungen · rp2350: pulse_cap.pio · pulse_cap
     passthru/             Durchleitung des Servo Moduls: Puls-Decoder · Leser des Rings · rp2350: pass.pio (MIRROR, CAPTURE) · pass_cap
     la/                   Logic Analyser des Prüfstands: Prüfung der Konfiguration gegen die Pin-Tabelle jedes Boards · Capture-Formate · Trigger · UART-Decoder · Capture-Session · Konsolenbefehle · rp2350: la_edge.pio, la_raw.pio · la_cap
     kst/                  Programmierung von KST- und Chaservo-Servos: Frames, Register, Grenzen, Schreibpläne, Session · rp2350: kst_line.pio · kst_line
@@ -237,7 +238,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | ja | ja | ja |
 | `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` | ja | ja | ja |
 | `witmotion` · `la_sr` | ja | | ja |
-| `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
+| `hc05` · `dial` · `ledstrip` · `mcp4728` · `pulse_in` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
 | `ncore` | | | ja |
 | `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | ja | | ja |

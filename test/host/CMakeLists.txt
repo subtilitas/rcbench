@@ -118,6 +118,7 @@ add_subdirectory("${PROTOCOLS}/ppm"      ppm)
 add_subdirectory("${PROTOCOLS}/ppmin"    ppmin)
 add_subdirectory("${PROTOCOLS}/pdmini"   pdmini)
 add_subdirectory("${PROTOCOLS}/phase_tap" phase_tap)
+add_subdirectory("${PROTOCOLS}/pulse_in" pulse_in)
 add_subdirectory("${PROTOCOLS}/passthru" passthru)
 add_subdirectory("${PROTOCOLS}/la"       la)
 add_subdirectory("${PROTOCOLS}/kst"      kst)
@@ -207,6 +208,7 @@ set(UNDER_TEST
     rcbench_ppmin
     rcbench_pdmini
     rcbench_phase_tap
+    rcbench_pulse_in
     rcbench_passthru
     rcbench_la
     rcbench_esc
@@ -869,6 +871,9 @@ foreach(suite
     prog_star
     prog_supply
     prog_supply_link
+    pulse_cap
+    pulse_in
+    pulse_pio
     qmi8658
     rail_bind
     rbmod_order
@@ -2452,6 +2457,17 @@ target_compile_definitions(test_sbus_pio PRIVATE
 # The pass-through's frames from the wire: the same program in the same model.
 target_compile_definitions(test_rx_pass_pio PRIVATE
     "RXU_LINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350/rxu_line.pio\"")
+
+# The pulse input's PIO program, the same way, and its RP2350 driver on a
+# fake of the pico-sdk calls it makes.
+target_compile_definitions(test_pulse_pio PRIVATE
+    "PULSE_CAP_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350/pulse_cap.pio\""
+    "PULSE_CAP_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pulse_cap_words.txt\"")
+target_sources(test_pulse_cap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350/pulse_cap.c")
+target_include_directories(test_pulse_cap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_pulse"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350")
 
 # The edge program of the PPM bus, the same way.
 target_compile_definitions(test_rxu_ppm_pio PRIVATE

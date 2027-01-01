@@ -118,6 +118,11 @@
  */
 
 /**
+ * @dir protocols/pulse_in
+ * @brief Rising edges of an rpm sensor captured on an input pin, and the frequency and rpm over whole turns.
+ */
+
+/**
  * @dir protocols/rcnode
  * @brief The Bluetooth LE protocol of the rcbench sensor nodes: power, balance, angle, display and servo node.
  */
