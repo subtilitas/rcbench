@@ -61,6 +61,7 @@ set(SRCS
     kst_prog_file.c
     prog_link.c
     start_clear.c
+    rpm_limit.c
     knob.c
     panel_i2c.c
 )

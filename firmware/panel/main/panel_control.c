@@ -54,6 +54,7 @@
 #include "panel_stop.h"
 #include "panel_supply.h"
 #include "panel_supply_ask.h"
+#include "panel_throttle.h"
 #include "panel_touch.h"
 #include "panel_trial.h"
 #include "panel_update.h"
@@ -517,6 +518,9 @@ void control_task(void *arg)
          * can be served first without an older arm undoing it.
          */
         kst_port_look();
+        /* The limit while balancing, before anything sends a throttle: it
+         * lowers, so nothing below waits for it or depends on it. */
+        throttle_limit_service();
         service_arming(link_up);
         /* An OFF of the receiver pass-through is the next exchange. */
         rx_urgent(link_up && !panel_la_image());

@@ -510,6 +510,7 @@ static void sp_push(motor_cmd_kind_t kind, float value)
     t->q[t->qn].target = t->arm_target;
     t->q[t->qn].node_mask = t->arm_node_mask;
     t->q[t->qn].entry = kind == MOTOR_CMD_ARM;
+    t->q[t->qn].whole = true;
     t->qn++;
 }
 

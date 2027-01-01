@@ -139,6 +139,7 @@ static void reset(void)
     mpp_reset();
     mln_reset();
     mbal_kp_close();
+    mbal_set_limit(false);
     ui_plot_init(&s.plot, mo_series, S_COUNT,
                  (float)PLOT_W / SAMPLE_HZ);
     /* A screen that has just reset has no run behind it and no bench in
@@ -507,6 +508,32 @@ bool mo_target_line(char *out, size_t n, bool *warn)
 int motor_screen_pane(void) { return s.tabs.selected; }
 
 float motor_screen_throttle(void) { return s.slider.value; }
+
+bool mo_limited(void)
+{
+    /* As the control task compares them, in 0.01%. */
+    return s.limit != 0u
+           && s.slider.value * 100.0f + 0.5f >= (float)s.limit + 1.0f;
+}
+
+float motor_screen_output(void)
+{
+    return mo_limited() ? (float)s.limit / 100.0f : s.slider.value;
+}
+
+void motor_screen_set_limit(const rpm_limit_out_t *l)
+{
+    const uint16_t limit = l != NULL ? l->ceiling : 0u;
+    const uint16_t rpm = limit != 0u ? l->rpm : 0u;
+    if (limit != s.limit || rpm != s.limit_rpm) {
+        s.limit = limit;
+        s.limit_rpm = rpm;
+        mbal_set_limit(limit != 0u);
+        ++s.ctrl_rev;                   /* the line under the bar */
+        ++s.thr_rev;
+    }
+}
+
 void motor_screen_set_throttle(float pct)
 {
     ui_slider_set(&s.slider, pct);

@@ -1547,6 +1547,13 @@ Current limitations:
   switch to SAFE has already put it at rest and it ramps from there, covering at most
   `slew_per_s * 500 / 1000` before the timeout takes it back. Either way it is
   driving, and a switch to SAFE is what stops it.
+- The limit while balancing (`shared/bench/rpm_limit.c`) lowers the throttle the
+  panel sends to the throttle of a finished BASELINE run, at every throttle
+  command and once in each pass of the control task. It is the smaller of two
+  values and never more than the bar. STOP, DISARM, the heartbeat, the link's
+  watchdog and every error set the throttle to 0 as without it. A BASELINE run
+  cleared while ARMED leaves the limit until the bench is SAFE
+  ([Balancing](Balance.md#the-limit-of-the-trial-runs)).
 - The `Ramp limit` setting, 5 to 300%/s, governs the panel's own throttle
   bank. That bank is the modelled bench: its slewed value is read by the
   telemetry simulator and by nothing else, and only while the link is down. An

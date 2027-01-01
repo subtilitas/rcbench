@@ -58,8 +58,10 @@ Motorreglers abziehen.
    und merk dir den Wert.
 4. Tippe auf REFERENZ und warte 2s. Tippe dann auf MOTOR AUS.
 5. Klebe das Testgewicht auf Blatt 1.
-6. Halte MOTOR EIN 2s, gib dasselbe Gas wie vorher und tippe auf TEST 0°. Warte
-   2s und tippe auf MOTOR AUS.
+6. Halte MOTOR EIN 2s, zieh das Gas bis zur orangen Marke auf dem Balken GAS und
+   tippe auf TEST 0°. Die Marke ist das Gas von REFERENZ, und mehr bekommt der
+   Motor nicht, auch wenn der Balken weiter steht. Warte 2s und tippe auf MOTOR
+   AUS.
 7. Die Zeile oben sagt das Ergebnis, zum Beispiel `FERTIG: TESTMASSE AB, 0.35g
    HINZU ZWISCHEN 1 UND 2`. Nimm das Testgewicht ab und klebe das
    Ausgleichsgewicht an diese Stelle.
@@ -326,7 +328,11 @@ eine Kopfzeile und je Lösung eine Zeile: Methode, Testmasse, Einheit (g
 oder counts für ADC-Zählwerte), Betrag, Winkel (zwei Läufe) und Drehzahl jedes Laufs, den
 Status des Lösers (`OK`, `WEAK`, `NO_EFFECT`, `INCONSISTENT`, `BAD_INPUT`),
 die zuzufügende Masse, ihren Winkel, die Blattzahl und die zwei Blätter,
-zwischen denen sie liegt. Ohne Karte entfällt die Zeile mit einer
+zwischen denen sie liegt, und in `run0_throttle` bis `run3_throttle` das Gas,
+das am Ende jedes Laufs gesendet wurde, in %: unter einer Grenze die Grenze,
+nicht der Balken; 0.0 bei einem Motor, den der Prüfstand nicht ansteuert. Eine
+Datei, deren Kopfzeile mit `blade_hi` endet, behält sie, und ihre neuen Zeilen
+tragen die vier Werte ohne Namen. Ohne Karte entfällt die Zeile mit einer
 Konsolenzeile, und die Zeile unter HINZU sagt `NICHT geschrieben`. Eine
 Datei, deren letztes Byte kein Zeilenende ist, eine durch Stromausfall
 oder gezogene Karte abgeschnittene Zeile, erhält vor der nächsten Zeile
@@ -343,6 +349,36 @@ CONTROL-Schreibzugriffe (BLADES, RPM) liegen mindestens 250ms auseinander,
 so bleibt auf demselben Funk Platz für ein Dial. Einrichtung,
 Blattumrechnung und beide Platzierungsanleitungen funktionieren ohne das
 Modul.
+
+## Die Grenze der Testläufe
+
+Ein Testlauf dreht den Rotor höchstens mit dem Gas des ersten Laufs. Das Panel
+übernimmt das Gas, das es am Ende des REFERENZ-Laufs (OHNE bei 3 LÄUFE) sendet,
+und sendet danach den kleineren Wert aus Balken und dieser Grenze. Die Grenze
+senkt nur, was gesendet wird: Sie schaltet nichts ein und verzögert kein STOP,
+und der Balken behält seinen Wert.
+
+- **Beginn:** sobald der erste Lauf fertig ist. Der Motor behält in diesem Moment
+  sein Gas. Bewegt sich das Gas in diesem Lauf um mehr als 1 Punkt, endet er mit
+  `DREHZAHL GEÄNDERT`. Ein Lauf ohne Gas vom Prüfstand, etwa ein Motor am
+  Empfänger, setzt keine Grenze.
+- **Anzeige:** eine orange Marke auf dem Balken GAS und die Zeile darunter mit
+  Grenze, Balken und Ausgang
+  ([MOTOR & ESC](Screens-bench-de.md#motor--esc)). Der Dial zeigt den Ausgang.
+- **Ende:** LÖSCHEN, eine andere Methode, BLÄTTER, der Rotor oder ein gescheiterter
+  REFERENZ-Lauf nimmt den Lauf weg. Bei MOTOR EIN bleibt die Grenze dann, wie sie
+  war, damit der Motor nicht auf den Balken hochspringt. Mit dem nächsten MOTOR
+  AUS ist sie weg.
+- **Ein weiterer REFERENZ-Lauf** bei MOTOR EIN kann die Grenze nur senken. Für
+  einen mit mehr Gas: LÖSCHEN, MOTOR AUS, MOTOR EIN.
+- **Die Option:** MOTOR & ESC > OPTIONEN > `Grenze beim WUCHTEN`, ab Werk EIN. Die
+  Knüppelstellungen von ESC STICK hält sie nie.
+
+Die Grenze hält das Gas, nicht die Drehzahl. Ein Akku mit weniger Ladung als im
+ersten Lauf dreht den Rotor bei gleichem Gas langsamer. Liegt die Drehzahl mehr
+als 5% unter der des ersten Laufs (2% bei 3 LÄUFE), scheitert der Test, und die
+Schrittzeile zeigt `WENIGER RPM ALS BEI REFERENZ: AKKU LADEN ODER GRENZE AUS`. Ein
+vollerer Akku dreht ihn schneller: weniger Gas geben.
 
 ## Drei Läufe ohne Index
 
@@ -414,6 +450,10 @@ weist die Prüfung die meisten solchen Streifen ab.
   steht nur auf MOTOR & ESC > WUCHTEN.
 - Bei einem Propeller mit zwei Blättern können 2 LÄUFE und 4 LÄUFE die Masse
   zwischen die Blätter legen, wo nur die Nabe ist. 3 LÄUFE nennt ein Blatt.
+- Die Grenze der Testläufe hält die Drehzahl nicht oben: Sie sendet nie mehr als
+  das Gas des ersten Laufs. Testläufe an einem Akku, dessen Spannung nachlässt,
+  scheitern mit `ANDERE DREHZAHL`, bis der Akku geladen oder `Grenze beim WUCHTEN`
+  AUS ist.
 - FILES sieht `BALANCE.CSV` nicht als belegt, während eine Zeile angehängt
   wird. Die Dateiregeln (`shared/files/fm_rules.c`) markieren nur das
   gerade geschriebene Log und das Fehlerprotokoll als belegt. Ein Löschen

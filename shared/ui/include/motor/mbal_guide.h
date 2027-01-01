@@ -79,6 +79,15 @@ typedef struct {
 mbg_step_t mbg_derive(const nb_reading_t *r, const nb_session_t *s,
                       bool solved, uint8_t status);
 
+/** @brief Why a run has not the first run's rpm, and what helps. */
+typedef enum {
+    MBG_RPM_PLAIN = 0, /**< no limit in force: the throttle as for the first */
+    MBG_RPM_SHORT,     /**< under it, the throttle short of the limit */
+    MBG_RPM_PACK,      /**< under it with the throttle at the limit: the pack
+                            gives less than it did */
+    MBG_RPM_OVER,      /**< over it: less throttle */
+} mbg_rpm_t;
+
 /** @brief What mbg_text() needs beyond the step. */
 typedef struct {
     uint8_t               method;  /**< nb_method_t */
@@ -86,13 +95,18 @@ typedef struct {
     int                   blades;  /**< 2 to 12 */
     float                 trial_g; /**< the trial mass or the strip, g */
     uint8_t               taken;   /**< MBG_TAKING: reports averaged */
+    bool                  limit;   /**< the first run's throttle is the limit
+                                        of the others (rpm_limit.h) */
+    uint8_t               rpm;     /**< MBG_RETRY for the rpm: mbg_rpm_t */
     const vibe_solution_t *sol;    /**< MBG_DONE, two and four runs */
     const vibe_three_t    *three;  /**< MBG_DONE, three runs */
 } mbg_fmt_t;
 
 /**
  * @brief The step in the operator's language, e.g.
- *        "3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°".
+ *        "3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°";
+ *        with the limit in force THROTTLE TO LIMIT in place of SAME
+ *        THROTTLE.
  * @param st  The step.
  * @param f   The rest; NULL writes "".
  * @param out The text.

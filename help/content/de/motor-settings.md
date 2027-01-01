@@ -12,7 +12,7 @@ OPTIONEN in der Fußleiste von [MOTOR & ESC](motor.md) öffnet die 8 ESC-Einstel
 
 Die Liste funktioniert wie die von SETUP: `-` und `+` verstellen einen Wert, gehalten wiederholen sie, und Ziehen rollt. Tippe auf einen Wert, um das Tastenfeld über der Seite zu öffnen. Es nennt die Einstellung und ihren Bereich. OK übernimmt gültige Werte. Bei einem Wert außerhalb des Bereichs bleibt das Tastenfeld offen und hebt den Bereich in der Warnfarbe hervor. ABBRECHEN oder das Home-Feld schließt es ohne Änderung. Werte werden auf die Schrittweite der Einstellung gerundet: Aus 4321mAh werden 4300mAh.
 
-Die Leiste unten zeigt `[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`. Unter MOTOR & ESC bleiben Protokoll und Pins des Gases. MOTOR & ESC ZURÜCKSETZEN setzt diese 8 Einstellungen auf ihre Vorgaben, keine anderen.
+Die Leiste unten zeigt `[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`. Unter MOTOR & ESC bleiben Protokoll und Pins des Gases. MOTOR & ESC ZURÜCKSETZEN setzt diese 9 Einstellungen auf ihre Vorgaben, keine anderen.
 
 ![Das Tastenfeld für Kapazität](view:motor-settings-keypad)
 
@@ -25,6 +25,7 @@ Die Leiste unten zeigt `[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`. 
 | AKKU | Innenwiderstand | 0 bis 200mΩ | 18 | gespeichert; in diesem Release auf keiner Seite verwendet |
 | MOTOR | Motorpole | 2 bis 42, Schritte von 2 | 14 | Drehzahl = eRPM (elektrische Drehzahl) geteilt durch Pole/2 |
 | MOTOR | Nenn-kV | 0 bis 10000rpm/V, Schritte von 10 | 0 | kV-Wert auf [LIVE](motor.md#kv-rpm-v-und-wirk); bei 0 bleibt er leer |
+| MOTOR | Grenze beim WUCHTEN | AUS, EIN | EIN | die Testläufe von [WUCHTEN](motor.md#wuchten) bekommen höchstens das Gas des ersten Laufs |
 | GASAUSGANG | Leerlaufpuls | 800 bis 1600us, Schritte von 10 | 1000 | PWM-Breite (Pulsweitenmodulation) bei 0% Gas |
 | GASAUSGANG | Vollgaspuls | 1400 bis 2400us, Schritte von 10 | 2000 | PWM-Breite bei 100% Gas |
 | GASAUSGANG | Rampengrenze | 5 bis 300%/s, Schritte von 5 | 55 | Gasrampe des Panelmodells, solange kein IOmcu antwortet |

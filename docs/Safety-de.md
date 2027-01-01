@@ -1745,6 +1745,13 @@ Aktuelle Einschränkungen:
   bereits auf die Ruhelage gestellt und er rampt von dort, höchstens
   `slew_per_s * 500 / 1000` weit, bevor der Timeout ihn zurückholt. In beiden
   Fällen treibt er, und beendet wird das durch das Ausschalten.
+- Die Grenze beim Wuchten (`shared/bench/rpm_limit.c`) senkt das Gas, das das
+  Panel sendet, auf das Gas eines fertigen REFERENZ-Laufs, bei jedem Gasbefehl
+  und einmal in jedem Durchlauf des Control-Tasks. Gesendet wird der kleinere von
+  zwei Werten, nie mehr als der Balken. STOP, MOTOR AUS, der Heartbeat, die
+  Überwachung der Verbindung und jeder Fehler setzen das Gas auf 0 wie ohne sie.
+  Ein bei MOTOR EIN gelöschter REFERENZ-Lauf lässt die Grenze stehen, bis der
+  MOTOR aus ist ([Auswuchten](Balance-de.md#die-grenze-der-testläufe)).
 - Die Einstellung `Rampengrenze`, 5 bis 300%/s, gilt für die Gas-Bank des
   Panels. Diese Bank ist der simulierte Prüfstand: Ihr durch die Rampe begrenzter Wert wird
   vom Telemetrie-Simulator gelesen und sonst von nichts, und nur solange die

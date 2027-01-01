@@ -12,7 +12,7 @@ OPTIONS in the footer of [MOTOR & ESC](motor.md) opens the bench's 8 ESC (electr
 
 The list works as SETUP's: `-` and `+` step a value, held they repeat, and a drag scrolls. Tap a value to open the keypad over the screen. The keypad shows the setting and its range. OK accepts an in-range value. An out-of-range value leaves the keypad open and highlights the range in the warning colour. CANCEL or the home tag closes the keypad without changes. Values are rounded to the setting's step: 4321mAh becomes 4300mAh.
 
-The bottom strip reads `[MOTOR & ESC] [RESET MOTOR & ESC] [SAVE]`. Under MOTOR & ESC stays the protocol and pins the throttle drives. RESET MOTOR & ESC sets these 8 settings to their defaults and no other.
+The bottom strip reads `[MOTOR & ESC] [RESET MOTOR & ESC] [SAVE]`. Under MOTOR & ESC stays the protocol and pins the throttle drives. RESET MOTOR & ESC sets these 9 settings to their defaults and no other.
 
 ![The keypad for Capacity](view:motor-settings-keypad)
 
@@ -25,6 +25,7 @@ The bottom strip reads `[MOTOR & ESC] [RESET MOTOR & ESC] [SAVE]`. Under MOTOR &
 | PACK | Internal R | 0 to 200mΩ | 18 | stored; no screen uses it in this release |
 | MOTOR | Motor poles | 2 to 42, steps of 2 | 14 | rpm is eRPM (electrical rpm) divided by poles/2 |
 | MOTOR | Rated kV | 0 to 10000rpm/V, steps of 10 | 0 | the kV on [LIVE](motor.md#kv-rpm-v-and-eff); 0 leaves it empty |
+| MOTOR | Limit in BALANCE | OFF, ON | ON | the trial runs of [BALANCE](motor.md#balance) get no more throttle than the first run |
 | THROTTLE OUTPUT | Idle pulse | 800 to 1600us, steps of 10 | 1000 | the PWM (pulse-width modulation) width at 0% throttle |
 | THROTTLE OUTPUT | Full pulse | 1400 to 2400us, steps of 10 | 2000 | the PWM width at 100% throttle |
 | THROTTLE OUTPUT | Ramp limit | 5 to 300%/s, steps of 5 | 55 | the throttle slew of the panel's model, used while no IOmcu answers |

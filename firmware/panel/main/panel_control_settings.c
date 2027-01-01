@@ -29,6 +29,7 @@ void control_settings_edited(setting_id_t id)
     case SET_SBUS_CH17:      case SET_SBUS_CH18:      case SET_SBUS_IN_SCALE:
     case SET_SBUS_OUT_SCALE: case SET_SBUS_ID:        case SET_SERVO_TARGET:
     case SET_OUT_RAMP:       case SET_LIPO_WATCH:
+    case SET_BAL_LIMIT:
         s_edited = true;
         break;
     default:
@@ -55,6 +56,7 @@ void control_settings_publish(void)
         .servo_target = (int16_t)settings_get_int(SET_SERVO_TARGET),
         .ramp = (uint16_t)((uint32_t)OUT_SPAN
                            * (uint32_t)settings_get_int(SET_OUT_RAMP) / 100u),
+        .bal_limit    = settings_get_bool(SET_BAL_LIMIT),
     };
     taskENTER_CRITICAL(&s_set_mux);
     s_set = w;

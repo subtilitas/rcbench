@@ -221,6 +221,9 @@ SCREENS = {
     "motor-balance-ref": ("motor-balance-ref.png", "motor", "dark"),
     "motor-balance-abort": ("motor-balance-abort.png", "motor", "dark"),
     "motor-balance-edf": ("motor-balance-edf.png", "motor", "dark"),
+    # The trial under the limit of the baseline: the bar 12 points over the
+    # mark, the figure the throttle sent.
+    "motor-balance-limit": ("motor-balance-limit.png", "motor", "dark"),
     "motor-balance-keypad": ("motor-balance-keypad.png", "motor", "dark"),
     # An IOmcu that has refused link frames: the count after the
     # error count in the header strip, with the link up.
@@ -963,6 +966,8 @@ SCREENS = {
                                   "dark"),
     "motor-first-bal-bare-rbmod": ("motor-first-bal-bare-rbmod.png", "motor",
                                    "dark"),
+    "motor-first-bal-limit-rbmod": ("motor-first-bal-limit-rbmod.png",
+                                    "motor", "dark"),
     "motor-first-bal-done-rbmod": ("motor-first-bal-done-rbmod.png", "motor",
                                    "dark"),
     "motor-program-rbmod": ("motor-program-rbmod.png", "motor", "dark"),

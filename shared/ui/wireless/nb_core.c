@@ -144,6 +144,7 @@ nb_take_t nb_take(nb_session_t *s, uint8_t slot, bool is_fresh)
     }
     memset(&s->cap[slot], 0, sizeof(s->cap[slot]));
     s->cap[slot].state = NB_CAP_TAKING;
+    s->cap[slot].out0 = s->out;
     s->taking = (int8_t)slot;
     ++s->rev;
     return NB_TAKE_STARTED;
@@ -206,7 +207,11 @@ static void finish(nb_session_t *s, nb_fail_t why)
         const float var = c->sdev2 * k - md * md;
         c->mag_se = var > 0.0f ? sqrtf(var * k) : 0.0f;
         c->rpm = c->srpm * k;
+        c->out = s->out;
         c->state = NB_CAP_DONE;
+        if (s->taking == 0) {
+            ++s->base_seq;
+        }
     }
     s->taking = -1;
     check_rpm(s);
@@ -298,6 +303,37 @@ static void take_report(nb_session_t *s, const rcnode_bal_report_t *r)
     }
 }
 
+/**
+ * @brief Whether the throttle sent left the baseline under way: more than
+ *        NB_OUT_MOVE from where TAKE found it.  A trial is held by its rpm
+ *        alone.
+ * @param s The session, a capture running.
+ * @return true when it did.
+ */
+static bool throttle_moved(const nb_session_t *s)
+{
+    const uint16_t from = s->cap[0].out0;
+    const uint16_t d = s->out > from ? (uint16_t)(s->out - from)
+                                     : (uint16_t)(from - s->out);
+    return s->taking == 0 && d > NB_OUT_MOVE;
+}
+
+void nb_output(nb_session_t *s, uint16_t out)
+{
+    if (s != NULL) {
+        s->out = out;
+    }
+}
+
+uint32_t nb_reference(const nb_session_t *s, uint16_t *throttle,
+                      uint16_t *rpm)
+{
+    const bool stands = s != NULL && s->cap[0].state == NB_CAP_DONE;
+    *throttle = stands ? s->cap[0].out : 0u;
+    *rpm = stands ? (uint16_t)lroundf(s->cap[0].rpm) : 0u;
+    return stands ? s->base_seq : 0u;
+}
+
 void nb_feed(nb_session_t *s, bool present, const rcnode_bal_report_t *r,
              uint32_t age_ms)
 {
@@ -318,6 +354,8 @@ void nb_feed(nb_session_t *s, bool present, const rcnode_bal_report_t *r,
     }
     if (!ok) {
         finish(s, NB_FAIL_STALE);
+    } else if (throttle_moved(s)) {
+        finish(s, NB_FAIL_RPM);
     } else if (is_new) {
         take_report(s, r);
     }
@@ -383,13 +421,24 @@ const char *nb_csv_header(void)
     return "method,trial_g,unit,"
            "run0_mag,run0_deg,run0_rpm,run1_mag,run1_deg,run1_rpm,"
            "run2_mag,run2_rpm,run3_mag,run3_rpm,"
-           "status,add_g,where_deg,blades,blade_lo,blade_hi\n";
+           "status,add_g,where_deg,blades,blade_lo,blade_hi,"
+           "run0_throttle,run1_throttle,run2_throttle,run3_throttle\n";
 }
 
 /** @brief The status words of the CSV, by vibe_solve_status_t. */
 static const char *const k_status[] = {
     "OK", "WEAK", "NO_EFFECT", "INCONSISTENT", "BAD_INPUT",
 };
+
+/**
+ * @brief The throttle sent in a run, for its CSV cell.
+ * @param c The capture, DONE.
+ * @return It, %; 0 for a motor the bench does not drive.
+ */
+static double sent_pct(const nb_cap_t *c)
+{
+    return (double)c->out / 100.0;
+}
 
 size_t nb_csv_row(const nb_session_t *s, float trial_g,
                   const vibe_solution_t *sol, int blades, char *out,
@@ -413,24 +462,28 @@ size_t nb_csv_row(const nb_session_t *s, float trial_g,
     if (two) {
         len = snprintf(out, n,
                        "two,%.2f,%s,%.3f,%.1f,%.0f,%.3f,%.1f,%.0f,,,,,"
-                       "%s,%.2f,%.1f,%d,%d,%d\n",
+                       "%s,%.2f,%.1f,%d,%d,%d,%.1f,%.1f,,\n",
                        (double)trial_g, c[0].counts ? "counts" : "g",
                        (double)c[0].vec.mag, (double)c[0].vec.deg,
                        (double)c[0].rpm, (double)c[1].vec.mag,
                        (double)c[1].vec.deg, (double)c[1].rpm,
                        k_status[st], corr ? (double)sol->mass : 0.0,
-                       corr ? (double)sol->deg : 0.0, blades, lo, hi);
+                       corr ? (double)sol->deg : 0.0, blades, lo, hi,
+                       sent_pct(&c[0]), sent_pct(&c[1]));
     } else {
         len = snprintf(out, n,
                        "four,%.2f,%s,%.3f,,%.0f,%.3f,,%.0f,%.3f,%.0f,"
-                       "%.3f,%.0f,%s,%.2f,%.1f,%d,%d,%d\n",
+                       "%.3f,%.0f,%s,%.2f,%.1f,%d,%d,%d,"
+                       "%.1f,%.1f,%.1f,%.1f\n",
                        (double)trial_g, c[0].counts ? "counts" : "g",
                        (double)c[0].mag, (double)c[0].rpm,
                        (double)c[1].mag, (double)c[1].rpm,
                        (double)c[2].mag, (double)c[2].rpm,
                        (double)c[3].mag, (double)c[3].rpm,
                        k_status[st], corr ? (double)sol->mass : 0.0,
-                       corr ? (double)sol->deg : 0.0, blades, lo, hi);
+                       corr ? (double)sol->deg : 0.0, blades, lo, hi,
+                       sent_pct(&c[0]), sent_pct(&c[1]), sent_pct(&c[2]),
+                       sent_pct(&c[3]));
     }
     if (len <= 0 || (size_t)len >= n) {
         out[0] = '\0';
@@ -459,14 +512,16 @@ size_t nb_csv_row3(const nb_session_t *s, float strip_g,
     const int blade = sol->blade == VIBE_THREE_BLADE_B ? 2 : 1;
     const int len = snprintf(out, n,
                              "three,%.2f,%s,%.3f,,%.0f,%.3f,,%.0f,%.3f,%.0f,,,"
-                             "%s,%.2f,%.1f,2,%d,%d\n",
+                             "%s,%.2f,%.1f,2,%d,%d,%.1f,%.1f,%.1f,\n",
                              (double)strip_g, c[0].counts ? "counts" : "g",
                              (double)c[0].mag, (double)c[0].rpm,
                              (double)c[1].mag, (double)c[1].rpm,
                              (double)c[2].mag, (double)c[2].rpm, k_status3[st],
                              corr ? (double)sol->mass : 0.0,
                              corr && blade == 2 ? 180.0 : 0.0,
-                             corr ? blade : 0, corr ? blade : 0);
+                             corr ? blade : 0, corr ? blade : 0,
+                             sent_pct(&c[0]), sent_pct(&c[1]),
+                             sent_pct(&c[2]));
     if (len <= 0 || (size_t)len >= n) {
         out[0] = '\0';
         return 0u;

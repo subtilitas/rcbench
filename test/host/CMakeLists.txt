@@ -730,6 +730,7 @@ foreach(suite
     motor_balance_keys
     motor_draw
     motor_layout
+    motor_limit
     motor_logname
     motor_program
     motor_throttle
@@ -896,6 +897,7 @@ foreach(suite
     rpbb_scale
     rpbb_setpoint
     rpbb_sup
+    rpm_limit
     rsn9_crit
     rsn9_glue
     rsn9_kv
@@ -3015,12 +3017,12 @@ target_include_directories(test_servo_run_node_test PRIVATE
 # the scripted node, the control task's drain (panel_arm.c), and its KST,
 # HITEC, ESC wire and YGE commands (panel_kst.c, panel_hitec.c, panel_esc.c,
 # panel_yge.c); and the settings the control task goes by
-# (panel_control_settings.c), the Bluetooth LE clients' task
+# (panel_control_settings.c), the throttle sent (panel_throttle.c), the Bluetooth LE clients' task
 # (panel_blec.c), and a programmer's request to the card (panel_card_job.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
 # linker's --wrap takes the call each suite counts.
 set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
 foreach(suite panel_arm_order panel_blec panel_card_job
-        panel_control_settings panel_prog_order panel_snode)
+        panel_control_settings panel_prog_order panel_snode panel_throttle)
     rcbench_suite(${suite})
     target_sources(test_${suite} PRIVATE
         "${PANEL_MAIN}/panel_control_settings.c")
@@ -3035,10 +3037,12 @@ foreach(suite panel_arm_order panel_blec panel_card_job
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
 endforeach()
 target_sources(test_panel_arm_order PRIVATE
-    "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
+    "${PANEL_MAIN}/panel_arm.c" "${PANEL_MAIN}/panel_throttle.c"
+    panel_stub/panel_arm_stub.c)
 target_link_options(test_panel_arm_order PRIVATE
     -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep
     -Wl,--wrap=bind_link_write)
+target_sources(test_panel_throttle PRIVATE "${PANEL_MAIN}/panel_throttle.c")
 target_sources(test_panel_prog_order PRIVATE
     "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
     "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"
@@ -3080,6 +3084,7 @@ foreach(file arm supply)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
 endforeach()
+target_sources(test_panel_arm_say PRIVATE "${PANEL_MAIN}/panel_throttle.c")
 # The settings in NVS, on the keys of nvs_stub/.
 rcbench_suite(settings_nvs)
 target_sources(test_settings_nvs PRIVATE

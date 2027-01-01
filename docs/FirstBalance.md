@@ -86,10 +86,15 @@ which blade is too light and how much is missing.
 
 7. **Strip on blade A:** stick a strip on one blade and press it down well. This
    blade is blade A. Note how far it is from the center.
-8. Do steps 2 to 6 once more, at the same speed. This time tap STRIP ON A.
+8. ![BALANCE with the strip on A: 1 points at the orange mark on the THROTTLE bar, 2 at the large figure, 3 at STRIP ON A, 4 at DISARM](img/first-balance-limit.png)
+
+   Do steps 2 to 6 once more, with two differences: **open the throttle up to the
+   orange mark,** and this time tap STRIP ON A. The mark is the limit: as much
+   throttle as in the first measurement. The motor gets no more, even if you drag
+   further. Why: the panel can only compare measurements at the same speed.
 9. **Strip on blade B:** pull the strip off and stick it on the other blade, the
    same distance from the center.
-10. Do steps 2 to 6 once more and tap STRIP ON B.
+10. Do steps 2 to 6 once more, again up to the mark, and tap STRIP ON B.
 
 **The result**
 
@@ -124,6 +129,9 @@ does not switch on.
 - **On a finished model:** the sensor goes flat on the firewall, near the screws, not
   on the cowl. Tie the tail down. The tile BALANCE shows a picture under AIRCRAFT.
   [In detail](Balance.md#sensor-placement-on-a-complete-aircraft)
+- **Without the limit:** tap OPTIONS on MOTOR & ESC and set Limit in BALANCE to OFF.
+  Then you find the same speed yourself. [In
+  detail](Balance.md#the-limit-of-the-trial-runs)
 - **The result in grams:** weigh a strip and set its weight under SETUP > WIRELESS >
   BALANCE NODE at Trial mass, 0.50g from the factory. Then the grams are right too.
   The number of strips is always right.
@@ -138,7 +146,9 @@ does not switch on.
 **Something does not work?** The line above the keys always names the next step.
 
 - NOT BASELINE RPM: the speed may differ from the first measurement by 2% at most,
-  at 6000rpm that is 120rpm. Adjust the throttle with `-1` and `+1` and tap again.
+  at 6000rpm that is 120rpm. The line at the top says what helps. Too slow at the
+  mark: the battery is emptier than in the first measurement, charge it. Too fast:
+  take less throttle with `-1`. Then tap again.
 - STRIP TOO LIGHT: take a longer strip, tap CLEAR and start again.
 - BALANCE reads SIMULATED:
   [A tile of the menu reads SIMULATED](Problems.md#a-tile-of-the-menu-reads-simulated).

@@ -515,34 +515,34 @@ TEST_CASE(settings_open_on_a_safe_bench_only)
 
 /* ------------------------------------------------------------ the list */
 
-/* ESC / BENCH's 8 rows in schema order, under PACK, MOTOR and THROTTLE
- * OUTPUT, the headings EN and DE: 11 rows with the headings. */
+/* ESC / BENCH's 9 rows in schema order, under PACK, MOTOR and THROTTLE
+ * OUTPUT, the headings EN and DE: 12 rows with the headings. */
 TEST_CASE(the_settings_rows_are_esc_bench_under_three_headings)
 {
     setting_id_t ids[16];
     setting_id_t esc[16];
     const int n = motor_settings_rows(ids, 16);
-    CHECK_EQ(n, 8);
+    CHECK_EQ(n, 9);
     CHECK_EQ(settings_in_category(SET_CAT_ESC, esc, 16), n);
     for (int i = 0; i < n; ++i) {
         CHECK_EQ(ids[i], esc[i]);
     }
-    CHECK_EQ(motor_settings_rows(NULL, 0), 8);
-    CHECK_EQ(motor_settings_rows(ids, 3), 8);  /* counts past max */
-    static const int head[8] = {
+    CHECK_EQ(motor_settings_rows(NULL, 0), 9);
+    CHECK_EQ(motor_settings_rows(ids, 3), 9);  /* counts past max */
+    static const int head[9] = {
         TX_MO_SET_PACK, TX_MO_SET_PACK, TX_MO_SET_PACK,
-        TX_MO_SET_MOTOR, TX_MO_SET_MOTOR,
+        TX_MO_SET_MOTOR, TX_MO_SET_MOTOR, TX_MO_SET_MOTOR,
         TX_MO_SET_THROTTLE, TX_MO_SET_THROTTLE, TX_MO_SET_THROTTLE,
     };
-    static const int at[8] = { 1, 2, 3, 5, 6, 8, 9, 10 };
+    static const int at[9] = { 1, 2, 3, 5, 6, 7, 9, 10, 11 };
     for (int i = 0; i < n; ++i) {
         CHECK_EQ(motor_settings_heading(i), head[i]);
         CHECK_EQ(motor_settings_list_row(i), at[i]);
     }
-    CHECK_EQ(ui_setlist_count(motor_settings_list()), 11);
+    CHECK_EQ(ui_setlist_count(motor_settings_list()), 12);
     CHECK_EQ(motor_settings_heading(-1), -1);
-    CHECK_EQ(motor_settings_heading(8), -1);
-    const gfx_rect_t none = motor_settings_box(8);
+    CHECK_EQ(motor_settings_heading(9), -1);
+    const gfx_rect_t none = motor_settings_box(9);
     CHECK_EQ(none.w, 0);
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(TR(MO_SET_PACK), "PACK");
@@ -725,7 +725,7 @@ TEST_CASE(the_lists_save_takes_setups_pending_changes)
     s_refuse = false;
 }
 
-/* RESET MOTOR & ESC sets the list's 8 rows to their defaults and leaves
+/* RESET MOTOR & ESC sets the list's 9 rows to their defaults and leaves
  * every other setting as it is. */
 TEST_CASE(reset_sets_the_lists_rows_only)
 {
@@ -741,6 +741,24 @@ TEST_CASE(reset_sets_the_lists_rows_only)
     CHECK_EQ(settings_get_int(SET_PACK_CELLS), 6);
     CHECK_EQ(settings_get_int(SET_MOTOR_POLES), 14);
     CHECK_EQ(settings_get_int(SET_DIM_AFTER), 30);
+}
+
+/* Limit in BALANCE: ON as shipped, its keys switch it. */
+TEST_CASE(the_limit_while_balancing_is_on_as_shipped_and_switches)
+{
+    settings_reset_all();
+    fresh();
+    CHECK(settings_get_bool(SET_BAL_LIMIT));
+    open_settings();
+    to_end();
+    const int at = motor_settings_list_row(row_of(SET_BAL_LIMIT));
+    gfx_rect_t k = ui_setlist_row_part(motor_settings_list(), at,
+                                       UI_SL_PART_MINUS);
+    feed_tap(FEED_LONE, k.x + k.w / 2, P(k.y + k.h / 2));
+    CHECK(!settings_get_bool(SET_BAL_LIMIT));
+    k = ui_setlist_row_part(motor_settings_list(), at, UI_SL_PART_PLUS);
+    feed_tap(FEED_LONE, k.x + k.w / 2, P(k.y + k.h / 2));
+    CHECK(settings_get_bool(SET_BAL_LIMIT));
 }
 
 /*
@@ -1141,6 +1159,7 @@ int main(void)
     RUN(a_typed_value_lands_on_its_step_and_save_asks_the_write);
     RUN(the_lists_save_takes_setups_pending_changes);
     RUN(reset_sets_the_lists_rows_only);
+    RUN(the_limit_while_balancing_is_on_as_shipped_and_switches);
     RUN(the_pulse_rows_take_a_value_in_the_list);
     RUN(the_target_row_locks_for_each_condition);
     RUN(the_target_row_opens_outputs_and_the_tag_comes_back);

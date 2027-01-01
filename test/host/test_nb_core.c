@@ -193,28 +193,33 @@ TEST_CASE(the_csv_row_of_a_fixed_input)
                  "method,trial_g,unit,"
                  "run0_mag,run0_deg,run0_rpm,run1_mag,run1_deg,run1_rpm,"
                  "run2_mag,run2_rpm,run3_mag,run3_rpm,"
-                 "status,add_g,where_deg,blades,blade_lo,blade_hi\n");
+                 "status,add_g,where_deg,blades,blade_lo,blade_hi,"
+                 "run0_throttle,run1_throttle,run2_throttle,run3_throttle\n");
     nb_session_t s;
     nb_init(&s);
+    nb_output(&s, 5234u);
     take(&s, 0u, steady(420u, 2650u, 8000u), NB_CAP_REPORTS);
+    nb_output(&s, 5150u);
     take(&s, 1u, steady(300u, 1960u, 8000u), NB_CAP_REPORTS);
     vibe_solution_t sol;
     CHECK(nb_solve(&s, 0.5f, &sol));
     char row[NB_CSV_MAX];
     CHECK(nb_csv_row(&s, 0.5f, &sol, 2, row, sizeof row) > 0u);
     CHECK_STR_EQ(row, "two,0.50,g,0.420,265.0,8000,0.300,196.0,8000,,,,,"
-                      "OK,0.50,318.1,2,2,1\n");
+                      "OK,0.50,318.1,2,2,1,52.3,51.5,,\n");
     nb_set_method(&s, NB_FOUR_RUNS);
     static const uint16_t mg[4] = { 400u, 610u, 380u, 520u };
     for (uint8_t k = 0; k < 4u; ++k) {
         rcnode_bal_report_t p = steady(mg[k], 0u, 8000u);
         p.flags |= RCNODE_BF_NO_INDEX;
+        nb_output(&s, k == 0u ? 10000u : (uint16_t)(1000u * k));
         take(&s, k, p, NB_CAP_REPORTS);
     }
     CHECK(nb_solve(&s, 0.5f, &sol));
     CHECK(nb_csv_row(&s, 0.5f, &sol, 3, row, sizeof row) > 0u);
     CHECK_STR_EQ(row, "four,0.50,g,0.400,,8000,0.610,,8000,0.380,8000,"
-                      "0.520,8000,OK,1.66,148.4,3,2,3\n");
+                      "0.520,8000,OK,1.66,148.4,3,2,3,"
+                      "100.0,10.0,20.0,30.0\n");
 }
 
 TEST_CASE(the_blades_a_correction_falls_between)
@@ -277,7 +282,7 @@ TEST_CASE(three_runs_find_the_blade_and_the_strip_ratio)
     const size_t n = nb_csv_row3(&s, 2.0f, &t, row, sizeof row);
     CHECK(n > 0u);
     CHECK_STR_EQ(row, "three,2.00,g,0.300,,7000,0.489,,7050,0.146,6960,,,"
-                      "OK,2.71,180.0,2,2,2\n");
+                      "OK,2.71,180.0,2,2,2,0.0,0.0,0.0,\n");
     /* Not the four-run or two-run row, and no three-run solve there. */
     CHECK_EQ(nb_csv_row(&s, 2.0f, &sol, 2, row, sizeof row) > 0u, true);
     nb_set_method(&s, NB_FOUR_RUNS);
@@ -352,7 +357,7 @@ TEST_CASE(three_runs_below_the_target_and_in_counts)
     char row[NB_CSV_MAX];
     CHECK(nb_csv_row3(&s, 1.0f, &t, row, sizeof row) > 0u);
     CHECK_STR_EQ(row, "three,1.00,g,0.025,,7000,0.060,,7000,0.040,7000,,,"
-                      "BELOW_TARGET,0.00,0.0,2,0,0\n");
+                      "BELOW_TARGET,0.00,0.0,2,0,0,0.0,0.0,0.0,\n");
     /* In ADC counts there is no target: 25 counts are solved. */
     nb_session_t c;
     nb_init(&c);
@@ -373,8 +378,100 @@ TEST_CASE(three_runs_below_the_target_and_in_counts)
     CHECK_EQ(nb_csv_row3(&c, 1.0f, &t, row, 10u), 0u);
 }
 
+/** @brief The reference of a session, all three values. */
+typedef struct {
+    uint32_t seq;
+    uint16_t throttle, rpm;
+} ref_t;
+static ref_t ref_of(const nb_session_t *s)
+{
+    ref_t r = { 9u, 9u, 9u };
+    r.seq = nb_reference(s, &r.throttle, &r.rpm);
+    return r;
+}
+
+TEST_CASE(a_baseline_done_is_the_reference_until_it_is_cleared)
+{
+    nb_session_t s;
+    nb_init(&s);
+    nb_output(NULL, 1u);
+    CHECK_EQ(ref_of(NULL).seq, 0u);
+    CHECK_EQ(ref_of(&s).seq, 0u);
+    CHECK_EQ(ref_of(&s).throttle, 0);
+    nb_output(&s, 5200u);
+    const rcnode_bal_report_t p = steady(420u, 2650u, 6380u);
+    take(&s, 0u, p, NB_CAP_REPORTS - 1u);
+    CHECK_EQ(ref_of(&s).seq, 0u);               /* under way: none yet */
+    s.cap[0].state = NB_CAP_EMPTY;
+    s.taking = -1;
+    take(&s, 0u, p, NB_CAP_REPORTS);
+    CHECK_EQ(ref_of(&s).seq, 1u);
+    CHECK_EQ(ref_of(&s).throttle, 5200);
+    CHECK_EQ(ref_of(&s).rpm, 6380);
+    /* The trials and the throttle after it leave it as it is. */
+    nb_output(&s, 3000u);
+    take(&s, 1u, p, NB_CAP_REPORTS);
+    CHECK_EQ(s.cap[1].state, NB_CAP_DONE);
+    CHECK_EQ(s.cap[1].out, 3000);
+    CHECK_EQ(ref_of(&s).throttle, 5200);
+    /* Taken again: a new run with a new number. */
+    take(&s, 0u, p, NB_CAP_REPORTS);
+    CHECK_EQ(ref_of(&s).seq, 2u);
+    CHECK_EQ(ref_of(&s).throttle, 3000);
+    nb_clear(&s);
+    CHECK_EQ(ref_of(&s).seq, 0u);
+    CHECK_EQ(s.out, 3000);                      /* what is sent stands */
+}
+
+/* 1 point each way passes, 0.01% more does not; a trial is held by its
+ * rpm alone. */
+TEST_CASE(a_throttle_moved_ends_the_baseline_and_no_trial)
+{
+    static const struct {
+        uint16_t to;
+        uint8_t  state;
+    } k[] = {
+        { 5200u, NB_CAP_DONE }, { 5300u, NB_CAP_DONE },
+        { 5301u, NB_CAP_FAILED }, { 5100u, NB_CAP_DONE },
+        { 5099u, NB_CAP_FAILED }, { 0u, NB_CAP_FAILED },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        nb_session_t s;
+        nb_init(&s);
+        nb_output(&s, 5200u);
+        rcnode_bal_report_t p = steady(420u, 2650u, 6380u);
+        take(&s, 0u, p, 3u);
+        nb_output(&s, k[i].to);
+        for (unsigned n = 3u; n < NB_CAP_REPORTS; ++n) {
+            p.hdr.seq = ++s_seq;
+            s_t += 250000u;
+            p.hdr.t_node = s_t;
+            nb_feed(&s, true, &p, 20u);
+        }
+        CHECK_EQ(s.cap[0].state, k[i].state);
+        if (k[i].state == NB_CAP_FAILED) {
+            CHECK_EQ(s.cap[0].fail, NB_FAIL_RPM);
+            CHECK_EQ(ref_of(&s).seq, 0u);
+        } else {
+            CHECK_EQ(ref_of(&s).throttle, k[i].to);  /* as it ended */
+        }
+    }
+    nb_session_t s;
+    nb_init(&s);
+    nb_output(&s, 5200u);
+    const rcnode_bal_report_t p = steady(420u, 2650u, 6380u);
+    take(&s, 0u, p, NB_CAP_REPORTS);
+    take(&s, 1u, p, 3u);
+    nb_output(&s, 1000u);
+    CHECK_EQ(s.cap[1].state, NB_CAP_TAKING);
+    nb_feed(&s, true, &p, 20u);
+    CHECK_EQ(s.cap[1].state, NB_CAP_TAKING);
+}
+
 int main(void)
 {
+    RUN(a_baseline_done_is_the_reference_until_it_is_cleared);
+    RUN(a_throttle_moved_ends_the_baseline_and_no_trial);
     RUN(the_stale_rule_at_its_edge);
     RUN(two_runs_find_the_known_imbalance);
     RUN(four_runs_find_the_known_imbalance);

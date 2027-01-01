@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- Panel: a limit while balancing. Once BASELINE (BARE with 3 RUNS) is taken on MOTOR & ESC > BALANCE, the runs after it get no
+  more throttle than it had, wherever the bar stands. An orange mark on the bar shows the limit, the large figure is the throttle
+  sent, and the line under the bar names limit, slider and output. The step line says `THROTTLE TO LIMIT`, and a trial refused
+  for its rpm says whether the throttle, the pack or the limit is the cause. CLEAR while ARMED leaves the limit until the bench is
+  SAFE, so the motor does not jump. `Limit in BALANCE` in OPTIONS switches it, ON by default. STOP, DISARM and every error act as
+  before. A BASELINE run fails once its throttle moves by more than 1 point.
+- Panel: `BALANCE.CSV` has four more columns at its end, `run0_throttle` to `run3_throttle`, the throttle sent in each run in %.
+  The log's `throttle` column and the Dial show the throttle sent too.
+
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

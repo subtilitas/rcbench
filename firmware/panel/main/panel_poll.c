@@ -70,6 +70,7 @@
 #include "panel_stop.h"
 #include "panel_supply.h"
 #include "panel_supply_ask.h"
+#include "panel_throttle.h"
 #include "panel_update.h"
 #include "panel_yge.h"
 #include "port_ref.h"
@@ -1199,6 +1200,7 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
     s_snap.cu.mismatch = link_uph_mismatch_answers(&s_mismatch);
     s_snap.armed       = outputs_armed(&s_out);
     s_snap.armed_roles = outputs_armed_roles(&s_out);
+    throttle_limit_view(&s_snap.throttle);
     s_snap.arm_wanted  = arming_link_needed(&s_arm, s_snap.armed);
     s_snap.iomcu_safe  = link_up
                          && arming_reads_safe(&s_arm, s_snap.armed,

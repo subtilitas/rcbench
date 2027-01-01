@@ -3206,6 +3206,11 @@ UI_TEXT(MO_NO_RUN, 60,
 UI_TEXT(MO_HINT, 0,
     "DRAG THE BAR. TAP EITHER END TO CHANGE BY ONE POINT.",
     "ZIEHE DEN BALKEN. EIN TIPP AM ENDE ÄNDERT DEN WERT UM 1.")
+/* The same line while the limit of a balance is in force (rpm_limit.h): the
+ * limit, the run it is of and its rpm, the bar, and what is sent. */
+UI_TEXT(MO_LIMIT, 74,
+    "LIMIT %s%% (%s, %urpm)  SLIDER %s%%  OUTPUT %s%%",
+    "GRENZE %s%% (%s, %urpm)  BALKEN %s%%  AUSGANG %s%%")
 /* The CONTROL card's TARGET row: its value box holds 25 cells. */
 UI_TEXT(MO_TGT_NONE, 25,
     "NO MOTOR PIN",
@@ -14694,6 +14699,12 @@ UI_SETTING_LABEL(SET_MOTOR_KV,
 UI_SETTING_HELP(SET_MOTOR_KV,
     "If the ESC reports none; 0 = empty",
     "Ohne kV-Wert vom ESC; 0 = leer")
+UI_SETTING_LABEL(SET_BAL_LIMIT,
+    "Limit in BALANCE",
+    "Grenze beim WUCHTEN")
+UI_SETTING_HELP(SET_BAL_LIMIT,
+    "Later runs get no more throttle than the first",
+    "Spätere Läufe: höchstens das Gas des ersten")
 UI_SETTING_LABEL(SET_OUT_MIN_US,
     "Idle pulse",
     "Leerlaufpuls")
@@ -21604,24 +21615,33 @@ UI_TEXT(MBG_NEED_INDEX, 75,
 UI_TEXT(MBG_TAKE_BASE, 75,
     "%u HOLD THE THROTTLE STEADY, PRESS %s",
     "%u GAS RUHIG HALTEN, %s DRÜCKEN")
+/* How far the throttle goes in a run after the first: as far as in the
+ * first, or up to its limit, where the bar stops counting (rpm_limit.h).
+ * The run's line below carries it. */
+UI_TEXT(MBG_THR_SAME, 17,
+    "SAME THROTTLE",
+    "GLEICHES GAS")
+UI_TEXT(MBG_THR_LIMIT, 17,
+    "THROTTLE TO LIMIT",
+    "GAS BIS GRENZE")
 UI_TEXT(MBG_TAKE_TRIAL0, 75,
-    "%u STOP, TAPE %u.%02ug ON BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, %u.%02ug AUF BLATT 1 KLEBEN, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, TAPE %u.%02ug ON BLADE 1, %s, PRESS %s",
+    "%u STOP, %u.%02ug AUF BLATT 1 KLEBEN, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIAL0_EDF, 75,
-    "%u STOP, TAPE %u.%02ug ON THE HUB AT BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, %u.%02ug AUF DIE NABE BEI BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, TAPE %u.%02ug ON HUB AT BLADE 1, %s, PRESS %s",
+    "%u STOP, %u.%02ug AUF DIE NABE BEI BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIALN, 75,
-    "%u STOP, MASS TO %u° FROM BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, MASSE AUF %u° AB BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, MASS TO %u° FROM BLADE 1, %s, PRESS %s",
+    "%u STOP, MASSE AUF %u° AB BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIALN_EDF, 75,
-    "%u STOP, HUB MASS TO %u° FROM BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, NABENMASSE AUF %u° AB BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, HUB MASS TO %u° FROM BLADE 1, %s, PRESS %s",
+    "%u STOP, NABENMASSE AUF %u° AB BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_STRIP_A, 75,
-    "%u STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS %s",
-    "%u STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, STRIP ON EITHER BLADE (= A), %s, PRESS %s",
+    "%u STOP, STREIFEN AUF EIN BLATT (= A), %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_STRIP_B, 75,
-    "%u STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS %s",
-    "%u STOP, STREIFEN AUF BLATT B, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, SAME STRIP TO BLADE B, %s, PRESS %s",
+    "%u STOP, STREIFEN AUF BLATT B, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKING, 75,
     "HOLD THE THROTTLE STEADY: TAKING %s %u/%u",
     "GAS RUHIG HALTEN: %s MISST %u/%u")
@@ -21640,6 +21660,18 @@ UI_TEXT(MBG_RE_RPM, 75,
 UI_TEXT(MBG_RE_RPM_BASE, 75,
     "NOT BASELINE RPM: THROTTLE AS FOR %s, PRESS %s AGAIN",
     "ANDERE DREHZAHL: GAS WIE BEI %s, %s NOCHMAL DRÜCKEN")
+/* The same with the limit in force: under the first run's rpm with the
+ * throttle short of the limit, or on it, so the pack gives less than it
+ * did; or over its rpm. */
+UI_TEXT(MBG_RE_RPM_LIMIT, 75,
+    "NOT THE RPM OF %s: THROTTLE TO LIMIT, PRESS %s AGAIN",
+    "ANDERE DREHZAHL ALS BEI %s: GAS BIS GRENZE, %s DRÜCKEN")
+UI_TEXT(MBG_RE_RPM_PACK, 75,
+    "RPM UNDER %s: FULL PACK OR LIMIT OFF IN OPTIONS, PRESS %s",
+    "WENIGER RPM ALS BEI %s: AKKU LADEN ODER GRENZE AUS, %s DRÜCKEN")
+UI_TEXT(MBG_RE_RPM_OVER, 75,
+    "RPM OVER %s: LESS THROTTLE, PRESS %s AGAIN",
+    "MEHR RPM ALS BEI %s: WENIGER GAS, %s NOCHMAL DRÜCKEN")
 UI_TEXT(MBG_RE_SENSOR, 75,
     "SENSOR FAULT: CHECK THE SENSOR'S WIRES, PRESS %s AGAIN",
     "SENSORFEHLER: SENSORKABEL PRÜFEN, %s NOCHMAL DRÜCKEN")

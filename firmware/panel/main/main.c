@@ -347,6 +347,7 @@ outputs_t s_out;
 arming_t  s_arm;
 
 uint16_t  s_throttle_hundredths;   /* 0..LINK_THROTTLE_MAX */
+throttle_ask_t s_throttle_ask;
 
 /*
  * Crosses the two cores, so it is atomic rather than volatile, as

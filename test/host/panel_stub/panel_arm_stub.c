@@ -121,6 +121,7 @@ supply_sim_t s_supply_sim;
 uint32_t s_supply_step_ms;
 uint32_t s_supply_stops_served;
 uint16_t s_throttle_hundredths;
+throttle_ask_t s_throttle_ask;
 tone_link_t s_tone_link;
 touch_seq_tx_t s_tq_tx;
 uint32_t s_unanswered;
