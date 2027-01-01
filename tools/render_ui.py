@@ -77,6 +77,8 @@ SOURCES = [
     "test/host/render_help.c",
     # SERVO's RUDDER task: its tab tapped, the angle fed, ZERO taken.
     "test/host/render_rudder.c",
+    # The beginner's pages on SWEEP, TEST, LIMIT RUN and RUDDER.
+    "test/host/render_servo_pages.c",
     # OUTPUTS' question card: a held pin tapped on the board and the grid.
     "test/host/render_outputs.c",
     # The Bluetooth IMU: its screen handed a view, SCAN tapped; SENSORS on
@@ -937,6 +939,27 @@ SCREENS = {
                                 "dark"),
     "servo-sweep-first-rbmod": ("servo-sweep-first-rbmod.png", "servo",
                                 "dark"),
+    # The pages on SWEEP, TEST, LIMIT RUN and RUDDER, a servo on J2-1:
+    # SWEEP's OPTIONS for a lifted weight; TEST before its start, under way,
+    # PASSED and FAILED; LIMIT RUN before its start and with two ends found;
+    # RUDDER on the angle node before ZERO, and ARMED with both sides driven.
+    "servo-sweep-first-list-rbmod": ("servo-sweep-first-list-rbmod.png",
+                                     "servo", "dark"),
+    "servo-test-first-rbmod": ("servo-test-first-rbmod.png", "servo", "dark"),
+    "servo-test-first-run-rbmod": ("servo-test-first-run-rbmod.png", "servo",
+                                   "dark"),
+    "servo-test-first-pass-rbmod": ("servo-test-first-pass-rbmod.png",
+                                    "servo", "dark"),
+    "servo-test-first-fail-rbmod": ("servo-test-first-fail-rbmod.png",
+                                    "servo", "dark"),
+    "servo-limrun-first-rbmod": ("servo-limrun-first-rbmod.png", "servo",
+                                 "dark"),
+    "servo-limrun-first-found-rbmod": ("servo-limrun-first-found-rbmod.png",
+                                       "servo", "dark"),
+    "servo-rudder-first-rbmod": ("servo-rudder-first-rbmod.png", "servo",
+                                 "dark"),
+    "servo-rudder-first-armed-rbmod": ("servo-rudder-first-armed-rbmod.png",
+                                       "servo", "dark"),
     # The page "Connect and check a receiver": RECEIVER before PROG 5V is
     # switched on.
     "analyser-first-off-rbmod": ("analyser-first-off-rbmod.png", "analyser",
