@@ -290,7 +290,7 @@ ist, schaltet jeden Ausgang des Moduls aus (PANEL LOST), ein zurückgehaltenes
 oder verworfenes Schreiben beendet den Lauf also innerhalb von 300ms. Stören
 des Funks beendet die Verbindung ebenso. Mit APP MODE an öffnet eine Zentrale
 ohne Bond weiterhin die Einschaltkarte des Moduls; die Karte nennt sie
-`UNBONDED CENTRAL` in Amber, die Verbindung des Panels `BONDED PANEL`. Wer eine
+`GERÄT OHNE BOND` in Amber, die Verbindung des Panels `PANEL MIT BOND`. Wer eine
 Karte hält, die eine Zentrale ohne Bond nennt, schaltet das Modulsignal für
 diese Zentrale ein: Sie bekommt dann die Durchleitung und die Schiene, nie die
 eigenen Schreibvorgänge des Panels. APP MODE aus nimmt das weg.

@@ -783,7 +783,7 @@ kann beides nicht unterscheiden: In beiden Fällen kommen keine Flanken.
 | --- | --- |
 | Die Leitung öffnet | 150ms keine Flanke (`HEARTBEAT_MAX_GAP_MS`): Der IOmcu misstraut der Leitung, schaltet seine Ausgänge aus, setzt seinen Arm-Latch und setzt STATUS-Bit 10, LINK_FAULT_HEARTBEAT. Der PD-mini-Ausgang geht aus |
 | Das Band | FEHLER 10; mit SETUP > PANEL > Hardware-STOP auf EIN ein roter Chip HWSTOP an der Stelle von FEHLER. Die Einstellung ändert das Band und das Endwort eines Laufs, sonst nichts |
-| Gedrückt bei SERVO oder MOTOR EIN | der IOmcu lehnt das nächste Schreiben von ARM durch das Panel mit NOT_ARMED ab, 50 bis 55ms nachdem er der Leitung misstraut. Das Panel setzt einen Stopp vom IOmcu: seine Bank ohne Pulse, das Kommando auf 0, ein Lauf beendet, alle Ausgänge aus, das Zustandsfeld im Band SIGNAL AUS, solange Bit 10 steht. Es hält seinen eigenen Heartbeat 300ms an (`ARMING_STOP_WITHHOLD_MS`) und lässt die Leitung dann wieder flanken; der Stopp bleibt gesetzt, also geht nichts ohne neues Halten an. Die Zelle `event` des Laufs: Mit EIN liest das Panel STATUS, nachdem die Ausgänge aus sind, und Bit 10 ohne Bit 01 schreibt `STOP`; jede andere Antwort, keine Antwort oder die Einstellung AUS schreibt `ERROR LINK` ([Ereignisse in einer Laufdatei](Screens-bench-de.md#ereignisse-in-einer-laufdatei)) |
+| Gedrückt bei SERVO oder MOTOR EIN | der IOmcu lehnt das nächste Schreiben von ARM durch das Panel mit NOT_ARMED ab, 50 bis 55ms nachdem er der Leitung misstraut. Das Panel setzt einen Stopp vom IOmcu: seine Bank ohne Pulse, das Kommando auf 0, ein Lauf beendet, alle Ausgänge aus, der Zustandschip im Band SIGNAL AUS, solange Bit 10 steht. Es hält seinen eigenen Heartbeat 300ms an (`ARMING_STOP_WITHHOLD_MS`) und lässt die Leitung dann wieder flanken; der Stopp bleibt gesetzt, also geht nichts ohne neues Halten an. Die Zelle `event` des Laufs: Mit EIN liest das Panel STATUS, nachdem die Ausgänge aus sind, und Bit 10 ohne Bit 01 schreibt `STOP`; jede andere Antwort, keine Antwort oder die Einstellung AUS schreibt `ERROR LINK` ([Ereignisse in einer Laufdatei](Screens-bench-de.md#ereignisse-in-einer-laufdatei)) |
 | Die Leitung schließt | die erste Flanke beendet eine Lücke über 150ms und zählt als schlechter Abstand; 4 gute Abstände von 20ms später vertraut der IOmcu der Leitung und löscht Bit 10, 80 bis 100ms nachdem die Leitung schließt. Das Bit rastet nicht ein |
 | Das Band wieder | das Panel liest STATUS alle 500ms, bei der ersten 50ms-Abfrage nach 500ms, also im Abstand von 500 bis 555ms. Solange das Band HWSTOP zeigt, liest es STATUS stattdessen bei jeder 50ms-Abfrage, im Abstand von 50 bis 55ms, und das erste Lesen ohne Bit 10 beendet das (`status_poll.h`). Das Bild nach dem Lesen zeichnet das Band ohne das Bit, mit etwa 60Hz. HWSTOP verschwindet 80 bis etwa 180ms nachdem die Leitung schließt; FEHLER 10, mit AUS, 80 bis etwa 680ms |
 | SERVO EIN, MOTOR EIN | gesperrt, bis jemand die Taste 2s hält: Der Arm-Latch des IOmcu bleibt bis CLEAR gesetzt, und das Panel schreibt CLEAR, sobald STATUS Bit 10 als gelöscht liest ([Das erste Einschalten nach einem Stopp](#das-erste-einschalten-nach-einem-stopp)) |
@@ -952,7 +952,7 @@ Latch des IOmcu bleibt also gesetzt. Eine Antwort, die später als
 diese 300ms zurückkommt, wird nicht verwendet, was immer sie sagt.
 
 Der Alarm nennt die Ursache aus den Fehlerbits des IOmcu zum Zeitpunkt der
-Ablehnung ([Bildschirme, Ein Einschalten, das der IOmcu ablehnt](Screens-de.md#ein-arm-das-der-iomcu-ablehnt)).
+Ablehnung ([Bildschirme, Ein Einschalten, das der IOmcu ablehnt](Screens-de.md#ein-einschalten-das-der-iomcu-ablehnt)).
 
 Dieselben 300ms gelten durch die Schreibvorgänge, die folgen. Das Panel
 fragt die Frist vor dem CLEAR und vor dem Frame, der einschaltet, erneut ab,
@@ -1166,7 +1166,7 @@ SERVO oder MOTOR EIN ist, unabhängig von Stopps des Panels; sein Alarm nennt
 die Blockade, nicht einen STOP. Ein Rahmen mit Signal EIN oder dem Wechsel dorthin, während das Paar
 kein Einschalten des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen Ausschalten oder Stopp des Panels sind das Modul beim
-Nachziehen und kein Fehler. Das Zustandsfeld des Bands liest das Modul aus
+Nachziehen und kein Fehler. Der Zustandschip des Bands liest das Modul aus
 dessen eigenem Rahmen: `MOTOR EIN + MODUL`, `MODULSIGNAL EIN`,
 `AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` (rot mit einem Blitz, SERVO
 und MOTOR AUS mit eingeschalteter Leistung am Modul), `MODUL PORT EIN` (gelb, der
@@ -1800,7 +1800,7 @@ Die Regel:
   damit das Servo. Die eigene Stromgrenze des PD mini ist die feste
   Obergrenze. Die festen 5V des rbmod-Carriers haben keinen Strommesswert:
   dort wird SERVO BEWEGEN abgelehnt.
-- Das Zustandsfeld des Bands zeigt auf jeder Seite `BEWEGUNG` in Rot mit einem Blitz,
+- Der Zustandschip des Bands zeigt auf jeder Seite `BEWEGUNG` in Rot mit einem Blitz,
   solange SERVO BEWEGEN läuft, `PROG n`, solange eine KST-, HITEC-, YGE- oder
   ESC-Leitungssitzung einen Programmierport belegt (`PROG J1-n` auf dem rbmod-Carrier), `PROG BELEGT`, solange sie einen anderen
   Pin oder einen Port des Servo Moduls belegt (`ui_band_safe_drives()`, `prog_hold.h`).

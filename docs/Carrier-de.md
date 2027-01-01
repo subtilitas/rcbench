@@ -261,7 +261,7 @@ wartet bis zu 1000ms auf ihre Rückmeldung, schaltet das Servosignal ein
 und wartet bis zu 500ms auf seine Bestätigung. Ein Schritt, der scheitert, nennt sich im
 Alarmband und schaltet alle Ausgänge aus. SERVO AUS schaltet das Servosignal
 und PROG 5V aus
-([Servo: SERVO EIN schaltet die Versorgung](Servo-de.md#arm-schaltet-die-versorgung-auf-live-sweep-und-ruder)).
+([Servo: SERVO EIN schaltet die Versorgung](Servo-de.md#servo-ein-schaltet-die-versorgung-auf-live-sweep-und-ruder)).
 
 RUDER AUTO und LIMIT RUN brauchen keinen Schritt von Hand: ihr 2s
 HALTEN: SERVO EIN + START schaltet bei SERVO AUS PORT-PWM EIN, dann PROG 5V EIN,

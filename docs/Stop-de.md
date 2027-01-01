@@ -21,7 +21,7 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   Verbindung wiederhergestellt wird.
 - **Gesetzt.** STOP bleibt rot in einem hellen Rahmen von 3px (dunkel im
   hellen Thema) und zeigt
-  `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Das Zustandsfeld im Band zeigt STOP
+  `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Der Zustandschip im Band zeigt STOP
   statt SICHER, SIGNAL AUS, SERVO EIN oder MOTOR EIN. SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN, der Start eines Tests oder Endlagenlaufs werden
   mit der Meldung `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Die
   Meldung verschwindet im Frame nach dem abgeschlossenen Lösen aus dem Band. Die

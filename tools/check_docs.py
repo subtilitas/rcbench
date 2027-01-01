@@ -572,6 +572,8 @@ ENGLISH_QUOTES = {
     ("Nodes-de.md", "ARM WRITE"),
     ("Nodes-de.md", "SAFE"),
     ("Nodes-de.md", "ARMED"),
+    # A code of the web pages' answer, named as it stands in the JSON.
+    ("Screens-setup-de.md", "ARMED"),
     # The refusal ARMED of a page's RESULT register.
     ("Link-de.md", "ARMED"),
     ("LinkEsc-de.md", "ARMED"),

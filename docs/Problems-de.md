@@ -1076,8 +1076,8 @@ Problem 52
 | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP. |
 
 - **Mehr:** [Hitec-Programmer: Meldungen](HitecProgrammer-de.md#meldungen);
-  [Hitec-Programmer: STOP, SAFE und eine verlorene
-  Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)
+  [Hitec-Programmer: STOP, Ausschalten und eine verlorene
+  Verbindung](HitecProgrammer-de.md#stop-ausschalten-und-eine-verlorene-verbindung)
 
 ### Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an
 

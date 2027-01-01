@@ -931,7 +931,7 @@ Problem 52
 | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` | Der Prüfstand wurde ausgeschaltet. Der Pin ist frei. LÖSEN setzt fort. |
 | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP. |
 
-**Mehr:** [Hitec-Programmer: Meldungen](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#meldungen); [Hitec-Programmer: STOP, SAFE und eine verlorene Verbindung](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#stop-safe-und-eine-verlorene-verbindung)
+**Mehr:** [Hitec-Programmer: Meldungen](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#meldungen); [Hitec-Programmer: STOP, Ausschalten und eine verlorene Verbindung](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#stop-ausschalten-und-eine-verlorene-verbindung)
 
 ### Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an
 
