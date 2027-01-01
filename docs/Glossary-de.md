@@ -104,8 +104,17 @@ Servo ist es immer SERVO PWM. Die anderen brauchst du erst später:
 | **S.BUS**, **S.BUS FAST** | Bis zu 8 Servos mit S.BUS an einem einzigen Platz. |
 | **AUS** | Nur ansehen, was an welchem Platz angemeldet ist. |
 
-**Nie SERVO PWM für einen Motorregler wählen:** In der Mitte heißt für ihn halbes
-Gas.
+SERVO PWM und MOTOR PWM senden denselben kurzen Impuls, 50-mal in der Sekunde. Seine
+Länge bedeutet für ein Servo etwas anderes als für einen Motorregler:
+
+| Länge des Impulses | Servo | Motorregler |
+| --- | --- | --- |
+| 1000µs | fährt an das eine Ende | Gas 0 |
+| 1500µs | fährt in die Mitte | Halbgas |
+| 2000µs | fährt an das andere Ende | Vollgas |
+
+Beim Einschalten sendet SERVO PWM 1500µs und MOTOR PWM 1000µs. **Wähle nie SERVO PWM
+für einen Motorregler:** Er bekommt sonst beim Einschalten Halbgas.
 
 Was zusammen geht:
 

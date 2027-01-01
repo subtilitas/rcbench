@@ -104,7 +104,17 @@ normal servo it is always SERVO PWM. The others come later:
 | **S.BUS**, **S.BUS FAST** | Up to 8 servos with S.BUS at a single place. |
 | **OFF** | Look only: which device is assigned to which place. |
 
-**Never choose SERVO PWM for an ESC:** the center means half throttle to it.
+SERVO PWM and MOTOR PWM send the same short pulse, 50 times a second. Its length means
+one thing to a servo and another to an ESC:
+
+| Length of the pulse | Servo | ESC |
+| --- | --- | --- |
+| 1000µs | goes to one end | throttle 0 |
+| 1500µs | goes to its center | half throttle |
+| 2000µs | goes to the other end | full throttle |
+
+When it is switched on, SERVO PWM sends 1500µs and MOTOR PWM 1000µs. **Never choose
+SERVO PWM for an ESC:** it gets half throttle at the switch-on.
 
 What goes together:
 
