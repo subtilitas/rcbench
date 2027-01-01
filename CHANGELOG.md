@@ -19,6 +19,8 @@ history is in git.
 - Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
   [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
   leaves the ESC's battery and the supply on, which the pages on motors say.
+- Documentation: [A 4S LiPo as the input](docs/Carrier.md#a-4s-lipo-as-the-input) says that the USB-C board passes the pack's
+  voltage on without a limit, measured on one board, and asks for a 5A fuse in the battery cable.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
   Docker Hub failed the job.
 
