@@ -101,7 +101,7 @@ normal servo it is always SERVO PWM. The others come later:
 | **DSHOT300**, **DSHOT600** | An ESC that reads the digital signal DShot. The number is the speed of the signal. |
 | **DSHOT300 BIDIR**, **DSHOT600 BIDIR** | Like DSHOT, and the ESC reports its motor speed back. |
 | **PPM** | 8 channels one after another on a single wire, for a device that reads PPM. |
-| **S.BUS**, **S.BUS FAST** | Up to 8 S.BUS servos at a single place. |
+| **S.BUS**, **S.BUS FAST** | Up to 8 servos with S.BUS at a single place. |
 | **OFF** | Look only: which device is assigned to which place. |
 
 **Never choose SERVO PWM for an ESC:** the center means half throttle to it.

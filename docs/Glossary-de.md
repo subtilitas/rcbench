@@ -91,8 +91,8 @@ Elektronik brauchst du dafür nicht. Bilder zu vielen Wörtern stehen
 
 ## Was du bei PROTOKOLL wählst
 
-Auf SETUP > OUTPUTS sagst du der RCbench, was an einem Platz steckt. Für ein
-normales Servo ist es immer SERVO PWM. Die anderen brauchst du erst später:
+Auf SETUP > OUTPUTS gibst du an, was an einem Platz steckt. Für ein normales
+Servo ist es immer SERVO PWM. Die anderen brauchst du erst später:
 
 | Eintrag | Wofür |
 | --- | --- |
@@ -101,7 +101,7 @@ normales Servo ist es immer SERVO PWM. Die anderen brauchst du erst später:
 | **DSHOT300**, **DSHOT600** | Ein Motorregler, der das digitale Signal DShot versteht. Die Zahl ist die Geschwindigkeit des Signals. |
 | **DSHOT300 BIDIR**, **DSHOT600 BIDIR** | Wie DSHOT, der Regler meldet dabei die Drehzahl zurück. |
 | **PPM** | 8 Kanäle nacheinander über ein einziges Kabel, für ein Gerät, das PPM liest. |
-| **S.BUS**, **S.BUS FAST** | Bis zu 8 S.BUS-Servos an einem einzigen Platz. |
+| **S.BUS**, **S.BUS FAST** | Bis zu 8 Servos mit S.BUS an einem einzigen Platz. |
 | **AUS** | Nur ansehen, was an welchem Platz angemeldet ist. |
 
 **Nie SERVO PWM für einen Motorregler wählen:** In der Mitte heißt für ihn halbes
