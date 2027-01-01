@@ -67,7 +67,7 @@ Aufteilung, Farben und Zeichnen sind die des Anzeigemoduls (`node_ui.c`).
 | ein Tipp auf `MENÜ`, mit oder ohne verbundenes Panel | MENÜ; ZURÜCK führt dort zur Übersicht |
 | ein Panel oder eine App verbindet sich | nichts: der Startbildschirm bleibt, ein offenes MENÜ bleibt offen |
 | POWER ist gelesen und die Schiene oder ein Port liest sich als an, oder ein SCHIENE EIN läuft, ob die übrigen Seiten gelesen sind oder nicht | sofort die Übersicht, damit `SCHIENE AUS` greifbar ist |
-| die ARM-Karte | deckt den Startbildschirm zu; er erscheint wieder, wenn die Karte schließt und Zeit übrig ist |
+| die Einschaltkarte | deckt den Startbildschirm zu; er erscheint wieder, wenn die Karte schließt und Zeit übrig ist |
 
 Das Anzeigemodul beendet seinen Startbildschirm, wenn ein Panel
 verbindet. Das Servo Modul nicht: ein Telefon koppelt, während BOND offen
@@ -94,7 +94,7 @@ wird mit dem ATT-Fehler 0x0E beantwortet, nicht mit Erfolg.
 
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
-| Band | y 0 bis 22 | `SERVO MODUL` ab x 8, `SERVO MODUL(9x)` sobald IDENTITY Board 4 liest, keine Taste; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein. Ein gekoppeltes Panel, das seinen Namen gesendet hat (SRV_WHO), steht mit ihm da, etwa `rcbench-1A2B`, links der Pille an der Stelle des Wortes, und bei STOP oder PANEL WEG ab x 8 |
+| Band | y 0 bis 22 | `SERVO MODUL` ab x 8, `SERVO MODUL(9x)` sobald IDENTITY Board 4 liest, keine Taste; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SICHER`, wenn auch Schiene und Ports aus gelesen sind, sonst ohne Pulse `SIGNAL AUS`, mit Pulsen `SIGNAL EIN` in Rot, `FAILSAFE` in Bernstein. Ein gekoppeltes Panel, das seinen Namen gesendet hat (SRV_WHO), steht mit ihm da, etwa `rcbench-1A2B`, links der Pille an der Stelle des Wortes, und bei STOP oder PANEL WEG ab x 8 |
 | Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang (Cyan, Gelb, Blattgrün, Pink, Violett, Braun, Blau, Türkis, Weiß für S1 bis S9: keine ist das Grün, Bernstein oder Rot eines Zustands), unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
 | Schienenleiste | oben im Graphen, y 28 bis 52 | die Taste SCHIENE bei x 6, 104x24; ab x 116 der Zustand der Schiene und ihre Spannung, darunter der Grund oder VIN; rechts der Strom der aktiven Ausgänge zusammen ([Die Schiene](#die-schiene)) |
 | Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH) und `>`, die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
@@ -125,7 +125,7 @@ Die Spitze ist das höchste gelesene Fenstermaximum seit dem letzten
 Rücksetzen. Nach einer neuen IDENTITY beginnen Kurve und Spitzen
 leer.
 
-![6 aktive Ausgänge, ARMED, der Port von S6 ohne Versorgung](img/de/node-srv-6.png)
+![6 aktive Ausgänge, Signal EIN, der Port von S6 ohne Versorgung](img/de/node-srv-6.png)
 
 Ein Port, dessen PORT_ON-Bit gelöscht ist, zeigt statt seiner Spannung
 `PORT AUS` in Bernstein, `AUS`, wo die Beschriftung keinen Platz dafür
@@ -137,7 +137,7 @@ in dessen Bereich irgendein Kanal die ROLE Gas hat) hat keine Kurve: seine Besch
 THROTTLE (`42%`) und der Platz des Stroms die Drehzahl aus BENCH
 (`12340rpm`, `--rpm` ohne eine).
 
-![9 aktive Ausgänge, ARMED, S3 ein DShot600-Gas, der Empfänger von S2 verloren](img/de/node-srv-9.png)
+![9 aktive Ausgänge, Signal EIN, S3 ein DShot600-Gas, der Empfänger von S2 verloren](img/de/node-srv-9.png)
 
 Ohne aktiven Ausgang zeigt der Kachelbereich `KEIN AKTIVER AUSGANG` in
 Bernstein. Bevor der IOmcu angenommen ist, und nach jeder angenommenen
@@ -159,7 +159,7 @@ aus, die Pulsrate des Eingangs und die seit dem letzten Rücksetzen von
 PASS_STAT verpassten Frames, Strom und Spitze, Spannung und
 Port-Versorgung (`EIN` rot mit einem Blitz bei eingeschalteter Schiene und ohne Farbe ohne sie, `AUS` in Bernstein). Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
 Strom. Board 3, und Board 4 ab Protokoll 4.46, messen beide Pulse; Board
-4 vor 4.46 zeigt im Zustand ARMED den Puls, auf den sein PWM-Slot gesetzt
+4 vor 4.46 zeigt bei Signal EIN den Puls, auf den sein PWM-Slot gesetzt
 ist (MIN_US von CHAN_CFG plus der Anteil des
 Befehls an MAX_US - MIN_US), und `--` für Puls ein, Pulsrate und verpasste
 Frames. Wird ein Ausgang inaktiv, während seine Ansicht offen ist, kehrt
@@ -199,7 +199,7 @@ Druckbeginn aus, während der Finger liegt, einmal. Tipp und Halten sind
 ortsfest: ein Finger, der sich mehr als 12px in x oder y vom Druckbeginn
 entfernt, macht daraus einen bewegten Druck, der weder tippt noch hält.
 Ein bewegter Druck, der 40px nach unten kommt, mit 40px oder weniger
-seitlich, schließt die ARM-Karte und bewirkt sonst nichts. Die Tasten von
+seitlich, schließt die Einschaltkarte und bewirkt sonst nichts. Die Tasten von
 MENÜ wirken innerhalb ihrer Felder; das Berührfeld der anderen Tasten
 reicht 4px über ihre Ränder, nicht ins Band. Der Controller meldet einen
 Punkt: ein zweiter Finger auf dem Glas wird nicht gesehen, und der Druck
@@ -207,7 +207,7 @@ des ersten Fingers läuft weiter.
 
 ## MENÜ
 
-![MENÜ: SAFE, alles aus](img/de/node-srv-menu.png)
+![MENÜ: SICHER, alles aus](img/de/node-srv-menu.png)
 
 MENÜ öffnet sich vom [Startbildschirm](#der-startbildschirm) aus. Es
 bedeckt den Bildschirm unter dem Band mit 6 Tasten, 154x48, 2 je Reihe,
@@ -221,16 +221,16 @@ Anzeigemoduls):
 | `SPRACHE >` | öffnet SPRACHE, beim Tipp; die geltende Wahl unter dem Wort |
 | `HELLIGKEIT >` | öffnet HELLIGKEIT, beim Tipp; die Stufe unter dem Wort |
 | `SPITZENWERTE ZURÜCKSETZEN`, `2s HALTEN` | setzt die Spitze jedes Ausgangs zurück, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
-| `NEUSTART`, `2s HALTEN` | startet das Modul neu, wenn das Halten auslöst; grau mit `ERST SAFE, ALLES AUS`, außer das Modul ist SAFE, die Seiten des IOmcu sind gelesen, die Schiene ist aus und nicht angefordert, und jeder Port ist aus |
+| `NEUSTART`, `2s HALTEN` | startet das Modul neu, wenn das Halten auslöst; grau mit `ERST ALLES AUS`, außer das Modulsignal ist AUS, die Seiten des IOmcu sind gelesen, die Schiene ist aus und nicht angefordert, und jeder Port ist aus |
 
 ![SPITZENWERTE ZURÜCKSETZEN 1,2s gehalten](img/de/node-srv-hold.png)
 
-![Board 4 ARMED mit Schiene ein: NEUSTART grau](img/de/node-srv-menu-busy.png)
+![Board 4, Signal EIN mit Schiene ein: NEUSTART grau](img/de/node-srv-menu-busy.png)
 
 Das Halten sendet nur die Anforderung. Der Control-Task (`srv`) prüft den
-aktuellen Zustand, wenn er sie annimmt: SAFE, die Seiten des IOmcu gelesen,
+aktuellen Zustand, wenn er sie annimmt: Signal AUS, die Seiten des IOmcu gelesen,
 die Schiene aus und nicht angefordert, kein EIN wartend, jeder Port aus und
-keine ARM-Karte offen. Schlägt eine Bedingung fehl, schreibt er
+keine Einschaltkarte offen. Schlägt eine Bedingung fehl, schreibt er
 `srv: RESTART refused` mit dem Grund ins Log und das Modul läuft weiter.
 Sonst schuldet er POWER für die Schiene und jeden Port AUS, lehnt danach
 jedes EIN, ARM und RUN ab und startet den ES3C28P neu, sobald der IOmcu das
@@ -287,7 +287,7 @@ Beide Einstellungen liegen im NVS (non-volatile storage), Namensraum
 
 ## Die Schiene
 
-![Board 4, ARMED, die Schiene ein bei 5,02V](img/de/node-srv-rail-on.png)
+![Board 4, Signal EIN, die Schiene ein bei 5,02V](img/de/node-srv-rail-on.png)
 
 Die Schienenleiste zeigt die Servoschiene, wie die Seite POWER sie meldet:
 
@@ -392,7 +392,7 @@ die Ablehnung zeigt. Eine Ablehnung ersetzt 3s lang den Titel im Band:
 | BAD_VALUE, ein Port | `ABGELEHNT: GAS ODER BEC AN S<k>` |
 | BAD_PAGE oder ein anderes NACK | `ABGELEHNT: NICHT AUF DIESEM BOARD` |
 | keine Antwort | `ABGELEHNT: KEINE ANTWORT, NOCHMAL` |
-| ein EIN eines Centrals, das keine Freigabe eines Laufs deckt ([Die Freigabe des Panels](#die-freigabe-des-panels)) | `ABGELEHNT: ERST ARM MODUL` |
+| ein EIN eines Centrals, das keine Freigabe eines Laufs deckt ([Die Freigabe des Panels](#die-freigabe-des-panels)) | `ABGELEHNT: ERST MODULSIGNAL EIN` |
 | das AUS eines Ports abgelehnt, PORT_WANT 0 an seiner Stelle geschrieben | `S<k> AUS ABGELEHNT: PORTS AUS` |
 | PORT_WANT 0, RAIL 0 oder SUPPLY OUTPUT 0 abgelehnt: die Alles-aus-Schreibvorgänge | `AUS ABGELEHNT: ALLES AUS` |
 
@@ -435,9 +435,9 @@ Alles-aus-Schreibvorgängen und CONTROL den Vortritt, die RAIL, PORT_WANT
 und SUPPLY selbst ausschalten. Auf ein abgelehntes AUS eines Ports folgt
 sofort PORT_WANT 0, alle Ports aus. Ein abgelehntes PORT_WANT 0, RAIL 0
 oder SUPPLY OUTPUT 0 hat kein sichereres Schreiben nach sich: das Modul
-schaltet auf SAFE und schuldet die Alles-aus-Schreibvorgänge, die eine
+schaltet das Signal aus und schuldet die Alles-aus-Schreibvorgänge, die eine
 Ablehnung als Antwort nehmen. Sonst stoppt ein AUS den
-Prüfstand nicht und ändert SAFE oder ARMED nicht. Ein STOP, ein
+Prüfstand nicht und ändert das Signal nicht. Ein STOP, ein
 verlorenes Panel und ein verlorener IOmcu schalten die Schiene über die
 Alles-aus-Schreibvorgänge des Moduls aus
 ([Das Servo Modul](Nodes-de.md#das-servo-modul)), was immer der
@@ -461,7 +461,7 @@ SRV_WINREP bis SRV_CMD sind der Kanalstrom und seine Writes
 ([Seitenabos](#seitenabos)), SRV_STALL die Regel des Blockierstopps
 ([Der Blockierstopp](#der-blockierstopp)), die das Panel für TEST auf
 SERVO MODUL sendet, SRV_ACCEPT fragt die ANNEHMEN-Karte an
-([Die ARM-Karte](#die-arm-karte)), SRV_RUN ist das ARM eines Laufs an
+([Die Einschaltkarte](#die-einschaltkarte)), SRV_RUN ist das ARM eines Laufs an
 einem Modulport ([Die Laufreigabe](#die-laufreigabe)), und SRV_TRIP setzt
 die kritische Grenze eines Ports ([Kritische Grenzen](#kritische-grenzen)).
 
@@ -471,22 +471,22 @@ mit 16 Plätzen, so wie die AUS Bits neben ihr sind; eine volle Warteschlange
 verliert keines der drei. Ein ARM, RUN, ACCEPT, Kartenhalten oder EIN, das
 vor dem STOP oder dem SAFE kam, wird verworfen: ARM, RUN und Halten bei
 einem STOP mit dem Ereignis ARM gescheitert und arm_why 2, das ACCEPT mit
-dem Ereignis der ARM-Karte (0x40), damit sein Central auf keine Karte
+dem Ereignis der Einschaltkarte (0x40), damit sein Central auf keine Karte
 wartet, das EIN als REFUSED mit why STOP 2 oder, bei einem SAFE, OFF OWED 4.
 Ein EIN, das vor dem Eintreffen des SAFE angenommen wurde, läuft weiter, und
 ein Port oder die Schiene, die eingeschaltet sind, bleiben es: ein SAFE
 schaltet keines von beiden aus. Ein SETMV, SOURCE, TRIP oder CMD, das beim
 Annehmen des STOP wartet, wird wie auf einer gestoppten Verbindung
 beurteilt, auch wenn dem STOP ein ARM folgt. Ein ARM, das nach dem STOP kam,
-wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
+wird nach seinen eigenen Regeln beurteilt ([Die Einschaltkarte](#die-einschaltkarte)).
 
 | Write | Bytes | Das Modul tut |
 | --- | --- | --- |
 | SRV_KA (0x13), Flags 0 | 2 | ein KEEPALIVE: LINKED aus STANDALONE; der Heartbeat läuft, solange der IOmcu antwortet und die Verbindung angenommen ist |
 | SRV_KA, `RCNODE_KA_STOP` (0x01) | 2 | ein KEEPALIVE, das STOP hält: keine Flanke, die Aus-Schreibvorgänge |
 | SRV_STOP (0x14) | 1 | STOP, gesetzt; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
-| SRV_ARM (0x15) | 3 | öffnet die ARM-Karte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet auf ARMED, außer von einem gebundenen Central bei APP MODE ein, das sofort auf ARMED schaltet ([Die ARM-Karte](#die-arm-karte)) |
-| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die ARM-Karte; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
+| SRV_ARM (0x15) | 3 | öffnet die Einschaltkarte mit dem 16-Bit-Wert; nur ihr 2s-Halten am Modul schaltet das Signal ein, außer von einem gebundenen Central bei APP MODE ein, das es sofort einschaltet ([Die Einschaltkarte](#die-einschaltkarte)) |
+| SRV_SAFE (0x16) | 1 | ARM 0 sofort geschrieben, kein Halten; schließt die Einschaltkarte; verwirft ARM, RUN, ACCEPT, Kartenhalten und EIN, die vor ihm kamen |
 | SRV_PWREP (0x17) | 1 | `RCNODE_T_SRV_PW` auf STREAM neben jedem Frame, bis die Verbindung endet |
 | SRV_POWER (0x18) | 4 | Byte 1: 1 EIN, 0 AUS; Bytes 2 und 3: 0x8000 die Schiene oder das Bit eines Ports (0x0001 S1 bis 0x0100 S9). Ein AUS wie das AUS des Bildschirms; ein EIN nach den Regeln des EIN am Bildschirm |
 | SRV_WINREP (0x19) | 2 | Byte 1: die Periode des Stroms in Schritten von 50ms, 1 oder 2; 0 beendet ihn |
@@ -499,8 +499,8 @@ wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
 | SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
-| SRV_ACCEPT (0x23) | 1 | nimmt die Verbindung eines gekoppelten Panels sofort an, solange APP MODE ein ist, an einem Modul, das SRV_GRANT annimmt; sonst öffnet es die ANNEHMEN-Karte, deren 2s-Halten am Modul sie annimmt. Beendet ein Halten (Latch), schaltet nichts auf ARMED und nichts ein |
-| SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende, 2 Beginn unter der Freigabe des Panels, 3 Ende, dem ein Port derselben Reihe folgt; Bytes 2 und 3: der ARM-Wert zum Beginn, 0 bei 0 und 3, bei 2 die Nummer des Laufs. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort auf ARMED; mit einer Nummer schaltet er unter dieser Freigabe auf ARMED oder wird abgelehnt, nie mit einer Karte. Ein Ende beendet die Freigabe |
+| SRV_ACCEPT (0x23) | 1 | nimmt die Verbindung eines gekoppelten Panels sofort an, solange APP MODE ein ist, an einem Modul, das SRV_GRANT annimmt; sonst öffnet es die ANNEHMEN-Karte, deren 2s-Halten am Modul sie annimmt. Beendet ein Halten (Latch), schaltet kein Signal und nichts anderes ein |
+| SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende, 2 Beginn unter der Freigabe des Panels, 3 Ende, dem ein Port derselben Reihe folgt; Bytes 2 und 3: der ARM-Wert zum Beginn, 0 bei 0 und 3, bei 2 die Nummer des Laufs. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er das Signal sofort ein; mit einer Nummer schaltet er es unter dieser Freigabe ein oder wird abgelehnt, nie mit einer Karte. Ein Ende beendet die Freigabe |
 | SRV_GRANT (0x26) | 18 | Bytes 1 und 2: die Nummer des Laufs, nicht 0; Byte 3: der Port, 1 (S1) bis 9 (S9); Bytes 4 und 5: der ARM-Wert; dann 6 Sollwerte zu 16 Bit, 800 bis 8400mV, 0 für die unbenutzten am Ende. Das 2s-Halten an einem gekoppelten Panel für einen Lauf an einem Port ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 | SRV_WHO (0x27) | 17 | der Name des gekoppelten Panels, 1 bis 16 Zeichen: der Bildschirm nennt das Panel, bis die Verbindung endet |
 | SRV_TRIP (0x25) | 4 | Byte 1: der Port, 0 (S1) bis 8 (S9), oder 0xFF nur für den Bericht; Bytes 2 und 3: die kritische Grenze, 0 (der Standard, 4000mA) oder 100 bis 4000mA, 0 mit 0xFF. POWER `CRIT_MA` dieses Ports, und `RCNODE_T_SRV_LIM` auf STREAM bis zum Ende der Verbindung ([Kritische Grenzen](#kritische-grenzen)) |
@@ -514,14 +514,14 @@ Alle 100ms sendet das Modul seinen Zustand auf STREAM als
 | Feld | Inhalt |
 | --- | --- |
 | panel | `STANDALONE` 0, `LINKED` 1, `PANEL LOST` 2, `STOP` 3 |
-| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: SAFE mit offener ARM-Karte |
+| arm | `SAFE` 0, `ARM WAIT` 1, `ARM WRITE` 2, `ARMED` 3, `ARM ASK` 4: `SAFE` mit offener Einschaltkarte |
 | flags | der Heartbeat läuft; IDENTITY angenommen; der IOmcu verloren; das RAIL ON des Bildschirms läuft; das letzte KEEPALIVE trug STOP; RAIL liest 1; die Verbindung angenommen; 0x0080 die ANNEHMEN-Karte wartet auf ihr Halten; 0x0100 ein THROTTLE ist abgelaufen und seine Null gehalten ([Gas eines Centrals](#gas-eines-centrals)); 0x2000 das Modul nimmt auf dieser Verbindung die Freigabe des Panels an ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 | board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
 | rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
-| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die ARM-Karte ohne Halten geschlossen, 0x80 ein Blockierstopp |
-| arm_why | Byte 25: warum der letzte Wechsel auf ARMED scheiterte, 0 bis 9 (Tabelle unten); 0, wenn keiner scheiterte |
+| events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die Einschaltkarte ohne Halten geschlossen, 0x80 ein Blockierstopp |
+| arm_why | Byte 25: warum das letzte Einschalten scheiterte, 0 bis 9 (Tabelle unten); 0, wenn keiner scheiterte |
 
 Die Felder des IOmcu lesen 0, bis IDENTITY angenommen ist. Ein Frame, den
 die Warteschlange verwirft, verwirft seine Ereignisse mit; die
@@ -537,25 +537,25 @@ Central als keinen Grund liest.
 | arm_why | Name | Das ARM scheiterte, weil |
 | --- | --- | --- |
 | 0 | none | seit dem Neustart oder dem letzten Versuch kein ARM scheiterte |
-| 1 | NO PANEL | keine BLE-Verbindung, kein KEEPALIVE in den letzten 300ms, oder die ARM-Karte vor dem Halten weg war |
+| 1 | NO PANEL | keine BLE-Verbindung, kein KEEPALIVE in den letzten 300ms, oder die Einschaltkarte vor dem Halten weg war |
 | 2 | STOP | der letzte KEEPALIVE das STOP-Flag trägt oder ein STOP nach dem ARM kam, bevor das Modul es annahm |
 | 3 | NO IOMCU | der IOmcu stumm oder verloren ist oder nicht Platine 3 oder 4 mit Link-Protokoll 4.41 oder höher |
 | 4 | ROLES | der ARM-Wert weder alle Rollen noch eine nicht leere Menge aus THROTTLE und SURFACE ist |
 | 5 | OFF OWED | die Aus-Schreibvorgänge nicht alle beantwortet sind |
-| 6 | BUSY | ein Wechsel auf ARMED wartet oder andere Rollen ARMED sind |
-| 7 | ARM WAIT | der Wechsel 300ms auf eine vertrauenswürdige Leitung wartete und aufgab |
-| 8 | IOMCU NACK | der IOmcu den Arming-Frame ablehnte oder nicht annahm, oder CONTROLs ARM bei ARMED ablehnte |
+| 6 | BUSY | ein Einschalten wartet oder andere Rollen schon eingeschaltet sind |
+| 7 | ARM WAIT | das Einschalten 300ms auf eine vertrauenswürdige Leitung wartete und aufgab |
+| 8 | IOMCU NACK | der IOmcu den Arming-Frame ablehnte oder nicht annahm, oder CONTROLs ARM bei Signal EIN ablehnte |
 | 9 | NO GRANT | der Lauf eine Freigabe nannte, die beendet ist, nie angenommen wurde oder für einen anderen Port oder eine andere Spannung gilt ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 
 Die Konsole des Moduls gibt den Grund mit dem Ereignis aus, zum Beispiel
 `srv: ARM failed: SAFE, 7 ARM wait timed out`. Ein ARM, das an einem Modul
-bei ARMED fehlschlägt, ist ein Fehler: Das Panel setzt seinen STOP, und das
+bei Signal EIN fehlschlägt, ist ein Fehler: Das Panel setzt seinen STOP, und das
 Alarmband nennt einen IOmcu, der nicht antwortet oder ablehnt, einen STOP oder
 eine Firmware, die den Lauf nicht kennt, zum Beispiel
-`MODUL-IOMCU LEHNTE ARM AB: LIES FEHLER UNTER WIRELESS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`; bei jedem anderen Code zeigt es `ARM DES SERVO MODULS FEHLGESCHLAGEN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`.
-Ein ARM, das abgelehnt wird, während die ARM-Karte wartet, setzt keinen STOP,
+`MODUL-IOMCU LEHNTE AB: LIES FEHLER UNTER WIRELESS. DRÜCKE STOP, HALTE IHN 2s, DANN NEU EIN`; bei jedem anderen Code zeigt es `MODULSIGNAL GING NICHT AN: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN SCHALTE NEU EIN`.
+Ein ARM, das abgelehnt wird, während die Einschaltkarte wartet, setzt keinen STOP,
 und das Band verlangt das nächste, zum Beispiel
-`KEIN ARM, SERVO MODUL 300ms OHNE SICHERE LEITUNG ZUM IOMCU: ALLES AUS. HALTE ARM NEU`.
+`GEHT NICHT AN, IOMCU DES MODULS 300ms OHNE SICHERE LEITUNG: ALLES AUS. SCHALTE NEU EIN`.
 
 ### Schaltvorgänge eines Centrals
 
@@ -564,14 +564,14 @@ Bildschirms ([Die Schiene](#die-schiene)): ein AUS beim Write, sofort
 fällig und wiederholt, bis der IOmcu es beantwortet; ein EIN einmal, nach
 den Regeln des Bildschirms. Ein Central sendet ein EIN erst nach 2s
 Halten auf seinem eigenen Bildschirm; das Modul lehnt es ab auf einer
-Verbindung ohne ein auf der ARM-Karte gehaltenes ARM oder ein ARM eines
-gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)), ohne KEEPALIVE in
+Verbindung ohne ein auf der Einschaltkarte gehaltenes ARM oder ein ARM eines
+gebundenen Centrals bei APP MODE ein ([Die Einschaltkarte](#die-einschaltkarte)), ohne KEEPALIVE in
 den letzten 300ms, mit gesetztem STOP, ohne IOmcu oder solange die
 Aus-Schreibvorgänge ausstehen. Das Ende des EIN eines Centrals zeigt das
 Band des Moduls wie das des Bildschirms (`ABGELEHNT: KEIN PANEL` und die
-anderen). SRV_POWER schaltet nicht auf ARMED: auf Board 4 braucht RAIL 1
+anderen). SRV_POWER schaltet das Signal nicht ein: auf Board 4 braucht RAIL 1
 den Heartbeat, der nur auf einer angenommenen Verbindung läuft. Das EIN
-eines Centrals braucht ein auf der ARM-Karte gehaltenes ARM auf der
+eines Centrals braucht ein auf der Einschaltkarte gehaltenes ARM auf der
 Verbindung dieses Centrals. `srv ka on` der Konsole nimmt die Verbindung
 für den Heartbeat und den Bildschirm an, nie für das EIN eines Centrals,
 solange es steht und danach; die Annahme durch die Karte endet mit der
@@ -621,11 +621,11 @@ Befehl, ebenso eines, das in den 500ms danach beginnt. Das Band zeigt `Halten be
 
 `SCHIENE AUS` und `ALLES AUS` gelten für die Schiene, alle 9 Ports und das
 THROTTLE, `PORT AUS` für seinen Port und für ein THROTTLE auf diesem Port. Das
-THROTTLE ist wieder frei mit einer am Modul gehaltenen ARM- oder RUN-Karte oder
+THROTTLE ist wieder frei mit einer am Modul gehaltenen Einschalt- oder RUN-Karte oder
 mit dem SRV_ARM eines gebundenen Centrals ab 2500ms nach dem Druck. Auch das Panel
 sendet in einem Motorlauf ab dann 0, und das Band zeigt `DER MOTOR BLEIBT BEI 0:
-AM SERVO MODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM`. Die
-Freigabe steht weiter und das Modul bleibt ARMED, es entsteht also kein
+AM SERVO MODUL WURDE AUS GEDRÜCKT. MOTOR AUS, DANN HALTE MOTOR EIN`. Die
+Freigabe steht weiter und das Modulsignal bleibt EIN, es entsteht also kein
 `STOP GESETZT`. Ein EIN, das auf dem Bildschirm des Moduls gehalten wird, gilt
 sofort.
 
@@ -690,7 +690,7 @@ eigenes seq.
 
 Board 4 vor Protokoll 4.46 hat kein PASS: Flag 0x04 ist aus, src, lost,
 glitch und IN lesen 0, und OUT ist der Puls, auf den der Slot des Kanals
-im Zustand ARMED kommandiert ist. Jedes Feld des IOmcu liest 0, bis
+bei Signal EIN kommandiert ist. Jedes Feld des IOmcu liest 0, bis
 IDENTITY angenommen ist und solange der IOmcu verloren ist.
 
 `RCNODE_T_SRV_PASS`: Header, PASS_STAT GLITCHES (16 Bit), dann 9 Eingänge
@@ -698,7 +698,7 @@ zu 6 Bytes, IN1 zuerst: PERIOD µs, MISSED (höchstens 65535), FRAMES
 (modulo 65536).
 
 Die Kanal-Writes und wer sie machen darf. Das Tor ist die EIN-Regel von
-SRV_POWER: ein auf der ARM-Karte des Moduls gehaltenes ARM auf dieser
+SRV_POWER: ein auf der Einschaltkarte des Moduls gehaltenes ARM auf dieser
 Bluetooth-LE-Verbindung (`srv ka on` der Konsole zählt nie), ein KEEPALIVE
 binnen 300ms ohne STOP, der IOmcu antwortet, kein Aus-Schreibvorgang
 offen. Jedes AUS geht ohne das Tor.
@@ -709,7 +709,7 @@ offen. Jedes AUS geht ohne das Tor.
 | SRV_SETMV, höher, Schiene aus | das Tor | der Grund des Tors, 1 bis 4 | POWER RAIL_MV |
 | SRV_SETMV, höher, RAIL 1 oder das RAIL ON des Moduls läuft | das Tor und das Halte-Flag in Byte 1 | HOLD 6 | POWER RAIL_MV |
 | SRV_SOURCE OFF | immer | NO IOMCU 3; NO PASS 8: keine PASS-Seite oder PASS noch nicht gelesen | PASS SOURCE 0 bis 8, die übrigen Kanäle wie gelesen |
-| SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, SAFE | der Grund des Tors; ARMED 5: Modul oder IOmcu ARMED | wie SOURCE OFF |
+| SRV_SOURCE PASS-THROUGH oder BENCH | das Tor, Signal AUS | der Grund des Tors; ARMED 5: Signal EIN am Modul oder IOmcu | wie SOURCE OFF |
 | SRV_PEAKS 0x01 | immer | | keiner: der Bildschirm des Moduls setzt seine Spitzen zurück |
 | SRV_PEAKS 0x02 | das Tor, PASS | der Grund des Tors; NO PASS 8 | PASS_STAT RESET 1 |
 | SRV_CMD | das Tor; CHAN_CFG und CHAN_CFG_HI gelesen; ein CMD jünger als 150ms, wenn es an der Reihe ist | der Grund des Tors; NO BENCH 9: kein Kanal davon ist SOURCE BENCH mit einem gebundenen Slot, der kein Gas ist; STALE 10 | CHANNELS oder CHANNELS_HI, der erste Kanal des Slots, ein Link-Frame für bis zu 4 benachbarte Register |
@@ -722,7 +722,7 @@ wartende. Die erste Ablehnung jedes Laufs wird genannt, auch wenn
 der Lauf davor mit derselben endete.
 
 Die Gründe des Tors: NO PANEL 1, STOP 2, NO IOMCU 3, OFF OWED 4. Der IOmcu
-nimmt SOURCE nur im Zustand SAFE: ein SOURCE OFF im Zustand ARMED erreicht
+nimmt SOURCE nur bei Signal AUS: ein SOURCE OFF bei Signal EIN erreicht
 ihn und wird dort abgelehnt (op_res NACK, BUSY). Auf einem IOmcu ohne PASS
 (Board 4 vor 4.46) nimmt jeder gebundene Kanal, der kein Gas ist, CMD. Das
 Modul reiht bis zu 8 SETMV-, SOURCE- und PEAKS-Writes ein und beendet
@@ -818,7 +818,7 @@ sein Task `srv` es nimmt:
 | SRV_THR | Ergebnis (op_why) |
 | --- | --- |
 | seq gleich dem zuletzt geprüften auf dieser Verbindung | eine Wiederholung: nicht genommen, nicht genannt |
-| das Modul nicht ARMED, oder ARMED ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
+| das Modulsignal nicht EIN, oder EIN ohne das Gas in seinen Rollen | abgelehnt, NOT ARMED 11 |
 | die Verbindung dieses Centrals hat kein Halten auf der Karte des Moduls (ARM oder ACCEPT): ein ARM, das `srv ka on` der Konsole über eine Trennung hielt, gehört nicht dem nächsten Central | abgelehnt, NO PANEL 1 |
 | die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder nach einem Tunnel-WRITE auf OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG oder eine BIND-Seite nicht neu gelesen, oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
 | ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
@@ -842,7 +842,7 @@ Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist, gezählt ab
 SRV_THR im selben Durchlauf ankommt (das Alter wird bei seiner Ankunft vor
 ihm geprüft): spätere SRV_THR ungleich 0
 werden nicht geschrieben, das Flag 0x0100 von `RCNODE_T_SRV` ist gesetzt,
-und das Modul bleibt ARMED bis zu den 300ms des KEEPALIVE. Ein SRV_THR
+und das Modul behält sein Signal bis zu den 300ms des KEEPALIVE. Ein SRV_THR
 von 0 beendet das Halten, und der nächste Wert wird wieder geschrieben;
 das nächste angenommene ARM und das Ende der Verbindung beenden es auch,
 ein SAFE nicht. Ein Central, der Gas gibt, nimmt das Flag als Fehler und
@@ -922,7 +922,7 @@ und für LIMIT RUN und RUDER AUTO an einem Modulport.
 ### Die Standardquelle auf Board 4
 
 Board 4, das Servo Modul(9x), startet mit jedem freien Kanal in PASS-THROUGH: der
-Empfänger treibt die Servos, sobald die Bank für ihre Rolle ARMED ist,
+Empfänger treibt die Servos, sobald die Bank für ihre Rolle eingeschaltet ist,
 ohne Panel und ohne App. Der IOmcu setzt das bei seinem Start
 ([Link: Die Pages PASS und PASS_STAT](Link-de.md#die-pages-pass-und-pass_stat)),
 und das Modul stellt es wieder her, solange kein Central es verbunden
@@ -931,21 +931,21 @@ hält (`node_srv_chan.c`):
 | Ereignis | Quelle |
 | --- | --- |
 | der Start des IOmcu (ab 4.49) | PASS-THROUGH auf jedem Kanal, dessen Ausgangspin kein gespeicherter OUTPUTS-Slot und kein Programmierport hält; BENCH auf den übrigen; ohne den Capture überall BENCH |
-| ein SRV_SOURCE eines Centrals, der Tipp auf die PORT-Zeile des Panels oder die Quellenliste von SERVO MODUL, im Zustand SAFE | wie geschrieben, solange dieses Central das Modul verbunden hält |
-| das Ende der Verbindung, PANEL LOST, ein STOP, oder der Start des Moduls ohne Central | sobald das Modul SAFE ist, PASS gelesen ist und der IOmcu antwortet: jeder Kanal, der BENCH liest, zurück auf PASS-THROUGH, ein Register je Schreiben; ein Kanal, dessen Pin ein Slot oder ein Port hält, wird allein abgelehnt und bleibt BENCH; OFF bleibt OFF; ein Schreiben ohne Antwort wird alle 500ms wiederholt, bis es angenommen oder abgelehnt ist oder ein Central sich verbindet |
+| ein SRV_SOURCE eines Centrals, der Tipp auf die PORT-Zeile des Panels oder die Quellenliste von SERVO MODUL, bei Signal AUS | wie geschrieben, solange dieses Central das Modul verbunden hält |
+| das Ende der Verbindung, PANEL LOST, ein STOP, oder der Start des Moduls ohne Central | sobald das Modulsignal AUS ist, PASS gelesen ist und der IOmcu antwortet: jeder Kanal, der BENCH liest, zurück auf PASS-THROUGH, ein Register je Schreiben; ein Kanal, dessen Pin ein Slot oder ein Port hält, wird allein abgelehnt und bleibt BENCH; OFF bleibt OFF; ein Schreiben ohne Antwort wird alle 500ms wiederholt, bis es angenommen oder abgelehnt ist oder ein Central sich verbindet |
 | Board 3 | BENCH beim Start; das Modul schreibt nichts zurück |
 
-Jede Sicherheitsregel gilt weiter. Die Bank ist bei jedem Start SAFE, und
+Jede Sicherheitsregel gilt weiter. Die Bank ist bei jedem Start ohne Signal, und
 nichts treibt vor einem ARM. Das Pad eines PASS-THROUGH-Kanals gehört dem
-Empfänger nur, solange die Bank für die Rolle dieses Kanals ARMED ist;
-im Zustand SAFE ist es low. STOP, ein Fehler, der Link-Failsafe und PANEL
-LOST schalten die Bank SAFE und nehmen jedes Pad weg. Nichts davon wird
+Empfänger nur, solange die Bank für die Rolle dieses Kanals eingeschaltet ist;
+bei Signal AUS ist es low. STOP, ein Fehler, der Link-Failsafe und PANEL
+LOST schalten die Bank aus und nehmen jedes Pad weg. Nichts davon wird
 über einen Neustart der Versorgung gehalten.
 
 Ein PASS-THROUGH-Kanal hält seinen Ausgangspin. Ein OUTPUTS-Schreiben, das
 einen Slot daran bindet, wird wie für einen reservierten Pin abgelehnt,
 also braucht ein Servolauf an einem Modulport zuerst BENCH: LIVE, SWEEP,
-RUDER, LIMIT RUN und RUDER AUTO von SERVO lehnen ARM mit `MODUL S<k>: QUELLE
+RUDER, LIMIT RUN und RUDER AUTO von SERVO lehnen das Einschalten mit `MODUL S<k>: QUELLE
 IST NICHT BENCH` in der Zeile der Karte BEREIT ab, bis ein Tipp auf die
 PORT-Zeile BENCH verlangt. TEST von SERVO MODUL verlangt BENCH für seine
 Kanäle selbst. MOTOR & ESC an einem Modulport braucht einen Gas-Slot am
@@ -978,7 +978,7 @@ Grenze unter dem Strom des Ports löst sofort aus.
 
 Was eine Auslösung tut, bleibt: CRIT_N low stoppt die Schiene (`REASON`
 CRIT 5), das Register TRIPPED von POWER hält das Bit des Ports und Bit 9 bis zum nächsten
-RAIL 1 von POWER, der Prüfstand geht SAFE mit gesetztem Arm-Latch bis zu einem
+RAIL 1 von POWER, die Bank schaltet aus, mit gesetztem Arm-Latch bis zu einem
 CLEAR, und der Frame des Moduls und das Panel nennen den Port (`CRIT
 S4`). Die Grenzen werden nicht gespeichert: jeder Start des IOmcu setzt
 4000mA an jedem Port. Sie zu speichern bräuchte eine neue Satzversion des
@@ -1017,34 +1017,34 @@ der IOmcu setzt das IOUT_LIMIT des Wandlers aus dem PD-Vertrag
 ([Link: POWER auf Board 4](Link-de.md#power-auf-board-4)), und die App
 liest es hier. Die Spannung der Schiene stellt die App mit SRV_SETMV.
 
-### Die ARM-Karte
+### Die Einschaltkarte
 
-![Die ARM-Karte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
+![Die Einschaltkarte, 1,2s gehalten, die Schiene ein](img/de/node-srv-ask.png)
 
 Ein ARM über Bluetooth LE von einer Verbindung ohne Bond, oder bei APP
-MODE aus, schaltet allein nichts auf ARMED (`node_srv_ask.c`). Es öffnet die ARM-Karte über den ganzen Bildschirm
-unter dem Band: `ARM-ANFRAGE`, die Adresse des schreibenden Centrals, was
-es auf ARMED schaltet (`ALLE AUSGÄNGE ARMED` für `LINK_ARM_ALL`, 0x0001),
-`2s HALTEN: ARM` mit dem Balken des Haltens und die verbleibenden
-Sekunden. 2s Halten auf der Taste `2s HALTEN: ARM` gibt das ARM an die
+MODE aus, schaltet allein kein Signal ein (`node_srv_ask.c`). Es öffnet die Einschaltkarte über den ganzen Bildschirm
+unter dem Band: `EINSCHALTEN?`, die Adresse des schreibenden Centrals, was
+es einschaltet (`ALLE SIGNALE GEHEN AN` für `LINK_ARM_ALL`, 0x0001),
+`2s HALTEN: SIGNAL EIN` mit dem Balken des Haltens und die verbleibenden
+Sekunden. 2s Halten auf der Taste `2s HALTEN: SIGNAL EIN` gibt das ARM an die
 Regeln weiter; deren Prüfungen folgen wie zuvor. Eine Berührung anderswo
 auf der Karte bewirkt nichts.
 
 | Ereignis, während die Karte steht | Ergebnis |
 | --- | --- |
-| 2s Halten auf `2s HALTEN: ARM` | die Karte schließt; das ARM geht an die Regeln, die beim Annehmen die Verbindung annehmen |
-| ein Druck auf `2s HALTEN: ARM`, der vor 2s endet oder sich bewegt | die Karte schließt |
+| 2s Halten auf `2s HALTEN: SIGNAL EIN` | die Karte schließt; das ARM geht an die Regeln, die beim Annehmen die Verbindung annehmen |
+| ein Druck auf `2s HALTEN: SIGNAL EIN`, der vor 2s endet oder sich bewegt | die Karte schließt |
 | 10s ohne Halten | die Karte schließt |
 | die Verbindung endet, oder 300ms kein KEEPALIVE | die Karte schließt |
 | STOP, oder ein KEEPALIVE mit STOP-Flag | die Karte schließt; der STOP hält wie immer |
-| SAFE vom Panel | die Karte schließt |
+| ein Ausschalten vom Panel (SRV_SAFE) | die Karte schließt |
 | ein weiteres ARM | dieselben Rollen vom selben Central: ihre 10s beginnen neu, ein laufendes Halten bleibt; andere Rollen oder ein anderes Central: eine neue Karte, ein laufendes Halten bestätigt nichts |
 | der Druck auf `SCHIENE AUS` (Schiene ein) | RAIL 0 sofort; die Karte bleibt |
 
 Ein Halten bestätigt nur die Karte, auf der es begann: eine Karte, die
-während des Drucks schloss und neu öffnete, schaltet nichts auf ARMED. Der
+während des Drucks schloss und neu öffnete, schaltet kein Signal ein. Der
 Frame liest `ARM ASK`, solange die Karte steht, und ein Schließen ohne
-Halten sendet das Ereignis der ARM-Karte.
+Halten sendet das Ereignis der Einschaltkarte.
 
 SRV_ACCEPT eines gebundenen Centrals wird bei APP MODE ein ohne Karte angenommen
 (`nsg_accept()`): die Verbindung ist angenommen, und STOP oder PANEL LOST endet,
@@ -1053,22 +1053,22 @@ IOmcu oder die Aus-Schreibvorgänge. Es schreibt kein ARM und schaltet nichts ei
 jede Freigabe davor ist beendet. Eine so oder durch ein ARM ohne Karte
 angenommene Verbindung ist nur angenommen, solange APP MODE ein und die
 Verbindung ein Bond ist: endet eines davon, endet das Annehmen sofort, ein Lauf
-mit ihm, SAFE und alle Ausgänge aus. Das braucht Platine 4 mit IOmcu-Protokoll
+mit ihm, das Signal und alle Ausgänge aus. Das braucht Platine 4 mit IOmcu-Protokoll
 4.44 oder neuer (Flag 0x2000).
 
 In jedem anderen Fall öffnet SRV_ACCEPT dieselbe Karte als ANNEHMEN-Karte: `PANEL ANNEHMEN`,
-die Adresse des Centrals, `SCHALTET NICHTS AUF ARMED` und `2s HALTEN:
-ANNEHMEN`. Sie schließt wie die ARM-Karte. Ihr 2s-Halten nimmt die
+die Adresse des Centrals, `SCHALTET NICHTS EIN` und `2s HALTEN:
+ANNEHMEN`. Sie schließt wie die Einschaltkarte. Ihr 2s-Halten nimmt die
 Verbindung an und beendet STOP oder PANEL LOST; es wird
 abgelehnt, solange das letzte KEEPALIVE STOP trägt, solange
 Aus-Schreibvorgänge offen sind, ohne IOmcu oder ohne KEEPALIVE in den
-letzten 300ms. Es schreibt kein ARM: das Modul bleibt SAFE, und der
-Heartbeat läuft. Eine ARM-Anfrage ersetzt eine offene ANNEHMEN-Karte
+letzten 300ms. Es schreibt kein ARM: das Modulsignal bleibt AUS, und der
+Heartbeat läuft. Eine Anfrage zum Einschalten ersetzt eine offene ANNEHMEN-Karte
 durch eine neue Karte und umgekehrt, also bestätigt ein auf der einen
 begonnenes Halten nichts auf der anderen. Solange die ANNEHMEN-Karte
-wartet, liest das arm-Feld des Frames SAFE, und Flag 0x0080 ist gesetzt.
+wartet, liest das arm-Feld des Frames `SAFE`, und Flag 0x0080 ist gesetzt.
 
-Ein gebundenes Central schaltet bei APP MODE ein ohne die Karte auf ARMED
+Ein gebundenes Central schaltet bei APP MODE ein ohne die Karte das Signal ein
 (`nsg_arm()`, `node_srv_grant.c`). Das Modul beurteilt den Bond aus
 seinem eigenen Verbindungszustand, auf der Verbindung, auf der der Write
 kam, beim Write und erneut, wenn das ARM angenommen wird: verschlüsselt,
@@ -1079,8 +1079,8 @@ zählt.
 | Die schreibende Verbindung | APP MODE | Ergebnis |
 | --- | --- | --- |
 | ein Bond | ein | das ARM geht sofort an die Regeln, mit allen ihren Prüfungen; eine offene Karte schließt |
-| ein Bond | aus | die ARM-Karte öffnet |
-| verschlüsselt ohne gespeicherte Schlüssel, ohne MITM-Schutz, mit einem Schlüssel unter 16 Bytes, oder unverschlüsselt | ein oder aus | die ARM-Karte öffnet |
+| ein Bond | aus | die Einschaltkarte öffnet |
+| verschlüsselt ohne gespeicherte Schlüssel, ohne MITM-Schutz, mit einem Schlüssel unter 16 Bytes, oder unverschlüsselt | ein oder aus | die Einschaltkarte öffnet |
 
 Die Prüfungen der Regeln sind die des Haltens auf der Karte: ein
 KEEPALIVE in den letzten 300ms, kein STOP-Flag auf dem letzten
@@ -1092,14 +1092,14 @@ angenommenes ARM zählt überall auf dieser Seite wie ein auf der Karte
 gehaltenes ARM: es nimmt die Verbindung an, beendet STOP oder
 PANEL LOST und lässt EIN, Lesen, Abos und die Blockierregel des Centrals
 durch. Ein KEEPALIVE beendet nie ein Halten: nach jedem STOP schaltet das
-gebundene Central mit seinem eigenen SRV_ARM wieder auf ARMED, das die App
+gebundene Central mit seinem eigenen SRV_ARM wieder ein, das die App
 erst nach 2s Halten auf ihrem eigenen Bildschirm sendet. Die Flags 0x0200
 (gebunden) und 0x0400 (APP MODE) des Frames sagen einem Central, welchen
 der beiden Wege sein ARM nimmt.
 
 Das Modul kann das Panel nicht von einem Telefon unterscheiden: beide
-senden SRV_ARM. Bei APP MODE ein schaltet auch ARM MODUL des Panels
-auf einer gebundenen Verbindung ohne die Karte auf ARMED.
+senden SRV_ARM. Bei APP MODE ein schaltet auch MODULSIGNAL EIN des Panels
+auf einer gebundenen Verbindung ohne die Karte das Signal ein.
 
 Eine Verbindung ist angenommen, sobald auf ihr ein auf der Karte
 gehaltenes ARM oder ACCEPT angenommen ist, ein ARM oder ACCEPT eines
@@ -1112,48 +1112,48 @@ unbekanntes Central in Reichweite kann und was nicht.
 ### Die Laufreigabe
 
 Ein LIMIT RUN oder RUDER AUTO an einem Modulport geht für jede Sitzung des
-Servoprogrammierers nach SAFE und danach wieder nach ARMED. Das Panel sendet
+Servoprogrammierers auf Signal AUS und danach wieder auf Signal EIN. Das Panel sendet
 jedes dieser ARMs als SRV_RUN-Beginn (`node_srv_grant.c`). Unter der
 [Freigabe des Panels](#die-freigabe-des-panels) öffnet sich keine Karte. Ohne sie
-öffnet das erste die RUN-Karte: die ARM-Karte mit
-dem Titel `ARM FÜR EINEN LAUF`. Ihr 2s-Halten schaltet auf ARMED wie das der
-ARM-Karte und gibt den Lauf für dieses Central und diese Rollen frei. Die
+öffnet das erste die RUN-Karte: die Einschaltkarte mit
+dem Titel `LAUF EINSCHALTEN?`. Ihr 2s-Halten schaltet das Signal ein wie das
+der Einschaltkarte und gibt den Lauf für dieses Central und diese Rollen frei. Die
 späteren ARMs des Laufs brauchen keine Karte.
 
 | Ereignis | Ergebnis |
 | --- | --- |
-| SRV_RUN-Beginn ohne Freigabe | die RUN-Karte öffnet sich; ihr Halten schaltet auf ARMED und gibt den Lauf frei |
+| SRV_RUN-Beginn ohne Freigabe | die RUN-Karte öffnet sich; ihr Halten schaltet das Signal ein und gibt den Lauf frei |
 | SRV_RUN-Beginn mit der Freigabe, gleiches Central und gleiche Rollen | das ARM geht sofort an die Regeln, mit jeder Prüfung eines ARM; eine Ablehnung beendet die Freigabe |
 | SRV_RUN-Beginn von einem anderen Central oder mit anderen Rollen | die Freigabe endet; die RUN-Karte öffnet sich |
 | SRV_RUN-Ende (Ende des Laufs, Bildschirm verlassen) | die Freigabe endet |
 | SRV_SAFE | ARM 0 sofort; die Freigabe bleibt |
-| SRV_ARM oder SRV_ACCEPT | die Freigabe endet; die Karte öffnet sich wie immer, oder SRV_ARM eines gebundenen Centrals bei APP MODE ein schaltet sofort auf ARMED |
+| SRV_ARM oder SRV_ACCEPT | die Freigabe endet; die Karte öffnet sich wie immer, oder SRV_ARM eines gebundenen Centrals bei APP MODE ein schaltet das Signal sofort ein |
 | STOP, ein KEEPALIVE mit STOP-Flag, ein Blockierstopp | die Freigabe endet |
 | PANEL LOST, Ende der Verbindung | die Freigabe endet |
 | der IOmcu 1000ms still | die Freigabe endet |
-| SAFE für 30000ms | die Freigabe endet; der nächste SRV_RUN-Beginn öffnet die Karte |
+| Signal AUS für 30000ms | die Freigabe endet; der nächste SRV_RUN-Beginn öffnet die Karte |
 
 Jedes Halten (Latch) beendet die Freigabe zuerst: ein ARM nach einem STOP
 oder PANEL LOST braucht das Halten auf der Karte, oder SRV_ARM eines
-gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)). Die Freigabe
-schaltet selbst nichts auf ARMED und wird nie in den Flash geschrieben: ein
+gebundenen Centrals bei APP MODE ein ([Die Einschaltkarte](#die-einschaltkarte)). Die Freigabe
+schaltet selbst kein Signal ein und wird nie in den Flash geschrieben: ein
 Neustart des Moduls beendet sie. Das Panel sendet SRV_RUN nur vom
-Ablauf ARM + START eines LIMIT RUN oder RUDER AUTO bis zum Ende des
+Ablauf EIN + START eines LIMIT RUN oder RUDER AUTO bis zum Ende des
 Laufs; jedes andere ARM ist SRV_ARM. Ein Modul ohne SRV_RUN beantwortet
-es mit ATT-Fehler 0x13, und das Warten des Panels auf ARMED endet nach
+es mit ATT-Fehler 0x13, und das Warten des Panels auf Signal EIN endet nach
 11000ms.
 
 ### Die Freigabe des Panels
 
 Eine Serie eines Flugzeugs an einem Servo Modul(9x) startet allein mit dem 2s-Halten am
 Panel, ebenso ein LIMIT RUN oder RUDER AUTO vom Bildschirm SERVO. Das Panel sendet SRV_GRANT, sobald sein Halten vollständig ist, vor der
-Spannung, der Schiene, dem Port und dem ARM dieses Laufs. Das Modul nimmt es nur
+Spannung, der Schiene, dem Port und dem Einschalten dieses Laufs. Das Modul nimmt es nur
 als Ganzes an:
 
 - die Verbindung ist beim Write und beim Annehmen ein Bond, und APP MODE ist
   ein;
 - die Verbindung ist angenommen, kein STOP und kein PANEL LOST ist gesetzt, das
-  letzte KEEPALIVE trägt kein STOP, das Modul ist SAFE, der IOmcu antwortet und
+  letzte KEEPALIVE trägt kein STOP, das Modulsignal ist AUS, der IOmcu antwortet und
   kein Aus-Schreibvorgang ist offen;
 - die Nummer des Laufs ist auf dieser Verbindung höher als die letzte, 1 nach 65535, und
   auf einer neuen Verbindung nicht die letzte;
@@ -1171,18 +1171,18 @@ Solange sie steht:
 | SRV_POWER EIN für einen anderen Port oder für die Schiene bei höherem Sollwert | abgelehnt, Grund 8 |
 | SRV_SETMV über dem geltenden Sollwert | nur für einen Sollwert der Freigabe angenommen, sonst abgelehnt, Grund 16. Ein niedrigerer wird immer angenommen, ebenso jedes AUS |
 | SRV_GRANT erneut mit denselben Bytes | das Wort des Laufs: seine 30000ms beginnen neu |
-| SRV_GRANT, das unter derselben Nummer abweicht, oder jedes andere bei ARMED | abgelehnt; die Freigabe endet |
-| 30000ms kein Wort des Laufs, SAFE oder ARMED | die Freigabe endet |
+| SRV_GRANT, das unter derselben Nummer abweicht, oder jedes andere bei Signal EIN | abgelehnt; die Freigabe endet |
+| 30000ms kein Wort des Laufs, bei Signal AUS oder EIN | die Freigabe endet |
 | `SCHIENE AUS`, `PORT AUS` oder `ALLES AUS` auf dem Schirm des Moduls gedrückt | der Ausgang geht sofort aus; das Panel beendet den Lauf, das Einrichten oder die Reihe mit dem nächsten Frame des Moduls (alle 100ms) und damit die Freigabe. Kein `STOP GESETZT` entsteht dabei, und der nächste Port braucht ein neues Halten. Ein EIN, das vom Panel schon unterwegs ist, wird abgelehnt ([Ein AUS am Modul](#ein-aus-am-modul)) |
 | APP MODE aus oder der Bond weg | die Freigabe endet |
 | das Ende des Laufs, SRV_ARM, SRV_ACCEPT, STOP auf einer der beiden Seiten, PANEL LOST, Ende der Verbindung, der IOmcu 1000ms still | die Freigabe endet |
 
 SRV_SAFE allein lässt die Freigabe stehen: ein Lauf geht für jede Sitzung des
-Servoprogrammierers nach SAFE, mit einer Frage an die Person bis zu mehreren
-Minuten. Ein SAFE durch eine Person beendet den Lauf am Panel, und das Ende des
-Laufs beendet die Freigabe. Eine Freigabe, die bei ARMED, durch das fehlende
+Servoprogrammierers auf Signal AUS, mit einer Frage an die Person bis zu mehreren
+Minuten. Ein Ausschalten durch eine Person beendet den Lauf am Panel, und das Ende des
+Laufs beendet die Freigabe. Eine Freigabe, die bei Signal EIN, durch das fehlende
 Wort, durch eine Ablehnung oder durch APP MODE endet, schaltet alle Ausgänge
-aus, ebenso eine, deren Wort in SAFE fehlt.
+aus, ebenso eine, deren Wort bei Signal AUS fehlt.
 
 Nach einer Freigabe, die vor dem Ende ihres Laufs endete, oder einem abgelehnten
 SRV_GRANT nimmt das Modul auf dieser Verbindung vom Panel kein EIN, keinen höheren
@@ -1200,7 +1200,7 @@ Sollwert bei Schiene ein oder von START auf SERVO MODUL > TEST für dessen erste
 SRV_GRANT mit der nächsten Nummer und dem geltenden Sollwert, dann SRV_RUN 0, dann das
 EIN oder den Sollwert (`srv_node_held()`). Das Modul prüft dieses SRV_GRANT wie das eines Laufs. Es beendet
 die Ablehnung also nur auf einer gebundenen Verbindung bei APP MODE ein, angenommen,
-ohne gesetzten STOP oder PANEL LOST und bei SAFE. Es schaltet nichts auf ARMED, und keine
+ohne gesetzten STOP oder PANEL LOST und bei Signal AUS. Es schaltet kein Signal ein, und keine
 Freigabe bleibt danach stehen. Bei einem STOP, SAFE, dem AUS oder
 einer Abschaltung der Schiene verwirft das Panel es mit dem EIN. Nach
 einem Lauf, der mit STOP endete, ist der Weg zurück also `SCHIENE EIN`, das EIN des
@@ -1216,7 +1216,7 @@ scheiterte, vor jeder späteren Freigabe, jedem ARM, EIN oder Sollwert. Es träg
 Nummer: Allein diese Reihenfolge hält es davon ab, eine spätere Freigabe zu beenden.
 
 Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
-Panel beendet den Lauf und zeigt `DAS SERVO MODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: SAFE, ALLES AUS. HALTE START NEU`.
+Panel beendet den Lauf und zeigt `DAS SERVO MODUL HÄLT DEN START DIESES LAUFS NICHT MEHR: ALLES AUS. HALTE START NEU`.
 
 Das Panel sendet das Wort alle 5000ms, aus dem Schritt des Laufs selbst: ein
 Lauf, der hängt, sendet keines. Ein Stopp, das Ende der Verbindung oder des
@@ -1229,17 +1229,17 @@ trägt 3, solange die Reihe steht, und 0 an ihrem Ende.
 | Modul | Panel | Halten |
 | --- | --- | --- |
 | nimmt SRV_GRANT an | sendet es | nur am Panel |
-| nimmt SRV_GRANT an, aber nicht in dem Zustand, in dem das Halten auf SERVO es findet (unten) | sendet keines | am Panel, dann `ARM FÜR EINEN LAUF` am Modul; das Panel sagt es vor dem Halten |
-| nimmt SRV_GRANT an | älter | am Panel, dann `ARM FÜR EINEN LAUF` am Modul |
-| älter, oder Platine 3 | sendet es | am Panel, dann `ARM FÜR EINEN LAUF` am Modul; das Panel sagt es vor dem Halten |
+| nimmt SRV_GRANT an, aber nicht in dem Zustand, in dem das Halten auf SERVO es findet (unten) | sendet keines | am Panel, dann `LAUF EINSCHALTEN?` am Modul; das Panel sagt es vor dem Halten |
+| nimmt SRV_GRANT an | älter | am Panel, dann `LAUF EINSCHALTEN?` am Modul |
+| älter, oder Platine 3 | sendet es | am Panel, dann `LAUF EINSCHALTEN?` am Modul; das Panel sagt es vor dem Halten |
 
 Eine Serie richtet das Modul unter ihrer Freigabe ein. SERVO nimmt Schiene und
 Ports, wie eine Person sie gelassen hat. Es sendet deshalb nur dann eine Freigabe,
 wenn kein anderer Port ein ist und der Sollwert gelesen ist und bei 4.90 bis 5.10V
 liegt. Die Freigabe nennt 5.00V und diesen Sollwert. Sonst würde
-das Modul das ARM des Laufs ablehnen, und die RUN-Karte fragt. Die Zeile ARM der
-READY-Karte zeigt dann `2s HIER, 2s AM MODUL` statt `START SCHALTET ARMED`. Ist das Modul
-ARMED, wird START abgelehnt, und keine Karte öffnet sich. TEST an
+das Modul das ARM des Laufs ablehnen, und die RUN-Karte fragt. Die Zeile SIGNAL der
+READY-Karte zeigt dann `2s HIER, 2s AM MODUL` statt `START SCHALTET EIN`. Ist das
+Modulsignal EIN, wird START abgelehnt, und keine Karte öffnet sich. TEST an
 einem Modulport sendet keine Freigabe: Sein ARM ist SRV_ARM, das ein gebundenes
 Panel bei APP MODE ein ohne Karte bekommt. Das Modul kann ein gekoppeltes Telefon nicht von einem
 gekoppelten Panel unterscheiden: beide haben einen Bond. Die Handy-App sendet
@@ -1287,18 +1287,18 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gesetzt oder die Berührung tot | alle 50ms |
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servo Modul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
-| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für ARM MODUL, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`), mit der Nummer seiner Freigabe, wo eine steht | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)): 2s Halten von ARM MODUL, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gesetzten oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort auf ARMED) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODULSIGNAL EIN, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom EIN + START eines LIMIT RUN oder RUDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`), mit der Nummer seiner Freigabe, wo eine steht | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)): 2s Halten von MODULSIGNAL EIN, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gesetzten oder offenen STOP; öffnet die Einschaltkarte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es das Signal sofort ein) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_GRANT (0x26) | das 2s-Halten einer Serie oder von LIMIT RUN oder RUDER AUTO auf SERVO ist an einem Modulport vollständig, an einem Modul, das es annimmt (`srv_node_run_go()`); erneut alle 5000ms, solange der Lauf Schritte macht | nach STOP, SAFE, den AUS, dem fälligen KEEPALIVE und SRV_RUN-Ende; vor THROTTLE, ARM, EIN und SETMV |
 | SRV_WHO (0x27), `rcbench-` und die letzten zwei Bytes der Adresse des Panels in Hex | einmal je Verbindung, auf einer gebundenen Verbindung zu einem Modul, das SRV_GRANT annimmt | zuletzt, solange nichts anderes offen ist |
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen); mit 3 zwischen zwei Ports der Reihe von ZUR MITTE | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
-| SRV_SAFE | Drücken von SAFE MODUL, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
-| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der Bildschirme von SERVO MODUL: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE, bis auf einen zwischen zwei AUS; erneut fällig, wenn der Write scheitert, nach 20ms (`SRV_OFF_RETRY_MS`) oder nach einem Ablauf ohne Antwort sofort, bis das Modul ihn annimmt oder die Verbindung endet; ARM, ACCEPT und die Schreibzugriffe der Kanäle warten dahinter. Einer, den das Modul ablehnt (ein ATT-Fehler außer 0x09, 0x0E und 0x11, die einen vorübergehenden Mangel nennen), wird verworfen: Zeigt der nächste Frame die Schiene oder den Port noch ein oder nach einem SOURCE OFF das Modul ARMED, ist das ein Fehler des Panels: SAFE und alle Ausgänge aus. Ein AUS, das das Modul 1000ms (`SRV_OFF_LATE_MS`) nach der Anforderung nicht angenommen hat, ist überfällig: [Ein AUS, das das Modul nicht annimmt](#ein-aus-das-das-modul-nicht-annimmt) |
+| SRV_SAFE | Drücken von MODULSIGNAL AUS, jeder Kontakt; SERVO AUS während eines Laufs an einem Modulport; jedes Ausschalten am Prüfstand, das das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
+| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der Bildschirme von SERVO MODUL: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE, bis auf einen zwischen zwei AUS; erneut fällig, wenn der Write scheitert, nach 20ms (`SRV_OFF_RETRY_MS`) oder nach einem Ablauf ohne Antwort sofort, bis das Modul ihn annimmt oder die Verbindung endet; ARM, ACCEPT und die Schreibzugriffe der Kanäle warten dahinter. Einer, den das Modul ablehnt (ein ATT-Fehler außer 0x09, 0x0E und 0x11, die einen vorübergehenden Mangel nennen), wird verworfen: Zeigt der nächste Frame die Schiene oder den Port noch ein oder nach einem SOURCE OFF das Modulsignal EIN, ist das ein Fehler des Panels: das Signal und alle Ausgänge aus. Ein AUS, das das Modul 1000ms (`SRV_OFF_LATE_MS`) nach der Anforderung nicht angenommen hat, ist überfällig: [Ein AUS, das das Modul nicht annimmt](#ein-aus-das-das-modul-nicht-annimmt) |
 | SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO MODUL oben ist oder ein Lauf an einem Modulport läuft, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO MODUL, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servo Modul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
-| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die Bildschirme von SERVO MODUL; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO MODUL sowie LIMIT RUN und RUDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDER sowie TEST von SERVO MODUL senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die Bildschirme von SERVO MODUL; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO MODUL sowie LIMIT RUN und RUDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDER sowie TEST von SERVO MODUL senden SRV_CMD, solange ihr Lauf an einem Modulport eingeschaltet ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
@@ -1315,10 +1315,10 @@ weniger als 300ms auseinander. Was auch immer die Writes anhält, die eigene Gre
 von 300ms für das Alter des KEEPALIVE beendet den Heartbeat und schreibt
 die Aus-Schreibvorgänge
 ([Sicherheit am Servo Modul](Nodes-de.md#sicherheit-am-servo-modul)). Ein
-Modul, das einen Ausgang ein zeigte (ARMED oder das Schalten dorthin,
+Modul, das einen Ausgang ein zeigte (Signal EIN oder das Einschalten,
 RAIL 1 oder das laufende RAIL ON des Bildschirms, ein Port ein) und dessen
 Verbindung endet oder dessen Frames 500ms ausbleiben, ist ein Fehler des
-Panels: SAFE und alle Ausgänge aus, wie bei jedem Fehler. Er setzt
+Panels: das Signal und alle Ausgänge aus, wie bei jedem Fehler. Er setzt
 außerdem den STOP des Panels, was auch immer der eigene Prüfstand treibt
 (`error_sites_remote()`): ein SRV_STOP geht, und jedes KEEPALIVE trägt
 das STOP-Flag, bis der STOP gelöst ist; ein Modul, dessen Frames
@@ -1346,13 +1346,13 @@ Jedes Ereignis trägt seinen Versatz in der Notification und deren Nummer
 an dem Versatz fort, an dem das Paket steht; jeder andere verwirft das Paket, und ein
 Teil nach Versatz 0 beginnt nie eines: zwei Notifications werden nie zu
 einem Paket zusammengesetzt.
-Solange der Frame des Moduls ARMED oder das Schalten dorthin liest, ist
+Solange der Frame des Moduls `ARMED` oder das Einschalten liest, ist
 ein Strom, dessen letztes Paket 300ms oder älter ist, ein Fehler des
 Panels, einmal bis wieder ein Paket kommt: der Alarm, dass das Servo Modul bei
-ARMED verloren ging, SAFE und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
-Solange er ARMED liest und SRV_CMDs verlangt sind, sind auch 450ms
+Signal EIN verloren ging, das Signal und alle Ausgänge aus, wie bei den ausbleibenden Frames oben.
+Solange er `ARMED` liest und SRV_CMDs verlangt sind, sind auch 450ms
 (`SRV_CMD_GAP_MS`) seit dem Senden des letzten, den das Modul annahm, ein
-Fehler: SRV_SAFE steht aus, und kein SRV_CMD geht, bis der Frame ARMED
+Fehler: SRV_SAFE steht aus, und kein SRV_CMD geht, bis der Frame `ARMED`
 verlassen hat. Sind alle Kanäle auf 500 verlangt, ihre Ruhe, ist die Grenze
 4000ms (`SRV_CMD_REST_MS`): Blockierregel, SCHIENE EIN und die EIN der Ports
 eines TESTs gehen vor seinem ersten SRV_CMD. Ein Bond, der bei verlangten
@@ -1360,7 +1360,7 @@ SRV_CMDs verloren geht, ist sofort derselbe Fehler. Bei Writes von 150ms
 oder mehr ist jeder Write ein KEEPALIVE,
 und es geht gar kein SRV_CMD.
 Bei 10 Paketen je Sekunde liegen 100ms zwischen den Paketen, das zählt
-nicht als Verlust. ARM MODUL wird abgelehnt, solange der Strom läuft
+nicht als Verlust. MODULSIGNAL EIN wird abgelehnt, solange der Strom läuft
 und sein letztes Paket nicht frisch ist, beim Anfordern und noch einmal,
 wenn das ARM gehen würde: ein ARM, das hinter einem anderen Write wartet,
 während der Strom veraltet, wird verworfen.
@@ -1375,7 +1375,7 @@ Ein AUS scheitert so lange, wie das Modul oder der Bluetooth-Stack des Panels
 mit einem vorübergehenden Status antwortet: ein voller Puffer (Status 6) oder
 der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
 
-- 1000ms nach der Anforderung ist es ein Fehler des Panels: SAFE, alle
+- 1000ms nach der Anforderung ist es ein Fehler des Panels: Signal aus, alle
   Ausgänge aus, der STOP des Panels gesetzt. Das Band nennt den Ausgang und
   was zu tun ist: `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS
   MACHEN. PRÜFSTAND-AUSGÄNGE AUS`, oder die Ports, `SERVO MODUL: S1-S3 EVTL.
@@ -1404,7 +1404,7 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
   langsamen Verbindung dennoch in PANEL LOST enden: in der Host-Simulation ab
   101ms je Write, und von 76 bis 99ms je Write, wenn es direkt nach dem ersten
   AUS der Schiene am Ende eines TEST oder bei einem Auslösen der Schiene kommt.
-  Das Modul schaltet dann selbst alle Ausgänge aus. War es ARMED oder ein
+  Das Modul schaltet dann selbst alle Ausgänge aus. War sein Signal EIN oder ein
   Ausgang in seinem letzten Frame ein, nimmt das Panel es als Fehler: alle
   Ausgänge des Prüfstands aus.
 - Das AUS der Schiene geht zuerst, und solange es scheitert als jedes zweite AUS
@@ -1417,8 +1417,8 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
   stoppt 300ms nach dem letzten.
 - Das AUS geht alle 20ms erneut, bis das Modul es annimmt oder die Verbindung
   endet, auch wenn das Modul es von da an ablehnt.
-- Bis dahin wird jedes ARM des Prüfstands, das des Moduls wie ein lokales, und
-  jedes ACCEPT abgelehnt: `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE DIE VERSORGUNG DES MODULS`. Auch SCHIENE EIN, das EIN der
+- Bis dahin wird jedes Einschalten am Prüfstand, das des Moduls wie ein lokales, und
+  jedes ACCEPT abgelehnt: `GEHT NICHT AN: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE SEINE VERSORGUNG`. Auch SCHIENE EIN, das EIN der
   Ports, der START eines TEST, ALLE 9 LESEN und jede Programmiersitzung an
   einem Modulport werden abgelehnt, ebenso eine andere Quelle für einen Kanal,
   dessen SOURCE OFF überfällig ist. SUPPLY am Prüfstand bleibt erlaubt. Das Lösen eines STOP ändert daran nichts.
@@ -1432,7 +1432,7 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
   EINGESCHALTETEM AUSGANG VERLOREN`, auch nach dem Trennen der Versorgung. Ein
   laufendes Modul schaltet seine Ausgänge aus, wenn es die Verbindung verliert.
 - Ein AUS, das das Modul vorher endgültig ablehnt, hat den Fehler `SERVO MODUL
-  LEHNTE EIN AUS AB`, geht nicht erneut und hält kein ARM auf.
+  LEHNTE EIN AUS AB`, geht nicht erneut und hält kein Einschalten auf.
 
 ### Der Seitentunnel des Panels
 
@@ -1466,7 +1466,7 @@ kein einziger Stand der Seite. Jeder Austausch hat einen Modus:
 
 | Modus | Genutzt von | TIMEOUT, NO ANSWER, LINK END, BUSY | DROPPED, CLOSED, REFUSED, NOT SENT |
 | --- | --- | --- | --- |
-| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVO MODUL 1000ms STUMM: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN VERBINDEN`, der STOP des Panels gesetzt, beide IOmcus SAFE und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
+| Sitzung | eine Programmiersitzung, ein Bind-Write, ein Power-Write | ein Fehler des Panels: `SERVO MODUL 1000ms STUMM: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN VERBINDEN`, der STOP des Panels gesetzt, an beiden IOmcus das Signal und alle Ausgänge aus (`error_sites_remote()`); der IOmcu im Modul beendet einen laufenden Schreibvorgang nach seiner eigenen Regel | kein Fehler |
 | Abbild | die Reads des Abbilds | kein Fehler; das Abbild veraltet | kein Fehler |
 
 Das Abbild: alle 1000ms, solange der Tunnel steht und keine Sitzung ihn
@@ -1491,22 +1491,22 @@ Nicht gemessen: die Zeit eines Auftrags über Funk und ob die
 ausgehandelte MTU 18 Frames trägt.
 
 Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet
-ARM MODUL das Modul sofort auf ARMED ([Die ARM-Karte](#die-arm-karte)).
-Sonst schaltet ARM MODUL allein nichts auf ARMED: das Modul öffnet seine
-ARM-Karte, und die Seite liest
+MODULSIGNAL EIN das Signal sofort ein ([Die Einschaltkarte](#die-einschaltkarte)).
+Sonst schaltet MODULSIGNAL EIN allein nichts ein: das Modul öffnet seine
+Einschaltkarte, und die Seite liest
 `AM MODUL HALTEN`, solange der Frame des Moduls `ARM ASK` liest. Das
 Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN,
-BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL`, wenn sie ohne Halten schließt. Das Modul
+BINNEN 10s`, wenn die Karte öffnet, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn sie ohne Halten schließt. Das Modul
 nimmt die Verbindung des Panels erst mit einem auf seiner Karte
 gehaltenen ARM oder ACCEPT an, oder einem ARM ohne die Karte: bis dahin
-liest MODULVERBINDUNG `VERBUNDEN OHNE ARM`, und der Heartbeat bleibt aus.
+liest MODULVERBINDUNG `ERST MODULSIGNAL`, und der Heartbeat bleibt aus.
 Auch das Halten STOP und PANEL LOST des Moduls endet nur mit einem
 solchen ARM oder Halten; nach jedem Stopp läuft der Heartbeat des Moduls
-also erst nach einem Halten am Modul wieder, oder nach ARM MODUL auf
-einer gebundenen Verbindung bei APP MODE ein; SAFE MODUL lässt es danach verbunden, mit Heartbeat und SAFE.
+also erst nach einem Halten am Modul wieder, oder nach MODULSIGNAL EIN auf
+einer gebundenen Verbindung bei APP MODE ein; MODULSIGNAL AUS lässt es danach verbunden, mit Heartbeat und Signal AUS.
 Das Panel fordert die Annahme-Karte selbst an, wo ein Bildschirm den
 Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)).
-ARM ASK ist SAFE: ein Modul, das
+Bei `ARM ASK` ist das Signal AUS: ein Modul, das
 verloren geht, während seine Karte wartet, ist kein Fehler des Panels.
 
 ### Programmierer an den Ports des Moduls
@@ -1521,9 +1521,9 @@ OUTPUTS des Moduls gesetzt, Eintrag `PROG-PORT`
 ([Bildschirme](Screens-setup-de.md#zwei-boards-das-servo-modul)). LIMIT RUN und
 RUDER AUTO von SERVO nehmen ihre Pulse vom selben Port
 (`shared/node_link/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
-geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem ARM bis zum Ende
+geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem Einschalten bis zum Ende
 des Laufs. Solange der Puls läuft, läuft kein Austausch eines Programmierers
-und kein Durchlauf des Abbilds. Ein PWM-Bit, das das Abbild bei SAFE und ohne
+und kein Durchlauf des Abbilds. Ein PWM-Bit, das das Abbild bei Signal AUS und ohne
 Lauf zeigt, wird abgeschaltet. Für einen solchen Lauf geht kein SRV_CMD, und
 weder das Modul noch sein IOmcu braucht dafür eine Seite oder
 Protokollversion über PROG hinaus. Ein zweites KST-Linkmodul und ein zweites
@@ -1535,12 +1535,12 @@ solange das Ziel ein Modulport ist oder eine Sitzung einen hält.
 
 | Regel | Wert |
 | --- | --- |
-| CONNECT (KST ENTER oder REBOOT, HITEC OPEN) | angenommen mit stehendem Tunnel, einem Abbild jünger als 2500ms, Platine 4, einem Programmierport auf dem Pin des Ports, der kein DShot-Gas ist, keinem gesetzten STOP, SAFE der eigenen Bank, einem Frame des Moduls auf SAFE (nicht ARMED, beim Wechsel auf ARMED oder ARM ASK) und keiner anderen Sitzung an einem Modulport; sonst BUSY, nichts gesendet, der Grund im Band. Das ENTER nach dem REBOOT desselben CONNECT gilt 10000ms lang mit dem Abbild, mit dem der REBOOT beurteilt wurde: Der REBOOT hält das Abbild an |
+| CONNECT (KST ENTER oder REBOOT, HITEC OPEN) | angenommen mit stehendem Tunnel, einem Abbild jünger als 2500ms, Platine 4, einem Programmierport auf dem Pin des Ports, der kein DShot-Gas ist, keinem gesetzten STOP, SERVO und MOTOR AUS am Prüfstand, einem Frame des Moduls mit `SAFE` (nicht `ARMED`, beim Einschalten oder `ARM ASK`) und keiner anderen Sitzung an einem Modulport; sonst BUSY, nichts gesendet, der Grund im Band. Das ENTER nach dem REBOOT desselben CONNECT gilt 10000ms lang mit dem Abbild, mit dem der REBOOT beurteilt wurde: Der REBOOT hält das Abbild an |
 | ein classic-Hitec-OPEN | wie oben, und der IOmcu des Moduls ab Link-Protokoll 4.47, der beide `+` des classic-Einstiegs in einer Transaktion nimmt ([Der classic-Einstieg in einer Transaktion](LinkHitec-de.md#der-classic-einstieg-in-einer-transaktion)); unter 4.47 abgewiesen, nichts gesendet |
 | die Spannung | eine Sitzung mit einer anderen Spannung als dem Sollwert der Schiene schaltet die anderen Ports des Moduls aus und hält sie aus, bis sie endet (Regel der Platine 4). Ist ein anderer Port an, fragt der Bildschirm vorher: `KST MIT 5.00V SCHALTET S1, S2, S4 AUS`, ABBRECHEN oder `2s HALTEN: VERBINDEN`. Ist der Sollwert nicht gelesen (noch kein SRV_PW-Frame), fragt er, sobald ein anderer Port an ist. Nach der Sitzung bleiben Sollwert und Ports, wie sie sie ließ |
 | Austausche | höchstens 2 KST-Austausche und ein HITEC-Durchlauf je 10ms-Durchlauf von `rio`, jeder ein Tunnelauftrag |
 | der Tunnel gehalten | solange eine Sitzung einen Modulport hält oder eine Operation unterwegs ist, sobald auf der Verbindung ein Abbild vollständig war: kein Abbild-Durchlauf, und jeder Austausch im Modus Sitzung |
-| ein Tunnelauftrag, der in einer Sitzung ausläuft, ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, beide IOmcus SAFE, jeder Ausgang aus |
+| ein Tunnelauftrag, der in einer Sitzung ausläuft, ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, an beiden IOmcus das Signal aus, jeder Ausgang aus |
 | der Tunnel verloren, während eine Sitzung einen Modulport hält | ein Fehler des Panels, einmal je Verlust, außer der STOP des Panels ist schon gesetzt; eine Operation unterwegs endet NO ANSWER |
 | jeder neue Stopp des Panels | beide Linkmodule brechen ab: ein nicht gesendeter Befehl fällt weg, ein ABORT folgt, sobald der Tunnel wieder läuft; die Abschalt-Writes des Moduls schalten die Versorgung der Sitzung aus |
 | ein KST-Ergebnis, das ein Fehler ist | ein Fehler des Panels, wie an einem lokalen Port |
@@ -1575,15 +1575,15 @@ der lokale ([LinkEsc](LinkEsc-de.md), [LinkYge](LinkYge-de.md)).
 
 | Regel | Wert |
 | --- | --- |
-| CONNECT (OPEN) | angenommen mit stehendem Tunnel, keiner anderen Sitzung an einem Modulport (KST, HITEC oder die andere ESC-Seite), einem Abbild jünger als 2500ms, Platine 4, einem Ziel auf dem Pin, keinem BEC am Port, keinem gesetzten STOP, SAFE der eigenen Bank und einem Frame des Moduls auf SAFE, in dieser Reihenfolge geprüft; sonst BUSY, nichts gesendet, `MODUL S3:` und der Grund auf der Seite |
-| ein Modul ARMED für einen Lauf, der das Gas des Ports treibt | abgewiesen wie ein Modul, das nicht SAFE ist |
+| CONNECT (OPEN) | angenommen mit stehendem Tunnel, keiner anderen Sitzung an einem Modulport (KST, HITEC oder die andere ESC-Seite), einem Abbild jünger als 2500ms, Platine 4, einem Ziel auf dem Pin, keinem BEC am Port, keinem gesetzten STOP, SERVO und MOTOR AUS am Prüfstand und einem Frame des Moduls mit `SAFE`, in dieser Reihenfolge geprüft; sonst BUSY, nichts gesendet, `MODUL S3:` und der Grund auf der Seite |
+| ein Modulsignal EIN für einen Lauf, der das Gas des Ports treibt | abgewiesen wie ein Modul, dessen Signal nicht AUS ist |
 | Versorgung GESCHALTET | SPANNUNG 0.80V bis 8.40V (Bereich des Sollwerts der Schiene) und keine Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für lokale Ports. Platine 4 speist den ESC aus der Schiene über den Schalter des Ports; eine andere Spannung als der Sollwert der Schiene schaltet jeden anderen Port aus. Ist ein anderer Port an, wird CONNECT abgewiesen mit `ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM VON HAND`; ist der Sollwert nicht gelesen, wird es abgewiesen, sobald ein anderer Port an ist. VON HAND oder die Spannung des Sollwerts wird angenommen |
 | Austausche | höchstens 2 je Modul je 10ms-Durchlauf von `rio`, jeder ein Tunnelauftrag; ein Statusread von ESC_WIRE (21 Register) sind 6 Aufträge |
 | der Tunnel gehalten | solange eine Sitzung einen Modulport hält oder eine Anfrage unterwegs ist, sobald auf der Verbindung ein Abbild vollständig war |
-| ein Tunnelauftrag, der in einer Sitzung ausläuft (1000ms), ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, beide IOmcus SAFE, jeder Ausgang aus; der STOP der Seite folgt durch den Tunnel und parkt die Leitung bei ausgeschalteter Versorgung |
+| ein Tunnelauftrag, der in einer Sitzung ausläuft (1000ms), ohne Antwort bleibt, mit der Verbindung endet oder BUSY bleibt | ein Fehler des Panels: STOP gesetzt, an beiden IOmcus das Signal aus, jeder Ausgang aus; der STOP der Seite folgt durch den Tunnel und parkt die Leitung bei ausgeschalteter Versorgung |
 | der Tunnel verloren, während eine Sitzung einen Modulport hält | ein Fehler des Panels, einmal je Verlust, außer sein STOP ist schon gesetzt; der Stopp PANEL LOST des Moduls trennt dort Leitung und Versorgung |
 | jeder neue Stopp des Panels | die Operation STOP der Seite (`page_req_stop_follow()`) |
-| ein steigendes FAULT, `TORN`, `LOST`, ein nicht zurückgegebener Pin | gemeldet wie an einem lokalen Port und ein Fehler des Panels; ein nicht zurückgegebener Pin meldet `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` |
+| ein steigendes FAULT, `TORN`, `LOST`, ein nicht zurückgegebener Pin | gemeldet wie an einem lokalen Port und ein Fehler des Panels; ein nicht zurückgegebener Pin meldet `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.` |
 | ein Befehl, den die volle Warteschlange zu `rio` verliert (4 tief) | dem Modell des Bildschirms mit BUSY beantwortet, das sein Warten beendet |
 | kein Modulport gewählt und keine Sitzung | kein Verkehr zu den Seiten ESC_WIRE und YGE_PROG des Moduls |
 
@@ -1600,22 +1600,22 @@ Tunnel.
 
 ### Der eine Zustand des Prüfstands
 
-Jedes ARM des Moduls läuft über den einen Zustand des Prüfstands
+Jedes Einschalten des Moduls läuft über den einen Zustand des Prüfstands
 ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)).
-Ein direkt beim Client angefordertes ARM, von ARM MODUL oder der Seite
+Ein direkt beim Client angefordertes Einschalten, von MODULSIGNAL EIN oder der Seite
 SERVO MODUL, wird verworfen, bevor es geht, und an ihn übergeben; er sendet
 SRV_ARM einmal (SRV_RUN während eines LIMIT RUN oder RUDER AUTO an einem
-Modulport) oder lehnt mit einer Zeile im Band ab. ARM MODUL wird
-abgelehnt, solange der lokale Prüfstand ARMED ist:
-`ERST DISARM: DAS SERVO MODUL WIRD VOR DEM PRÜFSTAND ARMED`. Ein beim
-Client angefordertes SAFE geht wie angefordert und schaltet auch den
-lokalen Prüfstand auf SAFE. SAFE MODUL wirkt beim Drücken, auch für einen
-zweiten oder dritten Kontakt. Ein mit ARM MODUL eingeschaltetes Modul
-bleibt ARMED, wenn SETUP > WIRELESS verlassen wird; ein danach gestarteter
+Modulport) oder lehnt mit einer Zeile im Band ab. MODULSIGNAL EIN wird
+abgelehnt, solange am Prüfstand SERVO oder MOTOR EIN ist:
+`SCHALTE ERST AUS: DAS MODULSIGNAL GEHT VOR DEM PRÜFSTAND AN`. Ein beim
+Client angefordertes Ausschalten geht wie angefordert und schaltet auch SERVO
+und MOTOR am Prüfstand aus. MODULSIGNAL AUS wirkt beim Drücken, auch für einen
+zweiten oder dritten Kontakt. Ein mit MODULSIGNAL EIN eingeschaltetes Modul
+behält sein Signal, wenn SETUP > WIRELESS verlassen wird; ein danach gestarteter
 lokaler Lauf nimmt den lokalen Prüfstand dazu, und das Band zeigt
-`ARMED MOTOR + MODUL`. STOP, PANEL LOST, Verlust des IOmcu, ein Auslösen
-oder ein Fehler des Moduls, während es steuert, und ein Modul ARMED ohne
-ARM des Panels sind Fehler des Panels.
+`MOTOR EIN + MODUL`. STOP, PANEL LOST, Verlust des IOmcu, ein Auslösen
+oder ein Fehler des Moduls, während es steuert, und Signal EIN am Modul
+ohne Einschalten des Panels sind Fehler des Panels.
 
 ### Das ACCEPT des Panels
 
@@ -1630,16 +1630,16 @@ beginnt (`srv_accept.h`):
 | Bildschirm | Braucht den Tunnel |
 | --- | --- |
 | OUTPUTS | mit dem Servo Modul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
-| LIVE, SWEEP, RUDER, TEST, LIMIT RUN, RUDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
+| LIVE, SWEEP, RUDER, TEST, LIMIT RUN, RUDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: SERVO EIN und START prüfen OUTPUTS und CHAN_CFG des Moduls |
 | SERVO MODUL | auf seinen Tabs TEST und BUS: START und ALLE 9 LESEN prüfen die Seiten des Moduls |
 | ESC-Draht- und YGE-Programmierer von MOTOR | solange sie mit eingeschaltetem Modul offen sind: die Modulports, die sie anbieten, werden durch den Tunnel gelesen, daher muss vorher kein Port gewählt sein |
 
 Ein SRV_ACCEPT geht für jedes Mal, das ein Bildschirm ihn zu brauchen
 beginnt. Das Band zeigt AM MODUL HALTEN, solange die Karte wartet, wie
-bei der Karte von ARM. Keins geht, solange die Verbindung schon eine Karte
+bei der Einschaltkarte. Keins geht, solange die Verbindung schon eine Karte
 hält, solange das Paar eine Karte hält oder auf eine wartet, solange das
-Modul nicht SAFE liest, solange der lokale Prüfstand ARMED ist oder
-auf ARMED schaltet, oder solange der STOP des Panels gesetzt ist; ein Bedarf, der eins davon
+Modul nicht `SAFE` liest, solange am Prüfstand SERVO oder MOTOR EIN
+ist oder einschaltet, oder solange der STOP des Panels gesetzt ist; ein Bedarf, der eins davon
 findet, fragt, sobald es endet. Solange der Bedarf steht, geht kein
 zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
 nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
@@ -1697,9 +1697,9 @@ Zahl, zeigt das Panel 3s lang `FEHLGESCHLAGEN`, und das Band liest `KOPPELN
 GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN
 Modul koppeln`: beginne wieder bei Schritt 1.
 
-Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
-Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
-ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)). Ein Modul, das
+Das Panel koppelt, löscht den Bond und löst die Bindung nur bei SERVO
+und MOTOR AUS und mit ausgeschalteten Netzteilen und nimmt kein Einschalten
+und kein ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)). Ein Modul, das
 das Netzteil des Panels oder ein Port speist, lässt sich so nicht koppeln: es
 braucht dafür eine andere Quelle.
 
@@ -1752,9 +1752,9 @@ IOmcu-Protokoll 4.44 oder neuer `GEKOPPELTES PANEL STARTET LAUF OHNE HALTEN HIER
 ([Die Freigabe des Panels](#die-freigabe-des-panels)).
 
 STOP, SAFE und jedes AUS gehen von jedem Central durch. APP MODE ist ab
-Werk ein: die Telefon-App verbindet sich, liest, schaltet auf ARMED (ohne
+Werk ein: die Telefon-App verbindet sich, liest, schaltet das Signal ein (ohne
 Bond mit der Karte des Moduls, gebunden ohne sie:
-[Die ARM-Karte](#die-arm-karte)), stellt die Spannung der Schiene
+[Die Einschaltkarte](#die-einschaltkarte)), stellt die Spannung der Schiene
 (SRV_SETMV) und die kritische Grenze jedes Ports (SRV_TRIP) ein und
 schaltet Schiene und Ports.
 Die Zeile `APP MODE`
@@ -1765,7 +1765,7 @@ um; das Modul behält die Wahl. Konnte das Modul den Modus nicht speichern, gilt
 er und steht in Rot, mit `NOCH NICHT GESPEICHERT, WIRD WIEDERHOLT: LASS ES AN`
 in der Mitte des Bildschirms, bis er gespeichert ist; ein Neustart davor bringt
 womöglich den Modus davor. Das Modul schreibt ihn nach 10s noch einmal, dann
-jedes Mal nach der doppelten Zeit, höchstens nach 1h, und nur bei SAFE mit
+jedes Mal nach der doppelten Zeit, höchstens nach 1h, und nur bei Signal AUS mit
 Schiene und Ports aus: Ein Schreiben in den Flash hält das Modul an. Es
 schreibt den geltenden Modus und schaltet ihn nie um. Ein gespeicherter
 Modus, der beim Start nicht lesbar ist, gibt `AUS` in Rot und
@@ -1786,7 +1786,7 @@ Was das Modul zeigt:
 | Wo | Gebundener Link | Link ohne Bond |
 | --- | --- | --- |
 | das Wort des Links im Band | der Name des Panels, sonst `BONDED` | `APP LINK`, bernstein |
-| die ARM-Karte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, bernstein |
+| die Einschaltkarte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, bernstein |
 | DIESER LINK auf dem BOND-Bildschirm | `BONDED`, grün | `OHNE BOND`, bernstein |
 
 Jeder Link verschlüsselt mit dem gespeicherten Schlüssel. Das Panel
@@ -1814,7 +1814,7 @@ request`).
 Das Panel startet die Verschlüsselung auf jedem Link zum Modul, für das es
 einen Schlüssel hält. Seine SETUP-Zeile `Bond` zeigt `PRÜFT`, dann
 `BONDED`. Bis dahin sendet es nur die Schreiben der ersten Zeile und lehnt
-ARM MODUL und jeden Lauf auf den Ausgängen des Moduls ab mit `KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL`.
+MODULSIGNAL EIN und jeden Lauf auf den Ausgängen des Moduls ab mit `MODULSIGNAL GEHT OHNE BOND NICHT AN: KOPPLE ZUERST DAS SERVO MODUL`.
 
 | Fall | Was geschieht | Was tun |
 | --- | --- | --- |
@@ -1830,9 +1830,9 @@ ARM MODUL und jeden Lauf auf den Ausgängen des Moduls ab mit `KEIN ARM DES SERV
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
 für das Modul. Solange der letzte Frame des Moduls, egal wie alt, nicht
-SAFE liest oder die Schiene oder ein Port an ist, nimmt weder das noch
+`SAFE` liest oder die Schiene oder ein Port an ist, nimmt weder das noch
 `Modul koppeln` ein Halten, und BINDUNG LÖSEN wird abgelehnt; die Zeile liest
-`MODUL ARMED: ERST SAFE MODUL` oder `SCHIENE/PORT AM MODUL AN: ERST ALLES AUS`,
+`MODULSIGNAL EIN: ERST MODULSIGNAL AUS` oder `SCHIENE/PORT AM MODUL AN: ERST ALLES AUS`,
 denn ohne den Bond erreicht außer STOP, SAFE und den AUS kein Befehl des
 Panels das Modul.
 
@@ -1844,7 +1844,7 @@ schreibt über den Client des Panels (`srv_thr.c`):
 
 | Write | Wann |
 | --- | --- |
-| SRV_THR, das Gas des Laufs und seine Ausgänge | sofort, wenn das Modul für den Lauf ARMED ist, dann alle 50ms: 0, bis der Prüfstand ARMED ist, das Modul eine 0 genommen und der Lauf danach 0 verlangt hat oder ESC STICK seine erste Knüppelstellung; wieder 0 nach 150ms, in denen keines das Modul erreichte, bis der Lauf 0 verlangt; seq zählt um 1 hoch, läuft von 255 auf 0 über und beginnt auf jeder Verbindung bei 0 |
+| SRV_THR, das Gas des Laufs und seine Ausgänge | sofort, wenn das Modul für den Lauf eingeschaltet ist, dann alle 50ms: 0, bis am Prüfstand MOTOR EIN ist, das Modul eine 0 genommen und der Lauf danach 0 verlangt hat oder ESC STICK seine erste Knüppelstellung; wieder 0 nach 150ms, in denen keines das Modul erreichte, bis der Lauf 0 verlangt; seq zählt um 1 hoch, läuft von 255 auf 0 über und beginnt auf jeder Verbindung bei 0 |
 | SRV_THR mit 0 | sofort nach dem SRV_STOP eines Stopps und am Ende des Laufs; erneut nach einer Zeitüberschreitung; kein anderer Wert als 0, solange das Panel gestoppt steht |
 | SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
 | SRV_SUB Slot 1, SENSE-Register FLAGS (12), Periode 1 (50ms) | mit Slot 0, nach ihm, nach denselben Regeln: das Clip-Bit des INA228 neben seinen Messwerten |
@@ -1873,7 +1873,7 @@ Panel, das neu startet, zeigt dasselbe, bis seine eigene alte Verbindung am Modu
 abgelaufen ist.
 Das Modul hält PANEL LOST,
 wenn eine Verbindung endet, also beginnt der nächste Central an einem
-SAFE-Modul mit allen Ausgängen aus. Ein ARM oder ACCEPT beendet das Halten: auf der
+Modul mit Signal AUS und allen Ausgängen aus. Ein ARM oder ACCEPT beendet das Halten: auf der
 Karte des Moduls gehalten, oder ohne sie von einem Bond, solange APP MODE ein ist. Für jeden Central gelten
 dieselben Regeln: sein KEEPALIVE, sein STOP, sein ARM über die Karte,
 seine EIN nach der Karte.
@@ -1923,6 +1923,6 @@ Heartbeat warten nicht auf ihn.
 Die Texte folgen SPRACHE ([MENÜ](#menü)): `ENGLISH` und `DEUTSCH` gelten
 auf jeder Seite, verbunden oder nicht; mit `VOM PANEL`, der Vorgabe, sind
 sie englisch, außer ein verbundenes Panel hat LANG Deutsch geschrieben,
-und englisch ohne Verbindung. `SAFE`,
-`ARMED`, `FAILSAFE`, `STANDALONE`, `STOP`, `PASS-THROUGH` und `BENCH`
+und englisch ohne Verbindung. `FAILSAFE`,
+`STANDALONE`, `STOP`, `PASS-THROUGH` und `BENCH`
 bleiben englisch.

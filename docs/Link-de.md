@@ -182,7 +182,7 @@ hinzukommt, was ein älteres Panel ignorieren kann.
 Ein IOmcu, der eine andere Protokoll-Major meldet als das Panel, gilt
 als abwesend: Der Link wird nicht aufgebaut, der Startbildschirm markiert
 den IOmcu-Schritt neben der gemeldeten Version als fehlgeschlagen, und das
-Panel protokolliert beide Majors und meldet `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`, und kein Steuerbefehl erreicht den IOmcu. Seine Ausgänge bleiben aus,
+Panel protokolliert beide Majors und meldet `Firmware von Panel und IOmcu passt nicht: Einschalten gesperrt. Aktualisiere über UPDATES.`, und kein Steuerbefehl erreicht den IOmcu. Seine Ausgänge bleiben aus,
 und das Panel läuft wie ohne angeschlossenen IOmcu. Panel und
 IOmcu auf verschiedenen Seiten eines Major-Sprungs werden deshalb
 zusammen geflasht.
@@ -1307,7 +1307,7 @@ gesendet. Die ausstehende Freigabe geht an die nun vom IOmcu gewählten
 Standard-Servoausgänge. Ist dort keine Surface gebunden, wird die Freigabe
 ohne Schreibzugriff abgeschlossen. Ein Prüfstand, der
 ARMED war, stoppt mit dem Linkverlust (STOP); der Port gibt keinen Puls
-aus, bis der Bediener wieder auf ARMED schaltet, und das Schalten auf ARMED
+aus, bis der Bediener SERVO EIN wieder hält, und das Einschalten
 zentriert zuerst das geltende Ziel. `test_servo_link_restart` fährt einen Neustart in
 SAFE und in ARMED, während einer Anforderung, einen, den das Panel nicht als
 Linkverlust sieht, zwei hintereinander, einen während eines laufenden
@@ -1511,7 +1511,7 @@ von FUTABA zu FRSKY und um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und 
 Der IOmcu beantwortet ein Schreiben von `FLAGS`, das Bit 2 bis 3 ändert,
 während die Bank ARMED ist, mit BUSY und speichert nichts; ein Schreiben der
 Kanäle oder der Skala, wie sie steht, wird angenommen. Die Zeile S.BUS-SKALA
-ist bei ARMED gehalten (`Nur bei SAFE einstellbar`), und solange ARMED ist,
+ist bei SERVO oder MOTOR EIN gehalten (`Nur bei SERVO und MOTOR AUS`), und solange ARMED ist,
 setzt das Panel die Skala, die der IOmcu zuletzt bestätigt hat, in jedes
 Schreiben von `FLAGS` (ein Schreiben, dessen Antwort verloren ging, wird sofort zurückgelesen, und solange das Panel keinen gelesenen Wert hat, sendet es bei ARMED kein `FLAGS` und liest sie zuerst, einmal je Periode); eine Skala, die sich anders geändert hat, etwa durch
 eine zurückgespielte Einstellungsdatei, geht also mit dem ersten Durchlauf bei
@@ -1814,8 +1814,8 @@ Hinweis und
 sperrt das Schalten auf ARMED, bis eine Änderung, eine Zuordnung oder ein
 Link-up das Paar in Kraft bringt. Solange sie bei bestehendem Link offen oder
 gesperrt sind, schreibt das Panel kein Schalten auf ARMED und nennt den Grund,
-von `Pulsbereich noch nicht an den IOmcu gesendet. Halte ARM erneut.` bis
-`Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann halte ARM erneut.`; [Ein Pulsbereich unterwegs](Safety-de.md#ein-pulsbereich-unterwegs)
+von `Pulsbereich noch nicht an den IOmcu gesendet. Schalte neu ein.` bis
+`Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann schalte neu ein.`; [Ein Pulsbereich unterwegs](Safety-de.md#ein-pulsbereich-unterwegs)
 hat die Regeln und die Texte. Die Regel ist die des Panels: Der IOmcu übernimmt ein
 Schreiben von CHAN_CFG, bevor er es quittiert, und hat keine eigene Regel für
 eine Änderung, die er nicht empfangen hat.
@@ -3488,7 +3488,7 @@ gelesen, mit HASH_RUNNING des IOmcu über dieselbe Zahl von Bytes.
 | Ergebnis | Panel |
 | --- | --- |
 | gleich | nichts |
-| verschieden | der Alarm `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.` oder die Zeile, die nennt, was das Öffnen zurückhält ([Bildschirme](Screens-setup-de.md#iomcu-update)); UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange der Prüfstand SAFE ist, der Ausgang der Versorgung aus, der Funk des Panels ganz aus und keine Panel-Installation im Gang |
+| verschieden | der Alarm `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.` oder die Zeile, die nennt, was das Öffnen zurückhält ([Bildschirme](Screens-setup-de.md#iomcu-update)); UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange SERVO und MOTOR AUS sind, der Ausgang der Versorgung aus, der Funk des Panels ganz aus und keine Panel-Installation im Gang |
 | ein Image auf Probe | schreibt sofort BUY und meldet `Neue IOmcu-Firmware dauerhaft übernommen.` |
 | BAD_PAGE oder keine Slots | der Alarm `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.` |
 

@@ -92,7 +92,7 @@ DShot-Pin legt, gilt nicht, solange die Page den Pin belegt. Gibt die Page den
 Pin zurück, ordnet sein Ausgang ihn wieder zu, und ein DShot-Pin ruht dann low
 bis zum nächsten ARM ([DShot](DShot-de.md#ein-gestoppter-pin-wird-low-getrieben)).
 
-DISARM zählt nicht als Stopp: Ab OPEN wird ARM abgelehnt, die Bank
+SERVO AUS und MOTOR AUS zählen nicht als Stopp: Ab OPEN wird ARM abgelehnt, die Bank
 ist also bereits ohne Freigabe. STOP am Panel sendet die Operation
 STOP. Eine Failsafe-Flanke löst unabhängig davon einen Stopp aus.
 
@@ -140,7 +140,7 @@ erscheinen.
 | Die STOP-Taste oder jeder Stopp des Panels | die Operation `STOP`, sobald die Page bekannt ist und einen Pin hält; ein Stopp in einer Link-Lücke geht danach. Ein `BAD_VALUE`, eine SEQ eines anderen Schreibers: lesen und erneut, höchstens 6 Mal. |
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der Slot oder Port nennt |
-| Ein Pin gehalten, von wem auch immer | ARM auf MOTOR und SERVO, die TARGET-Zeile des Motors, ESC STICK, der Limit-Lauf und der Screenshot warten; ein angefragtes, abgelehntes ARM entfällt auf MOTOR und SERVO |
+| Ein Pin gehalten, von wem auch immer | MOTOR EIN und SERVO EIN, die TARGET-Zeile des Motors, ESC STICK, der Limit-Lauf und der Screenshot warten; ein angefragtes, abgelehntes ARM entfällt auf MOTOR und SERVO |
 | Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Lesekopie mit neuem `READS` oder `READ_CRC` | in Blöcken geholt und gegen `READ_CRC` geprüft, 3 Versuche |

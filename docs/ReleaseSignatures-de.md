@@ -91,7 +91,7 @@ ist ein Schalter zur Compile-Zeit, `RCBENCH_SIGN_ENFORCE`
 zu dem stabilen Release, das sie durchsetzt, installiert sich das Image mit dem
 einen Halten von 2s auf INSTALLIEREN und der Warnung auf dem Bildschirm. Bei 1
 braucht es ein zweites, eigenes Halten von 2s, TROTZDEM INSTALLIEREN, auf PANEL
-UPDATE; ABBRECHEN, STOP, ARMED und das Verlassen des Bildschirms verwerfen das
+UPDATE; ABBRECHEN, STOP, das Einschalten von SERVO oder MOTOR und das Verlassen des Bildschirms verwerfen das
 Image. Die Nummerierung der Releases nennt als nächstes stabiles Release 0.24.0
 (eine gerade Minor-Nummer).
 
@@ -183,8 +183,8 @@ Touch-Bus führt, das an 0x14 mit dieser Produkt-ID antwortet, während das Pane
 startet. Ein GT911 an 0x14 mit einer anderen Produkt-ID ist das Glas, wenn an
 0x5D nichts antwortet, und wird nicht daneben gelesen. Das Panel liest es dann
 bei jeder Touch-Abfrage und führt seine Kontakte mit denen des Glases zusammen,
-so dass dieses Gerät die Bildschirme bedienen, STOP drücken und ARM seine 2s
-lang halten kann, was die eingerichteten Ausgänge ohne eine Berührung des
+so dass dieses Gerät die Bildschirme bedienen, STOP drücken und SERVO EIN oder
+MOTOR EIN 2s lang halten kann, was die eingerichteten Ausgänge ohne eine Berührung des
 Glases ansteuert. Antwortet beim Start an 0x14 nichts, liest oder prüft das
 Panel 0x14 bis zum nächsten Start nie wieder, und ein später angeschlossenes
 Gerät wird ignoriert. Ein mit `RCBENCH_TOUCH_INJECTOR=OFF` gebautes Panel
@@ -200,7 +200,7 @@ während der Sensor aus oder außer Reichweite ist, und den ISSC-Dienst
 bereitstellt: Es kann 0x53-Winkelframes mit gültiger Prüfsumme senden, die das
 Panel als Winkel des Sensors nimmt. Mit WINKELQUELLE IMU misst der Lauf von
 RUDER AUTO an diesen Winkeln und schreibt die Endpunkte des Servos, die das
-Servo behält. Was es begrenzt: AUTO läuft nur bei ARMED, startet nur nach
+Servo behält. Was es begrenzt: AUTO läuft nur bei SERVO EIN, startet nur nach
 seinem Halten von 2s am Prüfstand, behält die Strom- und Blockierwächter jedes
 Servolaufs und endet bei STOP. Ein Befehl, den das Panel schreibt, erreicht das
 Gerät, das die Verbindung hält. Der an der IMU genommene Nullpunkt von RUDER
@@ -247,15 +247,15 @@ Bond liest also weiterhin und sendet die Schreibvorgänge der ersten Zeile.
 | SRV_ACCEPT, SRV_SOURCE PASS oder BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT | nein | nein | ja |
 
 APP MODE ist eine Einstellung auf dem Bildschirm BOND des Moduls, ab Werk an,
-gehalten im NVS. Sie lässt die Handy-App das Modul auf ARMED schalten, die
+gehalten im NVS. Sie lässt die Handy-App das Modulsignal einschalten, die
 Spannung der Schiene und die kritische Grenze jedes Ports setzen und Schiene
-und Ports schalten. Eine App ohne Bond schaltet mit dem Halten der Karte am
-Modul auf ARMED. Eine Zentrale mit Bond schaltet ohne die Karte auf ARMED,
+und Ports schalten. Eine App ohne Bond schaltet es mit dem Halten der Karte
+am Modul ein. Eine Zentrale mit Bond schaltet es ohne die Karte ein,
 solange APP MODE an ist: Das Modul beurteilt den Bond aus seinem eigenen
 Zustand der schreibenden Verbindung, beim Schreiben und noch einmal, wenn das
 ARM genommen wird (verschlüsselt, authentifiziert, Schlüssel gespeichert,
 Schlüssel von 16 Bytes; `nbd_bonded()`), und zählt kein Feld, das die Zentrale
-sendet. Das Modul kann das Panel nicht von einem Handy unterscheiden, ARM MODUL
+sendet. Das Modul kann das Panel nicht von einem Handy unterscheiden, MODULSIGNAL EIN
 des Panels auf einer Verbindung mit Bond nimmt also auch keine Karte, solange
 APP MODE an ist. Ein Modul ohne Bond nimmt die eigenen Schreibvorgänge des
 Panels von niemandem.
@@ -276,9 +276,9 @@ das nicht das gebundene ist und dem Panel Messwerte gibt; ein Pairing ohne den
 Bediener.
 
 Ein Lauf von MOTOR & ESC auf den Ausgängen des Moduls braucht den Bond auf
-beiden Seiten: Das Panel lehnt sein ARM auf einer Verbindung ohne Bond ab,
+beiden Seiten: Das Panel lehnt das Einschalten auf einer Verbindung ohne Bond ab,
 sendet SRV_THR und SRV_SUB nur auf einer Verbindung mit Bond und nimmt das Ende
-des Bonds, während der Lauf ARMED ist, als Fehler (STOP hält, jeder Ausgang
+des Bonds, während für den Lauf MOTOR EIN ist, als Fehler (STOP hält, jeder Ausgang
 aus). Das Modul lehnt SRV_THR, SRV_SUB und SRV_STALL von einer Verbindung ohne
 den Bond ab und schreibt ein THROTTLE, das älter als 150ms ist, als 0.
 
@@ -289,14 +289,14 @@ kann also nicht allein verworfen werden. Ein KEEPALIVE, das älter als 300ms
 ist, schaltet jeden Ausgang des Moduls aus (PANEL LOST), ein zurückgehaltenes
 oder verworfenes Schreiben beendet den Lauf also innerhalb von 300ms. Stören
 des Funks beendet die Verbindung ebenso. Mit APP MODE an öffnet eine Zentrale
-ohne Bond weiterhin die ARM-Karte des Moduls; die Karte nennt sie
+ohne Bond weiterhin die Einschaltkarte des Moduls; die Karte nennt sie
 `UNBONDED CENTRAL` in Amber, die Verbindung des Panels `BONDED PANEL`. Wer eine
-Karte hält, die eine Zentrale ohne Bond nennt, schaltet das Modul für diese
-Zentrale auf ARMED: Sie bekommt dann die Durchleitung und die Schiene, nie die
+Karte hält, die eine Zentrale ohne Bond nennt, schaltet das Modulsignal für
+diese Zentrale ein: Sie bekommt dann die Durchleitung und die Schiene, nie die
 eigenen Schreibvorgänge des Panels. APP MODE aus nimmt das weg.
 
-Aktuelle Einschränkung, das ARM mit Bond ohne die Karte: Solange APP MODE an
-ist, schaltet ein Handy oder Panel mit Bond das Modul auf ARMED, beendet dessen
+Aktuelle Einschränkung, das Einschalten mit Bond ohne die Karte: Solange APP MODE an
+ist, schaltet ein Handy oder Panel mit Bond das Modulsignal ein, beendet dessen
 STOP oder PANEL LOST und schaltet die Schiene ein, ohne dass jemand am Modul
 ist. Die Servoausgänge und die Schiene können unter Spannung stehen, ohne dass
 jemand daneben steht. Der Auslöser ist SRV_ARM einer Zentrale mit Bond in
@@ -323,11 +323,11 @@ Physischer Zugriff auf Panel oder Modul gibt die Schlüssel. FORGET ALL am Modul
 und ein neues PAIR ersetzen sie.
 
 Das eigene ARM des Panels für das Modul nennt die Rollen des Laufs, der es
-anfragt (`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): ARM MODUL
+anfragt (`srv_pair_ask_need()`, `firmware/panel/main/panel_pair.c`): MODULSIGNAL EIN
 schreibt SRV_ARM mit jeder Rolle, der Lauf des Bildschirms SERVO auf einem
 Modulport auf Board 4 mit SURFACE allein. Ein Servolauf schaltet so keinen Kanal
-auf ARMED, der als Motor oder als Gas der Durchleitung zugewiesen ist, versorgt
-oder nicht. Ein Modul, das ARM MODUL für jede Rolle auf ARMED gelassen hat,
+ein, der als Motor oder als Gas der Durchleitung zugewiesen ist, versorgt
+oder nicht. Ein Modul, das MODULSIGNAL EIN für jede Rolle eingeschaltet gelassen hat,
 bleibt so.
 
 Aktuelle Einschränkung, die Bluetooth-Clients des Panels: Das Panel bindet das
@@ -339,24 +339,24 @@ Reichweite ist, und den Dienst dieses Geräts und ein INFO bereitstellt, das das
 erwartete Protokoll nennt (und bei einem Modul dessen Rolle). Das Panel nimmt
 dann die Pakete dieses Geräts als die des echten:
 
-- M5Stack Dial: seine EVENTs. Bei ARMED bewegt auf MOTOR & ESC eine Raste das
-  Gas um den Gasschritt (0,5%, 1%, 2% oder 5%), und auf den SERVO-Bildschirmen,
+- M5Stack Dial: seine EVENTs. Bei MOTOR EIN bewegt auf MOTOR & ESC eine Raste das
+  Gas um den Gasschritt (0,5%, 1%, 2% oder 5%), und bei SERVO EIN auf den SERVO-Bildschirmen,
   die den Drehknopf nehmen, das Horn um den Servoschritt. Jedes EVENT bewegt
   höchstens 16 Rasten, und das Panel begrenzt nicht, wie oft EVENTs kommen, eine
   Folge von EVENTs kann das Gas beim Schritt von 1% also innerhalb von 7 EVENTs
   von 0% auf 100% bringen. Ein PRESS setzt das Gas auf 0% oder das Horn auf
-  MITTE, und ein HOLD schaltet auf SAFE oder beendet einen Lauf von ESC STICK.
+  MITTE, und ein HOLD schaltet aus oder beendet einen Lauf von ESC STICK.
   Das Gerät empfängt außerdem das Bildschirmmodell, das das Panel an das Dial
-  sendet: die laufenden Messwerte und den Zustand des Laufs. Es kann den
-  Prüfstand nicht auf ARMED schalten und weder SPANNUNG EIN noch PROG 5V noch
+  sendet: die laufenden Messwerte und den Zustand des Laufs. Es kann SERVO
+  und MOTOR nicht einschalten und weder SPANNUNG EIN noch PROG 5V noch
   SCHREIBEN auslösen: Das sind die 2s-Halten des Panels. Auf einem Port des
-  Servo Moduls bewegt das Dial das Servo des Moduls bei SAFE des lokalen
-  Prüfstands; ein verlorenes Dial (1000ms ohne EVENT, oder die Trennung),
-  während dieser Lauf anfragt oder läuft, ist ein Fehler, wie bei ARMED: jeder
-  Ausgang aus und das STOP, das den Lauf am Modul mit SAFE an das Modul beendet
+  Servo Moduls bewegt das Dial das Servo des Moduls bei SERVO und MOTOR
+  AUS am Prüfstand; ein verlorenes Dial (1000ms ohne EVENT, oder die Trennung),
+  während dieser Lauf anfragt oder läuft, ist ein Fehler, wie bei SERVO oder MOTOR EIN: jeder
+  Ausgang aus und das STOP, das den Lauf am Modul mit SRV_SAFE an das Modul beendet
   (`snl_dial_live()`).
-  Drehungen bei SAFE bewegen keinen Ausgang und werden nicht für das ARM
-  behalten. Bei SAFE erreicht der Fokus des Dials die Übersicht, SETUP, den Hub
+  Drehungen bei SERVO und MOTOR AUS bewegen keinen Ausgang und werden nicht für das
+  Einschalten behalten. Dann erreicht der Fokus des Dials die Übersicht, SETUP, den Hub
   von SERVO und die Board-Ansicht von OUTPUTS, das Gerät kann also diese
   Bildschirme öffnen, jede Einstellung setzen, die eine Zeile anbietet,
   ZURÜCKSETZEN, SPEICHERN und VERWERFEN antippen und das Protokoll eines Pins
@@ -368,8 +368,8 @@ dann die Pakete dieses Geräts als die des echten:
   Halten von 2s wird vom Dial fertig, das Löschen aller Pins und die anderen
   Halten bleiben also beim Panel. Was es begrenzt: STOP am Panel und der
   Hardware-Stopp wirken wie immer, jede Grenze und Auslösung des Laufs gilt wie
-  für den eigenen Drehknopf des Panels, und ein Verlust der Verbindung bei ARMED
-  (1.000ms ohne EVENT, oder die Trennung) schaltet den Prüfstand auf SAFE.
+  für den eigenen Drehknopf des Panels, und ein Verlust der Verbindung bei SERVO oder MOTOR EIN
+  (1.000ms ohne EVENT, oder die Trennung) schaltet beide aus.
 - Leistungsmodul: seine Messwerte. Solange die Quelle des INA228 das Modul ist,
   stehen sie auf MOTOR & ESC und dem Dial als Spannung, Strom, Leistung,
   Spitzen und Summen des Prüfstands und gehen in das Log des Laufs, ein falscher
@@ -385,7 +385,7 @@ dann die Pakete dieses Geräts als die des echten:
   WINKELQUELLE IMU: Der Lauf von RUDER AUTO misst an ihnen und schreibt die
   Endpunkte des Servos, die das Servo behält; der Servotest und der Limit-Lauf
   beurteilen und berichten sie. Was es begrenzt, ist dasselbe wie bei der IMU:
-  AUTO läuft nur bei ARMED, startet nur nach seinem Halten von 2s am Prüfstand,
+  AUTO läuft nur bei SERVO EIN, startet nur nach seinem Halten von 2s am Prüfstand,
   behält die Strom- und Blockierwächter jedes Servolaufs und endet bei STOP; ein
   Gerät, das zu senden aufhört, beendet den Lauf mit der Meldung, dass das Modul
   nicht antwortet, einem Fehler. Der Nullpunkt von RUDER und der Nullpunkt des
