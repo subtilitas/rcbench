@@ -420,6 +420,10 @@ static size_t g_servo_len;
 /* The run's rows: 600, 31.8s; logs-table-cut's 4,200, past TABLE's 4,096
  * (LOG_FIG_ROWS). */
 static int g_servo_rows = 600;
+/** logs-first-: the SERVO run lifts a weight on its horn. */
+static bool g_servo_lifts;
+/** From the plot's left edge to the second lift's highest current, px. */
+#define FIRST_PEAK_DX 312
 
 static int servo_csv_write(void *ctx, const void *data, size_t len)
 {
@@ -446,7 +450,7 @@ static void make_servo_csv(void)
     b.valid = true;
     bench_totals_t t;
     bench_totals_reset(&t);
-    float angle = 0.0f;
+    float angle = g_servo_lifts ? -45.0f : 0.0f;
     for (int i = 0; i < g_servo_rows; ++i) {
         const float ts = 0.036f + 0.053f * (float)i;
         const float ph = fmodf(ts, 8.0f) / 8.0f;
@@ -459,6 +463,12 @@ static void make_servo_csv(void)
         log_rail_t r;
         memset(&r, 0, sizeof(r));
         r.i  = 0.035f + 0.06f * moving + 0.004f * fabsf(angle);
+        if (g_servo_lifts) {
+            /* A bottle on the horn: lifted, then let down; the lever is
+             * longest at the center. */
+            r.i = 0.12f + (ph < 0.5f ? 0.95f : 0.25f)
+                          * cosf(angle * 2.0f * 0.0174533f);
+        }
         r.v  = 6.0f - 0.05f * r.i;
         r.p  = r.v * r.i;
         r.ok = (uint8_t)(SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT);
@@ -2738,8 +2748,8 @@ static bool first_servo_armed(const char *view)
 }
 
 /**
- * @brief The views of the page "Your first servo" on SERVO: a servo on J2-1
- *        of the carrier, the PD mini set to 5.0V, no angle sensor.
+ * @brief The views of the page "Connect and test a servo" on
+ *        SERVO: a servo on J2-1 of the carrier, the PD mini set to 5.0V, no angle sensor.
  *        servo-first-rbmod: LIVE before ARM is held;
  *        servo-first-armed-rbmod: ARMED, the horn dragged to +20 degrees;
  *        servo-sweep-first-rbmod: SWEEP on the same supply, not started.
@@ -2783,9 +2793,50 @@ static void first_servo_view(ui_screen_id_t id, const char *view)
 }
 
 /**
- * @brief The views of that page on SUPPLY, the PD mini never enabled.
- *        supply-first-rbmod: SUPPLY as it opens; supply-first-list-rbmod:
- *        its OPTIONS at the PD mini's heading, the row set to ON.
+ * @brief The PD mini enabled and set to 5.0V and 2.0A with a servo at rest on
+ *        J2, its input at 14.95V; SUPPLY is open.
+ * @param on The output is on, for 31s, and the servo draws 0.12A.
+ */
+static void first_supply_try(bool on)
+{
+    supply_caps_t caps = SUPPLY_CAPS_PDMINI;
+    supply_state_t st;
+
+    caps.v_max = (float)(14950u - 700u) / 1000.0f;
+    settings_set(SET_PDMINI_EN, 1.0f);
+    settings_request_save();
+    supply_screen_set_caps(&caps);
+    supply_screen_set_model(false);
+    supply_screen_set_pins(7, 6);
+    supply_screen_set_baud(19200u);
+    supply_screen_put(5.0f, 2.0f);
+    supply_screen_set_output(on);
+    memset(&st, 0, sizeof(st));
+    st.set_v = 5.0f;
+    st.set_i = 2.0f;
+    st.online = true;
+    st.output = on;
+    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
+    if (on) {
+        st.i = 0.12f;
+        st.v = 4.99f;
+        st.p = st.v * st.i;
+        st.mode = SUPPLY_MODE_CV;
+        supply_reset_peaks(&st);
+    }
+    for (unsigned n = 1u; n <= 620u; ++n) {
+        supply_count_totals(&st, on ? 0.05f : 0.0f);
+        supply_screen_push(&st);
+        ui_router_tick(0.05f);
+    }
+}
+
+/**
+ * @brief The views of SUPPLY on a carrier used the first time.
+ *        supply-first-rbmod: SUPPLY as it opens, the PD mini never enabled;
+ *        supply-first-list-rbmod: its OPTIONS at the PD mini's heading, the
+ *        row set to ON; supply-first-off-rbmod and supply-first-on-rbmod:
+ *        first_supply_try().
  * @param view The golden's name.
  */
 static void first_supply_view(const char *view)
@@ -2801,7 +2852,10 @@ static void first_supply_view(const char *view)
     supply_screen_set_output(false);
     supply_screen_push(&st);
     ui_router_goto(SCREEN_SUPPLY);
-    if (strcmp(view, "supply-first-list-rbmod") == 0) {
+    if (strcmp(view, "supply-first-off-rbmod") == 0
+        || strcmp(view, "supply-first-on-rbmod") == 0) {
+        first_supply_try(strcmp(view, "supply-first-on-rbmod") == 0);
+    } else if (strcmp(view, "supply-first-list-rbmod") == 0) {
         supply_screen_open_pdmini();
         settings_set(SET_PDMINI_EN, 1.0f);
         supply_screen_set_model(false);
@@ -3216,6 +3270,13 @@ static void pose_wifi(const char *view)
         strcpy(v.kept_code, WIFI_KEPT_63);
         v.channel = 6;
         v.idle_left_s = 574;
+    } else if (strcmp(view, "wifi-first") == 0) {
+        /* The hotspot as it starts: no upload, no request yet. */
+        v.radio = WIFI_RADIO_AP;
+        strcpy(v.pass, "k7mqx3ha");
+        strcpy(v.code, "r4tcw9pe");
+        v.channel = 6;
+        v.idle_left_s = 600;
     } else if (strcmp(view, "wifi-ap") == 0) {
         v.radio = WIFI_RADIO_AP;
         strcpy(v.pass, "k7mqx3ha");
@@ -4237,11 +4298,13 @@ static uint8_t s_motor_gpio;
 static bool s_motor_first_armed;
 
 /**
- * @brief The views of the page "Your first motor" on the rbmod carrier, an
+ * @brief The views of the page "Connect and test a motor" on the rbmod carrier, an
  *        ESC on J2-2.
  *        motor-first: MOTOR PWM and no meter, before ARM is held;
  *        motor-first-armed: the same, ARMED at 12% throttle;
- *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%.
+ *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%;
+ *        motor-first-bal-*: BALANCE of docs/FirstBalance.md
+ *        (pose_first_balance()), -bare ARMED at 30%, the others SAFE.
  * @param view The golden's name without its -rbmod.
  */
 static void motor_first_view(const char *view)
@@ -4251,7 +4314,9 @@ static void motor_first_view(const char *view)
     bench_state_t bench;
     bench_totals_t totals;
 
-    s_motor_first_armed = strcmp(view, "motor-first") != 0;
+    const bool bare = strcmp(view, "motor-first-bal-bare") == 0;
+    s_motor_first_armed = meter || bare
+                          || strcmp(view, "motor-first-armed") == 0;
     memset(&bench, 0, sizeof(bench));
     telemetry_sim_init(&tsim, NULL);
     bench_totals_reset(&totals);
@@ -4265,7 +4330,7 @@ static void motor_first_view(const char *view)
         bench_totals_show(&totals, &bench);
         motor_screen_push(&bench);
     }
-    motor_screen_set_throttle(meter ? 30.0f
+    motor_screen_set_throttle(meter || bare ? 30.0f
                               : s_motor_first_armed ? 12.0f : 0.0f);
     motor_screen_set_throttle_pins((uint64_t)1u << 2, true);
     motor_screen_set_throttle_protocol(proto_named(meter ? "DSHOT300 BIDIR"
@@ -5284,6 +5349,43 @@ static void pose_motor_balance(const char *view)
 }
 
 /**
+ * @brief The three views of docs/FirstBalance.md: 3 RUNS with a node that
+ *        has no index sensor, a two-blade propeller and an ESC on J2-2.
+ *        motor-first-bal-set: 3 RUNS chosen, the motor still;
+ *        motor-first-bal-bare: the motor at 6000rpm, BARE to press;
+ *        motor-first-bal-done: 0.42g bare, 0.62g with the strip on A and
+ *        0.22g with it on B, so 2 strips go on blade B; the rotor still.
+ * @param view The golden's name without its -rbmod.
+ */
+static void pose_first_balance(const char *view)
+{
+    static const uint16_t mag[3] = { 420u, 622u, 224u };
+    const bool done = strcmp(view, "motor-first-bal-done") == 0;
+    rcnode_bal_report_t r;
+
+    node_balance_reset();
+    nb_set_method(node_balance_session(), NB_THREE_RUNS);
+    memset(&r, 0, sizeof r);
+    r.hdr.type = RCNODE_T_BAL_REPORT;
+    r.flags = RCNODE_BF_DC_OK | RCNODE_BF_NO_INDEX;
+    if (strcmp(view, "motor-first-bal-set") == 0) {
+        bal_feed(&r, 1u);
+        return;
+    }
+    r.flags |= RCNODE_BF_VALID | RCNODE_BF_BLADE_OK | RCNODE_BF_QUALITY;
+    r.quality = 94u;
+    r.revs = 25u;
+    r.rpm = 6000u;
+    r.mag_1x = mag[0];
+    bal_feed(&r, 1u);
+    for (uint8_t run = 0; done && run < 3u; ++run) {
+        r.mag_1x = mag[run];
+        (void)nb_take(node_balance_session(), run, true);
+        bal_feed(&r, NB_CAP_REPORTS);
+    }
+}
+
+/**
  * @brief BALANCE and the ANALYSER: the cells and the received frames.
  * @param id   The screen of the shot.
  * @param view The golden's name.
@@ -5627,7 +5729,8 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
         tap(AN_TAB_X(1), UI_BAND_H + IN_TAB_Y);
         return;
     }
-    if (strcmp(view, "analyser-silent") == 0) {
+    if (strcmp(view, "analyser-silent") == 0
+        || strcmp(view, "analyser-first-off-rbmod") == 0) {
         /* The IOmcu answers and the line listens; no frame has come. */
         f.have = false;
         f.gen = 0u;
@@ -5700,6 +5803,7 @@ static void pose_analyser_views(ui_screen_id_t id, const char *view)
         render_rxbus_pose(view);
     } else if (id == SCREEN_ANALYSER
                && strcmp(view, "analyser-silent") != 0
+               && strcmp(view, "analyser-first-off-rbmod") != 0
                && strcmp(view, "analyser-raw-nodata-rbmod") != 0) {
         /*
          * Fed through the real S.BUS decoder frame by frame with the channels
@@ -6651,6 +6755,10 @@ static void pose_shown_views(const char *view)
             kp_type(mbal_keypad(), "3");
         }
     }
+    if (strncmp(view, "motor-first-bal-", 16) == 0) {
+        pose_first_balance(view);
+        tap(MO_BAL_TAB_X, UI_BAND_H + MO_PANE_Y);       /* BALANCE */
+    }
     /* MOTOR & ESC's SETTINGS list: the footer's SETTINGS; the keypad of
      * Capacity, the second setting; scrolled to its end with a change not
      * saved; the leave warning over it. */
@@ -6998,6 +7106,7 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         /* logs-table-cut: the SERVO run past TABLE's rows. */
         const bool table_cut = strcmp(view, "logs-table-cut") == 0;
         g_servo_rows = table_cut ? 4200 : 600;
+        g_servo_lifts = strncmp(view, "logs-first-", 11) == 0;
         make_servo_csv();
         /* logs-nocard: a lister that finds no volume; logs-nofat: and a
          * card in the slot that holds no FAT volume. */
@@ -7029,6 +7138,10 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         /* The tables of figures: the graph of a LIMIT RUN, an AUTOMATIC
          * TEST and a SERVO run, then TABLE. */
         const bool table_limit = strcmp(view, "logs-compare-table-limit") == 0;
+        /* logs-first-cursors: the SERVO run with A and B; logs-first-peak:
+         * the cursor where its current is highest. */
+        const bool first_peak = strcmp(view, "logs-first-peak") == 0;
+        const bool first_cursors = strcmp(view, "logs-first-cursors") == 0;
         const bool table_atest = strcmp(view, "logs-compare-table-atest") == 0;
         const bool table_servo = strcmp(view, "logs-compare-table-servo") == 0
                                  || table_cut;
@@ -7139,14 +7252,16 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(row));
             tap(supply_graph ? LV_PV_X0 + 360 : LV_PV_X0 + 330,
                 UI_BAND_H + LV_PV_CY);
-        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo) {
+        } else if (strncmp(view, "logs-servo-", 11) == 0 || table_servo
+                   || first_cursors || first_peak) {
             /* SERVO013.CSV, the second row of BENCH: a tap chooses it, a
              * second opens it in the plot with the SERVO preset.  On
              * logs-servo-more MORE opens its list; on logs-servo-pulse its
              * X AXIS: PULSE draws the run over its pulse. */
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
             tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(1));
-            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo) {
+            if (strcmp(view, "logs-servo-plot") != 0 && !table_servo
+                && !first_cursors && !first_peak) {
                 tap(LV_PV_MORE_CX, UI_BAND_H + LV_FOOT_CY);   /* MORE */
             }
             if (strcmp(view, "logs-servo-pulse") == 0) {
@@ -7160,14 +7275,18 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         if (table_limit || table_atest || table_servo) {
             tap(LV_TT_TAB_CX(1), UI_BAND_H + LV_TT_TAB_CY);   /* TABLE */
         } else if (strcmp(view, "logs-plot-cursors") == 0
+                   || first_cursors
                    || strcmp(view, "logs-plot-analysis") == 0) {
-            /* The MOTOR run: the cursor a third into it, CURSOR sets B a
-             * quarter of the plot further; ANALYSIS. */
-            tap(LV_PV_X0 + 330, UI_BAND_H + LV_PV_CY);
+            /* The MOTOR or the SERVO run: the cursor a third into it, CURSOR
+             * sets B a quarter of the plot further; ANALYSIS. */
+            tap(LV_PV_X0 + (first_cursors ? FIRST_PEAK_DX : 330),
+                UI_BAND_H + LV_PV_CY);
             tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);
             if (strcmp(view, "logs-plot-analysis") == 0) {
                 tap(LV_PV_ANA_CX, UI_BAND_H + LV_FOOT_CY);
             }
+        } else if (first_peak) {
+            tap(LV_PV_X0 + FIRST_PEAK_DX, UI_BAND_H + LV_PV_CY);
         } else if (limit_cursors) {
             /* The LIMIT RUN: CURSOR, and B 8 points back; ANALYSIS. */
             tap(LV_PV_AB_CX, UI_BAND_H + LV_FOOT_CY);

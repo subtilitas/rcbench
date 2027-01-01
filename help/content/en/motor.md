@@ -6,7 +6,7 @@ order: 10
 
 # Motor and ESC
 
-MOTOR & ESC drives an ESC (electronic speed controller) and records a run: voltage, current, power and rpm over time. It opens from the MOTOR & ESC tile on the [menu](overview.md), always on LIVE.
+MOTOR & ESC drives an ESC (electronic speed controller) and records a run: voltage, current, power and rpm over time. It opens from the MOTOR & ESC tile on the [menu](overview.md), always on LIVE. First time here? [Connect and test a motor](https://github.com/subtilitas/rcbench/wiki/FirstMotor) shows every step with pictures.
 
 ## The layout
 

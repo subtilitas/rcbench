@@ -54,7 +54,7 @@ Problem 106
      J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.
   5. Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag the
      drawn servo horn.
-- **More:** with pictures: [Your first servo](FirstServo.md#prepare-once). In
+- **More:** with pictures: [Connect and test a servo](FirstServo.md#set-up). In
   detail: [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)
 
 ### Nothing moves at the programming port (J1)
@@ -67,7 +67,7 @@ Problem 107
   and it has no voltage until you connect.
 - **What to do:**
   1. To move the servo, plug it into the servo port (J2) on the left of it:
-     [Your first servo](FirstServo.md).
+     [Connect and test a servo](FirstServo.md).
   2. To change its settings, tap SERVO on the start page, then KST or HITEC.
      PORT has to name the place of your servo, J1-1 is the far left one.
   3. Hold CONNECT for 2s. The panel then reads the servo.

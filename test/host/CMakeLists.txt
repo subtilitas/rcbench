@@ -3095,6 +3095,7 @@ target_sources(test_panel_sim PRIVATE fm_fake.c files_host_io.c
     "${PANEL_SIM}/sim_example.c" "${PANEL_SIM}/sim_iomcu.c"
     "${PANEL_SIM}/sim_main.c" "${PANEL_SIM}/sim_plane.c"
     "${PANEL_SIM}/sim_real.c" "${PANEL_SIM}/sim_routes.c"
-    "${PANEL_SIM}/sim_supply.c")
+    "${PANEL_SIM}/sim_scroll.c" "${PANEL_SIM}/sim_scroll_files.c"
+    "${PANEL_SIM}/sim_scroll_logs.c" "${PANEL_SIM}/sim_supply.c")
 target_include_directories(test_panel_sim PRIVATE "${PANEL_SIM}"
     ${RCBENCH_UI_PRIVATE})

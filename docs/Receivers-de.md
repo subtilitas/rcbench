@@ -2,6 +2,9 @@
 
 <sub>[English](Receivers.md) · **Deutsch**</sub>
 
+Zum ersten Mal hier? [Empfänger anschließen und prüfen](FirstReceiver-de.md) zeigt es mit
+Bildern, Schritt für Schritt.
+
 ![RECEIVER mit 5 Nummern: Signalart, Platz, PROG 5V EIN, LIVE, Kanäle](img/de/menu-receiver.png)
 
 Kommt das Signal vom Sender an? RECEIVER zeigt alle Kanäle deines Empfängers. Du

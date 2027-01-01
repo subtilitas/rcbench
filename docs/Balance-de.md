@@ -2,6 +2,9 @@
 
 <sub>[English](Balance.md) · **Deutsch**</sub>
 
+Zum ersten Mal hier? [Propeller auswuchten](FirstBalance-de.md) zeigt jeden
+Schritt mit Bildern, für einen Propeller mit zwei Blättern.
+
 ![BALANCE, Reiter PRÜFGESTELL: der Sensor sitzt am Motorträger, der zweite Sensor schaut auf einen Strich an der Motorglocke](img/de/balance-rig.png)
 
 BALANCE hilft dir, einen Propeller oder Impeller auszuwuchten. Das Panel sagt
@@ -45,7 +48,9 @@ An einem fertigen Modell sitzt der Sensor auf dem Motorspant:
 
 ![WUCHTEN auf MOTOR & ESC: oben der nächste Schritt in Grün, darunter REFERENZ und TEST 0°](img/de/motor-balance-step1.png)
 
-Stell dich nie neben den laufenden Propeller, immer dahinter.
+Stell dich nie neben den laufenden Propeller, immer dahinter. Bevor du den
+Propeller anfasst: auf MOTOR AUS tippen, warten, bis er steht, Akku des
+Motorreglers abziehen.
 
 1. Öffne im Menü MOTOR & ESC, bleib auf LIVE und tippe auf WUCHTEN.
 2. Wähle PROPELLER oder EDF (Impeller), die Zahl der Blätter und 2 LÄUFE.
@@ -405,6 +410,10 @@ weist die Prüfung die meisten solchen Streifen ab.
 
 ## Aktuelle Einschränkungen
 
+- Nach 3 LÄUFE zeigt die Kachel BALANCE bei HINZUFÜGEN und WO `--`. Das Ergebnis
+  steht nur auf MOTOR & ESC > WUCHTEN.
+- Bei einem Propeller mit zwei Blättern können 2 LÄUFE und 4 LÄUFE die Masse
+  zwischen die Blätter legen, wo nur die Nabe ist. 3 LÄUFE nennt ein Blatt.
 - FILES sieht `BALANCE.CSV` nicht als belegt, während eine Zeile angehängt
   wird. Die Dateiregeln (`shared/files/fm_rules.c`) markieren nur das
   gerade geschriebene Log und das Fehlerprotokoll als belegt. Ein Löschen

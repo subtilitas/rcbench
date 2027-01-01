@@ -19,6 +19,29 @@ history is in git.
 - Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
   [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
   leaves the ESC's battery and the supply on, which the pages on motors say.
+- Documentation: two plans of the menus, in English and German. One shows the start page with its 7 tiles, what each is for
+  and the pages in it. The other shows the pages of [SERVO](docs/FirstServo.md) in the order a beginner needs them, each
+  with the port its servo goes into, and what the servo port (J2) needs once before: PD mini ON and SERVO PWM on OUTPUTS.
+  `hardware/carrier/menu_plan_pictures.py` draws them.
+- Documentation: two pages for beginners, in English and German. [Set a voltage and feed a device](docs/FirstSupply.md) feeds a
+  servo with 5.0V from SUPPLY, reads its current and names what the XT60 socket is for.
+  [Set up the RCbench](docs/FirstSetup.md) says what each tile of SETUP is for and which ones save by themselves.
+- Documentation: [Balance a propeller](docs/FirstBalance.md), in English and German, leads through balancing a two-blade
+  propeller with 3 RUNS and strips of tape: where to stand, the sensor, the node, three measurements, the result and a check.
+  `hardware/carrier/first_balance_pictures.py` draws its pictures. [Balancing](docs/Balance.md) asks for the battery to be
+  unplugged before the propeller is touched and names two limits of the result.
+- Documentation: the page for the first run of a motor is called [Connect and test a motor](docs/FirstMotor.md). It is ordered
+  as connect, set up, example, extensions, and says why an ESC (electronic speed controller) never gets SERVO PWM.
+- Documentation: two new pages for beginners, each step with a picture. [Connect and check a receiver](docs/FirstReceiver.md)
+  takes an S.BUS receiver from its cable to the moving channel. [Look at saved measurements](docs/FirstLogs.md) says what is
+  recorded by itself and where the card goes, reads a curve, and gets files and screenshots onto the computer.
+- Documentation: the page for the first movement of a servo is called [Connect and test a servo](docs/FirstServo.md). It starts
+  with what it is for, the picture of the ports and the servo port (J2). Its parts are connect, set up, example, extensions. The picture names the power supply at the USB-C input.
+  It says what is saved by itself, what MOVE PIN asks, and that J2 takes up to 4 servos. The [glossary](docs/Glossary.md)
+  lists the entries of PROTOCOL on OUTPUTS and which of them go together.
+- Browser bench: the mouse wheel and two fingers on a trackpad scroll the list under the pointer, in the settings lists,
+  LOGS, FILES, the text viewer and ABOUT, and turn the pages of the "?" guide. No value changes. Where the panel has no
+  list, the web page scrolls. A line on the page tells mouse users how to scroll.
 - Documentation: [A 4S LiPo as the input](docs/Carrier.md#a-4s-lipo-as-the-input) says that the USB-C board passes the pack's
   voltage on without a limit, measured on one board, and asks for a 5A fuse in the battery cable.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of

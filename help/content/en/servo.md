@@ -8,7 +8,7 @@ order: 20
 
 ![The SERVO page with all its tiles](view:servo-hub-rbmod)
 
-Here you move and test a servo or change its settings. First time here? [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
+Here you move and test a servo or change its settings. First time here? [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo) shows every step with pictures.
 
 ## Where the servo goes
 
@@ -19,7 +19,7 @@ The signal wire (orange, yellow or white) goes on top.
 
 ## Move a servo
 
-You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up).
 
 1. Tap LIVE. PORT at the top right has to name the place of your servo, for example J2-1.
 2. Tap SET V and set the voltage. Never more than it says on your servo.

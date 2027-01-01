@@ -10,13 +10,15 @@ order: 30
 
 SUPPLY ist das eingebaute Netzteil, der PD mini. Es macht die einstellbare Spannung für den Servo-Port (J2) und die XT60-Buchse. Für ein Servo brauchst du diese Seite nur einmal: um das Netzteil freizugeben. Danach schaltet SERVO es selbst ein und aus.
 
+Zum ersten Mal hier? [Spannung einstellen und ein Gerät versorgen](https://github.com/subtilitas/rcbench/wiki/FirstSupply-de) zeigt jeden Schritt mit Bildern.
+
 ## Einmal freigeben
 
 1. Tippe auf OPTIONEN.
 2. Schiebe die Liste nach oben, bis PD MINI kommt. Stelle PD mini auf EIN.
 3. Tippe auf SPEICHERN. SIMULIERT verschwindet.
 
-Mit Bildern: [Das erste Servo](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einmal-vorbereiten).
+Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einstellen).
 
 ## Selbst Spannung anlegen
 

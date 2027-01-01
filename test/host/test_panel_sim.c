@@ -21,6 +21,13 @@
  * - a_trip_disarms_the_bench
  * - setup_switches_the_supply_and_cuts_its_output
  * - the_band_says_sim_and_no_watermark_is_drawn
+ * - the_wheel_moves_a_settings_list_between_its_ends
+ * - the_wheel_changes_no_value_and_presses_nothing_anywhere
+ * - the_wheel_waits_for_a_touch_in_the_queue
+ * - the_wheel_moves_the_pane_under_it_and_the_text_viewer
+ * - the_wheel_moves_the_lists_of_logs
+ * - the_wheel_moves_about
+ * - the_wheel_turns_the_guide_a_page_at_a_time
  *
  * SPDX-License-Identifier: MIT
  */
@@ -40,6 +47,26 @@
 #include "ui_footer.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "ui_setlist.h"
+
+#include "../../shared/ui/files/files_screen_test.h"
+#include "../../shared/ui/files/text_view_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/setup/about_screen_test.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
+
+/* Last: they name LOGS' state s. */
+#include "../../shared/ui/logs/log_compare_int.h"
+#include "../../shared/ui/logs/log_viewer_int.h"
+
+/** @brief A check the rest of its case stands on. */
+#define REQUIRE(cond)                                                         \
+    do {                                                                      \
+        if (!(cond)) {                                                        \
+            T_FAIL("expected %s", #cond);                                     \
+            return;                                                           \
+        }                                                                     \
+    } while (0)
 
 /** @brief A frame, ms. */
 #define FRAME_MS 16.0
@@ -365,6 +392,263 @@ TEST_CASE(the_band_says_sim_and_no_watermark_is_drawn)
     CHECK_EQ(picture(), clear);
 }
 
+/** @brief A tap at a point of the panel. */
+static void tap(int x, int y)
+{
+    sim_touch(TOUCH_EVENT_DOWN, 0, x, y);
+    run(32.0);
+    sim_touch(TOUCH_EVENT_UP, 0, x, y);
+    run(100.0);
+}
+
+/** @brief A tap in the middle of a rect of the body. */
+static void tap_body(gfx_rect_t r)
+{
+    tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+}
+
+/** @brief The step that reaches either end of every list but ABOUT's, px. */
+#define FAR 90000.0
+
+TEST_CASE(the_wheel_moves_a_settings_list_between_its_ends)
+{
+    CHECK_EQ(sim_go("supply"), 1);
+    run(100.0);
+    CHECK_EQ(sim_wheel(500, 300, 100.0), 0);   /* no list yet */
+    tap_body(ui_footer_rect(UI_FOOTER_SETTINGS));
+    const ui_setlist_t *sl = supply_settings_list();
+    REQUIRE(sl->open);
+    const uint32_t top = picture();
+    CHECK_EQ(sim_wheel(500, 300, 100.0), 1);
+    CHECK_EQ(sl->scroll, 100);
+    run(FRAME_MS);
+    CHECK(picture() != top);
+    /* Parts of a pixel add up; a turn the other way starts afresh. */
+    for (int i = 0; i < 4; ++i) {
+        CHECK_EQ(sim_wheel(500, 300, 0.25), 1);
+    }
+    CHECK_EQ(sl->scroll, 101);
+    CHECK_EQ(sim_wheel(500, 300, 0.75), 1);
+    CHECK_EQ(sim_wheel(500, 300, -0.75), 1);
+    CHECK_EQ(sl->scroll, 101);
+    CHECK_EQ(sim_wheel(500, 300, FAR), 1);
+    CHECK_EQ(sl->scroll, sl->scroll_max);
+    CHECK_EQ(sim_wheel(500, 300, 100.0), 1);   /* still the list's */
+    CHECK_EQ(sl->scroll, sl->scroll_max);
+    CHECK_EQ(sim_wheel(500, 300, (double)NAN), 1);
+    CHECK_EQ(sl->scroll, sl->scroll_max);
+    CHECK_EQ(sim_wheel(500, 300, -1.0e300), 1);
+    CHECK_EQ(sl->scroll, 0);
+    CHECK_EQ(sim_wheel(500, 300, 1.0e300), 1);
+    CHECK_EQ(sl->scroll, sl->scroll_max);
+    CHECK_EQ(sim_wheel(500, 300, -FAR), 1);
+    run(FRAME_MS);
+    CHECK_EQ(picture(), top);
+    /* The band is not the list, and a level over it holds it still. */
+    CHECK_EQ(sim_wheel(500, UI_BAND_H - 1, 100.0), 0);
+    int row = 0;
+    while (row < ui_setlist_count(sl) && !sl->kp.open) {
+        const gfx_rect_t r =
+            ui_setlist_row_part(sl, row++, UI_SL_PART_VALUE);
+        if (r.y + r.h < 430) {
+            tap_body(r);
+        }
+    }
+    REQUIRE(sl->kp.open);
+    CHECK_EQ(sim_wheel(500, 300, 100.0), 0);
+    CHECK_EQ(sl->scroll, 0);
+    CHECK_EQ(sim_go("menu"), 1);
+    run(100.0);
+}
+
+/* Every screen, a wheel at 60 points of it, both ways: a slider, the horn,
+ * a key or a row under the pointer stays as it is. */
+TEST_CASE(the_wheel_changes_no_value_and_presses_nothing_anywhere)
+{
+    for (int i = 0; i < sim_routes(); ++i) {
+        CHECK_EQ(sim_go(sim_route(i)), 1);
+        run(300.0);
+        const float volts = supply_screen_set_v();
+        const float amps = supply_screen_set_i();
+        const uint32_t state = sim_state();
+        const uint32_t real = sim_real();
+        const int changes = settings_changes();
+        for (int y = 30; y < 600; y += 60) {
+            for (int x = 85; x < 1024; x += 170) {
+                (void)sim_wheel(x, y, 120.0);
+                (void)sim_wheel(x, y, -60.0);
+                g_now += FRAME_MS;
+                sim_frame(g_now);
+            }
+        }
+        CHECK_STR_EQ(sim_where(), sim_route(i));
+        CHECK(supply_screen_set_v() == volts);
+        CHECK(supply_screen_set_i() == amps);
+        CHECK_EQ(sim_state(), state);
+        CHECK_EQ(sim_real(), real);
+        CHECK_EQ(settings_changes(), changes);
+    }
+}
+
+TEST_CASE(the_wheel_waits_for_a_touch_in_the_queue)
+{
+    CHECK_EQ(sim_go("setup/sd-card"), 1);
+    run(100.0);
+    int max = 0;
+    CHECK_EQ(settings_screen_scroll(&max), 0);
+    REQUIRE(max > 0);
+    sim_touch(TOUCH_EVENT_DOWN, 0, 300, 600 - 1);
+    CHECK_EQ(sim_wheel(300, 250, 20.0), 1);
+    CHECK_EQ(settings_screen_scroll(NULL), 0);
+    sim_touch(TOUCH_EVENT_UP, 0, 300, 600 - 1);
+    run(FRAME_MS);
+    CHECK_EQ(sim_wheel(300, 250, FAR), 1);
+    CHECK_EQ(settings_screen_scroll(NULL), max);
+}
+
+TEST_CASE(the_wheel_moves_the_pane_under_it_and_the_text_viewer)
+{
+    CHECK_EQ(sim_go("logs/files"), 1);
+    run(300.0);
+    REQUIRE(files_screen_view() == FILES_VIEW_PANES);
+    REQUIRE(files_screen_pane(0)->held == 5);
+    CHECK_EQ(sim_wheel(250, 300, 47.0), 1);
+    CHECK_EQ(files_screen_scroll(0), 0);
+    CHECK_EQ(sim_wheel(250, 300, 1.0), 1);
+    CHECK_EQ(files_screen_scroll(0), 1);
+    CHECK_EQ(sim_wheel(250, 300, FAR), 1);
+    CHECK_EQ(files_screen_scroll(0), 1);
+    CHECK_EQ(files_screen_scroll(1), 0);
+    CHECK_EQ(sim_wheel(800, 300, 100.0), 0);   /* an empty folder */
+    CHECK_EQ(sim_wheel(250, 300, -FAR), 1);
+    CHECK_EQ(files_screen_scroll(0), 0);
+    /* A text of 100 lines in the viewer. */
+    CHECK_EQ(files_screen_open_text("", "NOTES.TXT", 0u, 200u, false),
+             FM_OK);
+    run(300.0);
+    REQUIRE(files_screen_view() == FILES_VIEW_TEXT);
+    size_t cap = 0u;
+    text_view_begin("", "NOTES.TXT", 200u);
+    uint8_t *text = text_view_load_area(&cap);
+    REQUIRE(text != NULL && cap >= 200u);
+    for (int i = 0; i < 200; ++i) {
+        text[i] = (i % 2 == 0) ? 'a' : '\n';
+    }
+    text_view_loaded(FM_OK, 200u);
+    CHECK_EQ(text_view_top(NULL), 0u);
+    CHECK_EQ(sim_wheel(250, 300, 72.0), 1);
+    CHECK_EQ(text_view_top(NULL), 3u);
+    CHECK_EQ(sim_wheel(250, 300, FAR), 1);
+    CHECK(text_view_at_end());
+    CHECK_EQ(sim_wheel(250, 300, -FAR), 1);
+    CHECK(text_view_at_start());
+}
+
+TEST_CASE(the_wheel_moves_the_lists_of_logs)
+{
+    CHECK_EQ(sim_go("logs"), 1);
+    run(300.0);
+    CHECK_EQ(lv_s.view, VIEW_BROWSE);
+    CHECK_EQ(sim_wheel(300, 300, 100.0), 0);   /* one file */
+    /* More files than the example's card holds. */
+    const int files = lv_s.n_files;
+    const int sel = lv_s.sel;
+    lv_s.n_files = 12;
+    CHECK_EQ(sim_wheel(300, 300, 100.0), 1);
+    CHECK_EQ(lv_s.scroll, 2);
+    CHECK_EQ(sim_wheel(300, 300, FAR), 1);
+    CHECK_EQ(lv_s.scroll, 12 - BR_ROWS);
+    CHECK_EQ(lv_s.sel, sel);
+    lv_s.doomed[0] = 'A';                      /* DELETE's question */
+    CHECK_EQ(sim_wheel(300, 300, -FAR), 0);
+    lv_s.doomed[0] = '\0';
+    CHECK_EQ(sim_wheel(300, 300, -FAR), 1);
+    CHECK_EQ(lv_s.scroll, 0);
+    lv_s.n_files = files;
+    /* The comparison's choice list, a popup, on its box alone. */
+    lv_s.view = VIEW_PLOT;
+    lc.panel = true;
+    lc.picking = -1;
+    lc.n_pick = 20;
+    const gfx_rect_t box = lc_pick_box();
+    const int x = box.x + box.w / 2;
+    const int y = UI_BAND_H + box.y + box.h / 2;
+    CHECK_EQ(sim_wheel(x, y, 120.0), 0);
+    lc.picking = 1;
+    CHECK_EQ(sim_wheel(x, y, 120.0), 1);
+    CHECK_EQ(lc.pick_scroll, 2);
+    CHECK_EQ(sim_wheel(x, y, FAR), 1);
+    CHECK_EQ(lc.pick_scroll, 20 - LC_PICK_ROWS);
+    CHECK_EQ(sim_wheel(box.x - 8, y, 120.0), 0);
+    lc.panel = false;
+    lc.picking = -1;
+    lc.n_pick = 0;
+    lc.pick_scroll = 0;
+    CHECK_EQ(sim_wheel(x, y, 120.0), 0);       /* the plot has no list */
+    /* The import's columns. */
+    lv_s.view = VIEW_IMPORT;
+    CHECK_EQ(sim_wheel(x, y, 120.0), 0);
+    const bool had = lv_s.have_analysis;
+    const int columns = lv_s.an.n_columns;
+    lv_s.have_analysis = true;
+    lv_s.an.n_columns = 10;
+    CHECK_EQ(sim_wheel(x, y, FAR), 1);
+    CHECK_EQ(lv_s.col_scroll, 10 - IM_ROWS);
+    lv_s.have_analysis = had;
+    lv_s.an.n_columns = columns;
+    lv_s.col_scroll = 0;
+    lv_s.view = VIEW_BROWSE;
+}
+
+TEST_CASE(the_wheel_moves_about)
+{
+    CHECK_EQ(sim_go("setup/about"), 1);
+    run(100.0);
+    const int top = about_screen_top();
+    CHECK_EQ(top, 0);
+    CHECK_EQ(sim_wheel(300, 300, 100.0), 1);
+    CHECK_EQ(about_screen_top(), 4);
+    /* The licence texts are longer than one step reaches. */
+    for (int i = 0; i < 50; ++i) {
+        CHECK_EQ(sim_wheel(300, 300, FAR), 1);
+    }
+    CHECK(about_screen_at_end());
+    for (int i = 0; i < 50; ++i) {
+        CHECK_EQ(sim_wheel(300, 300, -FAR), 1);
+    }
+    CHECK_EQ(about_screen_top(), 0);
+}
+
+/* A page for a notch, one in 300ms, and never past either end. */
+TEST_CASE(the_wheel_turns_the_guide_a_page_at_a_time)
+{
+    CHECK_EQ(sim_go("supply"), 1);
+    run(500.0);
+    const gfx_rect_t chip = ui_band_guide_rect();
+    tap(chip.x + chip.w / 2, chip.y + chip.h / 2);
+    REQUIRE(ui_router_guide_open());
+    CHECK_EQ(ui_router_guide_page(), 0);
+    CHECK_EQ(sim_wheel(700, 300, 120.0), 1);
+    CHECK_EQ(ui_router_guide_page(), 1);
+    CHECK_EQ(sim_wheel(700, 300, 120.0), 1);
+    CHECK_EQ(ui_router_guide_page(), 1);
+    run(400.0);
+    CHECK_EQ(sim_wheel(700, 300, -20.0), 1);
+    CHECK_EQ(ui_router_guide_page(), 1);
+    CHECK_EQ(sim_wheel(100, 300, -40.0), 1);
+    CHECK_EQ(ui_router_guide_page(), 0);
+    run(400.0);
+    CHECK_EQ(sim_wheel(700, 300, -120.0), 1);
+    CHECK_EQ(ui_router_guide_page(), 0);
+    for (int i = 0; i < 20; ++i) {
+        run(400.0);
+        CHECK_EQ(sim_wheel(700, 300, 120.0), 1);
+    }
+    CHECK(ui_router_guide_open());
+    CHECK(ui_router_guide_page() >= 1);
+    CHECK_EQ(sim_state(), 0u);
+}
+
 int main(void)
 {
     sim_init(g_now, 0, 1);
@@ -380,5 +664,12 @@ int main(void)
     RUN(a_trip_disarms_the_bench);
     RUN(setup_switches_the_supply_and_cuts_its_output);
     RUN(the_band_says_sim_and_no_watermark_is_drawn);
+    RUN(the_wheel_moves_a_settings_list_between_its_ends);
+    RUN(the_wheel_changes_no_value_and_presses_nothing_anywhere);
+    RUN(the_wheel_waits_for_a_touch_in_the_queue);
+    RUN(the_wheel_moves_the_pane_under_it_and_the_text_viewer);
+    RUN(the_wheel_moves_the_lists_of_logs);
+    RUN(the_wheel_moves_about);
+    RUN(the_wheel_turns_the_guide_a_page_at_a_time);
     return test_summary("panel_sim");
 }

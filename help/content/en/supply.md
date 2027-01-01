@@ -10,13 +10,15 @@ order: 30
 
 SUPPLY is the built-in supply unit, the PD mini. It makes the adjustable voltage for the servo port (J2) and the XT60 socket. For a servo you need this page only once: to enable the supply unit. After that SERVO switches it on and off by itself.
 
+First time here? [Set a voltage and feed a device](https://github.com/subtilitas/rcbench/wiki/FirstSupply) shows every step with pictures.
+
 ## Enable it once
 
 1. Tap OPTIONS.
 2. Push the list up until PD MINI appears. Set PD mini to ON.
 3. Tap SAVE. SIMULATED goes away.
 
-With pictures: [Your first servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+With pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up).
 
 ## Apply a voltage yourself
 

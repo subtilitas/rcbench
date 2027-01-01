@@ -6,6 +6,8 @@ order: 40
 
 # Receiver
 
+First time here? [Connect and check a receiver](https://github.com/subtilitas/rcbench/wiki/FirstReceiver) shows every step with pictures.
+
 RECEIVER displays the data from an S.BUS, SUMD, CRSF or JETI EX Bus receiver or a PPM sum signal: sixteen channels with their history, two digital channels, the frame rate and the decoder counters. Open it from the RECEIVER tile on the [menu](overview.md). The tile carries the SIMULATED mark while the IOmcu has no receiver pages (boards 3 and 4, and an IOmcu before link 4.51).
 
 ## The way through it

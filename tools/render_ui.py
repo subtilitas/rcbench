@@ -919,12 +919,17 @@ SCREENS = {
     "servo-hub-rbmod": ("servo-hub-rbmod.png", "servo", "dark"),
     "servo-port-rbmod": ("servo-port-rbmod.png", "servo", "dark"),
     "servo-kst-rbmod": ("servo-kst-rbmod.png", "servo", "dark"),
-    # The page "Your first servo", on a carrier used for the first time:
+    # The page "Connect and test a servo", on a carrier used the first time:
     # SUPPLY and its OPTIONS with the PD mini set to ON, J2-1 assigned on
     # OUTPUTS, the hub, LIVE before ARM and ARMED, SWEEP before its start.
     "supply-first-rbmod": ("supply-first-rbmod.png", "supply", "dark"),
     "supply-first-list-rbmod": ("supply-first-list-rbmod.png", "supply",
                                 "dark"),
+    # The page on SUPPLY: 5.0V and 2.0A set, a servo at rest on J2, the
+    # output off and on.
+    "supply-first-off-rbmod": ("supply-first-off-rbmod.png", "supply",
+                               "dark"),
+    "supply-first-on-rbmod": ("supply-first-on-rbmod.png", "supply", "dark"),
     "outputs-first-rbmod": ("outputs-first-rbmod.png", "outputs", "dark"),
     "servo-hub-first-rbmod": ("servo-hub-first-rbmod.png", "servo", "dark"),
     "servo-first-rbmod": ("servo-first-rbmod.png", "servo", "dark"),
@@ -932,16 +937,34 @@ SCREENS = {
                                 "dark"),
     "servo-sweep-first-rbmod": ("servo-sweep-first-rbmod.png", "servo",
                                 "dark"),
-    # The page "Your first motor" and the starts of the pages on ESCs, on the
-    # carrier with an ESC on J2-2: MOTOR PWM on OUTPUTS, LIVE before ARM,
-    # ARMED, and with a power node's readings; PROGRAM's list, ESC STICK's
-    # profile, the signal wire's and the YGE page's connect with BY HAND.
+    # The page "Connect and check a receiver": RECEIVER before PROG 5V is
+    # switched on.
+    "analyser-first-off-rbmod": ("analyser-first-off-rbmod.png", "analyser",
+                                 "dark"),
+    # The page "Look at saved measurements": a SERVO run that lifts a
+    # weight, with the cursor on its highest current and with both
+    # cursors, and the hotspot before a browser asks for anything.
+    "logs-first-peak": ("logs-first-peak.png", "logs", "dark"),
+    "logs-first-cursors": ("logs-first-cursors.png", "logs", "dark"),
+    "wifi-first": ("wifi-first.png", "wifi", "dark"),
+    # The page "Connect and test a motor" and the starts of the pages on
+    # ESCs, on the carrier with an ESC on J2-2: MOTOR PWM on OUTPUTS, LIVE
+    # before ARM, ARMED, and with a power node's readings; PROGRAM's list,
+    # ESC STICK's profile, the signal wire's and the YGE page's connect with
+    # BY HAND.
     "outputs-motor-rbmod": ("outputs-motor-rbmod.png", "outputs", "dark"),
     "motor-first-rbmod": ("motor-first-rbmod.png", "motor", "dark"),
     "motor-first-armed-rbmod": ("motor-first-armed-rbmod.png", "motor",
                                 "dark"),
     "motor-first-meter-rbmod": ("motor-first-meter-rbmod.png", "motor",
                                 "dark"),
+    # docs/FirstBalance.md: 3 RUNS chosen, BARE to press, the result.
+    "motor-first-bal-set-rbmod": ("motor-first-bal-set-rbmod.png", "motor",
+                                  "dark"),
+    "motor-first-bal-bare-rbmod": ("motor-first-bal-bare-rbmod.png", "motor",
+                                   "dark"),
+    "motor-first-bal-done-rbmod": ("motor-first-bal-done-rbmod.png", "motor",
+                                   "dark"),
     "motor-program-rbmod": ("motor-program-rbmod.png", "motor", "dark"),
     "motor-stick-items-rbmod": ("motor-stick-items-rbmod.png", "motor",
                                 "dark"),

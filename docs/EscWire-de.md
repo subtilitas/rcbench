@@ -15,7 +15,7 @@ AM32, Bluejay, BLHeli_S oder ESCape32 läuft.
 - am besten eine SD-Speicherkarte im Panel. Darauf sichert die RCbench die alten
   Werte.
 
-Angesteckt wird wie beim [ersten Motor](FirstMotor-de.md): am Servo-Port (J2),
+Angesteckt wird wie [beim Motortest](FirstMotor-de.md#anschließen): am Servo-Port (J2),
 Platz 2, nur Signal und Minus. Die mittlere Ader bleibt frei und isoliert. Der Platz
 ist auf OUTPUTS als MOTOR PWM angemeldet. Servos ziehst du ab.
 

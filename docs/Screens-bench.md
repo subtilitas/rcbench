@@ -4,8 +4,8 @@
 
 For every tile of the start page this page says what you can do with it. Each
 section begins with a picture and the first steps. All details follow under "in
-detail". New here? Begin with [your first servo](FirstServo.md) or [your first
-motor](FirstMotor.md).
+detail". New here? Begin with [your first servo](FirstServo.md) or [Connect and
+test a motor](FirstMotor.md).
 
 The bar at the top and the buttons to hold are explained in [Screens](Screens.md),
 the tiles of SETUP in [Screens: SETUP](Screens-setup.md).
@@ -29,8 +29,8 @@ MOTOR & ESC runs a motor and shows its values. Under PROGRAM you set up the ESC
 battery of the ESC. The ESC is plugged into the servo port (J2), the left one.
 Only signal and minus go to the RCbench, the middle wire stays free.
 
-**The first time here?** [Your first motor](FirstMotor.md) takes you from the plug
-to the throttle, with pictures. After that it always goes like this:
+**The first time here?** [Connect and test a motor](FirstMotor.md) takes you
+from the plug to the throttle, with pictures. After that it always goes like this:
 
 1. Tap MOTOR & ESC. TARGET reads the place of your ESC.
 2. Connect the battery to the ESC last.
@@ -2756,6 +2756,9 @@ Current limitations:
 SUPPLY is the adjustable supply unit of the RCbench. You set the voltage and the
 highest current and see the real values.
 
+**The first time here?** [Set a voltage and feed a device](FirstSupply.md)
+shows every step with pictures.
+
 **What you need:** a device whose supply voltage you know. It goes to the XT60
 socket. There you get 1V to about 14V and 3A at most. The socket is an output only:
 never plug a battery in there.
@@ -2782,7 +2785,7 @@ and tap SAVE. Tap SUPPLY at the top left.
 - **OPTIONS:** set limits that nobody exceeds by mistake.
 
 When you leave the page, the output goes off. For a servo use
-[SERVO](FirstServo.md#plug-the-servo-in-and-move-it): there ARM (switch on)
+[SERVO](FirstServo.md#example-move-a-servo): there ARM (switch on)
 switches the voltage on too. Above 6.0V SERVO asks first.
 
 **Extra:** PROG 5V ON switches the fixed 5V of the programming port (J1) on by hand.
@@ -3246,7 +3249,8 @@ must be answered first; with the output on the list does not open.
 
 RECEIVER shows what your receiver puts out. When you move a stick on the
 transmitter, the line of its channel moves along here. What you need and how to
-plug it in, step by step: [Receivers](Receivers.md).
+plug it in, step by step: [Connect and check a receiver](FirstReceiver.md). Every
+detail of the signals: [Receivers](Receivers.md).
 
 - **CHANNELS:** all channels at a glance.
 - **RAW DATA:** what exactly arrives on the wire, for finding faults.
@@ -3472,7 +3476,8 @@ channels. [Receiver buses](Receivers.md) describes the states.
 ![LOGS with 5 numbers: folders, recording, OPEN, FILES, OPTIONS](img/menu-logs.png)
 
 LOGS shows what the RCbench has recorded. You see every run as a plot and can
-compare up to 4 runs, for example a servo before and after greasing.
+compare up to 4 runs, for example a servo before and after greasing. First time
+here? [Look at saved measurements](FirstLogs.md) shows every step with pictures.
 
 **What you need:** an SD card (FAT32 or exFAT) in the panel. Every run is then saved
 by itself as a CSV file.
@@ -5159,7 +5164,8 @@ An interrupted copy says `not done`. The rate on a card is not measured.
 ## Balancing
 
 BALANCE shows where a balancing weight goes on a propeller or a ducted fan. You need
-the balance node for it, an add-on. Step by step: [Balancing](Balance.md).
+the balance node for it, an add-on. Step by step with
+pictures: [Balance a propeller](FirstBalance.md). All details: [Balancing](Balance.md).
 
 ### BALANCE in detail
 

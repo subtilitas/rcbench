@@ -99,6 +99,42 @@ The German panel shows other words for the same states and buttons:
 | **NO IOMCU** | The panel does not reach the second computer in the case. |
 | **Node** | A small add-on device that is connected to the panel without a cable. |
 
+## What you choose for PROTOCOL
+
+On SETUP > OUTPUTS you tell the RCbench what is plugged in at a place. For a
+normal servo it is always SERVO PWM. The others come later:
+
+| Entry | What for |
+| --- | --- |
+| **SERVO PWM** | A normal servo. At rest it stands at its center. |
+| **MOTOR PWM** | An ESC (motor controller) with the usual signal. At rest the throttle is at 0. |
+| **DSHOT300**, **DSHOT600** | An ESC that reads the digital signal DShot. The number is the speed of the signal. |
+| **DSHOT300 BIDIR**, **DSHOT600 BIDIR** | Like DSHOT, and the ESC reports its motor speed back. |
+| **PPM** | 8 channels one after another on a single wire, for a device that reads PPM. |
+| **S.BUS**, **S.BUS FAST** | Up to 8 servos with S.BUS at a single place. |
+| **OFF** | Look only: which device is assigned to which place. |
+
+SERVO PWM and MOTOR PWM send the same short pulse, 50 times a second. Its length means
+one thing to a servo and another to an ESC:
+
+| Length of the pulse | Servo | ESC |
+| --- | --- | --- |
+| 1000µs | goes to one end | throttle 0 |
+| 1500µs | goes to its center | half throttle |
+| 2000µs | goes to the other end | full throttle |
+
+When it is switched on, SERVO PWM sends 1500µs and MOTOR PWM 1000µs. **Never choose
+SERVO PWM for an ESC:** it gets half throttle at the switch-on.
+
+What goes together:
+
+- Each of the 4 places of J2 gets its own entry, for example a servo on J2-1 and an
+  ESC on J2-2.
+- J2-3 and J2-4 are a pair: SERVO PWM on one and MOTOR PWM on the other does not
+  work. The panel tells you then.
+- PPM and S.BUS take all 8 channels of the RCbench. The other places of J2 have no
+  signal of their own then.
+
 ## Details
 
 From here on, the parts and the technical words with pictures. The words that the

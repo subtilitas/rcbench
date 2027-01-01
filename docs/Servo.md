@@ -4,7 +4,7 @@
 
 SERVO moves a servo, measures its current and sets servos up.
 
-First time here? [Your first servo](FirstServo.md) shows it with pictures, step by
+First time here? [Connect and test a servo](FirstServo.md) shows it with pictures, step by
 step.
 
 ## Where does the servo go: J1 or J2?
@@ -23,8 +23,8 @@ center. It always has 5V.
 **Which voltage?** It is in the data sheet or on the servo. Never set more than
 it says there.
 
-Go on: [prepare the servo port once](FirstServo.md#prepare-once), then [plug the
-servo in and move it](FirstServo.md#plug-the-servo-in-and-move-it).
+Go on: [prepare the servo port once](FirstServo.md#set-up), then [plug the
+servo in and move it](FirstServo.md#example-move-a-servo).
 
 ### Details
 
@@ -63,16 +63,21 @@ Modern HV servos need 7.4V or 8.4V, for example. The panel asks twice for that:
 3. Tap the red row PD MINI. HV SERVOS ONLY appears once more: hold for 2s, and the
    voltage is on.
 4. Hold ARM (switch on) for 2s. Go on as on
-   [Your first servo](FirstServo.md#plug-the-servo-in-and-move-it).
+   [Connect and test a servo](FirstServo.md#example-move-a-servo).
 
 ## What else SERVO does
 
 ![The SERVO page with all its tiles](img/servo-hub-rbmod.png)
 
+The plan says what to begin with and where the servo goes each time. The green
+frame is for the servo port (J2); the programming port (J1) does not need it:
+
+![The plan of SERVO. Once before, for the servo port (J2): SUPPLY, OPTIONS, PD mini ON, SAVE; then SETUP, OUTPUTS, SERVO PWM, J2-1. After that it goes from the start page to SERVO and there to the pages. To begin with: LIVE, SWEEP. Test and measure: TEST, LIMIT RUN. Set up a servo: PLANE, KST, HITEC. With an extra device: RUDDER, RUDDER AUTO, SERVO NODE. Then the button OPTIONS. Beside each page stands what it is for and where the servo goes](img/menu-plan-servo.png)
+
 | Picture | What you do there |
 | --- | --- |
-| ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Your first servo](FirstServo.md) |
-| ![SWEEP with its button SWEEP](img/servo-sweep-first-rbmod.png) | **SWEEP**: the servo runs back and forth on its own. It shows whether the servo runs smoothly. Connector: servo port. [Is the servo healthy?](FirstServo.md#is-the-servo-healthy) |
+| ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Connect and test a servo](FirstServo.md) |
+| ![SWEEP with its button SWEEP](img/servo-sweep-first-rbmod.png) | **SWEEP**: the servo runs back and forth on its own. It shows whether the servo runs smoothly. Connector: servo port. [Is the servo healthy?](FirstServo.md#does-it-run-smoothly) |
 | ![TEST before its start](img/servo-test.png) | **TEST**: checks a servo at several voltages one after the other, for example after a gear change, and says whether it passed. Connector: servo port. [Automatic test](#automatic-test) |
 | ![LIMIT RUN before its start](img/servo-limrun-ready.png) | **LIMIT RUN**: finds where an installed servo hits a stop. Connector: servo port. [Installed limit](#installed-mechanical-limit) |
 | ![RUDDER with the deflection in degrees and millimeters](img/servo-rudder.png) | **RUDDER**: shows how far a control surface deflects, in degrees and in millimeters. Connector: servo port. To measure you need the angle node, see Extras. [Rudder deflection](#rudder-deflection) |

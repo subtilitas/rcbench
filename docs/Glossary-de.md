@@ -99,6 +99,42 @@ Frühere deutsche Versionen und das englische Panel zeigen andere Wörter:
 | **KEIN IOMCU** | Das Panel erreicht den zweiten Rechner im Gehäuse nicht. |
 | **Modul** | Ein kleines Zusatzgerät, das ohne Kabel mit dem Panel verbunden ist. |
 
+## Was du bei PROTOKOLL wählst
+
+Auf SETUP > OUTPUTS gibst du an, was an einem Platz steckt. Für ein normales
+Servo ist es immer SERVO PWM. Die anderen brauchst du erst später:
+
+| Eintrag | Wofür |
+| --- | --- |
+| **SERVO PWM** | Ein normales Servo. In Ruhe steht es in der Mitte. |
+| **MOTOR PWM** | Ein Motorregler mit dem üblichen Signal. In Ruhe steht das Gas auf 0. |
+| **DSHOT300**, **DSHOT600** | Ein Motorregler, der das digitale Signal DShot versteht. Die Zahl ist die Geschwindigkeit des Signals. |
+| **DSHOT300 BIDIR**, **DSHOT600 BIDIR** | Wie DSHOT, der Regler meldet dabei die Drehzahl zurück. |
+| **PPM** | 8 Kanäle nacheinander über ein einziges Kabel, für ein Gerät, das PPM liest. |
+| **S.BUS**, **S.BUS FAST** | Bis zu 8 Servos mit S.BUS an einem einzigen Platz. |
+| **AUS** | Nur ansehen, was an welchem Platz angemeldet ist. |
+
+SERVO PWM und MOTOR PWM senden denselben kurzen Impuls, 50-mal in der Sekunde. Seine
+Länge bedeutet für ein Servo etwas anderes als für einen Motorregler:
+
+| Länge des Impulses | Servo | Motorregler |
+| --- | --- | --- |
+| 1000µs | fährt an das eine Ende | Gas 0 |
+| 1500µs | fährt in die Mitte | Halbgas |
+| 2000µs | fährt an das andere Ende | Vollgas |
+
+Beim Einschalten sendet SERVO PWM 1500µs und MOTOR PWM 1000µs. **Wähle nie SERVO PWM
+für einen Motorregler:** Er bekommt sonst beim Einschalten Halbgas.
+
+Was zusammen geht:
+
+- Jeder der 4 Plätze von J2 bekommt seinen eigenen Eintrag, zum Beispiel J2-1 ein
+  Servo und J2-2 einen Motorregler.
+- J2-3 und J2-4 sind ein Paar: SERVO PWM auf dem einen und MOTOR PWM auf dem
+  anderen geht nicht. Das Panel sagt es dir dann.
+- PPM und S.BUS brauchen alle 8 Kanäle der RCbench. Die anderen Plätze von J2
+  bleiben dann ohne eigenes Signal.
+
 ## Genauer
 
 Ab hier stehen die Teile und die Fachwörter mit Bild. Welche Wörter die Texte

@@ -117,6 +117,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
       <button id="mode-example" type="button"></button>
     </div>
     <p id="about"></p>
+    <p id="mouse"></p>
     <details id="screens"><summary id="screens-title"></summary><ul id="list"></ul></details>
     <p id="perf" hidden></p>
 <!-- web_nav.py -->
@@ -155,6 +156,8 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
         "Tap it as you would tap the real one, for example SERVO and then " +
         "LIVE. Hold ARM for 2s to switch on. STOP switches everything off " +
         "at once. The page forgets your settings when it loads again.",
+      mouse: "With a mouse: scroll a list with the wheel, or drag it with " +
+        "the left button held.",
       canvas: "The panel of the RCbench", screens: "All screens",
       menu: "Menu", frame: "Frame", paint: "paint", mean: "mean of 60",
       noJs: "The simulation did not load. Load the page again.",
@@ -175,6 +178,8 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
         "und dann auf LIVE. Halte ARM 2s lang gedrückt, um einzuschalten. " +
         "STOP schaltet sofort alles aus. Beim Neuladen vergisst die Seite " +
         "deine Einstellungen.",
+      mouse: "Mit der Maus: Listen mit dem Mausrad scrollen oder mit " +
+        "gedrückter linker Taste ziehen.",
       canvas: "Das Panel der RCbench", screens: "Alle Seiten des Panels",
       menu: "Menü", frame: "Bild", paint: "Zeichnen", mean: "Mittel aus 60",
       noJs: "Die Simulation ist nicht geladen. Lade die Seite neu.",
@@ -255,6 +260,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
     $("mode-example").textContent = t.example;
     $("example").textContent = example ? t.exampleNote : t.panelNote;
     $("about").textContent = t.about;
+    $("mouse").textContent = t.mouse;
     $("screens-title").textContent = t.screens;
     $("lang-de").setAttribute("aria-pressed", String(lang === "de"));
     $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
@@ -339,6 +345,31 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
   canvas.addEventListener("pointercancel", function (e) { send(UP, e); });
   // After an UP the pointer has no contact and this does nothing.
   canvas.addEventListener("lostpointercapture", function (e) { send(UP, e); });
+  // A wheel's step in CSS pixels: a browser counts it in pixels, in lines
+  // (3 a notch) or in pages.
+  var LINE_PX = 40;
+  function wheelPx(e, page) {
+    return e.deltaY * (e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? page : 1);
+  }
+
+  // The wheel moves the list under the pointer.  Where the panel has none
+  // the web page keeps its own scroll; Ctrl with the wheel stays the
+  // browser's zoom.  A finger on the panel holds both still.
+  canvas.addEventListener("wheel", function (e) {
+    if (!ready || e.ctrlKey || e.deltaY === 0) { return; }
+    if (Object.keys(slots).length > 0) { e.preventDefault(); return; }
+    var r = canvas.getBoundingClientRect();
+    var x = Math.round((e.clientX - r.left) * W / r.width);
+    var y = Math.round((e.clientY - r.top) * H / r.height);
+    var px = wheelPx(e, r.height);
+    if (Module._sim_wheel(x, y, px * H / r.height)) {
+      e.preventDefault();
+    } else if (app.scrollHeight <= app.clientHeight) {
+      // The text beside or under the panel has the page's scroll bar, and
+      // the browser turns it only with the pointer over it.
+      $("side").scrollTop += px;
+    }
+  }, { passive: false });
   window.addEventListener("blur", releaseAll);
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   // No page scroll or zoom while a finger is on the panel.
