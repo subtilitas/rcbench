@@ -100,8 +100,8 @@ Ein Panel, das seine Einstellungen von einem älteren Image behalten hat, sagt
 es einmal im Band: `J1 und J2 zählen jetzt von links 1 bis 4. Keine Einstellung
 geändert.` Jede gespeicherte Wahl bleibt auf ihrem GPIO und zeigt den Namen
 ihrer Position. Der Hinweis gilt nach seinen 4s oder einem Tipp darauf als
-gezeigt. Beendet ihn eine Meldung, ein STOP oder ARM, kommt er wieder, sobald
-das Band frei und der Prüfstand bei SAFE mit ausgeschalteten Ausgängen ist,
+gezeigt. Beendet ihn eine Meldung, ein STOP oder ein Einschalten, kommt er wieder, sobald
+das Band frei und der Prüfstand mit SERVO, MOTOR und allen Ausgängen aus ist,
 spätestens nach dem nächsten Start. Der Schlüssel `rbmod_left` hält fest, dass der Hinweis gezeigt
 wurde; er steht in keiner Einstellungsdatei, und ein Zurücksetzen der
 Einstellungen lässt ihn stehen.
@@ -125,7 +125,7 @@ Position.
 
 | Regel | Wert |
 | --- | --- |
-| Angenommen | bei SAFE, mit dem Ausgang des PD mini und PROG 5V aus, ohne Programmer und ohne Empfängerleitung auf einem Port, ohne laufendes IOmcu-Update |
+| Angenommen | bei SERVO und MOTOR AUS, mit dem Ausgang des PD mini und PROG 5V aus, ohne Programmer und ohne Empfängerleitung auf einem Port, ohne laufendes IOmcu-Update |
 | Sonst | die Wahl ist grau, und ein Tipp nennt den Grund; der IOmcu lehnt ein Schreiben mit BUSY ab |
 | Angezeigt | die Version, die aus dem IOmcu ausgelesen wird, nicht die angetippte |
 | IOmcu | Protokoll 4.61 oder neuer ([BOARD](Link-de.md#board)). Ein älterer nummeriert seine Ports wie V2, und die Wahl ist grau |
@@ -229,50 +229,50 @@ dieser Stellen:
 | FUNC des gewählten Ports | SERVO PWM, vom Panel erbeten; die anderen drei NONE |
 | FUNC, die der IOmcu nimmt | NONE oder SERVO PWM; DShot wird mit BAD_VALUE abgelehnt |
 | FUNC beim Start des IOmcu | NONE auf jedem Port; das Panel bittet erneut um SERVO PWM |
-| Gesperrt | ARMED oder ARMED angefordert, ein Test, ein Sweep oder ein Endlagenlauf, ein Programmer, der einen Port hält |
-| J1-4 bei V2, J1-3 bei V1 | nicht angeboten, solange J2-1 einen PWM-Ausgang trägt: `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`, bei V1 mit J1-3. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, ARM ebenso |
+| Gesperrt | SERVO oder MOTOR EIN oder ein Einschalten angefordert, ein Test, ein Sweep oder ein Endlagenlauf, ein Programmer, der einen Port hält |
+| J1-4 bei V2, J1-3 bei V1 | nicht angeboten, solange J2-1 einen PWM-Ausgang trägt: `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)`, bei V1 mit J1-3. Ein Lauf auf dem schon gewählten Port wird mit demselben Text abgelehnt, SERVO EIN ebenso |
 | Puls | nur solange PROG 5V EIN zeigt. PORT-PWM EIN wird bei ausgeschaltetem PROG 5V angenommen, und OUTPUTS zeigt `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN`; AUSGANG in den Einstellungen von SERVO zeigt `PROG 5V AUS: SERVO EIN SCHALTET SIE MIT EIN`, und die Karte BEREIT eines Servotests, von RUDER AUTO und eines Endlagenlaufs zeigt `PROG 5V AUS: START SCHALTET ES EIN` |
 | Versorgung | die festen 5V von M7 an GPIO 21; die Spannungsstufen eines Servotests erreichen die Servoschienen, nicht den Port, ein Test dort wird also mit `PROG-PORTS LAUFEN MIT FESTEN 5V: KEINE STUFEN` abgelehnt |
 | Strom | INA3221 0x40 CH3 misst alle vier Ports zusammen |
 
-Ein Puls auf einem Programmierport läuft nur, solange die Bank ARMED ist.
+Ein Puls auf einem Programmierport läuft nur, solange die Bank eingeschaltet ist.
 Jeder Fehler, ein STOP und ein stiller Link schalten die Bank ab, und der
 nächste Frame des Ports ist 0 (`test_outputs_hw_ports`). Jeder Fehler, ein
 verlorener Heartbeat und ein stiller Link schalten außerdem GPIO 21 aus.
 Ein PROG 5V AUS von Hand beendet den Puls ebenso: das Panel fordert den
 Puls nur an, solange das Feld EIN zeigt.
 
-Das Panel schaltet den Puls des Ports nur bei SAFE ein, wie auf jedem
-Board; aus schaltet es ihn sofort. Ein bei ARMED eingeschaltetes PROG 5V
-lässt den Puls bis zum nächsten SAFE aus: der Endlagenlauf zeigt dann
+Das Panel schaltet den Puls des Ports nur bei SERVO und MOTOR AUS ein, wie auf jedem
+Board; aus schaltet es ihn sofort. Ein bei SERVO oder MOTOR EIN eingeschaltetes PROG 5V
+lässt den Puls bis zum nächsten Ausschalten weg: der Endlagenlauf zeigt dann
 `PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN`.
 
 PORT-PWM liegt auf OUTPUTS. Das Feld PROG 5V liegt auf SUPPLY; SERVO
-schaltet die 5V über ARM und ARM + START
+schaltet die 5V über SERVO EIN und SERVO EIN + START
 ([Das Feld PROG 5V](#das-feld-prog-5v)). Ein von SERVO eingeschaltetes
 PROG 5V bleibt von einer SERVO-Seite zur nächsten an, den Hub
 eingeschlossen. Das Verlassen von SERVO schaltet es aus, auch nach einer
 Sitzung der Servoprogrammierung, die es aus- und eingeschaltet hat.
 
 Auf LIVE, SWEEP und RUDER tragen die Zeilen PORT und PROG 5V der Karte
-BEREIT bei SAFE mit PORT-PWM oder PROG 5V aus einen grünen Pfeil: PORT
-zeigt `J1-4 PWM AUS`, PROG 5V `GEHT MIT SERVO AN`. Das 2s-Halten von ARM schaltet dann PORT-PWM EIN und PROG 5V EIN,
-wartet bis zu 1000ms auf ihre Rückmeldung, schaltet auf ARMED und wartet
-bis zu 500ms auf ARMED. Ein Schritt, der scheitert, nennt sich im
-Alarmband und schaltet alle Ausgänge aus. DISARM schaltet den Prüfstand
-auf SAFE und PROG 5V aus
-([Servo: ARM schaltet die Versorgung](Servo-de.md#arm-schaltet-die-versorgung-auf-live-sweep-und-ruder)).
+BEREIT bei SERVO AUS mit PORT-PWM oder PROG 5V aus einen grünen Pfeil: PORT
+zeigt `J1-4 PWM AUS`, PROG 5V `GEHT MIT SERVO AN`. Das 2s-Halten von SERVO EIN schaltet dann PORT-PWM EIN und PROG 5V EIN,
+wartet bis zu 1000ms auf ihre Rückmeldung, schaltet das Servosignal ein
+und wartet bis zu 500ms auf seine Bestätigung. Ein Schritt, der scheitert, nennt sich im
+Alarmband und schaltet alle Ausgänge aus. SERVO AUS schaltet das Servosignal
+und PROG 5V aus
+([Servo: SERVO EIN schaltet die Versorgung](Servo-de.md#arm-schaltet-die-versorgung-auf-live-sweep-und-ruder)).
 
 RUDER AUTO und LIMIT RUN brauchen keinen Schritt von Hand: ihr 2s
-HALTEN: ARM + START schaltet bei SAFE PORT-PWM EIN, dann PROG 5V EIN,
+HALTEN: SERVO EIN + START schaltet bei SERVO AUS PORT-PWM EIN, dann PROG 5V EIN,
 wartet bis zu 1000ms auf die Rückmeldung EIN von PROG 5V, das PWM-Bit des
-Ports (bei SAFE gesetzt) und ein INA3221-Messfenster, das nach beiden
-begann, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf.
-Der Puls läuft ab dem ARM ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints),
-[Servo: Starten](Servo-de.md#starten)). Ihre Karte BEREIT zeigt bei SAFE
+Ports (vor dem Einschalten gesetzt) und ein INA3221-Messfenster, das nach beiden
+begann, schaltet SERVO ein, wartet bis zu 500ms auf SERVO EIN und startet den Lauf.
+Der Puls läuft ab dem Einschalten ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints),
+[Servo: Starten](Servo-de.md#starten)). Ihre Karte BEREIT zeigt bei SERVO AUS
 `START SCHALTET EIN` auf den Zeilen PROG 5V und PORT-PWM. Ein
-fehlgeschlagener Schritt nennt sich im Alarmband und endet mit dem
-Prüfstand SAFE, PROG 5V aus.
+fehlgeschlagener Schritt nennt sich im Alarmband und endet mit SERVO
+AUS, PROG 5V aus.
 
 ## S.BUS-Servos an J2
 
@@ -309,7 +309,7 @@ gemessen.
 | M6, USB-C-PD-Trigger (Power Delivery) | USB-C | das Netz +15V | sein DIP-Schalter stellt 5V, 9V, 12V, 15V oder 20V |
 | M7, Buck | das Netz +15V | 5V, VCC_PROGPORT_DCDC: die Programmierports an J1 | EN an GPIO 21, mit einem Pull-down an EN |
 | M8, Buck | das Netz +15V | +5V: VBUS des Moduls und J7 | immer an |
-| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page: NETZTEIL EIN auf SUPPLY, ARM auf SERVO, das Feld der Servoversorgung auf RECEIVER ([Empfänger](Receivers-de.md#die-servoversorgung)) |
+| PD mini, an J8 | sein eigener Eingang | VCC_PDMINI: die Servoschienen A und B an J2 | die SUPPLY-Page: NETZTEIL EIN auf SUPPLY, SERVO EIN auf SERVO, das Feld der Servoversorgung auf RECEIVER ([Empfänger](Receivers-de.md#die-servoversorgung)) |
 
 M7 versorgt die Programmierports mit festen 5V, unabhängig vom PD mini.
 Während einer KST- oder Hitec-Sitzung kannst du den PD mini weiter
@@ -324,7 +324,7 @@ Spannung oder Strom an.
 Die Servoprogrammierung für KST und Hitec schaltet GPIO 21 während einer
 Sitzung über die Page PROG_SUPPLY ein und aus (Link 4.32). Manuell
 schaltest du sie im Feld PROG 5V unter LIVE auf SUPPLY oder auf RECEIVER: Halte PROG 5V EIN für 2s oder drücke
-PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SAFE und ARMED möglich, wie NETZTEIL EIN
+PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SERVO und MOTOR AUS oder EIN möglich, wie NETZTEIL EIN
 des PD mini. Das Feld nennt den Pin,
 `PROG-PORTS 5V, GPIO 21: AUS`, und zeigt das letzte Fenster von 50ms an
 0x40 CH3 mit seiner Leistung, `5.02V  0.120A  0.60W`, und rechts davon
@@ -363,8 +363,8 @@ Spannungsabfall im Kabel), warnt das Panel und lehnt ab:
 | PROG 5V EIN | Nimmt kein Halten an; das Warnband nennt den Eingang. Ein Eingang, der während der 2s Halten niedrig wird, beendet es ebenso, und der Steuer-Task lehnt ein ON ab, das ihn bei niedrigem Eingang erreicht, und schreibt nichts. |
 | Die Zeile PROG 5V der Karte BEREIT auf KST, HITEC, LIMIT RUN und RUDER AUTO, rot | `EINGANG 5.1V < 15V`; ein Tippen nennt den Eingang im Warnband. |
 | VERBINDEN auf KST und HITEC | Nimmt kein Halten an; das Warnband nennt den Eingang. Ein Eingang, der während der 2s Halten niedrig wird, beendet es ebenso. Die Sitzung bleibt in PWM, die 5V aus. |
-| ARM + START auf LIMIT RUN und RUDER AUTO | Abgelehnt mit `PROG 5V: EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`; kein Ausgang wird geschaltet. |
-| Die Schritte von ARM und ARM + START, die PROG 5V schalten, auf jeder SERVO-Ansicht | Ein Eingang, der nach dem Halten niedrig wird, bis zum und im Rücklesen, beendet sie sofort: alle Ausgänge aus, die Fehlerzeile nennt den Eingang. |
+| SERVO EIN + START auf LIMIT RUN und RUDER AUTO | Abgelehnt mit `PROG 5V: EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`; kein Ausgang wird geschaltet. |
+| Die Schritte von SERVO EIN und SERVO EIN + START, die PROG 5V schalten, auf jeder SERVO-Ansicht | Ein Eingang, der nach dem Halten niedrig wird, bis zum und im Rücklesen, beendet sie sofort: alle Ausgänge aus, die Fehlerzeile nennt den Eingang. |
 | Das VERBINDEN eines Endlagenlaufs oder von RUDER AUTO nach START | Abgelehnt, solange der Eingang niedrig ist; der Lauf endet. |
 
 Die Volt stehen in Zehnteln, abgerundet: 13,49V liest `13.4V`. Ohne
@@ -385,7 +385,7 @@ hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1))
 | der Failsafe des IOmcu, FEHLER 01 (NOT_ARMED) | `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` |
 | ein Port hält die 5V (BAD_VALUE) | `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.` |
 | keine Antwort; das OFF folgt | `PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.` |
-| über verlorene Touch-Ereignisse hinweg; der Prüfstand geht auf SAFE | `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` |
+| über verlorene Touch-Ereignisse hinweg; SERVO und MOTOR gehen aus | `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` |
 | ein Druck, solange ein Port die 5V hält oder die Page UNBEKANNT liest | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` |
 
 ### Ein 4S-LiPo als Eingang
@@ -412,10 +412,10 @@ So schließt du ihn an:
    USB-C-Eingang des Prüfstands. Die XT60-Buchse des Prüfstands ist ein
    Ausgang: Dort kommt nie ein Akku hinein.
 5. Stecke den Akku nach dem Gebrauch ab. Der Prüfstand zieht weiter Strom
-   daraus, auch bei SAFE.
+   daraus, auch wenn alles aus ist.
 
 Mit dem Wächter auf EIN liest das Panel die Spannung des Akkus alle 500ms vom
-PD mini und warnt. Es schaltet nichts ab und lehnt kein ARM ab.
+PD mini und warnt. Es schaltet nichts ab und lehnt kein Einschalten ab.
 
 | Eingang | Was das Panel zeigt |
 | --- | --- |
@@ -476,13 +476,13 @@ Aktuelle Einschränkungen:
 ### Das Feld PROG 5V
 
 Das Feld PROG 5V auf SUPPLY und auf RECEIVER schaltet die 5V von Hand: PROG 5V EIN ist ein
-Halten von 2s, PROG 5V AUS wirkt beim Aufsetzen. SERVO hat kein Feld: ARM auf LIVE,
-SWEEP und RUDER und ARM + START auf LIMIT RUN und RUDER AUTO schalten
+Halten von 2s, PROG 5V AUS wirkt beim Aufsetzen. SERVO hat kein Feld: SERVO EIN auf LIVE,
+SWEEP und RUDER und SERVO EIN + START auf LIMIT RUN und RUDER AUTO schalten
 die 5V ein, und auf KST und HITEC schaltet ein Druck auf die Zeile der
 Versorgung in der Karte BEREIT sie aus. Das Panel beurteilt das ON,
 wie es NETZTEIL EIN des PD mini beurteilt:
 
-- Es gilt bei SAFE und bei ARMED; ein Wechsel nach ARMED wird nicht verlangt.
+- Es gilt bei SERVO und MOTOR AUS oder EIN; SERVO oder MOTOR muss dafür nicht an sein.
 - Es verfällt, wenn nach dem vollendeten Halten ein STOP, ein AUS oder ein
   Touch-Verlust kam, und solange ein Port die 5V hält. Ein Fehler, ein AUS
   oder ein Neustart des Links nach Beginn des Haltens lehnt es ebenfalls
@@ -493,7 +493,7 @@ wie es NETZTEIL EIN des PD mini beurteilt:
   (die Tabelle oben). Im Failsafe des IOmcu (FEHLER 01) löst das Panel ihn
   zuerst ([Arm-Latch](Safety-de.md#arm-latch)). Ein ON ohne Antwort
   zieht ein OFF nach: der IOmcu kann es genommen haben.
-- Ein ON über verlorene Touch-Ereignisse hinweg ist ein Fehler: SAFE, die
+- Ein ON über verlorene Touch-Ereignisse hinweg ist ein Fehler: das Signal und die
   5V aus.
 - Ein Fehler, PROG 5V AUS und das Verlassen der Ansicht, deren Feld sie
   einschaltete, schreiben OFF, Letzteres auch bei einem ON unterwegs. Ein
@@ -518,7 +518,7 @@ wie es NETZTEIL EIN des PD mini beurteilt:
 
 INA3221 0x40 CH3 misst VCC_PROGPORT_DCDC, den Ausgang von M7. Das Panel
 überwacht ihn bei jedem ON, das die Page PROG_SUPPLY liest: dem des
-Felds PROG 5V, dem ON von ARM und von ARM + START und dem einer KST- oder
+Felds PROG 5V, dem ON von SERVO EIN und von SERVO EIN + START und dem einer KST- oder
 Hitec-Sitzung. Die Page muss GPIO 21 als eingeschaltet melden oder das ON
 des Panels bestätigt haben, und der Heartbeat muss laufen. Die
 Überwachung beurteilt jedes Fenster von 50ms nach seiner mittleren
@@ -551,7 +551,7 @@ meldet GPIO 21 dabei weiterhin als eingeschaltet.
 
 Beides ist ein Prüfstandsfehler:
 
-- SAFE, alle Ausgänge aus und das OFF der Page
+- SERVO und MOTOR aus, alle Ausgänge aus und das OFF der Page
   ([Sicherheit, Fehler](Safety-de.md#fehler)). Das nächste PROG 5V EIN
   schaltet EN um und hebt die Abschaltung von M7 auf.
 - Das Band, fehlt: `PROG 5V FEHLT: 3.1V NACH 200ms. VERSORGUNGSSPANNUNG PRÜFEN`;
@@ -608,7 +608,7 @@ Aktuelle Einschränkungen:
 
 ![SUPPLY auf dem Carrier](img/de/supply-rbmod.png)
 
-![LIVE auf dem Carrier: PORT und PROG 5V mit grünem Pfeil, ARM schaltet sie ein](img/de/servo-rbmod.png)
+![LIVE auf dem Carrier: PORT und PROG 5V mit grünem Pfeil, SERVO EIN schaltet sie ein](img/de/servo-rbmod.png)
 
 ![Der KST-Programmer hält die 5V](img/de/servo-kst-rbmod.png)
 
@@ -737,8 +737,8 @@ nötig.
 | X oder das HOME-Schild | Die Frage schließt und kommt beim nächsten Start des Panels wieder. |
 
 - Das Image ist Teil der Panel-Firmware: Der Schritt braucht kein WLAN, kein
-  Release von GitHub und keine SD-Karte. Er ist grau, solange der Prüfstand
-  nicht SAFE ist, der Netzteilausgang an ist, das WLAN des Panels an ist oder
+  Release von GitHub und keine SD-Karte. Er ist grau, solange SERVO oder
+  MOTOR EIN ist, der Netzteilausgang an ist, das WLAN des Panels an ist oder
   das Panel installiert, und nennt den Grund.
 - Ist ein neueres Panel-Release bekannt, kommt zuerst Schritt 1 PANEL. Seine
   Karte sagt `Danach installiert Schritt 2 IOMCU das Carrier-Image. SCHRITT
@@ -752,7 +752,7 @@ nötig.
   löst nie eine Frage aus, ebenso einer, der kein Update über CAN annimmt:
   Lade dort `rcbench-iomcu-rbmod-install.uf2` über USB.
 - Die Frage öffnet im Menü (OVERVIEW), 3s nach dieser Prüfung. Sie wartet,
-  solange der Prüfstand oder das Servo Modul ARMED ist, ein Ausgang, ein Lauf
+  solange SERVO, MOTOR oder das Modulsignal EIN ist, ein Ausgang, ein Lauf
   oder eine Sitzung an ist, ein Update läuft, ein STOP gesetzt ist oder
   ein FAULT oder ein Alarm ansteht, und bis 1s lang niemand das Panel berührt
   hat. In den ersten 700ms sind ihre Tasten grau und nehmen nichts an. Kommt
@@ -761,7 +761,7 @@ nötig.
   wieder. Mit gespeichertem NEIN kommt eine mit ERNEUT FRAGEN geöffnete Frage
   nicht wieder: Tippe noch einmal auf ERNEUT FRAGEN.
   FAULT 01 (LINK SILENT) allein hält sie nicht zurück: Der IOmcu meldet ihn
-  nach einem Neustart des Panels bis zum nächsten ARM.
+  nach einem Neustart des Panels bis zum nächsten Einschalten.
 - Band und STOP wirken, während die Frage offen ist. Die Frage sendet nichts
   an den IOmcu, treibt keinen Pin und schaltet keinen Ausgang.
 - Das Angebot des generischen Images wartet, bis die Frage beantwortet oder
@@ -804,7 +804,7 @@ Ohne Antwort bietet das Panel das Image an, wenn beide Teile antworten:
   denselben oder einen anderen Build fand. Das Angebot ist das normale IOmcu-Angebot mit dem
   Image des Carriers: Das Band nennt das Image, der Schritt IOMCU von
   UPDATES nennt den Grund, und 2s Halten installiert es mit denselben
-  Sperren (SAFE, Netzteilausgang aus, WLAN aus, keine Panel-Installation)
+  Sperren (SERVO und MOTOR AUS, Netzteilausgang aus, WLAN aus, keine Panel-Installation)
   ([Bildschirme: IOmcu-Update](Screens-setup-de.md#iomcu-update)). Der Panel-Build
   enthält das Image nur, wenn er `rcbench-iomcu-rbmod` einbettet
   (RCBENCH_IOMCU_RBMOD_BIN); jeder Release-Panel-Build tut das.

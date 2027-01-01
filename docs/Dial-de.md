@@ -124,7 +124,7 @@ Diode, nicht den Akku.
 
 EMPTY zeigt 6s lang `AKKU LEER`, dann schaltet sich der K518 selbst aus
 ([Den K518 ausschalten](#den-k518-ausschalten)). Die Verbindung bricht ab, und
-die Verlustregel des Panels schaltet einen Prüfstand auf ARMED auf SAFE
+die Verlustregel des Panels schaltet SERVO oder MOTOR aus
 ([Sicherheit](#sicherheit)). Der Akku auf den Faces zeigt einen Anteil,
 linear von 3.300mV (0%) bis 4.200mV (100%). Kein Ladestatus-Pin ist
 bekannt, also setzt STATUS nie CHARGING.
@@ -142,9 +142,9 @@ BLE-Namen und der Firmware-Version steht bis zum ersten Face. Eine
 aus dem PSRAM, etwa 13ms auf der Leitung bei 40MHz.
 
 ![Das Start-Face des K518](img/de/dial-k518-boot.png)
-![MOTOR & ESC auf dem K518, ARMED](img/de/dial-k518-motor-armed.png)
-![MOTOR & ESC auf dem K518, SAFE](img/de/dial-k518-motor-safe.png)
-![SERVO LIVE auf dem K518, ARMED](img/de/dial-k518-servo-live.png)
+![MOTOR & ESC auf dem K518, MOTOR EIN](img/de/dial-k518-motor-armed.png)
+![MOTOR & ESC auf dem K518, MOTOR AUS](img/de/dial-k518-motor-safe.png)
+![SERVO LIVE auf dem K518, SERVO EIN](img/de/dial-k518-servo-live.png)
 ![eine Liste auf dem K518](img/de/dial-k518-navigation.png)
 ![ein Wert beim Setzen auf dem K518](img/de/dial-k518-value-set.png)
 ![LINK LOST auf dem K518](img/de/dial-k518-link-lost.png)
@@ -199,8 +199,8 @@ Auf MOTOR & ESC geht PRESS schon beim Berühren hinaus, nicht beim Abheben:
 Weder eine Bewegung noch eine verlorene Berührung nimmt seine 0% zurück
 ([Sicherheit](#sicherheit)).
 
-HOLD schaltet auf MOTOR & ESC und SERVO LIVE auf SAFE; das tut also auch
-eine Hand, die bei ARMED 1s ruhig auf dem Glas liegt. EVENT trägt den
+HOLD schaltet auf MOTOR & ESC MOTOR aus und auf SERVO LIVE SERVO aus; das tut also auch
+eine Hand, die bei SERVO oder MOTOR EIN 1s ruhig auf dem Glas liegt. EVENT trägt den
 Berührungspunkt von 0-359 auf 0-239 skaliert. Die Update-Frage lautet
 `TIPPEN: ANNEHMEN`, die Ausschalt-Wahl `TIPPEN: WÄHLEN`.
 
@@ -233,18 +233,18 @@ Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal HOLD, ein
 Abheben gibt nichts.
 
 Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
-schaltet nichts am Knopf einen Prüfstand auf ARMED auf SAFE. Also geht der
+schaltet nichts am Knopf SERVO oder MOTOR aus. Also geht der
 Knopf mit ihm aus. Eine Lücke sind 5 fehlgeschlagene Lesungen in Folge, bis
 zur nächsten gelungenen:
 
 | Touch-Controller | Der K518 |
 | --- | --- |
 | eine Lücke von 500ms | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu, danach alle 1.000ms, solange die Lücke dauert |
-| eine Lücke von 600ms oder eine zweite Lücke innerhalb von 3.000ms, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
+| eine Lücke von 600ms oder eine zweite Lücke innerhalb von 3.000ms, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet SERVO oder MOTOR 1.000ms nach dem letzten EVENT aus ([Sicherheit](#sicherheit)) |
 | 1.000ms ohne Lücke, frühestens 1.200ms nach dem Ausgehen des Knopfs | der Knopf arbeitet wieder, ohne neue Verbindung |
 
 Die 1.200ms sind länger als die 1.000ms des Panels, also schaltet jedes
-solche Schweigen den Prüfstand auf SAFE. Weniger als 5 fehlgeschlagene
+solche Schweigen SERVO und MOTOR aus. Weniger als 5 fehlgeschlagene
 Lesungen in Folge lassen den Knopf an.
 
 ![der Touch-Controller antwortet nicht auf dem K518](img/de/dial-k518-touch-silent.png)
@@ -347,31 +347,31 @@ Tippen, also nimmt er nie ein Update an.
 Das Dial ist kein Sicherheitsgerät. Diese Regeln gehören dem Panel, und
 das Panel wendet sie an ([Das Panel](#das-panel)):
 
-- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM, NETZTEIL EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
+- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
   nur am Panel.
 - Der Link ist relativ: Jedes EVENT trägt den Rastungszähler des Dial, nie
   einen Wert. Das erste Paket nach einem Connect, ein Paket mehr als 300ms
   nach dem vorigen und ein Sprung um mehr als 16 Rastungen bewegen nichts.
-- Ein Dial, das im Zustand ARMED verloren geht, ist ein Fehler: 1.000ms ohne
-  Paket oder der Disconnect schalten den Prüfstand SAFE und alle Ausgänge
-  ab. 500ms ohne Paket sind DEGRADED, ein Hinweis. Eine Verbindung, die noch
+- Ein Dial, das bei SERVO oder MOTOR EIN verloren geht, ist ein Fehler: 1.000ms ohne
+  Paket oder der Disconnect schalten SERVO, MOTOR und alle Ausgänge
+  aus. 500ms ohne Paket sind DEGRADED, ein Hinweis. Eine Verbindung, die noch
   kein EVENT gesendet hat, während das Panel den Dienst sucht, ist kein
   Verlust.
 - Der Verlust gilt in beide Richtungen. Bleiben die Pakete des Panels aus,
   zeigt das Dial nach 500ms VERBINDUNG VERLOREN und sendet ab dann kein EVENT
-  mehr. Das Panel sieht LOST 1.000ms nach dem letzten EVENT, und ein
-  Prüfstand im Zustand ARMED geht auf SAFE. Nach weiteren 500ms beendet das
+  mehr. Das Panel sieht LOST 1.000ms nach dem letzten EVENT, und SERVO
+  oder MOTOR geht aus. Nach weiteren 500ms beendet das
   Dial den Link und sendet nichts mehr, bis es wieder verbunden ist und das
   erste Paket des Panels kam.
-- Die Bildschirmtaste im Zustand ARMED: Auf MOTOR & ESC geht das Gas beim
+- Die Bildschirmtaste bei SERVO oder MOTOR EIN: Auf MOTOR & ESC geht das Gas beim
   Drücken oder Berühren auf 0%, nicht beim Loslassen. Ein Finger, der
   abrutscht oder den das Glas des K518 verliert, nimmt das nicht zurück. Auf
   SERVO ist ein Loslassen vor 1s ZENTRIEREN: Es bewegt das Servo und ist kein
-  Stopp. Ein Halten von 1s macht auf beiden DISARM.
+  Stopp. Ein Halten von 1s schaltet auf beiden aus.
 - Das Dial sendet diese 0% auch, solange die Pakete des Panels ihm den
-  Bildschirm oder ARMED noch nicht genannt haben. Auf MOTOR & ESC bei SAFE
-  sendet es sie beim Drücken, sobald es während des Drückens ARMED liest und
-  beim Loslassen; bei SAFE bewirken sie am Panel nichts.
+  Bildschirm oder den Zustand EIN noch nicht genannt haben. Auf MOTOR & ESC bei MOTOR
+  AUS sendet es sie beim Drücken, sobald es während des Drückens EIN liest und
+  beim Loslassen; bei MOTOR AUS bewirken sie am Panel nichts.
 - 0% oder ein HOLD bleibt im Dial, bis ein EVENT es mitgenommen hat: Ein
   voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
   es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
@@ -379,17 +379,17 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   dieses PRESS nur als die 0%, nie als ZENTRIEREN, SELECT oder Antwort, auch wenn
   es den Bildschirm gewechselt hat und das SCREEN dazu noch auf dem Weg zum
   Dial ist. Ein Panel bis v0.24.1-rc7 nimmt es als PRESS auf seinem neuen
-  Bildschirm. Nach 1.000ms ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
+  Bildschirm. Nach 1.000ms ohne EVENT hat das Panel SERVO oder MOTOR ausgeschaltet.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
   LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der
-  Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält, und nimmt ein
-  ARM zurück, das unterwegs ist.
-- Kein BLE-Scan im Zustand ARMED: Die Funkzeit eines Scans würde dem Link
+  Lauf SERVO für seine Programmiersitzung AUS hält, und nimmt ein
+  Einschalten zurück, das unterwegs ist.
+- Kein BLE-Scan bei SERVO oder MOTOR EIN: Die Funkzeit eines Scans würde dem Link
   fehlen, der den Knopf trägt. Die Regel gilt für den Scan des Dial, der
-  Module und der IMU. Ein Scan, der beim Schalten auf ARMED läuft, wird
+  Module und der IMU. Ein Scan, der beim Einschalten läuft, wird
   beendet.
-- Navigation nur bei SAFE: Ein SELECT ist ein Tippen von einem Frame, es
-  vollendet also kein 2s-Halten, und bei ARMED bewegt das Dial keinen Fokus
+- Navigation nur bei SERVO und MOTOR AUS: Ein SELECT ist ein Tippen von einem Frame, es
+  vollendet also kein 2s-Halten, und bei SERVO oder MOTOR EIN bewegt das Dial keinen Fokus
   weg von dem Ausgang, den es treibt
   ([Navigation und SET](#navigation-und-set)).
 
@@ -507,8 +507,8 @@ erst ab, wenn die Taste oben ist.
 
 | Die Bildschirmtaste | Was folgt |
 | --- | --- |
-| auf MOTOR & ESC gedrückt | PRESS an das Panel: 0% bei ARMED ([Sicherheit](#sicherheit)) |
-| vor 1.000ms losgelassen | PRESS an das Panel; auf MOTOR & ESC bei ARMED nicht noch einmal |
+| auf MOTOR & ESC gedrückt | PRESS an das Panel: 0% bei MOTOR EIN ([Sicherheit](#sicherheit)) |
+| vor 1.000ms losgelassen | PRESS an das Panel; auf MOTOR & ESC bei MOTOR EIN nicht noch einmal |
 | 1.000ms gehalten | HOLD an das Panel, einmal, wie bei jedem Halten |
 | 5.000ms gehalten | ein Piepton mit 600Hz für 150ms; das Face blinkt rot, 500ms rot und 500ms dunkel: `JETZT LOSLASSEN: AUSSCHALTEN` und `WEITER HALTEN: PANEL VERGESSEN`, rot mit sechs roten Ringen am Rand, dann weiß über der matten Spur der Ringe |
 | ab 5.000ms und vor 10.000ms losgelassen | die Wahl: `AN LASSEN` über `AUS`, der Fokus auf `AN LASSEN` |
@@ -543,7 +543,7 @@ Dial startet, behält sein gebundenes Panel und sendet Advertising. Der Dreh
 bewegt am Panel nichts, und der Druck oder der Finger des Starts ist keine
 Eingabe, bis er oben ist. Das M5Stack Dial hat keinen Schalter für die
 USB-Versorgung: An einem Ladegerät bleibt es an, und die 120s beginnen neu.
-Ein Prüfstand, der beim Verlust auf ARMED war, ist 119s davor SAFE
+War beim Verlust SERVO oder MOTOR EIN, sind beide 119s davor AUS
 ([Sicherheit](#sicherheit)).
 
 ### Während der Warnung und der Wahl
@@ -577,7 +577,7 @@ das Dial Schritt 4: Läuft auf einem verbundenen Dial eine andere Version
 und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-setup-de.md#die-schritte)).
 
-1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
+1. Das Dial ist gebunden und verbunden, SERVO und MOTOR sind AUS. Die Zeile
    zeigt `Dial: 0.24.0. Release: 0.24.1.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
@@ -632,7 +632,7 @@ USB mit einem Release geflasht wird, das das Update trägt.
 
 Das Update braucht kein USB und kein Werkzeug. Der Knopf steuert das Panel
 vom Halten an nicht, bis sich der Link wieder verbindet; diese Lücke ist
-kein Verlustfehler, denn der Prüfstand ist SAFE, und ARM wird abgelehnt,
+kein Verlustfehler, denn SERVO und MOTOR sind AUS, und das Einschalten wird abgelehnt,
 solange das Update läuft. Das Dial hält seinen Link, solange eine
 Übertragung läuft: Das Trennen nach 500ms ohne Paket des Panels wartet.
 
@@ -678,13 +678,13 @@ Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 Dial suchen öffnet SEARCH ([Bildschirme](Screens-setup-de.md#wireless-search))
 und sucht 10.000ms nach bis zu 8 Geräten, die den dialknob-Dienst senden,
 das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
-Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche
+Sekunden. Ist SERVO oder MOTOR EIN oder wartet ein Einschalten, wird die Suche
 abgelehnt, und das Band zeigt
 `KEINE DIAL-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; bevor Bluetooth LE
 läuft, zeigt es `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet
-in jedem Fall, mit der letzten Liste. Eine bei SAFE gestartete Suche endet
-beim Schalten auf ARMED, und SEARCH und Dial suchen zeigen
-`DURCH ARM BEENDET`. Gebundenes Dial öffnet SEARCH mit der Liste der
+in jedem Fall, mit der letzten Liste. Eine vorher gestartete Suche endet
+beim Einschalten, und SEARCH und Dial suchen zeigen
+`SUCHE ABGEBROCHEN`. Gebundenes Dial öffnet SEARCH mit der Liste der
 letzten Suche, ohne Suche, oder mit dem Grund, warum es keins listet:
 `NOCH KEINE SUCHE: AKTUALISIEREN ANTIPPEN`, `KEINS GEFUNDEN`.
 AKTUALISIEREN auf SEARCH startet eine neue Suche mit denselben
@@ -711,8 +711,8 @@ Verbindung endet, das Panel behält eine leere Adresse und einen leeren
 Namen in SETUP und fordert Speichern an, und es verbindet sich bis zur
 nächsten Bindung mit keinem Dial. Die Konsole schreibt
 `dial: unbound <Adresse>`. Ein Dial, das beim Lösen UP oder DEGRADED ist,
-ist sofort verloren, und bei ARMED ist dieser Verlust ein Fehler: SAFE,
-jeder Ausgang aus.
+ist sofort verloren, und bei SERVO oder MOTOR EIN ist dieser Verlust ein
+Fehler: das Signal und jeder Ausgang aus.
 
 Der Connect nach dem Binden startet sofort, wenn die Central frei ist. Eine
 IMU oder ein Modul, EIN und an ein Gerät außer Reichweite gebunden, hält
@@ -742,16 +742,16 @@ gelesen ist, werden EVENTs ebenfalls verworfen. Ein INFO, das sich nicht
 lesen oder dekodieren lässt, ist ein fehlgeschlagener GATT-Schritt: Der
 Link endet, und das Panel verbindet sich nach 1.000ms erneut. Rastungen und
 PRESS erreichen den Bildschirm nur, solange der Link `VERBUNDEN` oder
-`GESTÖRT` ist; ein HOLD, der nur auf SAFE schaltet, in jedem Zustand.
+`GESTÖRT` ist; ein HOLD, der nur ausschaltet, in jedem Zustand.
 
 Die Verlustregel läuft auf der eigenen Uhr des Panels, nicht auf dem
 Supervision Timeout:
 
-| Zeit ohne EVENT | Zustand | Bei SAFE | Bei ARMED oder wartendem Arm |
+| Zeit ohne EVENT | Zustand | Bei SERVO und MOTOR AUS | Bei SERVO oder MOTOR EIN oder wartendem Einschalten |
 | --- | --- | --- | --- |
 | 0 bis 499ms | `VERBUNDEN` | | |
 | 500 bis 999ms | `GESTÖRT` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` | Band: `500ms NICHTS VOM DIAL: HOLE ES NÄHER` |
-| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER` | ein Fehler: SAFE, alle Ausgänge aus, Band: `DIAL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN` |
+| 1.000ms, oder der Disconnect | `DIAL VERLOREN` | Band: `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER` | ein Fehler: das Signal und alle Ausgänge aus, Band: `DIAL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN` |
 
 Die Uhr startet mit dem ersten EVENT einer Verbindung; eine Verbindung,
 die noch keins gesendet hat, während das Panel den Dienst sucht, ist also
@@ -762,29 +762,29 @@ Link ohne Fehler.
 
 Eine Rastung am Dial nimmt den Weg des eigenen Knopfs des Panels, mit
 denselben Regeln: relativ, durch denselben Drehungs-Tracker, nichts bewegt
-sich, solange der Prüfstand SAFE ist, und Drehungen bei SAFE werden nicht
-für das ARM aufgehoben. Auf MOTOR & ESC verstellt eine Rastung das Gas um
+sich, solange SERVO und MOTOR AUS sind, und Drehungen in dieser Zeit werden nicht
+für das Einschalten aufgehoben. Auf MOTOR & ESC verstellt eine Rastung das Gas um
 den Gas-Schritt, auf SERVO LIVE das Horn um den Servo-Schritt. Die
 Bildschirme aus [Navigation und SET](#navigation-und-set) nehmen die Drehung
 als Schritt des Fokus; alle anderen nehmen keine an.
 
-| Geste | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, oder ein anderer Bildschirm |
+| Geste | MOTOR & ESC, MOTOR EIN | SERVO LIVE, SERVO EIN | SERVO und MOTOR AUS, oder ein anderer Bildschirm |
 | --- | --- | --- | --- |
 | PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | ZENTRIEREN | nichts |
-| HOLD: Bildschirmtaste 1.000ms gedrückt | DISARM | DISARM; eine laufende Folge ARM + START endet mit allen Ausgängen aus, auch vor ARMED | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
+| HOLD: Bildschirmtaste 1.000ms gedrückt | MOTOR aus | SERVO aus; eine laufende Folge SERVO EIN + START endet mit allen Ausgängen aus, auch bevor das Signal an ist | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
 
-Auf MOTOR & ESC schaltet ein HOLD auch DISARM, solange ein ARM unterwegs
+Auf MOTOR & ESC schaltet ein HOLD auch aus, solange ein Einschalten unterwegs
 ist, angefragt und noch nicht bestätigt, und beendet einen ESC-STICK-Lauf
-wie ABBRECHEN, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
+wie ABBRECHEN, auch während MOTOR einschaltet: Nach einem HOLD geht MOTOR nie an.
 Ein HOLD und die 0% des Gases wirken in jedem Frame, auch bei offener
 Hilfeblase; ZENTRIEREN nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
 Hilfeblase offen. Die gehaltenen Zustände von Taste und Touch im EVENT werden nie als
 Druck oder Berührung gelesen, eine am Dial gehaltene Taste ist also kein
-Halten am Panel: ARM und jedes andere 2s-Halten bleiben beim Panel.
+Halten am Panel: SERVO EIN, MOTOR EIN und jedes andere 2s-Halten bleiben beim Panel.
 
 ### Navigation und SET
 
-Solange das Dial verbunden und der Prüfstand SAFE ist, navigiert es diese
+Solange das Dial verbunden und SERVO und MOTOR AUS sind, navigiert es diese
 Bildschirme:
 
 | Bildschirm | Einträge, in Drehrichtung |
@@ -808,19 +808,19 @@ Das Panel zeichnet einen 2px-Rahmen in der Akzentfarbe um den Eintrag im
 Fokus. Der Rahmen hebt die Pixel darunter je Framebuffer auf und setzt sie
 zurück, wenn er weiterzieht: Eine Rastung zeichnet die zwei Rahmen neu,
 nie den Bildschirm. Kein Rahmen erscheint und das Dial nimmt nicht am
-Bildschirm teil, solange das Dial OFF oder nicht verbunden ist, der
-Prüfstand ARMED ist, die Bildschirmhilfe oder das Screenshot-Popup offen
+Bildschirm teil, solange das Dial OFF oder nicht verbunden ist, SERVO
+oder MOTOR EIN ist, die Bildschirmhilfe oder das Screenshot-Popup offen
 ist oder die Texttastatur offen ist.
 
 Ein SELECT ist ein Tippen: ein DOWN und ein UP in der Mitte des Eintrags im
 selben Frame. Die Zeile im Fokus rollt zuerst ins Bild, auch wenn ein Finger
 die Liste seitdem gerollt hat; ein Punkt neben dem Eintrag oder außer Sicht
 wird nie getippt, und der Druck tut dann nichts. Ein 2s-Halten am Panel braucht den Kontakt 2s lang über
-Frames, also wird vom Dial aus kein Halten vollendet: ARM, Spannung EIN,
+Frames, also wird vom Dial aus kein Halten vollendet: SERVO EIN, MOTOR EIN, Spannung EIN,
 n WERTE SCHREIBEN und das Löschen bleiben beim Panel. Ein SELECT auf eine
 Halte-Taste wie ALLE LÖSCHEN auf OUTPUTS zeigt den Hinweis, den das Panel bei
 jedem Tippen zeigt. Auf den Kacheln von SERVO beendet ein HOLD zuerst eine
-laufende Folge ARM + START, wie auf jedem SERVO-Bildschirm; BACK folgt nur,
+laufende Folge SERVO EIN + START, wie auf jedem SERVO-Bildschirm; BACK folgt nur,
 wo es nichts gestoppt hat.
 
 SET:
@@ -844,7 +844,7 @@ Dimmen nach: Eine Drehung, ein PRESS oder ein HOLD des Dial weckt ein
 gedimmtes Panel und startet seine Minuten neu, wie eine Berührung. Auf
 einem gedimmten Panel mit ruhendem Prüfstand tut die Eingabe, die es
 geweckt hat, sonst nichts: Sie öffnet, bewegt und stellt nichts ein. Auf
-einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder ZENTRIEREN auf einem ARMED-Prüfstand wird also nie verschluckt, und ein HOLD
+einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder ZENTRIEREN bei SERVO oder MOTOR EIN wird also nie verschluckt, und ein HOLD
 auf MOTOR & ESC oder einem SERVO-Bildschirm wirkt immer.
 
 Das Dial zeigt das NAV-Face, solange es den Fokus bewegt, mit dem Namen des
@@ -930,7 +930,7 @@ Jedes Face hat dieselbe Ausstattung:
 | Element | Wo | Was |
 | --- | --- | --- |
 | Titel-Tag | mittlere Zeile 42, 20px hoch | der Name des Panel-Bildschirms im Font 8x16 auf dem Akzent, im Font 6x12, wenn 8x16 Radius 101 verlassen würde (12 bis 14 Zellen); gedimmt, solange der Link verloren ist; ein Titel, der auch in 6x12 nicht passt, wird gekürzt |
-| Zustandspille | mittlere Zeile 66, 19px hoch | `SAFE` in einer dunklen Mulde mit dünnem Rand, oder `ARMED` auf dem roten Grund der Leiste des Panels, mit der Laufuhr (`0:42`, ab 1h `1h05`) auf MOTOR & ESC; im Font 10x20, im Font 8x16, wenn die Symbole daneben Radius 101 verlassen würden; keine, bis nach dem Verbinden STATE oder LIVE gekommen ist |
+| Zustandspille | mittlere Zeile 66, 19px hoch | `SIGNAL AUS` in einer dunklen Mulde mit dünnem Rand, oder `SIGNAL EIN` auf dem roten Grund der Leiste des Panels, auf MOTOR & ESC `EIN` mit der Laufuhr (`EIN 0:42`, ab 1h `EIN 1h05`); im Font 10x20, im Font 8x16, wenn die Symbole daneben Radius 101 verlassen würden; keine, bis nach dem Verbinden STATE oder LIVE gekommen ist |
 | Link-Balken | 6px links der Pille | 4 Balken, 3px breit: 4 ab -60dBm, 3 ab -70dBm, 2 ab -80dBm, darunter 1; gelb, solange das Panel den Link als DEGRADED markiert; keine ohne Verbindung |
 | Akku | 6px rechts der Pille | 18 x 9px, gefüllt von 3.300 bis 4.200mV; ein Strich, solange der Messwert unbekannt ist; `USB` an seiner Stelle, solange der Messwert unbekannt ist und ein USB-Host den Port liest, wo die Zeile Platz hat |
 | Hinweise | mittlere Zeilen 183 und 197, ab Zeile 176, unter den unteren Zellen | was Drücken und Halten hier tun, im Font 8x16 |
@@ -948,19 +948,19 @@ Zelle und abseits jedes anderen Strings.
 
 ### Die Messwerte: MOTOR & ESC und SERVO
 
-![MOTOR & ESC, ARMED](img/de/dial-motor-armed.png)
-![MOTOR & ESC, SAFE](img/de/dial-motor-safe.png)
-![SERVO, ARMED](img/de/dial-servo-live.png)
+![MOTOR & ESC, MOTOR EIN](img/de/dial-motor-armed.png)
+![MOTOR & ESC, MOTOR AUS](img/de/dial-motor-safe.png)
+![SERVO, SERVO EIN](img/de/dial-servo-live.png)
 
 Sechs Messwerte in drei Reihen von zwei gleichen Zellen von 78 x 31px, die
 Spalten bei x 76 und 164, die Reihen bei y 100, 133 und 166, jede Zelle
 innerhalb von Radius 100. Eine Zelle enthält den Namen des Messwerts im Font
 8x16, gedimmt, darunter den Wert im Font 10x20 mit seiner Einheit im Font
 8x16, beide in der Farbe des Messwerts. Ein Messwert ohne sein Gültig-Bit
-zeigt `--`. Solange der Prüfstand SAFE ist, stehen die Werte in halber
+zeigt `--`. Solange SERVO und MOTOR AUS sind, stehen die Werte in halber
 Stärke, und die erste Hinweiszeile lautet `PANEL: EINSCHALTEN` in Gelb.
 
-| Face | Messwerte, in Reihenfolge | Hinweise bei ARMED |
+| Face | Messwerte, in Reihenfolge | Hinweise bei SERVO oder MOTOR EIN |
 | --- | --- | --- |
 | MOTOR & ESC | Gas, Drehzahl, Spannung, Strom, Leistung, ESC-Temperatur | `DRÜCKEN: 0%`, `HALTEN: AUS` |
 | SERVO | Soll-Winkel, gemessener Winkel, Puls, Spannung, Strom und Leistung der Schiene | `DRÜCKEN: MITTE`, `HALTEN: AUS` |
@@ -1022,8 +1022,8 @@ Hinweise im SET-Modus: `DRÜCKEN: BEHALTEN`, `HALTEN: ZURÜCK`; davor:
 500ms ohne Paket vom Panel, nachdem auf dieser Verbindung eines kam, sendet
 das Dial kein EVENT und kein Keepalive mehr. Die Uhr des Panels zählt ab dem
 letzten EVENT: Das Panel sieht DEGRADED 500ms und LOST 1.000ms nach dem
-letzten EVENT und schaltet einen Prüfstand im Zustand ARMED bei LOST auf
-SAFE. Ab diesen 500ms zeigt das Face `VERBINDUNG VERLOREN`,
+letzten EVENT und schaltet SERVO oder MOTOR bei LOST
+aus. Ab diesen 500ms zeigt das Face `VERBINDUNG VERLOREN`,
 `KEINE DREHUNG GESENDET`, `SERVO, MOTOR GEHEN AUS` und `PANEL: EINSCHALTEN` in
 einem gestrichelten roten Rand, der Titel gedimmt. Das Dial beendet den
 Link 500ms später; dann zeigt das Face `VERBINDUNG VERLOREN`,
@@ -1037,7 +1037,7 @@ Ohne gebundenes Panel zeigt es `OHNE PANEL`, seinen Namen und seine Adresse,
 wo es am Panel gebunden wird (`AM PANEL`, `SETUP > WIRELESS`,
 `SCAN, DIAL WÄHLEN`) und `BEREIT ZUM SCAN`. Auf einem Bildschirm, auf dem
 der Knopf nichts tut, und auf HOME ohne Listenzeilen zeigt es den Titel,
-SAFE oder ARMED und `DREHEN BEWEGT HIER NICHTS`.
+`SIGNAL AUS` oder `SIGNAL EIN` und `DREHEN BEWEGT HIER NICHTS`.
 
 Die eigenen Worte der Faces folgen der Sprache des Panels, Englisch oder
 Deutsch, aus dem SCREEN-Paket; vor dem ersten SCREEN die letzte Sprache, die
@@ -1118,7 +1118,7 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
   [Navigation und SET](#navigation-und-set). Auf LOGS, FILES, WI-FI,
   UPDATES, IMU, der Rasteransicht von OUTPUTS, den Programmern (KST, Hitec,
   ESC) und den eigenen Listen und Reitern der Prüfstandsbildschirme bewegt
-  es keinen Fokus; ein HOLD tut dort auf einem SAFE-Prüfstand nichts.
+  es keinen Fokus; ein HOLD tut dort bei SERVO und MOTOR AUS nichts.
 - Eine Liste nimmt den Fokus für 64 Einträge, ZURÜCKSETZEN und SPEICHERN darunter; die
   letzten Zeilen einer längeren Liste erreicht das Dial nicht.
 - Ein Pixel, das der Bildschirm unter dem Rahmen genau in der Farbe des
@@ -1187,7 +1187,7 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
 - Mit Schiebeschalter EIN zieht ein K518, den `AUS` schlafen gelegt hat,
   weiter Strom aus dem Akku, der Teiler allein etwa 190µA.
 - Eine Hand, die 1s ruhig auf dem Glas liegt, sendet HOLD, und das
-  schaltet einen Prüfstand auf ARMED auf MOTOR & ESC und SERVO LIVE auf SAFE.
+  schaltet auf MOTOR & ESC MOTOR und auf SERVO LIVE SERVO aus.
 - Die Board-Revision, V1.0 oder V2.0, liest die Firmware nicht; der
   zweite Versuch des DRV2605 mit GPIO38 auf high deckt den Enable von V1.0
   ab.

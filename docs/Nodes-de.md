@@ -28,8 +28,8 @@ Steckern.
 Das machst du einmal je Modul. Danach findet das Panel es von selbst wieder.
 
 1. Schalte die RCbench und das Modul ein. Ein kleines Modul ohne Bildschirm weckst
-   du mit seiner Taste RESET. Oben auf dem Panel steht SAFE
-   (Ruhezustand, kein Signal).
+   du mit seiner Taste RESET. Oben auf dem Panel steht SICHER
+   (alles ist aus).
 2. Tippe im Menü auf SETUP, dann auf WIRELESS.
 3. Tippe links auf den Namen des Moduls, zum Beispiel LEISTUNGSMODUL.
 4. Stelle die oberste Zeile mit `>` auf EIN. Warte, bis links nicht länger
@@ -68,8 +68,8 @@ demselben Akku.
    Panel die Messwerte des Moduls. Hat deine Messplatine XT90-Stecker, stelle
    Modul-Shunt auf 500. Tippe auf SPEICHERN.
 5. Öffne im Menü MOTOR & ESC. Rechts stehen SPANN., STROM und LEIST.
-6. Halte ARM (einschalten) 2s und gib langsam Gas. Strom und Leistung steigen.
-7. Tippe auf DISARM (ausschalten).
+6. Halte MOTOR EIN 2s und gib langsam Gas. Strom und Leistung steigen.
+7. Tippe auf MOTOR AUS.
 
 Wie du den Motorregler selbst anschließt, steht unter
 [Motor & ESC](Screens-bench-de.md#motor--esc).
@@ -764,7 +764,7 @@ Die Aus-Schreibvorgänge sind ARM 0 und THROTTLE 0 auf CONTROL, RAIL 0 und
 PORT_WANT 0 auf POWER und OUTPUT 0 auf SUPPLY. Sie sind ab dem Start
 fällig und nach jeder Zeile unten, die sie nennt. Ein laufender Austausch
 wird für sie aufgegeben, so folgen sie innerhalb der Leitungszeit eines
-Austauschs. CLEAR und der Frame, der auf ARMED schaltet, werden ebenso
+Austauschs. CLEAR und der Frame, der einschaltet, werden ebenso
 aufgegeben, vor dem Senden oder während sie warten, sobald ein SAFE, ein
 STOP oder ein Verlust angenommen ist, und ebenso ein CONTROL-Schreiben,
 dessen ARM vom geltenden abweicht. CONTROL ist sofort fällig, solange das
@@ -781,22 +781,22 @@ nächsten Pumpe hinaus.
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
 | STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gesetzt als STOP |
-| 150ms kein THROTTLE im Zustand ARMED | THROTTLE 0 wird geschrieben; ARMED bleibt bis zu den 300ms |
-| 1000ms keine Antwort des Core2350B | IOMCU LOST: SAFE, die Flanken enden, die Aus-Schreibvorgänge für seine Rückkehr fällig, IDENTITY wird neu gelesen |
+| 150ms kein THROTTLE bei Signal EIN | THROTTLE 0 wird geschrieben; das Signal bleibt EIN bis zu den 300ms |
+| 1000ms keine Antwort des Core2350B | IOMCU LOST: Signal aus, die Flanken enden, die Aus-Schreibvorgänge für seine Rückkehr fällig, IDENTITY wird neu gelesen |
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
-| der Core2350B lehnt das ARM von CONTROL im Zustand ARMED ab | SAFE, die Aus-Schreibvorgänge |
+| der Core2350B lehnt das ARM von CONTROL bei Signal EIN ab | Signal aus, die Aus-Schreibvorgänge |
 
-Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Moduls oder von
+Ein ARM wird nach dem 2s-Halten auf der Einschaltkarte des Moduls oder von
 einem gebundenen Central bei APP MODE ein
-([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
+([Die Einschaltkarte](Nodes-servo-de.md#die-einschaltkarte)) angenommen mit einer Verbindung, einem KEEPALIVE
 in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3 oder 4
-antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED
+antwortet, und beantworteten Aus-Schreibvorgängen. Das Einschalten
 folgt dem des Panels
-([Das erste Schalten auf ARMED nach einem Stopp](Safety-de.md#das-erste-schalten-auf-armed-nach-einem-stopp)):
+([Das erste Einschalten nach einem Stopp](Safety-de.md#das-erste-einschalten-nach-einem-stopp)):
 die Flanken setzen wieder ein, das Modul wartet 100ms, liest dann alle
 50ms STATUS, bis der Heartbeat-Fehler gelöscht ist, und schreibt CLEAR
 (0x5AFE) und danach ARM. Eine Leitung, der 300ms nach dem ARM noch nicht
-vertraut wird, beendet das Schalten: SAFE.
+vertraut wird, beendet das Einschalten: Das Signal bleibt AUS.
 
 Die Writes des Panels und den Zustands-Frame des Moduls beschreibt
 [Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel), den
@@ -921,9 +921,9 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   nach einem gescheiterten Verbindungsaufbau im Backoff des Hubs. Hält
   der Connect eines anderen Clients den Hub, wartet der Connect des
   Moduls in der Warteschlange des Hubs und folgt nach höchstens einem
-  Versuch jedes anderen Clients, je 5000ms. Eine Suche bei ARMED wird
+  Versuch jedes anderen Clients, je 5000ms. Eine Suche bei SERVO oder MOTOR EIN wird
   abgelehnt, und eine laufende Suche endet beim
-  Schalten auf ARMED.
+  Einschalten.
 - **Ablehnungen.** Tippen auf MODUL SUCHEN oder AKTUALISIEREN während
   einer Suche zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s` und
   startet keine. BINDEN während einer Suche, oder nachdem sich die Liste
@@ -935,7 +935,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   weil sich die Liste änderte,
   `MODUL NICHT GEBUNDEN, LISTE GEÄNDERT: WÄHLE ES ERNEUT`, und die Konsole
   schreibt `node: bind of n refused` (`bal:` beim Auswuchtmodul). Eine
-  Suche, abgelehnt, während ein ARM wartet, zeigt den ARMED-Text, eine,
+  Suche, abgelehnt, während ein Einschalten wartet, zeigt den Text für SERVO oder MOTOR EIN, eine,
   abgelehnt, während eine andere läuft,
   `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`, und die Konsole schreibt
   `scan refused`.
@@ -958,7 +958,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   Das Ende der Verbindung ist kein LOST. UPDATES liest für das Modul
   keine Platine bis zum nächsten INFO eines gebundenen Moduls. Die Konsole schreibt
   `node: unbound <Adresse>` (`bal:` beim Auswuchtmodul) und
-  `unbind refused: no node bound`, wenn nichts gebunden war. ARMED lehnt
+  `unbind refused: no node bound`, wenn nichts gebunden war. SERVO oder MOTOR EIN lehnt
   es nicht ab: Ein Lauf, der auf das Leistungsmodul zählt, bekommt danach
   keinen Messwert und endet als Fehler, sobald der Ausfall 300ms
   übersteigt, wie bei einer verlorenen Verbindung. Die Messwerte des
@@ -972,16 +972,16 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   STREAM; die Akkuzeile liest es.
 - **Der Shunt.** Nach INFO auf jeder Verbindung und jeder Änderung von
   MODUL-SHUNT schreibt das Panel SHUNT, wenn INFO einen anderen nennt,
-  nach einem ausstehenden RUN-Write, nie bei ARMED, und liest INFO bei
-  SAFE neu; ein Timeout liest INFO und schreibt erneut. ATT-Fehler 0x13
+  nach einem ausstehenden RUN-Write, nie bei SERVO oder MOTOR EIN, und liest INFO bei
+  SERVO und MOTOR AUS neu; ein Timeout liest INFO und schreibt erneut. ATT-Fehler 0x13
   gibt `LEISTUNGSMODUL NIMMT KEINEN SHUNT: FIRMWARE AKTUALISIEREN`. Ein
   Modul, das CONFIG nimmt, bekommt den Write erst nach seinem CONFIG, und
   die letzte Änderung beider Enden gewinnt
   ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)).
 - **Die eigenen Einstellungen des Moduls.** Nach INFO schreibt das Panel
-  CONFIG; MODULNAME und INA228-ADRESSE schreiben NAME und I228 bei SAFE
+  CONFIG; MODULNAME und INA228-ADRESSE schreiben NAME und I228 bei SERVO und MOTOR AUS
   ([Nodes-setup](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)).
-- **Der RUN-Marker.** Bei jedem Schalten auf ARMED schreibt das Panel RUN
+- **Der RUN-Marker.** Bei jedem Einschalten von SERVO oder MOTOR schreibt das Panel RUN
   mit dem Tag des Laufs, 1 bis 255, auf CONTROL. Eine Verbindung, die dann
   nicht steht, bekommt den Write, wenn sie innerhalb des Laufs wiederkommt.
   Eine Verbindung, die innerhalb des Laufs zu einem Modul wiederkommt,
@@ -989,7 +989,7 @@ Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
   Modul, bekommt den Write noch einmal.
 
 INA228-QUELLE (WIRED, NODE, SERVO MODUL; Vorgabe WIRED) legt fest, wessen
-INA228 MOTOR & ESC speist; SERVO MODUL ist der des Servo Moduls ([Bildschirme](Screens-setup-de.md#sensors-die-strommonitore)). Sie ändert sich nur bei SAFE: bei ARMED hat ihre Zeile keine
+INA228 MOTOR & ESC speist; SERVO MODUL ist der des Servo Moduls ([Bildschirme](Screens-setup-de.md#sensors-die-strommonitore)). Sie ändert sich nur bei SERVO und MOTOR AUS: bei SERVO oder MOTOR EIN hat ihre Zeile keine
 Tasten, ein Druck darauf zeigt `Nur bei SERVO und MOTOR AUS` auf dem Band, und
 `settings_set()` und Zurücksetzen lassen sie stehen
 (`settings_safe_only()`), ebenso MODUL-SHUNT. Mit NODE nach jedem Lesen
@@ -999,24 +999,24 @@ der BENCH-Page des IOmcu:
 | --- | --- |
 | Spannung, Strom, Leistung | der Mittelwert der Fenster mit INA228 online seit dem letzten Lesen, alle 50ms; die Werte des letzten Fensters, wenn keines kam; keiner, sobald das letzte älter als 300ms ist |
 | ein begrenzter Strom | ein Fenster, dessen Stromsamples alle an einem Ende lagen, liest dieses Ende, den Vollausschlag bei ADCRANGE und Shunt aus INFO (819,2A beim MATEK in ADCRANGE 0), als begrenzt markiert; ein Fenster mit einigen begrenzten Samples liest den Mittelwert der übrigen, als begrenzt markiert |
-| niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Schalten auf ARMED: die Extremwerte der Fenster und die RUN-Extremwerte des Moduls unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
-| Ladung, Energie | Differenzen der 40-Bit-Akkumulatoren mit CHARGE_OK und ENERGY_OK, ab dem letzten Paket vor dem Schalten auf ARMED, bis zu 500ms davor; ein Wechsel der Epoche oder ein Fallen von ENERGY addiert die neuen Zählwerte ab 0 (`rcnode_acc_restarted()`); die Schritte werden mit `ina228_charge_uc()` und `ina228_energy_mj()` zu µC und mJ |
+| niedrigste Spannung, höchster Strom, höchste Leistung | seit dem Einschalten: die Extremwerte der Fenster und die RUN-Extremwerte des Moduls unter dem Tag des Laufs, die auch Fenster enthalten, die der Funk verloren hat |
+| Ladung, Energie | Differenzen der 40-Bit-Akkumulatoren mit CHARGE_OK und ENERGY_OK, ab dem letzten Paket vor dem Einschalten, bis zu 500ms davor; ein Wechsel der Epoche oder ein Fallen von ENERGY addiert die neuen Zählwerte ab 0 (`rcnode_acc_restarted()`); die Schritte werden mit `ina228_charge_uc()` und `ina228_energy_mj()` zu µC und mJ |
 | die Telemetrie des ESC | Spannung und Strom der BENCH-Page selbst, die die des ESC sind, solange der INA228 des IOmcu nicht die Quelle ist, werden zu den Werten des ESC |
 
-Ein Lauf ohne Akkumulatorpaket in den 500ms vor dem Schalten auf ARMED hat
+Ein Lauf ohne Akkumulatorpaket in den 500ms vor dem Einschalten hat
 keine Summen vom Modul: das Panel zählt Ladung und Energie aus den
 Messwerten. Summen, die älter als 1500ms sind, verlieren ihre Markierung,
 und das Panel zählt aus den Messwerten, solange sie fehlen.
 
-**Das Schalten auf ARMED.** Mit NODE wird ein ARM von MOTOR & ESC oder ESC
+**Das Einschalten.** Mit NODE wird das Einschalten von MOTOR & ESC oder ESC
 STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
 oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` Kann das
 Modul seinen Shunt oder die Adresse seines INA228 nicht lesen ([Ein Shunt oder
 eine Adresse, die nicht lesbar
 sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)),
-zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
-(`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
-sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
+zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Ablehnungen des Einschaltens des Panels
+(`cmd_judge()`), jeder Weg, der das Gas einschaltet, trifft auf
+sie. Das Einschalten von SERVO und OUTPUTS liest keinen INA228 und werden für das
 Modul nicht abgelehnt.
 
 **Aussetzer.** Ein Lauf zählt auf das Modul, wenn er BENCH liest, MOTOR &
@@ -1026,7 +1026,7 @@ Aussetzer, datiert ab dem letzten Messwert, nicht vor dem Beginn des
 Laufs; der nächste Messwert schließt ihn. Die Regel ist die jedes
 Messsensors (`servo_gap.h`): ein Aussetzer bis 300ms wird überbrückt,
 einmal in 10s; ein längerer oder ein zweiter, der innerhalb von 10s nach
-dem Beginn des ersten beginnt, ist ein Fehler: SAFE und alle Ausgänge aus,
+dem Beginn des ersten beginnt, ist ein Fehler: das Signal und alle Ausgänge aus,
 mit
 `LEISTUNGSMODUL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN`
 im Band. Bei WIRED beendet die Verbindung des Moduls nichts.
@@ -1338,7 +1338,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 | Befehl | Wirkung |
 | --- | --- |
 | `srv` | die Zeile oben, die IDENTITY, die Seiten POWER und SUPPLY wie zuletzt gelesen, die Zähler |
-| `srv ka on`, `srv ka off` | ein KEEPALIVE alle 50ms von der Konsole und eine Verbindung, wie von einem verbundenen Panel: der Heartbeat läuft ohne Panel; off wirkt wie eine Bluetooth-LE-Trennung. Es schaltet nichts auf ARMED und nichts ein |
+| `srv ka on`, `srv ka off` | ein KEEPALIVE alle 50ms von der Konsole und eine Verbindung, wie von einem verbundenen Panel: der Heartbeat läuft ohne Panel; off wirkt wie eine Bluetooth-LE-Trennung. Es schaltet kein Signal und nichts anderes ein |
 | `srv stop` | STOP, wie das des Panels |
 
 ## Aktuelle Einschränkungen
@@ -1350,8 +1350,8 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - Das Servo Modul nimmt kein Firmware-Update über Bluetooth LE an und
   aktualisiert den Core2350B nicht: Der Tunnel sperrt die Update-Pages für
   Schreibzugriffe. Ein THROTTLE nimmt es als SRV_THR von jedem Central an,
-  dessen Verbindung eine Haltung auf der ARM- oder ANNEHMEN-Karte des Moduls
-  vollzogen hat, solange das Modul ARMED ist und das Throttle zu seinen
+  dessen Verbindung eine Haltung auf der Einschalt- oder ANNEHMEN-Karte des Moduls
+  vollzogen hat, solange das Modulsignal EIN ist und das Throttle zu seinen
   Rollen gehört ([Gas eines Centrals](Nodes-servo-de.md#gas-eines-centrals)).
 
 - Das Panel verbindet sich mit dem Leistungsmodul und mit dem

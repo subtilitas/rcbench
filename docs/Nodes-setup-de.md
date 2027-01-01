@@ -519,7 +519,7 @@ den Watchdog und ein Brownout führen keinen Handler aus: Der Streifen
 bleibt, wie er war, bis zum Bild ganz aus beim nächsten Start.
 
 **Der Prüfstand.** Der Streifen ist kein Ausgang des Prüfstands. Er bleibt
-wie eingestellt, während ein Panel verbunden und ARMED ist, und hat keinen
+wie eingestellt, während ein Panel verbunden und SERVO oder MOTOR EIN ist, und hat keinen
 Teil am STOP (Entscheidung D15).
 
 **Konsole.** `strip` gibt den Zustand des Streifens aus; `strip white`
@@ -576,9 +576,9 @@ LEISTUNGSMODUL oder AUSWUCHTMODUL
 
 ![Die Namenstastatur am Panel](img/de/setup-wireless-pnode-name.png)
 
-Keine Moduleinstellung ändert sich, solange der Prüfstand ARMED ist oder
-ein Wechsel zu ARMED wartet: Die Zeilen zeigen `Nur bei SERVO und MOTOR AUS`,
-ein Druck zeigt `KEINE MODULEINSTELLUNG BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`, und ein bei SAFE erbetener Schreibzugriff wartet auf SAFE. Ein
+Keine Moduleinstellung ändert sich, solange SERVO oder MOTOR EIN ist oder
+ein Einschalten wartet: Die Zeilen zeigen `Nur bei SERVO und MOTOR AUS`,
+ein Druck zeigt `KEINE MODULEINSTELLUNG BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`, und ein vorher erbetener Schreibzugriff wartet, bis beide AUS sind. Ein
 nicht verbundenes Modul zeigt `MODUL NICHT VERBUNDEN, EINSTELLUNGEN GESPERRT: SCHALTE ES EIN`; ein Modul aus der Zeit vor diesen Einstellungen
 zeigt `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE
 AKTUALISIEREN` (`MODUL NIMMT KEINEN NAMEN: FIRMWARE AKTUALISIEREN` beim
@@ -589,7 +589,7 @@ die beim Abriss der Verbindung wartet oder unterwegs ist, geht auf der
 nächsten Verbindung nicht erneut: Das Band zeigt `VERBINDUNG GETRENNT, EINSTELLUNG NICHT GESCHRIEBEN: SETZE SIE NEU`.
 
 Gebundenes Modul zeigt den Namen des Moduls. Das Panel hält ihn bei
-SAFE im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so zeigt er
+SERVO und MOTOR AUS im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so zeigt er
 sich auch, solange das Modul fehlt. Ein Modul mit Namen wirbt mit ihm als
 vollständigem Namen, so listet WIRELESS SEARCH es mit Namen (`XT90
 MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
@@ -612,9 +612,9 @@ dieselben Rollen):
 | C6-1.47 (4), [eingestellt](Nodes-de.md#das-eingestellte-c6-147-modul) | 7, ältere Releases | LEISTUNGSMODUL, WINKELMODUL |
 
 - Tippen ohne Liste nennt den Grund auf dem Band: `MODUL NICHT VERBUNDEN, EINSTELLUNGEN GESPERRT: SCHALTE ES EIN`, `ALTE FIRMWARE` für
-  ein Modul, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES MODULS KENNT NUR EINE ROLLE: NICHTS ZU WÄHLEN`. Bei ARMED ist die Zeile gesperrt, wie die
+  ein Modul, dessen CONFIG keine Image-Art nennt, `DIE FIRMWARE DIESES MODULS KENNT NUR EINE ROLLE: NICHTS ZU WÄHLEN`. Bei SERVO oder MOTOR EIN ist die Zeile gesperrt, wie die
   übrigen Moduleinstellungen.
-- Die Wahl einer anderen Rolle schreibt ROLE (0x0C) bei SAFE. Das Band
+- Die Wahl einer anderen Rolle schreibt ROLE (0x0C) bei SERVO und MOTOR AUS. Das Band
   zeigt `DAS MODUL STARTET ALS AUSWUCHTMODUL NEU UND WECHSELT DORTHIN`.
   Das Modul hält die Rolle im NVS und startet etwa 200ms nach dem
   Schreiben in ihr neu.
@@ -625,8 +625,8 @@ dieselben Rollen):
   zieht das Panel das Modul um: Der Eintrag der neuen Rolle übernimmt
   seine Adresse und seinen eigenen Namen und schaltet EIN, der alte Eintrag
   löst die Bindung, beides wird gespeichert, und das Band zeigt `DAS
-  MODUL STEHT JETZT UNTER AUSWUCHTMODUL`. Bei ARMED und solange ein
-  Wechsel zu ARMED wartet, wartet der Umzug.
+  MODUL STEHT JETZT UNTER AUSWUCHTMODUL`. Bei SERVO oder MOTOR EIN
+  und solange ein Einschalten wartet, wartet der Umzug.
 - Ein Modul behält seine Rolle, solange ein Akku am XT60 des
   Leistungsmoduls hängt oder ein Firmware-Update läuft. Das sagt es nur an
   seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
@@ -684,15 +684,15 @@ einen neuen Wert für die Zeile lässt sie, wie sie ist.
 
 ![Adresse und Shunt sind nicht lesbar](img/de/node-setup-not-readable.png)
 
-Ein Panel schreibt seinen eigenen MODUL-SHUNT von selbst zum Modul, sobald der
-Prüfstand SAFE ist, wie bei jedem Shunt, der abweicht. Die Adresse wartet auf
+Ein Panel schreibt seinen eigenen MODUL-SHUNT von selbst zum Modul, sobald SERVO
+und MOTOR AUS sind, wie bei jedem Shunt, der abweicht. Die Adresse wartet auf
 eine Hand: INA228-Adresse des Moduls am Panel, wo der erste Schritt `AUTO`
 gibt, oder das SETUP des Moduls. Das Panel zeigt so lange
-`MODULWERT NICHT LESBAR` und lehnt ein ARM ab, das BENCH liest; INA228 am
+`MODULWERT NICHT LESBAR` und lehnt ein Einschalten ab, das BENCH liest; INA228 am
 Modul nennt, was von beiden fehlt, und fehlt allein der Shunt, zeigt und
-schaltet die Adresse wie sonst ([Das Schalten auf ARMED](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
+schaltet die Adresse wie sonst ([Das Einschalten](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
 Text gebaut wurde, zeigt `KEIN INA228 AM MODUL` und keinen Messwert und lehnt
-das ARM auch ab. Startet ein Modul in einem Lauf ohne einen solchen Wert neu,
+das Einschalten auch ab. Startet ein Modul in einem Lauf ohne einen solchen Wert neu,
 endet der Lauf wie bei einer Lücke von mehr als 300ms.
 
 ## Der Shunt im Gleichschritt
@@ -730,11 +730,11 @@ Moduls kurz vor einer Verbindung gegen einen Panel-Wert aus einer früheren
 Sitzung, und ein MODUL-SHUNT, der nach der Änderung am Modul geändert
 wurde, gewinnt gegen sie.
 
-Nichts davon läuft, solange der Prüfstand ARMED ist oder ein Wechsel zu
-ARMED wartet; es läuft beim nächsten SAFE. Die Übernahme in MODUL-SHUNT
+Nichts davon läuft, solange SERVO oder MOTOR EIN ist oder ein Einschalten
+wartet; es läuft nach dem nächsten Ausschalten. Die Übernahme in MODUL-SHUNT
 fordert ein Speichern an. Das Messbild eines Laufs liest den
 Shunt aus INFO: Das erneute Lesen von INFO nach jedem SHUNT wartet, solange
-der Prüfstand ARMED ist oder der Lauf des Messbilds läuft.
+SERVO oder MOTOR EIN ist oder der Lauf des Messbilds läuft.
 
 **Ein CONFIG, das nicht kommt.** Das Panel fragt CONFIG ein zweites Mal,
 wenn innerhalb von 2000ms (`NCL_WAIT_MS`) nach der Antwort auf die erste
@@ -762,7 +762,7 @@ MESSBEREICH AM MODUL im Eintrag LEISTUNGSMODUL des Panels wählt den
 ADCRANGE des INA228. Das Modul behält ihn (NVS-Namespace `node`,
 Schlüssel `range`) über Neustarts; ein gespeicherter Wert außer 0, 1 und 2
 gilt als AUTO. Das Panel zeigt die Wahl des Moduls aus CONFIG und
-schreibt RANGE bei jedem Schritt bei SAFE. Das SETUP des Moduls zeigt sie
+schreibt RANGE bei jedem Schritt, wenn SERVO und MOTOR AUS sind. Das SETUP des Moduls zeigt sie
 als INA228-MESSBEREICH auf Seite 2; SPEICHERN dort speichert sie unter
 demselben Schlüssel, und das nächste CONFIG bringt sie zum Panel.
 
@@ -811,7 +811,7 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
   Kein Prüfstand liest ein Modul, dessen Einstellungen gerade geändert
   werden. Ein Panel, das sich später verbindet, beendet ein offenes SETUP
   nicht.
-- Das Panel schreibt bei ARMED keine Moduleinstellung und übernimmt
+- Das Panel schreibt bei SERVO oder MOTOR EIN keine Moduleinstellung und übernimmt
   keine.
 - Der I2C-SCAN beschreibt kein Register: Seine einzigen Datenbytes sind
   die 1-Byte-Registerzeiger 3Eh und 3Fh an antwortenden Adressen von 0x40
