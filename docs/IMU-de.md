@@ -106,9 +106,9 @@ Suche, die auf Bluetooth LE wartet, endet ohne Scan, wenn der Start in
 
 Solange SERVO oder MOTOR EIN ist, starten Sensor suchen, AKTUALISIEREN von
 SEARCH und IMU SUCHEN auf SERVO keinen Scan, und das Band zeigt `KEINE
-IMU-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`. Dasselbe gilt, solange
-ein
-Einschalten wartet: vom Ende des Haltens, bis der IOmcu zum ersten Mal EIN meldet öffnet SEARCH, kein Scan läuft, und das Band zeigt denselben Text. Ein Scan, der beim Einschalten
+IMU-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`. Dasselbe gilt, solange ein
+Einschalten wartet: Vom Ende des Haltens, bis der IOmcu zum ersten Mal EIN
+meldet, öffnet SEARCH, kein Scan läuft, und das Band zeigt denselben Text. Ein Scan, der beim Einschalten
 läuft, wird beendet; die Liste behält, was er bis dahin gehört hat. Die
 Scans des Dial und der Module folgen derselben Regel
 ([Dial](Dial-de.md)).

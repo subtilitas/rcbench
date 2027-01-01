@@ -1092,7 +1092,7 @@ angenommenes ARM zählt überall auf dieser Seite wie ein auf der Karte
 gehaltenes ARM: es nimmt die Verbindung an, beendet STOP oder
 PANEL LOST und lässt EIN, Lesen, Abos und die Blockierregel des Centrals
 durch. Ein KEEPALIVE beendet nie ein Halten: nach jedem STOP schaltet das
-gebundene Central mit seinem eigenen SRV_ARM wieder ein, den die App
+gebundene Central mit seinem eigenen SRV_ARM wieder ein, das die App
 erst nach 2s Halten auf ihrem eigenen Bildschirm sendet. Die Flags 0x0200
 (gebunden) und 0x0400 (APP MODE) des Frames sagen einem Central, welchen
 der beiden Wege sein ARM nimmt.

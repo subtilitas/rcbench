@@ -228,12 +228,12 @@ einem Alarm abgelehnt:
 
 | Anforderung | Alarm |
 | --- | --- |
-| ARM | `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
+| SERVO EIN, MOTOR EIN | `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 | NETZTEIL EIN von SUPPLY | `Netzteil bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 | PROG 5V EIN | `PROG 5V bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 | Start einer Programmierung: KST CONNECT, Hitec öffnen, ESC über die Signalleitung öffnen und betreten | `Programmierung nicht gestartet: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 
-AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+Jedes AUS, auch SERVO AUS und MOTOR AUS, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
 Kein Update startet, solange eine Programmierung einen Port belegt: Das
 Halten ist grau mit `C6-Update erst ohne Programmierung: Tippe dort auf VERLASSEN, bei ESC WIRE auf PIN ZURÜCK.`. Start einer Programmierung und
 Halten des Updates im selben 5-ms-Durchlauf der Control-Task starten nie
@@ -245,7 +245,7 @@ Port als belegt meldet. Die Dauer eines Updates ist nicht gemessen.
 Die anderen Updates lehnen dieselben drei Einschaltungen und Starts ab,
 solange sie laufen: das Update des IOmcu und das Update des Dial oder
 eines Moduls vom Halten bis zu seinem Ende. Der
-Alarm nennt das laufende Update, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`. ARM meldet
+Alarm nennt das laufende Update, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`. SERVO EIN und MOTOR EIN melden
 `Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder, für das Dial und jedes Modul,
 `Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.`. Auch während des Updates
 des IOmcu startet das WLAN nicht.

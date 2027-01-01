@@ -200,7 +200,7 @@ Seiten. `zurück` ist grün, sobald ein Frame zurückkam. `BUS OFF` heißt,
 dass das Panel keine Frames sendet.
 
 Halte die Taste am unteren Rand zwei Sekunden lang, um die Seite zu
-verlassen. Geste und Überblendung entsprechen ARM. Die Haltebedingung soll verhindern, dass eine kurze Berührung,
+verlassen. Geste und Überblendung entsprechen SERVO EIN und MOTOR EIN. Die Haltebedingung soll verhindern, dass eine kurze Berührung,
 etwa durch einen Ärmel, den Fehlerbildschirm schließt.
 
 Ein stiller Bus, auf dem kein IOmcu eine der beiden Statusanfragen

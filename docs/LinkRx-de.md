@@ -682,7 +682,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   und alle 500ms. Steht in einem Paar die höhere Grenze zuerst, nimmt das Panel
   es wie der IOmcu, von der niedrigeren zur höheren. Eine Page ist eine Lesung
   von 32 Registern, 10 CAN-Frames (Controller Area Network), 1,55ms. Ein Puls steht nur im Zustand `LIVE` bei
-  ARMED von RECEIVER aus; was die Liste sonst zeigt, steht in
+  SERVO EIN von RECEIVER aus; was die Liste sonst zeigt, steht in
   [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen).
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
   Control-Tasks, gleich nach dem Arming-Dienst und vor den Statuslesungen der
@@ -730,7 +730,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   (`AUTO FAND NICHTS: WÄHLE BUS`). Solange die Anfrage steht, steht die Suche auf ihrem
   Fund still (`rx_auto_pass_on()`); das Ende der Anfrage lässt die Leitung also, wie sie
   ist.
-- Ein Tipp auf DURCHLEITUNG, den der Bildschirm ablehnt (der Prüfstand ARMED,
+- Ein Tipp auf DURCHLEITUNG, den der Bildschirm ablehnt (SERVO oder MOTOR EIN,
   ein Bus, den der IOmcu nicht decodiert, PPM bei einem IOmcu vor 4.58, CRSF bei einem vor 4.60, AUTO
   ohne gefundenen Bus), wird
   zusätzlich als EIN gesendet, und das Link-Modul beendet es im selben Durchlauf

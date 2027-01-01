@@ -1014,9 +1014,9 @@ oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Geht nicht an: Leis
 Modul seinen Shunt oder die Adresse seines INA228 nicht lesen ([Ein Shunt oder
 eine Adresse, die nicht lesbar
 sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)),
-zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Ablehnungen des Einschaltens des Panels
+zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Ablehnungen, mit denen das Panel nicht einschaltet
 (`cmd_judge()`), jeder Weg, der das Gas einschaltet, trifft auf
-sie. Das Einschalten von SERVO und OUTPUTS liest keinen INA228 und werden für das
+sie. Das Einschalten von SERVO und OUTPUTS liest keinen INA228 und wird für das
 Modul nicht abgelehnt.
 
 **Aussetzer.** Ein Lauf zählt auf das Modul, wenn er BENCH liest, MOTOR &

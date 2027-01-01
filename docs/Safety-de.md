@@ -236,22 +236,23 @@ wenn einer der beiden ausfällt.
 | Messgerät oder Netzteil eines Laufs fällt aus (`0.2s kein INA3221-Fenster` und die anderen Fehler in [Servo, Was einen Lauf beendet](Servo-de.md#was-einen-lauf-beendet)) | aus | keine offen: bei einem Lauf ist SERVO EIN | aus | der SERVO-Bildschirm |
 | Der Ausgangsencoder AS5600 eines Laufs, ab dem Start in Gebrauch, antwortet länger als 300ms nicht, oder erneut weniger als 10s nach dem Beginn des letzten Ausfalls (`AS5600 antwortet nicht`, `AS5600 2x in 10s ausgefallen`); mit WINKELQUELLE IMU dieselben Lücken der Messwerte der IMU (`IMU antwortet nicht`, `IMU 2x in 10s ausgefallen`), mit WINKELQUELLE NODE die des Winkelmoduls (`NODE antwortet nicht`, `NODE 2x in 10s ausgefallen`); eine kürzere, seltenere Lücke beendet den Lauf nicht ([Servo, Der Ausgangsencoder](Servo-de.md#der-ausgangsencoder)) | aus | keine offen: bei einer Sitzung sind SERVO und MOTOR schon AUS | aus | der SERVO-Bildschirm |
 | Eine Sitzung, die der Link oder der Heartbeat abbricht | wie in den Zeilen oben | Transaktion abgebrochen | aus, nach einem Frame auf der Leitung, höchstens 12ms | der IOmcu |
-| Ein Schreiben auf die Karte scheitert während eines Laufs, oder das letzte Festschreiben oder Schließen des Lauf-Logs oder der CSV-Datei (comma-separated values) des automatischen Tests danach, einmal je Lauf || aus || die Versorgung des Ports aus, nach einem laufenden Schreiben ([unten](#die-versorgung-eines-programmierports)) | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel (`card_faults_follow()`), der IOmcu für das Schreiben |
-| Die Abschaltschwelle des Panels für das Netzteil (ÜBERSTROM oder ÜBERSPANNUNG auf SUPPLY) || aus || die Versorgung des Ports aus, nach einem laufenden Schreiben | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel, der IOmcu für das Schreiben |
-| Ein INA3221-Kanal über seiner Grenze || aus || die Versorgung des Ports aus, nach einem laufenden Schreiben | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel, beim Lesen von `OVER` alle 200ms, mit einer Konsolenzeile je Kanal ([Bildschirme](Screens-setup-de.md#sensors-die-ina3221-bausteine)); der IOmcu für das Schreiben |
-| Die 5V der Programmierports auf dem Carrier fehlen oder fallen unter einem ON aus, dem des Panels oder einer Sitzung: kein INA3221-Fenster mit 4750mV oder mehr bis 200ms nach dem ON, oder 2 neue Fenster unter 3000mV 500ms oder mehr danach ([Carrier, PROG 5V fehlt oder ausgefallen](Carrier-de.md#prog-5v-fehlt-oder-ausgefallen)) || aus || die 5V der Sitzung aus, nach einem laufenden Schreiben; unter einer Sitzung wartet der Befund auf ein Lesen der Page, das GPIO 21 noch als ein liest | aus | das Panel, mit einer Warnung und einer Konsolenzeile; der IOmcu für das OFF von PROG_SUPPLY |
+| Ein Schreiben auf die Karte scheitert während eines Laufs, oder das letzte Festschreiben oder Schließen des Lauf-Logs oder der CSV-Datei (comma-separated values) des automatischen Tests danach, einmal je Lauf | aus | die Versorgung des Ports aus, nach einem laufenden Schreiben ([unten](#die-versorgung-eines-programmierports)) | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel (`card_faults_follow()`), der IOmcu für das Schreiben |
+| Die Abschaltschwelle des Panels für das Netzteil (ÜBERSTROM oder ÜBERSPANNUNG auf SUPPLY) | aus | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel, der IOmcu für das Schreiben |
+| Ein INA3221-Kanal über seiner Grenze | aus | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus; die eines Ports nach seinem Schreiben, höchstens 10000ms | das Panel, beim Lesen von `OVER` alle 200ms, mit einer Konsolenzeile je Kanal ([Bildschirme](Screens-setup-de.md#sensors-die-ina3221-bausteine)); der IOmcu für das Schreiben |
+| Die 5V der Programmierports auf dem Carrier fehlen oder fallen unter einem ON aus, dem des Panels oder einer Sitzung: kein INA3221-Fenster mit 4750mV oder mehr bis 200ms nach dem ON, oder 2 neue Fenster unter 3000mV 500ms oder mehr danach ([Carrier, PROG 5V fehlt oder ausgefallen](Carrier-de.md#prog-5v-fehlt-oder-ausgefallen)) | aus | die 5V der Sitzung aus, nach einem laufenden Schreiben; unter einer Sitzung wartet der Befund auf ein Lesen der Page, das GPIO 21 noch als ein liest | aus | das Panel, mit einer Warnung und einer Konsolenzeile; der IOmcu für das OFF von PROG_SUPPLY |
 | Eine Stromgrenze eines Laufs: Blockierschwelle, Konstantstrom, 3,0A, 1,0A für 400ms | aus | keine offen: bei einer Suche ist SERVO EIN | aus | der SERVO-Bildschirm |
 | Ein Schritt der Startfolge von SERVO scheitert auf LIVE, SWEEP, RUDER oder RUDER AUTO: PORT-PWM, PROG 5V oder der PD mini ohne Rückmeldung in 1000ms, SERVO nicht EIN in 500ms, ein Tippen auf das Halten, ein STOP ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints)) | aus | keine offen: Einschalten ist gesperrt, solange eine Sitzung einen Port hält | aus; PROG 5V ebenfalls aus | der SERVO-Bildschirm (`svs_all_off()`) |
-| Der eigene Schutz des PD mini, sein absinkender Eingang, keine Antwort, kein Messwert, ein abgewiesenes oder losgelassenes ON, ein Ausgang oder Sollwert, der nicht übernommen wird, ein ON über verlorene Touch-Ereignisse hinweg || aus || die Versorgung des Ports aus, nach einem laufenden Schreiben | aus, wo er sich schalten lässt: der Schutz des Moduls und ein absinkender Eingang sofort, auch während eines Schreibens; der Rest nach dem Schreiben eines Ports, höchstens 10000ms | der Treiber des IOmcu für den Ausgang, das Panel für SERVO und MOTOR |
+| Der eigene Schutz des PD mini, sein absinkender Eingang, keine Antwort, kein Messwert, ein abgewiesenes oder losgelassenes ON, ein Ausgang oder Sollwert, der nicht übernommen wird, ein ON über verlorene Touch-Ereignisse hinweg | aus | die Versorgung des Ports aus, nach einem laufenden Schreiben | aus, wo er sich schalten lässt: der Schutz des Moduls und ein absinkender Eingang sofort, auch während eines Schreibens; der Rest nach dem Schreiben eines Ports, höchstens 10000ms | der Treiber des IOmcu für den Ausgang, das Panel für SERVO und MOTOR |
 | Ein KST- oder Hitec-Vorgang endet in einer Störung des Servos oder der Leitung (`kst_link_outcome_fault()`, `hitec_prog_ses_fault()`), oder die ESC_WIRE-Page meldet `FAULT` oder erreicht `NOT_BACK` (`page_req_faults()`) | schon aus: eine Sitzung läuft nur bei SERVO und MOTOR AUS | die Versorgung des Ports aus; der Vorgang ist zu Ende | aus | das Panel (`prog_faults_follow()`) |
 | Das M5Stack Dial geht bei SERVO oder MOTOR EIN, wartendem Einschalten oder einem anfragenden oder laufenden Lauf von SERVO an einem Port des Servo Moduls oder einem Lauf von TEST auf SERVO MODUL über PREP hinaus oder einem Servo Modul mit Signal EIN oder einer wartenden Einschaltkarte, egal was es begann, MODULSIGNAL EIN allein eingeschlossen, verloren (`snl_dial_live()`, `srv_pair_node_live()`; der STOP erreicht das Modul): 1000ms ohne EVENT nach seinem ersten, oder der Disconnect ([Das M5Stack Dial](Dial-de.md#der-link)); jeder Verlust ein Fehler | aus | keine offen: eine Sitzung läuft nur bei SERVO und MOTOR AUS | aus | der Control-Task des Panels (`dial_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
 | Die Messwerte des Leistungsmoduls gehen in einem Lauf, der BENCH liest, dem von MOTOR & ESC oder ESC STICK, bei SERVO oder MOTOR EIN oder wartendem Einschalten mit INA228-QUELLE NODE verloren: mehr als 300ms kein Messwert, oder eine zweite Lücke weniger als 10s nach dem Beginn der letzten, die Regel der Messsensoren; ein SERVO- oder OUTPUTS-Lauf liest keinen INA228 und endet nicht am Modul; ein solches Einschalten wird abgelehnt, solange das Modul AUS ist oder in den letzten 100ms keinen Messwert sendete ([Die Sensormodule](Nodes-de.md#das-panel)); die Messwerte speisen keine Schutzfunktion | aus | keine offen: eine Sitzung läuft nur bei SERVO und MOTOR AUS | aus | der Control-Task des Panels (`pnode_faults_follow()`), aus dem Zähler, den der Bluetooth-Task führt |
 
-"aus" in der Spalte für Servo-PWM und DShot heißt: Das Panel schaltet SERVO und MOTOR aus. Solange diese Anforderung steht, hält
+"aus" in der Spalte für Servo-PWM und DShot heißt: Das Panel schaltet SERVO
+und MOTOR aus. Solange diese Anforderung steht, hält
 es den Heartbeat zurück, sodass der IOmcu binnen 150ms sicher abschaltet,
-auch wenn die Control-Task des Panels in einem Austausch wartet. Sind
-SERVO
-und MOTOR schon AUS, werden sie nicht noch einmal ausgeschaltet: Dann würde der zurückgehaltene Heartbeat die Sitzung eines
+auch wenn die Control-Task des Panels in einem Austausch wartet. Sind SERVO
+und MOTOR schon AUS, werden sie nicht noch einmal ausgeschaltet: Dann
+würde der zurückgehaltene Heartbeat die Sitzung eines
 Programmierports beenden, obwohl die Ausgangsbank bereits aus ist. Die Regel
 ist `error_stop()` in `shared/safety/error_stop.c`, getestet in
 `test_error_stop`. Die Control-Task wendet sie dort, wo sie einen Fehler
@@ -1007,7 +1008,7 @@ verschwindet, sobald eine spätere Polzahl übernommen wird.
 
 Das Panel prüft den Zustand des Pulsbereichs vor CLEAR, nach der Freigabe
 des Servos und dem Aktualisieren der Pulsrate. Ist der Bereich gesperrt
-oder noch nicht übertragen, schreibt es nichts, auch kein CLEAR. Der
+oder noch nicht übertragen, schreibt es nichts, auch kein CLEAR. Die
 Ausgänge bleiben aus und in Ruhe. Nach einem quittierten
 CLEAR prüft es erneut. Traf während CLEAR eine Änderung ein, sendet es
 keinen Frame zum Einschalten. Die dritte Prüfung folgt nach der
@@ -1674,7 +1675,7 @@ Aktuelle Einschränkungen:
   Start des IOmcu und nach einem Heartbeat, dem nicht vertraut
   wurde: siehe [Arm-Latch](#arm-latch).
 - Ein Link, der bei SERVO oder MOTOR EIN ausfällt, ist am Panel ein Stopp. Er
-  bleibt gesetzt, bis das Einschalten oder das Lösen von STOP ihn löst.
+  bleibt gesetzt, bis das nächste Einschalten oder das Lösen von STOP ihn löst.
 - Solange SERVO oder MOTOR EIN ist, weist der IOmcu mit BAD_VALUE ein
   Schreiben auf OUTPUTS ab, das einen Slot ändert, und ein Schreiben auf
   CHAN_CFG, das die Rolle eines Kanals oder irgendetwas an einem
@@ -1717,7 +1718,7 @@ Aktuelle Einschränkungen:
 - STOP, das Ausbleiben des Heartbeat, Stille auf dem Link und ein
   Ausschalten setzen jeweils das ganze ARM auf 0, gleich welche Rollen es
   nannte, und jeder Ausgang hört auf.
-- Ein eingeschalteter Prüfstand treibt jeden gebundenen Pin der eingeschalteten Rollen, ob
+- Bei SERVO oder MOTOR EIN treibt der Prüfstand jeden gebundenen Pin der eingeschalteten Rollen, ob
   ihn etwas kommandiert oder nicht. Ein Kanal, der 500ms lang kein Kommando bekommt,
   wird auf der Ruhelage seiner Rolle ausgegeben: gestoppt bei throttle,
   zentriert bei surface. Zentriert ist die Mitte der Endpunkte dieses Kanals
