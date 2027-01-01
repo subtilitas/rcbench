@@ -57,7 +57,7 @@ Problem 106
   5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am
      gezeichneten Servohorn.
 - **Mehr:** Mit Bildern: [Servo anschließen und
-  testen](FirstServo-de.md#vorbereitung). Genauer: [Ein Servo an
+  testen](FirstServo-de.md#einstellen). Genauer: [Ein Servo an
   J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
 
 ### Am Programmierport (J1) bewegt sich nichts

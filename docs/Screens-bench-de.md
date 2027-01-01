@@ -3006,7 +3006,7 @@ PD mini auf EIN und tippe auf SPEICHERN. Tippe links oben auf SUPPLY.
 - **OPTIONEN:** Grenzen festlegen, die niemand aus Versehen überschreitet.
 
 Verlässt du die Seite, geht der Ausgang aus. Für ein Servo nimmst du
-[SERVO](FirstServo-de.md#das-servo-anstecken-und-bewegen): Dort schaltet ARM
+[SERVO](FirstServo-de.md#beispiel-ein-servo-bewegen): Dort schaltet ARM
 (einschalten) die Spannung mit ein. Über 6,0V fragt SERVO vorher nach.
 
 **Extra:** PROG 5V EIN schaltet die festen 5V am Programmierport (J1) von Hand ein.

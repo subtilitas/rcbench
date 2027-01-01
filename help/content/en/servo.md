@@ -19,7 +19,7 @@ The signal wire (orange, yellow or white) goes on top.
 
 ## Move a servo
 
-You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+You have [prepared the servo port once](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up).
 
 1. Tap LIVE. PORT at the top right has to name the place of your servo, for example J2-1.
 2. Tap SET V and set the voltage. Never more than it says on your servo.

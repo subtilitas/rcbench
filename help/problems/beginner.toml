@@ -35,7 +35,7 @@ steps = [
     the drawn servo horn.""",
 ]
 more = """\
-  with pictures: [Connect and test a servo](FirstServo.md#prepare-once). In detail: \
+  with pictures: [Connect and test a servo](FirstServo.md#set-up). In detail: \
   [A servo on J2](#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"""
 
 [problem.de]
@@ -65,7 +65,7 @@ steps = [
     gezeichneten Servohorn.""",
 ]
 more = """\
-  Mit Bildern: [Servo anschließen und testen](FirstServo-de.md#vorbereitung). \
+  Mit Bildern: [Servo anschließen und testen](FirstServo-de.md#einstellen). \
   Genauer: [Ein Servo an \
   J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"""
 

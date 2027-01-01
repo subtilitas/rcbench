@@ -19,7 +19,7 @@ Das Signalkabel (orange, gelb oder weiß) kommt nach oben.
 
 ## Ein Servo bewegen
 
-Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung).
+Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einstellen).
 
 1. Tippe auf LIVE. Rechts oben bei PORT muss der Platz deines Servos stehen, zum Beispiel J2-1.
 2. Tippe auf SET V und stelle die Spannung ein. Nie mehr, als auf deinem Servo steht.

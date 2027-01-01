@@ -24,9 +24,9 @@ Beispiel die Mitte. Er hat immer 5V.
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
 mehr ein, als dort steht.
 
-Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#vorbereitung),
+Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#einstellen),
 dann [das Servo anstecken und
-bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
+bewegen](FirstServo-de.md#beispiel-ein-servo-bewegen).
 
 ### Genauer
 
@@ -68,7 +68,7 @@ zweimal nach:
 3. Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS erscheint noch einmal: Halte
    2s, dann liegt die Spannung an.
 4. Halte ARM (einschalten) 2s. Weiter geht es wie auf
-   [Servo anschließen und testen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
+   [Servo anschließen und testen](FirstServo-de.md#beispiel-ein-servo-bewegen).
 
 ## Was SERVO noch kann
 
@@ -77,7 +77,7 @@ zweimal nach:
 | Bild | Das machst du dort |
 | --- | --- |
 | ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo manuell über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Servo anschließen und testen](FirstServo-de.md) |
-| ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) |
+| ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#läuft-es-ruhig) |
 | ![TEST vor dem Start](img/de/servo-test.png) | **TEST**: Prüft ein Servo nacheinander mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch, und sagt am Ende, ob es bestanden hat. Anschluss: Servo-Port. [Automatischer Test](#automatischer-test) |
 | ![LIMIT RUN vor dem Start](img/de/servo-limrun-ready.png) | **LIMIT RUN**: Findet, wo ein eingebautes Servo anstößt. Anschluss: Servo-Port. [Endlage](#eingebaute-mechanische-endlage) |
 | ![RUDER mit dem Ausschlag in Grad und Millimeter](img/de/servo-rudder.png) | **RUDER**: Zeigt, wie weit ein Ruder ausschlägt, in Grad und in Millimetern. Anschluss: Servo-Port. Zum Messen brauchst du das Winkelmodul, siehe Extras. [Ruderausschlag](#ruderausschlag) |

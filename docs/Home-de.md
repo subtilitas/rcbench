@@ -21,7 +21,7 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
 2. [Der erste Start](FirstRun-de.md): einschalten und das Panel auf Deutsch
    stellen.
 3. [Servo anschließen und testen](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
-4. [Ist mein Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) Das Servo fährt
+4. [Ist mein Servo gesund?](FirstServo-de.md#läuft-es-ruhig) Das Servo fährt
    von allein hin und her, zum Beispiel nach einem Getriebetausch.
 5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
    anstößt, und links mit rechts vergleichen.

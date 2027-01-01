@@ -13,7 +13,9 @@ Los geht es mit Port 2, dem **Servo-Port (J2)**: Er ist zum Bewegen und Prüfen
 da und von vorn gesehen der linke. Der Programmierport (J1) rechts daneben bleibt
 frei.
 
-## Was du brauchst
+## Anschließen
+
+Du brauchst:
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
 - ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem
@@ -21,21 +23,29 @@ frei.
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
 
-## Vorbereitung
+![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+1. Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die
+   RCbench. Auf dem Panel erscheint die Startseite.
+2. Das Servo kommt an den Servo-Port, auf den Platz ganz links. Das Signalkabel
+   (orange, gelb oder weiß) ist oben, Minus (braun oder schwarz) unten. Nur beim
+   älteren Carrier V1 ist es [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
+
+**Stecke das Servo noch nicht an.** Erst kommen die Einstellungen.
+
+## Einstellen
 
 Das musst du nur beim ersten Mal machen: Der Servo-Port (J2) muss mit Spannung
 versorgt werden. Die RCbench merkt sich die Einstellungen. Es darf noch **kein
 Servo** angesteckt sein.
 
-1. **RCbench einschalten:** Stecke das Steckernetzteil in die 230V-Steckdose,
-   dann das USB-C-Kabel in die RCbench. Auf dem Panel erscheint die Startseite.
-2. ![Der Weg in 4 Schritten: SUPPLY auf der Startseite, OPTIONEN, PD mini auf EIN, SPEICHERN](img/de/first-servo-supply.png)
+1. ![Der Weg in 4 Schritten: SUPPLY auf der Startseite, OPTIONEN, PD mini auf EIN, SPEICHERN](img/de/first-servo-supply.png)
 
    **Netzteil freigeben:** Der Servo-Port bekommt seine Spannung vom PD mini, dem
    einstellbaren Netzteil. Tippe auf SUPPLY, dann auf OPTIONEN. Schiebe die Liste
    nach oben, bis PD MINI kommt. Stelle PD mini auf EIN und tippe auf SPEICHERN.
-3. Tippe links oben auf SUPPLY, bis du wieder auf der Startseite bist.
-4. ![Der Weg in 4 Schritten: SETUP auf der Startseite, OUTPUTS, Protokoll SERVO PWM, J2-1](img/de/first-servo-outputs.png)
+2. Tippe links oben auf SUPPLY, bis du wieder auf der Startseite bist.
+3. ![Der Weg in 4 Schritten: SETUP auf der Startseite, OUTPUTS, Protokoll SERVO PWM, J2-1](img/de/first-servo-outputs.png)
 
    **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
    Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
@@ -46,19 +56,17 @@ Servo** angesteckt sein.
    Fragt das Panel, ob es den Pin verschieben soll? Dann war der Platz für ein
    anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Ziehe es ab und
    tippe auf PIN VERSCHIEBEN.
-5. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
+4. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
    Startseite.
 
-**Bis zu 4 Servos:** Tippe in Schritt 4 genauso auf J2-2, J2-3 und J2-4. Auf LIVE
+**Bis zu 4 Servos:** Tippe in Schritt 3 genauso auf J2-2, J2-3 und J2-4. Auf LIVE
 bewegen sich dann alle zusammen. Sie bekommen dieselbe Spannung.
 
-## Der Weg zu LIVE
+## Beispiel: ein Servo bewegen
 
 ![Die Startseite mit einem Rahmen um SERVO, daneben die Seite SERVO mit einem Rahmen um LIVE](img/de/first-servo-way.png)
 
 Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
-
-## Das Servo anstecken und bewegen
 
 ![LIVE vor dem Einschalten: 1 zeigt auf SAFE, 2 auf J2-1 bei PORT, 3 auf SET V, 4 auf die grüne Taste ARM](img/de/first-servo-arm.png)
 
@@ -66,12 +74,8 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
    anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
 2. **Spannung einstellen:** Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V
    passen für die meisten Servos. Stelle nie mehr ein, als auf deinem Servo steht.
-3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
-
-   **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz links.
-   Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
-   schwarz) nach unten. Nur beim älteren Carrier V1 ist es
-   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
+3. **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz
+   links, das Signalkabel nach oben.
 4. **Servo einschalten:** Oben steht SAFE (Ruhezustand, kein Signal). Nimm die
    Finger vom Servo. Halte dann unten die grüne Taste ARM (einschalten)
    2 Sekunden. Oben steht danach rot ARMED (eingeschaltet). Das Servo bekommt
@@ -98,7 +102,7 @@ Bewegt sich nichts:
 Dein Servo braucht mehr als 6,0V:
 [Mehr als 6,0V](Servo-de.md#mehr-als-60v).
 
-## Ist das Servo gesund?
+### Läuft es ruhig?
 
 ![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf DISARM](img/de/first-servo-sweep.png)
 
@@ -119,7 +123,7 @@ wieder am Servo-Port, ganz links.
 **Tipp:** Wie viel Strom normal ist, ist bei jedem Servo anders. Vergleiche es am
 besten mit einem zweiten vom gleichen Typ.
 
-## Tipp: das Servo unter Last prüfen
+### Hält es eine Wasserflasche?
 
 ![Ein Servo ist mit einer Schraubzwinge am Tisch befestigt. An seinem verlängerten Servohorn hängt eine volle Wasserflasche mit 1,5kg: Loch bei 2cm 3kg·cm, bei 5cm 7,5kg·cm, bei 10cm 15kg·cm](img/de/first-servo-load.png)
 
@@ -139,7 +143,16 @@ Damit nichts kaputtgeht:
   das Servo die Flasche nicht.
 - **Füße weg.** Bleibt das Servo stehen, drücke sofort STOP.
 
-## Wie geht es weiter?
+## Erweiterungen
+
+Das alles brauchst du am Anfang nicht:
+
+| Du willst | So geht es |
+| --- | --- |
+| messen, wie weit ein Ruder ausschlägt | mit dem Winkelmodul, einem kleinen Zusatzgerät: [Das Winkelmodul am Panel](Nodes-angle-de.md) |
+| die Einstellungen im Servo ändern | am Programmierport (J1), mit einem programmierbaren Servo: [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
+| ein Etikett für dein Servo drucken | mit einem Etikettendrucker: [Druckerdateien für Etikettendrucker](Printers-de.md) |
+| 9 weitere Servos anschließen | mit dem Servo Modul, ohne Kabel zur RCbench: [Das Servo Modul](RemoteServo-de.md) |
 
 Was SERVO noch kann, zeigt die [Liste aller Kacheln](Servo-de.md#was-servo-noch-kann),
 jede mit Bild.

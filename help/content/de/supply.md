@@ -18,7 +18,7 @@ Zum ersten Mal hier? [Spannung einstellen und ein Gerät versorgen](https://gith
 2. Schiebe die Liste nach oben, bis PD MINI kommt. Stelle PD mini auf EIN.
 3. Tippe auf SPEICHERN. SIMULIERT verschwindet.
 
-Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung).
+Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einstellen).
 
 ## Selbst Spannung anlegen
 

@@ -164,7 +164,7 @@
      "Tap SERVO on the start page, then LIVE. PORT at the top right has to read J2-1. If it does not, tap it and choose `J2 SERVO OUTPUTS`.",
      "Hold ARM for 2s. The top then reads ARMED (switched on) in red. Drag the drawn servo horn."
     ],
-    "more": "with pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once). In detail: [A servo on J2](https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"
+    "more": "with pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up). In detail: [A servo on J2](https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j2-of-the-rbmod-carrier-does-not-move)"
    },
    "de": {
     "title": "Am Servo-Port (J2) bewegt sich nichts",
@@ -177,7 +177,7 @@
      "Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.",
      "Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am gezeichneten Servohorn."
     ],
-    "more": "Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#vorbereitung). Genauer: [Ein Servo an J2](https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"
+    "more": "Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einstellen). Genauer: [Ein Servo an J2](https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"
    }
   },
   {

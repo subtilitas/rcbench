@@ -18,7 +18,7 @@ First time here? [Set a voltage and feed a device](https://github.com/subtilitas
 2. Push the list up until PD MINI appears. Set PD mini to ON.
 3. Tap SAVE. SIMULATED goes away.
 
-With pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#prepare-once).
+With pictures: [Connect and test a servo](https://github.com/subtilitas/rcbench/wiki/FirstServo#set-up).
 
 ## Apply a voltage yourself
 

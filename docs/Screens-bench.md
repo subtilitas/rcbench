@@ -2785,7 +2785,7 @@ and tap SAVE. Tap SUPPLY at the top left.
 - **OPTIONS:** set limits that nobody exceeds by mistake.
 
 When you leave the page, the output goes off. For a servo use
-[SERVO](FirstServo.md#plug-the-servo-in-and-move-it): there ARM (switch on)
+[SERVO](FirstServo.md#example-move-a-servo): there ARM (switch on)
 switches the voltage on too. Above 6.0V SERVO asks first.
 
 **Extra:** PROG 5V ON switches the fixed 5V of the programming port (J1) on by hand.
