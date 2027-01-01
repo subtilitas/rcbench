@@ -75,6 +75,28 @@ extern FRESULT    g_probe_answer;           /* a live card's CMD13 look */
 /* Entries a walk reads before the mounted card stops answering, -1:
  * none.  What the slot then holds is g_card's. */
 extern int        g_pull_after;
+/* The card itself, for storage_format(): its identity, its size, and how it
+ * takes writes. */
+extern sdmmc_cid_t g_cid;
+extern int        g_sectors;                /* 512 byte sectors */
+extern int        g_sector_size;
+extern uint8_t    g_sector0[512];           /* what sector 0 holds */
+extern unsigned   g_writes;                 /* sdmmc_write_sectors() calls */
+extern unsigned   g_written;                /* and the sectors of them */
+extern int        g_write_fail_at;          /* the write that fails, -1 none */
+extern bool       g_write_pull;             /* and takes the card with it */
+extern bool       g_write_lost;             /* writes answer, nothing stays */
+extern bool       g_write_torn;             /* a failed write changed sector 0 */
+extern bool       g_read_sector_fail;       /* sdmmc_read_sectors() fails */
+extern FRESULT    g_mkfs;                   /* what f_mkfs() answers */
+extern unsigned   g_mkfs_n;                 /* f_mkfs() calls */
+extern bool       g_mkfs_past_end;          /* it writes past the card */
+extern MKFS_PARM  g_mkfs_opt;               /* the last one's options */
+extern FRESULT    g_fs_made;                /* what the new volume mounts as */
+extern bool       g_pull_at_mount;          /* taken out after the last write */
+extern FRESULT    g_setlabel;               /* f_setlabel() of a label but
+                                             * RCBENCH */
+extern FRESULT    g_setlabel_new;           /* and of RCBENCH */
 
 /* One folder of the volume, "BIG", as FatFs reads it. */
 #define VOL_DIR "0:/BIG"

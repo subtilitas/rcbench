@@ -88,8 +88,13 @@ esp_err_t sd_pwr_ctrl_new_on_chip_ldo(const sd_pwr_ctrl_ldo_config_t *cfg,
 esp_err_t sd_pwr_ctrl_del_on_chip_ldo(sd_pwr_ctrl_handle_t handle);
 
 /* sdmmc_cmd.h, driver/sdmmc_host.h */
-typedef struct { char name[8]; } sdmmc_cid_t;
-typedef struct { sdmmc_cid_t cid; } sdmmc_card_t;
+typedef struct {
+    int mfg_id, oem_id;
+    char name[8];
+    int revision, serial, date;
+} sdmmc_cid_t;
+typedef struct { int capacity, sector_size; } sdmmc_csd_t;
+typedef struct { sdmmc_cid_t cid; sdmmc_csd_t csd; } sdmmc_card_t;
 typedef struct {
     int slot;
     int max_freq_khz;
@@ -112,6 +117,10 @@ esp_err_t sdmmc_host_deinit_slot(int slot);
 #define SDMMC_SLOT_CONFIG_DEFAULT() { .clk = 43, .cmd = 44, .d0 = 39, \
     .d1 = 40, .d2 = 41, .d3 = 42, .width = 0, .flags = 0u }
 esp_err_t sdmmc_card_init(const sdmmc_host_t *host, sdmmc_card_t *card);
+esp_err_t sdmmc_read_sectors(sdmmc_card_t *card, void *dst, size_t at,
+                             size_t n);
+esp_err_t sdmmc_write_sectors(sdmmc_card_t *card, const void *src, size_t at,
+                              size_t n);
 
 /* ff.h, diskio_sdmmc.h, as the panel builds FatFs: exFAT on
  * (firmware/panel/fatfs_exfat.cmake), so FSIZE_t is 64-bit. */
@@ -126,6 +135,12 @@ typedef enum {
     FR_WRITE_PROTECTED, FR_INVALID_DRIVE, FR_NOT_ENABLED, FR_NO_FILESYSTEM,
     FR_MKFS_ABORTED, FR_TIMEOUT,
 } FRESULT;
+typedef unsigned int UINT;
+typedef uint32_t LBA_t;
+typedef struct { BYTE fmt, n_fat; UINT align, n_root; DWORD au_size; } MKFS_PARM;
+#define FM_FAT32 0x02
+#define FM_EXFAT 0x04
+#define FM_ANY 0x07
 typedef struct { int pos; int folder; } FF_DIR;
 typedef struct {
     FSIZE_t fsize;
@@ -134,7 +149,7 @@ typedef struct {
     BYTE fattrib;
     char fname[256];
 } FILINFO;
-typedef struct { BYTE fs_type; BYTE win[4096]; } FATFS;
+typedef struct { BYTE fs_type; WORD csize; BYTE win[4096]; } FATFS;
 #define FS_FAT12 1
 #define FS_FAT16 2
 #define FS_FAT32 3
@@ -147,10 +162,29 @@ FRESULT f_closedir(FF_DIR *dp);
 FRESULT f_stat(const char *path, FILINFO *fno);
 FRESULT f_getfree(const char *path, DWORD *nclst, FATFS **fatfs);
 FRESULT f_getlabel(const char *path, char *label, uint32_t *vsn);
+FRESULT f_setlabel(const char *label);
+FRESULT f_mkfs(const char *path, const MKFS_PARM *opt, void *work, UINT len);
 BYTE ff_diskio_get_pdrv_card(const sdmmc_card_t *card);
 void ff_diskio_register_sdmmc(unsigned char pdrv, sdmmc_card_t *card);
 void ff_sdmmc_set_disk_status_check(BYTE pdrv, bool enable);
 /* diskio_impl.h */
+typedef BYTE DSTATUS;
+typedef enum { RES_OK = 0, RES_ERROR, RES_WRPRT, RES_NOTRDY, RES_PARERR } DRESULT;
+#define CTRL_SYNC        0
+#define GET_SECTOR_COUNT 1
+#define GET_SECTOR_SIZE  2
+#define GET_BLOCK_SIZE   3
+#define CTRL_TRIM        4
+typedef struct {
+    DSTATUS (*init)(unsigned char pdrv);
+    DSTATUS (*status)(unsigned char pdrv);
+    DRESULT (*read)(unsigned char pdrv, unsigned char *buff, uint32_t sector,
+                    UINT count);
+    DRESULT (*write)(unsigned char pdrv, const unsigned char *buff,
+                     uint32_t sector, UINT count);
+    DRESULT (*ioctl)(unsigned char pdrv, unsigned char cmd, void *buff);
+} ff_diskio_impl_t;
+void ff_diskio_register(BYTE pdrv, const ff_diskio_impl_t *impl);
 esp_err_t ff_diskio_get_drive(BYTE *out_pdrv);
 void fake_diskio_unregister(BYTE pdrv);
 #define ff_diskio_unregister(pdrv_) fake_diskio_unregister(pdrv_)

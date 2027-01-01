@@ -1156,6 +1156,7 @@ foreach(suite
     stop_latch
     stop_latch_confirm
     storage
+    storage_format
     storage_swap
     sumd
     supply
@@ -1358,8 +1359,27 @@ if(FATFS_R016)
     target_compile_options(fatfs_host PRIVATE -w)
     rcbench_suite(plane_store_fat)
     target_link_libraries(test_plane_store_fat PRIVATE fatfs_host)
+    # And the panel's own build of it, exFAT on and sectors of up to 4096
+    # bytes, under the card's format (storage_mkfs.c), cut at every write.
+    include("${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/fatfs_exfat.cmake")
+    add_library(fatfs_exfat_host STATIC "${_rcbench_fatfs}/src/ff.c"
+                "${_rcbench_fatfs}/src/ffunicode.c")
+    target_include_directories(fatfs_exfat_host SYSTEM PUBLIC
+        "${_rcbench_fatfs}/src" "${CMAKE_CURRENT_SOURCE_DIR}/fatfs")
+    target_compile_definitions(fatfs_exfat_host PUBLIC
+                               CONFIG_WL_SECTOR_SIZE=4096)
+    target_compile_options(fatfs_exfat_host PRIVATE -w)
+    rcbench_suite(storage_mkfs_fat)
+    target_link_libraries(test_storage_mkfs_fat PRIVATE fatfs_exfat_host)
+    target_sources(test_storage_mkfs_fat PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/storage_mkfs.c")
+    target_include_directories(test_storage_mkfs_fat PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
+        "${SHARED}/logfile/include")
 else()
-    message(STATUS "No ESP-IDF v6.1 in IDF_PATH: plane_store_fat is not built")
+    message(STATUS "No ESP-IDF v6.1 in IDF_PATH: plane_store_fat and "
+                   "storage_mkfs_fat are not built")
 endif()
 rcbench_suite(plane_art)
 rcbench_suite(plane_parts)
@@ -2356,9 +2376,13 @@ set(PANEL_STORAGE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage")
 # test_storage_swap holds the card taken out, swapped or put in while the
 # panel runs over the same slot (storage_stub/storage_fake.c).
-foreach(suite storage storage_swap)
+# test_storage_format holds the format's checks, in their order and before
+# the first write, over the same slot.
+foreach(suite storage storage_format storage_swap)
     target_sources(test_${suite} PRIVATE "${PANEL_STORAGE}/storage.c"
                    "${PANEL_STORAGE}/storage_list.c"
+                   "${PANEL_STORAGE}/storage_format.c"
+                   "${PANEL_STORAGE}/storage_mkfs.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/storage_stub/storage_fake.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/storage_stub"
