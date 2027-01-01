@@ -20,22 +20,23 @@ im Servo nichts. Weiter:
 [Der Port auf dem Carrier](#der-port-auf-dem-rbmod-carrier) und
 [Ändern](#ändern).
 
-Die Servoprogrammierung liest die 32 Register eines KST- oder
-Chaservo-Servos über dessen Signalleitung aus, zeigt sie als Einstellungen
-und schreibt geänderte Werte zurück. Die Servos beider Marken verwenden
-dasselbe Protokoll und denselben Registersatz. Die Seite KST liegt über der
-linken Karte von [SERVO](Screens-bench-de.md#servo). Das Home-Feld führt zurück zum Hub;
-die Sitzung hat kein SCHLIESSEN. Die rechte Karte ist die Karte BEREIT
-mit PORT, der Versorgung, die **VERBINDEN** schaltet, und dem gelesenen
-Servo; die Mitte der Fußleiste ist **WERTE SCHREIBEN** der Sitzung. Die
-Seite KST hat kein **ARM** ([Bildschirme: Programmierer](Screens-bench-de.md#programmierer)). Das Öffnen beendet einen laufenden
-automatischen Test als `vom Bediener gestoppt`. Die Kachel ist mit
-`IOMCU OHNE SERVO PWM` grau und öffnet nichts, solange der IOmcu, die
-RP2350-Platine, kein Servo-PWM meldet, auch wenn kein IOmcu antwortet.
-Servos von Hitec haben eine eigene Programmierung auf der Kachel HITEC und
-demselben Port ([Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md));
-solange sie den Port hält, ist diese Kachel mit `PORT BELEGT` grau, und
-ARM und das Netzteil bleiben gesperrt wie unter diesem Programmierer.
+Die Servoprogrammierung liest die 32 Register eines KST- oder Chaservo-Servos
+über dessen Signalleitung aus, zeigt sie als Einstellungen und schreibt
+geänderte Werte zurück. Die Servos beider Marken verwenden dasselbe Protokoll
+und denselben Registersatz. Die Seite KST liegt über der linken Karte von
+[SERVO](Screens-bench-de.md#servo). Das Home-Feld führt zurück zum Hub; die
+Sitzung hat kein SCHLIESSEN. Die rechte Karte ist die Karte BEREIT mit PORT, der
+Versorgung, die **VERBINDEN** schaltet, und dem gelesenen Servo; die Mitte der
+Fußleiste ist **WERTE SCHREIBEN** der Sitzung. Die Seite KST hat kein **SERVO
+EIN** ([Bildschirme: Programmierer](Screens-bench-de.md#programmierer)). Das
+Öffnen beendet einen laufenden automatischen Test als `vom Bediener gestoppt`.
+Die Kachel ist mit `IOMCU OHNE SERVO PWM` grau und öffnet nichts, solange der
+IOmcu, die RP2350-Platine, kein Servo-PWM meldet, auch wenn kein IOmcu
+antwortet. Servos von Hitec haben eine eigene Programmierung auf der Kachel
+HITEC und demselben Port ([Servoprogrammierung für
+Hitec-Servos](HitecProgrammer-de.md)); solange sie den Port hält, ist diese
+Kachel mit `PORT BELEGT` grau, und das Einschalten und das Netzteil bleiben
+gesperrt wie unter diesem Programmierer.
 
 KST und Chaservo sind Namen oder Marken ihrer jeweiligen Inhaber. rcbench
 ist unabhängig: es ist mit ihnen nicht verbunden und wird von ihnen weder
@@ -83,22 +84,23 @@ bevor man sich auf ein Schreiben verlässt.
 - Der Port verwendet entweder PWM (Pulsweitenmodulation) oder den
   Programmiermodus, nie beides gleichzeitig. Solange der Port im Programmieren ist, sendet der Tester keinen
   Puls darauf, und seine Zeile **SOLL-PULSBREITE** zeigt `---`.
-- Programmieren und ein Prüfstand in ARMED schließen sich aus.
-  **VERBINDEN** wird abgelehnt mit
-  `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`, wenn ARMED für
-  irgendeine Rolle gilt, angefragt ist oder ein Finger auf **ARM** liegt. Solange der Port
-  gehalten wird, von **VERBINDEN** bis er PWM meldet, setzt kein Bildschirm
-  den Prüfstand auf ARMED: **ARM** auf den anderen SERVO-Seiten und auf MOTOR & ESC ist
-  gesperrt gezeichnet; ein Druck darauf schaltet nichts und zeigt den
-  Hinweis `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` Ein
-  Lauf des ESC-Stick-Programmierers startet nicht und meldet
-  `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.` Ein ARM, das den
-  Prüfstand auf anderem Weg erreicht, wird mit demselben Hinweis
-  abgelehnt. **DISARM**
-  und **STOP** wirken in jedem Zustand. In ARMED werden das Lesen, das
-  Prüfen, das Schreiben, das Zurückspielen und das Lösen der Kopplung mit
-  derselben Zeile wie **VERBINDEN** abgelehnt; **VERLASSEN** wird
-  angenommen.
+- Programmieren und SERVO oder MOTOR EIN schließen sich aus. **VERBINDEN** wird
+  abgelehnt mit
+  `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`,
+  wenn eine Rolle eingeschaltet ist, das Einschalten angefragt ist oder ein
+  Finger auf **SERVO EIN** liegt. Solange der Port gehalten wird, von
+  **VERBINDEN** bis er PWM meldet, schaltet kein Bildschirm SERVO oder MOTOR
+  ein: **SERVO EIN** auf den anderen SERVO-Seiten und **MOTOR EIN** auf MOTOR &
+  ESC sind gesperrt gezeichnet; ein Druck darauf schaltet nichts und zeigt den
+  Hinweis
+  `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+  Ein Lauf des ESC-Stick-Programmierers startet nicht und meldet
+  `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.`
+  Ein Einschalten, das den Prüfstand auf anderem Weg erreicht, wird mit
+  demselben Hinweis abgelehnt. **SERVO AUS**, **MOTOR AUS** und **STOP** wirken
+  in jedem Zustand. Bei SERVO oder MOTOR EIN werden das Lesen, das Prüfen, das
+  Schreiben, das Zurückspielen und das Lösen der Kopplung mit derselben Zeile
+  wie **VERBINDEN** abgelehnt; **VERLASSEN** wird angenommen.
 - Auf dem rbmod-Carrier schaltet die Sitzung die feste 5V-Versorgung der
   Programmierports. Auf anderen Platinen stellt **VERBINDEN** die
   Servoversorgung ein, sofern ein PD mini antwortet
@@ -134,10 +136,11 @@ stehen dafür zwei Bedienelemente:
 | PORT-PWM | **EIN**, **AUS** | ob der Programmierport den Puls des Testers ausgibt, solange er das Ziel ist |
 
 Die Taste PORT auf der rechten Karte jeder Funktionsseite von SERVO setzt
-SERVO-TESTER ebenso: ein Tippen öffnet über der linken Karte eine Liste mit
-den Servoausgängen und den 4 Programmierports
-([Bildschirme: Portnamen](Screens-bench-de.md#portnamen)). Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
-und beendet einen Sweep oder einen Test, wie jeder Weg aus dem Bildschirm.
+SERVO-TESTER ebenso: ein Tippen öffnet über der linken Karte eine Liste mit den
+Servoausgängen und den 4 Programmierports ([Bildschirme:
+Portnamen](Screens-bench-de.md#portnamen)). Das Verlassen von SERVO schaltet
+SERVO aus und beendet einen Sweep oder einen Test, wie jeder Weg aus dem
+Bildschirm.
 
 ![Der Eintrag PROG-PORT von OUTPUTS](img/de/outputs-port.png)
 
@@ -148,25 +151,25 @@ des Ports aus ist, oder `GPIO 4 SERVO PWM` für die als SERVO PWM gebundenen Pin
 FUNKTION KEINE ist kein Ziel: sein Eintrag sperrt **PORT n** und sagt
 `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM`. Ein gespeicherter Wert
 1, der PROG-PORT eines Panels mit einem Port, gilt als PORT 1. **SERVO-TESTER**
-wechselt nur bei einem Prüfstand in SAFE, ohne laufenden Sweep
+wechselt nur bei SERVO und MOTOR AUS, ohne laufenden Sweep
 und ohne laufenden Test, und wenn der Port nicht im Programmieren ist; das
 Panel gibt eine gehaltene Stellung frei, bevor es den IOmcu um das
 andere Ziel bittet. **PORT-PWM** geht nach derselben Regel ein. Es geht
 aus, wenn der Port nicht im Programmieren ist und weder Sweep noch Test
-läuft, in ARMED wie in SAFE. Mit **OUTPUTS** als Ziel ist **PORT-PWM**
+läuft, bei SERVO EIN wie AUS. Mit **OUTPUTS** als Ziel ist **PORT-PWM**
 gesperrt. Ein gesperrtes Segment ist umrandet und ohne Akzentfarbe
 gezeichnet, und die Zeile darunter nennt den Grund:
 
 | Zeile | Bedingung |
 | --- | --- |
 | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | der Programmierer hat den Port |
-| `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
+| `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` | SERVO oder MOTOR ist EIN oder soll es werden, oder ein Sweep oder ein Test läuft |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Eintrag eines anderen Ports: der Tester steuert Port 3 |
 | `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | **PORT-PWM** auf einem Eintrag, dessen Port nicht das Ziel ist |
 
-Die Taste PORT auf der rechten Karte öffnet keine Liste, solange der
-Prüfstand ARMED ist oder ARM angefordert ist oder der Programmierer den
-Port hat; das Alarmband nennt die Sperre.
+Die Taste PORT auf der rechten Karte öffnet keine Liste, solange SERVO oder
+MOTOR EIN ist, ein Einschalten angefordert ist oder der Programmierer den Port
+hat; das Alarmband nennt die Sperre.
 
 Solange der Programmierer den Port hat, ändert sich keine der beiden
 Zeilen: von **VERBINDEN** bis der Port nach **VERLASSEN** wieder in PWM
@@ -221,10 +224,10 @@ einen Neustart erhalten.
   und `Tippe auf die PORT-Zeile und wähle einen Programmierport.`; mit einem
   IOmcu vor 4.48 lautet die zweite Zeile
   `Aktualisiere den IOmcu auf Protokoll 4.48 oder neuer, um einen Port zu wählen.`
-- Die Liste öffnet nicht, solange ARMED oder ARMED angefordert ist,
-  während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
-  eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
-  `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET`.
+- Die Liste öffnet nicht, solange SERVO oder MOTOR EIN ist oder das Einschalten
+  angefordert ist, während eines Tests, eines Sweeps oder eines Endlagenlaufs,
+  oder solange eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt
+  dann warum: `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET`.
 - Solange J2-1 einen PWM-Ausgang trägt, lautet der Eintrag J1-4
   `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` und lässt sich nicht auswählen;
   bei V1 ist GPIO 0 J1-3, und die Zeile nennt ihn.
@@ -237,8 +240,8 @@ einen Neustart erhalten.
 - Für den Endlagenlauf steht PROG 5V für den PD mini: SUCHEN + PROGRAMMIEREN
   und SERVOPULSE werden mit PROG 5V EIN angeboten, und die
   Versorgungszyklen der Sitzung schalten GPIO 21. Mit PROG 5V AUS zeigt die
-  Karte BEREIT von LIMIT RUN bei SAFE `START SCHALTET EIN` auf ihrer Zeile
-  PROG 5V, und ARM + START schaltet es ein; die Zeile zum PD mini erscheint
+  Karte BEREIT von LIMIT RUN bei SERVO AUS `START SCHALTET EIN` auf ihrer Zeile
+  PROG 5V, und SERVO EIN + START schaltet es ein; die Zeile zum PD mini erscheint
   nicht.
   Ein PD mini an den
   Servoschienen wird weder gefragt noch beobachtet: ihn während des Laufs
@@ -270,7 +273,7 @@ eines Vorgangs oder der Wartezeit beim Verlassen heißt die Taste
 
 Wo die Sitzung die Servoversorgung schaltet, die PROG 5V des Carriers oder
 einen antwortenden PD mini, schaltet **VERBINDEN** sie ein und ist eine
-Halte-Taste von 2s, mit der Überblendung von AUSGANG EIN von Grün nach Rot
+Halte-Taste von 2s, mit der Überblendung von NETZTEIL EIN von Grün nach Rot
 ([Halte-Tasten](Screens-de.md#halte-tasten)). Die Sitzung
 beginnt, wenn das Halten vollständig ist, der Finger liegt dann noch auf der
 Taste; das Loslassen danach bewirkt nichts. Loslassen vor 2s sendet nichts
@@ -313,12 +316,12 @@ wieder KST.
 | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
-| `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` ab |
+| `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` | SERVO oder MOTOR ist EIN oder das Einschalten ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` ab |
 | `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
 | `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
 | `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
-| `Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Solange die Sitzung den Port belegt, lehnt das Panel ARM ab, und die Zeile lautet `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`; auf den Seiten ESC WIRE und YGE `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.` Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur beim Einschalten; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Solange die Sitzung den Port belegt, lehnt das Panel das Einschalten ab, und die Zeile lautet `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`; auf den Seiten ESC WIRE und YGE `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.` Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
 | `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
@@ -374,7 +377,7 @@ ohne PD mini noch einmal den Hinweis.
 ![VERLASSEN nach einem Schreiben ohne PD mini](img/de/servo-kst-leave-note.png)
 ![Zurück in PWM ohne PD mini](img/de/servo-kst-left-note.png)
 
-**ABBRECHEN**, **STOP**, ein ARM oder ein Wechsel von **SERVO-TESTER** in
+**ABBRECHEN**, **STOP**, ein Einschalten oder ein Wechsel von **SERVO-TESTER** in
 den 1000ms aus beendet **VERBINDEN** dort: kein Einstieg folgt, und der
 Ausgang bleibt aus. **ABBRECHEN** sagt
 `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`,
@@ -382,7 +385,7 @@ an den Ports des Carriers
 `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.`, am Port eines
 Servo Moduls
 `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`;
-**STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
+**STOP** sagt seine eigene Zeile. **NETZTEIL AUS**, **PROG 5V AUS** oder das
 **AUS** eines Servo Moduls beendet **VERBINDEN** zu jeder Zeit genauso:
 `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Verbinde noch einmal.`
 Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
@@ -449,8 +452,8 @@ Auf Platinen, auf denen der Port den PD mini nutzt, bleiben dessen
 Sollwerte für den Port reserviert, solange dieser nicht in PWM ist. Der IOmcu lehnt jede Änderung der Spannung und der Stromgrenze
 und jedes Einschalten ab; ein Ausschalten nimmt er an. Der
 SUPPLY-Bildschirm zeigt dasselbe: die Sollwerte, die Schieber, die
-Schritte und **AUSGANG EIN** sind gedimmt und nehmen keinen Druck,
-**AUSGANG AUS** und **SPITZENWERTE ZURÜCKSETZEN** arbeiten, ein Druck auf
+Schritte und **NETZTEIL EIN** sind gedimmt und nehmen keinen Druck,
+**NETZTEIL AUS** und **SPITZENWERTE ZURÜCKSETZEN** arbeiten, ein Druck auf
 die Zeile PD MINI der Karte BEREIT, solange sie EIN liest, schaltet den
 Ausgang aus,
 und die Karte MODUS des SUPPLY-Bildschirms zeigt `Servoprogrammierung.`. Die
@@ -465,7 +468,7 @@ Port als freigegeben als auch den Ausgang als aus meldet. Endet die Sitzung
 mit ausgeschaltetem Ausgang, geschieht dies sofort; bleibt er nach
 VERLASSEN an, erst beim nächsten Ausschalten.
 
-Eine automatische Rückkehr erfolgt nicht, solange AUSGANG EIN gehalten
+Eine automatische Rückkehr erfolgt nicht, solange NETZTEIL EIN gehalten
 wird oder eine Rückfrage oder HV-Warnung auf SERVO offen ist. Ändert sich
 nach der Freigabe ein Sollwert durch Tippen, eine gesenkte Grenze oder
 einen Servotest, bleibt der neue Wert erhalten. Die früheren Werte werden
@@ -485,7 +488,7 @@ EINGESCHALTET, mit der Änderung jedes abweichenden Sollwerts.
 
 Die Frage kommt einmal je Verlassen und nicht: solange ein Programmier-Port
 das Netzteil hält; unter Tastenfeld, Liste, Warnung oder einer anderen
-Frage von SERVO oder dem Halten von AUSGANG EIN, auf die sie wartet;
+Frage von SERVO oder dem Halten von NETZTEIL EIN, auf die sie wartet;
 nachdem der Ausgang zwischen dem Verlassen und der Frage ausging, ein
 Fehler ihn ausschaltete oder ein STOP kam; innerhalb eines Endlagenlaufs,
 dessen Lesesitzung durch dasselbe Verlassen geht; wenn sich seitdem ein
@@ -501,7 +504,7 @@ der Sitzung dann bis zum nächsten Ausschalten. Die eigene Angabe der Page
 SUPPLY, dass ein Port sie hält (`LINK_SP_PORT`), kann einen Lesevorgang
 nach der des Programmierers enden; die Frage kommt dann bei ihrem Ende, und
 nur nach einem Verlassen. Ein Port, der das
-Netzteil nimmt, ein angefordertes Ausschalten (AUSGANG AUS eingeschlossen)
+Netzteil nimmt, ein angefordertes Ausschalten (NETZTEIL AUS eingeschlossen)
 oder ein Ausgang, der ausgeht, während sie steht, schließt sie, bevor der
 Ausgang aus liest. Sie steht nur auf SERVO: ein Verlassen, während eine andere Seite
 angezeigt wird, wird erfragt, sobald SERVO wieder angezeigt wird und der
@@ -512,7 +515,7 @@ fragt ebenso.
 ![Die Frage nach dem Verlassen](img/de/servo-hitec-restore-ask.png)
 
 Eine AUS-Anforderung wird sofort als aus gemeldet. Ab IOmcu-Protokoll 4.31
-wartet **AUSGANG AUS** auf das Ende eines laufenden Schreibvorgangs in den
+wartet **NETZTEIL AUS** auf das Ende eines laufenden Schreibvorgangs in den
 Servospeicher, höchstens 10.000ms, bevor der Befehl den PD mini erreicht.
 Ein älterer IOmcu wartet nicht auf den gesamten Schreibvorgang. **STOP**,
 Heartbeat-Verlust und Verbindungsverlust warten nicht auf das Schreiben:
@@ -857,19 +860,19 @@ Zurückspielen und kein Lösen des Pairings, und der IOmcu lehnt eines
 ab, das ohne den Schlüssel der Freigabe ankommt. Lesen, **PRÜFEN**, das
 Speichern in eine Datei und das Laden einer Datei öffnen keine Freigabe.
 
-Die Freigabe öffnet sich mit einem gelesenen Servo. Wo nicht, startet ein
-Druck auf **n WERTE SCHREIBEN** kein Halten, und der Reiter nennt den
-Grund sofort: ohne gelesenes Servo, mit einem Servo, das nicht zum
-Fingerprint passt, solange ein Vorgang läuft, nach einem **STOP**, mit
-dem Prüfstand ARMED und solange das Panel fragt, ob das Servo das eines
-unterbrochenen Schreibens ist. Eine Sitzung, die der IOmcu nach einem
-unterbrochenen Schreiben gesperrt hat, öffnet sie auch ohne gelesenes
-Servo, sobald das Panel das Backup der Sitzung hält: das ist der Zustand
-eines Panels, das unter einer solchen Sitzung startet. Die Freigabe öffnet
-dann ein Schreiben, das Zurückspielen des Backups der Sitzung. Ein Ändern, ein Schreiben von Werten, ein Lösen des
-Pairings und das Laden einer Datei bleiben abgelehnt bis zu einem Lesen und
-dem Ende der Sperre. **ALLES AUSLESEN** liest in diesem Zustand das Servo und
-zeigt seine Werte; die Sperre bleibt, und kein Wert wird geändert.
+Die Freigabe öffnet sich mit einem gelesenen Servo. Wo nicht, startet ein Druck
+auf **n WERTE SCHREIBEN** kein Halten, und der Reiter nennt den Grund sofort:
+ohne gelesenes Servo, mit einem Servo, das nicht zum Fingerprint passt, solange
+ein Vorgang läuft, nach einem **STOP**, bei SERVO oder MOTOR EIN und solange das
+Panel fragt, ob das Servo das eines unterbrochenen Schreibens ist. Eine Sitzung,
+die der IOmcu nach einem unterbrochenen Schreiben gesperrt hat, öffnet sie auch
+ohne gelesenes Servo, sobald das Panel das Backup der Sitzung hält: das ist der
+Zustand eines Panels, das unter einer solchen Sitzung startet. Die Freigabe
+öffnet dann ein Schreiben, das Zurückspielen des Backups der Sitzung. Ein
+Ändern, ein Schreiben von Werten, ein Lösen des Pairings und das Laden einer
+Datei bleiben abgelehnt bis zu einem Lesen und dem Ende der Sperre. **ALLES
+AUSLESEN** liest in diesem Zustand das Servo und zeigt seine Werte; die Sperre
+bleibt, und kein Wert wird geändert.
 
 ## Schreiben
 
@@ -919,13 +922,13 @@ auf seinem Reiter markiert, und [VERLASSEN](#verlassen) listet sie.
 5. `3 Werte geschrieben und geprüft.` oder `1 Wert geschrieben und geprüft.`
    beendet es und löscht den Vermerk.
 
-Die Schreibvoraussetzungen werden nach dem Speichern der Servodatei und
-noch einmal nach dem Speichern des Vermerks geprüft, bevor ein Frame zum
-Servo gesendet wird: Der richtige Port muss im Programmiermodus sein, ohne
-laufenden Vorgang; STOP darf nicht gesetzt sein, der Prüfstand nicht ARMED,
-und die Schreibfreigabe muss offen sein. Ein Aufruf des SERVO-Bildschirms,
-während die Karte schreibt, schließt die Freigabe. Eine Ablehnung beendet das Schreiben, ohne
-etwas zu senden, löscht seinen Vermerk, auch auf der Karte, und lässt die
+Die Schreibvoraussetzungen werden nach dem Speichern der Servodatei und noch
+einmal nach dem Speichern des Vermerks geprüft, bevor ein Frame zum Servo
+gesendet wird: Der richtige Port muss im Programmiermodus sein, ohne laufenden
+Vorgang; STOP darf nicht gesetzt sein, SERVO und MOTOR nicht EIN, und die
+Schreibfreigabe muss offen sein. Ein Aufruf des SERVO-Bildschirms, während die
+Karte schreibt, schließt die Freigabe. Eine Ablehnung beendet das Schreiben,
+ohne etwas zu senden, löscht seinen Vermerk, auch auf der Karte, und lässt die
 geänderten Werte stehen. Die Zeile nennt die Ablehnung:
 
 | Bei der Antwort der Karte | Zeile |
@@ -933,13 +936,13 @@ geänderten Werte stehen. Die Zeile nennt die Ablehnung:
 | die Freigabe ist zu | `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.` |
 | der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Tippe zuerst auf VERBINDEN.` |
 | der Port meldet einen laufenden Vorgang, oder sein Status ist noch nicht gelesen | `Ein anderer Schritt läuft noch: Warte, bis er endet.` |
-| der Prüfstand ist ARMED | `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` |
+| SERVO oder MOTOR ist EIN | `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` |
 
-Ein **STOP** beendet das Schreiben sofort, wie unter
-[Stopps und Ausfälle](#stopps-und-ausfälle). Der Prüfstand nimmt kein ARM an,
-solange der Port belegt ist; die Prüfung fängt dennoch einen vom IOmcu gemeldeten
-ARMED-Zustand ab. Eine Karte, die nicht antwortet, beendet das Schreiben:
-nach 5s bei der Datei des Servos, nach 3s beim Vermerk.
+Ein **STOP** beendet das Schreiben sofort, wie unter [Stopps und
+Ausfälle](#stopps-und-ausfälle). Der Prüfstand nimmt kein Einschalten an,
+solange der Port belegt ist; die Prüfung fängt dennoch einen vom IOmcu als
+eingeschaltet gemeldeten Zustand ab. Eine Karte, die nicht antwortet, beendet
+das Schreiben: nach 5s bei der Datei des Servos, nach 3s beim Vermerk.
 
 Ein geschriebener und zurückgelesener Wert steht im Servo; er wirkt ab
 dem nächsten Einschalten des Servos
@@ -1424,12 +1427,12 @@ dieses VERLASSEN vorbei ist. Ein VERLASSEN, das scheitert, lässt den Port
 im Programmiermodus, und der Programmierer öffnet sich auf der linken
 Karte.
 
-Ein AS5600, ab dem Start des Laufs in Gebrauch, das in einer Sitzung
-verstummt, beendet den Lauf wie in einer Suche: nach mehr als 300ms, oder
-bei einer zweiten Lücke weniger als 10s nach dem Beginn der ersten, als
-Fehler ([Servo, Schutzmechanismen](Servo-de.md#schutzmechanismen)). Der Port
-bleibt im Programmiermodus wie bei jedem Abbruch in einer Sitzung, und der
-Prüfstand, für die Sitzung schon SAFE, wird nicht erneut auf SAFE gesetzt.
+Ein AS5600, ab dem Start des Laufs in Gebrauch, das in einer Sitzung verstummt,
+beendet den Lauf wie in einer Suche: nach mehr als 300ms, oder bei einer zweiten
+Lücke weniger als 10s nach dem Beginn der ersten, als Fehler ([Servo,
+Schutzmechanismen](Servo-de.md#schutzmechanismen)). Der Port bleibt im
+Programmiermodus wie bei jedem Abbruch in einer Sitzung, und SERVO, für die
+Sitzung schon AUS, wird nicht erneut ausgeschaltet.
 
 ## Weiteres
 
@@ -1544,7 +1547,7 @@ angezeigt, bleibt die Sitzung.
 Wird SERVO mit einer offenen Sitzung verlassen, wird kein VERLASSEN
 gesendet. Die Sitzung läuft weiter und belegt den Port. Eine Versorgung, die
 SERVO eingeschaltet hat, der Ausgang des PD mini oder PROG 5V des Carriers
-(mit AUSGANG EIN, mit ARM, mit einem Test oder mit **VERBINDEN**), gehört dem
+(mit NETZTEIL EIN, mit SERVO EIN, mit einem Test oder mit **VERBINDEN**), gehört dem
 Bildschirm SERVO, und solange der Port ihn hält, bleibt der Ausgang nach
 dem Verlassen von SERVO an: ein OFF würde die Sitzung beenden und ein
 Schreiben auf der Leitung abschneiden. Ein ON, das SERVO verlangt hat und
@@ -1617,7 +1620,7 @@ Die für ein Servo nötige Wartezeit ist nicht gemessen.
 | Während des Wartens | Wirkung |
 | --- | --- |
 | **ABBRECHEN** | der Port bleibt im Programmiermodus, die Sitzung wie zuvor; `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.`; **VERLASSEN** wird sofort wieder angenommen |
-| **STOP** oder ein Wechsel des Prüfstands auf SAFE, keine schaltbare Servoversorgung | dieselbe Zeile; der Port bleibt im Programmiermodus und verlangt **ALLES AUSLESEN** |
+| **STOP** oder ein Ausschalten am Prüfstand, keine schaltbare Servoversorgung | dieselbe Zeile; der Port bleibt im Programmiermodus und verlangt **ALLES AUSLESEN** |
 | Die Servoversorgung meldet ihren Ausgang als aus oder wird ausgeschaltet: **STOP** bei schaltbarer Versorgung oder deren eigener Schutz | dieselbe Zeile; die Versorgung bleibt 1000ms aus, dann ist der Port in PWM |
 | Der Link fällt aus | wie [ein Ausfall des Links](#stopps-und-ausfälle) |
 
@@ -1724,7 +1727,7 @@ Codes.
   gemessen.
 - Versorgt der PD mini die Programmierports, bleiben seine Grenzen und
   Abschalteinstellungen auf SUPPLY während einer Sitzung änderbar.
-  Die Sollwerte und **AUSGANG EIN** sind gesperrt.
+  Die Sollwerte und **NETZTEIL EIN** sind gesperrt.
 - Auf Platinen ohne feste Carrier-5V sind mit dem simulierten Netzteil
   (kein PD mini angeschlossen) dieselben Bedienelemente gedimmt. Die
   tatsächlich angeschlossene externe Servoversorgung lässt sich damit
@@ -1887,104 +1890,93 @@ Die übrigen Messungen stehen noch aus.
 
 ## Tests
 
-`test_prog_link` prüft die Zielwahl des Panels und den Pulsschalter des
-Ports für alle 16 Kombinationen aus gemeldeten und angeforderten Werten:
-einen Port ohne Pin, einen Zielwechsel, der auf einen ruhenden Prüfstand
-wartet, einen Neustart des IOmcu und einen von der Servoprogrammierung
-belegten Port.
-`test_settings_screen` prüft gesperrte Einstellungen gegen jeden Aufruf,
-der sie ändern könnte. `test_servo_target` prüft die beiden
-Bedienelemente des Eintrags PROG-PORT von OUTPUTS.
-`test_kst_card` prüft die Dateiverwaltung mit einer Karte im Arbeitsspeicher.
-`test_kst_prog` und `test_kst_prog_card` prüfen das Modell;
-`test_kst_panel` und die zugehörigen Tests prüfen die Oberfläche. Beide
-nutzen den Port des IOmcu, ein Versorgungsmodell und das Servomodell über
-den Link-Dispatcher. Geprüft werden: die Bereiche der Versorgung an ihren Enden und einen
-Schritt außerhalb, das Warten bei 0ms, 100ms, 10.000ms und 10.001ms als
-Warten des Verlassens, ein Abbruch, ein Wechsel auf SAFE und eine Versorgung, die im
-Warten ausgeht, ein Verlassen an den Link-Versionen 4.13 und 4.14 mit und
-ohne PD mini, **STOP** während eines Verlassens, jedes Limit an seiner Kante, das Halten von 2s
-auf beiden
-Seiten der Schwelle, jede Ablehnung und jedes Ergebnis mit seiner Zeile in
-beiden Sprachen, das 2s-Halten des Schreibens (ein Tipp, ein Loslassen vor
-2s und ein Halten von 2s, auf dem Reiter und in der Fußzeile), eine
-Ablehnung beim Druck, die Zeilen von PROGRAMMIERMODUS VERLASSEN mit
-ungeschriebenen Änderungen für 1 Wert, für mehr Werte als Zeilen und für
-einen Wert über einem weichen Limit, **ABBRECHEN**, das die Änderungen behält,
-und das Halten, das sie verwirft, ein weiches Limit, das
-für einen Wert weiter vom Wert des Servos erneut gefragt wird, die
-Zustandszeile und die Zeile des Reiters bei einem laufenden Schreiben, eine
-Meldung, die geht, wenn ihre Bedingung endet, die Zeilen, die keinen Tipp
-annehmen, den Kopf des Reiters SERVO, kein Komma in einer Zahl der
-deutschen Tabelle, ein Schreiben, das ein Link-Ausfall, ein Neustart,
-**ABBRECHEN** und **STOP** abschneiden, eine Karte, die versagt, und die
-Timeouts über den Überlauf der Uhr bei 2^32ms. `test_kst_panel_files` fährt die
-Servodateien gegen ein Kartenmodell: jedes Ergebnis eines Namens, jede Art von Datei,
-beide Servotypen und ihre Abweichung in beiden Richtungen, jede
-Ablehnung, die Grenze von 5s, ein erstes Schreiben mit einer Karte, die
-voll ist oder versagt.
-`test_kst_prog_cycle` prüft den Versorgungszyklus mit dem Port des IOmcu
-und einem PD-mini-Modell, dessen Ausgang das Servomodell versorgt.
-Dieses Servo tritt nur beim Einschalten in den Programmiermodus ein und
-wendet geschriebene Werte erst beim nächsten Einschalten an. Die Fälle
-umfassen: **VERBINDEN**
-mit eingeschaltetem Ausgang (aus, bei 999ms noch aus und kein Sync, an bei
-1000ms, der Sync 1000ms nach dem Einschalten), mit ausgeschaltetem Ausgang
-und ohne PD mini; **ABBRECHEN**, **STOP**, ein ARM, ein Wechsel des Ziels
-und ein Link-Ausfall in der Zeit aus; den Zyklus über den Überlauf der Uhr
-bei 2^32ms; **VERLASSEN** nach einem Schreiben mit und ohne PD mini, ohne
-Schreiben, mit **ABBRECHEN**, **STOP** und einem Link-Ausfall im Zyklus,
-an einem IOmcu ohne LEAVE und für eine Sitzung, deren Beginn das Panel
-nicht sah; das Warten nach diesem Zyklus bei 0, 1, 3000 und 10.000ms, mit
-**ABBRECHEN**, **STOP** vor und nach einem **ABBRECHEN**, einem
-Link-Ausfall und dem ausgeschalteten Ausgang darin, über den Überlauf bei
-2^32ms und an einem IOmcu vor Link-Version 4.30 mit und ohne Warten.
-`test_kst_panel_type` prüft die Zeile TYP, die Typwahl vor dem Laden,
-das Abbrechen der Liste, das Speichern des gewählten Typs und die
-Meldungen nach einem Schreiben sowie auf der Seite VERLASSEN, jeweils
-mit und ohne PD mini. `test_kst_panel_limrun` prüft den Endlagenlauf mit dem Servo
-hinter dem Ausgang des PD mini und ohne PD mini, wo er nichts schreibt,
-und einen Lauf, dessen Verlassen der Lesesitzung nichts zu den Sollwerten
-fragt. `test_servo_restore` prüft die Rückfrage auf SERVO nach einem
-Verlassen, das den Ausgang eingeschaltet lässt: nach KST und Hitec, JA,
+`test_prog_link` prüft die Zielwahl des Panels und den Pulsschalter des Ports
+für alle 16 Kombinationen aus gemeldeten und angeforderten Werten: einen Port
+ohne Pin, einen Zielwechsel, der auf einen ruhenden Prüfstand wartet, einen
+Neustart des IOmcu und einen von der Servoprogrammierung belegten Port.
+`test_settings_screen` prüft gesperrte Einstellungen gegen jeden Aufruf, der sie
+ändern könnte. `test_servo_target` prüft die beiden Bedienelemente des Eintrags
+PROG-PORT von OUTPUTS. `test_kst_card` prüft die Dateiverwaltung mit einer Karte
+im Arbeitsspeicher. `test_kst_prog` und `test_kst_prog_card` prüfen das Modell;
+`test_kst_panel` und die zugehörigen Tests prüfen die Oberfläche. Beide nutzen
+den Port des IOmcu, ein Versorgungsmodell und das Servomodell über den
+Link-Dispatcher. Geprüft werden: die Bereiche der Versorgung an ihren Enden und
+einen Schritt außerhalb, das Warten bei 0ms, 100ms, 10.000ms und 10.001ms als
+Warten des Verlassens, ein Abbruch, ein Ausschalten und eine Versorgung, die im
+Warten ausgeht, ein Verlassen an den Link-Versionen 4.13 und 4.14 mit und ohne
+PD mini, **STOP** während eines Verlassens, jedes Limit an seiner Kante, das
+Halten von 2s auf beiden Seiten der Schwelle, jede Ablehnung und jedes Ergebnis
+mit seiner Zeile in beiden Sprachen, das 2s-Halten des Schreibens (ein Tipp, ein
+Loslassen vor 2s und ein Halten von 2s, auf dem Reiter und in der Fußzeile),
+eine Ablehnung beim Druck, die Zeilen von PROGRAMMIERMODUS VERLASSEN mit
+ungeschriebenen Änderungen für 1 Wert, für mehr Werte als Zeilen und für einen
+Wert über einem weichen Limit, **ABBRECHEN**, das die Änderungen behält, und das
+Halten, das sie verwirft, ein weiches Limit, das für einen Wert weiter vom Wert
+des Servos erneut gefragt wird, die Zustandszeile und die Zeile des Reiters bei
+einem laufenden Schreiben, eine Meldung, die geht, wenn ihre Bedingung endet,
+die Zeilen, die keinen Tipp annehmen, den Kopf des Reiters SERVO, kein Komma in
+einer Zahl der deutschen Tabelle, ein Schreiben, das ein Link-Ausfall, ein
+Neustart, **ABBRECHEN** und **STOP** abschneiden, eine Karte, die versagt, und
+die Timeouts über den Überlauf der Uhr bei 2^32ms. `test_kst_panel_files` fährt
+die Servodateien gegen ein Kartenmodell: jedes Ergebnis eines Namens, jede Art
+von Datei, beide Servotypen und ihre Abweichung in beiden Richtungen, jede
+Ablehnung, die Grenze von 5s, ein erstes Schreiben mit einer Karte, die voll ist
+oder versagt. `test_kst_prog_cycle` prüft den Versorgungszyklus mit dem Port des
+IOmcu und einem PD-mini-Modell, dessen Ausgang das Servomodell versorgt. Dieses
+Servo tritt nur beim Einschalten in den Programmiermodus ein und wendet
+geschriebene Werte erst beim nächsten Einschalten an. Die Fälle umfassen:
+**VERBINDEN** mit eingeschaltetem Ausgang (aus, bei 999ms noch aus und kein
+Sync, an bei 1000ms, der Sync 1000ms nach dem Einschalten), mit ausgeschaltetem
+Ausgang und ohne PD mini; **ABBRECHEN**, **STOP**, ein Einschalten, ein Wechsel
+des Ziels und ein Link-Ausfall in der Zeit aus; den Zyklus über den Überlauf der
+Uhr bei 2^32ms; **VERLASSEN** nach einem Schreiben mit und ohne PD mini, ohne
+Schreiben, mit **ABBRECHEN**, **STOP** und einem Link-Ausfall im Zyklus, an
+einem IOmcu ohne LEAVE und für eine Sitzung, deren Beginn das Panel nicht sah;
+das Warten nach diesem Zyklus bei 0, 1, 3000 und 10.000ms, mit **ABBRECHEN**,
+**STOP** vor und nach einem **ABBRECHEN**, einem Link-Ausfall und dem
+ausgeschalteten Ausgang darin, über den Überlauf bei 2^32ms und an einem IOmcu
+vor Link-Version 4.30 mit und ohne Warten. `test_kst_panel_type` prüft die Zeile
+TYP, die Typwahl vor dem Laden, das Abbrechen der Liste, das Speichern des
+gewählten Typs und die Meldungen nach einem Schreiben sowie auf der Seite
+VERLASSEN, jeweils mit und ohne PD mini. `test_kst_panel_limrun` prüft den
+Endlagenlauf mit dem Servo hinter dem Ausgang des PD mini und ohne PD mini, wo
+er nichts schreibt, und einen Lauf, dessen Verlassen der Lesesitzung nichts zu
+den Sollwerten fragt. `test_servo_restore` prüft die Rückfrage auf SERVO nach
+einem Verlassen, das den Ausgang eingeschaltet lässt: nach KST und Hitec, JA,
 NEIN, JA über 6,0V über NUR HV-SERVOS, einen Port, der das Netzteil hält,
-Tastenfeld und Frage von SERVO und das Halten von AUSGANG EIN davor, ein
-Ausschalten, das Ausschalten eines Fehlers, AUSGANG AUS und einen STOP,
-AUSGANG AUS, während sie oder die HV-Warnung steht,
-Sollwerte, die nicht abweichen, einen geänderten Sollwert, eine
-gesenkte Grenze und die gezeichnete Frage in beiden Sprachen: AUSGANG IST
-EINGESCHALTET in ihrem Rahmen, JA und NEIN je gedrückt; keine Frage auf
-einer Platine, deren Ports aus ihrer eigenen Versorgung laufen und auf der
-eine Sitzung den SUPPLY-Bildschirm nicht hält; und keine Frage bei einem
-Ende des Haltens ohne Verlassen, bei einem Verlassen des einen
-Programmierers unter dem Halten des anderen oder wenn die Ports unter einer
-Sitzung auf ihre eigene Versorgung wechseln; und die Frage einmal beim Ende
-der Angabe der Page SUPPLY nach einem Verlassen und nicht nach einem
-anderen Ende. `test_kst_panel_leave` und
-`test_hitec_panel` fahren dasselbe durchgehend: ein Verlassen bietet die
-Sollwerte zurück an; ein STOP, ein verlorener Link, ein Neustart des IOmcu
-und PORT FREIGEBEN bieten nichts an; ein Verlassen von KST fragt beim Ende
-der Angabe der Page SUPPLY, die das Hitec-Overlay weitergibt. `test_kst_prog_cycle` und
-`test_hitec_prog_safe` zählen die Verlassen, die in PWM enden
-(`kst_prog_leaves()`, `hitec_prog_leaves()`), und keines der anderen
-Enden.
-`test_kst_file` fährt Dateien im Format 1 und 2: die Typzeile, ihr Fehlen,
-eine Zeile im Format 1 gegen 20k_sel.
-`test_kst_panel_nocard` fährt die Schreiben ohne Karte: das erste Schreiben,
-ein Zurückspielen und ein Lösen des Pairings, ein früh losgelassenes
+Tastenfeld und Frage von SERVO und das Halten von NETZTEIL EIN davor, ein
+Ausschalten, das Ausschalten eines Fehlers, NETZTEIL AUS und einen STOP,
+NETZTEIL AUS, während sie oder die HV-Warnung steht, Sollwerte, die nicht
+abweichen, einen geänderten Sollwert, eine gesenkte Grenze und die gezeichnete
+Frage in beiden Sprachen: AUSGANG IST EINGESCHALTET in ihrem Rahmen, JA und NEIN
+je gedrückt; keine Frage auf einer Platine, deren Ports aus ihrer eigenen
+Versorgung laufen und auf der eine Sitzung den SUPPLY-Bildschirm nicht hält; und
+keine Frage bei einem Ende des Haltens ohne Verlassen, bei einem Verlassen des
+einen Programmierers unter dem Halten des anderen oder wenn die Ports unter
+einer Sitzung auf ihre eigene Versorgung wechseln; und die Frage einmal beim
+Ende der Angabe der Page SUPPLY nach einem Verlassen und nicht nach einem
+anderen Ende. `test_kst_panel_leave` und `test_hitec_panel` fahren dasselbe
+durchgehend: ein Verlassen bietet die Sollwerte zurück an; ein STOP, ein
+verlorener Link, ein Neustart des IOmcu und PORT FREIGEBEN bieten nichts an; ein
+Verlassen von KST fragt beim Ende der Angabe der Page SUPPLY, die das
+Hitec-Overlay weitergibt. `test_kst_prog_cycle` und `test_hitec_prog_safe`
+zählen die Verlassen, die in PWM enden (`kst_prog_leaves()`,
+`hitec_prog_leaves()`), und keines der anderen Enden. `test_kst_file` fährt
+Dateien im Format 1 und 2: die Typzeile, ihr Fehlen, eine Zeile im Format 1
+gegen 20k_sel. `test_kst_panel_nocard` fährt die Schreiben ohne Karte: das erste
+Schreiben, ein Zurückspielen und ein Lösen des Pairings, ein früh losgelassenes
 Halten, eine zwischen zwei Schreiben eingehängte Karte und eine während des
 Haltens zum Schreiben entnommene Karte, mit der erst das nächste Halten
 schreibt; `test_kst_panel_frame` fährt dieses Halten im Reiter und in der
-Fußzeile. Ein Kommando, das die Control-Task nach
-Ablauf seiner 2s annimmt, erreicht keine Leitung, für jede Art von
-Vorgang; eine Ablehnung bei jedem späteren Austausch jeder Art von Vorgang
-verlangt **ALLES AUSLESEN**; jeder Ergebniscode der Sitzung hat eine Klasse,
-und ein Code ohne Klasse lässt den Test fehlschlagen; ein Zurückspielen,
-das die Karte bei jedem Dateischritt nicht starten lässt, lässt die offenen
-Werte stehen; die Sperre bei der Antwort auf die Datei des Servos und auf
-den Vermerk, mit geschlossener Freigabe, dem Port in PWM, einem anderen
-belegten Port, einem laufenden Vorgang am Port, einem noch nicht gelesenen
-Status, ARMED vom IOmcu und vom Bildschirm, STOP und ohne Änderung; ein
-ARMED, das vor der Antwort endet, lässt das Schreiben gehen; ein Vermerk
-von einer Karte, die vor und nach dem Lesen eingebunden wird, desselben
-und eines anderen Servos.
+Fußzeile. Ein Kommando, das die Control-Task nach Ablauf seiner 2s annimmt,
+erreicht keine Leitung, für jede Art von Vorgang; eine Ablehnung bei jedem
+späteren Austausch jeder Art von Vorgang verlangt **ALLES AUSLESEN**; jeder
+Ergebniscode der Sitzung hat eine Klasse, und ein Code ohne Klasse lässt den
+Test fehlschlagen; ein Zurückspielen, das die Karte bei jedem Dateischritt nicht
+starten lässt, lässt die offenen Werte stehen; die Sperre bei der Antwort auf
+die Datei des Servos und auf den Vermerk, mit geschlossener Freigabe, dem Port
+in PWM, einem anderen belegten Port, einem laufenden Vorgang am Port, einem noch
+nicht gelesenen Status, den eingeschalteten Zustand vom IOmcu und vom
+Bildschirm, STOP und ohne Änderung; einer, der vor der Antwort endet, lässt das
+Schreiben gehen; ein Vermerk von einer Karte, die vor und nach dem Lesen
+eingebunden wird, desselben und eines anderen Servos.

@@ -3541,10 +3541,11 @@ sagt `Keine Antwort in 3s, SERVO bleibt AUS. Halte SERVO EIN noch einmal.`; ein
 später eintreffendes Einschalten wird mit einem weiteren zurückgenommen), und
 `SERVO AUS` in Rot, sobald SERVO EIN ist; es wirkt beim Drücken und schaltet
 PROG 5V und den Ausgang des PD mini mit aus. SERVO EIN setzt die
-Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem Pulsbereich des
-SERVO-Profils als den Grenzen, über die der Empfänger skaliert wird, so dass das
-Band, STOP und jeder Stopp-Weg wie bei jedem Einschalten wirken. Es nimmt einen
-Druck nur bei SERVO und MOTOR AUS und solange kein SERVO-Lauf die Rolle hält
+Oberflächen-Rolle über den Dienst des Panels zum Einschalten, mit dem
+Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger skaliert
+wird, so dass das Band, STOP und jeder Stopp-Weg wie bei jedem Einschalten
+wirken. Es nimmt einen Druck nur bei SERVO und MOTOR AUS und solange kein
+SERVO-Lauf die Rolle hält
 (`Ein SERVO-Lauf hält die Ausgänge. Beende ihn zuerst.`). Ein Halten endet, wenn
 der Finger den Platz verlässt, SERVO oder MOTOR eingeschaltet ist oder die
 Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine

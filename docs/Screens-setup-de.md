@@ -5398,8 +5398,8 @@ entspricht die Anzeige auch nach einem Panel-Neustart den konfigurierten Pins.
 
 Das Laden der Bindung konfiguriert die Ausgänge, aktiviert sie jedoch nicht:
 Jeder Treiber ist daran gebunden, dass die Rolle seines Pins eingeschaltet ist,
-was der IOmcu nur gewährt, solange das Register `ARM` diese Rolle nennt, der
-Link nicht im Failsafe ist und der Heartbeat vertraut wird. Eine
+was der IOmcu nur gewährt, solange das Register zum Einschalten diese Rolle
+nennt, der Link nicht im Failsafe ist und der Heartbeat vertraut wird. Eine
 wiederhergestellte Bindung belegt also ihre Pins und hält sie im Idle, bis
 jemand einschaltet. Kanalbefehle werden nicht wiederhergestellt. Die
 Konfiguration bleibt über ein Aus- und Einschalten erhalten, die Gasstellung

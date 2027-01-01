@@ -104,17 +104,18 @@ Was nicht bekannt ist:
    das Panel seine Netzteilsimulation, die keine Hardware schaltet,
    und START wird abgelehnt mit `Netzteil ist simuliert. START benötigt einen PD mini.`. Ein Grund, der entsteht, während die Warnung PROPELLER AB? MOTOR GESICHERT? offen ist, schließt sie, und die Zeile neben START
    nennt den Grund.
-6. Schalte den Netzteil-Ausgang aus. START wird abgelehnt, wenn der Ausgang
-   an ist oder eine Einschaltanforderung aussteht. Dasselbe gilt, wenn das
-   Netzteil im neuesten Messwert EIN meldet oder mehr als 20mA
-   (`ESC_STICK_OFF_MA`) durch den Ausgang fließen. Die Zeile neben START
-   fordert dann zum Ausschalten auf. Für START muss AUS bestätigt sein:
-   durch einen höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in
-   dem das Netzteil selbst seinen Ausgang als aus meldet, mit einem Strom
-   von höchstens 20mA über 200ms. Kein Messwert, ein älterer oder ein
-   Netzteil, das nicht antwortet, lehnt START ab mit `Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.`. Ein Lauf schaltet den Prüfstand auf
-   ARMED: solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port
-   hält, wird START abgelehnt mit
+6. Schalte den Netzteil-Ausgang aus. START wird abgelehnt, wenn der Ausgang an
+   ist oder eine Einschaltanforderung aussteht. Dasselbe gilt, wenn das Netzteil
+   im neuesten Messwert EIN meldet oder mehr als 20mA (`ESC_STICK_OFF_MA`) durch
+   den Ausgang fließen. Die Zeile neben START fordert dann zum Ausschalten auf.
+   Für START muss AUS bestätigt sein: durch einen höchstens 1000ms alten
+   Messwert (`ESC_STICK_STALE_MS`), in dem das Netzteil selbst seinen Ausgang
+   als aus meldet, mit einem Strom von höchstens 20mA über 200ms. Kein Messwert,
+   ein älterer oder ein Netzteil, das nicht antwortet, lehnt START ab mit
+   `Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.`.
+   Ein Lauf schaltet den Motor ein: solange die
+   [Servoprogrammierung](ServoProgrammer-de.md) einen Port hält, wird START
+   abgelehnt mit
    `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.`
 
 ## Auf dem Bildschirm
@@ -124,8 +125,8 @@ MOTOR & ESC, dann PROGRAMMIEREN, dann die Zeile `ESCs per Gasknüppel`:
 ![Die Liste von PROGRAMMIEREN](img/de/motor-program.png)
 
 ESC STICK öffnet über die volle Breite, unter dem Ausgangsstreifen, der die
-Pins nennt, die der Lauf treibt, das Netzteil und den Prüfstand:
-`ZIEL GPIO 0 DSHOT300   NETZTEIL --   SAFE`.
+Pins nennt, die der Lauf treibt, das Netzteil und den Motor:
+`ZIEL GPIO 0 DSHOT300   NETZTEIL --   MOTOR AUS`.
 
 Die Liste hat zwei Ebenen.
 
@@ -289,13 +290,13 @@ ebenso. Ihre letzte Zeile nennt, woher der Lauf die Pieptöne zählt:
 Profil, die Sollwerte des Netzteils mit der Zahl der Änderungen und die
 Zeile, dass das Profil dem Handbuch folgt und jede Pieptonzeit ein Vorgabewert ist.
 
-Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei ARM
-wird das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein
-Touch-Ereignis verloren geht oder währenddessen STOP ausgelöst wird;
-ABBRECHEN schließt die Warnung. Das ARM, das das Halten anfordert, verlässt den
-Bildschirm mit den Befehlen des nächsten Frames; ein STOP oder ein
-verlorenes Touch-Ereignis davor nimmt es zurück und beendet den Lauf, damit
-es keinen Stopp lösen kann, der danach kam.
+Halte 2s HALTEN: STARTEN für 2s, um den Lauf zu starten. Wie bei MOTOR EIN wird
+das Halten abgebrochen, wenn dein Finger die Taste verlässt, ein Touch-Ereignis
+verloren geht oder währenddessen STOP ausgelöst wird; ABBRECHEN schließt die
+Warnung. Das Einschalten, das das Halten anfordert, verlässt den Bildschirm mit
+den Befehlen des nächsten Frames; ein STOP oder ein verlorenes Touch-Ereignis
+davor nimmt es zurück und beendet den Lauf, damit es keinen Stopp lösen kann,
+der danach kam.
 
 ![Die Warnung](img/de/motor-stick-warning.png)
 
@@ -333,10 +334,9 @@ mit seiner Programmierkarte.
 
 ![Vom Netzteil beendet: NETZTEIL AUS, Rot an](img/de/motor-stick-failed.png)
 
-OPTIONEN in der Fußleiste öffnet die Einstellungen unten, bei SAFE und ohne
+OPTIONEN in der Fußleiste öffnet die Einstellungen unten, bei MOTOR AUS und ohne
 laufenden Lauf. SPEICHERN in der Leiste der Liste fordert das Speichern an;
-gespeichert wird, während der Prüfstand SAFE ist und der Ausgang des
-Netzteils aus ist.
+gespeichert wird, während SERVO, MOTOR und der Ausgang des Netzteils aus sind.
 
 ![Die Zeiteinstellungen](img/de/motor-stick-timing.png)
 
@@ -397,21 +397,20 @@ Handgriff, den Zustand des Netzteils, die Knüppelstellung und die Wartezeit.
 Mit ERLEDIGT setzt du den Lauf fort. Die Taste bleibt die ersten 1000ms
 gesperrt (`ESC_STICK_HAND_MIN_MS`), damit ein Tipp für den vorherigen
 Schritt nicht zugleich den nächsten bestätigt. Sie wirkt im nächsten
-Frame, nachdem STOP, das Schalten auf ARMED, die Verbindung und das Netzteil
+Frame, nachdem STOP, der Zustand MOTOR EIN, die Verbindung und das Netzteil
 geprüft wurden. Vor einem Einschalten schaltet ERLEDIGT danach das Netzteil
 ein und ist dort darum eine Halte-Taste von 2s, mit der Überblendung von
-AUSGANG EIN von Grün nach Rot, gezählt ab einem Druck nach den ersten
+NETZTEIL EIN von Grün nach Rot, gezählt ab einem Druck nach den ersten
 1000ms; Loslassen vor 2s zeigt `Halte 2s, um den Schritt vor dem
 Einschalten der Versorgung zu bestätigen.` Ein Berührungsverlust, der nach
 diesem Halten gefunden wird, bevor das Netzteil als eingeschaltet gelesen
-wird, beendet den Lauf mit ausgeschaltetem Netzteil und DISARM. ERLEDIGT
+wird, beendet den Lauf mit ausgeschaltetem Netzteil und MOTOR AUS. ERLEDIGT
 der anderen Schritte nimmt ein Tippen. ABBRECHEN und STOP im Band beenden den Lauf.
 
-Ohne ERLEDIGT innerhalb von 60s (`ESC_STICK_HAND_WAIT_MS`) endet der Lauf
-mit NICHT BESTÄTIGT. Während des Wartens gelten dieselben Regeln wie sonst:
-Bei eingeschaltetem Ausgang überwacht der Lauf das Netzteil und seine
-Messwerte. Jedes Ende setzt das Gas auf MIN, schaltet das Netzteil aus und
-den Prüfstand auf SAFE.
+Ohne ERLEDIGT innerhalb von 60s (`ESC_STICK_HAND_WAIT_MS`) endet der Lauf mit
+NICHT BESTÄTIGT. Während des Wartens gelten dieselben Regeln wie sonst: Bei
+eingeschaltetem Ausgang überwacht der Lauf das Netzteil und seine Messwerte.
+Jedes Ende setzt das Gas auf MIN, schaltet das Netzteil und den Motor aus.
 
 ![Der Lauf wartet auf den Jumper](img/de/motor-stick-hand-prompt.png)
 
@@ -574,7 +573,7 @@ gezeichnet.
 
 | Phase | Gas | Netzteil | Endet |
 | --- | --- | --- | --- |
-| ARMING | MIN | aus, angefordert aus | wenn der Prüfstand ARMED meldet; der ARM abgelehnt: sofort WEITERHIN SAFE; nach 3000ms: WEITERHIN SAFE. An den Ausgängen des Servo Moduls, solange seine ARM-Karte wartet, auf die 11000ms des Paars; die 3000ms zählen ab der Antwort der Karte; eine aufgegebene oder abgelehnte Karte: sofort WEITERHIN SAFE |
+| MOTOR SCHALTET EIN | MIN | aus, angefordert aus | wenn der Prüfstand MOTOR EIN meldet; das Einschalten abgelehnt: sofort MOTOR GING NICHT AN; nach 3000ms: MOTOR GING NICHT AN. An den Ausgängen des Servo Moduls, solange seine Karte wartet, auf die 11000ms des Paars; die 3000ms zählen ab der Antwort der Karte; eine aufgegebene oder abgelehnte Karte: sofort MOTOR GING NICHT AN |
 | SIGNAL | MIN, dann Einschaltstellung | aus | der Knüppel bleibt auf MIN, bis das Netzteil in Messwerten seit der Ausschaltanforderung des Laufs aus meldet (sein eigener Zustand aus, der Strom 200ms lang bei höchstens 20mA), geht dann in die Einschaltstellung und bleibt dort 1000ms, damit der ESC das Signal beim Start sieht; nicht innerhalb von 3000ms aus: NETZTEIL BLEIBT EIN. Hat sich der Knüppel bewegt, beendet ein Messwert mit Ausgang an oder Strom oben den Lauf sofort mit NETZTEIL BLEIBT EIN, 1000ms ohne Messwert mit KEINE MESSWERTE |
 | HANDGRIFF | Einschaltstellung | aus, gemeldet aus | vor einem Einschalten mit fälligem Schritt, erst gefragt, wenn das Netzteil aus meldet: ERLEDIGT, dann EINSCHALTEN; kein ERLEDIGT in 60s: NICHT BESTÄTIGT; ein Messwert mit Ausgang an oder Strom oben: sofort NETZTEIL BLEIBT EIN; 1000ms kein Messwert: KEINE MESSWERTE |
 | EINSCHALTEN | Einstiegsstellung | an | wenn ein Messwert den Ausgang an meldet; das ON abgelehnt: sofort EINSCHALTEN NICHT BESTÄTIGT; nach 3000ms: EINSCHALTEN NICHT BESTÄTIGT |
@@ -586,8 +585,8 @@ gezeichnet.
 | SPEICHERN | die Wertbewegung, dann die Speicherbewegung, dann die eigenen Bewegungen des Werts (`after_select`) | an | nach SPEICHERN, und nach SPEICHERN noch einmal für jede Bewegung: die Speicherbewegung des Profils, dann jede des Werts |
 | AUS- UND EINSCHALTEN | wo es speicherte, dann Einstiegsstellung | aus | das Netzteil meldet den Ausgang aus und den Strom 200ms unten, dann AUSSCHALTZEIT (mindestens 1000ms) in der Einstiegsstellung, dann wieder EINSCHALTEN; nicht innerhalb von 3000ms aus: NETZTEIL BLEIBT EIN. Hat sich der Knüppel bewegt, beendet ein Messwert mit Ausgang an oder Strom oben den Lauf sofort mit NETZTEIL BLEIBT EIN, 1000ms ohne Messwert mit KEINE MESSWERTE; das nächste Einschalten oder ein Schritt davor braucht einen Messwert, nicht älter als 1000ms |
 | AUSSCHALTEN | wo es speicherte | aus | das Netzteil meldet den Ausgang aus und den Strom 200ms unten; nicht innerhalb von 3000ms: NETZTEIL BLEIBT EIN |
-| FERTIG | MIN | aus | auf SAFE geschaltet |
-| ABGEBROCHEN | MIN | aus | auf SAFE geschaltet, alles in einem Schritt |
+| FERTIG | MIN | aus | Motor ausgeschaltet |
+| ABGEBROCHEN | MIN | aus | Motor ausgeschaltet, alles in einem Schritt |
 
 MIN, MID und MAX sind 0, 50 und 100% des Stellbereichs des Gasausgangs. Die
 Ruhestellung ist `scheme.listen` des Profils, oder die Einstiegsstellung, wo
@@ -619,11 +618,10 @@ Zwei Teile dieser Regel sind nicht gemessen:
   Beispiel brauchen 2000µF bei 30mA rund 270ms, um um 4V zu fallen. Eine
   größere Kapazität braucht unter denselben Bedingungen länger.
 
-Jede Bewegung wird über dieselben Wege wie die Befehle auf MOTOR & ESC
-gesendet: ARM über die Regeln zum Schalten auf ARMED, THROTTLE an die
-Gaskanäle und das Netzteil über
-das eigene ON und OFF von SUPPLY. Nichts umgeht STOP oder die Regeln zum
-Schalten auf ARMED.
+Jede Bewegung wird über dieselben Wege wie die Befehle auf MOTOR & ESC gesendet:
+das Einschalten über dieselben Regeln, THROTTLE an die Gaskanäle und das
+Netzteil über das eigene ON und OFF von SUPPLY. Nichts umgeht STOP oder die
+Regeln zum Einschalten.
 
 ## Woher die Pieptöne kommen
 
@@ -862,7 +860,7 @@ des Bildschirms SUPPLY.
 
 Die zulässigen Werte des Modells begrenzen die Sollwerte ebenfalls: in der
 Modellzeile, auf der Profilseite und bei START, der letzten Prüfung vor dem
-Schalten auf ARMED:
+Einschalten:
 
 | Sollwert | Abgelehnt, wenn | Die Zeile sagt | START sagt |
 | --- | --- | --- | --- |
@@ -949,8 +947,8 @@ Liste.
 | --- | --- | --- |
 | FERTIG | jede Auswahl getroffen | aus |
 | STOP | STOP gedrückt, im Band oder auf einer Seite, während des Laufs | aus |
-| PRÜFSTAND GESTOPPT | ein Stopp, den der Prüfstand während des Laufs selbst auslöste: Touch 500ms ohne Antwort, Touch-Ereignisse verloren unter einem STOP-Druck oder unter dem Schalten auf ARMED, oder die Ablehnung oder der Failsafe des IOmcu; das Band nennt, welcher | an |
-| SAFE | der Prüfstand wurde auf SAFE geschaltet | an |
+| PRÜFSTAND GESTOPPT | ein Stopp, den der Prüfstand während des Laufs selbst auslöste: Touch 500ms ohne Antwort, Touch-Ereignisse verloren unter einem STOP-Druck oder unter dem Einschalten, oder die Ablehnung oder der Failsafe des IOmcu; das Band nennt, welcher | an |
+| MOTOR AUSGESCHALTET | der Motor wurde ausgeschaltet | an |
 | VERBINDUNG VERLOREN | der IOmcu antwortete irgendwann während des Laufs und hörte auf | an |
 | NETZTEIL AUS | der Ausgang ging aus: eine Abschaltung, oder ein ON, das das Netzteil fallen ließ | an |
 | NETZTEIL ANTWORTET NICHT | das Netzteil hört auf zu antworten | an |
@@ -959,10 +957,10 @@ Liste.
 | INA3221 VERLOREN | 1000ms kein neues Fenster des INA3221-Kanals, während der ESC versorgt ist oder gleich versorgt wird | an |
 | PIEPTON VERLOREN | der Phasenabgriff hat einen Piepton verloren, oder ein Piepton kam nicht beim Lauf an | an |
 | ABGRIFF ANGEHALTEN | die Erfassung des Phasenabgriffs hat angehalten, oder kein Statuslesen sagt, dass sie läuft | an |
-| WEITERHIN SAFE | nicht ARMED innerhalb von 3000ms, oder die ARM-Karte des Servo Moduls aufgegeben oder abgelehnt | an |
+| MOTOR GING NICHT AN | nicht MOTOR EIN innerhalb von 3000ms, oder die Karte des Servo Moduls aufgegeben oder abgelehnt | an |
 | EINSCHALTEN NICHT BESTÄTIGT | der Ausgang nicht innerhalb von 3000ms als an gemeldet | an |
 | NETZTEIL BLEIBT EIN | das Netzteil meldet den Ausgang nicht innerhalb von 3000ms nach der Anforderung des Laufs aus, mit dem Strom unten (beim Start, vor einem Einschalten oder am Ende), oder ein Messwert mit Ausgang an oder Strom oben, während nach einem Schritt an einem stromlosen ESC gefragt wird | an |
-| TOUCH-SIGNAL VERLOREN | Touch-Ereignisse verloren, solange das ARM des Laufs noch nicht genommen oder der Prüfstand noch nicht ARMED war | an |
+| TOUCH-SIGNAL VERLOREN | Touch-Ereignisse verloren, solange das Einschalten des Laufs noch nicht genommen oder MOTOR noch nicht EIN war | an |
 | KEINE PIEPTÖNE | STILLE lang kein Piepton | an |
 | STROM BLEIBT HOCH | ein Puls länger als zweimal LANG MAX | an |
 | ZEITLIMIT | innerhalb von ZEITLIMIT auf keine gewünschte Gruppe reagiert | an |
@@ -982,11 +980,10 @@ Aufruf wie der Stopp gezählt). Ein Lauf, der seit seinem Beginn mehr Stopps
 als Drücke sieht, endet mit PRÜFSTAND GESTOPPT, damit ein Stopp des
 Prüfstands nicht hinter einem Druck verschwindet, der mit ihm kam.
 
-Jedes Ende setzt das Gas auf MIN, schaltet das Netzteil aus und den
-Prüfstand auf SAFE. Ein Abbruch führt alle drei Aktionen in einem Schritt
-aus. Ist STOP gesetzt, löse ihn vor dem nächsten Lauf. Jeder
-neue Lauf erfordert seine eigene Warnung und Bestätigung durch Halten,
-bevor er auf ARMED schaltet.
+Jedes Ende setzt das Gas auf MIN, schaltet das Netzteil und den Motor aus. Ein
+Abbruch führt alle drei Aktionen in einem Schritt aus. Ist STOP gesetzt, löse
+ihn vor dem nächsten Lauf. Jeder neue Lauf erfordert seine eigene Warnung und
+Bestätigung durch Halten, bevor er einschaltet.
 
 ## Die Leserate
 
@@ -1132,7 +1129,7 @@ am 40A, dessen Punkt 8 4 Werte hat, Punkt 8 Wert 4 und Punkt 1 Wert 2.
   Netzteil vor dem Ende seiner Modusbestätigung ausschaltet, sperrt sich
   (8- bis 10-fach Blinken, je nach Familie). Der Lauf schaltet das Netzteil
   vor ERLEDIGT aus bei NICHT BESTÄTIGT (kein ERLEDIGT innerhalb von 60s),
-  STOP, ABBRECHEN, einem Schalten auf SAFE, einem verlorenen Link und jeder
+  STOP, ABBRECHEN, einem Ausschalten, einem verlorenen Link und jeder
   Netzteilregel, und sagt dann, dass der ESC gesperrt sein kann. Der
   Prüfstand sieht weder die Bestätigung noch die Sperre; mit ERLEDIGT bestätigst du,
   dass die Bestätigung des ESC abgeschlossen ist.

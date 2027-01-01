@@ -77,8 +77,8 @@ Einschalten beginnt das Gas immer bei 0.
 **Klappt es nicht?**
 
 - Der Motor dreht falsch herum: Akku ab, dann zwei der drei Motorkabel tauschen.
-- Der Regler piept nach MOTOR EIN weiter, der Motor bleibt stehen:
-  [Problem 69](Problems-de.md#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an).
+- Der Regler piept nach MOTOR EIN weiter, der Motor bleibt stehen: [Problem
+  69](Problems-de.md#der-esc-piept-nach-motor-ein-und-der-motor-läuft-nicht-an).
 - Bei ZIEL steht KEIN MOTOR-PIN: Melde den Platz noch einmal an.
 
 ## Extras

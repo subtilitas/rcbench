@@ -151,20 +151,20 @@ gemeldet hat.
 ## Druckerdateien eines Release
 
 Die Zeile DRUCKERDATEIEN auf SETUP > UPDATES > OPTIONEN > Einzelne Updates >
-FIRMWARE DER FUNKGERÄTE ([Die Funkgeräte](Screens-setup-de.md#die-funkgeräte)) holt die Dateien der Etikettendrucker des
-Release, das das Panel ausführt: ein signiertes Text-Asset,
-`rcbench-printers-vX.Y.Z.txt`, das jede Datei aus `protocols/printers/`
-enthält. Ihre Zeile lautet `Release 0.24.0, nach BENCH/PRINTER/CONF.`;
-nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
-Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
-der Geräte-Images ([Geräte-Images](Screens-setup-de.md#geräte-images)): das Heimnetz,
-`SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
-zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau,
-ebenso solange ein anderes Update oder Image unterwegs ist und wenn WLAN
-nicht mit dem Panel startete. Solange das Laden läuft, ist das Halten der
-Gerätezeilen grau. Ein Download
-braucht, was der eines Geräte-Images braucht: ein Heimnetz, die Bank in
-SAFE, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
+FIRMWARE DER FUNKGERÄTE ([Die Funkgeräte](Screens-setup-de.md#die-funkgeräte))
+holt die Dateien der Etikettendrucker des Release, das das Panel ausführt: ein
+signiertes Text-Asset, `rcbench-printers-vX.Y.Z.txt`, das jede Datei aus
+`protocols/printers/` enthält. Ihre Zeile lautet
+`Release 0.24.0, nach BENCH/PRINTER/CONF.`; nach einem Laden
+`0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der Warnfarbe, solange eine Datei
+fehlschlug. Das Laden nimmt den Download-Weg der Geräte-Images
+([Geräte-Images](Screens-setup-de.md#geräte-images)): das Heimnetz,
+`SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten zeigt
+`DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau, ebenso solange
+ein anderes Update oder Image unterwegs ist und wenn WLAN nicht mit dem Panel
+startete. Solange das Laden läuft, ist das Halten der Gerätezeilen grau. Ein
+Download braucht, was der eines Geräte-Images braucht: ein Heimnetz, SERVO und
+MOTOR AUS, keinen Log-Lauf, kein anderes Update. Das Laden braucht zudem die
 SD-Karte.
 
 Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel

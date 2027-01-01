@@ -49,12 +49,12 @@ Stell dich nie neben den laufenden Propeller, immer dahinter.
 
 1. Öffne im Menü MOTOR & ESC, bleib auf LIVE und tippe auf WUCHTEN.
 2. Wähle PROPELLER oder EDF (Impeller), die Zahl der Blätter und 2 LÄUFE.
-3. Halte ARM (einschalten) 2s. Gib so viel Gas, dass der Motor gleichmäßig läuft,
+3. Halte MOTOR EIN 2s. Gib so viel Gas, dass der Motor gleichmäßig läuft,
    und merk dir den Wert.
-4. Tippe auf REFERENZ und warte 2s. Tippe dann auf DISARM (ausschalten).
+4. Tippe auf REFERENZ und warte 2s. Tippe dann auf MOTOR AUS.
 5. Klebe das Testgewicht auf Blatt 1.
-6. Halte ARM 2s, gib dasselbe Gas wie vorher und tippe auf TEST 0°. Warte 2s und
-   tippe auf DISARM.
+6. Halte MOTOR EIN 2s, gib dasselbe Gas wie vorher und tippe auf TEST 0°. Warte
+   2s und tippe auf MOTOR AUS.
 7. Die Zeile oben sagt das Ergebnis, zum Beispiel `FERTIG: TESTMASSE AB, 0.35g
    HINZU ZWISCHEN 1 UND 2`. Nimm das Testgewicht ab und klebe das
    Ausgleichsgewicht an diese Stelle.
@@ -190,17 +190,16 @@ Amplitude.
 
 ## Messen mit dem Auswuchtmodul
 
-Das Auswuchtmodul misst nur. Es steuert keinen Ausgang, sein Verlust bei
-ARMED ist kein Fehler, und seine Tasten gehen auch bei ARMED.
+Das Auswuchtmodul misst nur. Es steuert keinen Ausgang, sein Verlust bei MOTOR
+EIN ist kein Fehler, und seine Tasten gehen auch bei MOTOR EIN.
 
-1. SETUP > WIRELESS > AUSWUCHTMODUL: Auswuchtmodul EIN, dann Modul
-   suchen (10s, nur bei SAFE: eine Suche bei ARMED wird abgelehnt, und das
-   Schalten auf ARMED beendet eine laufende). Modul suchen öffnet SEARCH
+1. SETUP > WIRELESS > AUSWUCHTMODUL: Auswuchtmodul EIN, dann Modul suchen (10s,
+   nur bei SERVO und MOTOR AUS: sonst wird die Suche abgelehnt, und das
+   Einschalten beendet eine laufende). Modul suchen öffnet SEARCH
    ([Bildschirme](Screens-setup-de.md#wireless-search)), das die gefundenen
-   Module, `rcbench-bal-XXXX`, am Ende der Suche listet; Gebundenes Modul
-   öffnet es mit der letzten Liste. Tippen auf ein Modul und BINDEN
-   binden ihn und behalten ihn über einen Neustart. Modulakku zeigt die
-   Zelle aus den
+   Module, `rcbench-bal-XXXX`, am Ende der Suche listet; Gebundenes Modul öffnet
+   es mit der letzten Liste. Tippen auf ein Modul und BINDEN binden ihn und
+   behalten ihn über einen Neustart. Modulakku zeigt die Zelle aus den
    STATUS-Paketen, die das Modul neben seinen Berichten sendet.
 2. Blattzahl und Rotorart auf BALANCE oder auf MOTOR & ESC > WUCHTEN
    einstellen; beide Bildschirme zeigen dieselbe Zahl und denselben Rotor.

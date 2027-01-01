@@ -112,7 +112,9 @@ Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei
 
 ## Verbinden
 
-Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am rbmod-Carrier `ZIEL J2-3`, gefolgt vom Netzteil und SAFE oder ARMED. Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
+Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am
+rbmod-Carrier `ZIEL J2-3`, gefolgt vom Netzteil und MOTOR AUS oder MOTOR EIN.
+Fehlt ein Ziel-Pin, erscheint die Zielangabe in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
@@ -150,8 +152,8 @@ zeigt `MODUL S3`, in der Warnfarbe, solange VERBINDEN dort abgewiesen wird.
 CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel
 `MODUL S3: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS`. Gründe: kein Tunnel
 zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als
-4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das
-Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem
+4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, SERVO oder MOTOR EIN,
+das Modulsignal EIN, ein anderer Programmierer an einem Modulport. An einem
 Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene,
 und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen
 von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte
@@ -338,7 +340,11 @@ NEUSTART sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu eine
 
 Eine Meldung bleibt während des Schritts, in dem sie entstand, und auf der anschließenden Seite sichtbar. Der nächste Druck auf eine sichtbare Taste löscht sie; ein Druck auf eine leere Stelle tut dies nicht. Erscheint VERBINDEN mit freiem Pin und ohne laufenden Vorgang, werden alle Meldungen gelöscht, außer `LEFT`, dem Verbindungszustand und dem Fehler, der den Vorgang beendet hat. Dieser Fehler verschwindet beim nächsten Tastendruck. Ein Verbindungsverlust schließt in jedem Schritt offene Tastenfelder, Auswahllisten und Bestätigungsseiten. Seine Meldung ersetzt die Meldung zu ABBRECHEN.
 
-Hält ein anderer Programmierzugriff den Pin, etwa die Prüfstandskonsole oder eine Sitzung vor einem Panel-Neustart, bietet die Seite PIN FREIGEBEN mit 2s-Halten an. Sie nennt den GPIO und den Slot oder Port des Pins. ARM wird abgelehnt, solange ein Pin gehalten wird; die Warnung nennt die ESC-Programmierung.
+Hält ein anderer Programmierzugriff den Pin, etwa die Prüfstandskonsole oder
+eine Sitzung vor einem Panel-Neustart, bietet die Seite PIN FREIGEBEN mit
+2s-Halten an. Sie nennt den GPIO und den Slot oder Port des Pins. Das
+Einschalten wird abgelehnt, solange ein Pin gehalten wird; die Warnung nennt die
+ESC-Programmierung.
 
 ![Gestoppt](img/de/motor-wire-stopped.png)
 

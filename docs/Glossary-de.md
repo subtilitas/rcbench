@@ -34,7 +34,7 @@ Elektronik brauchst du dafür nicht. Bilder zu vielen Wörtern stehen
 
 Frühere deutsche Versionen und das englische Panel zeigen andere Wörter:
 
-| Altes Wort | So heißt es jetzt |
+| Ältere Version oder Englisch | Deutsches Panel |
 | --- | --- |
 | **ARM** | SERVO EIN oder MOTOR EIN |
 | **DISARM** | SERVO AUS oder MOTOR AUS |
