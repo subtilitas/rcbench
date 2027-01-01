@@ -189,6 +189,11 @@ static void title(dial_scene_t *s, const dk_face_t *f)
     }
 }
 
+/** @brief A format of the faces' words in the face's language:
+ *         tools/check_formats.py swaps it for the English literal and holds
+ *         each call to its arguments. */
+#define DF(id) dial_text(l, (id))
+
 /**
  * @brief The pill: SAFE, or ARMED with the run clock when there is one.
  * @param s     the scene
@@ -202,8 +207,9 @@ static void pill(dial_scene_t *s, bool armed, const char *clock)
         dk_text_copy(s->pill_text, sizeof s->pill_text,
                      dial_text(s->lang, DIAL_STATE_SAFE));
     } else if (clock != NULL) {
-        snprintf(s->pill_text, sizeof s->pill_text,
-                 dial_text(s->lang, DIAL_STATE_ARMED_FOR), clock);
+        const uint8_t l = s->lang;      /* DF() reads it */
+        snprintf(s->pill_text, sizeof s->pill_text, DF(DIAL_STATE_ARMED_FOR),
+                 clock);
     } else {
         dk_text_copy(s->pill_text, sizeof s->pill_text,
                      dial_text(s->lang, DIAL_STATE_ARMED));
@@ -395,11 +401,6 @@ static void nav(dial_scene_t *s, const dk_face_t *f)
     }
     dial_scene_list(s, s->lang, &l);
 }
-
-/** @brief A format of the faces' words in the face's language:
- *         tools/check_formats.py swaps it for the English literal and holds
- *         each call to its arguments. */
-#define DF(id) dial_text(l, (id))
 
 void dial_scene_value(dial_scene_t *s, uint8_t lang, const dial_value_t *v)
 {
