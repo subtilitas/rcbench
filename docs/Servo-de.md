@@ -24,9 +24,9 @@ Beispiel die Mitte. Er hat immer 5V.
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
 mehr ein, als dort steht.
 
-Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#vorbereitung),
+Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#einstellen),
 dann [das Servo anstecken und
-bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
+bewegen](FirstServo-de.md#beispiel-ein-servo-bewegen).
 
 ### Genauer
 
@@ -68,16 +68,21 @@ zweimal nach:
 3. Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS erscheint noch einmal: Halte
    2s, dann liegt die Spannung an.
 4. Halte ARM (einschalten) 2s. Weiter geht es wie auf
-   [Servo anschließen und testen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
+   [Servo anschließen und testen](FirstServo-de.md#beispiel-ein-servo-bewegen).
 
 ## Was SERVO noch kann
 
 ![Die Seite SERVO mit allen Kacheln](img/de/servo-hub-rbmod.png)
 
+Der Plan sagt, womit du anfängst und wo das Servo jeweils steckt. Der grüne Rahmen
+gilt für den Servo-Port (J2); der Programmierport (J1) braucht ihn nicht:
+
+![Der Plan von SERVO. Vorher einmal, für den Servo-Port (J2): SUPPLY, OPTIONEN, PD mini EIN, SPEICHERN; dann SETUP, OUTPUTS, SERVO PWM, J2-1. Danach geht es von der Startseite zu SERVO und dort zu den Seiten. Zum Anfangen: LIVE, SWEEP. Prüfen und messen: TEST, LIMIT RUN. Servo einstellen: MODELL, KST, HITEC. Mit Zusatzgerät: RUDER, RUDER AUTO, SERVO MODUL. Dazu die Taste OPTIONEN. Neben jeder Seite steht, wofür sie ist und wo das Servo steckt](img/de/menu-plan-servo.png)
+
 | Bild | Das machst du dort |
 | --- | --- |
 | ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo manuell über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Servo anschließen und testen](FirstServo-de.md) |
-| ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) |
+| ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#läuft-es-ruhig) |
 | ![TEST vor dem Start](img/de/servo-test.png) | **TEST**: Prüft ein Servo nacheinander mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch, und sagt am Ende, ob es bestanden hat. Anschluss: Servo-Port. [Automatischer Test](#automatischer-test) |
 | ![LIMIT RUN vor dem Start](img/de/servo-limrun-ready.png) | **LIMIT RUN**: Findet, wo ein eingebautes Servo anstößt. Anschluss: Servo-Port. [Endlage](#eingebaute-mechanische-endlage) |
 | ![RUDER mit dem Ausschlag in Grad und Millimeter](img/de/servo-rudder.png) | **RUDER**: Zeigt, wie weit ein Ruder ausschlägt, in Grad und in Millimetern. Anschluss: Servo-Port. Zum Messen brauchst du das Winkelmodul, siehe Extras. [Ruderausschlag](#ruderausschlag) |

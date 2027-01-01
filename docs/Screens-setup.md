@@ -7,6 +7,9 @@
 In SETUP you tell the RCbench once what is connected and how it should behave. Most of
 it can stay as it is. You need no other device for it.
 
+**The first time here?** [Set up the RCbench](FirstSetup.md) shows with pictures which
+tile is for what.
+
 ## What you set at the start
 
 1. **The language.** In the menu tap SETUP, then PANEL. The fourth row is Language.
@@ -4046,7 +4049,7 @@ The RCbench has to be SAFE (at rest, no signal).
 First choose the kind of signal as the protocol: SERVO PWM for a servo, MOTOR
 PWM or a row with DSHOT for an ESC. Then tap the place, for example J2-1. The
 RCbench keeps this after it is switched off. Go on with the
-[first servo](FirstServo.md#plug-the-servo-in-and-move-it) or with
+[first servo](FirstServo.md#example-move-a-servo) or with
 [Motor & ESC](Screens-bench.md#motor--esc).
 
 Open OUTPUTS from its SETUP tile, the TARGET row on MOTOR & ESC, the first

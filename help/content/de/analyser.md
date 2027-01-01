@@ -6,6 +6,8 @@ order: 40
 
 # Receiver
 
+Zum ersten Mal hier? [Empfänger anschließen und prüfen](https://github.com/subtilitas/rcbench/wiki/FirstReceiver-de) zeigt jeden Schritt mit Bildern.
+
 RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers oder eines PPM-Summensignals: sechzehn Kanäle mit ihrem Verlauf, zwei digitale Kanäle, die Frame-Rate und die Zähler des Decoders. Öffne die Seite über die Kachel RECEIVER im [Menü](overview.md). Die Kachel trägt die Markierung SIMULIERT, solange der IOmcu keine Empfänger-Pages hat (Boards 3 und 4 und ein IOmcu vor Link 4.51).
 
 ## Der Weg durch die Seite

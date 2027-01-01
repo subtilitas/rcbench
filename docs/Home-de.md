@@ -21,18 +21,31 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
 2. [Der erste Start](FirstRun-de.md): einschalten und das Panel auf Deutsch
    stellen.
 3. [Servo anschließen und testen](FirstServo-de.md): anstecken, bewegen, auf den Strom schauen.
-4. [Ist mein Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) Das Servo fährt
+4. [Ist mein Servo gesund?](FirstServo-de.md#läuft-es-ruhig) Das Servo fährt
    von allein hin und her, zum Beispiel nach einem Getriebetausch.
 5. [Das Servo im Modell](Servo-de.md#was-servo-noch-kann): finden, wo es
    anstößt, und links mit rechts vergleichen.
-6. [Der erste Motor](FirstMotor-de.md): einen Motor mit seinem Motorregler laufen
-   lassen.
+6. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
+   Netzteil benutzen.
+7. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+   Computer holen.
+8. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+   seinen Kanal sehen.
+9. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
+10. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+    Motorregler laufen lassen.
+11. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+    Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
 - **Ein Wort ist neu?** [Die Begriffe der RCbench](Glossary-de.md) erklärt jedes
   in einem Satz.
 - **Sofort alles aus?** Drücke [STOP](Stop-de.md).
+
+**Was ist wo auf dem Panel?** Der Plan der Startseite:
+
+![Der Plan der Startseite mit den 7 Kacheln MOTOR & ESC, SERVO, SUPPLY, LOGS, RECEIVER, BALANCE und SETUP. Neben jeder steht, wofür sie ist und welche Seiten darin sind. Vorher einmal: SETUP, OUTPUTS, dort steht für MOTOR & ESC und SERVO, was an J2 steckt](img/de/menu-plan-start.png)
 
 ## Extras
 
@@ -96,6 +109,12 @@ Konfigurator.
 | Aufgabe | Seite |
 | --- | --- |
 | Das erste Servo anstecken und bewegen, Schritt für Schritt mit Bildern | [Servo anschließen und testen](FirstServo-de.md) |
+| Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
+| Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
+| Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
+| Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
+| Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
+| Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |

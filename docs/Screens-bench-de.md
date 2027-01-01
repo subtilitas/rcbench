@@ -5,7 +5,7 @@
 Hier steht zu jeder Kachel der Startseite, was du damit tun kannst. Jeder
 Abschnitt beginnt mit einem Bild und den ersten Schritten. Unter „genauer“ folgen
 alle Einzelheiten. Neu hier? Beginne mit [dem ersten Servo](FirstServo-de.md) oder
-[dem ersten Motor](FirstMotor-de.md).
+[Motor anschließen und testen](FirstMotor-de.md).
 
 Die obere Leiste und die Halte-Tasten erklärt [Bildschirme](Screens-de.md), die
 Kacheln von SETUP [Bildschirme: SETUP](Screens-setup-de.md).
@@ -30,8 +30,8 @@ Motorregler und dessen Akku. Der Regler steckt am Servo-Port (J2), das ist der
 linke. Nur Signal und Minus kommen an die RCbench, die mittlere Ader bleibt
 frei.
 
-**Zum ersten Mal hier?** [Der erste Motor](FirstMotor-de.md) führt dich mit
-Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
+**Zum ersten Mal hier?** [Motor anschließen und testen](FirstMotor-de.md)
+führt dich mit Bildern vom Anstecken bis zum Gasgeben. Danach geht es immer so:
 
 1. Tippe auf MOTOR & ESC. Bei ZIEL steht der Platz deines Reglers.
 2. Stecke zuletzt den Akku an den Regler.
@@ -2977,6 +2977,9 @@ Aktuelle Einschränkungen:
 SUPPLY ist das einstellbare Netzteil der RCbench. Du stellst Spannung und
 höchsten Strom ein und siehst, was wirklich anliegt und fließt.
 
+**Zum ersten Mal hier?** [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md)
+zeigt jeden Schritt mit Bildern.
+
 **Das brauchst du:** ein Gerät, dessen Versorgungsspannung du kennst. Es kommt an
 die XT60-Buchse. Dort gibt es 1V bis etwa 14V und höchstens 3A. Die Buchse ist nur
 ein Ausgang: Stecke dort nie einen Akku an.
@@ -3003,7 +3006,7 @@ PD mini auf EIN und tippe auf SPEICHERN. Tippe links oben auf SUPPLY.
 - **OPTIONEN:** Grenzen festlegen, die niemand aus Versehen überschreitet.
 
 Verlässt du die Seite, geht der Ausgang aus. Für ein Servo nimmst du
-[SERVO](FirstServo-de.md#das-servo-anstecken-und-bewegen): Dort schaltet ARM
+[SERVO](FirstServo-de.md#beispiel-ein-servo-bewegen): Dort schaltet ARM
 (einschalten) die Spannung mit ein. Über 6,0V fragt SERVO vorher nach.
 
 **Extra:** PROG 5V EIN schaltet die festen 5V am Programmierport (J1) von Hand ein.
@@ -3508,7 +3511,8 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 RECEIVER zeigt, was dein Empfänger ausgibt. Bewegst du am Sender einen Knüppel,
 bewegt sich hier die Linie des Kanals mit. Was du brauchst und wie du ihn
-ansteckst, Schritt für Schritt: [Empfänger](Receivers-de.md).
+ansteckst, Schritt für Schritt: [Empfänger anschließen und prüfen](FirstReceiver-de.md).
+Jede Einzelheit zu den Signalen: [Empfängerbusse](Receivers-de.md).
 
 - **KANÄLE:** alle Kanäle auf einen Blick.
 - **ROHDATEN:** was genau auf dem Kabel ankommt, für die Fehlersuche.
@@ -3753,6 +3757,8 @@ Kanäle sind dann keine gültigen Steuereingaben.
 
 LOGS zeigt, was die RCbench aufgezeichnet hat. Du siehst jeden Lauf als Grafik und
 kannst bis zu 4 Läufe vergleichen, zum Beispiel ein Servo vor und nach dem Fetten.
+Zum ersten Mal hier? [Gespeicherte Messungen ansehen](FirstLogs-de.md) zeigt jeden
+Schritt mit Bildern.
 
 **Das brauchst du:** eine SD-Speicherkarte (FAT32 oder exFAT) im Panel. Dann wird
 jeder Lauf von selbst als CSV-Datei gespeichert.
@@ -5607,7 +5613,8 @@ nicht gemessen.
 ## Auswuchten
 
 BALANCE zeigt dir, wohin an einem Propeller oder Impeller ein Ausgleichsgewicht
-gehört. Du brauchst dafür das Auswuchtmodul, ein Zusatzgerät. Schritt für Schritt:
+gehört. Du brauchst dafür das Auswuchtmodul, ein Zusatzgerät. Schritt für Schritt mit
+Bildern: [Propeller auswuchten](FirstBalance-de.md). Alle Einzelheiten:
 [Auswuchten](Balance-de.md).
 
 ### BALANCE genauer

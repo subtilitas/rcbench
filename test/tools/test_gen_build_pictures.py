@@ -14,13 +14,17 @@ from unittest import mock
 
 import pytest
 
+import textdb
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CARRIER = ROOT / "hardware" / "carrier"
 FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
         "matplotlib.backends", "matplotlib.backends.backend_agg",
         "matplotlib.font_manager", "PIL")
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
-       "first_servo_pictures", "menu_pictures", "start_pictures")
+       "first_servo_pictures", "menu_pictures", "start_pictures",
+       "supply_setup_pictures", "menu_first_pictures",
+       "menu_plan_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -134,7 +138,8 @@ def test_the_first_servo_shows_its_pictures(gen):
         text = (ROOT / "docs" / page).read_text("utf-8")
         shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
         assert {part for part, _ in shown} == {folder}
-        assert {name for _, name in shown} == own - set(other)
+        assert {name for _, name in shown} == (
+            own - set(other) | {"menu-plan-servo"})
         for name, pages in other.items():
             for other_page in pages:
                 there = other_page + page.removeprefix("FirstServo")
@@ -156,8 +161,35 @@ def test_the_first_servo_has_a_line_for_each_number(gen):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
 
 
+def test_the_supply_and_setup_pages_show_their_pictures(gen):
+    """Each page shows its pictures in its own language, and no other's."""
+    own = set(gen.supply_setup_pictures.PICTURES)
+    for page, start in (("FirstSupply", "first-supply-"),
+                        ("FirstSetup", "first-setup-")):
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            text = (ROOT / "docs" / (page + end)).read_text("utf-8")
+            shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+            assert {part for part, _ in shown} == {folder}
+            assert {name for _, name in shown if name.startswith(start)} == {
+                name for name in own if name.startswith(start)}
+
+
+def test_the_supply_and_setup_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, in both languages, on a real screen."""
+    own = gen.supply_setup_pictures
+    for table in (own.PORTS, own.TILES, own.STEPS, own.PANEL):
+        assert shape(table["en"]) == shape(table["de"])
+    assert len(own.PLACES) == len(own.PORTS["en"][1])
+    assert set(own.MARKS) == set(own.STEPS["en"])
+    for what, (name, marks) in own.MARKS.items():
+        assert len(marks) == len(own.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
 MENU_PAGES = {
     "first-motor-": ("FirstMotor",),
+    "first-balance-": ("FirstBalance",),
     "menu-": ("Screens-bench", "StickProgramming", "EscWire",
               "YgeProgramming", "Receivers"),
 }
@@ -165,7 +197,8 @@ MENU_PAGES = {
 
 def test_the_menu_pages_show_their_pictures(gen):
     """Each picture of menu_pictures.py stands on a page, in its language."""
-    own = set(gen.menu_pictures.PICTURES)
+    own = (set(gen.menu_pictures.PICTURES)
+           | set(gen.first_balance_pictures.PICTURES))
     for start, pages in MENU_PAGES.items():
         for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
             shown = {name for page in pages for name in re.findall(
@@ -186,6 +219,127 @@ def test_the_menu_pictures_have_a_line_for_each_number(gen):
                        for q in marks[i + 1:])
         for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_balance_pictures_have_a_line_for_each_number(gen):
+    """Each number has its line, on a real screen, and no arrows cross."""
+    balance = gen.first_balance_pictures
+    for table in (balance.RIG, balance.STRIPS, balance.NODE, balance.TEXTS):
+        assert shape(table["en"]) == shape(table["de"])
+    assert len(balance.NODE_MARKS) == len(balance.NODE["en"][3])
+    assert set(balance.MARKS) == set(balance.TEXTS["en"])
+    for what, (name, marks) in balance.MARKS.items():
+        assert len(marks) == len(balance.TEXTS["en"][what][1])
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_first_logs_and_receiver_show_their_pictures(gen):
+    """Each picture stands on its page, in its language, with all its lines."""
+    first = gen.menu_first_pictures
+    own = set(first.PICTURES)
+    for page, start in (("FirstLogs", "first-logs-"),
+                        ("FirstReceiver", "first-receiver-")):
+        for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+            shown = set(re.findall(
+                rf"\]\({folder}({start}[\w-]+)\.png\)",
+                (ROOT / "docs" / f"{page}{end}").read_text("utf-8")))
+            assert shown == {n for n in own if n.startswith(start)}
+    for table in (first.PATH, first.SLOT, first.WAY, first.TEXTS,
+                  first.STATES, first.SHOT):
+        assert shape(table["en"]) == shape(table["de"])
+    screens = {what: (name, marks, first.TEXTS["en"][what][1])
+               for what, (name, marks) in first.MARKS.items()}
+    screens |= {what: (name, marks, first.WAY["en"][what][2])
+                for what, (_, name, marks) in first.WAY_MARKS.items()}
+    for name, marks, rows in screens.values():
+        assert len(marks) == len(rows)
+        assert not any(crosses(p, q) for i, p in enumerate(marks)
+                       for q in marks[i + 1:])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_the_menu_plans_stand_on_their_pages(gen):
+    """Each plan stands on its pages, in the language of the page."""
+    places = {"menu-plan-servo": ("FirstServo", "Servo"),
+              "menu-plan-start": ("FirstRun", "Home")}
+    assert set(gen.menu_plan_pictures.PICTURES) == set(places)
+    for name, pages in places.items():
+        for page in pages:
+            for end, folder in ((".md", "img/"), ("-de.md", "img/de/")):
+                text = (ROOT / "docs" / f"{page}{end}").read_text("utf-8")
+                assert text.count(f"]({folder}{name}.png)") == 1
+
+
+def test_the_menu_plans_have_the_same_shape_in_both_languages(gen):
+    """No page, text or port stands in one language only."""
+    plan = gen.menu_plan_pictures
+    for table in (plan.SERVO, plan.START):
+        assert shape(table["en"]) == shape(table["de"])
+    ports = [[port for _, group in plan.SERVO[lang]["groups"]
+              for *_, port in group] for lang in ("en", "de")]
+    assert ports[0] == ports[1]
+    assert set(ports[0]) - {""} == set(plan.PORTS)
+
+
+# Each page in a tile of the start page: its key in ui_text.def, or its name
+# where the panel shows the screen's title in both languages.
+INSIDE = {
+    "MOTOR & ESC": ("WB_LIVE", "KP_PROGRAM", "FOOT_SETTINGS"),
+    "SERVO": ("PLANE_NAME", "SVH_LIVE", "SVH_SWEEP", "SVH_TEST", "SVH_LIMRUN",
+              "SVH_RUDDER", "SVH_RAUTO", "SVH_KST", "SVH_HITEC", "SVN_TITLE",
+              "FOOT_SETTINGS"),
+    "SUPPLY": ("FOOT_SETTINGS",),
+    "LOGS": ("= FILES", "LOG_WIFI", "FOOT_SETTINGS"),
+    "RECEIVER": ("AN_TAB_CHANNELS", "AN_TAB_RAW", "AN_TAB_MAP"),
+    "BALANCE": ("BAL_TAB_BALANCE", "BAL_TAB_RIG", "BAL_TAB_AIRCRAFT"),
+    "SETUP": ("SET_CAT_APP", "SET_CAT_SENSORS", "= OUTPUTS", "SET_CAT_CARD",
+              "= WI-FI", "SET_CAT_WIRELESS", "= UPDATES", "= IOMCU",
+              "= LAYOUT"),
+}
+
+
+def test_the_menu_plans_name_the_pages_as_the_panel_does(gen):
+    """Each box and each page in it has the panel's name in its language."""
+    plan = gen.menu_plan_pictures
+    texts = {text.key: text for text in textdb.read_table()
+             if text.macro != "UI_SETTING_HELP"}
+    source = "".join(path.read_text("utf-8") for path in sorted(
+        (ROOT / "shared" / "ui").rglob("*.c")))
+    titles = set(re.findall(r'\.title\s*=\s*"([^"]+)"', source))
+    tiles = re.findall(r'\{ SCREEN_\w+,\s+"([^"]+)",\s+TX_OV_', source)
+    assert set(tiles) == set(INSIDE)
+    for lang in ("en", "de"):
+        def name(key, lang=lang):
+            """What the panel shows for a key of INSIDE."""
+            if key.startswith("= "):
+                assert key[2:] in titles
+                return key[2:]
+            return texts[key].en if lang == "en" else texts[key].german
+
+        inside = {tile: pages
+                  for tile, _, pages in plan.START[lang]["tiles"]}
+        assert inside == {tile: tuple(map(name, keys))
+                          for tile, keys in INSIDE.items()}
+        boxes = [row[0] for _, group in plan.SERVO[lang]["groups"]
+                 for row in group]
+        assert sorted(boxes) == sorted(inside["SERVO"])
+        supply, outputs = (way for way, _ in plan.SERVO[lang]["once"][2])
+        assert supply == ("SUPPLY", name("FOOT_SETTINGS"),
+                          f"{name('SET_PDMINI_EN')}: {name('ON')}",
+                          name("SET_SAVE"))
+        assert outputs == ("SETUP", name("= OUTPUTS"), "SERVO PWM", "J2-1")
+
+
+def test_only_the_servo_port_needs_the_way_once_before(gen):
+    """The pages at J2 carry its mark, those at J1 and the node do not."""
+    for lang, j2 in (("en", "RUDDER"), ("de", "RUDER")):
+        groups = gen.menu_plan_pictures.SERVO[lang]["groups"]
+        assert {name for _, group in groups for name, _, port in group
+                if port == "j2"} == {"LIVE", "SWEEP", "TEST", "LIMIT RUN", j2}
 
 
 def crosses(p, q):

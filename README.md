@@ -72,6 +72,12 @@ option for tinkerers; the bench configurator draws that way.
 | Task | Page |
 | --- | --- |
 | Plug in and move the first servo, step by step with pictures | [Connect and test a servo](docs/FirstServo.md) |
+| Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](docs/FirstSupply.md) |
+| Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](docs/FirstSetup.md) |
+| Run a motor, step by step with pictures | [Connect and test a motor](docs/FirstMotor.md) |
+| Balance a propeller, step by step with pictures | [Balance a propeller](docs/FirstBalance.md) |
+| Plug in a receiver and see its channels, step by step with pictures | [Connect and check a receiver](docs/FirstReceiver.md) |
+| Look at a saved measurement and get it onto the computer, step by step with pictures | [Look at saved measurements](docs/FirstLogs.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/): web page with every screen of the panel |
 | Know what stops the outputs | [Safety](docs/Safety.md), [STOP: stop and reset](docs/Stop.md) |
 | Test servos | [Servo procedures](docs/Servo.md) |

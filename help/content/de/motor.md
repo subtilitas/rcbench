@@ -6,7 +6,7 @@ order: 10
 
 # Motor und ESC
 
-MOTOR & ESC steuert einen ESC (Electronic Speed Controller) und zeichnet Spannung, Strom, Leistung und Drehzahl eines Laufs über der Zeit auf. Öffne die Seite über die Kachel MOTOR & ESC im [Menü](overview.md). Sie beginnt immer mit LIVE.
+MOTOR & ESC steuert einen ESC (Electronic Speed Controller) und zeichnet Spannung, Strom, Leistung und Drehzahl eines Laufs über der Zeit auf. Öffne die Seite über die Kachel MOTOR & ESC im [Menü](overview.md). Sie beginnt immer mit LIVE. Zum ersten Mal hier? [Motor anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstMotor-de) zeigt jeden Schritt mit Bildern.
 
 ## Der Aufbau
 

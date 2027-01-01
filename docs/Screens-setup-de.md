@@ -7,6 +7,9 @@
 In SETUP legst du einmal fest, was an der RCbench steckt und wie sie sich verhalten
 soll. Das meiste kann bleiben, wie es ist. Du brauchst dafür kein weiteres Gerät.
 
+**Zum ersten Mal hier?** [Die RCbench einstellen](FirstSetup-de.md) zeigt mit Bildern, welche
+Kachel wofür ist.
+
 ## Was du am Anfang einstellst
 
 1. **Die Sprache.** Tippe im Menü auf SETUP, dann auf PANEL. Die vierte Zeile heißt
@@ -4331,7 +4334,7 @@ Die RCbench muss auf SAFE (Ruhezustand, kein Signal) stehen.
 Wähle zuerst als Protokoll die Signalart: SERVO PWM für ein Servo, MOTOR PWM
 oder eine Zeile mit DSHOT für einen Motorregler. Tippe dann auf den Platz, zum
 Beispiel J2-1. Die RCbench merkt sich das auch nach dem Ausschalten. Weiter
-geht es mit dem [ersten Servo](FirstServo-de.md#das-servo-anstecken-und-bewegen)
+geht es mit dem [ersten Servo](FirstServo-de.md#beispiel-ein-servo-bewegen)
 oder mit [Motor & ESC](Screens-bench-de.md#motor--esc).
 
 Öffne OUTPUTS über die Kachel unter SETUP, die Zeile ZIEL auf MOTOR & ESC, den

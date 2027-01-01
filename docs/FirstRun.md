@@ -27,6 +27,10 @@ SUPPLY and BALANCE read SIMULATED. That is normal too: SUPPLY is the adjustable
 supply unit, which you enable with your first servo. BALANCE needs an add-on
 device.
 
+The plan of the start page shows which tile is for what:
+
+![The plan of the start page with its 7 tiles MOTOR & ESC, SERVO, SUPPLY, LOGS, RECEIVER, BALANCE and SETUP. Beside each stands what it is for and which pages are in it. Once before: SETUP, OUTPUTS, which says for MOTOR & ESC and SERVO what is in J2](img/menu-plan-start.png)
+
 ## Choose the language of the panel
 
 ![The way in 4 steps: SETUP on the start page, PANEL, the arrow at the right of the row Language, SAVE](img/start-language.png)

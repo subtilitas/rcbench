@@ -6,7 +6,7 @@ order: 80
 
 # Balance
 
-BALANCE shows the amount and position of balancing mass for a propeller or fan, along with sensor placement. With the balance node OFF or none bound it uses fixed example values. Open it from the BALANCE tile on the [menu](overview.md). It has three tabs: BALANCE, TEST RIG and AIRCRAFT.
+BALANCE shows the amount and position of balancing mass for a propeller or fan, along with sensor placement. With the balance node OFF or none bound it uses fixed example values. Open it from the BALANCE tile on the [menu](overview.md). It has three tabs: BALANCE, TEST RIG and AIRCRAFT. First time here? [Balance a propeller](https://github.com/subtilitas/rcbench/wiki/FirstBalance) shows every step with pictures.
 
 ## The BALANCE tab
 

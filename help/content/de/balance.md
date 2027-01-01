@@ -6,7 +6,7 @@ order: 80
 
 # Wuchten
 
-BALANCE zeigt Menge und Position der Ausgleichsmasse für einen Propeller oder Impeller sowie die Anordnung der Sensoren. Bei Auswuchtmodul AUS oder ohne gebundenes Modul zeigt die Seite feste Beispielwerte. Öffne sie über die Kachel BALANCE im [Menü](overview.md). Sie hat drei Reiter: WUCHTEN, PRÜFGESTELL und FLUGMODELL.
+BALANCE zeigt Menge und Position der Ausgleichsmasse für einen Propeller oder Impeller sowie die Anordnung der Sensoren. Bei Auswuchtmodul AUS oder ohne gebundenes Modul zeigt die Seite feste Beispielwerte. Öffne sie über die Kachel BALANCE im [Menü](overview.md). Sie hat drei Reiter: WUCHTEN, PRÜFGESTELL und FLUGMODELL. Zum ersten Mal hier? [Propeller auswuchten](https://github.com/subtilitas/rcbench/wiki/FirstBalance-de) zeigt jeden Schritt mit Bildern.
 
 ## Der Reiter WUCHTEN
 

@@ -192,7 +192,9 @@ Details: [To the panel](BuildCarrier.md#to-the-panel),
    the 4 screws that come with it.
 4. Put an insulating washer under the carrier at each of the 6 places, then
    fasten it with 6 screws M3x6. Do not take longer ones.
-5. Plug in all cables again, as in the cable plan.
+5. Plug in all cables again, as in the cable plan. Put a microSD card into the
+   slot TF Card on the back of the panel ([picture](FirstLogs.md#connect)): the
+   finished case covers it. The card keeps your measurements.
 6. ![The panel tilted over the case: 1 cut off the switch ON OFF, 2 the long side with the ribbon cables goes into the recess at the wall with the STOP button, 3 lower the other side and press it in](img/build-panel-in.png)
 
    Put in the panel. Its small switch ON OFF was cut off in

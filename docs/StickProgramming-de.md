@@ -19,7 +19,7 @@ mit. Das Zählen nimmt sie dir ab.
 **So steckst du an:**
 
 - Das Signalkabel kommt an den Servo-Port (J2), Platz 2, wie beim
-  [ersten Motor](FirstMotor-de.md). Die mittlere Ader bleibt frei und isoliert.
+  [Motortest](FirstMotor-de.md#anschließen). Die mittlere Ader bleibt frei und isoliert.
 - Der Akkustecker des Reglers kommt an die XT60-Buchse der RCbench, nicht an einen
   Akku. So kann die RCbench den Regler selbst ein- und ausschalten.
 - Servos ziehst du von J2 ab: Dort liegt während des Laufs dieselbe Spannung an.
