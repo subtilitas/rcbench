@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
+  Docker Hub failed the job.
+
 ## 0.24.2-rc3 - 2027-01-01
 
 0.24.2-rc3 is a release candidate of 0.24.2, a testing release: GitHub

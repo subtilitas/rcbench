@@ -1,0 +1,27 @@
+name: ESP-IDF container image
+description: >-
+  Pulls the image espressif/esp-idf-ci-action runs, in up to 4 attempts.  The
+  action itself pulls once, and one 502 of Docker Hub then fails the job.
+  Runs after the checkout and before the first use of that action.
+inputs:
+  version:
+    description: The tag of espressif/idf, the esp_idf_version of the builds.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Pull the ESP-IDF image
+      shell: bash
+      env:
+        IMAGE: espressif/idf:${{ inputs.version }}
+      run: |
+        # Layers that arrived are kept, so the next attempt goes on from them.
+        for pause in 15 45 90 0; do
+          docker pull --quiet "$IMAGE" && exit 0
+          if [ "$pause" -gt 0 ]; then
+            echo "::warning::$IMAGE was not pulled, next attempt in ${pause}s"
+            sleep "$pause"
+          fi
+        done
+        echo "::error::$IMAGE was not pulled in 4 attempts"
+        exit 1
