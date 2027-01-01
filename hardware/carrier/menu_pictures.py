@@ -207,7 +207,8 @@ MARKS = {
 TEXTS = {
     "de": {
         "first-motor-arm": ("Den Motorregler einschalten", (
-            ("SICHER", "heißt: An der RCbench ist alles aus. Der Akku bleibt an."),
+            ("SICHER", "heißt: An der RCbench ist alles aus. Der Akku "
+                       "bleibt an."),
             ("J2-2", "muss hier stehen, denn da steckt dein Regler."),
             ("MOTOR EIN", "2 Sekunden gedrückt halten."))),
         "first-motor-live": ("Gas geben", (
@@ -237,7 +238,8 @@ TEXTS = {
             ("LIVE", "in Grün heißt: Das Signal vom Sender kommt an."),
             ("Kanäle:", "Knüppel bewegen, die Linie bewegt sich mit."))),
         "menu-logs": ("LOGS auf einen Blick", (
-            ("Ordner:", "BENCH für Läufe mit SERVO oder MOTOR EIN, USER für Tests."),
+            ("Ordner:", "BENCH für Läufe mit SERVO oder MOTOR EIN, "
+                        "USER für Tests."),
             ("Aufzeichnung", "antippen. Der Name sagt, was lief."),
             ("ÖFFNEN", "zeigt sie als Grafik."),
             ("FILES:", "Dateien kopieren, umbenennen, löschen."),
