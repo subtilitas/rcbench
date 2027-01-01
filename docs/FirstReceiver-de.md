@@ -60,7 +60,7 @@ richtig: Der Empfänger hat noch keine Spannung.
 3. ![RECEIVER mit Signal: 1 LIVE, 2 die Linie eines Kanals, 3 der Balken](img/de/first-receiver-live.png)
 
    **Warten:** Rechts oben steht gleich LIVE in Grün. Das Signal vom Sender
-   kommt an. Die Taste unten heißt dann PROG 5V AUS, im Bild steht dort noch EIN.
+   kommt an. Die Taste unten heißt dann PROG 5V AUS.
 4. **Knüppel bewegen:** Bewege nur einen Knüppel, langsam hin und her. Bei einem
    Kanal, zum Beispiel CH02, wandern die Linie und der kleine Balken mit. CH02 heißt
    Kanal 2. So findest du jeden Knüppel und jeden Schalter.

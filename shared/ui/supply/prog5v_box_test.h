@@ -55,6 +55,17 @@ const char *prog5v_box_on_why(void);
 const char *prog5v_box_text(int line, char *buf, size_t n);
 
 /**
+ * @brief The box's first line as prog5v_box_render() draws it: line 0 of
+ *        prog5v_box_text(), and without the pin, `PROG PORTS 5V: ON`, where
+ *        that and the bolt of ON end less than 4px before the button.
+ * @param b    the box
+ * @param buf  where it goes
+ * @param n    the size of @p buf, bytes
+ * @return @p buf; "" while no box is shown
+ */
+const char *prog5v_box_head(const prog5v_box_t *b, char *buf, size_t n);
+
+/**
  * @brief Forget the command and the owner: a fresh start (tests, a
  *        restart of the screens).
  */

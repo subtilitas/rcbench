@@ -986,6 +986,35 @@ bool servo_test_running(const servo_test_t *t);
  */
 uint32_t servo_test_travel_window_ms(const servo_test_t *t);
 
+/** @brief What a run failed on, in the order servo_test_fail() looks. */
+typedef enum {
+    SERVO_TEST_FAIL_NONE = 0,   /**< nothing failed, or no finished run   */
+    SERVO_TEST_FAIL_STALL,      /**< the Stall threshold passed           */
+    SERVO_TEST_FAIL_HOLD,       /**< the holding current over its limit   */
+    SERVO_TEST_FAIL_IDLE,       /**< the idle current over its limit      */
+    SERVO_TEST_FAIL_TRAVEL,     /**< the travel time over its limit       */
+    SERVO_TEST_FAIL_LATE,       /**< a move started and did not arrive    */
+    SERVO_TEST_FAIL_COUNT       /**< count of entries                     */
+} servo_test_fail_t;
+
+/**
+ * @brief The first thing a finished run failed on.
+ *
+ * @param t Run state.
+ * @return SERVO_TEST_FAIL_NONE for NULL, an aborted run and a run that failed
+ *        on nothing.
+ */
+servo_test_fail_t servo_test_fail(const servo_test_t *t);
+
+/**
+ * @brief Counted moves that started and did not arrive, over every step but
+ *        the brown-out's.
+ *
+ * @param t Run state. NULL gives 0.
+ * @return the moves.
+ */
+unsigned servo_test_late_moves(const servo_test_t *t);
+
 /**
  * @brief Verdict of a run.
  *

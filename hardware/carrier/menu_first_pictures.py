@@ -209,7 +209,7 @@ MARKS = {
     "first-logs-download": ("web-logs", (
         ((-68, 308), (16, 308)), ((1092, 36), (1008, 36)),
         ((249, 560), (249, 470)))),
-    "first-receiver-live": ("analyser-rbmod", (
+    "first-receiver-live": ("analyser-first-on-rbmod", (
         ((1092, 108), (1004, 108)), ((-68, 189), (15, 189)),
         ((315, -42), (309, 180)))),
 }

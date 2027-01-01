@@ -242,8 +242,9 @@ A longer outage ends the run with `AS5600 not answering`; a second within 10s en
 
 ![A result](view:servo-result)
 ![A result read from the INA3221](view:servo-result-ina)
+![A result over the holding current's limit](view:servo-result-fail)
 
-The box keeps the result until CLOSE; the card keeps its LAST line until the next run. The result includes PASS, FAIL or ABORTED with a reason, longest travel time, highest holding current and recorded files. These are `ATESTnnn.CSV` and, when written, `+ .TXT` for its report in `USER/LOGS`. With User logs OFF under [SETUP](setup.md#sd-card) > SD CARD, the line reads `USER LOGS OFF` and no file is written. GRAPH at the file's line in the box opens `ATESTnnn.CSV` in the graph on [Logs](logs.md); the home tag there returns here.
+The box keeps the result until CLOSE; the card keeps its LAST line until the next run. PASS shows the longest travel time and the highest holding current. FAIL names the first limit passed with the reading and the limit, such as `HOLD 0.122A OVER 0.100A`; the report lists every limit. ABORTED names its reason. The recorded files stand under it. These are `ATESTnnn.CSV` and, when written, `+ .TXT` for its report in `USER/LOGS`. With User logs OFF under [SETUP](setup.md#sd-card) > SD CARD, the line reads `USER LOGS OFF` and no file is written. GRAPH at the file's line in the box opens `ATESTnnn.CSV` in the graph on [Logs](logs.md); the home tag there returns here.
 
 ## The limit run
 

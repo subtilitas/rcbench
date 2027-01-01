@@ -334,6 +334,7 @@ TEST_CASE(each_limit_fails_the_run)
     CHECK_EQ(start(&c), SERVO_TEST_START_OK);
     run_out(60000u);
     CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_FAIL);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_IDLE);
     CHECK(strstr(g.report, "Result:         FAIL") != NULL);
     CHECK(strstr(g.report, "Idle current     highest") != NULL);
 
@@ -344,6 +345,7 @@ TEST_CASE(each_limit_fails_the_run)
     CHECK_EQ(start(&c), SERVO_TEST_START_OK);
     run_out(60000u);
     CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_FAIL);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_TRAVEL);
     CHECK(strstr(g.report, "Travel time      longest 700ms, limit 500ms: "
                            "FAIL") != NULL);
 
@@ -376,6 +378,7 @@ TEST_CASE(each_limit_fails_the_run)
     CHECK_EQ(start(&c), SERVO_TEST_START_OK);
     run_out(60000u);
     CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_FAIL);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_HOLD);
 
     /* Stall threshold under the moving current: counted, though nothing lasts a
      * second above it. */
@@ -386,7 +389,46 @@ TEST_CASE(each_limit_fails_the_run)
     CHECK_EQ(start(&c), SERVO_TEST_START_OK);
     run_out(60000u);
     CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_FAIL);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_STALL);
     CHECK(g.t.stalled);
+}
+
+/* With several limits passed the first of stall, hold, idle, travel and late
+ * is named; the brown-out's moves are none of it, and an aborted run names
+ * nothing. */
+TEST_CASE(a_failed_run_names_its_first_failure)
+{
+    servo_test_cfg_t c;
+
+    CHECK_EQ(servo_test_fail(NULL), SERVO_TEST_FAIL_NONE);
+    CHECK_EQ(servo_test_late_moves(NULL), 0u);
+    rig_fresh();
+    cfg_defaults(&c);
+    c.step_count = 1u;
+    CHECK_EQ(start(&c), SERVO_TEST_START_OK);
+    run_out(60000u);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_NONE);
+    servo_test_step_t *s = &g.t.steps[0];
+    s->brownout = true;
+    s->timeouts = 2u;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_NONE);
+    s->brownout = false;
+    CHECK_EQ(servo_test_late_moves(&g.t), 2u);
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_LATE);
+    CHECK_EQ(servo_test_verdict(&g.t), SERVO_TEST_FAIL);
+    /* At the limit is kept, 1ms over it is not. */
+    g.t.cfg.travel_max_ms = (uint16_t)s->travel_max_ms;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_LATE);
+    g.t.cfg.travel_max_ms--;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_TRAVEL);
+    g.t.cfg.idle_max_a = 0.01f;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_IDLE);
+    g.t.cfg.hold_max_a = 0.01f;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_HOLD);
+    g.t.stalled = true;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_STALL);
+    g.t.why = SERVO_TEST_AB_STOP;
+    CHECK_EQ(servo_test_fail(&g.t), SERVO_TEST_FAIL_NONE);
 }
 
 /* An end past the linkage's stop: the servo pushes there, its holding
@@ -672,6 +714,7 @@ int main(void)
     RUN(the_brownout_walk_ends_at_the_floor);
     RUN(the_brownout_walk_starts_under_the_cap);
     RUN(each_limit_fails_the_run);
+    RUN(a_failed_run_names_its_first_failure);
     RUN(a_servo_pushing_on_a_stop_ends_the_run);
     RUN(a_servo_that_does_not_move_is_not_measurable);
     RUN(every_abort_switches_off_lets_go_and_reports);

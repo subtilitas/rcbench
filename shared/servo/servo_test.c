@@ -1376,26 +1376,52 @@ void servo_test_step(servo_test_t *t, uint32_t now_ms,
 
 /* ----------------------------------------------------------- the results */
 
+unsigned servo_test_late_moves(const servo_test_t *t)
+{
+    unsigned late = 0u;
+    for (unsigned k = 0; t != NULL && k < t->step_count; ++k) {
+        if (!t->steps[k].brownout) {
+            late += t->steps[k].timeouts;
+        }
+    }
+    return late;
+}
+
+servo_test_fail_t servo_test_fail(const servo_test_t *t)
+{
+    if (t == NULL || t->why != SERVO_TEST_AB_NONE) {
+        return SERVO_TEST_FAIL_NONE;
+    }
+    float a;
+    uint32_t ms;
+    if (t->stalled) {
+        return SERVO_TEST_FAIL_STALL;
+    }
+    if (t->cfg.hold_max_a > 0.0f && servo_test_max_hold(t, &a)
+        && servo_test_over_a(a, t->cfg.hold_max_a)) {
+        return SERVO_TEST_FAIL_HOLD;
+    }
+    if (t->cfg.idle_max_a > 0.0f && servo_test_max_idle(t, &a)
+        && servo_test_over_a(a, t->cfg.idle_max_a)) {
+        return SERVO_TEST_FAIL_IDLE;
+    }
+    /* A meter whose travel times are an upper bound cannot fail one. */
+    if (t->cfg.travel_max_ms > 0u && !t->cfg.meter.upper_bound
+        && servo_test_max_travel(t, &ms) && ms > t->cfg.travel_max_ms) {
+        return SERVO_TEST_FAIL_TRAVEL;
+    }
+    /* A move that started and never came back to its holding level. */
+    return servo_test_late_moves(t) > 0u ? SERVO_TEST_FAIL_LATE
+                                         : SERVO_TEST_FAIL_NONE;
+}
+
 servo_test_verdict_t servo_test_verdict(const servo_test_t *t)
 {
     if (t == NULL || t->why != SERVO_TEST_AB_NONE) {
         return SERVO_TEST_ABORTED;
     }
-    bool fail = t->stalled;
-    float a;
-    uint32_t ms;
-    if (t->cfg.idle_max_a > 0.0f && servo_test_max_idle(t, &a)
-        && servo_test_over_a(a, t->cfg.idle_max_a)) {
-        fail = true;
-    }
-    if (t->cfg.hold_max_a > 0.0f && servo_test_max_hold(t, &a)
-        && servo_test_over_a(a, t->cfg.hold_max_a)) {
-        fail = true;
-    }
-    /* A meter whose travel times are an upper bound cannot fail one. */
-    if (t->cfg.travel_max_ms > 0u && !t->cfg.meter.upper_bound
-        && servo_test_max_travel(t, &ms) && ms > t->cfg.travel_max_ms) {
-        fail = true;
+    if (servo_test_fail(t) != SERVO_TEST_FAIL_NONE) {
+        return SERVO_TEST_FAIL;
     }
     bool unseen = false;
     bool walked = false;
@@ -1410,16 +1436,9 @@ servo_test_verdict_t servo_test_verdict(const servo_test_t *t)
             }
             continue;
         }
-        /* A move that started and never came back to its holding level. */
-        if (s->timeouts > 0u) {
-            fail = true;
-        }
         if (s->no_rise > 0u) {
             unseen = true;
         }
-    }
-    if (fail) {
-        return SERVO_TEST_FAIL;
     }
     return unseen ? SERVO_TEST_NOT_MEASURABLE : SERVO_TEST_PASS;
 }

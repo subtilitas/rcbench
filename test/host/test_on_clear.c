@@ -663,19 +663,19 @@ TEST_CASE(a_heartbeat_refusal_names_what_the_band_shows)
 
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
-        for (int on = 1; on >= 0; --on) {
-            settings_set(SET_HW_STOP, (float)on);
+        for (int hw = 1; hw >= 0; --hw) {
+            settings_set(SET_HW_STOP, (float)hw);
             g_status = f10;
-            CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status, on != 0),
-                         on != 0 ? TR(ALERT_SUPPLY_REFUSED_HWSTOP)
+            CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status, hw != 0),
+                         hw != 0 ? TR(ALERT_SUPPLY_REFUSED_HWSTOP)
                                  : TR(ALERT_SUPPLY_REFUSED_BEAT));
             CHECK_EQ(supply_refusal_beat_line(),
-                     on != 0 ? TX_KP_R_HWSTOP : TX_KP_R_NO_BEAT);
+                     hw != 0 ? TX_KP_R_HWSTOP : TX_KP_R_NO_BEAT);
             CHECK_STR_EQ(supply_refusal_p5((int)LINK_NACK_NOT_ARMED, f10),
                          TR(ALERT_P5_NO_BEAT));
-            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_FAILSAFE, on != 0),
+            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_FAILSAFE, hw != 0),
                          TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
-            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_REFUSED, on != 0),
+            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_REFUSED, hw != 0),
                          TR(ALERT_SUPPLY_REFUSED_ON));
         }
     }

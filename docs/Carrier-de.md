@@ -326,7 +326,8 @@ Sitzung über die Page PROG_SUPPLY ein und aus (Link 4.32). Manuell
 schaltest du sie im Feld PROG 5V unter LIVE auf SUPPLY oder auf RECEIVER: Halte PROG 5V EIN für 2s oder drücke
 PROG 5V AUS, das beim Aufsetzen wirkt. Das ist bei SERVO und MOTOR AUS oder EIN möglich, wie NETZTEIL EIN
 des PD mini. Das Feld nennt den Pin,
-`PROG-PORTS 5V, GPIO 21: AUS`, und zeigt das letzte Fenster von 50ms an
+`PROG-PORTS 5V, GPIO 21: AUS` (auf RECEIVER mit dem schmaleren Feld stehen
+`PROG-PORTS 5V: EIN` und `UNBEKANNT` ohne ihn), und zeigt das letzte Fenster von 50ms an
 0x40 CH3 mit seiner Leistung, `5.02V  0.120A  0.60W`, und rechts davon
 eine Grafik der Fenster von 72 x 20px
 ([Der Strommonitor](#der-strommonitor)). Solange

@@ -1000,7 +1000,7 @@ nach 10s folgt der nächste Versuch.
 - Ein Endpunkt gleich PULS MITTE (am PROG-PORT NEUTRAL des Servos) heißt: auf dieser
   Seite stieg der Strom bei 10, 20 oder 30µs. Ein Anschlag ist eine Ursache, ein
   schwergängiges Gestänge oder eine Last auf dieser Seite eine andere. Die Karte nennt
-  Strom und Puls, `OBERES ENDE: 0.92A BEI 1520us, FREI 0.12A`, und `VON HAND PRÜFEN, OB
+  Strom und Puls, `OBERES ENDE: 0.92A BEI 1520us, FREI 0.12A`, und `MANUELL PRÜFEN, OB
   DAS GESTÄNGE FREI LÄUFT`. Ein solches Ende wird nie geschrieben: LIMIT RUN mit
   SUCHEN + PROGRAMMIEREN und RUDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der
   Mitte`. Nach der ersten Suche ist noch nichts geschrieben. Für die Suche nach dem

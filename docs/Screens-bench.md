@@ -1969,8 +1969,8 @@ left unchanged.
 ![A run](img/servo-run.png)
 
 The result remains in the run's box until CLOSE and on the card's LAST line
-until the next run. It shows PASS, FAIL or ABORTED with a reason, the
-longest travel time, highest holding current and files saved in `USER/LOGS`:
+until the next run. It shows PASS with the longest travel time and the highest
+holding current, or FAIL or ABORTED with a reason, and the files saved in `USER/LOGS`:
 `ATESTnnn.CSV`, followed by `+ .TXT` once the complete report reaches the
 card. With User logs OFF under [Setup](Screens-setup.md#setup) > SD CARD, it shows
 `USER LOGS OFF` and writes no files. GRAPH at the file's line in the box
@@ -1983,6 +1983,21 @@ A run that read the INA3221's windows names it there, as the line over the
 plot does:
 
 ![A result on the INA3221](img/servo-result-ina.png)
+
+FAIL names the first limit passed on one line, the run's reading and the limit
+behind it. The order is the Stall threshold, the holding current, the idle
+current and the travel time, then moves that started and did not end. The
+report lists every limit ([Automatic test](Servo.md#automatic-test)).
+
+| Line | What passed |
+| --- | --- |
+| `STALL: 1.240A OVER 1.00A` | the Stall threshold |
+| `HOLD 0.122A OVER 0.100A` | Holding current max |
+| `IDLE 0.122A OVER 0.100A` | Idle current max |
+| `TRAVEL 700ms OVER 500ms` | Travel time max |
+| `MOVES NOT FINISHED: 2` | moves that started and did not reach their end |
+
+![A result over the holding current's limit](img/servo-result-fail.png)
 
 **HOLD 2s: ARM + START begins the limit search** on LIMIT RUN.
 The servo moves outward in 10us steps until current indicates binding.

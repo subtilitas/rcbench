@@ -115,8 +115,8 @@ Netzteil und PROG 5V müssen dabei aus sein.
 4. Gib den Zugangscode ein, der auf dem Panel steht.
 5. ![Die Seite im Browser: 1 links deine Messung, 2 rechts die Ergebnisse, 3 HERUNTERLADEN](img/de/first-logs-download.png)
 
-   **Herunterladen:** Links ist die neueste Messung schon markiert. Tippe auf
-   HERUNTERLADEN. Willst du eine andere, tippe vorher einmal auf ihren Namen.
+   **Herunterladen:** In der linken Spalte ist die neueste Messung schon markiert.
+   Tippe auf HERUNTERLADEN. Willst du eine andere, tippe vorher einmal auf ihren Namen.
 6. Tippe auf dem Panel auf WLAN AUS.
 
 Bleib so lange auf der Seite WI-FI: Verlässt du sie, geht das WLAN aus. Die Datei ist
