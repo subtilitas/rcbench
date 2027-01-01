@@ -237,9 +237,9 @@ def drawn_images() -> set[pathlib.Path]:
 
     hardware/carrier/first_servo_pictures.py, menu_pictures.py and
     supply_setup_pictures.py, first_balance_pictures.py,
-    menu_first_pictures.py and servo_pages_pictures.py name each without its suffix, and draw numbers and
-    arrows over it; a page shows the result, which counts as shown by the
-    page alone.
+    menu_first_pictures.py and servo_pages_pictures.py name each without
+    its suffix, and draw numbers and arrows over it; a page shows the result,
+    which counts as shown by the page alone.
 
     Returns:
         The paths of the screenshots, both languages; empty without the files.
