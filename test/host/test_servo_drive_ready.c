@@ -741,6 +741,18 @@ TEST_CASE(other_faults_take_no_clear_and_fault_10_refuses_at_once)
     CHECK_EQ(ra.refused, 0u);
     CHECK_EQ(ra.arms, 0u);
     CHECK_STR_EQ(nn(svs_seq_failure()), TR(ALERT_SUPPLY_REFUSED_BEAT));
+
+    /* HWSTOP in the band: the steps end with the same word. */
+    settings_set(SET_HW_STOP, 1.0f);
+    CHECK(arm_until_steps());
+    ra_ms(40u);
+    CHECK(!svs_seq_busy());
+    ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_UP, 1);
+    ra_ms(100u);
+    CHECK_EQ(ra.pd_ons, 0u);
+    CHECK_EQ(ra.arms, 0u);
+    CHECK_STR_EQ(nn(svs_seq_failure()), TR(ALERT_SUPPLY_REFUSED_HWSTOP));
+    settings_set(SET_HW_STOP, 0.0f);
     no_failsafe();
 }
 

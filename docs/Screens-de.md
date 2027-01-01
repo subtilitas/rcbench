@@ -347,6 +347,11 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
 - Solange der eigene STOP des Panels gesetzt ist, während sein Lösen
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
+- Eine Ablehnung wegen dieses Bits nennt HWSTOP oder FEHLER 10 wie das Band:
+  das Einschalten, das EIN des Netzteils und ein Vorgang der
+  Servoprogrammierung an einem Port dieses Prüfstands. An einem Port des Servo
+  Moduls bleibt die Zeile die des Moduls: Sein Heartbeat ist sein eigener,
+  nicht der des Tasters.
 
 ### Chip AKKU LEER
 

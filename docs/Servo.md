@@ -2432,7 +2432,8 @@ A part that reads ON already is not asked again: a bench set up by hand
 runs the same steps. A failed step names itself in the alert band and on
 the first line, `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`, `ARM FAILED: NOT ARMED IN 500ms. HOLD AGAIN`, `FAILSAFE CLEAR FAILED: STILL STOPPED AFTER 500ms. PRESS STOP, THEN HOLD IT 2s`,
 `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
-PROG 5V or the PD mini, `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
+PROG 5V or the PD mini, `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` at once where FAULT 10 does,
+`The supply stays off: HWSTOP. Release the stop button or check its wire.` where the band shows it as HWSTOP, `<step> FAILED: <reason>` for a row that turns red on
 the way, `<step> FAILED: ERROR LIMIT` for an error of the bench by its site,
 `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names

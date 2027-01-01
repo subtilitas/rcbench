@@ -14,18 +14,21 @@
 #include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "prog_supply_link.h"
+#include "settings.h"
 #include "supply_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 
-const char *supply_refusal_pd(supply_link_say_t say)
+const char *supply_refusal_pd(supply_link_say_t say, bool hw_stop)
 {
     switch (say) {
     case SUPPLY_LINK_SAY_NONE:      return NULL;
     case SUPPLY_LINK_SAY_TRIPPED:   return TR(ALERT_PDMINI_OFF);
     case SUPPLY_LINK_SAY_LOST:      return TR(ALERT_SUPPLY_OFF_REMOTE);
     case SUPPLY_LINK_SAY_FAILSAFE:  return TR(ALERT_SUPPLY_REFUSED_FAILSAFE);
-    case SUPPLY_LINK_SAY_HEARTBEAT: return TR(ALERT_SUPPLY_REFUSED_BEAT);
+    case SUPPLY_LINK_SAY_HEARTBEAT:
+        return hw_stop ? TR(ALERT_SUPPLY_REFUSED_HWSTOP)
+                       : TR(ALERT_SUPPLY_REFUSED_BEAT);
     case SUPPLY_LINK_SAY_REFUSED:
     default:                        return TR(ALERT_SUPPLY_REFUSED_ON);
     }
@@ -48,12 +51,14 @@ const char *supply_refusal_p5(int result, uint16_t faults)
     }
 }
 
-const char *supply_refusal_pd_now(uint16_t ev, supply_refusal_read_t read)
+const char *supply_refusal_pd_now(uint16_t ev, supply_refusal_read_t read,
+                                  bool hw_stop)
 {
     const bool refused = (ev & (uint16_t)SUPPLY_LINK_EV_ON_REFUSED) != 0u;
 
     return supply_refusal_pd(
-        supply_link_on_ended(ev, refused && read != NULL ? read() : 0u));
+        supply_link_on_ended(ev, refused && read != NULL ? read() : 0u),
+        hw_stop);
 }
 
 const char *supply_refusal_p5_now(int result, supply_refusal_read_t read)
@@ -67,6 +72,11 @@ bool supply_refusal_no_beat(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
            != 0u;
+}
+
+ui_text_id_t supply_refusal_beat_line(void)
+{
+    return settings_get_bool(SET_HW_STOP) ? TX_KP_R_HWSTOP : TX_KP_R_NO_BEAT;
 }
 
 /** @brief A gate line names the supply output. */

@@ -13,17 +13,22 @@
 #include <stdint.h>
 
 #include "supply_link.h"
+#include "ui_text.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /**
- * @brief The alert of the PD mini's ON that ended or was refused.
- * @param say What supply_link_on_ended() or supply_link_refused_by() found.
+ * @brief The alert of the PD mini's ON that ended or was refused.  One for
+ *        the heartbeat names HWSTOP or FAULT 10, whichever the band shows
+ *        (ui_band_hwstop()).
+ * @param say     What supply_link_on_ended() or supply_link_refused_by()
+ *                found.
+ * @param hw_stop SET_HW_STOP.
  * @return The text; NULL for SUPPLY_LINK_SAY_NONE.
  */
-const char *supply_refusal_pd(supply_link_say_t say);
+const char *supply_refusal_pd(supply_link_say_t say, bool hw_stop);
 
 /**
  * @brief The alert of the ports' 5V ON by the IOmcu's answer.
@@ -46,9 +51,11 @@ typedef uint16_t (*supply_refusal_read_t)(void);
  *        old and may lie before the fault.
  * @param ev   SUPPLY_LINK_EV_* as supply_link_events() gave them.
  * @param read STATUS; called at most once, and for a refused ON alone.
+ * @param hw_stop SET_HW_STOP.
  * @return The text; NULL for none.
  */
-const char *supply_refusal_pd_now(uint16_t ev, supply_refusal_read_t read);
+const char *supply_refusal_pd_now(uint16_t ev, supply_refusal_read_t read,
+                                  bool hw_stop);
 
 /**
  * @brief supply_refusal_p5() with STATUS read once more for NOT_ARMED, as
@@ -65,6 +72,14 @@ const char *supply_refusal_p5_now(int result, supply_refusal_read_t read);
  * @return true while ui_router_status() carries LINK_FAULT_HEARTBEAT.
  */
 bool supply_refusal_no_beat(void);
+
+/**
+ * @brief What a servo programmer says of a refusal while
+ *        supply_refusal_no_beat() holds, on a port of this bench.
+ * @return The line that names HWSTOP while SETUP > PANEL's Hardware stop is
+ *         ON, the one that names FAULT 10 otherwise, as the band does.
+ */
+ui_text_id_t supply_refusal_beat_line(void);
 
 /** @brief The lines whose gate a supply shuts (supply_refusal_gate()). */
 typedef enum {

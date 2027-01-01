@@ -619,7 +619,9 @@ Problem 31
 
 - **What you see:** the band shows `FAULT 10`, and the supply does not switch
   on. For the 5V of the programming ports the line reads `PROG 5V stays off:
-  the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
+  the IOmcu gets no heartbeat. Check stop button and heartbeat wire.` With
+  Hardware stop ON the band shows HWSTOP, and the line reads `The supply stays
+  off: HWSTOP. Release the stop button or check its wire.`
 - **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or
   a stop button in it is pressed. STOP on the panel does not clear this.
 - **What to do:**
@@ -1162,6 +1164,7 @@ Problem 58
 | `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's. |
 | `The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.` | The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first. |
 | `The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.` | The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP. |
+| `The IOmcu is stopped (HWSTOP): release the stop button or check its wire.` | The same with Hardware stop ON on SETUP > PANEL: the band shows HWSTOP. |
 | `Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.` | A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off. |
 | `Stopped: press STOP, then hold it 2s.` | The same line when only the reset of STOP is missing. |
 

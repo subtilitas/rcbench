@@ -982,7 +982,7 @@ IOmcu's latched failsafe.
 | `The servo's answer was damaged: the bench reads it again (code 14).` | a try failed; the code is the decoder's (`hitec_rx_t`) |
 | `The servo did not answer at 0x32: check the plug, then tap READ ALL.` | every try of one address failed |
 | `Two reads differ at 0x17: read again with READ ALL.` | the second read before a write differs from the read the plan is made from ([The second read](#the-second-read)) |
-| `The IOmcu is still stopped from before and refused.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node port the second line names ARM on LIVE: the node writes CLEAR with an ARM alone |
+| `The IOmcu is still stopped from before and refused.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 or HWSTOP in the band the line names the stop button and the heartbeat wire. On a servo node port the second line names ARM on LIVE: the node writes CLEAR with an ARM alone |
 | `The IOmcu ended the programming, the port is back in tester mode: use CONNECT.` | the port went back to PWM with no command of this panel |
 | `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | a command not taken within 2000ms, or a request without an outcome within 30,000ms |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY |

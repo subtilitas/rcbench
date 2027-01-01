@@ -15,6 +15,7 @@
 #include "prog5v_box.h"
 #include "prog_registry.h"
 #include "servo_start_seq.h"
+#include "settings.h"
 #include "start_clear.h"
 #include "supply_refusal.h"
 #include "supply_screen.h"
@@ -113,7 +114,8 @@ static void say(on_clear_supply_t k, servo_seq_why_t why)
     }
     ui_router_set_alert(
         k == ON_CLEAR_PD
-            ? supply_refusal_pd(supply_link_refused_by(faults))
+            ? supply_refusal_pd(supply_link_refused_by(faults),
+                                settings_get_bool(SET_HW_STOP))
             : supply_refusal_p5((int)LINK_NACK_NOT_ARMED, faults));
 }
 

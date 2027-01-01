@@ -287,6 +287,7 @@ every other SERVO screen opens KST again until **LEAVE**.
 | `The IOmcu is still stopped from before: press STOP, then hold it 2s.` | the link was silent for 200ms and the failsafe latched (FAULT 01). A write of CLEAR lifts it, and the panel writes it in four places ([Arm latch](Safety.md#arm-latch)); STOP's reset is the one this screen has. An IOmcu restart can leave FAULT 01 latched |
 | `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | the port is one of the servo node's, and the node's IOmcu has its failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone; STOP's reset clears the bench's own IOmcu. While the session holds the port the panel refuses ARM, and the line reads `The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`; on the ESC WIRE and YGE pages `The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.` The band's FAULT chip shows the bench's IOmcu, not the node's |
 | `The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.` | the IOmcu does not trust the heartbeat (the band shows FAULT 10). It clears when the heartbeat line edges again, not by STOP |
+| `The IOmcu is stopped (HWSTOP): release the stop button or check its wire.` | the same with SETUP > PANEL > Hardware stop ON, where the band shows HWSTOP |
 
 ![A port without a pin](img/servo-kst-nopin.png)
 

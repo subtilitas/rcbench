@@ -2637,7 +2637,9 @@ Schritt nennt sich im Alarmband und in der ersten Zeile,
 sofort, wenn ein nach dem ON der Versorgung gelesenes FEHLER 01 PROG 5V oder den
 PD mini abweist,
 `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
-sofort, wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine
+sofort, wenn FEHLER 10 das tut,
+`Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`,
+wenn das Band ihn als HWSTOP zeigt, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine
 Zeile, die unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen
 Fehler des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein
 Tippen auf das Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers

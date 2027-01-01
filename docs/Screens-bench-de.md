@@ -1661,6 +1661,8 @@ der erst nach dem ON der Versorgung gelesen wird, enden die Schritte sofort mit
 `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 und warten auf keine Rückmeldung. Bei FEHLER 10 enden sie sofort mit
 `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+Zeigt das Band stattdessen HWSTOP, lautet die Zeile
+`Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`
 
 NETZTEIL EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
 EIN auf RECEIVER beginnen mit demselben FAILSAFE LÖSEN. Am Ende des 2s-Haltens

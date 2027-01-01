@@ -1536,6 +1536,8 @@ lifts. FAULT 10, a pressed STOP and a programmer that holds a port stay.
 With a FAULT 01 read after the supply's ON the steps end at once with
 `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` and wait for no read-back. With FAULT 10 they end at once with
 `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+While the band shows HWSTOP in its place, the line is
+`The supply stays off: HWSTOP. Release the stop button or check its wire.`
 
 OUTPUT ON and PROG 5V ON on SUPPLY, and the servo supply and PROG 5V ON on
 RECEIVER, begin with the same FAILSAFE CLEAR. At the end of the 2s hold, with

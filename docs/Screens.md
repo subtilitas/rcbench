@@ -325,6 +325,10 @@ default, and OFF the band shows FAULT 10.
   to about 180ms after the line closes, with no ARM.
 - While the panel's own STOP is latched, while its reset runs and for
   1000ms after it, the band leaves out bit 10, as HWSTOP and as FAULT 10.
+- A refusal for this bit names HWSTOP or FAULT 10 as the band does: ARM, the
+  ON of the supply, and an operation of a servo programmer on a port of this
+  bench. On a port of the servo node the line stays the node's: its heartbeat
+  is the node's own, not the button's.
 
 ### PACK LOW chip
 
