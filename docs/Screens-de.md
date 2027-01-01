@@ -140,10 +140,11 @@ Bildschirme, die das Panel selbst öffnet.
 
 ## Das Statusband
 
-Das Statusband ist auf allen Seiten gleich. Von rechts nach links zeigt es
-STOP, "?" auf einer Seite mit [Hilfe](#die-bildschirmhilfe), die Laufzeituhr
-(in ARMED oder nach einem Lauf), den Arm-Chip, einen gemeldeten FEHLER-Code
-oder [HWSTOP](#hwstop), den Modus und VERBINDUNG oder KEINE VERBINDUNG.
+Das Statusband ist auf allen Seiten gleich. Von rechts nach links zeigt es STOP,
+"?" auf einer Seite mit [Hilfe](#die-bildschirmhilfe), die Laufzeituhr (bei
+SERVO oder MOTOR EIN oder nach einem Lauf), den Zustandschip, einen gemeldeten
+FEHLER-Code oder [HWSTOP](#hwstop), den Modus und VERBINDUNG oder KEINE
+VERBINDUNG.
 
 BENCH bedeutet: Die Verbindung steht und das Panel steuert die Ausgänge
 des IOmcu. In SIM antwortet kein IOmcu; das Panel berechnet eigene Modelle.
@@ -152,39 +153,41 @@ INJECT ersetzt den Modus, solange ein Touch-Injector an der I2C-Adresse
 0x14 (Inter-Integrated Circuit) antwortet. Das Panel sucht einmal beim
 Start nach einem Injector.
 
-Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
+Der Zustandschip nennt die Ausgänge, die angesteuert werden:
 
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
-| SAFE | keine |
-| SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4, auf dem rbmod-Carrier nach seinem Steckplatz, `SAFE J1-4`, oder nach seinem GPIO, `SAFE GPIO 0`, solange die Version des Carriers nicht ausgelesen ist; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
-| SAFE MOVE (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
-| ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
-| ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
-| ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
-| ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
-| ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
+| SICHER | keine: Pulse, jede Versorgung und das Servo Modul sind als aus gelesen, die Verbindung steht, kein Fehler steht an und kein Programmierport ist belegt. Ein Akku, der direkt am ESC oder Servo steckt, zählt nicht dazu |
+| SIGNAL AUS | keine; aber eine Versorgung ist an oder antwortet nicht, die Verbindung fehlt oder ein Fehler steht an |
+| PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4, auf dem rbmod-Carrier nach seinem Steckplatz, `PROG J1-4`, oder nach seinem GPIO, `PROG GPIO 0`, solange die Version des Carriers nicht ausgelesen ist; `PROG BELEGT`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und das Einschalten ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
+| BEWEGUNG (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während SERVO AUS ist ([SERVO BEWEGEN](HitecMove-de.md)) |
+| MOTOR EIN | die Gas-Ausgänge, durch MOTOR EIN auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
+| SERVO EIN | die Ruder und ein pulsender PROG-PORT, eingeschaltet auf SERVO; kein Gas-Ausgang |
+| SIGNAL EIN | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
+| MOTOR EIN + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet das Modulsignal EIN oder das Einschalten |
+| MODULSIGNAL EIN | nur die Ausgänge des Servo Moduls, eingeschaltet mit MODULSIGNAL EIN; SERVO und MOTOR am Prüfstand sind AUS |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten, und weder seine Schiene noch eine Bewegung ist an |
 | MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
-| MODUL SCHIENE EIN (roter Rand, Blitz) | der Prüfstand SAFE und die Schiene des Servo Moduls eingeschaltet |
-| MODUL PORT EIN (gelb) | der Prüfstand SAFE, ein Port des Servo Moduls eingeschaltet und seine Schiene aus: am Port liegt keine Spannung an, bis die Schiene kommt |
+| MODUL SCHIENE EIN (roter Rand, Blitz) | SERVO und MOTOR AUS und die Schiene des Servo Moduls eingeschaltet |
+| MODUL PORT EIN (gelb) | SERVO und MOTOR AUS, ein Port des Servo Moduls eingeschaltet und seine Schiene aus: am Port liegt keine Spannung an, bis die Schiene kommt |
 
-Auf dem Chip steht ein Wort. Bei SAFE steht vorn, was an ist, in dieser
-Reihenfolge: ARMED MODUL, MODUL SCHIENE EIN, SAFE MOVE, AM MODUL HALTEN,
-MODUL PORT EIN, SAFE PROG, SAFE.
+Auf dem Chip steht ein Wort. Bei SERVO und MOTOR AUS steht vorn, was an ist, in
+dieser Reihenfolge: MODULSIGNAL EIN, MODUL SCHIENE EIN, BEWEGUNG, AM MODUL
+HALTEN, MODUL PORT EIN, PROG 2, dann SICHER oder SIGNAL AUS.
 
-STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
-bleibt gesetzt. STOP zeigt dann `GESTOPPT` über
-`2s HALTEN ZUM LÖSEN` in einem hellen Rahmen (dunkel im
-hellen Thema), der Arm-Chip zeigt STOP.
-ARM und jedes Einschalten werden abgelehnt.
+STOP wirkt auf jeder Seite. Ein Druck schaltet die Pulse und die Versorgungen
+aus und bleibt gesetzt. STOP zeigt dann `GESTOPPT` über `2s HALTEN ZUM LÖSEN` in
+einem hellen Rahmen (dunkel im hellen Thema), der Zustandschip zeigt STOP.
+Jedes Einschalten wird abgelehnt.
 
-Ein Seitenwechsel, das Ende eines Hinweises, die Rückkehr der Verbindung
-oder ARM löst den Stopp nicht. Halte STOP 2s, um ihn zu lösen. Das Panel
-wartet dabei auf die Meldung des IOmcu, dass alles ausgeschaltet ist
-([STOP: anhalten und lösen](Stop-de.md)). Der Prüfstand bleibt nach dem Lösen SAFE.
+Ein Seitenwechsel, das Ende eines Hinweises, die Rückkehr der Verbindung oder
+ein Halten von SERVO EIN oder MOTOR EIN löst den Stopp nicht. Halte STOP 2s, um
+ihn zu lösen. Das Panel wartet dabei auf die Meldung des IOmcu, dass alles
+ausgeschaltet ist ([STOP: anhalten und lösen](Stop-de.md)). Nach dem Lösen
+bleibt alles aus.
 
-ARM steht unten auf einer Prüfstandsseite; STOP steht oben im Statusband.
+SERVO EIN oder MOTOR EIN steht unten auf einer Prüfstandsseite; STOP steht oben
+im Statusband.
 
 Eine Berührung bleibt bis zum Abheben dem Bereich zugeordnet, in dem sie
 begonnen hat. Das Statusband belegt die oberen 60px des Panels.
@@ -193,16 +196,16 @@ begonnen hat. Das Statusband belegt die oberen 60px des Panels.
   du den Finger nach unten in die Seite, bewegt er dort nichts. Auch das
   Abheben löst dort keine Bedienung aus.
 - Eine auf der Seite begonnene Berührung, die ins Band gleitet, gilt an der
-  letzten Position innerhalb der Seite als losgelassen. Ein Schieberegler
-  oder das SERVO-Zifferblatt behält den Wert dieser Position. Die Bewegung
-  im Band zählt nicht mit. Eine Haltegeste auf ARM oder AUSGANG EIN wird
-  abgebrochen. Eine Schaltfläche, Taste, Kachel, Registerkarte oder
+  letzten Position innerhalb der Seite als losgelassen. Ein Schieberegler oder
+  das SERVO-Zifferblatt behält den Wert dieser Position. Die Bewegung im Band
+  zählt nicht mit. Eine Haltegeste auf SERVO EIN, MOTOR EIN oder NETZTEIL EIN
+  wird abgebrochen. Eine Schaltfläche, Taste, Kachel, Registerkarte oder
   Listenzeile unter der letzten Position reagiert nicht: Das Panel hat das
-  Loslassen ausgelöst, nicht der Finger. Zwei Bedienelemente reagieren
-  dennoch, weil sie etwas anhalten: DISARM und AUSGANG AUS. TEST BEENDEN
-  in der Fußleiste von TEST wirkt schon beim Aufsetzen. Die Berührung wird nicht wieder
-  aufgenommen, wenn der Finger in die Seite zurückgleitet. Hebe ihn ab und
-  setze ihn erneut auf.
+  Loslassen ausgelöst, nicht der Finger. Zwei Bedienelemente reagieren dennoch,
+  weil sie etwas anhalten: SERVO AUS oder MOTOR AUS und NETZTEIL AUS. TEST
+  BEENDEN in der Fußleiste von TEST wirkt schon beim Aufsetzen. Die Berührung
+  wird nicht wieder aufgenommen, wenn der Finger in die Seite zurückgleitet.
+  Hebe ihn ab und setze ihn erneut auf.
 - Liegt ein Kontakt mehr als 120px von der zuletzt gemeldeten Position
   entfernt (x- und y-Abstand addiert), gilt er dort als losgelassen und an
   der neuen Position als aufgesetzt. Der Touch-Controller wird alle 10ms
@@ -227,9 +230,9 @@ in der Schrift 10 x 20px in der Mitte des Chips, der Punkt von VERBINDUNG
 und der Blitz dessen, was ein ist, mitgezählt. Die Berührungsfläche umfasst die Höhe des Bands und reicht an beiden Seiten
 2px über den Chip hinaus.
 
-Die breiteste Reihe zeigt eine Laufzeituhr von 10 Stunden, ARMED MOTOR,
-einen FEHLER-Code, BENCH und VERBINDUNG auf Deutsch. Sie ist 528px breit
-und beginnt bei x 270.
+Die breiteste Reihe zeigt eine Laufzeituhr von 10 Stunden, PROG BELEGT, einen
+FEHLER-Code, BENCH und VERBINDUNG auf Deutsch. Sie ist 528px breit und beginnt
+bei x 270.
 
 Das Home-Feld ist 44px hoch und beginnt bei x 8, y 8. Sein Name steht in
 der Schrift 20 x 36px. Es endet auf MOTOR & ESC bei x 268, auf anderen
@@ -238,10 +241,10 @@ selbst bei der breitesten Reihe bleiben 2px Abstand zum Verbindungschip.
 
 ### Hilfe zu den Chips
 
-Tippe auf einen Status-Chip, um sein Hilfefeld zu öffnen: VERBINDUNG oder
-KEINE VERBINDUNG, Modus, FEHLER, HWSTOP, Arm-Chip oder Laufzeituhr. Das Feld erklärt
-den aktuellen Zustand und was du tun kannst. Es beginnt 4px unter dem Band
-an der linken Kante des Chips. Falls nötig, wird es nach links verschoben,
+Tippe auf einen Status-Chip, um sein Hilfefeld zu öffnen: VERBINDUNG oder KEINE
+VERBINDUNG, Modus, FEHLER, HWSTOP, Zustandschip oder Laufzeituhr. Das Feld
+erklärt den aktuellen Zustand und was du tun kannst. Es beginnt 4px unter dem
+Band an der linken Kante des Chips. Falls nötig, wird es nach links verschoben,
 damit es mindestens 8px vom Panelrand entfernt bleibt.
 
 Das Feld ist 640px breit und fasst 60 Zeichen pro Zeile in der Schrift
@@ -265,14 +268,13 @@ Das Feld ist 640px breit und fasst 60 Zeichen pro Zeile in der Schrift
 - Halte den leeren Teil des Bands 1000ms für einen [Screenshot](#screenshot).
   Das Hilfefeld bleibt für die Aufnahme sichtbar und schließt sich danach.
 - STOP schließt das Feld und stoppt sofort, wie bei geschlossenem Hilfefeld.
-- Auch Bedienelemente zum Anhalten wirken mit demselben Druck: DISARM,
-  AUSGANG AUS, PROG 5V AUS, ABBRECHEN eines Stick-Laufs und der ESC-, KST-
-  und HITEC-Sitzung, TEST BEENDEN, LAUF BEENDEN, 2s HALTEN: ARM + START auf RUDER AUTO, TEST und
-  LIMIT RUN während seiner Startschritte oder seines Laufs sowie auf
-  HITEC EIN von SERVO BEWEGEN und die Taste von ANSCHLAG SUCHEN, deren
-  Seite sucht.
-  ARM und AUSGANG EIN schließen dagegen nur das Feld; die Haltegeste beginnt
-  nicht.
+- Auch Bedienelemente zum Anhalten wirken mit demselben Druck: SERVO AUS, MOTOR
+  AUS, NETZTEIL AUS, PROG 5V AUS, ABBRECHEN eines Stick-Laufs und der ESC-, KST-
+  und HITEC-Sitzung, TEST BEENDEN, LAUF BEENDEN, 2s HALTEN: SERVO EIN + START
+  auf RUDER AUTO, TEST und LIMIT RUN während seiner Startschritte oder seines
+  Laufs sowie auf HITEC EIN von SERVO BEWEGEN und die Taste von ANSCHLAG SUCHEN,
+  deren Seite sucht. SERVO EIN, MOTOR EIN und NETZTEIL EIN schließen dagegen nur
+  das Feld; die Haltegeste beginnt nicht.
 - Ein Seitenwechsel schließt das Hilfefeld.
 - Öffnet ein zweiter Finger das Hilfefeld, endet die Ziehbewegung des ersten
   Fingers auf der Seite wie an der Kante des Statusbands.
@@ -288,14 +290,14 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 
 | Code | Bit | Von diesem Release gesetzt |
 | --- | --- | --- |
-| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Lösen von STOP oder bis zum nächsten Start des IOmcu |
+| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten Einschalten, bis FAILSAFE LÖSEN von SERVO EIN oder SERVO EIN + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Lösen von STOP oder bis zum nächsten Start des IOmcu |
 | 02 | OVERCURRENT | nie |
 | 04 | OVERTEMP | nie |
 | 08 | STALL | nie |
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Lösen von STOP |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten Einschalten, bis FAILSAFE LÖSEN von SERVO EIN + START oder bis zum Lösen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
 ist, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release
@@ -307,15 +309,15 @@ zu flashen.
 
 ![Der Kasten von VERBINDUNG mit 37 abgelehnten Link-Frames](img/de/band-link-refused.png)
 
-![Der Kasten von SAFE](img/de/band-safe.png)
+![Der Kasten von SICHER](img/de/band-safe.png)
 
-![SAFE PROG 2 und sein Kasten](img/de/band-safe-prog.png)
+![PROG 2 und sein Kasten](img/de/band-safe-prog.png)
 
-![Der Kasten von ARMED MOTOR](img/de/band-armed.png)
+![Der Kasten von MOTOR EIN](img/de/band-armed.png)
 
-![Der Kasten von ARMED SERVO](img/de/band-armed-servo.png)
+![Der Kasten von SERVO EIN](img/de/band-armed-servo.png)
 
-![ARMED MOTOR + MODUL: Prüfstand und Servo Modul sind ARMED](img/de/band-node.png)
+![MOTOR EIN + MODUL: Prüfstand und Servo Modul geben Pulse aus](img/de/band-node.png)
 
 ![AM MODUL HALTEN: Die Karte des Moduls wartet auf das Halten](img/de/band-node-confirm.png)
 
@@ -341,7 +343,7 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
 - Solange er steht, liest das Panel STATUS bei jeder 50ms-Abfrage statt
   alle 500ms. Er verschwindet mit dem ersten Band, das aus einem STATUS ohne
   das Bit gezeichnet wird, 80 bis etwa 180ms nachdem die Leitung schließt,
-  ohne ARM.
+  ohne ein Einschalten.
 - Solange der eigene STOP des Panels gesetzt ist, während sein Lösen
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
@@ -353,7 +355,7 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
 Mit SETUP > PANEL > 4S-LiPo-Wächter auf EIN zeigt ein Akku, der 3s lang 12,0V
 oder weniger hat, den roten Chip AKKU LEER, und ein Eingang über 17,0V den
 roten Chip KEIN 4S. Sein Kasten nennt die Spannung des letzten Messwerts. Der Chip
-steht links vom Arm-Chip und vom Chip der Versorgung, bis die Spannung zurück
+steht links vom Zustandschip und vom Chip der Versorgung, bis die Spannung zurück
 ist ([Carrier, Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang)).
 In einer Reihe mit zu wenig Platz weichen ihm die Laufzeituhr und der
 Modus-Chip, danach zeigt er `4S`. Er entfällt nur in Reihen mit KEINE
@@ -364,12 +366,12 @@ haben.
 
 ![Der Kasten RX>PWM](img/de/band-rxpwm.png)
 
-Steuert der IOmcu PWM-Ausgänge aus dem Empfänger und ist der Zustand LIVE
-oder HALTEN, zeigt das Band RX>PWM zwischen dem
-Servo-Chip und LINK: schlicht, solange der Prüfstand SAFE ist, in Rot mit einem Blitz
-in einem roten Rand, sobald die Servo-Rolle ARMED ist und die Pulse ausgehen. Sein Kasten sagt, dass die Kanäle des Empfängers die
-zugeordneten Ausgänge setzen und dass RECEIVER, STOP, ein verlorener Link und
-eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
+Steuert der IOmcu PWM-Ausgänge aus dem Empfänger und ist der Zustand LIVE oder
+HALTEN, zeigt das Band RX>PWM zwischen dem Servo-Chip und LINK: schlicht,
+solange SERVO AUS ist, in Rot mit einem Blitz in einem roten Rand, sobald SERVO
+EIN ist und die Pulse ausgehen. Sein Kasten sagt, dass die Kanäle des Empfängers
+die zugeordneten Ausgänge setzen und dass RECEIVER, STOP, ein verlorener Link
+und eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
 entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
 zeigen keinen Chip.
 
@@ -381,12 +383,13 @@ zeigen keinen Chip.
 
 ![Ein Ausgang, der nicht antwortet](img/de/band-supply-lost.png)
 
-Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
-jedem Bildschirm links vom Arm-Chip: ein Blitz und `7.4V EIN` in Rot in
-einem roten Rand. Die vollen roten Flächen gehören ARMED und STOP. Ein
-Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche; neben einem anderen, der ein ist,
-bleibt der Chip rot mit seinem Blitz und endet mit einem gelben `?`. Er folgt dem, was
-der IOmcu meldet, nicht dem, was das Panel verlangt hat.
+Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf jedem
+Bildschirm links vom Zustandschip: ein Blitz und `7.4V EIN` in Rot in einem
+roten Rand. Die vollen roten Flächen gehören SERVO EIN, MOTOR EIN und STOP. Ein
+Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche; neben einem
+anderen, der ein ist, bleibt der Chip rot mit seinem Blitz und endet mit einem
+gelben `?`. Er folgt dem, was der IOmcu meldet, nicht dem, was das Panel
+verlangt hat.
 
 | Chip | Bedeutung |
 | --- | --- |
@@ -415,15 +418,15 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
 - Die Spannung ändert sich, sobald der Messwert 70mV oder mehr von der
   gezeigten abweicht.
 - Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
-  ihn ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
+  ihn ausschaltet: NETZTEIL AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
   auf SERVO MODUL. Solange diese Taste keinen Druck annimmt, nennt die Zeile
   STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
-  AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
+  NETZTEIL AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
   für einen Ausgang, der nicht antwortet.
 - Reicht der Platz rechts von x 272 nicht, weicht zuerst die Laufuhr. Dann
   wird der Servo-Chip gekürzt, danach entfallen RX>PWM, der Servo-Chip und
   BENCH oder SIM. Zuletzt lässt der Chip das Wort EIN weg und dann jede
-  Spannung außer der höchsten: `20.0V+`. STOP, der Arm-Chip, FEHLER oder
+  Spannung außer der höchsten: `20.0V+`. STOP, der Zustandschip, FEHLER oder
   HWSTOP, LINK und die höchste Spannung bleiben immer stehen.
 
 ### Servo-Chip
@@ -444,10 +447,10 @@ und das Band ist wie ohne ihn.
   den Bindestrich und die 5 Zeichen danach: `-0000A`. Wo auch das nicht
   passt, weicht der Chip BENCH oder SIM; VERBINDUNG unterscheidet die
   beiden weiterhin. In der breitesten Reihe überhaupt, einer Laufzeituhr ab
-  10 Stunden, ARMED SERVO, FEHLER und VERBINDUNG auf Deutsch, fehlt der
+  10 Stunden, PROG BELEGT, FEHLER und VERBINDUNG auf Deutsch, fehlt der
   Chip.
 - Solange ein Lauf aktiv ist (ein Servotest, ein Limit-Lauf, RUDER AUTO,
-  die Startsequenz eines davon oder der Prüfstand ARMED auf SERVO), hat der Chip die Akzentfarbe als
+  die Startsequenz eines davon oder SERVO EIN), hat der Chip die Akzentfarbe als
   Fläche: das Servo des Laufs, fest bis zu seinem Ende.
 - Sein Kasten sagt, wie das Servo gesetzt wurde (Scan, NEUE ID, Wahl oder
   getippt),
@@ -467,7 +470,7 @@ Debug-Konsole, bewirkt eines davon, mit ihrem Hinweis im Alarmband:
 | eine Zeile über 64 Byte | abgelehnt | `KEINE SERVO-ID, DER CODE IST ZU LANG: SCANNE EIN SERVO-ETIKETT` |
 
 Der Startbildschirm und die beiden Update-Seiten nehmen keine Zeile an. Ein
-Lauf zählt vom Halten auf START oder ARM bis zu seiner letzten geschriebenen
+Lauf zählt vom Halten auf START oder SERVO EIN bis zu seiner letzten geschriebenen
 Datei: Ein Scan während einer Startsequenz wird abgelehnt.
 
 Die Antwort der Karte kommt vom Logger-Task, einige Frames nach dem Scan.
@@ -497,7 +500,7 @@ ein Lauf begonnen hat. Ein seit dem Scan getippter DUT NAME bleibt, und der
 Hinweis nennt nur die ID. Der Logger-Task bindet eine seit dem Start
 eingesteckte Karte ein, bevor er antwortet.
 
-### Ein ARM, das der IOmcu ablehnt
+### Ein Einschalten, das der IOmcu ablehnt
 
 Der Alarm eines abgelehnten oder aufgegebenen Schaltens entsteht aus den
 Fehlerbits des IOmcu zum Zeitpunkt der Ablehnung (`ui_band_arm_refused()`):
@@ -506,10 +509,10 @@ anderen Bits so, wie das Band sie zeigt.
 
 | Bits | Alarm |
 | --- | --- |
-| HEARTBEAT, Hardware-STOP AUS | `ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` |
-| HEARTBEAT, Hardware-STOP EIN | `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.` |
-| ein anderes Bit | `Der IOmcu ging nicht auf ARMED. Tippe für den Grund im Statusband auf FEHLER.` |
-| keines | `Der IOmcu ging nicht auf ARMED. Halte ARM noch einmal.` |
+| HEARTBEAT, Hardware-STOP AUS | `Geht nicht an: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` |
+| HEARTBEAT, Hardware-STOP EIN | `Geht nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.` |
+| ein anderes Bit | `Der IOmcu schaltete nicht ein. Tippe für den Grund im Statusband auf FEHLER.` |
+| keines | `Der IOmcu schaltete nicht ein. Schalte noch einmal ein.` |
 
 ## Die Bildschirmhilfe
 
@@ -580,26 +583,26 @@ wieder.
   Die Hilfe bleibt für die Aufnahme sichtbar und schließt sich danach.
 - STOP schließt die Hilfe und stoppt sofort. Ein Druck auf einen Chip
   schließt die Hilfe und öffnet beim Loslassen dessen Hilfefeld.
-- DISARM, AUSGANG AUS, ABBRECHEN, TEST BEENDEN und LAUF BEENDEN wirken mit
-  demselben Druck, der die Hilfe schließt.
+- SERVO AUS, MOTOR AUS, NETZTEIL AUS, ABBRECHEN, TEST BEENDEN und LAUF BEENDEN
+  wirken mit demselben Druck, der die Hilfe schließt.
 - Beim Öffnen der Hilfe endet eine Ziehbewegung an der aktuellen Position.
-  Eine Haltegeste auf ARM wird abgebrochen.
+  Eine Haltegeste auf SERVO EIN oder MOTOR EIN wird abgebrochen.
 - Der Drehknopf bewegt bei geöffneter Hilfe nichts und schließt sie nicht.
-- Das Verlassen der Seite oder ein Wechsel ihrer Hilfeseiten schließt die
-  Hilfe: eine andere Aufgabe oder ein anderer Tab, und auf SUPPLY, SERVO und
-  MOTOR & ESC der Wechsel zwischen SAFE und ARMED, das Ein- oder Ausschalten des
-  Netzteilausgangs und der Start eines Laufs. Verbindungsverlust und
+- Das Verlassen der Seite oder ein Wechsel ihrer Hilfeseiten schließt die Hilfe:
+  eine andere Aufgabe oder ein anderer Tab, und auf SUPPLY, SERVO und MOTOR &
+  ESC das Ein- oder Ausschalten von SERVO oder MOTOR, das Ein- oder Ausschalten
+  des Netzteilausgangs und der Start eines Laufs. Verbindungsverlust und
   Rückkehr der Verbindung lassen sie offen. Ihre Beschriftungen folgen dem
   Zustand.
-- In ARMED zeigt die Hilfe nur Seiten, deren Hilfefeld weder ein
+- Bei SERVO oder MOTOR EIN zeigt die Hilfe nur Seiten, deren Hilfefeld weder ein
   Bedienelement zum Anhalten noch eine ZIEL-Zeile verdeckt. Hilfeseite 1
-  weist darauf hin. Im Menü bleiben alle Hilfeseiten auch in ARMED sichtbar.
+  weist darauf hin. Im Menü bleiben alle Hilfeseiten auch dann sichtbar.
 
 Die Hilfe des Menüs hat vier Seiten:
 
 1. Die linken beiden Kachelspalten, mit dem Hilfefeld rechts.
 2. Die rechten beiden Kachelspalten, mit dem Hilfefeld links.
-3. STOP, Arm-Chip, "?" und SIMULIERT, mit dem Hilfefeld links.
+3. STOP, Zustandschip, "?" und SIMULIERT, mit dem Hilfefeld links.
 4. Die leere Stelle im Band für die Screenshot-Haltegeste, mit dem Hilfefeld
    rechts.
 
@@ -608,7 +611,7 @@ ihrer Seite. Auf Hilfeseite 1 steht das Hilfefeld rechts, auf der letzten
 links; ein
 Bedienelement, das das Hilfefeld zum Teil verdeckt, wird markiert, wo es
 sichtbar ist. Keine dieser Seiten steuert einen Ausgang an, daher bleiben
-alle ihre Hilfeseiten auch in ARMED sichtbar.
+alle ihre Hilfeseiten auch bei SERVO oder MOTOR EIN sichtbar.
 
 | Seite, Zustand | Hilfeseiten | Markiert |
 | --- | --- | --- |
@@ -656,14 +659,14 @@ und die Rückfrage zu einem hochgeladenen Image zeigen keine Hilfeseite.
 
 | Bildschirm, Zustand | Seiten | Markiert |
 | --- | --- | --- |
-| RECEIVER | 2 | ZUORDNEN, solange ein anderer Reiter offen ist, der Bus, der Inhalt des Reiters, PROG 5V auf einer Platine, die es schaltet; der Port oder ARM, der Zustand, die Zähler, SERVOVERSORGUNG, DURCHLEITUNG |
-| SERVO MODUL, jeder Reiter | 2 | die Bedienelemente der linken Hälfte, dann die der rechten mit ARM MODUL |
+| RECEIVER | 2 | ZUORDNEN, solange ein anderer Reiter offen ist, der Bus, der Inhalt des Reiters, PROG 5V auf einer Platine, die es schaltet; der Port oder SERVO EIN, der Zustand, die Zähler, SERVOVERSORGUNG, DURCHLEITUNG |
+| SERVO MODUL, jeder Reiter | 2 | die Bedienelemente der linken Hälfte, dann die der rechten mit MODULSIGNAL EIN |
 | SERVO MODUL, TEST nach einem Lauf | 3 | dazu SCHIENE EIN, GRAFIK und BERICHT |
-| SERVO MODUL, ein Kanal | 2 | die Quelle, die Messwerte, die Tasten zu den Kanälen daneben, SPITZEN NULLEN; die letzten 10s, ZURÜCK ZU KANÄLEN, der Schalter des Ports, ARM MODUL |
+| SERVO MODUL, ein Kanal | 2 | die Quelle, die Messwerte, die Tasten zu den Kanälen daneben, SPITZEN NULLEN; die letzten 10s, ZURÜCK ZU KANÄLEN, der Schalter des Ports, MODULSIGNAL EIN |
 
-Eine Seite fehlt, solange ihr Hilfefeld ein Bedienelement verdeckt, das
-stoppt: DISARM, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports oder
-einer Versorgung. ALLE PORTS AUS auf VERSORGUNG von SERVO MODUL liegt unter
+Eine Seite fehlt, solange ihr Hilfefeld ein Bedienelement verdeckt, das stoppt:
+SERVO AUS, MOTOR AUS, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports
+oder einer Versorgung. ALLE PORTS AUS auf VERSORGUNG von SERVO MODUL liegt unter
 dem Hilfefeld beider Seiten. VERSORGUNG hat daher nur dann eine Hilfe, wenn
 bekannt ist, dass die Schiene und jeder Port aus sind: Der IOmcu des Moduls
 antwortet, die Schiene meldet den Zustand AUS, kein Port ist ein oder
@@ -679,47 +682,46 @@ ein Druck auf den Hilfetext darüber bewirkt nichts.
 
 ![Die Hilfe von KST auf Seite 1](img/de/help-servo-kst.png)
 
-Eine Hilfeseite zur linken Karte hat das Hilfefeld rechts. Die Hilfeseiten
-zur rechten Karte, der Karte BEREIT von SERVO und den Messwerten und der
-Karte STEUERUNG von SUPPLY, haben es links; nur sie erscheinen in ARMED.
-Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
+Eine Hilfeseite zur linken Karte hat das Hilfefeld rechts. Die Hilfeseiten zur
+rechten Karte, der Karte BEREIT von SERVO und den Messwerten und der Karte
+STEUERUNG von SUPPLY, haben es links; nur sie erscheinen bei SERVO oder MOTOR
+EIN. Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
 
 | Seite und Aufgabe | Hilfeseiten, Einträge |
 | --- | --- |
 | SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); MODELL, eine Kachel und OPTIONEN (3) |
 | MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1), die Wahl des Laufs einer Serie (1), ihre Schritte (2) und ihr Ende (1) |
 | SERVO LIVE und SWEEP | der Winkel des Servohorns, die Skala und die Messwerte (3) |
-| SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
-| SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
+| SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, SERVO EIN + START und OPTIONEN (5) |
+| SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, SERVO EIN + START und OPTIONEN (5) |
 | SERVO RUDER | LÄNGE, die Fahrtasten, NULLPUNKT, MAX LÖSCHEN und ohne antwortenden Drehknopf -10us und +10us (4 oder 5); AUSSCHLAG, HINTERKANTE und die Statuszeilen (3) |
-| SERVO RUDER AUTO | die Sollwerte, RESERVE und TOLERANZ, NULLPUNKT und GRAFIK nach einem Lauf (3 oder 4); AUSSCHLAG und HINTERKANTE (2); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
-| SERVO LIVE, SWEEP und RUDER, SAFE | PORT, BEREIT, die Schienenzeile, ARM und OPTIONEN (5); SET V, die Grafik, TEMPO, Typ und die Tasten auf LIVE und SWEEP (5), SET V, die Grafik, Typ und Seitenansicht auf RUDER (4); SET V nicht am Programmierport des rbmod-Carriers |
+| SERVO RUDER AUTO | die Sollwerte, RESERVE und TOLERANZ, NULLPUNKT und GRAFIK nach einem Lauf (3 oder 4); AUSSCHLAG und HINTERKANTE (2); PORT, BEREIT, die Schienenzeile, SERVO EIN + START und OPTIONEN (5) |
+| SERVO LIVE, SWEEP und RUDER, SERVO AUS | PORT, BEREIT, die Schienenzeile, SERVO EIN und OPTIONEN (5); SET V, die Grafik, TEMPO, Typ und die Tasten auf LIVE und SWEEP (5), SET V, die Grafik, Typ und Seitenansicht auf RUDER (4); SET V nicht am Programmierport des rbmod-Carriers |
 | SERVO KST und HITEC, Reiter SERVO | die Reiter, VERBINDEN, ALLES AUSLESEN, der Platz daneben (TYP auf KST, SERIE auf HITEC, NACH STOP, solange HITEC den Port hält), die Hinweise (5); DATEIEN, WEITERES, ZURÜCKSPIELEN, n WERTE SCHREIBEN (4); PORT, BEREIT, die Schienenzeile, SCHREIBEN und OPTIONEN (5) |
 | SERVO KST und HITEC, ein anderer Reiter | die Reiter, der erste Wert des Reiters, sein `-` und `+` in einer KST-Zeile mit Schritten, SERVO BEWEGEN auf TRAVEL der D-Serie von HITEC, die Hinweise (2 bis 4); PORT, BEREIT, die Schienenzeile, SCHREIBEN und OPTIONEN (5) |
 | die Listen von SERVO (Hub, SWEEP, RUDER, RUDER AUTO, HITEC) | wie eine Optionsliste |
 | SUPPLY LIVE | GRAFIK und TABELLE, SPANNUNG und STROMBEGRENZUNG (3) |
-| SUPPLY LIVE, die rechte Spalte | der Bereich und die vier Messwertkarten (5); die Sollwerte, SPITZENWERTE ZURÜCKSETZEN, GRAFIK nach einem Lauf, AUSGANG EIN und OPTIONEN (4 oder 5) |
+| SUPPLY LIVE, die rechte Spalte | der Bereich und die vier Messwertkarten (5); die Sollwerte, SPITZENWERTE ZURÜCKSETZEN, GRAFIK nach einem Lauf, NETZTEIL EIN und OPTIONEN (4 oder 5) |
 | eine Optionsliste (MOTOR & ESC, ESC STICK, SUPPLY, SERVO) | eine Zeile, der Name der Leiste und Name ZURÜCKSETZEN (3); `-`, Wert und `+` einer Zeile und SPEICHERN (4) |
 
 Eine Hilfeseite, deren Hilfefeld ein Bedienelement zum Anhalten eines
 Ausgangs verdecken würde, fehlt, solange dieses Element sichtbar ist:
 
-- SERVO hat kein AUSGANG AUS. Auf KST und HITEC schaltet die Zeile der
+- SERVO hat kein NETZTEIL AUS. Auf KST und HITEC schaltet die Zeile der
   Versorgung in der Karte BEREIT einen eingeschalteten Ausgang aus; ihre
-  Hilfeseite zu BEREIT dockt links an, neben der Karte. Die Hilfeseiten
-  der Sitzung docken rechts an, über der Karte: Sie fehlen, solange die
-  Zeile der Versorgung EIN zeigt, der Ausgang der Versorgung oder PROG 5V
-  eingeschaltet ist. Auf HITEC gibt es keine Hilfeseite, solange SERVO
-  BEWEGEN das Servohorn fährt: Sein EIN, x 468 bis 618, liegt ab x 536
-  unter dem rechten Hilfefeld und mit 20px unter dem linken. LIVE, SWEEP und RUDER
-  bieten ihre Hilfeseiten auch bei eingeschaltetem Ausgang, aber keine,
-  solange die Schritte von ARM laufen. AUSGANG AUS von SUPPLY, das mittlere Feld
-  der Fußleiste, liegt unter jedem Hilfefeld; SUPPLY bietet dann keine
-  Hilfeseite.
-- Die Funktionsbildschirme von SERVO bieten bei ARMED keine Hilfeseite:
-  jedes Hilfefeld verdeckt einen Teil von DISARM im mittleren Feld der
-  Fußleiste. Ein Lauf des automatischen Tests, ein Endlagenlauf oder AUTO
-  ist ARMED; das Band zeigt dann kein "?".
+  Hilfeseite zu BEREIT dockt links an, neben der Karte. Die Hilfeseiten der
+  Sitzung docken rechts an, über der Karte: Sie fehlen, solange die Zeile der
+  Versorgung EIN zeigt, der Ausgang der Versorgung oder PROG 5V eingeschaltet
+  ist. Auf HITEC gibt es keine Hilfeseite, solange SERVO BEWEGEN das Servohorn
+  fährt: Sein EIN, x 468 bis 618, liegt ab x 536 unter dem rechten Hilfefeld und
+  mit 20px unter dem linken. LIVE, SWEEP und RUDER bieten ihre Hilfeseiten auch
+  bei eingeschaltetem Ausgang, aber keine, solange die Schritte von SERVO EIN
+  laufen. NETZTEIL AUS von SUPPLY, das mittlere Feld der Fußleiste, liegt unter
+  jedem Hilfefeld; SUPPLY bietet dann keine Hilfeseite.
+- Die Funktionsbildschirme von SERVO bieten bei SERVO EIN keine Hilfeseite:
+  jedes Hilfefeld verdeckt einen Teil von SERVO AUS im mittleren Feld der
+  Fußleiste. Ein Lauf des automatischen Tests, ein Endlagenlauf oder AUTO läuft
+  bei SERVO EIN; das Band zeigt dann kein "?".
 - SERVO bietet keine Hilfeseite über einem Tastenfeld, einer Tastatur,
   einer Warnung, einer Rückfrage, einer Servoprogrammierung oder den
   Optionen eines Laufs; über einer Liste bietet es die Seiten der
@@ -737,12 +739,12 @@ Hilfefeld rechts; die zweite markiert die rechte Spalte, mit dem
 Hilfefeld links, und lässt ZIEL sichtbar. Die Hilfeseiten von ESC STICK
 ersetzen sie, solange die Sitzung offen ist
 (`shared/ui/prog_esc/esc_stick_guide.c`). IMU steuert keinen Ausgang an, daher
-erscheinen beide Hilfeseiten auch bei ARMED.
+erscheinen beide Hilfeseiten auch bei SERVO oder MOTOR EIN.
 
 | Seite und Zustand | Hilfeseiten, Einträge |
 | --- | --- |
-| MOTOR & ESC LIVE, SAFE | LIVE und PROGRAMMIEREN, die Telemetriekarte, GAS, LOG UMBENENNEN und GRAFIK nach einem Lauf (4 oder 5); ZIEL, die Messwerte, SPITZENWERTE ZURÜCKSETZEN, ARM und OPTIONEN (5) |
-| MOTOR & ESC, Liste von PROGRAMMIEREN, SAFE | LIVE und PROGRAMMIEREN, die beiden Zeilen, LOG UMBENENNEN und GRAFIK nach einem Lauf (4 oder 5); die rechte Spalte wie bei LIVE (5) |
+| MOTOR & ESC LIVE, MOTOR AUS | LIVE und PROGRAMMIEREN, die Telemetriekarte, GAS, LOG UMBENENNEN und GRAFIK nach einem Lauf (4 oder 5); ZIEL, die Messwerte, SPITZENWERTE ZURÜCKSETZEN, MOTOR EIN und OPTIONEN (5) |
+| MOTOR & ESC, Liste von PROGRAMMIEREN, MOTOR AUS | LIVE und PROGRAMMIEREN, die beiden Zeilen, LOG UMBENENNEN und GRAFIK nach einem Lauf (4 oder 5); die rechte Spalte wie bei LIVE (5) |
 | ESC STICK, Hersteller oder Modelle | ZURÜCK und die erste Zeile (2); SUCHE, `^` und `v` und die Anzahl unter den Zeilen (3) |
 | ESC STICK, ein Profil | ZURÜCK, der erste Punkt und der Hinweis unter der Karte (3); `-` und `+` des ersten Punkts, `^` und `v` der Seitenspalte, MANUELLER EINGRIFF NÖTIG bei einem Profil mit Handgriffen, START und OPTIONEN (4 oder 5) |
 | OPTIONEN von ESC STICK | wie eine Optionsliste |
@@ -760,13 +762,13 @@ Grund vorliegt oder nicht.
 Jedes Hilfefeld verdeckt einen Teil des mittleren Felds der Fußleiste,
 x 348 bis 676:
 
-- MOTOR & ESC bietet Hilfeseiten nur bei SAFE, wie die Seite ihn sieht:
-  nicht ARMED, kein unbeantwortetes ARM, kein unbeantwortetes DISARM.
-  Dort ist das Feld DISARM.
-- ESC STICK bietet keine Hilfeseite zu einem Profil bei ARMED, während
+- MOTOR & ESC bietet Hilfeseiten nur bei MOTOR AUS, wie die Seite es sieht:
+  nicht eingeschaltet, kein unbeantwortetes Ein- oder Ausschalten. Bei MOTOR EIN
+  ist das Feld MOTOR AUS.
+- ESC STICK bietet keine Hilfeseite zu einem Profil bei MOTOR EIN, während
   eines Laufs oder solange sein Ergebnis steht, denn das Feld ist dann
   ABBRECHEN oder OK. Die Hilfeseiten der Liste verdecken kein
-  Bedienelement zum Anhalten und erscheinen auch bei ARMED.
+  Bedienelement zum Anhalten und erscheinen auch bei MOTOR EIN.
 - Keine Hilfeseite über der Tastatur von LOG UMBENENNEN, der Sitzung über
   die Signalleitung, der Tastatur der Suche, der Warnung vor dem Start
   oder den Handgriffen von ESC STICK.
@@ -781,7 +783,7 @@ erklären ihre Lage.
 
 | Teil | Wert |
 | --- | --- |
-| Wo | die ganze Höhe des Bands, von 8px rechts des Home-Felds bis 8px links des Chips ganz links, aus den Rechtecken berechnet, die das Band zeichnet. Die schmalste Lücke über alle Seiten mit Band, Englisch und Deutsch: 176px in SAFE ohne FEHLER-Chip, 106px in ARMED MOTOR |
+| Wo | die ganze Höhe des Bands, von 8px rechts des Home-Felds bis 8px links des Chips ganz links, aus den Rechtecken berechnet, die das Band zeichnet. Die schmalste Lücke über alle Seiten mit Band auf Deutsch, ohne FEHLER-Chip: 156px bei SICHER, 126px bei MOTOR EIN, 116px bei SIGNAL AUS |
 | Das Halten | 1000ms, über die Frames addiert; ein verspäteter Frame zählt höchstens 100ms, wie bei einer Halte-Taste. Bei 999ms keine Aufnahme |
 | Was es beendet | ein Gleiten aus der Lücke, ein Chip, der unter dem Kontakt erscheint, jedes Ereignis eines anderen Kontakts, ein verlorenes Touch-Ereignis, ein Seitenwechsel. Das Loslassen tut nichts |
 | Über dem Hilfefeld eines Chips oder der Hilfe | sie bleiben für das Bild stehen und schließen, wenn das Halten endet, mit Bild oder ohne. Ein Loslassen vor 1000ms schließt sie und nimmt nichts auf. Ein zweiter Kontakt beendet das Halten und trifft sie nach ihren eigenen Regeln: sein Druck schließt sie |
@@ -792,11 +794,11 @@ erklären ihre Lage.
 | Halten bei wartendem Bild | ersetzt es im selben Speicherbereich: `Neuer Screenshot aufgenommen. Er ersetzt den wartenden.` |
 | Halten, während ein abgebrochenes Speichern endet | kein Bild: `Kein Screenshot: Der letzte wird noch geschrieben. Warte kurz.`, höchstens eine PNG-Zeile lang |
 | Ein fest gespeicherter Wert in der Anzeige | kein Bild: `Kein Screenshot: Hier steht ein Passwort oder Code. Wechsle auf eine andere Seite.` WI-FI lehnt ab, solange es ein festes [HOTSPOT-PASSWORT oder einen festen ZUGANGSCODE](Screens-setup-de.md#hotspot-passwort-und-zugangscode) zeigt: in der Ansicht dieses Werts, auf seiner Tastatur und in den Zeilen eines laufenden Funks mit einem der beiden fest. Ein Bild auf der Karte ist vom Browser lesbar. Ein ZUFALL-Passwort und ein ZUFALL-Code werden aufgenommen, denn sie enden mit der Sitzung |
-| Seiten ohne diese Haltegeste | SPLASH, der Busfehler-Seite, PANEL UPDATE und der Fortschritt des IOmcu-Updates: Sie haben kein Band. Die Release-Erinnerung: Sie kann nicht sagen, ob ein Dialog sie verdeckt, und das Popup würde sich erst öffnen, nachdem sie geschlossen wurde. MOTOR & ESC, der längste Titel, hat mit ARMED MOTOR und einem langen FEHLER-Chip keine Lücke |
+| Seiten ohne diese Haltegeste | SPLASH, der Busfehler-Seite, PANEL UPDATE und der Fortschritt des IOmcu-Updates: Sie haben kein Band. Die Release-Erinnerung: Sie kann nicht sagen, ob ein Dialog sie verdeckt, und das Popup würde sich erst öffnen, nachdem sie geschlossen wurde. MOTOR & ESC, der längste Titel, hat mit SIGNAL AUS, einem FEHLER-Chip und einer Laufzeituhr ab 10 Stunden keine Lücke |
 
 Die Render-Task nimmt den aktuellen Frame sofort auf, unabhängig vom
 Zustand des Prüfstands. Die Aufnahme liest und ändert keinen Ausgang;
-STOP, DISARM und die übrigen Bedienelemente bleiben aktiv. Das Bild
+STOP, SERVO AUS, MOTOR AUS und die übrigen Bedienelemente bleiben aktiv. Das Bild
 entspricht der sichtbaren Anzeige, einschließlich offener Felder, Listen
 oder Tastenfelder und der Einstellung `Bilddrehung` 180°. Der Frame wird
 aufrecht gezeichnet und auf dem Weg zum Panel gedreht. Die Mitteilung zur
@@ -805,10 +807,9 @@ Aufnahme erscheint einen Frame später und ist nicht im Bild.
 ### Das Popup
 
 Das Popup öffnet sich, wenn der Prüfstand ruht, die aktuelle Seite ein
-Statusband hat, kein anderer Dialog offen ist und kein Finger das Glas
-berührt. Es nimmt nur einen neuen Druck an. Die Berührung, die den
-Prüfstand auf SAFE schaltet oder einen Dialog bestätigt, kann es daher
-nicht bedienen.
+Statusband hat, kein anderer Dialog offen ist und kein Finger das Glas berührt.
+Es nimmt nur einen neuen Druck an. Die Berührung, die SERVO oder MOTOR
+ausschaltet oder einen Dialog bestätigt, kann es daher nicht bedienen.
 
 | Teil | Wert |
 | --- | --- |
@@ -824,7 +825,7 @@ Erst ABBRECHEN oder erfolgreiches Speichern verwirft das wartende Bild.
 | Der Prüfstand ruht, wenn | Gelesen aus |
 | --- | --- |
 | der Link antwortet oder der Prüfstand simuliert ist | `link_up` des Snapshots, das Flag des Modells |
-| SAFE, keine ARM-Anfrage wartet | `armed`, `arm_wanted` des Snapshots |
+| SERVO und MOTOR AUS, keine Anfrage zum Einschalten wartet | `armed`, `arm_wanted` des Snapshots |
 | keine STOP-Anforderung wartet | `s_stop_request` |
 | das Netzteil aus ist, keine Einschaltanforderung unterwegs | `supply.output` des Snapshots, der Ausgang des neuesten Samples, `supply_live_or_coming()` |
 | PROG 5V aus ist, keine Einschaltanforderung unterwegs | `prog5v_box_on()`, `supplies_live_or_coming()` |
@@ -840,10 +841,10 @@ Erst ABBRECHEN oder erfolgreiches Speichern verwirft das wartende Bild.
 | keine Fehleraufzeichnung geschrieben wird | `log_fault_busy()` |
 | kein Aufzeichnungslauf, keine Testdatei, keine Aufzeichnung offen ist | `panel_run_open()` |
 
-Ausgänge werden nur in ARMED angesteuert; SAFE schließt damit auch Pulse
-an einem Pin aus. Ein gesetztes FEHLER-Bit verhindert das Popup, bis es
-gelöscht ist. Auch offene Tastenfelder, Tastaturen, Listen, Felder oder
-Bestätigungsdialoge verzögern das Popup.
+Ausgänge werden nur bei SERVO oder MOTOR EIN angesteuert; SERVO und MOTOR AUS
+schließt damit auch Pulse an einem Pin aus. Ein gesetztes FEHLER-Bit verhindert
+das Popup, bis es gelöscht ist. Auch offene Tastenfelder, Tastaturen, Listen,
+Felder oder Bestätigungsdialoge verzögern das Popup.
 
 ### Sichern
 
@@ -917,7 +918,7 @@ Die Frame-Überwachung erlaubt 1000ms.
 Eine Störung, die die aktuelle Seite nicht anzeigt, erscheint als rotes
 Alarmband am unteren Rand jeder Seite mit Statusband. Das Band ist 44px
 hoch und zeigt bis zu 2 Zeilen mit je 97 Zeichen in der Schrift 10 x 20px.
-Solange es sichtbar ist, verdeckt es die unteren 44px. ARM und alle
+Solange es sichtbar ist, verdeckt es die unteren 44px. SERVO EIN, MOTOR EIN und alle
 Bedienelemente zum Anhalten des Prüfstands enden darüber.
 
 - Ein Alarm oder ein Hinweis mit einem Eintrag auf [Probleme und
@@ -950,46 +951,46 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   auf dem Band. Nur das Loslassen des ersten Fingers löscht den Alarm.
 - Trifft ein Alarm ein, während ein Finger auf dem Band liegt, löscht das
   anschließende Loslassen ihn nicht.
-- Die Bedienelemente zum Anhalten enden oberhalb des Bands, das von Panel-y
-  556 bis 599 reicht: DISARM, AUSGANG AUS, ABBRECHEN eines Stick-Laufs
-  (y 496 bis 551), ABBRECHEN bei einem Handgriff (y 444 bis 491), TEST
-  BEENDEN und LAUF BEENDEN. Sie reagieren bei sichtbarem Alarm; der Alarm
-  bleibt. Ein Bedienelement zum Anhalten, das unter dem Band liegt, wirkt
-  beim ersten Druck und löscht zugleich den Alarm. ARM und AUSGANG EIN
-  unter dem Band reagieren dagegen nicht: Der Tipp löscht nur den Alarm,
+- Die Bedienelemente zum Anhalten enden oberhalb des Bands, das von Panel-y 556
+  bis 599 reicht: SERVO AUS, MOTOR AUS, NETZTEIL AUS, ABBRECHEN eines
+  Stick-Laufs (y 496 bis 551), ABBRECHEN bei einem Handgriff (y 444 bis 491),
+  TEST BEENDEN und LAUF BEENDEN. Sie reagieren bei sichtbarem Alarm; der Alarm
+  bleibt. Ein Bedienelement zum Anhalten, das unter dem Band liegt, wirkt beim
+  ersten Druck und löscht zugleich den Alarm. SERVO EIN, MOTOR EIN und NETZTEIL
+  EIN unter dem Band reagieren dagegen nicht: Der Tipp löscht nur den Alarm,
   ohne eine Haltegeste zu beginnen.
 - Trifft ein Alarm ein, während ein Finger auf einem Bedienelement liegt,
   bleibt die Berührung diesem zugeordnet. Das Loslassen wirkt wie ohne Alarm.
-- Die Startmeldung "Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein."
-  bleibt bis zum Neustart und hat kein `x`, da keine Touch-Bedienung möglich
-  ist. Spätere Alarme überlagern sie; nach deren Ende erscheint sie wieder.
-- "Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC)." erscheint nach
-  dem Startbildschirm, wenn der letzte Reset des Panels ein Fehler seiner
-  Firmware war: PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP.
-  "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe
-  Kabel und Netzteil." erscheint bei BROWNOUT und POWER_GLITCH. Ein Alarm,
+- Die Startmeldung "Der Touchscreen antwortet nicht: Einschalten gesperrt.
+  Schalte das Panel aus und ein." bleibt bis zum Neustart und hat kein `x`, da
+  keine Touch-Bedienung möglich ist. Spätere Alarme überlagern sie; nach deren
+  Ende erscheint sie wieder.
+- "Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC)."
+  erscheint nach dem Startbildschirm, wenn der letzte Reset des Panels ein
+  Fehler seiner Firmware war: PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder
+  CPU_LOCKUP. "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT).
+  Prüfe Kabel und Netzteil." erscheint bei BROWNOUT und POWER_GLITCH. Ein Alarm,
   der während des Startbildschirms kam, steht zuerst da; diese Meldung folgt,
-  sobald er geschlossen ist. Nach einem
-  Update, das zurückging, zeigt das Band an ihrer Stelle die Zeile des
-  Updates. Der Prüfstand startet wie bei jedem Start in SAFE. Der Grund jedes
-  Starts steht im [Fehlerprotokoll](#ein-start-im-fehlerprotokoll).
+  sobald er geschlossen ist. Nach einem Update, das zurückging, zeigt das Band
+  an ihrer Stelle die Zeile des Updates. Der Prüfstand startet wie bei jedem
+  Start mit SERVO und MOTOR AUS. Der Grund jedes Starts steht im
+  [Fehlerprotokoll](#ein-start-im-fehlerprotokoll).
 
 ## Halte-Tasten
 
-Eine Halte-Taste wirkt nach 2s Berührung (`UI_HOLD_S`). Jede Taste, die
-eine Spannung, eine Versorgung oder einen Ausgang einschaltet, ist eine
-Halte-Taste; eine, die anhält, was der Prüfstand treibt, etwa AUSGANG AUS,
-PROG 5V AUS, PORT-PWM AUS, DISARM, STOP oder ABBRECHEN, wirkt beim
-Aufsetzen: Der Befehl geht, sobald der Finger aufsetzt, und ein Finger,
-der abrutscht, oder ein verlorenes Touch-Signal hat bereits gestoppt. Ab
-dem Moment, in dem ein Halten EIN oder ARM angefragt hat, zeigt die Taste
-AUSGANG AUS, PROG 5V AUS oder DISARM, bevor Netzteil, Port oder Prüfstand
-antworten: Ein Druck in dieser Zeit nimmt das EIN oder das ARM zurück.
-Loslassen einer Halte-Taste vor 2s
-sendet keinen Befehl. Stattdessen erscheint ihr Hinweis für 4s im Alarmband:
-in Bernsteinfarbe (`UI_C_WARN`) mit dunkler Schrift statt der
-Gefahrenfarbe. Tippe auf das Band, um ihn früher zu löschen. Der Hinweis
-passt in eine Zeile mit höchstens 97 Zeichen.
+Eine Halte-Taste wirkt nach 2s Berührung (`UI_HOLD_S`). Jede Taste, die eine
+Spannung, eine Versorgung oder einen Ausgang einschaltet, ist eine Halte-Taste;
+eine, die anhält, was der Prüfstand treibt, etwa NETZTEIL AUS, PROG 5V AUS,
+PORT-PWM AUS, SERVO AUS, MOTOR AUS, STOP oder ABBRECHEN, wirkt beim Aufsetzen:
+Der Befehl geht, sobald der Finger aufsetzt, und ein Finger, der abrutscht, oder
+ein verlorenes Touch-Signal hat bereits gestoppt. Ab dem Moment, in dem ein
+Halten das Einschalten angefragt hat, zeigt die Taste NETZTEIL AUS, PROG 5V AUS,
+SERVO AUS oder MOTOR AUS, bevor Netzteil, Port oder Prüfstand antworten: Ein
+Druck in dieser Zeit nimmt das Einschalten zurück. Loslassen einer Halte-Taste
+vor 2s sendet keinen Befehl. Stattdessen erscheint ihr Hinweis für 4s im
+Alarmband: in Bernsteinfarbe (`UI_C_WARN`) mit dunkler Schrift statt der
+Gefahrenfarbe. Tippe auf das Band, um ihn früher zu löschen. Der Hinweis passt
+in eine Zeile mit höchstens 97 Zeichen.
 
 Ein kurzer Tipp ist keine Störung; der Hinweis ist deshalb eine Mitteilung.
 Alarme haben Vorrang: Solange ein Alarm sichtbar ist, wartet eine
@@ -1005,7 +1006,7 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
 - Bei 2s oder später hat die Haltegeste bereits gewirkt. Das Loslassen
   zeigt dann keinen Hinweis.
 - STOP löscht den Hinweis im selben Frame. Dasselbe gilt bei einem neuen
-  Fehlerbit im FEHLER-Chip oder einem Wechsel von ARMED auf SAFE, auch
+  Fehlerbit im FEHLER-Chip oder einem Ausschalten von SERVO oder MOTOR, auch
   durch einen Fehler. Ein Alarm bleibt dabei sichtbar.
 - Die Busfehler-Seite hat kein Statusband. Ihre Haltetaste zeigt den
   Hinweis anstelle ihres Balkens von 64px, bernsteinfarben mit dunkler
@@ -1015,25 +1016,25 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
   zeigt keinen Hinweis.
 
 Die Beschriftung nennt die Geste, wo Platz ist, als `2s HALTEN: ` und was das
-Halten tut: 2s HALTEN: ARM, 2s HALTEN: AUSGANG EIN, 2s HALTEN: VERBINDEN, 2s
-HALTEN: ARM + START. Bestätigungen, die nichts einschalten, lauten
+Halten tut: 2s HALTEN: SERVO EIN, 2s HALTEN: NETZTEIL EIN, 2s HALTEN: VERBINDEN,
+2s HALTEN: SERVO EIN + START. Bestätigungen, die nichts einschalten, lauten
 `2s HALTEN ZUM` und ein Verb. Eine Taste ohne Platz dafür behält ihren kurzen
 Namen, und ihr Hinweis nennt die Geste nach einem Tipp: PROG 5V EIN und
 `6.00V EIN` auf SUPPLY und RECEIVER (136px) und n WERTE SCHREIBEN der
 Programmierungen; auf SERVO MODUL lauten die schmalen `2s: SCHIENE EIN` und
-`2s HALT: EIN`. Eine Taste, deren Druck wirkt, etwa DISARM, AUSGANG AUS oder
-ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
+`2s HALT: EIN`. Eine Taste, deren Druck wirkt, etwa SERVO AUS, MOTOR AUS,
+NETZTEIL AUS oder ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 
 | Taste | Hinweis |
 | --- | --- |
-| ARM auf MOTOR & ESC und SERVO | `Halte 2s, um auf ARMED zu schalten.` |
-| ARM auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port und Versorgung gehen an, dann ARM.` |
-| AUSGANG EIN auf SUPPLY, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
+| MOTOR EIN auf MOTOR & ESC und SERVO EIN auf SERVO | `Halte 2s, um einzuschalten.` |
+| SERVO EIN auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port, Versorgung und Pulse gehen an.` |
+| NETZTEIL EIN auf SUPPLY, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
 | PROG 5V EIN im Feld PROG 5V auf SUPPLY und RECEIVER, rbmod-Carrier | `Halte 2s, um die 5V der Programmierports einzuschalten.` |
 | VERBINDEN in den Programmierern für KST und HITEC, wo die Sitzung die Servoversorgung schaltet | `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` |
 | Das Halten in den Warnungen zu HV, Pulsrate und weichen Grenzen von SERVO, KST und Chaservo und auf den Hitec-Seiten | `Halte 2s, um zu übernehmen.` |
-| 2s HALTEN: ARM + START auf TEST | `Halte 2s, um auf ARMED zu schalten und den Test zu starten.` |
-| 2s HALTEN: ARM + START auf LIMIT RUN | `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` |
+| 2s HALTEN: SERVO EIN + START auf TEST | `Halte 2s, um einzuschalten und den Test zu starten.` |
+| 2s HALTEN: SERVO EIN + START auf LIMIT RUN | `Halte 2s, um Port, Versorgung und Pulse einzuschalten und den Endlagenlauf zu starten.` |
 | 2s HALTEN ZUM SCHREIBEN, und n WERTE SCHREIBEN in den Programmierern für KST und HITEC | `Halte 2s, um zu schreiben.` |
 | 2s HALTEN ZUM ZURÜCKSPIELEN | `Halte 2s, um zurückzuspielen.` |
 | 2s HALTEN ZUM FORTFAHREN | `Halte 2s, um fortzufahren.` |
@@ -1063,27 +1064,27 @@ ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 
 ### Das Aufblitzen
 
-Jede Halte-Taste blitzt in dem Frame auf, in dem ihr Halten vollständig
-ist: die ganze Taste weiß, schwarz, dann in ihrer neuen Farbe, zweimal,
-50ms je Phase (`UI_HOLD_FLASH_PHASE_MS`), 300ms insgesamt
-(`UI_HOLD_FLASH_MS`). Bei 60 Frames pro Sekunde dauert eine Phase 3 Frames.
-Ein langsamerer Frame beendet nur die Phase, in die er fällt; so wird
-jede Phase bei jeder Bildrate gezeichnet. Die neue Farbe ist die,
-zu der das Halten überblendet: Gefahrenrot bei ARM, AUSGANG EIN, PROG 5V
-EIN, VERBINDEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines
-Stick-Laufs und sein ERLEDIGT vor einem Einschalten; Bernstein bei 2s HALTEN:
-ARM + START, dessen Folge vor dem Lauf auf ARMED und ihre Rückmeldungen
-wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
+Jede Halte-Taste blitzt in dem Frame auf, in dem ihr Halten vollständig ist: die
+ganze Taste weiß, schwarz, dann in ihrer neuen Farbe, zweimal, 50ms je Phase
+(`UI_HOLD_FLASH_PHASE_MS`), 300ms insgesamt (`UI_HOLD_FLASH_MS`). Bei 60 Frames
+pro Sekunde dauert eine Phase 3 Frames. Ein langsamerer Frame beendet nur die
+Phase, in die er fällt; so wird jede Phase bei jeder Bildrate gezeichnet. Die
+neue Farbe ist die, zu der das Halten überblendet: Gefahrenrot bei SERVO EIN,
+MOTOR EIN, NETZTEIL EIN, PROG 5V EIN, VERBINDEN der Servo- und
+ESC-Programmierungen, 2s HALTEN: STARTEN eines Stick-Laufs und sein ERLEDIGT vor
+einem Einschalten; Bernstein bei 2s HALTEN: SERVO EIN + START, dessen Folge vor
+dem Lauf auf SERVO EIN und ihre Rückmeldungen wartet, und bei 2s HALTEN:
+MODULSIGNAL EIN, das auf das Halten am Modul wartet.
 
-- Das Aufblitzen beginnt mit dem Halten, nicht mit der Antwort. ARMED, der
-  Ausgang oder der Lauf, die innerhalb der 300ms eintreffen, starten es
+- Das Aufblitzen beginnt mit dem Halten, nicht mit der Antwort. Der Zustand EIN,
+  der Ausgang oder der Lauf, die innerhalb der 300ms eintreffen, starten es
   nicht neu; ein Druck blitzt einmal.
 - Eine Taste, die mit ihrem Halten verschwindet, etwa 2s HALTEN ZUM
   ÜBERNEHMEN einer Warnung, die Halte-Taste einer Programmier-Seite, 2s
   HALTEN: STARTEN eines Stick-Laufs und ÜBERSCHREIBEN, blitzt dort, wo
   sie gezeichnet war.
   Danach wird die Seite darunter neu gezeichnet.
-- Ein Zustand, der ohne Druck eintrifft, etwa ARMED von einer anderen
+- Ein Zustand, der ohne Druck eintrifft, etwa SERVO EIN von einer anderen
   Seite, lässt die Taste einmal aufblitzen.
 - Das Halten zum Lösen von STOP blitzt ebenso, im Rahmen von
   STOP.
@@ -1123,14 +1124,13 @@ schlägt auch beim Rand einer Taste fehl, deren Druck kein Eintrag nennt.
 
 ### Tastenfarben
 
-Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht. Eine
-voll rote Taste macht beim Druck etwas sicher: sie stoppt, schaltet
-auf SAFE, schaltet aus oder bricht ab. Keine voll rote Taste startet, speichert,
-löscht, verlässt oder bestätigt.
+Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht. Eine voll
+rote Taste macht beim Druck etwas sicher: sie stoppt, schaltet aus oder bricht
+ab. Keine voll rote Taste startet, speichert, löscht, verlässt oder bestätigt.
 
 | Klasse | Tasten | Verfügbar | Aktiv | Wartend | Abgelehnt |
 | --- | --- | --- | --- | --- | --- |
-| Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us und +10us auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines Stick-Laufs, DURCHLEITUNG EIN auf RECEIVER; auf SERVO MODUL ARM MODUL, SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, ein höherer Sollwert bei eingeschalteter Schiene, ALLE 9 LESEN und ARM + START | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE, ABBRECHEN; nur SERVO BEWEGEN zeigt EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen; ARM MODUL bis zum Halten am Modul | grau (`ui_button_off_fill()`), blasse Beschriftung |
+| Ausgangsaktion: schaltet Pulse oder eine Versorgung ein, startet einen Lauf, schreibt ein Servo | SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN, 2s HALTEN: SERVO EIN + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us und +10us auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines Stick-Laufs, DURCHLEITUNG EIN auf RECEIVER; auf SERVO MODUL MODULSIGNAL EIN, SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, ein höherer Sollwert bei eingeschalteter Schiene, ALLE 9 LESEN und SIGNAL + START | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang, SERVO oder MOTOR ist EIN, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (SERVO AUS, MOTOR AUS, NETZTEIL AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE, ABBRECHEN; nur SERVO BEWEGEN zeigt EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von SERVO EIN + START und von SERVO EIN auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen; MODULSIGNAL EIN bis zum Halten am Modul | grau (`ui_button_off_fill()`), blasse Beschriftung |
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN und NULLPUNKT auf RUDER, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | cyan (`UI_C_ACCENT`), solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
@@ -1189,7 +1189,7 @@ Spannung auf SUPPLY, die Zeile des Servo Moduls in SETUP und die Stromzeile nach
 das Wort sagt es überall. Bernstein heißt sieh nach, nie ein: Ein Port, den
 ein Programmierer ohne Spannung hält, ist bernsteinfarben.
 
-Ein Tipp auf ein graues 2s HALTEN: ARM + START zeigt die erste rote Zeile
+Ein Tipp auf ein graues 2s HALTEN: SERVO EIN + START zeigt die erste rote Zeile
 der Karte BEREIT im Alarmband als Mitteilung, 4s in Bernstein, wie der
 Hinweis einer Halte-Taste: `PORT: AUTO PROGRAMMIERT EIN SERVO AM PROG-PORT`
 auf RUDER AUTO, `STUFEN: KEINE STUFE GEWÄHLT` auf TEST, `MESSGERÄT: KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` auf LIMIT RUN; die
@@ -1201,10 +1201,10 @@ Ein Tippen zeigt den Grund als dieselbe Mitteilung im Alarmband:
 
 | Taste | Grau, solange |
 | --- | --- |
-| AUSGANG EIN auf SUPPLY | die Kopfzeile `ANTWORTET NICHT` zeigt oder ein Programmierport die Versorgung hält |
-| VERBINDEN auf KST und HITEC | OUTPUTS das Ziel ist, STOP gesetzt ist, der Prüfstand ARMED ist, der Port keinen Pin oder eine andere Funktion als SERVO PWM hat oder auf eine wartet, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servo Moduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
+| NETZTEIL EIN auf SUPPLY | die Kopfzeile `ANTWORTET NICHT` zeigt oder ein Programmierport die Versorgung hält |
+| VERBINDEN auf KST und HITEC | OUTPUTS das Ziel ist, STOP gesetzt ist, SERVO oder MOTOR EIN ist, der Port keinen Pin oder eine andere Funktion als SERVO PWM hat oder auf eine wartet, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servo Moduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
 
-AUSGANG AUS, VERLASSEN und ABBRECHEN sind deswegen nie grau. Ein Grund, der
+NETZTEIL AUS, VERLASSEN und ABBRECHEN sind deswegen nie grau. Ein Grund, der
 während des Haltens auftritt, beendet es, und das Band nennt ihn. Solange das
 Panel die Ports des IOmcu nicht gelesen hat, auch nach einem Lesen ohne
 Antwort, ist VERBINDEN grau, und ein Tippen nennt nichts. Ein laufendes
@@ -1318,12 +1318,11 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
 tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
 
-Beide Quellen der Akkumessung zählen, wie sie eingestellt sind, ob sie
-antworten oder nicht. Ein eingeschalteter INA228, der nicht
-antwortet, oder ein gebundenes Modul ohne Verbindung lässt MOTOR & ESC
-ohne Marke. SETUP > WIRELESS zeigt die Verbindung des Moduls, und ein ARM
-von MOTOR & ESC mit INA228-Quelle NODE wird abgelehnt, solange in den
-letzten 100ms kein Messwert des Moduls kam.
+Beide Quellen der Akkumessung zählen, wie sie eingestellt sind, ob sie antworten
+oder nicht. Ein eingeschalteter INA228, der nicht antwortet, oder ein gebundenes
+Modul ohne Verbindung lässt MOTOR & ESC ohne Marke. SETUP > WIRELESS zeigt die
+Verbindung des Moduls, und das Einschalten auf MOTOR & ESC mit INA228-Quelle
+NODE wird abgelehnt, solange in den letzten 100ms kein Messwert des Moduls kam.
 
 Das Menü mit ausgeschaltetem INA228 des IOmcu und dem Leistungsmodul als
 Quelle des Akkus:
@@ -1428,15 +1427,15 @@ Bedienelemente über y 436 des Inhalts.
 
 | Seite | Mittleres Feld | OPTIONEN öffnet |
 | --- | --- | --- |
-| MOTOR & ESC | ARM / DISARM | die Liste der 8 Einstellungen für Motor, Akku und Gasausgang |
-| SUPPLY | AUSGANG EIN / AUS | die Liste der Grenzen des Netzteils und der Anschlüsse des PD mini |
+| MOTOR & ESC | MOTOR EIN / MOTOR AUS | die Liste der 8 Einstellungen für Motor, Akku und Gasausgang |
+| SUPPLY | NETZTEIL EIN / AUS | die Liste der Grenzen des Netzteils und der Anschlüsse des PD mini |
 | ESC STICK, auf der Seite eines Profils, seinem Lauf und seinem Ergebnis | START n / ABBRECHEN / OK | die Liste des Netzteils und der 12 Timing-Einstellungen |
 | IMU | 2s HALTEN: KALIBRIEREN | die Liste WIRELESS von SETUP beim Eintrag IMU |
-| SERVO, ein Funktionsbildschirm | ARM / DISARM, 2s HALTEN: ARM + START / das Beenden des Laufs, oder n WERTE SCHREIBEN | die Liste der Funktion; leer auf einem Bildschirm ohne eine ([Einstellungen](Screens-bench-de.md#einstellungen)) |
+| SERVO, ein Funktionsbildschirm | SERVO EIN / SERVO AUS, 2s HALTEN: SERVO EIN + START / das Beenden des Laufs, oder n WERTE SCHREIBEN | die Liste der Funktion; leer auf einem Bildschirm ohne eine ([Einstellungen](Screens-bench-de.md#einstellungen)) |
 | UPDATES | leer; UPDATE ABBRECHEN, solange ein abbrechbares Update läuft | die Liste mit Erinnerung, Versionen und Einzelne Updates |
 | LOGS, auf der Dateiliste | leer | die Liste SD CARD von SETUP |
 | FILES, auf den Bereichen | leer | die Liste SD CARD von SETUP |
-| RECEIVER | der Zustand der Durchleitung; ARM / DISARM, solange sie ein ist | nichts: im Feld steht DURCHLEITUNG EIN / AUS |
+| RECEIVER | der Zustand der Durchleitung; SERVO EIN / SERVO AUS, solange sie ein ist | nichts: im Feld steht DURCHLEITUNG EIN / AUS |
 | BALANCE | leer | nichts: das Feld bleibt leer |
 
 Eine Liste aus SENSORS oder SD CARD von SETUP ist die von SETUP; ihr
@@ -1446,20 +1445,20 @@ OUTPUTS haben keine Fußleiste.
 | Feld | Inhalt |
 | --- | --- |
 | links | der Name der Seite in 12 x 24 und darunter in 10 x 20, was sie gerade ansteuert: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 19 RX GPIO 18`, `SIMULIERT`; in der Warnfarbe, solange sie nichts ansteuert, `KEIN MOTOR-PIN` |
-| Mitte | die eine 2s-Haltetaste der Seite: ARM / DISARM, AUSGANG EIN / AUS ([Halte-Tasten](#halte-tasten)) |
+| Mitte | die eine 2s-Haltetaste der Seite: SERVO EIN / SERVO AUS, MOTOR EIN / MOTOR AUS, NETZTEIL EIN / AUS ([Halte-Tasten](#halte-tasten)) |
 | rechts | OPTIONEN, eine neutrale Taste mit dem Schieberegler-Symbol von SETUP |
 
-OPTIONEN öffnet die Optionsliste der Seite über dem ganzen Inhalt. Die
-Kachel SETUP im Menü enthält die Einstellungen des ganzen Prüfstands,
-OPTIONEN die eigenen dieser Seite. Die Liste öffnet nur, solange die Seite nichts ansteuert. MOTOR & ESC braucht einen
-Prüfstand in SAFE ohne gehaltenes ARM, SUPPLY einen ausgeschalteten Ausgang
-ohne unterwegs befindliches EIN, ESC STICK einen Prüfstand in SAFE ohne
-Lauf, UPDATES keine laufende Suche, keinen laufenden Download und kein
+OPTIONEN öffnet die Optionsliste der Seite über dem ganzen Inhalt. Die Kachel
+SETUP im Menü enthält die Einstellungen des ganzen Prüfstands, OPTIONEN die
+eigenen dieser Seite. Die Liste öffnet nur, solange die Seite nichts ansteuert.
+MOTOR & ESC braucht MOTOR AUS ohne gehaltenes MOTOR EIN, SUPPLY einen
+ausgeschalteten Ausgang ohne unterwegs befindliches EIN, ESC STICK MOTOR AUS
+ohne Lauf, UPDATES keine laufende Suche, keinen laufenden Download und kein
 laufendes Update. Sonst ist die Taste grau, und ein Tippen zeigt
-`OPTIONEN nur bei SAFE. Schalte zuerst auf SAFE.`,
+`OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.`,
 `OPTIONEN nur bei Ausgang aus. Schalte ihn zuerst aus.` oder
-`OPTIONEN nur ohne laufende Suche, Download oder Update.` im Alarmband.
-Wird ein Ausgang unter der offenen Liste aktiv, schließt sie.
+`OPTIONEN nur ohne laufende Suche, Download oder Update.` im Alarmband. Wird ein
+Ausgang unter der offenen Liste aktiv, schließt sie.
 
 Die Liste ist die Kategorieliste von SETUP ([Tasten und Liste](Screens-setup-de.md#tasten-und-liste)):
 
@@ -1490,14 +1489,14 @@ SETUP; die Liste selbst schreibt nichts.
 | --- | --- | --- |
 | `GESPEICHERT` | neutral, ohne Wirkung | nichts ist ungeschrieben |
 | `SPEICHERN` | cyan | eine Änderung ist ungeschrieben, oder FEHLER 40 (`STORE_OFF`) steht an; ein Tippen fordert das Schreiben an |
-| `BEI STILLSTAND` | gelb | Schreiben ist angefordert und wartet auf einen Prüfstand in SAFE |
+| `BEI STILLSTAND` | gelb | Schreiben ist angefordert und wartet, bis SERVO und MOTOR AUS sind |
 | `NICHT GESPEICHERT` | rote Schrift auf neutral | das letzte Schreiben wurde abgelehnt |
 
-Das Home-Feld schließt zuerst das Tastenfeld, dann eine Auswahlliste,
-dann die Liste. Ist eine Änderung ungeschrieben und kein Schreiben
-angefordert, zeigt es zuerst die Warnung beim Verlassen
-([Mit ungespeicherten Werten verlassen](Screens-setup-de.md#mit-ungespeicherten-werten-verlassen)):
-BLEIBEN, VERWERFEN und SPEICHERN. VERWERFEN nimmt in ARMED keinen Druck
+Das Home-Feld schließt zuerst das Tastenfeld, dann eine Auswahlliste, dann die
+Liste. Ist eine Änderung ungeschrieben und kein Schreiben angefordert, zeigt es
+zuerst die Warnung beim Verlassen ([Mit ungespeicherten Werten
+verlassen](Screens-setup-de.md#mit-ungespeicherten-werten-verlassen)): BLEIBEN,
+VERWERFEN und SPEICHERN. VERWERFEN nimmt bei SERVO oder MOTOR EIN keinen Druck
 an. Ein Tippen auf das Home-Feld bei offener Warnung schließt die Warnung.
 
 ## Splash
@@ -1523,7 +1522,7 @@ ist eine Warnung. Die SD-Kartenzeile zeigt `keine Karte`, `nicht FAT32/exFAT`
 (FAT: File Allocation Table) oder `nicht lesbar`
 ([Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)). Ein nicht antwortender
 Touch-Controller oder ein IOmcu mit anderer Major-Version des Protokolls
-ist ein Fehler; der Prüfstand schaltet dann nicht auf ARMED.
+ist ein Fehler; SERVO und MOTOR gehen dann nicht an.
 
 Sobald alle Schritte ihr Ergebnis gemeldet haben, wartet der Splash 1,6s
 und öffnet dann das Menü. Tippe, um die Wartezeit zu überspringen.
@@ -1593,7 +1592,7 @@ Halte die Bestätigungstaste zwei Sekunden lang, um den Bildschirm zu
 verlassen. Sie blendet dabei nach Grün. Die Bestätigung
 behebt den Fehler nicht: Der Prüfstand läuft in Simulation, kein Ausgang
 wird angesteuert, und beim nächsten Start läuft der Test erneut. Band und
-STOP fehlen, weil der Prüfstand hinter diesem Bildschirm nicht ARMED sein kann.
+STOP fehlen, weil SERVO und MOTOR hinter diesem Bildschirm nicht EIN sein können.
 Antwortet die Verbindung wieder, ist die Haltetaste stattdessen NEUVERBINDEN
 ([Eine Verbindung, die wieder antwortet](#eine-verbindung-die-wieder-antwortet)).
 
@@ -1644,10 +1643,10 @@ CAN-Controllers im Panel.
 Die Wartezeit von vier Sekunden verhindert, dass ein kurzer Ausfall für
 einen einzelnen Poll sofort den gesamten Bildschirm ersetzt.
 
-**Niemals bei einem Prüfstand in ARMED.** Der Bildschirm hat kein STOP, und einem
+**Niemals bei SERVO oder MOTOR EIN.** Der Bildschirm hat kein STOP, und einem
 Prüfstand, an dem sich etwas dreht, darf keine Diagnose die Stopptaste
-verdecken. In ARMED sagt das Alarmband, dass der Link weg ist, und der
-Bildschirm wartet auf das Schalten auf SAFE.
+verdecken. Bei SERVO oder MOTOR EIN sagt das Alarmband, dass der Link weg ist,
+und der Bildschirm wartet auf das Ausschalten.
 
 Dieselben Zahlen gehen in `BENCH/RCBENCH.LOG` auf der SD-Karte, eine Zeile je
 Report, solange die Verbindung unterbrochen ist, unabhängig von Auto-Aufzeichnungen unter
@@ -1719,7 +1718,7 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
 - `verbunden` zählt anstelle von `getrennt` die Sekunden seit der ersten
   Antwort.
 - Die Haltetaste am Fuß zeigt `2s HALTEN ZUM NEUVERBINDEN`. Sie öffnet das
-  Menü am echten Prüfstand, SAFE.
+  Menü am echten Prüfstand, SERVO und MOTOR sind AUS.
 
 ![Die Verbindung antwortet wieder](img/de/busfault-back.png)
 
@@ -1733,13 +1732,13 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
   Finger und halte erneut.
 - Die Seite des Starttests bietet NEUVERBINDEN unter derselben Bedingung an.
   Ihre rechte Spalte behält die Zähler des Tests.
-- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der
-  FEHLER-Chip. FEHLER 01 (`LINK_SILENT`: Der IOmcu hat 200ms keine Daten
-  empfangen und selbst auf SAFE geschaltet) erlischt beim nächsten ARM,
-  bei FAILSAFE LÖSEN, dem ersten der Schritte von ARM auf SERVO, beim
-  2s-Halten von EIN einer Versorgung oder beim Lösen von STOP. Nach
-  NEUVERBINDEN zeigt das Band SAFE, LINK und BENCH, dazu STOP oder FEHLER 01,
-  wo eines davon besteht.
+- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der FEHLER-Chip.
+  FEHLER 01 (`LINK_SILENT`: Der IOmcu hat 200ms keine Daten empfangen und SERVO
+  und MOTOR selbst ausgeschaltet) erlischt beim nächsten Einschalten, bei
+  FAILSAFE LÖSEN, dem ersten der Schritte von SERVO EIN, beim 2s-Halten von EIN
+  einer Versorgung oder beim Lösen von STOP. Nach NEUVERBINDEN zeigt das Band
+  SICHER oder SIGNAL AUS, LINK und BENCH, dazu STOP oder FEHLER 01, wo eines
+  davon besteht.
 - Eine Bestätigung bei schweigender Verbindung beendet den Bildschirm für
   diesen Ausfall. Er öffnet erst wieder, wenn die Verbindung geantwortet hat
   und danach erneut 4s ausgefallen ist.

@@ -262,7 +262,7 @@ Servo Modul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ![Die Frage, bevor ein Modell verschwindet](img/de/plane-edit-page-delete.png)
 
-Beides wird abgelehnt, solange der Prüfstand ARMED oder ein Ausgang an ist und
+Beides wird abgelehnt, solange SERVO, MOTOR oder ein Ausgang an ist und
 solange das Ergebnis einer Serie noch nicht auf der Karte ist. Liegt auf der Karte
 ein anderes Modell mit demselben Namen, bleibt es dort: Öffne es zuerst aus der
 Liste. Auch FILES benennt den Ordner eines Modells um und löscht ihn.
@@ -459,10 +459,12 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
    zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
-Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt dann SCHALTET AUS,
-und ALLES IST AUS, sobald das gelesen ist. An einem Servo Modul heißt das: SAFE, die Schiene aus und
-unter 3.0V, kein Port an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist;
-nach einem Abriss der Verbindung steht STROM NICHT AUSGELESEN da, und das Modul schaltet selbst ab.
+Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt
+dann SCHALTET AUS, und ALLES IST AUS, sobald das gelesen ist. An einem Servo
+Modul heißt das: das Modulsignal AUS, die Schiene aus und unter 3.0V, kein Port
+an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist; nach
+einem Abriss der Verbindung steht STROM NICHT AUSGELESEN da, und das Modul
+schaltet selbst ab.
 
 Von selbst endet der Schritt: nach 10min ohne Berührung, die letzten 60s werden gezählt; bei mehr
 als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei einem Puls, den der IOmcu 300ms lang nicht
@@ -626,14 +628,15 @@ Seite: Das Winkelmodul misst über die Schwerkraft.
 
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-Die Serie läuft an dem Servo Modul(9x), das beim Modell gespeichert ist. SCHIENE nennt alles, was das
-Halten einschaltet: die Schiene mit ihrer Spannung, den Port und ARM. Die Schiene hat 5.00V;
-die Spannungen eines AUTOMATISCHEN TESTS stehen in SPANNUNG.
+Die Serie läuft an dem Servo Modul(9x), das beim Modell gespeichert ist. SCHIENE
+nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
+Port und das Signal. Die Schiene hat 5.00V; die Spannungen eines AUTOMATISCHEN
+TESTS stehen in SPANNUNG.
 
 | Das Modul | Halten für 2s |
 | --- | --- |
 | mit dem Panel gekoppelt, APP MODE ein | nur am Panel. Es gilt für einen Lauf mit dem Servo an seinem Port und den genannten Spannungen; bei CENTER für alle Ports der Reihe |
-| APP MODE aus, oder ältere Firmware | PANEL ANNEHMEN am Modul nach jedem neuen Verbinden und nach einem STOP, dann das Halten am Panel und ARM FÜR EINEN LAUF am Modul für jeden Lauf, bei CENTER einmal für die Reihe. Die Seite sagt AUCH AM MODUL HALTEN, und vor dem Halten dort bewegt sich nichts |
+| APP MODE aus, oder ältere Firmware | PANEL ANNEHMEN am Modul nach jedem neuen Verbinden und nach einem STOP, dann das Halten am Panel und LAUF EINSCHALTEN? am Modul für jeden Lauf, bei CENTER einmal für die Reihe. Die Seite sagt AUCH AM MODUL HALTEN, und vor dem Halten dort bewegt sich nichts |
 
 An einem Träger ohne Portschalter bekommt jedes eingesteckte Servo die Spannung, nicht nur
 das des Laufs: SPANNUNG sagt es, und das Modul zeigt ALLE PORTS EIN. Zieh ab, was sie nicht
@@ -648,9 +651,9 @@ Panel kann das Modul nicht übernehmen: `EIN ANDERES PANEL ODER TELEFON HAT DAS 
 
 ![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
 
-Die Seite zeigt PANEL ANNEHMEN so, wie das Modul es zeichnet; NOCHMAL FRAGEN öffnet es nach
-seinen 10s neu. Dabei wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht
-lesen.
+Die Seite zeigt PANEL ANNEHMEN so, wie das Modul es zeichnet; NOCHMAL FRAGEN
+öffnet es nach seinen 10s neu. Dabei wird nichts eingeschaltet. Vorher kann das
+Panel die Ports des Moduls nicht lesen.
 
 Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
@@ -663,11 +666,11 @@ aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
 | STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst ist und das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
 | Verbindung zum Servo Modul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
 | Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
-| Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
+| Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen und samt Signal, Schiene und Ports aus ist; ein Hinweis sagt es |
 
 Was vorher stand, liegt vor der ersten Änderung mit einer Prüfsumme im Flash des
-Panels. Das Panel gibt es nur zurück, solange das Modul SAFE ist, Schiene und alle
-Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
+Panels. Das Panel gibt es nur zurück, solange das Modulsignal, die Schiene und
+alle Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
 
 - Das Ende des Laufs selbst stellt den Sollwert der Spannung vom letzten Schritt des
   Laufs aus zurück. Wird das nicht innerhalb von 3s übernommen oder geht der Port

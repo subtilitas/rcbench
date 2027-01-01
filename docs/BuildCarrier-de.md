@@ -175,7 +175,7 @@ USB-C-Eingang ([Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang))
 | CAN-Klemme von M1, CANL | H11, Pin L | CAN |
 | J7 Pin 1, +5V | H11, Pin 5V | Versorgung des Panels |
 | J7 Pin 3, GND | H11, Pin GND | Rückleitung der Versorgung und von CAN |
-| J3 Pin 1, HEARTBEAT | P3, IO28 | ohne ihn lehnt der IOmcu ARMED ab |
+| J3 Pin 1, HEARTBEAT | P3, IO28 | ohne ihn schaltet der IOmcu nicht ein |
 | J3 Pin 2, GND | P3, GND | Rückleitung des Heartbeats |
 
 ![Kabelplan: 6 Verbindungen zwischen Panel, Carrier, PD mini, STOP-Taster, XT60-Buchse und USB-C-Buchse, Stift für Stift](img/de/build-cables.png)
@@ -360,7 +360,7 @@ Mitte und GND unten. Die Positionen zählen 1 bis 4 von links nach rechts.
 | Symptom | Ursache | Abhilfe |
 | --- | --- | --- |
 | `KEIN IOMCU` am Panel | keine Versorgung, kein Image, oder die CAN-Leitungen erreichen M1 nicht | Lies die USB-Konsole von M1. Keine Zeilen: Image erneut laden. `requests served` bei 0: CANH, CANL und GND prüfen. `CAN did not answer on SPI`: Der CAN-Controller auf dem Modul antwortet nicht ([Den Link in Betrieb nehmen](Bringup-de.md#iomcu)) |
-| `ARM abgelehnt: IOmcu ohne Heartbeat` | die Leitung von J3 Pin 1 zu IO28 ist offen oder ein STOP-Taster darin | Leitung und Taster prüfen |
+| `Geht nicht an: IOmcu ohne Heartbeat` | die Leitung von J3 Pin 1 zu IO28 ist offen oder ein STOP-Taster darin | Leitung und Taster prüfen |
 | Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` mit JA beantworten, oder `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
 | `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)). Stecke die Quelle direkt in M6: Kommen die 15V dann, nimm eine Verlängerung, die zu USB 3.1 oder 3.2 kompatibel ist |
 | Der PD mini bleibt offline | PD mini steht ab Werk auf AUS, oder TX und RX sind vertauscht | EIN, Baud AUTO, SPEICHERN; J6 Pin 2 und Pin 3 prüfen |

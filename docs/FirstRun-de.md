@@ -20,8 +20,8 @@ stellst das Panel auf Deutsch.
    RCbench. Einen Schalter gibt es nicht.
 2. Das Startbild erscheint. Rechts neben jedem Wort steht nach ein paar Sekunden
    OK. Ohne SD-Speicherkarte steht bei SPEICHER `--`. Das ist normal.
-3. Die Startseite mit den Kacheln öffnet sich von allein. Oben steht SAFE
-   (Ruhezustand, kein Signal).
+3. Die Startseite mit den Kacheln öffnet sich von allein. Oben steht SICHER:
+   Alles ist aus.
 
 Auf SUPPLY und BALANCE steht SIMULIERT. Auch das ist normal: SUPPLY ist das
 einstellbare Netzteil, das du beim ersten Servo freigibst. BALANCE braucht ein
@@ -93,7 +93,7 @@ Welches Image auf welche Platine gehört:
    CAN-Modul des IOmcu: CAN H, CAN L und GND, mit eingeschaltetem
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).
    Dann die Heartbeat-Leitung: IO28 des Steckers P3 am Panel an GPIO 3 des
-   IOmcu ([§3](#3-der-heartbeat-draht)). Ohne sie lehnt der IOmcu ARMED ab.
+   IOmcu ([§3](#3-der-heartbeat-draht)). Ohne sie schaltet der IOmcu nicht ein.
 3. **Flashe das Panel** im Browser: Öffne den
    [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) in Chrome oder
    Edge auf einem Desktop-Computer, schließe eine USB-C-Buchse des Panels an
@@ -116,11 +116,12 @@ Welches Image auf welche Platine gehört:
 7. **SETUP > OUTPUTS** zeigt die Pins des IOmcu: die Zeichnung der Platine,
    die er liefert, oder auf dem rbmod-Carrier das Raster
    ([§4](#4-erster-link-aufbau-die-zeichnung-der-platine)).
-8. **ARM ohne angeschlossenen Ausgang.** Ordne auf SETUP > OUTPUTS einen Pin
-   `MOTOR PWM` oder einem DShot-Protokoll zu. Öffne MOTOR & ESC und halte ARM
-   2s: Das Band zeigt ARMED MOTOR. Tippe DISARM. Lehnt der IOmcu hier ab,
-   deutet das auf die Heartbeat-Leitung.
-   [§5](#5-arm-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
+8. **Einschalten ohne angeschlossenen Ausgang.** Ordne auf SETUP > OUTPUTS einen
+   Pin `MOTOR PWM` oder einem DShot-Protokoll zu. Öffne MOTOR & ESC und halte
+   MOTOR EIN 2s: Das Band zeigt MOTOR EIN. Tippe auf MOTOR AUS. Lehnt der IOmcu
+   hier ab, deutet das auf die Heartbeat-Leitung.
+   [§5](#5-einschalten-ohne-angeschlossene-last) prüft die Verriegelung
+   vollständig.
 
 Liefert ein Schritt dieses Ergebnis nicht: [Probleme und Lösungen](Problems-de.md).
 
@@ -304,13 +305,12 @@ sich beide Platinen vor und nach dem Update.
    vergleicht das Panel das laufende Image des IOmcu per SHA-256 mit dem
    Image, das es trägt, findet einen anderen Build, und das Band meldet
    `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.`.
-2. UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange der
-   Prüfstand SAFE, der Netzteil-Ausgang ausgeschaltet und das WLAN des
-   Panels aus ist. Hält eines davon das Öffnen zurück, nennt die Zeile im
-   Band es, etwa `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald
-   das WLAN des Panels aus ist.`. Die Karte des Schritts nennt die Version
-   auf dem IOmcu und die Version im Panel. Halte
-   `2s HALTEN ZUM IOMCU-UPDATE` 2s. Nach SCHRITT ÜBERSPRINGEN steht
+2. UPDATES öffnet sich auf dem Menü mit Schritt 2 (IOMCU), solange SERVO, MOTOR,
+   der Netzteil-Ausgang und das WLAN des Panels aus sind. Hält eines davon das
+   Öffnen zurück, nennt die Zeile im Band es, etwa
+   `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.`.
+   Die Karte des Schritts nennt die Version auf dem IOmcu und die Version im
+   Panel. Halte `2s HALTEN ZUM IOMCU-UPDATE` 2s. Nach SCHRITT ÜBERSPRINGEN steht
    dasselbe Halten auf SETUP > UPDATES > OPTIONEN > Einzelne Updates. Der
    Fortschritt füllt den Bildschirm ([Bildschirme:
    IOmcu-Update](Screens-setup-de.md#iomcu-update)), und zurück auf UPDATES
@@ -342,7 +342,7 @@ gemeldet`).
    Version gefragt wird, und schalte es wieder aus.
 2. Auf SETUP > UPDATES zeigt die Zeile C6-FUNK `C6-Funk: nicht gemeldet.
    Release: 2.13.0b1.`. Halte `2s HALTEN ZUM C6-FUNK-UPDATE` 2s lang,
-   mit dem Prüfstand SAFE und dem Netzteilausgang aus. Mit einem auf WI-FI
+   solange SERVO, MOTOR und der Netzteilausgang aus sind. Mit einem auf WI-FI
    gespeicherten Heimnetz zählt die Taste `DOWNLOAD 0%` bis `100%`, während
    das Panel das Image lädt; ohne eines kopiere vorher
    `rcbench-c6-2.13.0.bin` aus dem Release nach `BENCH/UPDATES` der
@@ -546,9 +546,9 @@ zu welcher führt, ist nicht verfolgt:
 |---|---|
 | Panel-Seite | **GPIO28**, IO28 des 12-poligen Headers P3 des 7-Zoll-ESP32-P4-Boards (`PANEL_HEARTBEAT_PIN` in `board_pins.h`). |
 | IOmcu-Seite | **GPIO 3** |
-| Dazwischen | das retriggerbare Monoflop, wo eines bestückt ist. Nur die Trägerplatinen des Servo Moduls, Board 3 und 4, haben es, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille auf SAFE. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
+| Dazwischen | das retriggerbare Monoflop, wo eines bestückt ist. Nur die Trägerplatinen des Servo Moduls, Board 3 und 4, haben es, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille SERVO und MOTOR aus. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
 
-Ohne diesen Draht verweigert der IOmcu jedes Schalten auf ARMED, und das ist die
+Ohne diesen Draht verweigert der IOmcu jedes Einschalten, und das ist die
 Verriegelung, die arbeitet — kein Fehler.
 
 **Die Zahlen, an denen er gemessen wird:**
@@ -560,11 +560,11 @@ Verriegelung, die arbeitet — kein Fehler.
 | Akzeptierte Abstände, bevor der Leitung vertraut wird | 4 |
 
 Ab der ersten Flanke braucht die Leitung damit rund **80ms**, bis ihr
-vertraut wird und ein Wechsel zu ARMED möglich ist.
+vertraut wird und das Einschalten möglich ist.
 
 **Am Oszilloskop, an GPIO 3:** ein Rechteck, Flanke zu Flanke 20ms.
 Überschreitet die Lücke je 150ms, verwirft der IOmcu sie und das
-nächste Schalten auf ARMED wird verweigert.
+nächste Einschalten wird verweigert.
 
 **Woher die Flanken kommen:** aus der Control-Task des Panels, innerhalb
 ihrer Poll-Schleife. Alles, was diese Task anhält, hält den Heartbeat an —
@@ -597,15 +597,16 @@ Auf der Panel-Konsole, in dieser Reihenfolge:
   sollte das Bild jede überstehen. Was das Bild während des Schreibens tut,
   ist nicht gemessen. Das Speichern der Einstellungen schreibt den Flash auf dieselbe
   Weise.
-- **Das Schreiben wartet auf SAFE.** Es nimmt einen Schritt pro
-  5-ms-Durchlauf der Control-Task, und nur solange der Prüfstand SAFE ist und
-  das Netzteil aus. In ARMED oder mit eingeschaltetem Netzteil erscheint
-  einmal `keeping hardware 1's drawing waits for a bench in SAFE with the
-  supply off` auf der Konsole, und `kept` folgt nach dem Schalten auf SAFE.
+- **Das Schreiben wartet, bis alles aus ist.** Es nimmt einen Schritt pro
+  5-ms-Durchlauf der Control-Task, und nur solange SERVO, MOTOR und das Netzteil
+  aus sind. Bei SERVO oder MOTOR EIN oder mit eingeschaltetem Netzteil erscheint
+  einmal
+  `keeping hardware 1's drawing waits for a bench in SAFE with the supply off`
+  auf der Konsole, und `kept` folgt nach dem Ausschalten.
 - **Der Heartbeat darf davon nicht gestört werden.** Die Übertragung ist in
-  Zeitabschnitte aufgeteilt und das Flash-Schreiben wird in ARMED deswegen
-  zurückgehalten. Fällt der Heartbeat während des Abrufs aus, halte an und
-  notiere den Ausfall.
+  Zeitabschnitte aufgeteilt und das Flash-Schreiben wird bei SERVO oder MOTOR
+  EIN deswegen zurückgehalten. Fällt der Heartbeat während des Abrufs aus, halte
+  an und notiere den Ausfall.
 
 Beim nächsten Link-Aufbau liest das Panel Länge, CRC (zyklische
 Redundanzprüfung) und Hash der Zeichnung vom IOmcu und zeigt die
@@ -621,24 +622,24 @@ shape` ins Log und zeichnet die Platine aus ihrem Umriss.
 
 ---
 
-## 5. ARM ohne angeschlossene Last
+## 5. Einschalten ohne angeschlossene Last
 
 Noch ist keine Last an einem Ausgang angeschlossen. Dieser Schritt prüft die
 Verriegelung, nicht einen Pin.
 
-1. **Heartbeat-Draht abgezogen** → Das Schalten auf ARMED muss **verweigert** werden. Der
+1. **Heartbeat-Draht abgezogen** → Das Einschalten muss **verweigert** werden. Der
    IOmcu antwortet `NOT_ARMED`, weil `!beat.alive`. Das Panel zeigt
-   `ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).`
-2. **Heartbeat-Draht gesteckt, Panel ARMED** → der IOmcu nimmt es an.
-3. **Heartbeat-Draht in ARMED ziehen** → muss binnen **150ms**
-   auf SAFE fallen.
+   `Geht nicht an: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).`
+2. **Heartbeat-Draht gesteckt, am Panel eingeschaltet** → der IOmcu nimmt es an.
+3. **Heartbeat-Draht bei MOTOR EIN ziehen** → der IOmcu muss binnen **150ms**
+   ausschalten.
 4. **Drücke STOP** → STOP ist gesetzt. Halte STOP 2s und schließe das
-   Lösen ab, bevor du ARM erneut hältst. Eine wiederhergestellte
+   Lösen ab, bevor du erneut einschaltest. Eine wiederhergestellte
    Verbindung darf STOP nicht lösen.
-5. **CAN-Draht in ARMED ziehen** → der IOmcu gibt nach
+5. **CAN-Draht bei MOTOR EIN ziehen** → der IOmcu gibt nach
    **200ms** auf; das Panel eskaliert nach **1s**.
 6. **Simuliere einen Ausfall des Touch-Controllers** → nach **500ms** ohne
-   Antwort ist das Schalten auf ARMED gesperrt.
+   Antwort ist das Einschalten gesperrt.
 
 Jeder dieser Punkte ist host-getestet. **Keine der Zahlen unten wurde an einem Messgerät gesehen:** kein Oszilloskop und kein Logikanalysator hat irgendeine Impulsbreite, Rahmenperiode oder Antwortverzögerung in diesem Baum gelesen.
 
@@ -685,16 +686,15 @@ Feld des Pins ([Rasteransicht](Screens-setup-de.md#die-rasteransicht)).
 **Miss und notiere:** die tatsächliche Pulsperiode, die Pulsbreite an
 beiden Enden des Stellwegs und den Jitter.
 
-**Danach:** Prüfe, dass SERVO die Stellung nur auf Anforderung freigibt.
-Das Abheben des Fingers stoppt den Ausgang nicht: Die Seite hält die
-vorgegebene Stellung und sendet sie erneut alle **100ms**
-(`SERVO_HOLD_MS`) gegen die **500ms** des IOmcu
-(`OUT_DEFAULT_TIMEOUT_MS`), ein Servo bleibt also stehen, wo es hingestellt
-wurde. **FREIGEBEN** führt die Ruderflächen auf die Mitte zurück; es löscht den
-Slot nicht, und der Pin pulst weiter. Beendet werden die Flanken durch
-das Schalten auf SAFE, STOP oder das Verlassen des Bildschirms, was auf SAFE schaltet. Prüfe am
-Oszilloskop, dass FREIGEBEN die Pulsbreite auf die Mitte des Kanalwegs setzt
-und dass das Schalten auf SAFE die Pulse beendet.
+**Danach:** Prüfe, dass SERVO die Stellung nur auf Anforderung freigibt. Das
+Abheben des Fingers stoppt den Ausgang nicht: Die Seite hält die vorgegebene
+Stellung und sendet sie erneut alle **100ms** (`SERVO_HOLD_MS`) gegen die
+**500ms** des IOmcu (`OUT_DEFAULT_TIMEOUT_MS`), ein Servo bleibt also stehen, wo
+es hingestellt wurde. **FREIGEBEN** führt die Ruderflächen auf die Mitte zurück;
+es löscht den Slot nicht, und der Pin pulst weiter. Beendet werden die Flanken
+durch das Ausschalten, STOP oder das Verlassen des Bildschirms, was ebenfalls
+ausschaltet. Prüfe am Oszilloskop, dass FREIGEBEN die Pulsbreite auf die Mitte
+des Kanalwegs setzt und dass das Ausschalten die Pulse beendet.
 
 Ein Kanal, den niemand auffrischt, geht nach 500ms weiterhin in seine
 Ruhelage; das betrifft einen gebundenen Pin, den der Servo-Bildschirm nicht
@@ -795,7 +795,7 @@ ihrer Zahl
 
 ### 8.1 Die Bauteile antworten
 
-Schalte die Versorgung aller Geräte ein und lasse den Prüfstand SAFE.
+Schalte die Versorgung aller Geräte ein und lasse SERVO und MOTOR AUS.
 
 **Gut:** `flags 0x0133`, `present 0x0021`, `ids 0x228x 0x3220`, `errors`
 steigt zwischen zwei Zeilen nicht.
@@ -835,12 +835,12 @@ der angezeigte Strom von CH1 ist dann nur eine Bereichsgrenze, kein genauer Mess
 
 ### 8.4 Ein Lauf: Spitzen und Zähler
 
-Halte ARM auf MOTOR & ESC, um auf ARMED zu schalten. Halte den Strom 60s
-lang gleichmäßig und schalte anschließend auf SAFE.
+Halte auf MOTOR & ESC die Taste MOTOR EIN 2s. Halte den Strom 60s lang
+gleichmäßig und schalte den Motor anschließend aus.
 
 **Gut:** `bench flags` liest 0x63 (dazu 0x04 und 0x08, wenn ein
 bidirektionaler ESC antwortet). `mAh` zählt Strom × Zeit: 2,00A über 60s
-sind 33mAh. Ein neues Schalten auf ARMED beginnt Ladung und Energie bei 0. Der
+sind 33mAh. Ein neues Einschalten beginnt Ladung und Energie bei 0. Der
 Bildschirm MOTOR & ESC zeigt Spannung und Strom des INA228.
 
 **Aufschreiben:** Strom, Zeit und erreichte Ladung, und die Spitzen, die das
@@ -848,14 +848,14 @@ Panel zeigt, gegen Oszilloskop oder Multimeter.
 
 ### 8.5 Eine Leitung im Lauf gezogen
 
-Ziehe in ARMED die SDA-Leitung am MATEK für etwa 5s ab und stecke sie
+Ziehe bei MOTOR EIN die SDA-Leitung am MATEK für etwa 5s ab und stecke sie
 anschließend wieder an.
 
 **Gut:** innerhalb von etwa 6ms verliert `flags` 0x0001 und behält 0x0002;
 `bench flags` liest 0x20: der INA228 bleibt die Quelle, seine Felder leer,
-nicht die Werte des ESC; `errors` steigt; der Prüfstand bleibt ARMED. Etwa
+nicht die Werte des ESC; `errors` steigt; MOTOR bleibt EIN. Etwa
 1s nachdem die Leitung wieder steckt, kommt 0x0001 zurück, und 0x40 bleibt
-bis zum nächsten Schalten auf ARMED gelöscht. In SAFE und mit gezogener
+bis zum nächsten Einschalten gelöscht. Bei MOTOR AUS und mit gezogener
 Leitung trägt `bench` wieder die Telemetrie des ESC.
 
 ### 8.6 Ein hängender Bus
@@ -873,8 +873,8 @@ lange die Bauteile zum Zurückkommen brauchten.
 
 ### 8.7 Speichern während des Lesens
 
-Lasse in SAFE beide Bauteile auslesen und markiere auf OUTPUTS einen Pin.
-Die Zuordnung wird gespeichert.
+Lasse bei SERVO und MOTOR AUS beide Bauteile auslesen und markiere auf OUTPUTS
+einen Pin. Die Zuordnung wird gespeichert.
 
 **Gut:** die Konsole druckt `outputs saved, record n, program window N us`
 und kein `window refused`; `errors` steigt nicht; `window` zählt weiter;
@@ -885,10 +885,9 @@ gedruckt wird: Core 1 wird für jedes im RAM geparkt.
 
 ### 8.8 Noch nicht erreichbar
 
-Die Messung der Bewegung auf SERVO_SENSE (der PWM-Frame auf 1µs
-gestempelt und die Stellzeiten) löst der Servotest des Panels per ARM aus,
-der sie noch nicht nutzt. Eine Stellzeit gegen ein Oszilloskop am PWM-Pin
-und am Shunt wartet darauf.
+Die Messung der Bewegung auf SERVO_SENSE (der PWM-Frame auf 1µs gestempelt und
+die Stellzeiten) aktiviert der Servotest des Panels, der sie noch nicht nutzt.
+Eine Stellzeit gegen ein Oszilloskop am PWM-Pin und am Shunt wartet darauf.
 
 ### 8.9 Die 1-ms-Samples von CH1 auf der Konsole
 
@@ -908,7 +907,7 @@ einem AS5600 auf der Welle des Servos.
 | --- | --- |
 | ein PWM-Ausgang (Pulsweitenmodulation) gibt eine andere Pulsbreite aus als im Durchlauf davor, 50ms oder mehr nach der letzten Änderung dieses Ausgangs | 4s ab dem Frame, der den Puls trägt; Triggerzeile `$C` |
 | `t` auf der Konsole getippt | 10s; Triggerzeile `$K` |
-| die PWM-Flanke des Capture | 4s; Triggerzeile `$E`. Kein veröffentlichtes Panel löst das Capture per ARM aus, mit einem solchen kommt dieser Trigger nicht vor |
+| die PWM-Flanke des Capture | 4s; Triggerzeile `$E`. Kein veröffentlichtes Panel aktiviert das Capture, mit einem solchen kommt dieser Trigger nicht vor |
 
 Jedes MOVE des automatischen Servotests ist eine geänderte Pulsbreite: ein
 Test mit dem veröffentlichten Panel wird ohne Capture aufgezeichnet. Ein
@@ -1036,15 +1035,14 @@ Bewegung dieses Trace nach. Eine Taste wird beim Drücken gesendet, ohne Enter.
    eine Zeile aus, die mit `$Z` beginnt. Schließe PuTTY und speichere den
    Mitschnitt als `noise.log`.
 5. Servo in Ruhe: Beginne eine neue Mitschnittdatei. Schließe das Servo an,
-   schalte auf ARMED und lasse es in der Mitte, bei eingeschaltetem
+   schalte das Servo ein und lasse es in der Mitte, bei eingeschaltetem
    Netzteil mit 4,80V. Drücke `t` und warte auf die Zeile `$Z`.
-6. Bewegungen im selben Mitschnitt: Öffne auf SERVO die Aufgabe TEST,
-   schalte auf SAFE und öffne OPTIONEN. Setze Länge nach auf BEWEGUNGEN,
-   Bewegungen auf 20 und Haltezeit auf 1000ms. Schalte Stufe 4.8V ein, alle
-   anderen Stufen und Brown-out aus, und tippe SPEICHERN. Halte 2s HALTEN:
-   ARM + START.
-   Der Trace läuft von der ersten Bewegung bis 4s nach der letzten. Warte
-   auf seine Zeile `$Z` und schließe dann PuTTY.
+6. Bewegungen im selben Mitschnitt: Öffne auf SERVO die Aufgabe TEST, schalte
+   das Servo aus und öffne OPTIONEN. Setze Länge nach auf BEWEGUNGEN, Bewegungen
+   auf 20 und Haltezeit auf 1000ms. Schalte Stufe 4.8V ein, alle anderen Stufen
+   und Brown-out aus, und tippe SPEICHERN. Halte 2s HALTEN: SERVO EIN + START.
+   Der Trace läuft von der ersten Bewegung bis 4s nach der letzten. Warte auf
+   seine Zeile `$Z` und schließe dann PuTTY.
 7. Wiederhole die Schritte 5 und 6 bei 6,00V mit STUFE 6.0V und anschließend
    beide Messungen für jedes Servo. Verwende eine Mitschnittdatei je Servo
    und Spannung.
@@ -1173,7 +1171,7 @@ Ankunft des Servohebels übereinstimmt, beantwortet er nicht.
 **Teil B: mit dem AS5600.** Dieselben Bewegungen mit dem Encoder auf der
 Welle.
 
-1. Schalte bei einem Prüfstand in SAFE unter SETUP > SENSORS `AS5600` ein.
+1. Schalte bei SERVO und MOTOR AUS unter SETUP > SENSORS `AS5600` ein.
    Stelle das Servo auf Neutral und tippe in den OPTIONEN der Seite RUDER von
    SERVO auf SENSOR-MITTE.
 2. Wiederhole die Schritte 5 bis 7 von Teil A.
@@ -1242,16 +1240,16 @@ gewählt, nicht gemessen.
 
 | Symptom | Zuerst hier nachsehen |
 |---|---|
-| Schalten auf ARMED verweigert, Draht gesteckt | Heartbeat hat noch keine 4 akzeptierten Abstände, oder eine Lücke überschreitet 150ms. Miss GPIO 3. |
-| Arm verweigert, kein offensichtlicher Grund | Ohne Antwort des Touch-Controllers für 500ms ist es gesperrt. Prüfe den Controller und seine Verbindung. |
+| Einschalten verweigert, Draht gesteckt | Heartbeat hat noch keine 4 akzeptierten Abstände, oder eine Lücke überschreitet 150ms. Miss GPIO 3. |
+| Einschalten verweigert, kein offensichtlicher Grund | Ohne Antwort des Touch-Controllers für 500ms ist es gesperrt. Prüfe den Controller und seine Verbindung. |
 | Link steht, Bildschirm bietet keine Pins an | Der Katalog der Platine kam nicht an. Die Konsole sagt, welche Page scheiterte. |
 | Heartbeat fällt beim ersten Link-Aufbau aus | **Die Übertragung der Zeichnung oder der Flash-Keeper.** Siehe §4. |
 | Display friert kurz ein | Prüfe, ob gerade die Platinenzeichnung im Flash gespeichert wird: 4 Vorgänge für die Zeichnung des RP2350-CAN. Das Verhalten der Anzeige dabei ist nicht gemessen. |
 | IOmcu bootet nach dem Flashen nicht | Ursache nicht bestimmt. Lade `rcbench-iomcu-install.uf2` erneut ([Schritt 2](#aus-den-release-assets)) und lies die Größenzeile des Builds in §1: ein Image über einem Slot, 2.084.864 Bytes, baut nicht. |
 | Die Busfehler-Seite oder `KEIN IOMCU` nennt einen stummen Bus | Öffne den USB-Port des IOmcu in einem seriellen Terminal. Er gibt alle 3s einen Bericht aus. `rcbench-iomcu: CAN up` heißt: Ein Image läuft; keine Zeilen oder kein serieller Port heißt: Keines läuft, lade also die Install-Datei erneut ([Schritt 2](#aus-den-release-assets)). [`KEIN IOMCU` vor dem Menü](Problems-de.md#kein-iomcu-vor-dem-menü) liest die übrigen Zeilen |
 | Panel bootet, aber keine `boardart`-Partition | Nur die App über eine alte Tabelle geflasht. Merge-bin bei Offset 0. |
-| Output geht nach 500ms in die Mitte | Kein Fehler: in diesen Kanal hat nichts geschrieben, also ist er in seine Ruhelage gegangen: Mitte beim Servo, null beim Motor. Die Impulse laufen weiter, solange der Prüfstand ARMED ist |
-| Impulse hören ganz auf | Nicht der Timeout. Etwas hat den Pin freigegeben, auf SAFE geschaltet oder den Prüfstand gestoppt |
+| Output geht nach 500ms in die Mitte | Kein Fehler: in diesen Kanal hat nichts geschrieben, also ist er in seine Ruhelage gegangen: Mitte beim Servo, null beim Motor. Die Impulse laufen weiter, solange SERVO oder MOTOR EIN ist |
+| Impulse hören ganz auf | Nicht der Timeout. Etwas hat den Pin freigegeben, SERVO oder MOTOR ausgeschaltet oder den Prüfstand gestoppt |
 | `sense flags` ohne 0x0100, ein Bauteil freigegeben | Der I2C-Block hat auf diesen Pins nicht geöffnet. Sie müssen SDA und SCL eines Blocks sein: die GPIO-Nummer von SDA mod 4 ist 0 oder 2, die von SCL 1 oder 3 auf demselben Block ((GPIO / 2) mod 2) |
 | `sense flags` 0x0200, das bleibt | SDA oder SCL low gehalten: ein unversorgtes Modul klemmt den Bus, ein Pull-up fehlt, oder ein Kurzschluss |
 | `sense present 0x0000` bei offenem Bus | Nichts antwortet: Pull-ups fehlen, Module unversorgt, oder SDA und SCL vertauscht |
@@ -1264,11 +1262,11 @@ Ihr Zeitverhalten auf Hardware ist nicht gemessen:
 - die **Run-Log-Task** (`runlog`), der jeder Schreibzugriff auf die SD-Karte
   (Secure Digital) gehört.
 
-Die ersten beiden sind bei einem IOmcu, der keine Zeichnung meldet, wirkungslos —
-das ist der schnellste Weg, sie auszuschließen. Die dritte ist ohne Karte im
+Die ersten beiden sind bei einem IOmcu, der keine Zeichnung meldet, wirkungslos
+— das ist der schnellste Weg, sie auszuschließen. Die dritte ist ohne Karte im
 Schacht wirkungslos. Mit Karte hängt sie bei jedem Fehler eine Zeile an
-`BENCH/RCBENCH.LOG`, ob ARMED oder nicht; die Lauf-Datei wartet auf das Schalten auf
-ARMED und auf die erste Zeile danach.
+`BENCH/RCBENCH.LOG`, ob ein- oder ausgeschaltet; die Lauf-Datei wartet auf das
+Einschalten und auf die erste Zeile danach.
 
 ---
 

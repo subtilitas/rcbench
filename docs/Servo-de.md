@@ -67,8 +67,8 @@ zweimal nach:
 2. Stecke das Servo an den Servo-Port. Noch liegt keine Spannung an.
 3. Tippe auf die rote Zeile PD MINI. NUR HV-SERVOS erscheint noch einmal: Halte
    2s, dann liegt die Spannung an.
-4. Halte ARM (einschalten) 2s. Weiter geht es wie auf
-   [Das erste Servo](FirstServo-de.md#das-servo-anstecken-und-bewegen).
+4. Halte SERVO EIN 2s. Weiter geht es wie auf [Das erste
+   Servo](FirstServo-de.md#das-servo-anstecken-und-bewegen).
 
 ## Was SERVO noch kann
 
@@ -157,17 +157,19 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
 | PROG-PORT, NUR SUCHEN, ein Servo, das nicht antwortet | dieselbe Sitzung, vergeblich | PULS MITTE bis PULS MIN und PULS MAX |
 
-Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
-einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
+Speist die [Durchleitung des
+Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen) einen Ausgang, lehnt
+jede SERVO-Funktion das Einschalten für jedes Ziel ab mit
 `PWMnn wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.`: LIVE,
 SWEEP, TEST, LIMIT RUN, RUDER und RUDER AUTO, in ihren BEREIT-Karten und im
-2s-Halten ARM + START. Das Arming gilt je Rolle für die ganze Bank, daher wird
-auch ein PROG-Port als Ziel abgelehnt: die Oberflächen-Rolle wird, solange ein
-Ausgang gespeist wird, auf RECEIVER gesetzt. Ein Tor entscheidet für alle (`servo_arm_refusal()`, es
-hält auch die Ablehnung des Node-Ziels). Ein ARM von SERVO, der gefragt oder gehalten
-ist, wenn der Empfänger zu speisen beginnt, endet mit DISARM und demselben
-Text im Alarm; ein von RECEIVER gesetztes ARM bleibt. Der IOmcu lehnt außerdem ein HALTEN auf einem gespeisten Kanal
-ab.
+2s-Halten SERVO EIN + START. Eingeschaltet wird je Rolle für die ganze Bank,
+daher wird auch ein PROG-Port als Ziel abgelehnt: die Oberflächen-Rolle wird,
+solange ein Ausgang gespeist wird, auf RECEIVER gesetzt. Ein Tor entscheidet für
+alle (`servo_arm_refusal()`, es hält auch die Ablehnung des Node-Ziels). Ein
+Einschalten von SERVO, das gefragt oder gehalten ist, wenn der Empfänger zu
+speisen beginnt, endet mit SERVO AUS und demselben Text im Alarm; was RECEIVER
+eingeschaltet hat, bleibt EIN. Der IOmcu lehnt außerdem ein HALTEN auf einem
+gespeisten Kanal ab.
 
 Der Abstand zu diesem Ende ersetzt die 600µs. Der Strom wird in Fenstern von 50ms am zugeordneten INA3221-Kanal
 gemessen; jede Stellung dauert deshalb 250ms. Vor jeder Suche
@@ -196,29 +198,28 @@ nicht gemessen.
 | die Stellungen der Suche | je ein Schritt von 10us sofort, bei jeder Rate |
 | was ab dem letzten Puls der Rampe zählt | die 1000ms in der Mitte, die 40s einer Suche und Ruhezeit, Einschwingfenster und Wartezeit einer Messung von RUDER AUTO |
 | der Schutz | gilt während einer Rampe wie in jeder Phase; kein Fenster einer Rampe geht in den Freistrom ein |
-| GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`). Auf diesem Weg wird nichts gemessen: eine ausgefallene Winkelquelle beendet nichts. STOP, LAUF BEENDEN, DISARM, eine verlorene Verbindung oder eine geschaltete oder neu eingestellte Versorgung schaltet dort alle Ausgänge sofort aus und behält das Ergebnis, ohne ZURÜCKSPIELEN dafür anzubieten: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`, der Bericht `Hinweis:         auf dem Rückweg zu PULS MITTE beendet - STOP; das Ergebnis gilt`. Ein Fehler beendet den Lauf dort als ABGEBROCHEN |
-| STOP, LAUF BEENDEN, DISARM, NICHT BESTANDEN, jeder Fehler | der Puls endet, wo er steht, im selben Schritt, und SAFE wird angefordert; danach geht nichts von der Rampe hinaus |
+| GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`). Auf diesem Weg wird nichts gemessen: eine ausgefallene Winkelquelle beendet nichts. STOP, LAUF BEENDEN, SERVO AUS, eine verlorene Verbindung oder eine geschaltete oder neu eingestellte Versorgung schaltet dort alle Ausgänge sofort aus und behält das Ergebnis, ohne ZURÜCKSPIELEN dafür anzubieten: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`, der Bericht `Hinweis:         auf dem Rückweg zu PULS MITTE beendet - STOP; das Ergebnis gilt`. Ein Fehler beendet den Lauf dort als ABGEBROCHEN |
+| STOP, LAUF BEENDEN, SERVO AUS, NICHT BESTANDEN, jeder Fehler | der Puls endet, wo er steht, im selben Schritt, und das Ausschalten wird angefordert; danach geht nichts von der Rampe hinaus |
 
-Was keine Rampe erreicht: die eigene Bewegung des Servos auf PULS MITTE,
-wenn ein ARM den Puls einschaltet. Nach einer Sitzung des Programmierers
-stand das Servo vor dem Wechsel auf SAFE auf PULS MITTE und bewegt sich nur
-um das, was es ohne Strom verloren hat. Beim ARM von ARM + START und beim
-ersten ARM nach einem Lauf, der mit STOP, NICHT BESTANDEN oder einem Fehler
-endete, fährt es von dort, wo es steht, mit seiner eigenen
-Geschwindigkeit.
+Was keine Rampe erreicht: die eigene Bewegung des Servos auf PULS MITTE, wenn
+das Einschalten den Puls bringt. Nach einer Sitzung des Programmierers stand das
+Servo vor dem Ausschalten auf PULS MITTE und bewegt sich nur um das, was es ohne
+Strom verloren hat. Beim Einschalten durch SERVO EIN + START und beim ersten
+Einschalten nach einem Lauf, der mit STOP, NICHT BESTANDEN oder einem Fehler
+endete, fährt es von dort, wo es steht, mit seiner eigenen Geschwindigkeit.
 
 Klemme ein Winkelmodul für LIMIT RUN und RUDER AUTO in dieser Reihenfolge an:
 
-1. Halte ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner
+1. Halte SERVO EIN auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner
    eigenen Geschwindigkeit auf PULS MITTE.
 2. Klemme das Modul an, sobald das Servo dort steht.
-3. Öffne den Bildschirm des Laufs. Das Verlassen von LIVE schaltet den
-   Prüfstand auf SAFE; das Servo bekommt keinen Puls und bleibt stehen. Setze
-   für RUDER AUTO NULLPUNKT.
-4. Halte ARM + START.
+3. Öffne den Bildschirm des Laufs. Das Verlassen von LIVE schaltet SERVO aus;
+   das Servo bekommt keinen Puls und bleibt stehen. Setze für RUDER AUTO
+   NULLPUNKT.
+4. Halte SERVO EIN + START.
 
 Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten
-ARM ab und beginne wieder bei Schritt 1.
+Einschalten ab und beginne wieder bei Schritt 1.
 
 Der automatische Test misst die Geschwindigkeit des Servos und fordert
 Sprünge an, auch mit WINKELQUELLE NODE.
@@ -228,7 +229,7 @@ Servo auf unter 12s. Ein Lauf am Prüfstand ist nicht gemessen.
 
 ### Starten
 
-![LIMIT RUN an einem PROG-PORT hinter einem PD mini, SAFE: PD MINI an, START schaltet ARMED, das Halten angeboten](img/de/servo-limrun-ready.png)
+![LIMIT RUN an einem PROG-PORT hinter einem PD mini, SERVO AUS: PD MINI an, START schaltet ein, das Halten angeboten](img/de/servo-limrun-ready.png)
 
 Der Endlagenlauf hat einen eigenen Bildschirm im Rahmen jedes
 SERVO-Funktionsbildschirms. Der Bildschirm steht in
@@ -254,25 +255,24 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   der gewählte Modus nicht angeboten wird; das letzte Ergebnis; der
   Hinweis des Modus.
 - OPTIONEN öffnet die Liste des Laufs: MODUS (NUR SUCHEN oder SUCHEN +
-  PROGRAMMIEREN), SERVO (KST/CHASERVO, HITEC D-SERIE oder HITEC
-  KLASSISCH, der Programmierer, an den die Sitzungen des Laufs gehen,
-  [Hitec-Servos](#hitec-servos)), SERVOPULSE (BEHALTEN oder 1000-2000),
-  STROM, Warten vor PWM des Programmierers, den Namen des Prüflings, die
-  Notiz zum Lauf und die Testaufzeichnungen. STROM ist SET A von SUPPLY
-  ([Die Strombegrenzung des Laufs](#die-strombegrenzung-des-laufs)). Name
-  und Notiz sind die des Hubs,
-  die Testaufzeichnungen die von SETUP > SD CARD: je eine Einstellung,
-  welche Liste sie auch setzt; die Karte BEREIT hat keinen Platz für eine
-  Zeile LOG. Der Lauf programmiert mit 5,0V und hat keine Zeile für die
-  Spannung ([Die 5,0V des Laufs](#die-50v-des-laufs)) und keine für den
-  Programmierstrom: kein Lauf wendet ihn an. Mit SERVO auf HITEC D-SERIE folgt unter SERVO der
-  Hitec-D-Empfang (PULL-UP oder PRECHARGE), dieselbe gespeicherte
-  Einstellung wie auf der [HITEC-Seite](HitecProgrammer-de.md). An den
-  Ausgängen des Prüfstands sind MODUS, SERVO und SERVOPULSE gesperrt mit
-  `Nur an einem PROG-PORT: wähle einen mit PORT`. SERVOPULSE ist
-  gesperrt, solange SERVO auf HITEC steht. MODUS beginnt bei NUR SUCHEN,
-  SERVOPULSE bei BEHALTEN. Die Liste schließt, wenn der Prüfstand SAFE
-  verlässt oder die Startschritte beginnen.
+  PROGRAMMIEREN), SERVO (KST/CHASERVO, HITEC D-SERIE oder HITEC KLASSISCH, der
+  Programmierer, an den die Sitzungen des Laufs gehen,
+  [Hitec-Servos](#hitec-servos)), SERVOPULSE (BEHALTEN oder 1000-2000), STROM,
+  Warten vor PWM des Programmierers, den Namen des Prüflings, die Notiz zum Lauf
+  und die Testaufzeichnungen. STROM ist SET A von SUPPLY ([Die Strombegrenzung
+  des Laufs](#die-strombegrenzung-des-laufs)). Name und Notiz sind die des Hubs,
+  die Testaufzeichnungen die von SETUP > SD CARD: je eine Einstellung, welche
+  Liste sie auch setzt; die Karte BEREIT hat keinen Platz für eine Zeile LOG.
+  Der Lauf programmiert mit 5,0V und hat keine Zeile für die Spannung ([Die 5,0V
+  des Laufs](#die-50v-des-laufs)) und keine für den Programmierstrom: kein Lauf
+  wendet ihn an. Mit SERVO auf HITEC D-SERIE folgt unter SERVO der
+  Hitec-D-Empfang (PULL-UP oder PRECHARGE), dieselbe gespeicherte Einstellung
+  wie auf der [HITEC-Seite](HitecProgrammer-de.md). An den Ausgängen des
+  Prüfstands sind MODUS, SERVO und SERVOPULSE gesperrt mit
+  `Nur an einem PROG-PORT: wähle einen mit PORT`. SERVOPULSE ist gesperrt,
+  solange SERVO auf HITEC steht. MODUS beginnt bei NUR SUCHEN, SERVOPULSE bei
+  BEHALTEN. Die Liste schließt, wenn SERVO oder MOTOR eingeschaltet wird oder
+  die Startschritte beginnen.
 - SERVO ist die eigene gespeicherte Einstellung des Endlagenlaufs
   (`lim_family`), KST/CHASERVO, bis eine andere gewählt wird. Ein Tippen
   auf die Zeile SERVO der Karte BEREIT oder der Liste öffnet die drei
@@ -280,11 +280,11 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   eigene (`rauto_family`): eine Wahl auf einem Bildschirm lässt die des
   anderen stehen. Das Öffnen der KST- oder HITEC-Programmierung und die
   SERIE der HITEC-Seite ändern keine von beiden. Eine Wahl wird
-  abgelehnt, solange der Prüfstand nicht SAFE ist, ein Lauf oder eine
+  abgelehnt, solange SERVO oder MOTOR EIN ist, ein Lauf oder eine
   Startfolge läuft oder eine Programmierung den Port hält.
 - Die Karte BEREIT an der Stelle der Ausgangskarte, zehn Zeilen zu 30px
   von y 96 bis y 396, 4px über der Schienenzeile: PORT, SERVO, MESSGERÄT,
-  WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung, PORT-PWM und ARM,
+  WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung, PORT-PWM und SIGNAL,
   je ein [Zeichen](Screens-bench-de.md#die-zeichen-einer-ready-zeile), die
   Bezeichnung und der Zustand. WINKEL nennt die Winkelquelle und verweigert
   nichts: ein Haken, solange der Lauf einen Winkel liest, ein Strich und
@@ -301,7 +301,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   SERVO `NUR SUCHEN` in Grau, PROGRAMMER und PORT-PWM `--`.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf WINKEL die
   [Liste WINKELQUELLE](#winkelquelle); auf BEREICH das Servoprofil, die
-  Liste des Hubs, mit PULS MIN im Blick, nur bei SAFE; auf SERVO die Auswahl
+  Liste des Hubs, mit PULS MIN im Blick, nur bei SERVO AUS; auf SERVO die Auswahl
   SERVO, KST/CHASERVO, HITEC D-SERIE und HITEC KLASSISCH über der linken
   Spalte, an den Ausgängen des Prüfstands nennt das Band `SERVO:
   Nur an einem PROG-PORT: wähle einen mit PORT`; auf ein rotes MESSGERÄT
@@ -314,26 +314,26 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   ([Die Strombegrenzung des Laufs](#die-strombegrenzung-des-laufs)). Ein
   Tippen auf eine andere rote oder graue Zeile nennt sie im Alarmband,
   `ZEILE: Grund`.
-- 2s HALTEN: ARM + START in der Mitte der Fußleiste, 328 x 48px, grün,
+- 2s HALTEN: SERVO EIN + START in der Mitte der Fußleiste, 328 x 48px, grün,
   solange keine Zeile rot ist. Es startet die Startfolge von RUDER AUTO:
-  PORT-PWM, PROG 5V oder das PD mini, die Rückmeldung in 1000ms, ARM in
-  500ms, der Start ([AUTO-Endpoints](#auto-endpoints)). Ein
-  fehlgeschlagener Schritt nennt sein Teil, und jeder Fehler, STOP,
-  Link-Verlust und jedes Verlassen endet mit allen Ausgängen aus und dem
-  Prüfstand SAFE. Das Halten blendet von grün nach gelb über und blinkt
-  300ms, wenn es auslöst. Während des Laufs zeigt es LAUF BEENDEN in Rot.
-  Eine Zeile, die unter dem Finger rot wird, lässt das Halten fallen.
+  PORT-PWM, PROG 5V oder das PD mini, die Rückmeldung in 1000ms, das Einschalten
+  in 500ms, der Start ([AUTO-Endpoints](#auto-endpoints)). Ein fehlgeschlagener
+  Schritt nennt sein Teil, und jeder Fehler, STOP, Link-Verlust und jedes
+  Verlassen endet mit SERVO AUS und allen Ausgängen aus. Das Halten blendet von
+  grün nach gelb über und blinkt 300ms, wenn es auslöst. Während des Laufs zeigt
+  es LAUF BEENDEN in Rot. Eine Zeile, die unter dem Finger rot wird, lässt das
+  Halten fallen.
 - Der Lauf startet mit den Einstellungen, wie sie beim Auslösen des
   Haltens standen.
-- Nach dem letzten Befehl des Laufs schaltet der Prüfstand auf SAFE: die
-  Fußleiste hat kein DISARM. Was das Servo gespeist hat, geht mit
-  dem Lauf aus, wie er auch endet; nach GEFUNDEN, FREI oder BESTANDEN sagt
-  die Karte, ob das Servo Strom hat
-  ([Die Servoversorgung nach einem Lauf](#die-servoversorgung-nach-einem-lauf),
-  [Was einen Endlagenlauf beendet](#was-einen-endlagenlauf-beendet)).
-- Während des Laufs zeigt die Zeile ARM den Prüfstand, wie er ist: ARMED
-  mit dem Blitz, oder SAFE mit einem Haken, solange eine Sitzung des
-  Programmierers den Prüfstand SAFE hält, wie das Band.
+- Nach dem letzten Befehl des Laufs schaltet sich SERVO aus: die Fußleiste hat
+  kein SERVO AUS. Was das Servo gespeist hat, geht mit dem Lauf aus, wie er auch
+  endet; nach GEFUNDEN, FREI oder BESTANDEN sagt die Karte, ob das Servo Strom
+  hat ([Die Servoversorgung nach einem
+  Lauf](#die-servoversorgung-nach-einem-lauf), [Was einen Endlagenlauf
+  beendet](#was-einen-endlagenlauf-beendet)).
+- Während des Laufs zeigt die Zeile SIGNAL den Zustand, wie er ist: EIN mit dem
+  Blitz, oder AUS mit einem Haken, solange eine Sitzung des Programmierers die
+  Pulse aus hält, wie das Band.
 
 ![Der Endlagenlauf beim Programmieren](img/de/servo-limrun.png)
 
@@ -341,7 +341,7 @@ Der Lauf liest den INA3221 und sonst nichts. Die Messwerte des PD mini und
 das Modell des Panels werden abgelehnt, bevor etwas angesteuert wird. Der
 Text gehört zu einer Zeile der Karte BEREIT (`test_servo_limrun_ready`),
 die Zeile ist rot, das Halten grau, und die erste Zustandszeile nennt ihn.
-Bei SAFE stehen die Texte, die das Halten selbst erledigt, mit einem Pfeil auf
+Bei SERVO AUS stehen die Texte, die das Halten selbst erledigt, mit einem Pfeil auf
 ihrer Zeile und sperren nichts. Eine rote Zeile zeigt die Kurzform des Textes,
 wo der Text länger als die 20 Zellen der Zeile ist; das Alarmband und ein
 Tippen auf die Zeile nennen den ganzen Text
@@ -349,21 +349,21 @@ Tippen auf die Zeile nennen den ganzen Text
 
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
-| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST ARM` genannt: der Puls des Ports braucht PROG 5V und kommt nur bei SAFE ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
-| ARM | `ZUERST ARM` | der Text | der Prüfstand ist SAFE. Ein Pfeil: `START SCHALTET ARMED`; ein Strich und `--`, solange ein anderer Grund das Halten sperrt |
-| ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
+| PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | `PROG 5V AUS` | SERVO AUS auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Vor `ZUERST EINSCHALTEN` genannt: der Puls des Ports braucht PROG 5V und wird nur bei SERVO AUS freigegeben ([Carrier](Carrier-de.md#der-programmierport)). Ein Pfeil: das Halten schaltet es ein |
+| SIGNAL | `ZUERST EINSCHALTEN` | der Text | SERVO ist AUS. Ein Pfeil: `START SCHALTET EIN`; ein Strich und `--`, solange ein anderer Grund das Halten sperrt |
+| SIGNAL | `BERICHT WIRD NOCH GESCHRIEBEN` | `SCHREIBT BERICHT` | ein automatischer Test oder ein Endlagenlauf läuft, oder sein Bericht geht noch auf die Karte |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | der Text, `NICHT AUSGELESEN` | PORT auf den Ausgängen des Prüfstands, ohne einen SERVO PWM zugeordneten Ausgang oder mit noch nicht ausgelesener Zuordnung: die Worte der Taste PORT. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht ein Kanal eine Schiene, und die Ausgänge liegen erst auf einer Schiene, wenn einer zugeordnet ist ([Carrier: Der Strommonitor](Carrier-de.md#der-strommonitor)) |
-| PORT | `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-4 des rbmod-Carriers, solange J2-1 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. ARM auf LIVE wird mit demselben Text abgelehnt |
+| PORT | `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` | `PWM-SLICE BELEGT` | PORT auf J1-4 des rbmod-Carriers, solange J2-1 einen PWM-Ausgang trägt: der IOmcu nimmt an diesem Port kein SERVO PWM an. SERVO EIN auf LIVE wird mit demselben Text abgelehnt |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS`, `PROG-PORT 1 NIMMT KEIN SERVO PWM: WÄHLE EINEN ANDEREN` | `PORT OHNE PIN`, `NICHT SERVO PWM`, `VOM IOMCU ABGELEHNT` | der Port, wie ihn die PROG-Page des IOmcu zeigt: kein Pin oder eine andere Funktion auf einem von Hand verdrahteten Board; auf dem Carrier ein SERVO PWM, das der IOmcu nicht annahm. Nicht, solange eine Änderung des Ports auf ihre Antwort wartet |
 | MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | `NICHT EINGERICHTET` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers, an einem IOmcu älter als 4.25 überwacht CH2 oder CH3 es, ein IOmcu älter als Protokoll 4.11, oder eine SENSE-Page, die die Einrichtung nicht hält |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | `NICHT ERREICHBAR` | kein Link, das Bauteil antwortet nicht, oder sein Reset-Zähler hat sich geändert |
 | MESSGERÄT | `NOCH KEIN MESSWERT VOM INA3221: WARTE KURZ` | `NOCH KEINE FENSTER` | der INA3221 ist noch nicht das Messgerät der Servoschiene: seine Einrichtung ist seit weniger als 1000ms bestätigt, oder kein Fenster mit Strom in den letzten 200ms |
 | MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | `WIRD EINGESTELLT` | das Ziel wechselte vor weniger als 3s auf einen anderen Kanal des INA3221 (500ms Ruhe, bevor die Einrichtung geschrieben wird, 2500ms, bis der Baustein antwortet), und die Einrichtung ist nicht bestätigt, der Baustein antwortet nicht oder es gibt noch kein Fenster. Gelb, und das Halten bleibt grau. Nach den 3s ist die Zeile rot mit einem der Texte darüber |
-| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
+| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | `UNTER 3.0V` | das letzte INA3221-Fenster enthält keine Schienenspannung, oder ihr Mittel liegt unter 3,0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An einem ausgeschalteten Ausgang werden 0V gemessen, und eine Suche dort fände zwei freie Enden an einem Servo, das sich nie bewegt hat. 3,0V liegen unter den 4,8V, für die Servos üblicherweise angegeben sind, so dass die Schiene einer einzelnen Lithiumzelle noch startet; die Spannung, bei der ein bestimmtes Servo stehen bleibt, ist nicht gemessen. Gelb bei SERVO AUS, wo die Versorgung des Haltens die Schiene speist: PROG 5V am Port des Carriers, ein PD mini mit ausgeschaltetem Ausgang. Gelb auch in RÜCKMELDUNG, solange die Versorgung, die die Schritte eingeschaltet haben, die Schiene hochfährt |
 | PROGRAMMER | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG` | PORT auf PROG-PORT, und eine Sitzung eines Programmers hält den Port. Vor PORT-PWM genannt: die Sitzung ist der Grund, dass kein Puls läuft, gleich was PORT-PWM sagt |
-| PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS: DISARM` | PORT auf PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
-| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SAFE. Ein Pfeil: das Halten schaltet es ein und speichert es |
-| PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `WARTET AUF SAFE` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Ein Puls kommt nur bei SAFE, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Ein Pfeil bei SAFE: die Rückmeldung wartet auf ihn |
+| PORT-PWM | `PORT-PWM AUS: ERST SERVO AUS, DANN IN OUTPUTS EINSCHALTEN` | `PWM FEHLT: ERST AUS` | PORT auf PROG-PORT mit PORT-PWM aus, bei SERVO oder MOTOR EIN |
+| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | `PORT-PWM AUS` | dasselbe bei SERVO und MOTOR AUS. Ein Pfeil: das Halten schaltet es ein und speichert es |
+| PORT-PWM | `PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN` | `WARTET AUF SERVO AUS` | PORT auf PROG-PORT mit PORT-PWM ein, kein Programmer hält den Port, und sein Puls ist noch aus. Der Puls wird nur bei SERVO AUS freigegeben, und das Panel des rbmod-Carriers fordert ihn nur mit PROG 5V ein an. Ein Pfeil bei SERVO AUS: die Rückmeldung wartet auf ihn |
 | BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | `MITTE AUSSERHALB` | PULS MITTE liegt nicht zwischen PULS MIN und PULS MAX |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | `5.0V NICHT ERLAUBT` | ein PD mini speist das Servo, und der erlaubte Sollwertbereich von SUPPLY, eingeengt durch seine AUSGANGSGRENZEN, lässt 5,0V aus. Ein Tippen auf die Zeile öffnet die Einstellungen von SUPPLY bei AUSGANGSGRENZEN |
 
@@ -386,7 +386,7 @@ und die erste Zustandszeile nennt sie.
 | Zeile | Text | Kurzform | Bedingung |
 | --- | --- | --- | --- |
 | PROGRAMMER | `EINE PROGRAMMIERUNG HÄLT DEN PORT: VERLASSE SIE ERST` | `NICHT IM PWM-MODUS` | der Programmierer hält den Port, oder der Port ist nicht für einen Lauf bereit |
-| PD MINI | `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` | `PD MINI: AUSGANG AUS` | ein PD mini antwortet mit ausgeschaltetem Ausgang auf einer anderweitig gespeisten Schiene: die Lesesitzung schaltete ihn neben dem Netzteil ein, das die Schiene speist. Auf einer Schiene unter 3,0V zeigt er bei SAFE einen Pfeil, und das Halten schaltet das PD mini ein |
+| PD MINI | `PROGRAMMIEREN: NETZTEIL AUS` | `NETZTEIL IST AUS` | ein PD mini antwortet mit ausgeschaltetem Ausgang auf einer anderweitig gespeisten Schiene: die Lesesitzung schaltete ihn neben dem Netzteil ein, das die Schiene speist. Auf einer Schiene unter 3,0V zeigt er bei SERVO AUS einen Pfeil, und das Halten schaltet das PD mini ein |
 | SCHIENE | `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN` | `UNTER 4.8V` | kein PD mini antwortet, und die Servoschiene liegt im letzten Fenster des INA3221 unter 4,8V oder ist nicht gelesen |
 
 Ein KST- oder Chaservo-Servo übernimmt geschriebene Werte nach einem
@@ -470,11 +470,10 @@ Tests laufen mit SET A von SUPPLY, wo ein PD mini das Servo speist
   Nachkommastellen, innerhalb der Grenzen von SUPPLY, eingeengt durch
   seine AUSGANGSGRENZEN. OK setzt SET A und behält SET V. Ein Wert
   außerhalb des Bereichs lässt das Tastenfeld offen und nennt den Bereich.
-- Bei eingeschaltetem Ausgang und Rückfrage Tastenfeld von
-  SUPPLY an (die Vorgabe) kommt zuerst die Frage von SUPPLY: `AUSGANG IST
-  EINGESCHALTET`, die Änderung als `2.00 -> 1.50A`, ÜBERNEHMEN oder
-  ABBRECHEN. Ein Ausgang, der unter der Frage ausgeht, nimmt sie
-  unbeantwortet mit, wie auf SUPPLY.
+- Bei eingeschaltetem Ausgang und Rückfrage Tastenfeld von SUPPLY an (die
+  Vorgabe) kommt zuerst die Frage von SUPPLY: `NETZTEIL IST EINGESCHALTET`, die
+  Änderung als `2.00 -> 1.50A`, ÜBERNEHMEN oder ABBRECHEN. Ein Ausgang, der
+  unter der Frage ausgeht, nimmt sie unbeantwortet mit, wie auf SUPPLY.
 - Die Zeile nimmt kein Tippen, solange ein Lauf oder seine Startschritte
   laufen, wie die anderen Zeilen von TEST dann keines nehmen; die Zeile
   PD MINI von TEST zeigt die Grenze, mit der der Lauf begann. Belegt ein
@@ -495,14 +494,14 @@ den Programmierstrom für ihre eigenen Sitzungen.
 
 #### Zuerst lesen
 
-Jeder Lauf auf PROG-PORT, auch NUR SUCHEN, beginnt mit einer Lesesitzung.
-Das Servo steht auf PULS MITTE, der Lauf schaltet den Prüfstand auf SAFE,
-VERBINDEN liest alle Register, VERLASSEN gibt den Port zurück, und der Lauf
-schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
+Jeder Lauf auf PROG-PORT, auch NUR SUCHEN, beginnt mit einer Lesesitzung. Das
+Servo steht auf PULS MITTE, der Lauf schaltet SERVO aus, VERBINDEN liest alle
+Register, VERLASSEN gibt den Port zurück, und der Lauf schaltet SERVO ein.
+Vorher wird nichts angesteuert.
 
 - NUR SUCHEN mit SERVOPULSE auf BEHALTEN braucht keine Antwort. Antwortet beim
   ersten VERBINDEN kein Servo, zum Beispiel ein analoges, gibt VERLASSEN den
-  Port zurück, der Prüfstand ist wieder ARMED, und die Suche geht von PULS
+  Port zurück, SERVO ist wieder EIN, und die Suche geht von PULS
   MITTE bis PULS MIN und PULS MAX, wie an einem SERVO-PWM-Pin. Die Karte sagt
   `SERVOWERTE NICHT AUSGELESEN: GESUCHT VON 1000 BIS 2000us`, der Bericht
   `Werte des Servos nicht ausgelesen: kein Servo hat geantwortet.`, und die
@@ -529,17 +528,17 @@ schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
   BESTANDEN, `NEUTRAL außerhalb LOWER/UPPER`.
 - PULSE LOWER bis PULSE UPPER nicht innerhalb von PULS MIN bis PULS MAX
   des Prüfstands beendet ihn als NICHT BESTANDEN, `Servopulse außerhalb
-  MIN/MAX`. Der Prüfstand bleibt SAFE, nichts wird angesteuert, die
+  MIN/MAX`. SERVO bleibt AUS, nichts wird angesteuert, die
   Versorgung geht nach dem LEAVE aus, und linke Karte und Bericht nennen
   beide Bereiche, zum Beispiel `900-2100 NICHT IN 1000-2000us`.
 
-Den Bereich eines KST- oder Chaservo-Servos prüft der Lauf erst nach dem
-Lesen: PULSE LOWER und PULSE UPPER sind Register des Servos, und die
-Lesesitzung braucht die Versorgung eingeschaltet. Die Karte BEREIT kann
-ein solches Servo vor dem Halten nicht ablehnen, also schaltet ARM +
-START PORT-PWM, die Versorgung und ARM für einen Lauf, der beim Lesen
-endet. Der Bereich eines Hitec-Servos ist der seines Modells und wird vor
-dem Halten auf der Zeile BEREICH geprüft.
+Den Bereich eines KST- oder Chaservo-Servos prüft der Lauf erst nach dem Lesen:
+PULSE LOWER und PULSE UPPER sind Register des Servos, und die Lesesitzung
+braucht die Versorgung eingeschaltet. Die Karte BEREIT kann ein solches Servo
+vor dem Halten nicht ablehnen, also schaltet SERVO EIN + START PORT-PWM, die
+Versorgung und die Pulse für einen Lauf ein, der beim Lesen endet. Der Bereich
+eines Hitec-Servos ist der seines Modells und wird vor dem Halten auf der Zeile
+BEREICH geprüft.
 
 Ein KST-Servo im Lieferzustand hält PULSE LOWER 900,0µs und PULSE UPPER
 2100,0µs. PULS MIN und PULS MAX des PWM-Typs STANDARD sind 1000µs und
@@ -590,10 +589,10 @@ verdrehtes Horn misst sich wie ein Anschlag. Die 40% sind gewählt, nicht gemess
 ![Ein Ende bei 11% des Weges](img/de/servo-limrun-ask.png)
 ![Beide Enden](img/de/servo-limrun-ask-two.png)
 
-Die Frage kommt, wenn beide Seiten gesucht sind, bevor ein Ende geschrieben wird. Die Pulse
-von SERVOPULSE auf 1000-2000 stehen dann schon im Servo, geschrieben von der Sitzung, die es las. Der Prüfstand
-ist SAFE, ohne Puls. Der Ausgang des PD mini, oder die PROG 5V am Port des
-rbmod-Carriers, geht aus.
+Die Frage kommt, wenn beide Seiten gesucht sind, bevor ein Ende geschrieben
+wird. Die Pulse von SERVOPULSE auf 1000-2000 stehen dann schon im Servo,
+geschrieben von der Sitzung, die es las. SERVO ist AUS, ohne Puls. Der Ausgang
+des PD mini, oder die PROG 5V am Port des rbmod-Carriers, geht aus.
 
 | Auf der Seite | Was es tut |
 | --- | --- |
@@ -638,10 +637,11 @@ Die Versorgung bleibt während der Frage an: an einem Port des Servo Moduls, des
 Sitzungen des Panels nicht schalten, an einem Servo der Hitec-D-Serie, dessen Sitzung
 keine Versorgung einschaltet, und wo das Servo anderswoher gespeist wird. Die Seite sagt es.
 
-Ein Servo Modul nimmt den ersten Puls des Laufs nach dem Halten auf seiner eigenen Karte an. Das
-gilt, bis das Modul 30s SAFE war. Dauert die Frage länger, öffnet das Modul seine Karte vor dem
-nächsten Puls noch einmal, nachdem der Wert geschrieben ist: `AM MODUL BESTÄTIGEN: 2s AUF SEINER
-ANZEIGE HALTEN`. Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
+Ein Servo Modul nimmt den ersten Puls des Laufs nach dem Halten auf seiner
+eigenen Karte an. Das gilt, bis das Modulsignal 30s AUS war. Dauert die Frage
+länger, öffnet das Modul seine Karte vor dem nächsten Puls noch einmal, nachdem
+der Wert geschrieben ist: `AM MODUL BESTÄTIGEN: 2s AUF SEINER ANZEIGE HALTEN`.
+Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
 Wert steht im Servo, und ZURÜCKSPIELEN wird angeboten.
 
 In einer MODELL-Serie an einem Modul, dem das 2s-Halten am Panel genügt, öffnet das Modul keine
@@ -716,13 +716,13 @@ kannst du die Werte vor dem Lauf wiederherstellen.
 Der Lauf schreibt in Sitzungen des [Programmierers](ServoProgrammer-de.md):
 
 1. Das Servo fährt mit [der Rampe](#die-rampe-der-fahrten-eines-laufs) auf PULS MITTE zurück und wird dort 1000ms gehalten.
-2. Der Lauf schaltet den Prüfstand auf SAFE.
+2. Der Lauf schaltet SERVO aus.
 3. VERBINDEN nimmt den Port und liest alle Register.
 4. Das Schreiben: die Schreibfreigabe offen, die Felder des Laufs, die
    Freigabe wieder zu. Es ist das gewöhnliche Schreiben des
    Programmierers mit jeder Grenzprüfung, und es liest die Werte zurück.
 5. VERLASSEN gibt den Port an PWM zurück.
-6. Der Lauf schaltet den Prüfstand auf ARMED und sucht die Seite, für die
+6. Der Lauf schaltet SERVO ein und sucht die Seite, für die
    geschrieben wurde.
 
 Die Lesesitzung schreibt nichts außer den Pulsen von SERVOPULSE. Ein
@@ -742,7 +742,7 @@ er wieder schreibt.
 | `SERVO_LIMRUN_OVERSET_PCT` | 3% | der Vorhalt über dem Anteil am ersten blockierten Puls |
 | `SERVO_LIMRUN_STD_LOWER_DUS`, `SERVO_LIMRUN_STD_UPPER_DUS` | 1000,0µs, 2000,0µs | was SERVOPULSE auf 1000-2000 schreibt |
 | `SERVO_LIMRUN_MOVED_US` | 20µs | ein Ende, das sich bewegt hat oder blieb; die kleinste Verschiebung des Anschlags, für die ein Vorhalt geschrieben wird |
-| `SERVO_LIMRUN_RETURN_MS` | 1000ms | in der Mitte vor jeder Suche und vor jedem SAFE, ab dem letzten Puls der Rampe |
+| `SERVO_LIMRUN_RETURN_MS` | 1000ms | in der Mitte vor jeder Suche und vor jedem Ausschalten, ab dem letzten Puls der Rampe |
 
 Ein eigener Protokollschritt zum dauerhaften Speichern ist nicht bekannt;
 ebenso wenig ein Schreibbefehl, der nur das RAM ändert. Jeder Schreibvorgang
@@ -782,7 +782,7 @@ Was anders ist:
 
 - Ein Hitec-Servo hat keine Pulsregister. Der Lauf nimmt die Pulse der
   Tabelle, die nicht gemessen sind, und sucht bis zu ihnen: PULS MIN und
-  PULS MAX müssen sie enthalten, sonst bleibt 2s HALTEN: ARM + START grau
+  PULS MAX müssen sie enthalten, sonst bleibt 2s HALTEN: SERVO EIN + START grau
   und BEREICH rot mit
   `HITEC: STELLE PULS MIN/MAX AUF 850-2150us` (KLASSISCH: `900-2100us`),
   auf der Zeile `BRAUCHT 850-2150us`.
@@ -791,7 +791,7 @@ Was anders ist:
 - KLASSISCH ohne PD mini oder PROG 5V hält das Halten grau und die
   Versorgungszeile rot mit
   `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`, auf der Zeile `BRAUCHT PD MINI`.
-- Die 2s Halten von ARM + START sind die Zustimmung, die ÄNDERUNG
+- Die 2s Halten von SERVO EIN + START sind die Zustimmung, die ÄNDERUNG
   PRÜFEN verlangt: die Schreibvorgänge des Laufs zeigen keine Seite, und
   jeder öffnet die Schreibfreigabe für sich und schließt sie an seinem
   Ende. Ein Wert außerhalb des Bereichs wird abgelehnt, nicht
@@ -829,54 +829,52 @@ KST-Wörter, auch für LEFT END und RIGHT END) oder `Endlage blockiert weiterhin
 | Der AS5600, ab dem Start in Gebrauch | länger als 300ms keine Antwort oder eine erneute Lücke innerhalb von weniger als 10s seit Beginn der vorherigen | Abbruch als Fehler, `AS5600 antwortet nicht` oder `AS5600 2x in 10s ausgefallen`, mit WINKELQUELLE IMU `IMU antwortet nicht` oder `IMU 2x in 10s ausgefallen`, mit WINKELQUELLE NODE `NODE antwortet nicht` oder `NODE 2x in 10s ausgefallen`; bei einer kürzeren, selteneren Lücke läuft der Test weiter, ohne dabei Winkelwerte zu übernehmen, wie im automatischen Test ([Der Ausgangsencoder](#der-ausgangsencoder)). Der Bericht hat die Zeile `AS5600-Aussetzer: N, längster Mms. ...`, wenn N größer als 0 ist |
 | Eine Suche | 40s | Abbruch: 1000µs Weg sind 100 Stellungen zu 250ms, 25s |
 | Ein Schritt des Programmierers | 150s | Abbruch: VERBINDEN mit seinem Lesen, ein Schreiben oder VERLASSEN |
-| Das Umschalten des Prüfstands | 3s | Abbruch, wenn SAFE oder ARMED 3s nach der Anforderung nicht steht |
+| Das Ein- und Ausschalten | 3s | Abbruch, wenn SERVO 3s nach der Anforderung nicht AUS oder EIN ist |
 | Das Netzteil | Sollwerte und Ausgang, ein oder aus, wie bei seiner ersten Messung, ob es antwortet oder nicht, in jeder Phase außer den Sitzungen des Programmierers (VERBINDEN bis VERLASSEN), denen das Netzteil gehört; ein Ausgang, der beim Start aus ist und eingeschaltet wird, oder ein Netzteil, das beim Start nicht antwortet und später antwortet, mit ein- oder ausgeschaltetem Ausgang, beendet den Lauf als `Netzteil oder Spannung geändert`, so wird neben einer Schiene, die anderswo gespeist wird, kein zweites Netzteil eingeschaltet; ein VERBINDEN wird nicht gesendet, solange ein PD mini antwortet, mit dem der Lauf nicht begonnen hat, oder dessen Ausgang aus ist: der Lauf endet, wie eine Messung außerhalb einer Sitzung ihn beendet, mit `Netzteil oder Spannung geändert` für einen PD mini, mit dem der Lauf nicht begonnen hat, und mit `Netzteilausgang abgeschaltet` für seinen eigenen; während einer Suche zudem die Schienenspannung innerhalb 1,0V des ersten Fensters | Abbruch |
 | Die Schienenspannung im Fenster einer Suche | in jedem Fenster einer Suche vorhanden, ihr Mittel bei 3,0V oder mehr (`SERVO_LIMRUN_RAIL_MIN_MV`), das erste Fenster eingeschlossen | Abbruch, bevor das Fenster die Suche bewegt: `kein Spannungswert im Fenster` ohne Wert, `Netzteil oder Spannung geändert` unter 3,0V; Bezug des 1,0-V-Bands ist das erste Fenster des Laufs, das die Spannung enthält |
 | Schrittweite | 10µs | begrenzt die Änderung der angeforderten Pulsweite je Schritt; wie stark das Horn dabei gegen einen Anschlag drückt, hängt vom Einbau ab |
 
-Sie gelten in jeder Phase. Suche und Schutzmechanismen verwenden den
-Betrag des Stroms. Bei umgekehrtem Shunt wird der Strom eines
-blockierenden Servos stärker negativ; die Blockierung wird trotzdem
-wie bei richtig eingebautem Shunt erkannt. Ein Messwert von -32768mA zählt als
-32768mA, über der Grenze von 3,0A. Der Lauf folgt den Regeln für ARMED des
-SERVO-Bildschirms und des Programmierports: sein ARM wird abgelehnt,
-solange der Port gehalten wird, ein gesetzter STOP oder verlorene
-Touch-Ereignisse halten den Prüfstand SAFE, und ein ARM, das nicht ankommt,
-beendet den Lauf.
+Sie gelten in jeder Phase. Suche und Schutzmechanismen verwenden den Betrag des
+Stroms. Bei umgekehrtem Shunt wird der Strom eines blockierenden Servos stärker
+negativ; die Blockierung wird trotzdem wie bei richtig eingebautem Shunt
+erkannt. Ein Messwert von -32768mA zählt als 32768mA, über der Grenze von 3,0A.
+Der Lauf folgt den Regeln des SERVO-Bildschirms und des Programmierports für das
+Einschalten: es wird abgelehnt, solange der Port gehalten wird, ein gesetzter
+STOP oder verlorene Touch-Ereignisse halten SERVO AUS, und ein Einschalten, das
+nicht ankommt, beendet den Lauf.
 
 Der Abgleich ist `test/host/servo_sync.c` und läuft in der Host-Suite gegen ein
 modelliertes Servo (`test/host/servo_sim.c`); kein Firmware-Image enthält ihn.
 
 ### Was einen Endlagenlauf beendet
 
-STOP, LAUF BEENDEN in der Fußleiste von LIMIT RUN, ein Umschalten auf
-SAFE durch den Bediener, Linkverlust, das Verlassen des Bildschirms, die manuelle Übernahme des Servos, eine Änderung an den Einstellungen des
-Servos, verlorene Touch-Ereignisse, der INA3221, der aufhört, das Messgerät zu sein,
-und ein Netzteil, das aufhört zu antworten, auslöst, ausschaltet oder
-dessen Sollwerte sich ändern: die Gründe des automatischen Tests, in
-[Was einen Lauf beendet](#was-einen-lauf-beendet). SAFE und ARM des Laufs
-selbst beenden nichts. Jeder Grund beendet den Lauf als ABGEBROCHEN, mit
-ausgeschaltetem Ausgang und dem Prüfstand auf SAFE. Das beendet den Puls,
-wo er steht: das Servo fährt nicht in die Mitte. Auf dem Rückweg nach der
-letzten Messung behält ein Ende, das kein Fehler ist, das Ergebnis
-([Die Rampe](#die-rampe-der-fahrten-eines-laufs)). Fehler darunter sind
-ein Wert an der Grenze von 3,0A, ein abgeschnittener Wert, 1,0A für 400ms,
-ein Fenster ohne Spannung der Schiene und die Fehler des automatischen Tests,
-die beiden des AS5600 eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
-In einer Sitzung des Programmierers ist der Prüfstand schon SAFE, und eine
-Lücke des AS5600, die den Lauf dort beendet, fordert kein SAFE an. Ein Lauf, der endet,
-während er auf ARMED wartet, fordert zudem SAFE an: ein ARM, das er
-anforderte und das der Prüfstand noch nicht übernommen hat, schaltet den
-Prüfstand nach dem Ende nicht auf ARMED. Ein Start des Panels löscht den
-Lauf ohne Bericht.
+STOP, LAUF BEENDEN in der Fußleiste von LIMIT RUN, ein Ausschalten durch den
+Bediener, Linkverlust, das Verlassen des Bildschirms, die manuelle Übernahme des
+Servos, eine Änderung an den Einstellungen des Servos, verlorene
+Touch-Ereignisse, der INA3221, der aufhört, das Messgerät zu sein, und ein
+Netzteil, das aufhört zu antworten, auslöst, ausschaltet oder dessen Sollwerte
+sich ändern: die Gründe des automatischen Tests, in [Was einen Lauf
+beendet](#was-einen-lauf-beendet). Das Aus- und Einschalten durch den Lauf
+selbst beendet nichts. Jeder Grund beendet den Lauf als ABGEBROCHEN, mit
+ausgeschaltetem Ausgang und SERVO AUS. Das beendet den Puls, wo er steht: das
+Servo fährt nicht in die Mitte. Auf dem Rückweg nach der letzten Messung behält
+ein Ende, das kein Fehler ist, das Ergebnis ([Die
+Rampe](#die-rampe-der-fahrten-eines-laufs)). Fehler darunter sind ein Wert an
+der Grenze von 3,0A, ein abgeschnittener Wert, 1,0A für 400ms, ein Fenster ohne
+Spannung der Schiene und die Fehler des automatischen Tests, die beiden des
+AS5600 eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)). In einer
+Sitzung des Programmierers ist SERVO schon AUS, und eine Lücke des AS5600, die
+den Lauf dort beendet, fordert kein Ausschalten an. Ein Lauf, der endet, während
+er auf SERVO EIN wartet, fordert zudem das Ausschalten an: ein Einschalten, das
+er anforderte und das der Prüfstand noch nicht übernommen hat, schaltet SERVO
+nach dem Ende nicht ein. Ein Start des Panels löscht den Lauf ohne Bericht.
 
-Ein Lauf, der als NICHT BESTANDEN endet, schaltet den Prüfstand auf SAFE
-und die Versorgung des Servos aus: den Ausgang des PD mini und PROG 5V am
-Port des rbmod-Carriers. Ein NICHT BESTANDEN in einer Sitzung des
-Programmierers fordert zuerst LEAVE an, und die Versorgung geht aus,
-sobald der Port zurück ist. Ein Ende als GEFUNDEN, FREI oder BESTANDEN
-fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet dann den
-Prüfstand auf SAFE und die Versorgung aus.
+Ein Lauf, der als NICHT BESTANDEN endet, schaltet SERVO und die Versorgung des
+Servos aus: den Ausgang des PD mini und PROG 5V am Port des rbmod-Carriers. Ein
+NICHT BESTANDEN in einer Sitzung des Programmierers fordert zuerst LEAVE an, und
+die Versorgung geht aus, sobald der Port zurück ist. Ein Ende als GEFUNDEN, FREI
+oder BESTANDEN fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet
+dann SERVO und die Versorgung aus.
 
 #### Die Servoversorgung nach einem Lauf
 
@@ -904,10 +902,10 @@ allein der INA3221. Für ein Servo Modul gelten seine Daten: die Schiene ist an
 nach ihrem Schalter oder ab 3,0V, und erreicht das Servo, solange der
 Schalter des Ports nicht aus ist.
 
-Was danach Strom braucht, schaltet ihn mit seinem eigenen 2s-Halten ein: ARM +
-START des nächsten Laufs, ARM auf LIVE, SWEEP und RUDER, VERBINDEN auf KST und
-HITEC. An einem Servo Modul schalten LIMIT RUN und RUDER AUTO weder Schiene
-noch Port ein: beide zuerst unter SERVO MODUL > VERSORGUNG einschalten.
+Was danach Strom braucht, schaltet ihn mit seinem eigenen 2s-Halten ein: SERVO
+EIN + START des nächsten Laufs, SERVO EIN auf LIVE, SWEEP und RUDER, VERBINDEN
+auf KST und HITEC. An einem Servo Modul schalten LIMIT RUN und RUDER AUTO weder
+Schiene noch Port ein: beide zuerst unter SERVO MODUL > VERSORGUNG einschalten.
 
 Die zuletzt geschriebenen Werte bleiben im Servo. Ein Lauf, der schrieb und
 nicht bestand, zeigt auf der linken Karte `VORHER: KST001` und `ZURÜCKSPIELEN IN KST`, an
@@ -976,13 +974,16 @@ Ein neuer Lauf wird bei offenen Einträgen nicht abgelehnt. Die 40% von LIMIT RU
 vor dem ersten fehlgeschlagenen Lauf: von den weitesten der Einträge, die zum Servo passen, und der
 Einträge mit seiner Seriennummer.
 
-Der Eintrag geht vor jedem Schreiben an das Servo in den Speicher des Panels. Dieser Speicher
-übersteht einen Neustart, auch einen durch den Watchdog, keinen Stromausfall. Das Flash des Panels bekommt einen geänderten Eintrag nach dem Lauf, wenn
-der Prüfstand SAFE ist und die Versorgungen aus sind, weil ein Schreiben ins Flash STOP und die
-Auslösung der Versorgung für einige zehn Millisekunden anhält. Ein Panel, das zwischen dem ersten
-Schreiben und diesem Moment seinen Strom verliert, hat keinen Eintrag: es bleibt die Backup-Datei auf der Karte,
-und ohne Karte sind die Werte verloren. Nimmt das Flash den Eintrag nicht an, meldet das Band
-`DIE ALTEN SERVOWERTE WERDEN NOCH GESICHERT: WARTE KURZ`, und nach 10s folgt der nächste Versuch.
+Der Eintrag geht vor jedem Schreiben an das Servo in den Speicher des Panels.
+Dieser Speicher übersteht einen Neustart, auch einen durch den Watchdog, keinen
+Stromausfall. Das Flash des Panels bekommt einen geänderten Eintrag nach dem
+Lauf, wenn SERVO, MOTOR und die Versorgungen aus sind, weil ein Schreiben ins
+Flash STOP und die Auslösung der Versorgung für einige zehn Millisekunden
+anhält. Ein Panel, das zwischen dem ersten Schreiben und diesem Moment seinen
+Strom verliert, hat keinen Eintrag: es bleibt die Backup-Datei auf der Karte,
+und ohne Karte sind die Werte verloren. Nimmt das Flash den Eintrag nicht an,
+meldet das Band `DIE ALTEN SERVOWERTE WERDEN NOCH GESICHERT: WARTE KURZ`, und
+nach 10s folgt der nächste Versuch.
 
 ### Ergebnisse
 
@@ -1142,14 +1143,14 @@ LOGS listet `LIMITnnn.CSV` neben seinem Bericht, die CSV zuerst; LÖSCHEN auf
 der CSV entfernt auch den Bericht ([Logs](Screens-bench-de.md#logs)). Eine
 `LIMITnnn.TXT` von Firmware 0.23.17 und älter hat keine CSV daneben.
 
-Der vollständige Endlagenlauf und die Zahlen oben wurden nicht an einem
-echten Servo gemessen. Unbekannt bleiben die Einheit von LEFT ANGLE und
-RIGHT ANGLE, ihre Zuordnung zu den Pulsseiten an einem echten KST- oder
-Chaservo-Servo, Bewegungen beim Schreiben einer Grenze, die Dauer einer
-Sitzung an der Hardware und die Zeit von VERLASSEN bis zu einem wirksamen
-ARM. Bei den Versuchen mit der Servoprogrammierung an einem Chaservo
-überstanden geschriebene Werte einen Versorgungszyklus. Die Persistenz
-bei KST-Servos und über wiederholte Zyklen ist nicht gemessen.
+Der vollständige Endlagenlauf und die Zahlen oben wurden nicht an einem echten
+Servo gemessen. Unbekannt bleiben die Einheit von LEFT ANGLE und RIGHT ANGLE,
+ihre Zuordnung zu den Pulsseiten an einem echten KST- oder Chaservo-Servo,
+Bewegungen beim Schreiben einer Grenze, die Dauer einer Sitzung an der Hardware
+und die Zeit von VERLASSEN bis zu einem wirksamen Einschalten. Bei den Versuchen
+mit der Servoprogrammierung an einem Chaservo überstanden geschriebene Werte
+einen Versorgungszyklus. Die Persistenz bei KST-Servos und über wiederholte
+Zyklen ist nicht gemessen.
 
 ## Zwei Servos auf einer Ruderfläche abgleichen
 
@@ -1206,11 +1207,11 @@ Servo-Schiene und das Netzteil der PD mini, liest der Lauf stattdessen den
 INA3221-Kanal, der das Ziel des Testers überwacht, in 50-ms-Fenstern: siehe
 [Der Strommesser des Laufs](#der-strommesser-des-laufs).
 
-Starte den Test mit 2s HALTEN: ARM + START in der Fußleiste von TEST auf
-SERVO: Bei SAFE schaltet das Halten PORT-PWM ein, wo der Port es braucht,
-fordert ARM an, wartet bis zu 500ms auf ARMED und startet den Lauf mit den
-Einstellungen, die es beim Auslösen gelesen hat. Jedes Ende eines Laufs,
-BESTANDEN eingeschlossen, schaltet den Prüfstand auf SAFE. Die
+Starte den Test mit 2s HALTEN: SERVO EIN + START in der Fußleiste von TEST auf
+SERVO: Bei SERVO AUS schaltet das Halten PORT-PWM ein, wo der Port es braucht,
+fordert das Einschalten an, wartet bis zu 500ms auf SERVO EIN und startet den
+Lauf mit den Einstellungen, die es beim Auslösen gelesen hat. Jedes Ende eines
+Laufs, BESTANDEN eingeschlossen, schaltet SERVO aus. Die
 [Bildschirmbeschreibung](Screens-bench-de.md#servo) erklärt die Bedienung und
 die Karte BEREIT. Der Ablauf ist in `shared/servo/servo_test.c` implementiert;
 die unten genannten Konstanten stehen in `servo_test.h`.
@@ -1242,9 +1243,9 @@ PULS MITTE, ohne Trim. Mit den Vorgaben (BEREICH 80%, WEG +/-90 Grad,
 PULS MIN 1000us, MAX 2000us) sind das 1100 und 1900us. KURVE und TEMPO
 gelten nur für SWEEP.
 
-Auch nach einem vollständig abgeschlossenen Lauf wird der Ausgang
-ausgeschaltet, und der Prüfstand schaltet auf SAFE. Die Hornanzeige und
-SOLL-PULSBREITE behalten die zuletzt vom Lauf angeforderte Stellung.
+Auch nach einem vollständig abgeschlossenen Lauf werden der Ausgang und SERVO
+ausgeschaltet. Die Hornanzeige und SOLL-PULSBREITE behalten die zuletzt vom Lauf
+angeforderte Stellung.
 
 Die ersten beiden Bewegungen jeder Stufe gehen von der Mitte zum unteren
 und dann zum oberen Ende. Sie messen den Haltestrom an beiden Enden und
@@ -1534,16 +1535,16 @@ bis 0,342A.
 
 ### Der Ausgangsencoder
 
-Ein magnetischer Winkelsensor AS5600 auf der Ausgangswelle des Servos, in
-SETUP, SENSORS unter AS5600 eingestellt (Standard AUS) und vom IOmcu
-gelesen ([Link](Link-de.md), SENSE-Register 26 bis 31), fügt einem Lauf den
-Winkel des Horns hinzu. Die aus dem Strom ermittelten Ergebnisse bleiben unverändert. Der
+Ein magnetischer Winkelsensor AS5600 auf der Ausgangswelle des Servos, in SETUP,
+SENSORS unter AS5600 eingestellt (Standard AUS) und vom IOmcu gelesen
+([Link](Link-de.md), SENSE-Register 26 bis 31), fügt einem Lauf den Winkel des
+Horns hinzu. Die aus dem Strom ermittelten Ergebnisse bleiben unverändert. Der
 Winkel geht nicht in das Urteil ein und hat keinen Grenzwert. Ist AS5600
-ausgeschaltet, verhalten sich Lauf, CSV und Bericht wie ohne den Sensor.
-Der IOmcu übernimmt die SENSE-Einstellungen nur in SAFE. Ein Lauf nutzt
-den Winkel erst, wenn der IOmcu AS5600 als eingeschaltet bestätigt hat.
-Schaltest du AS5600 in ARMED ein, fehlen deshalb die Winkelspalten,
-bis die Einstellung in SAFE übernommen wurde.
+ausgeschaltet, verhalten sich Lauf, CSV und Bericht wie ohne den Sensor. Der
+IOmcu übernimmt die SENSE-Einstellungen nur bei SERVO und MOTOR AUS. Ein Lauf
+nutzt den Winkel erst, wenn der IOmcu AS5600 als eingeschaltet bestätigt hat.
+Schaltest du AS5600 bei SERVO oder MOTOR EIN ein, fehlen deshalb die
+Winkelspalten, bis die Einstellung nach dem Ausschalten übernommen wurde.
 
 Der Winkel ist der 12-Bit-Zählerstand des Sensors minus der Mitte (AS5600-Mitte
 oder SENSOR-MITTE in den OPTIONEN von LIVE und RUDER oder die Zeile NULLPUNKT
@@ -1606,7 +1607,7 @@ hatte (ein als ungültig markierter Messwert oder einer, der auf Messwerte
 folgt, die nach einem Stillstand der Anzeige von 320ms oder mehr auf dem Weg
 zum Bildschirm verloren gingen, löscht den Winkelverlauf), wenn
 sie keinen Startwinkel hat und wenn der Lauf aus einem anderen Grund als dem
-Abschluss endet (STOP, Wechsel auf SAFE, Linkverlust, Versorgungsfehler, Blockade),
+Abschluss endet (STOP, Ausschalten, Linkverlust, Versorgungsfehler, Blockade),
 bevor sie sich beruhigt hat: ihr Fenster wurde abgeschnitten, und die
 Ergebnisse aus dem Strom zählen so eine Bewegung auch nicht. Eine Bewegung,
 die sich vor der Lücke oder dem Abbruch beruhigt hatte, behält ihr Ergebnis.
@@ -1661,23 +1662,23 @@ eine solche Lücke (Konstanten in
 | länger als 300ms | endet im ersten Durchlauf nach 300ms, oder mit dem Messwert, der eine Lücke von 301ms beendet: `AS5600 antwortet nicht` |
 | Beginn weniger als 10.000ms nach dem Beginn der Lücke davor, 9999ms eingeschlossen | endet mit ihrem Beginn: `AS5600 2x in 10s ausgefallen` |
 
-Beide Abbruchgründe gelten als Fehler: Der Ausgang wird ausgeschaltet
-und der Prüfstand auf SAFE gesetzt. Eine Lücke beginnt
-mit der Abfrage der Control-Task, die den Baustein nicht antwortend findet
-(das SENSE-Lesen alle 40ms), und endet mit dem ersten Lesen eines
-antwortenden Bausteins, mit Winkel oder mit "kein Magnet". Ein Lauf, der
-startet, während der Baustein nicht antwortet, läuft
-[ohne Winkel](#eine-stumme-winkelquelle) und hat keine Lücken. Ein
-Messwert ohne Magnet ist keine Lücke: der Baustein antwortet. Eine
-übergelaufene Warteschlange zum Bildschirm (oben) ist auch keine: am IOmcu
-fehlte kein Lesen des Bausteins. Der Bericht hat die Zeile `AS5600-Aussetzer:
-N, längster Mms. ...`, wenn N größer als 0 ist, und die Spalte
-`angle gap (ms)` der CSV die Länge jeder Lücke, durch die der Lauf fuhr. Ein
-Lauf ohne AS5600 in Gebrauch hat keine Lücken. Das Band sagt `Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`,
-wenn der Baustein verstummt, und nimmt die Zeile mit dem ersten
-Lesen zurück, das ihn antwortend findet: ein Baustein, den seine Kontakte
-beim Einstecken noch einmal verlieren, hinterlässt kein "antwortet nicht"
-über einem Encoder, der antwortet.
+Beide Abbruchgründe gelten als Fehler: Der Ausgang und SERVO werden
+ausgeschaltet. Eine Lücke beginnt mit der Abfrage der Control-Task, die den
+Baustein nicht antwortend findet (das SENSE-Lesen alle 40ms), und endet mit dem
+ersten Lesen eines antwortenden Bausteins, mit Winkel oder mit "kein Magnet".
+Ein Lauf, der startet, während der Baustein nicht antwortet, läuft [ohne
+Winkel](#eine-stumme-winkelquelle) und hat keine Lücken. Ein Messwert ohne
+Magnet ist keine Lücke: der Baustein antwortet. Eine übergelaufene Warteschlange
+zum Bildschirm (oben) ist auch keine: am IOmcu fehlte kein Lesen des Bausteins.
+Der Bericht hat die Zeile `AS5600-Aussetzer: N, längster Mms. ...`, wenn N
+größer als 0 ist, und die Spalte `angle gap (ms)` der CSV die Länge jeder Lücke,
+durch die der Lauf fuhr. Ein Lauf ohne AS5600 in Gebrauch hat keine Lücken. Das
+Band sagt
+`Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`,
+wenn der Baustein verstummt, und nimmt die Zeile mit dem ersten Lesen zurück,
+das ihn antwortend findet: ein Baustein, den seine Kontakte beim Einstecken noch
+einmal verlieren, hinterlässt kein "antwortet nicht" über einem Encoder, der
+antwortet.
 
 Diese Toleranzzeit gilt nur für die Winkelmessung. Ein Messwert, von dem ein Schutz abhängt,
 beendet einen Lauf bei seinem ersten Ausfall: die Fenster des INA3221
@@ -1716,12 +1717,12 @@ LIVE setzt ([Das Winkelmodul als Winkelquelle](#das-winkelmodul-als-winkelquelle
 Einstellung ist die zweite Zeile unter SETUP > WIRELESS > IMU, auch bei
 ausgeschalteter IMU gezeigt, und steht in der Liste WINKELQUELLE.
 
-Die Liste WINKELQUELLE öffnet sich über der linken Spalte, von der Zeile
-WINKEL der Karte BEREIT auf RUDER, RUDER AUTO, TEST und LIMIT RUN und
-von der Zeile WINKELQUELLE der OPTIONEN von RUDER und RUDER AUTO, nur bei SAFE: ARMED, ein angefordertes ARM,
-ein Lauf oder ein gehaltener Druck verweigern sie, und ein Prüfstand, der
-SAFE verlässt, schließt sie. Der Code ist `shared/ui/servo_run/servo_angle_pick.c`.
-Ihre Einträge, von oben, höchstens 10:
+Die Liste WINKELQUELLE öffnet sich über der linken Spalte, von der Zeile WINKEL
+der Karte BEREIT auf RUDER, RUDER AUTO, TEST und LIMIT RUN und von der Zeile
+WINKELQUELLE der OPTIONEN von RUDER und RUDER AUTO, nur bei SERVO und MOTOR AUS:
+SERVO oder MOTOR EIN, ein angefordertes Einschalten, ein Lauf oder ein
+gehaltener Druck verweigern sie, und ein Einschalten schließt sie. Der Code ist
+`shared/ui/servo_run/servo_angle_pick.c`. Ihre Einträge, von oben, höchstens 10:
 
 | Eintrag | Was ein Tippen tut |
 | --- | --- |
@@ -1862,10 +1863,11 @@ Achse setzt den Modul-Filter neu, sodass kein Winkel der steilen Strecke
 einen Lauf erreicht. Die Verbindung des
 Moduls ist nicht authentifiziert, wie die der IMU ([Signaturen der Releases](ReleaseSignatures-de.md)).
 
-Die BEREIT-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
-Moduls, den ersten, der zutrifft (`shared/ui/servo_run/servo_angle_node.c`). Rot
-verweigert ARM + START; gelb verweigert nichts. RUDER hat kein ARM +
-START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein Dreieck.
+Die BEREIT-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des Moduls,
+den ersten, der zutrifft (`shared/ui/servo_run/servo_angle_node.c`). Rot
+verweigert SERVO EIN + START; gelb verweigert nichts. RUDER hat kein SERVO EIN +
+START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein
+Dreieck.
 
 | Zustand, Kurzform | RUDER AUTO | TEST, LIMIT RUN | RUDER |
 | --- | --- | --- | --- |
@@ -1884,8 +1886,7 @@ wie die Abbruchtabelle sie nennt.
 ### Was einen Lauf beendet
 
 Jeder Abbruch schaltet den Ausgang aus und schreibt trotzdem einen
-Bericht mit ABGEBROCHEN und dem Grund. Jedes Ende schaltet den Prüfstand
-auf SAFE. Der
+Bericht mit ABGEBROCHEN und dem Grund. Jedes Ende schaltet SERVO aus. Der
 Grund steht auch in der zweiten Zeile des Ergebniskastens auf LIVE und in
 der letzten Zeile der Karte AUTOMATISCHER TEST (`ZULETZT: ABGEBROCHEN -
 STOP`), die dann den Grund statt der Dateien nennt.
@@ -1902,27 +1903,27 @@ stummes Messgerät, behält ihre eigenen Wörter. Die Kennzahl des Grundes
 ([Kennzahlen](#kennzahlen-der-gründe)) bleibt die dessen, was der Lauf sah,
 102 bei verlorenem Link. Firmware 0.24.0 und älter nennt keinen Ort.
 
-Diese
-Enden sind Fehler: ein Netzteil, das
-nicht antwortet oder abgeschaltet hat, kein neuer Messwert, ein Ausgang, der
-nicht anging, ein nicht bestätigter Sollwert, eine Stufe über der Grenze,
-Blockierschwelle, Konstantstrom, jeder Grund des INA3221 und beide Gründe
-jeder Winkelquelle, des AS5600, der IMU und des Moduls
-([Sicherheit, Fehler](Safety-de.md#fehler)). Auf SAFE schalten auch
-STOP, das Verlassen der Seite, das Berühren der Bedienelemente, das Ändern
-der Einstellungen, AUSGANG AUS und verlorene Touch-Ereignisse. Eine vom Lauf angeforderte, aber vom Panel noch nicht gesendete Stufe, wenn der Prüfstand auf SAFE schaltet oder
-stoppt, wird nicht gesendet. Nach dem Lauf bleiben die Hornanzeige und SOLL-PULSBREITE auf der zuletzt vom Lauf
+Diese Enden sind Fehler: ein Netzteil, das nicht antwortet oder abgeschaltet
+hat, kein neuer Messwert, ein Ausgang, der nicht anging, ein nicht bestätigter
+Sollwert, eine Stufe über der Grenze, Blockierschwelle, Konstantstrom, jeder
+Grund des INA3221 und beide Gründe jeder Winkelquelle, des AS5600, der IMU und
+des Moduls ([Sicherheit, Fehler](Safety-de.md#fehler)). Ausgeschaltet wird auch
+durch STOP, das Verlassen der Seite, das Berühren der Bedienelemente, das Ändern
+der Einstellungen, NETZTEIL AUS und verlorene Touch-Ereignisse. Eine vom Lauf
+angeforderte, aber vom Panel noch nicht gesendete Stufe, wenn SERVO
+ausgeschaltet wird oder der Prüfstand stoppt, wird nicht gesendet. Nach dem Lauf
+bleiben die Hornanzeige und SOLL-PULSBREITE auf der zuletzt vom Lauf
 angeforderten Stellung. Nach dem Lauf werden die vorherigen Sollwerte von SUPPLY
-wiederhergestellt, unabhängig von der geöffneten Seite. Das geschieht
-erst, wenn der Ausschaltbefehl des Laufs gesendet wurde, eine spätere
-Messung den Ausgang als ausgeschaltet bestätigt, kein Einschaltbefehl
-unterwegs ist und AUSGANG EIN weder auf SERVO noch auf SUPPLY gehalten
-wird. Sollwerte, die du nach dem Lauf geändert hast, bleiben erhalten.
+wiederhergestellt, unabhängig von der geöffneten Seite. Das geschieht erst, wenn
+der Ausschaltbefehl des Laufs gesendet wurde, eine spätere Messung den Ausgang
+als ausgeschaltet bestätigt, kein Einschaltbefehl unterwegs ist und NETZTEIL EIN
+weder auf SERVO noch auf SUPPLY gehalten wird. Sollwerte, die du nach dem Lauf
+geändert hast, bleiben erhalten.
 
 | Grund im Bericht | Ursache |
 | --- | --- |
 | `STOP` | STOP in der Leiste |
-| `Prüfstand SAFE` | DISARM oder alles andere, was den Prüfstand auf SAFE geschaltet hat |
+| `SERVO ausgeschaltet` | SERVO AUS oder alles andere, was SERVO ausgeschaltet hat |
 | `Verbindung verloren` | die Verbindung zum IOmcu ging während des Laufs verloren |
 | `Seite SERVO verlassen` | eine andere Seite wurde geöffnet |
 | `vom Bediener gestoppt` | TEST BEENDEN, ein Finger auf der Skala, ZENTRIEREN, SWEEP, FREIGEBEN, ein Tippen auf einen Sollwert, ein Programmierer, geöffnet aus dem Hub |
@@ -1930,7 +1931,7 @@ wird. Sollwerte, die du nach dem Lauf geändert hast, bleiben erhalten.
 | `Touch-Ereignisse verloren` | zwischen zwei Frames gingen Ereignisse verloren |
 | `Netzteil antwortet nicht` | ein Messwert als nicht antwortend markiert |
 | `Netzteil abgeschaltet` | der Ausgang ging durch eine Abschaltschwelle aus |
-| `Netzteilausgang abgeschaltet` | der Ausgang ging anders aus, AUSGANG AUS eingeschlossen |
+| `Netzteilausgang abgeschaltet` | der Ausgang ging anders aus, NETZTEIL AUS eingeschlossen |
 | `seit 1.5s kein Messwert` | `SERVO_TEST_STALE_MS` |
 | `Netzteilausgang blieb aus` | 3000ms nach dem ON nicht an |
 | `Sollwert 3s nicht bestätigt` | das Netzteil hat die Spannung einer Stufe nicht übernommen |
@@ -2009,7 +2010,7 @@ nennt `TESTAUFZEICHNUNGEN AUS`. Die Karte BEREIT von TEST zeigt sie in
 ihrer Zeile LOG, `EIN`, oder `AUS` hinter einem Strich; ein Tippen dort schaltet und
 speichert sie wie SETUP > SD CARD und wird abgelehnt, solange ein Lauf
 oder seine Startschritte laufen. Ein Lauf ist eine CSV: das eigene
-Laufaufzeichnung des Prüfstands in ARMED schreibt keine Zeile, solange ein Lauf
+Laufaufzeichnung des Prüfstands bei SERVO EIN schreibt keine Zeile, solange ein Lauf
 läuft. Seine Zeitspalte springt über den Lauf, und seine Zeilen beginnen
 wieder, wenn der Lauf endet. Eine Nummer, die nur ein
 `ATESTnnn.TXT` trägt, dessen CSV am Computer gelöscht wurde, ist trotzdem
@@ -2203,69 +2204,67 @@ liegt, ob das 50-ms-Mittel die Bewegungen eines Servos zeigt, die der PD mini
 nicht zeigt, was der Kanal mit einem Servo am Anschlag liest, und die
 Konstantstrom-Regel an einem PD mini.
 
-## Die befohlene Stellung folgt dem Zustand ARMED
+## Die befohlene Stellung folgt SERVO EIN
 
-Die auf SERVO angezeigte Sollposition ändert sich nur in ARMED, wenn
+Die auf SERVO angezeigte Sollposition ändert sich nur bei SERVO EIN, wenn
 die Ausgänge den Steuerbefehlen folgen.
 
 | Prüfstand | Befohlene Stellung |
 | --- | --- |
-| SAFE | die zuletzt gefahrene Stellung; Zifferblatt, Drehknopf, ZENTRIEREN und SWEEP werden abgelehnt, und nichts wird gesendet |
-| beim ARM | die Ruhelage der Ruderfläche: die Mitte zwischen den Endpunkten des Kanals, ohne TRIMMUNG |
-| ARMED | was Zifferblatt, Knopf, ZENTRIEREN, ein Sweep oder ein Lauf befehlen |
+| SERVO AUS | die zuletzt gefahrene Stellung; Zifferblatt, Drehknopf, ZENTRIEREN und SWEEP werden abgelehnt, und nichts wird gesendet |
+| beim Einschalten | die Ruhelage der Ruderfläche: die Mitte zwischen den Endpunkten des Kanals, ohne TRIMMUNG |
+| SERVO EIN | was Zifferblatt, Knopf, ZENTRIEREN, ein Sweep oder ein Lauf befehlen |
 
-| TYP | Endpunkte | Wert beim ARM |
+| TYP | Endpunkte | Wert beim Einschalten |
 | --- | --- | ---: |
 | STANDARD PWM | 1000 bis 2000us | 1500us |
 | NARROW 760 | 660 bis 860us | 760us |
 | WIDE | 800 bis 2200us | 1500us |
 | HELI CYCLIC | 820 bis 2220us | 1520us |
 
-Die Ruhelage wird durch `outputs_role_rest()` in
-`shared/outputs/outputs.c` bestimmt. Diesen Wert gibt der IOmcu in ARMED
-auf einem Kanal ohne aktiven Steuerbefehl aus, umgerechnet auf den
-Pulsbereich der Bildschirmbefehle. Dieser Bereich ist auf PULS MITTE zentriert; ein PULS MITTE abseits
-der Mitte zwischen PULS MIN und MAX ist also der Wert beim ARM. TRIMMUNG verändert die angeforderten Stellungen, lässt die Ruhelage
-aber unverändert. Mit TRIMMUNG +20 werden beim Wechsel zu ARMED 1500us
-angezeigt; ein Befehl für 0deg entspricht dagegen 1520us.
+Die Ruhelage wird durch `outputs_role_rest()` in `shared/outputs/outputs.c`
+bestimmt. Diesen Wert gibt der IOmcu bei SERVO EIN auf einem Kanal ohne aktiven
+Steuerbefehl aus, umgerechnet auf den Pulsbereich der Bildschirmbefehle. Dieser
+Bereich ist auf PULS MITTE zentriert; ein PULS MITTE abseits der Mitte zwischen
+PULS MIN und MAX ist also der Wert beim Einschalten. TRIMMUNG verändert die
+angeforderten Stellungen, lässt die Ruhelage aber unverändert. Mit TRIMMUNG +20
+werden beim Einschalten 1500us angezeigt; ein Befehl für 0deg entspricht dagegen
+1520us.
 
-Ein Sweep endet beim Wechsel auf SAFE, und seine zuletzt gezeichnete Stellung
-bleibt auf dem Bildschirm; keine seiner Stellungen wird nach dem Wechsel auf SAFE
-gesendet. Die Bedienelemente im Einzelnen:
-[Bildschirme](Screens-bench-de.md#servo).
+Ein Sweep endet beim Ausschalten, und seine zuletzt gezeichnete Stellung bleibt
+auf dem Bildschirm; keine seiner Stellungen wird nach dem Ausschalten gesendet.
+Die Bedienelemente im Einzelnen: [Bildschirme](Screens-bench-de.md#servo).
 
-Das Panel zentriert die Ruderflächen, bevor es
-auf ARMED schaltet, und der Bildschirm zeigt die Ruhelage, wenn der Prüfstand
-ARMED meldet; die Zeit zwischen beidem ist auf einem Prüfstand nicht
-gemessen.
+Das Panel zentriert die Ruderflächen, bevor es SERVO einschaltet, und der
+Bildschirm zeigt die Ruhelage, wenn der Prüfstand SERVO EIN meldet; die Zeit
+zwischen beidem ist auf einem Prüfstand nicht gemessen.
 
-## ARM schaltet die Versorgung auf LIVE, SWEEP und RUDER
+## SERVO EIN schaltet die Versorgung auf LIVE, SWEEP und RUDER
 
-LIVE, SWEEP und RUDER zeigen Zeilen von BEREIT an der Stelle der
-Ausgangskarte: PORT, VERSORGUNG und ARM, auf LIVE dazu NULLPUNKT und auf
-RUDER WINKEL und NULLPUNKT zwischen PORT und VERSORGUNG
-([Bildschirme](Screens-bench-de.md#servo)).
-Die Zeilen sind `shared/ui/servo_run/servo_drive_ready.c`. Ein Tippen auf die Zeile
-WINKEL von RUDER öffnet bei SAFE die [Liste WINKELQUELLE](#winkelquelle),
-mit Messwert oder ohne. Das 2s-Halten von ARM
-schaltet ein, was das Servo braucht und aus ist, und schaltet dann auf
-ARMED, mit den Schritten 1 bis 4 der [Startfolge](#auto-endpoints):
+LIVE, SWEEP und RUDER zeigen Zeilen von BEREIT an der Stelle der Ausgangskarte:
+PORT, VERSORGUNG und SIGNAL, auf LIVE dazu NULLPUNKT und auf RUDER WINKEL und
+NULLPUNKT zwischen PORT und VERSORGUNG
+([Bildschirme](Screens-bench-de.md#servo)). Die Zeilen sind
+`shared/ui/servo_run/servo_drive_ready.c`. Ein Tippen auf die Zeile WINKEL von
+RUDER öffnet bei SERVO AUS die [Liste WINKELQUELLE](#winkelquelle), mit Messwert
+oder ohne. Das 2s-Halten von SERVO EIN schaltet ein, was das Servo braucht und
+aus ist, und dann die Pulse, mit den Schritten 1 bis 4 der
+[Startfolge](#auto-endpoints):
 
-| Teil | ARM schaltet es ein, wenn | ARM lässt es aus, wenn |
+| Teil | SERVO EIN schaltet es ein, wenn | SERVO EIN lässt es aus, wenn |
 | --- | --- | --- |
 | PORT-PWM | das Ziel ein PROG PORT ist und die Option AUS steht | ein Programmierport den Port hält |
 | PROG 5V | der Programmierport des rbmod-Carriers das Ziel ist | ein Programmierport die 5V hält oder die 5V nicht ausgelesen sind: die Zeile ist rot |
-| Ausgang des PD mini | ein PD mini antwortet und das Servo speist | sein Sollwert über 6.0V liegt: nur die HV-Warnung von AUSGANG EIN schaltet ihn dann ein, und die rote Zeile VERSORGUNG öffnet diese Warnung beim Tippen. Ein INA3221 misst die Schiene bei PD mini aus mit 3.0V oder mehr: die Schiene ist fremd gespeist. Ein Programmierport hält den PD mini |
+| Ausgang des PD mini | ein PD mini antwortet und das Servo speist | sein Sollwert über 6.0V liegt: nur die HV-Warnung von NETZTEIL EIN schaltet ihn dann ein, und die rote Zeile VERSORGUNG öffnet diese Warnung beim Tippen. Ein INA3221 misst die Schiene bei PD mini aus mit 3.0V oder mehr: die Schiene ist fremd gespeist. Ein Programmierport hält den PD mini |
 
-Ist jeder Teil schon an, schaltet das Halten sofort auf ARMED. Ein
-gescheiterter Schritt nennt sich im Alarmband und schaltet alle Ausgänge
-aus. Auf diesen Bildschirmen schalten DISARM, STOP, ein Fehler und eine
-verlorene Verbindung den Prüfstand auf SAFE und PROG 5V und den Ausgang
-des PD mini aus. Ein Verlassen schaltet auf SAFE und den PD mini aus; PROG
-5V bleibt zwischen den SERVO-Bildschirmen an und schaltet aus, wenn SERVO
-verlassen wird.
+Ist jeder Teil schon an, schaltet das Halten die Pulse sofort ein. Ein
+gescheiterter Schritt nennt sich im Alarmband und schaltet alle Ausgänge aus.
+Auf diesen Bildschirmen schalten SERVO AUS, STOP, ein Fehler und eine verlorene
+Verbindung die Pulse, PROG 5V und den Ausgang des PD mini aus. Ein Verlassen
+schaltet die Pulse und den PD mini aus; PROG 5V bleibt zwischen den
+SERVO-Bildschirmen an und schaltet aus, wenn SERVO verlassen wird.
 
-Ohne INA3221-Fenster auf der Schiene misst sie nichts: ARM schaltet den PD
+Ohne INA3221-Fenster auf der Schiene misst sie nichts: SERVO EIN schaltet den PD
 mini auch neben einer Schiene ein, die ein anderes Netzteil speist.
 
 Eine Zeile, deren Text länger als ihre 20 Zellen ist, zeigt die Kurzform
@@ -2278,7 +2277,7 @@ Alarmband:
 | PD MINI | `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`, dasselbe für die ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
 | WINKEL | `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | `KEIN MESSWERT` |
 | NULLPUNKT | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` | `NICHT GESETZT` |
-| ARM | `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`, der Pin der ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
+| SIGNAL | `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`, der Pin der ESC-Programmierung | `SERVOPROGRAMMIERUNG`, `ESC-PROGRAMMIERUNG` |
 | PORT | `PINS NICHT AUSGELESEN`, 21 Zellen | `NICHT AUSGELESEN` |
 
 ### SET V, SET A und die Grafik
@@ -2289,7 +2288,7 @@ die Sollwerte des PD mini und die Grafik der Versorgung
 
 | Teil | Tut | Grenzen |
 | --- | --- | --- |
-| SET V, SET A | Tippen öffnet das Tastenfeld SPANNUNG oder STROMBEGRENZUNG von SUPPLY; OK setzt den Wert auf SUPPLY | die Grenzen von SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Bei eingeschaltetem Ausgang und OPTIONEN, RÜCKFRAGE IM BETRIEB, Rückfrage Tastenfeld EIN erst die Rückfrage von SUPPLY, bei ARMED wie bei SAFE. Eine Spannung über 6.0V: erst das 2s-Halten der HV-Warnung. Abgewiesen, der Grund im Alarmband, solange ein Programmierport den PD mini hält |
+| SET V, SET A | Tippen öffnet das Tastenfeld SPANNUNG oder STROMBEGRENZUNG von SUPPLY; OK setzt den Wert auf SUPPLY | die Grenzen von SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Bei eingeschaltetem Ausgang und OPTIONEN, RÜCKFRAGE IM BETRIEB, Rückfrage Tastenfeld EIN erst die Rückfrage von SUPPLY, bei SERVO EIN wie bei SERVO AUS. Eine Spannung über 6.0V: erst das 2s-Halten der HV-Warnung. Abgewiesen, der Grund im Alarmband, solange ein Programmierport den PD mini hält |
 | Grafik | Spannung, Strom und Leistung dessen, was das Servo speist, die letzten 9.0s, 180 x 48px, unter einer Legende `5.02V  0.120A  0.60W` | die Grafik, die jeder Funktionsbildschirm zeigt ([Bildschirme](Screens-bench-de.md#servo)): KST und HITEC unter den Zeilen von BEREIT, TEST unter den Grenzen von SUPPLY, LIMIT RUN unter seinen Zustandszeilen, RUDER AUTO rechts von NULLPUNKT und MAX LÖSCHEN |
 
 Am Programmierport des rbmod-Carriers läuft das Servo an den festen PROG
@@ -2298,8 +2297,8 @@ und nimmt kein Tippen an. Grafik und Schienenzeile lesen den
 INA3221-Kanal, der die PROG 5V überwacht (0x40 CH3 des Carriers), ein
 Punkt je 50ms-Fenster. Ohne Fenster dieses Kanals zeigt die
 Schienenzeile `PROG 5V KEIN MESSWERT` und `--V  --A`, die Grafik nimmt
-keinen Punkt, und die Werte des PD mini stehen nie dafür. AUSGANG EIN bleibt bei
-SUPPLY: auf diesen Bildschirmen schaltet das 2s-Halten von ARM die
+keinen Punkt, und die Werte des PD mini stehen nie dafür. NETZTEIL EIN bleibt bei
+SUPPLY: auf diesen Bildschirmen schaltet das 2s-Halten von SERVO EIN die
 Versorgung ein.
 
 ## Ruderausschlag
@@ -2364,30 +2363,28 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
   Zahlen bleiben, wie sie sind. Ohne Messwert liegt das Ruder gedimmt auf
   der Neutrallinie. Die Zeichnung steht in `shared/ui/servo_run/servo_rudder_flap.c`.
 - 1000us und 2000us befehlen diese Pulse als Winkel des eingestellten Typs,
-  begrenzt auf WEG und den Pulsbereich des Typs; ZENTRIEREN befiehlt PULS
-  MITTE plus TRIMMUNG. Alle drei und der Drehknopf wirken nur, solange der
-  Prüfstand ARMED ist. Die Taste PORT und die Zeile PORT der Karte BEREIT
-  nennen den Pin, den sie ansteuern.
-- -10us und +10us verschieben den Sollpuls um 10us (`RUD_STEP_US`) vom
-  Sollpuls aus, etwa 0,9° bei einem Servo mit 11us je Grad. Bei TEMPO
-  unter 100% kann der Sollpuls dem Horn vorauslaufen. Sie
-  stehen rechts von MAX LÖSCHEN, x 358 bis 433 und 443 bis 518, y 240 bis
-  288, je 75 x 48px, solange `Drehknopf` unter SETUP > PANEL AUS ist oder
-  der MT6701 an 0x06 seine letzte Abfrage nicht beantwortet hat; ein
-  antwortender Knopf blendet sie aus. Der MT6701 meldet über I2C keinen
-  Magnetstatus; ein Sensor, der ohne Magnet darüber antwortet, gilt als
-  antwortender Knopf: die Tasten bleiben ausgeblendet, `Drehknopf` AUS
-  holt sie zurück. Ein Druck macht einen Schritt; Halten
-  wiederholt nach 0,45s mit 8 Schritten je Sekunde und ab 2,25s mit 30, wie
-  die Tasten `-` und `+` der Programmierungen. Ein Halten endet an WEG
-  oder an PULS MIN oder MAX, je nachdem, was zuerst kommt. Bei einem Typ,
-  dessen Pulsbereich über 1000 bis 2000us hinausreicht, WIDE oder HELI
-  CYCLIC, liegt das jenseits des Pulses, den 1000us oder 2000us fahren:
-  -10us gehalten endet bei WEG 90 auf WIDE bei 800us. Nach dem Loslassen
-  bleibt der Puls stehen. Sie wirken nur bei ARMED und sind gezeichnet wie die Fahrtasten:
-  grün bei ARMED, grau bei SAFE. Die letzte Abfrage des Knopfs wird in jedem
-  Frame gelesen; eine verpasste Abfrage zeigt die Tasten, bis die nächste
-  antwortet, frühestens 100ms später.
+  begrenzt auf WEG und den Pulsbereich des Typs; ZENTRIEREN befiehlt PULS MITTE
+  plus TRIMMUNG. Alle drei und der Drehknopf wirken nur, solange SERVO EIN ist.
+  Die Taste PORT und die Zeile PORT der Karte BEREIT nennen den Pin, den sie
+  ansteuern.
+- -10us und +10us verschieben den Sollpuls um 10us (`RUD_STEP_US`) vom Sollpuls
+  aus, etwa 0,9° bei einem Servo mit 11us je Grad. Bei TEMPO unter 100% kann der
+  Sollpuls dem Horn vorauslaufen. Sie stehen rechts von MAX LÖSCHEN, x 358 bis
+  433 und 443 bis 518, y 240 bis 288, je 75 x 48px, solange `Drehknopf` unter
+  SETUP > PANEL AUS ist oder der MT6701 an 0x06 seine letzte Abfrage nicht
+  beantwortet hat; ein antwortender Knopf blendet sie aus. Der MT6701 meldet
+  über I2C keinen Magnetstatus; ein Sensor, der ohne Magnet darüber antwortet,
+  gilt als antwortender Knopf: die Tasten bleiben ausgeblendet, `Drehknopf` AUS
+  holt sie zurück. Ein Druck macht einen Schritt; Halten wiederholt nach 0,45s
+  mit 8 Schritten je Sekunde und ab 2,25s mit 30, wie die Tasten `-` und `+` der
+  Programmierungen. Ein Halten endet an WEG oder an PULS MIN oder MAX, je
+  nachdem, was zuerst kommt. Bei einem Typ, dessen Pulsbereich über 1000 bis
+  2000us hinausreicht, WIDE oder HELI CYCLIC, liegt das jenseits des Pulses, den
+  1000us oder 2000us fahren: -10us gehalten endet bei WEG 90 auf WIDE bei 800us.
+  Nach dem Loslassen bleibt der Puls stehen. Sie wirken nur bei SERVO EIN und
+  sind gezeichnet wie die Fahrtasten: grün bei SERVO EIN, grau bei SERVO AUS.
+  Die letzte Abfrage des Knopfs wird in jedem Frame gelesen; eine verpasste
+  Abfrage zeigt die Tasten, bis die nächste antwortet, frühestens 100ms später.
 
 | Messwert | Auflösung | Bereich |
 | --- | --- | --- |
@@ -2429,7 +2426,7 @@ authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetoo
 
 ### Ablauf
 
-![RUDER AUTO auf dem rbmod-Carrier, SAFE: PROG 5V, PORT-PWM und ARM mit Pfeil, das Halten angeboten](img/de/servo-rudder-auto-rbmod.png)
+![RUDER AUTO auf dem rbmod-Carrier, SERVO AUS: PROG 5V, PORT-PWM und SIGNAL mit Pfeil, das Halten angeboten](img/de/servo-rudder-auto-rbmod.png)
 
 - Die linke Karte hält die Anzeige, Soll bei 1000us und bei 2000us,
   RESERVE und TOLERANZ, NULLPUNKT und MAX LÖSCHEN, die Seitenansicht und
@@ -2501,7 +2498,7 @@ authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetoo
   MIN und MAX 1000 bis 2000us werden bei N 1500us und 10% zu 950 bis
   2050us; 900 bis 2000us werden zu 900 bis 2050us; bei N 1640us und 50%
   werden 1000 bis 2000us zu 680 bis 2180us. Die Änderung
-  tritt mit dem Ende des Laufs in Kraft, bei SAFE, und gilt für die
+  tritt mit dem Ende des Laufs in Kraft, bei SERVO AUS, und gilt für die
   Sitzung wie jede Änderung des Servoprofils: Das Profil steht nicht im
   NVS (nichtflüchtiger Speicher), ein Neustart setzt STANDARD PWM, 1000
   bis 2000us. Der Bericht nennt sie (`Prüfstandspulse: PULS MIN/MAX
@@ -2542,28 +2539,29 @@ authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetoo
   Zeile von BEREIT `1 FEHLT: TOLERANZ ANTIPPEN`. Keine
   Zeile von BEREIT ist dafür rot. Ein Soll von 1,0° gegen TOLERANZ 0,5°
   wird bei jeder RESERVE verweigert; TOLERANZ 0,4° startet.
-- Die Karte BEREIT an der Stelle der Ausgangskarte, 380 x 374px: eine
-  Zeile je Prüfung des Starts, je 30px, ein
-  [Zeichen](Screens-bench-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung und
-  der Zustand. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
-  Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN
-  GESPERRT` für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das
-  Alarmband und ein Tippen auf die Zeile nennen den ganzen Text. Die
-  Kurzformen sind eine Tabelle, `k_tags` in `shared/ui/servo_run/servo_ready_tag.c`, für
-  jede Karte BEREIT; `test_servo_ready_tags` und `test_servo_node_tags`
-  halten jeden Text, der eine Zeile erreichen kann, nach seiner Kurzform auf
-  20 Zellen, auf Englisch und Deutsch. Am Port eines Servo Moduls lässt die
-  Kurzform den Namen des Ports weg: `MODUL NICHT SAFE` für `MODUL S1: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Die Portzeile ist die der Taste PORT in 20
-  Zellen: `GPIO 13 PORT 1 PWM AUS` steht als `PROG-PORT 1 PWM AUS`, und
-  Ausgänge mit SERVO PWM nennen die Pins, die passen, und die Zahl der
-  übrigen. Die Zeile der Versorgung zeigt wie
-  beim Endlagenlauf: PD MINI `EIN 5.0V 2.00A` mit SET A von SUPPLY, wo ein PD
-  mini das Servo speist. Die Schienenzeile unter den Zeilen nennt das
-  Messgerät des Laufs mit Volt und Ampere.
+- Die Karte BEREIT an der Stelle der Ausgangskarte, 380 x 374px: eine Zeile je
+  Prüfung des Starts, je 30px, ein
+  [Zeichen](Screens-bench-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung
+  und der Zustand. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
+  Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN GESPERRT`
+  für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das Alarmband und ein
+  Tippen auf die Zeile nennen den ganzen Text. Die Kurzformen sind eine Tabelle,
+  `k_tags` in `shared/ui/servo_run/servo_ready_tag.c`, für jede Karte BEREIT;
+  `test_servo_ready_tags` und `test_servo_node_tags` halten jeden Text, der eine
+  Zeile erreichen kann, nach seiner Kurzform auf 20 Zellen, auf Englisch und
+  Deutsch. Am Port eines Servo Moduls lässt die Kurzform den Namen des Ports
+  weg: `MODULSIGNAL EIN` für
+  `MODUL S1: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS`. Die Portzeile ist
+  die der Taste PORT in 20 Zellen: `GPIO 13 PORT 1 PWM AUS` steht als
+  `PROG-PORT 1 PWM AUS`, und Ausgänge mit SERVO PWM nennen die Pins, die passen,
+  und die Zahl der übrigen. Die Zeile der Versorgung zeigt wie beim
+  Endlagenlauf: PD MINI `EIN 5.0V 2.00A` mit SET A von SUPPLY, wo ein PD mini
+  das Servo speist. Die Schienenzeile unter den Zeilen nennt das Messgerät des
+  Laufs mit Volt und Ampere.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf SERVO die Auswahl
   SERVO, KST/CHASERVO, HITEC D-SERIE und HITEC KLASSISCH über der linken
   Spalte; auf BEREICH das Servoprofil, die Liste des Hubs, mit PULS MIN im
-  Blick, nur bei SAFE; auf einen roten NULLPUNKT mit Messwert setzt es den
+  Blick, nur bei SERVO AUS; auf einen roten NULLPUNKT mit Messwert setzt es den
   Nullpunkt; auf WINKEL die [Liste WINKELQUELLE](#winkelquelle), rot oder
   nicht; auf ein rotes MESSGERÄT öffnet es SETUP > SENSORS an dem
   INA3221, dessen Kanal
@@ -2572,7 +2570,7 @@ authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetoo
   Einstellungen von SUPPLY bei AUSGANGSGRENZEN; auf ein grünes oder gelbes
   PD MINI das Tastenfeld von SET A. Ein Tippen auf eine andere rote oder
   graue Zeile nennt sie im Alarmband, `ZEILE: Grund`.
-- 2s HALTEN: ARM + START in der Mitte der Fußleiste, 328 x 48px, grün,
+- 2s HALTEN: SERVO EIN + START in der Mitte der Fußleiste, 328 x 48px, grün,
   solange keine Zeile rot ist. Es startet die Startfolge
   (`shared/servo/servo_start_seq.c`, gemeinsam mit dem Endlagenlauf und
   dem automatischen Test). Das Halten blendet von grün nach gelb über und
@@ -2617,46 +2615,49 @@ Haltens:
 
 | Schritt | Tut | Endet mit |
 | --- | --- | --- |
-| FAILSAFE LÖSEN | CLEAR an den IOmcu, wenn STATUS beim Halten FEHLER 01 und nicht FEHLER 10 zeigt: das Schreiben, das ARM vor dem Schalten auf ARMED macht, bei SAFE ([Arm-Latch](Safety-de.md#arm-latch)). Nur dann als Schritt 1 gezeigt | FEHLER 01 erlischt innerhalb von 500ms; noch gesetzt nach 500ms lässt den Schritt fehlschlagen |
+| FAILSAFE LÖSEN | CLEAR an den IOmcu, wenn STATUS beim Halten FEHLER 01 und nicht FEHLER 10 zeigt: das Schreiben, das jedes Einschalten zuerst macht, bei SERVO AUS ([Arm-Latch](Safety-de.md#arm-latch)). Nur dann als Schritt 1 gezeigt | FEHLER 01 erlischt innerhalb von 500ms; noch gesetzt nach 500ms lässt den Schritt fehlschlagen |
 | 1 PORT-PWM | PORT-PWM EIN, gespeichert, wenn das Ziel ein PROG-PORT ist und die Einstellung AUS | sofort |
-| 2 PROG 5V oder PD MINI | PROG 5V EIN am Port des rbmod-Carriers; AUSGANG EIN des PD mini, wo es das Servo speist, mit SET V und SET A von SUPPLY, SET V die 5,0V, die START gestellt hat | sofort |
-| 3 RÜCKMELDUNG | wartet, bis PROG 5V oder der Ausgang des PD mini EIN zurückmeldet, der Messwert des PD mini auf 5,0V, dann das PORT-PWM-Bit des IOmcu (das Panel setzt es nur bei SAFE; der Puls selbst läuft nur bei ARMED), dann auf ein INA3221-Messfenster, das nach beiden begann. Die Zeilen werden an diesem Fenster geprüft. Eine niedrige Schiene (`SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN`, `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN`) wird an jedem weiteren Fenster geprüft, bis die 1000ms um sind, da der Ausgang der Versorgung erst nach ihrer Rückmeldung EIN steigt; jede andere rote Zeile lässt den Schritt am ersten fehlschlagen | 1000ms ab Schritt 2 für alle drei; ein Teil ohne Rückmeldung lässt den Schritt fehlschlagen, ebenso eines, das erst nach den 1000ms zurückmeldet, oder eine Schiene, die nach 1000ms noch niedrig ist |
-| 4 ARM | ARM, wenn der Prüfstand SAFE ist | ARMED innerhalb von 500ms; ein ARMED, das erst nach den 500ms kommt, lässt den Schritt fehlschlagen |
+| 2 PROG 5V oder PD MINI | PROG 5V EIN am Port des rbmod-Carriers; der Ausgang des PD mini EIN, wo es das Servo speist, mit SET V und SET A von SUPPLY, SET V die 5,0V, die START gestellt hat | sofort |
+| 3 RÜCKMELDUNG | wartet, bis PROG 5V oder der Ausgang des PD mini EIN zurückmeldet, der Messwert des PD mini auf 5,0V, dann das PORT-PWM-Bit des IOmcu (das Panel setzt es nur bei SERVO AUS; der Puls selbst läuft nur bei SERVO EIN), dann auf ein INA3221-Messfenster, das nach beiden begann. Die Zeilen werden an diesem Fenster geprüft. Eine niedrige Schiene (`SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN`, `ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN`) wird an jedem weiteren Fenster geprüft, bis die 1000ms um sind, da der Ausgang der Versorgung erst nach ihrer Rückmeldung EIN steigt; jede andere rote Zeile lässt den Schritt am ersten fehlschlagen | 1000ms ab Schritt 2 für alle drei; ein Teil ohne Rückmeldung lässt den Schritt fehlschlagen, ebenso eines, das erst nach den 1000ms zurückmeldet, oder eine Schiene, die nach 1000ms noch niedrig ist |
+| 4 SIGNAL | Einschalten, wenn SERVO AUS ist | SERVO EIN innerhalb von 500ms; ein SERVO EIN, das erst nach den 500ms kommt, lässt den Schritt fehlschlagen |
 | 5 START | der Lauf startet über die Prüfung der Tabelle unten | sofort |
 
 Ein Teil, das schon EIN meldet, wird nicht erneut angefragt: ein von Hand
 eingerichteter Prüfstand durchläuft dieselben Schritte. Ein fehlgeschlagener
-Schritt nennt sich im Alarmband und in der ersten Zeile, `PROG 5V
-FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, `ARM FEHLGESCHLAGEN: NICHT
-ARMED IN 500ms`, `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH
-AUSGELÖST`, `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
-FEHLER 01 PROG 5V oder den PD mini abweist, `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
-wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
-unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen Fehler
-des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
-Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
-wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
-ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI, `PROG 5V
-FEHLGESCHLAGEN: ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN` für eine
-Schiene, die nach der Rückmeldung von 5V EIN die 1000ms der Rückmeldung lang niedrig bleibt; die Zeile
-PORT-PWM nennt PORT PWM; die Zeile ARM nennt ARM. Jeder Fehler fragt DISARM, PROG
-5V AUS und AUSGANG AUS des PD mini an: der Prüfstand endet SAFE mit allen
-Ausgängen aus. Ein Verlassen von RUDER AUTO während der Startfolge beendet
-sie wie jedes Verlassen: SAFE, und PROG 5V bleibt für einen anderen
-SERVO-Bildschirm an, bis SERVO verlassen wird. Während der Startfolge zeigt
-das Halten den Schritt in Gelb, ein Druck darauf stoppt sie, gleich was
-über dem Bildschirm offen ist; während des Laufs zeigt es LAUF BEENDEN in
-Rot, ein Druck beendet den Lauf sofort. Während der Startfolge nehmen die
-Zeilen der linken Karte, OPTIONEN, PORT und die Karte BEREIT keinen Druck
-an. Der Lauf startet mit den Einstellungen, wie sie beim Auslösen des
-Haltens standen. PORT-PWM bleibt nach einem Fehler EIN, und das Bit des
-IOmcu mit ihm: der Prüfstand endet SAFE, und der Port sendet bis zum
-nächsten ARM keinen Puls. Die 1000ms und 500ms sind Konstanten in
-`servo_start_seq.h`, auf dem Host bei 900ms und 1100ms und bei 400ms und
-600ms getestet (`test_servo_start_seq`). Auf dem Bildschirm startet ein bei
-800ms zurückgemeldetes PROG 5V den Lauf, eines bei 1100ms schlägt fehl
-(`test_servo_rauto_seq`): eine Rückmeldung bei 900ms lässt von den 1000ms
-zu wenig für das Bit des Ports und ein 50ms-Fenster danach.
+Schritt nennt sich im Alarmband und in der ersten Zeile,
+`PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`,
+`SIGNAL FEHLGESCHLAGEN: SERVO GING IN 500ms NICHT AN. HALTE NEU`,
+`FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH AUSGELÖST`,
+`Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
+sofort, wenn ein nach dem ON der Versorgung gelesenes FEHLER 01 PROG 5V oder den
+PD mini abweist,
+`Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+sofort, wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine
+Zeile, die unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen
+Fehler des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein
+Tippen auf das Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers
+geht, wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt
+ihres Teils: eine Versorgungszeile nennt PROG 5V oder PD MINI,
+`PROG 5V FEHLGESCHLAGEN: ZU WENIG ZUM PROGRAMMIEREN: STELLE 4.8V ODER MEHR EIN`
+für eine Schiene, die nach der Rückmeldung von 5V EIN die 1000ms der Rückmeldung
+lang niedrig bleibt; die Zeile PORT-PWM nennt PORT PWM; die Zeile SIGNAL nennt
+SIGNAL. Jeder Fehler fragt SERVO AUS, PROG 5V AUS und den Ausgang des PD mini
+AUS an: am Ende sind SERVO und alle Ausgänge aus. Ein Verlassen von RUDER AUTO
+während der Startfolge beendet sie wie jedes Verlassen: SERVO AUS, und PROG 5V
+bleibt für einen anderen SERVO-Bildschirm an, bis SERVO verlassen wird. Während
+der Startfolge zeigt das Halten den Schritt in Gelb, ein Druck darauf stoppt
+sie, gleich was über dem Bildschirm offen ist; während des Laufs zeigt es LAUF
+BEENDEN in Rot, ein Druck beendet den Lauf sofort. Während der Startfolge nehmen
+die Zeilen der linken Karte, OPTIONEN, PORT und die Karte BEREIT keinen Druck
+an. Der Lauf startet mit den Einstellungen, wie sie beim Auslösen des Haltens
+standen. PORT-PWM bleibt nach einem Fehler EIN, und das Bit des IOmcu mit ihm:
+SERVO ist danach AUS, und der Port sendet bis zum nächsten Einschalten keinen
+Puls. Die 1000ms und 500ms sind Konstanten in `servo_start_seq.h`, auf dem Host
+bei 900ms und 1100ms und bei 400ms und 600ms getestet (`test_servo_start_seq`).
+Auf dem Bildschirm startet ein bei 800ms zurückgemeldetes PROG 5V den Lauf,
+eines bei 1100ms schlägt fehl (`test_servo_rauto_seq`): eine Rückmeldung bei
+900ms lässt von den 1000ms zu wenig für das Bit des Ports und ein 50ms-Fenster
+danach.
 
 Die Zeilen sind die Prüfungen des Starts, `rauto_blocked()`
 (`shared/ui/servo_run/servo_rudder_auto_ready.c`), in deren Reihenfolge; jeder Text
@@ -2668,8 +2669,8 @@ Halten grau, solange:
 | PORT | PORT die Ausgänge des Prüfstands sind oder der Ausgang sonst nicht der Programmierport ist | `AUTO PROGRAMMIERT EIN SERVO AM PROG-PORT`. Vor dem Messgerät genannt: auf dem rbmod-Carrier überwacht kein Kanal die Ausgänge, bis einer als SERVO PWM zugeordnet ist | `KEIN PROG-PORT` |
 | MESSGERÄT | das Messgerät nicht für den Servostrom eingerichtet, nicht erreichbar oder ohne Messfenster ist | die Zeile des Endlagenlaufs | die Kurzform des Endlagenlaufs |
 | PROGRAMMER | eine Sitzung eines Programmierers den Port hält oder der Programmierer nicht im PWM-Modus ist | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST`, `EINE PROGRAMMIERUNG HÄLT DEN PORT: VERLASSE SIE ERST` | `SERVOPROGRAMMIERUNG`, `NICHT IM PWM-MODUS` |
-| PROG 5V, PD MINI, VERSORGUNG | ARMED mit PROG 5V aus, ein Port hält es; eine Schiene unter 4.8V ohne PD mini; kein PD mini und kein PROG 5V, um die Versorgung eines KST/Chaservo- oder klassischen Hitec-Servos aus- und einzuschalten; ein erlaubter Bereich von SUPPLY ohne die 5.0V des Laufs | die Zeile des Endlagenlaufs; `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` für den Bereich, wobei ein Tippen auf die Zeile die Einstellungen von SUPPLY bei AUSGANGSGRENZEN öffnet. START stellt das PD mini auf 5.0V ([Die 5,0V des Laufs](#die-50v-des-laufs)). PROG 5V ist fest 5V und hat keinen Sollwert | die Kurzform des Endlagenlaufs; `5.0V NICHT ERLAUBT` |
-| PORT-PWM | ARMED mit dem Puls des Ports aus | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN`, `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | `PORT-PWM AUS: DISARM`, `WARTET AUF SAFE` |
+| PROG 5V, PD MINI, VERSORGUNG | SERVO EIN mit PROG 5V aus, ein Port hält es; eine Schiene unter 4.8V ohne PD mini; kein PD mini und kein PROG 5V, um die Versorgung eines KST/Chaservo- oder klassischen Hitec-Servos aus- und einzuschalten; ein erlaubter Bereich von SUPPLY ohne die 5.0V des Laufs | die Zeile des Endlagenlaufs; `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` für den Bereich, wobei ein Tippen auf die Zeile die Einstellungen von SUPPLY bei AUSGANGSGRENZEN öffnet. START stellt das PD mini auf 5.0V ([Die 5,0V des Laufs](#die-50v-des-laufs)). PROG 5V ist fest 5V und hat keinen Sollwert | die Kurzform des Endlagenlaufs; `5.0V NICHT ERLAUBT` |
+| PORT-PWM | SERVO EIN mit dem Puls des Ports aus | `PORT-PWM AUS: ERST SERVO AUS, DANN IN OUTPUTS EINSCHALTEN`, `PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN` | `PWM FEHLT: ERST AUS`, `WARTET AUF SERVO AUS` |
 | BEREICH | PULS MIN über 1000us, PULS MAX unter 2000us oder PULS MITTE nicht strikt zwischen 1000us und 2000us liegt | `STELLE PULS MIN AUF 1000, PULS MAX AUF 2000us` | `BRAUCHT 1000-2000us` |
 | BEREICH | der Bereich, den die Befehle der Suche tragen, PULS MIN bis MAX auf den der Reserve für jedes NEUTRAL von 1360us bis 1640us geweitet und symmetrisch um PULS MITTE (`servo_rauto_cmd_range()`), reicht über 2500us oder unter 400us, die Grenzen, die ein Befehl nennen kann (LINK_CC_CEILING_US, LINK_CC_FLOOR_US). PULS MITTE 1750us bei RESERVE 10% ergibt 936-2564us | `RESERVE-BEREICH ÜBER 2500us`, `RESERVE-BEREICH UNTER 400us` | `ÜBER 2500us`, `UNTER 400us` |
 | BEREICH | die PULSRATE des Profils lässt nach dem höchsten Puls dieses Bereichs weniger als seine Pause: 1000us bei STANDARD PWM, NARROW 760 und WIDE, 500us bei den Heli-Profilen, die Regel, an die die PULSRATE gebunden ist (`max_rate_for()`). STANDARD PWM bei 333Hz und RESERVE 50%: 2320us bei einem NEUTRAL von 1360us, 301Hz oder weniger. Die Rate wird nicht geändert; der Lauf lässt sie, wie sie gesetzt ist | `RESERVE: SENKE PULSRATE AUF 301Hz ODER WENIGER` | `BRAUCHT 301Hz` |
@@ -2679,20 +2680,19 @@ Halten grau, solange:
 | WINKEL | bei WINKELQUELLE NODE das Modul nicht kalibriert ist, ein Versatz bis 100mg | `MODUL UNKALIBRIERT: KALIBRIERE ES AM MODUL` | `MODUL UNKALIBRIERT` |
 | WINKEL | die Winkelquelle keinen Messwert liefert | `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | `KEIN MESSWERT` |
 | NULLPUNKT | kein Nullpunkt gesetzt ist | `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` | `NICHT GESETZT` |
-| ARM | ein anderer Lauf läuft oder ein Bericht noch geschrieben wird | die Zeile des Laufs, wie auf TEST | `TEST LÄUFT`, `SCHREIBT BERICHT`; `LIMIT RUN LÄUFT` ganz |
+| SIGNAL | ein anderer Lauf läuft oder ein Bericht noch geschrieben wird | die Zeile des Laufs, wie auf TEST | `TEST LÄUFT`, `SCHREIBT BERICHT`; `LIMIT RUN LÄUFT` ganz |
 
 Eine Zeile mit einem Text, der das Halten sperrt, ist rot, auch wenn ein
 anderer ihrer Texte einer ist, den das Halten erledigt: ein Bericht, der
-noch geschrieben wird, steht rot auf ARM, nicht `START SCHALTET ARMED`.
+noch geschrieben wird, steht rot auf SIGNAL, nicht `START SCHALTET EIN`.
 
-Ein Pfeil bei SAFE, vom Halten erledigt: `PROG 5V AUS: START SCHALTET ES
-EIN` (PROG 5V), `PROGRAMMIEREN: PD-MINI-AUSGANG AUS` (PD MINI, nur
-solange der INA3221 die Schiene unter 3.0V misst: eine Schiene, die bei
-ausgeschaltetem Ausgang mehr misst, wird anderweitig versorgt, und die Zeile
-ist rot),
-`PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` und `PORT-PWM EIN, WARTET AUF
-SAFE: DISARM, DANN ARM` (PORT-PWM), und `ZUERST ARM` (ARM, auch solange ARM
-angefragt ist).
+Ein Pfeil bei SERVO AUS, vom Halten erledigt: `PROG 5V AUS: START SCHALTET ES EIN`
+(PROG 5V), `PROGRAMMIEREN: NETZTEIL AUS` (PD MINI, nur solange der INA3221 die
+Schiene unter 3.0V misst: eine Schiene, die bei ausgeschaltetem Ausgang mehr
+misst, wird anderweitig versorgt, und die Zeile ist rot),
+`PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` und
+`PORT-PWM EIN, WARTET: ERST SERVO AUS, DANN SERVO EIN` (PORT-PWM), und
+`ZUERST EINSCHALTEN` (SIGNAL, auch solange das Einschalten angefragt ist).
 
 ### Verfahren
 
@@ -2702,13 +2702,12 @@ angefragt ist).
   zählt ab dem letzten Puls der Rampe. BESTANDEN endet 200ms nach der
   Rückkehr auf PULS MITTE; ein STOP auf diesem Weg behält BESTANDEN, und eine
   ausgefallene Winkelquelle beendet dort nichts. Ein Winkelmodul wird nach
-  einem ARM mit freiem Ruder angeklemmt, in den Schritten dort.
-- Die Lesesitzung hält das Servo 1000ms auf PULS MITTE und fordert SAFE
-  an. VERBINDEN liest das Servo aus. Nur bei KST/Chaservo werden
-  PULSE LOWER und PULSE UPPER auf den Bereich der Reserve ab dem
-  gelesenen NEUTRAL geschrieben, wenn sie davon abweichen, 950,4us und
-  2049,6us bei N 1500us und 10%. Danach folgen
-  VERLASSEN und die Anforderung von ARMED.
+  einem Einschalten mit freiem Ruder angeklemmt, in den Schritten dort.
+- Die Lesesitzung hält das Servo 1000ms auf PULS MITTE und fordert das
+  Ausschalten an. VERBINDEN liest das Servo aus. Nur bei KST/Chaservo werden
+  PULSE LOWER und PULSE UPPER auf den Bereich der Reserve ab dem gelesenen
+  NEUTRAL geschrieben, wenn sie davon abweichen, 950,4us und 2049,6us bei N
+  1500us und 10%. Danach folgen VERLASSEN und das Einschalten.
 - Die Endlagensuche (Phase SUCHE,
   `shared/servo/servo_rudder_auto_search.c`), in jedem Lauf, vor jedem
   anderen Puls: die Suche des Endlagenlaufs (`shared/servo/servo_limit.c`)
@@ -2899,8 +2898,8 @@ angefragt ist).
   Zählwerte bei 30° und 49,5° Sollwert ergeben eine Schätzung von 247,5
   und eine Grenze von 124 bis 371.
 - Jedes Schreiben ist eine Sitzung: das Servo 1000ms auf PULS MITTE
-  gehalten, SAFE, VERBINDEN, Schreiben und Kontrolllesen, VERLASSEN mit dem für
-  diese Servofamilie nötigen Versorgungszyklus, ARMED und erneutes Messen
+  gehalten, SERVO AUS, VERBINDEN, Schreiben und Kontrolllesen, VERLASSEN mit dem für
+  diese Servofamilie nötigen Versorgungszyklus, SERVO EIN und erneutes Messen
   der Seite. Hitec-Servos der D-Serie starten bereits beim Schreiben
   selbst neu. Die Datei mit den Werten vor dem Lauf wird vor dem
   ersten Schreiben gespeichert.
@@ -2934,18 +2933,17 @@ angefragt ist).
   Nachmessen 38s bis 57s; die Endlagensuche 43s bis 50s bei RESERVE 0%,
   ihre zwei ersten Messungen eingeschlossen; der ganze Lauf 141s bis
   199s.
-- NICHT BESTANDEN endet wie jedes Ende mit losgelassenem Servo, dem
-  Prüfstand in SAFE und den Versorgungen aus (siehe Schutz). Nach einem
-  Lauf mit NICHT BESTANDEN oder ABGEBROCHEN, der einen Wert geändert hat,
-  nennt die dritte Zeile der AUTO-Box, wie die Werte vor dem Lauf
-  zurückkommen: `ZURÜCKSPIELEN: KST001` mit dem Namen der Backup-Datei, oder ohne
-  Datei die Werte, `ZURÜCKSPIELEN: 150/150 900-2100us`. Der Lauf schreibt selbst
-  keinen Wert zurück. Die Zeile nennt wieder den Bericht, sobald ein
-  späteres Lesen oder Schreiben auf der KST- oder HITEC-Seite die Werte vor
-  dem Lauf zeigt oder Werte, die der Lauf nicht hinterlassen hat; ein
-  Lesen mit den Werten, die der Lauf hinterlassen hat, lässt sie stehen.
-  Nach einem Ende mit fehlender Antwort auf ein Schreiben löschen sie nur
-  die Werte vor dem Lauf.
+- NICHT BESTANDEN endet wie jedes Ende mit losgelassenem Servo, SERVO AUS und
+  den Versorgungen aus (siehe Schutz). Nach einem Lauf mit NICHT BESTANDEN oder
+  ABGEBROCHEN, der einen Wert geändert hat, nennt die dritte Zeile der AUTO-Box,
+  wie die Werte vor dem Lauf zurückkommen: `ZURÜCKSPIELEN: KST001` mit dem Namen
+  der Backup-Datei, oder ohne Datei die Werte,
+  `ZURÜCKSPIELEN: 150/150 900-2100us`. Der Lauf schreibt selbst keinen Wert
+  zurück. Die Zeile nennt wieder den Bericht, sobald ein späteres Lesen oder
+  Schreiben auf der KST- oder HITEC-Seite die Werte vor dem Lauf zeigt oder
+  Werte, die der Lauf nicht hinterlassen hat; ein Lesen mit den Werten, die der
+  Lauf hinterlassen hat, lässt sie stehen. Nach einem Ende mit fehlender Antwort
+  auf ein Schreiben löschen sie nur die Werte vor dem Lauf.
 
 ### Schutz
 
@@ -2958,23 +2956,22 @@ Der des Endlagenlaufs, in jeder Phase:
 | dasselbe am Sollwert oder darüber | ABGEBROCHEN, Blockieren |
 | 200ms kein Fenster | ABGEBROCHEN |
 | solange der Lauf das Servo bewegt: ein Fenster ohne Schienenspannung | ABGEBROCHEN, `kein Spannungswert im Fenster` |
-| solange der Lauf das Servo bewegt: die mittlere Schienenspannung eines Fensters unter 3,0V oder mehr als 1,0V neben der des ersten, ab 1000ms nach ARMED: eine eingeschaltete Versorgung kann noch steigen | ABGEBROCHEN, `Netzteil oder Spannung geändert`; auf dem Rückweg nach der letzten Messung bleibt BESTANDEN |
+| solange der Lauf das Servo bewegt: die mittlere Schienenspannung eines Fensters unter 3,0V oder mehr als 1,0V neben der des ersten, ab 1000ms nach SERVO EIN: eine eingeschaltete Versorgung kann noch steigen | ABGEBROCHEN, `Netzteil oder Spannung geändert`; auf dem Rückweg nach der letzten Messung bleibt BESTANDEN |
 | der Winkel über 300ms verloren oder eine zweite Lücke binnen 10s | ABGEBROCHEN, `Winkelquelle ausgefallen` |
 | eine abgelehnte Sitzung oder ein Rücklesen, das vom Schreiben abweicht | ABGEBROCHEN |
 | ein Ende, das die Suche an PULS MITTE findet | NICHT BESTANDEN, `Strom steigt neben der Mitte`, kein Endpunkt geschrieben |
 | ein Ende, das die Suche innerhalb von 1000us oder 2000us findet, mit dem Ruder dort unter SOLL - TOLERANZ, oder ein Puls über UNTERES ENDE oder OBERES ENDE nach der Suche | NICHT BESTANDEN, `ANSCHLAG BEI 1225us VOR DEM SOLL` |
 | WINKELQUELLE, IMU-Achse oder IMU-Vorzeichen geändert: der Nullpunkt wird verworfen | ABGEBROCHEN |
-| STOP, DISARM, SERVO verlassen, Messgerät oder Versorgung geändert | ABGEBROCHEN |
+| STOP, SERVO AUS, SERVO verlassen, Messgerät oder Versorgung geändert | ABGEBROCHEN |
 
-Jedes Ende lässt das Servo los, fordert SAFE an und schaltet den Ausgang
-der Versorgung aus; ein Lesen in der ersten Sitzung, das kein Servo
-findet, fordert zuerst ein LEAVE an, damit der Port zurückkommt, und
-schaltet die Versorgung aus, sobald das LEAVE vorbei ist. Während des
-Laufs zeigt die Zeile ARM ARMED, oder SAFE, solange eine Sitzung des
-Programmierers den Prüfstand SAFE hält.
-Die zuletzt geschriebenen Werte bleiben im Servo. ZURÜCKSPIELEN auf der Seite KST oder
-HITEC bringt die Werte vor dem Lauf zurück
-([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)).
+Jedes Ende lässt das Servo los, fordert SERVO AUS an und schaltet den Ausgang
+der Versorgung aus; ein Lesen in der ersten Sitzung, das kein Servo findet,
+fordert zuerst ein LEAVE an, damit der Port zurückkommt, und schaltet die
+Versorgung aus, sobald das LEAVE vorbei ist. Während des Laufs zeigt die Zeile
+SIGNAL EIN, oder AUS, solange eine Sitzung des Programmierers die Pulse aus
+hält. Die zuletzt geschriebenen Werte bleiben im Servo. ZURÜCKSPIELEN auf der
+Seite KST oder HITEC bringt die Werte vor dem Lauf zurück ([Die Werte vor einem
+fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)).
 
 ### Ergebnisse
 
@@ -3087,20 +3084,22 @@ einem S.BUS-Block:
 | --- | --- |
 | S.BUS | Rate der Leitung und die Zähler des IOmcu, `71Hz  1234 Rahmen  0 nicht gesendet`, etwa einmal je Sekunde gelesen, modulo 65536; `71Hz  Rahmen nicht gelesen`, solange sie fehlen |
 | S.BUS-Servo | S.BUS 1, S.BUS 2, S.BUS 3, S.BUS 4, S.BUS 5, S.BUS 6, S.BUS 7 oder S.BUS 8, S.BUS 1 voreingestellt: der Kanal, den die Seite ansteuert |
-| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56; die Zeile nimmt eine Änderung nur bei SAFE an (`Nur bei SAFE einstellbar` bei ARMED). Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR` |
+| S.BUS-Skala | FUTABA, FRSKY oder RADIOLINK, FUTABA voreingestellt: wie der Puls jedes Kanals zum rohen Zählwert des Frames wird ([Skala](Receivers-de.md#skala)); mit den anderen Zeilen der Liste gespeichert, ab Link 4.56; die Zeile nimmt eine Änderung nur bei SERVO und MOTOR AUS an (sonst `Nur bei SERVO und MOTOR AUS`). Ein IOmcu vor 4.56 sendet FUTABA, was die Zeile auch hält, und die S.BUS-Zeile lautet dann `NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (4.56) FÜR MEHR` |
 | S.BUS CH17, S.BUS CH18 | AN oder AUS; bei jedem Start AUS |
 
 ![Die Liste von LIVE mit einem S.BUS-FAST-Ausgang](img/de/servo-sbus-settings.png)
 
 LIVE, SWEEP und FREIGEBEN steuern den Kanal, den S.BUS-Servo nennt: eine
-Position geht an diesen Kanal der Bank, und der Sweep, sein Hold und sein
-Resume laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
-SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
-Die anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us, bis
-sie angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS
-gebunden ist, ist kein PWM-Ausgang gleichzeitig gebunden, außer einem COPY-S.BUS-Pin, der den Puls des Kanals trägt, den S.BUS-Servo nennt, wenn er diesen Kanal kopiert. Die Liste öffnet nur bei einem Prüfstand in SAFE, das Servo wird also
-in SAFE gewählt. Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes
-des Rahmens; sie gehen sofort zum IOmcu und dann alle 1.000ms
+Position geht an diesen Kanal der Bank, und der Sweep, sein Hold und sein Resume
+laufen allein auf diesem Kanal, weil das Panel das Servo in `SERVO` der
+SBUS_CTL-Page des IOmcu schreibt ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)). Die
+anderen 7 Kanäle der Leitung behalten, was sie haben, 1500us, bis sie
+angesteuert werden. Ein Release stellt alle 8 zurück. Solange S.BUS gebunden
+ist, ist kein PWM-Ausgang gleichzeitig gebunden, außer einem COPY-S.BUS-Pin, der
+den Puls des Kanals trägt, den S.BUS-Servo nennt, wenn er diesen Kanal kopiert.
+Die Liste öffnet nur bei SERVO AUS, das Servo wird also bei SERVO AUS gewählt.
+Die beiden Flag-Kanäle sind die Bits 0 und 1 des Flag-Bytes des Rahmens; sie
+gehen sofort zum IOmcu und dann alle 1.000ms
 ([S.BUS-Ausgang](Link-de.md#sbus-ausgang)).
 
 Eine Position, ein Sweep, ein Hold und ein Resume gehen erst zum IOmcu, wenn
@@ -3120,18 +3119,19 @@ nennt, FUTABA voreingestellt (1024 ist 1500us, 0,625us je Zähler): 1000us sind
 roh 224 und 2000us roh 1824; in FRSKY ist 1500us roh 992 (1000us 192, 2000us
 1792), in RADIOLINK roh 1023 (1000us 191, 2000us 1854). Eine Änderung der Zeile
 bewegt jedes Servo an der Leitung ohne Befehl, um 20us von FUTABA zu FRSKY und
-um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und wird deshalb
-nur bei SAFE angenommen: die Zeile ist bei ARMED gehalten, der IOmcu
-beantwortet eine geänderte Skala bei ARMED mit BUSY, und eine Skala, die sich
-bei ARMED anders geändert hat, geht mit dem ersten Durchlauf bei SAFE hinaus;
-sie wirkt ab dem nächsten Frame. In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
-beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
-Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst
-festlegen. TEST, LIMIT RUN und RUDER AUTO messen über die PWM-Servoschiene und
-kennen kein S.BUS-Servo: mit S.BUS belegt senden sie an den Kanal, den
-S.BUS-Servo nennt, und messen nichts, was das S.BUS-Servo tut. Welche Perioden
-und welche Flag-Bit-Positionen ein Servo annimmt und wie ein Servo auf die
-20Hz-Positionsupdates des Panels antwortet, ist nicht gemessen.
+um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und wird deshalb nur bei
+SERVO und MOTOR AUS angenommen: die Zeile ist bei SERVO oder MOTOR EIN gehalten,
+der IOmcu beantwortet eine geänderte Skala dann mit BUSY, und eine Skala, die
+sich im Betrieb anders geändert hat, geht mit dem ersten Durchlauf nach dem
+Ausschalten hinaus; sie wirkt ab dem nächsten Frame. Bei SERVO AUS wird nichts
+gesendet; STOP, ein Fehler und eine verlorene Verbindung beenden die Rahmen nach
+dem laufenden, der höchstens 3.000us dauert, und die Servos halten ihre Position
+oder folgen ihrem eigenen Failsafe, den sie selbst festlegen. TEST, LIMIT RUN
+und RUDER AUTO messen über die PWM-Servoschiene und kennen kein S.BUS-Servo: mit
+S.BUS belegt senden sie an den Kanal, den S.BUS-Servo nennt, und messen nichts,
+was das S.BUS-Servo tut. Welche Perioden und welche Flag-Bit-Positionen ein
+Servo annimmt und wie ein Servo auf die 20Hz-Positionsupdates des Panels
+antwortet, ist nicht gemessen.
 
 ## Sweep und TEMPO
 
@@ -3279,12 +3279,15 @@ fünf Zeilen stehen auf einer Seite:
   Servo aktiv ist; ein Auftrag, der bei geschlossener Liste endet, zeigt
   es beim nächsten Öffnen. Im Leerlauf nennt der Wert den gebundenen
   Drucker.
-- DRUCKEN ist gesperrt, der Grund in seiner Hilfezeile: ohne aktives
-  Servo (`KEINE SERVO-ID: wähle, tippe oder erstelle oben eine`), ohne gebundenen
+- DRUCKEN ist gesperrt, der Grund in seiner Hilfezeile: ohne aktives Servo
+  (`KEINE SERVO-ID: wähle, tippe oder erstelle oben eine`), ohne gebundenen
   Drucker (`KEIN DRUCKER GEBUNDEN: binde einen in SETUP auf WIRELESS`), während
-  einer Anfrage oder Druckersuche (`DRUCKER BELEGT: warte, bis die letzte Anfrage endet`), bei ARMED oder während ein Lauf das Servo hält (`KEIN DRUCK BEI ARMED ODER IM LAUF: tippe erst auf DISARM`) und während eines Geräte-Updates
-  (`UPDATE LÄUFT: nach dem Update drucken`). Ein Auftrag wird nicht über
-  die Zeile gestoppt; `print stop` auf der Konsole stoppt ihn.
+  einer Anfrage oder Druckersuche
+  (`DRUCKER BELEGT: warte, bis die letzte Anfrage endet`), bei SERVO oder MOTOR
+  EIN oder während ein Lauf das Servo hält
+  (`KEIN DRUCK BEI SERVO/MOTOR EIN ODER IM LAUF: schalte aus`) und während eines
+  Geräte-Updates (`UPDATE LÄUFT: nach dem Update drucken`). Ein Auftrag wird
+  nicht über die Zeile gestoppt; `print stop` auf der Konsole stoppt ihn.
 
 ![DRUCKEN nennt den gebundenen Drucker](img/de/servo-label-print.png)
 
@@ -3301,13 +3304,13 @@ fünf Zeilen stehen auf einer Seite:
 | LIMIT RUN | `limit run_NNN.csv` | `limit run_NNN.txt` |
 | RUDER AUTO | `rudder auto_NNN.csv` | `rudder auto_NNN.txt` |
 | AUTOMATISCHER TEST | `automatic test_NNN.csv` | `automatic test_NNN.txt` |
-| ein ARMED-Lauf aus LIVE, SWEEP oder RUDER | `servo run_NNN.csv` | keiner |
+| ein Lauf mit SERVO EIN aus LIVE, SWEEP oder RUDER | `servo run_NNN.csv` | keiner |
 
 - NNN zählt je Art von 000 bis 999: eins über der höchsten Nummer, die
   diese Art als CSV oder Bericht hat. Eine Lücke wird nicht gefüllt. Ein
   Bericht teilt die Nummer seiner CSV; ein LIMIT RUN ohne beurteilte
   Stellung nimmt für den Bericht allein die nächste Nummer.
-- Ein Test nimmt sein Servo bei START, ein SERVO-Lauf beim ARM,
+- Ein Test nimmt sein Servo bei START, ein SERVO-Lauf beim Einschalten,
   und behält es bis zur letzten Datei. Solange ein Lauf es hält, wird ein
   neues Servo abgelehnt.
 - Der Inhalt jeder Datei ist der desselben Laufs in einem Log-Ordner. Die
@@ -3319,9 +3322,9 @@ fünf Zeilen stehen auf einer Seite:
 - Testaufzeichnungen und Auto-Aufzeichnungen entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
 - LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und ZUR MITTE eines Modells schalten
-  selbst auf ARMED und die Versorgung ein und beginnen keine
+  SERVO und die Versorgung selbst ein und beginnen keine
   Auto-Aufzeichnung: keine `servo run_NNN.csv`, `SERVOnnn.CSV` oder
-  `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SAFE und zur
+  `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SERVO AUS und zur
   abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
   2000ms. Eine offene endet dort. Mit Testaufzeichnungen AUS hinterlassen diese Läufe
   keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
@@ -3390,7 +3393,7 @@ Lücken, die das Panel auf dieser Verbindung zählte (`20/s LÜCKEN 3`).
 Der Takt des Stroms: 20 Pakete je Sekunde, solange der Bildschirm oben
 ist oder ein Lauf an einem Modulport läuft (LIMIT RUN, RUDER AUTO und
 TEST von SERVO sowie SERVO MODUL > TEST), sonst 10. Der Strom läuft auf jeder Verbindung zu einem Modul, das ihn
-annimmt, denn sein Ausfall bei einem Modul in ARMED ist ein Fehler des
+annimmt, denn sein Ausfall bei MODULSIGNAL EIN ist ein Fehler des
 Panels. Bei 10 je Sekunde braucht er die halbe Funkzeit, solange kein
 Bildschirm ihn liest, und die Grenze von 300ms überbrückt weiter 2
 verlorene Pakete. Der Durchsatz bei 20 je Sekunde ist auf Hardware nicht
@@ -3398,63 +3401,63 @@ gemessen.
 
 ### Der Rahmen
 
-![SERVO MODUL: KANÄLE, das Modul ARMED](img/de/snode.png)
+![SERVO MODUL: KANÄLE, MODULSIGNAL EIN](img/de/snode.png)
 
 | Teil | Inhalt |
 | --- | --- |
 | Tabs | KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS, je 140px |
 | Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9, gelb, solange ein Port ohne die Schiene ein ist; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, ein roter Punkt mit seinem Namen und seiner Zeit (`RSRV007 00:42`). Passen nicht alle Felder, entfallen zuerst Takt und Lücken, dann VIN, dann PORTS; der Zustand der Schiene, ein Fehler und ein gelbes Feld bleiben |
-| Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
+| Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; MODULSIGNAL EIN oder MODULSIGNAL AUS |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
-`S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
-`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei SAFE mit Schiene ein,
-`Port eingeschaltet, Schiene aus` in Gelb, solange ein Port ohne die Schiene
-ein ist, wie das MODUL PORT EIN des Bands, sonst `MODUL: KEIN AUSGANG AKTIV`.
-Das `EIN` des Ports und der Rand seiner Kachel sind dann gelb. Ein Kanal ist aktiv, wenn das Modul ARMED
-ist, seine Quelle nicht AUS ist und sein Port Strom hat (ein Port ohne
-Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
-treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
-dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle als aktiv.
+`S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modulsignal EIN ist,
+`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei MODULSIGNAL AUS mit Schiene ein,
+`Port eingeschaltet, Schiene aus` in Gelb, solange ein Port ohne die Schiene ein
+ist, wie das MODUL PORT EIN des Bands, sonst `MODUL: KEIN AUSGANG AKTIV`. Das
+`EIN` des Ports und der Rand seiner Kachel sind dann gelb. Ein Kanal ist aktiv,
+wenn das Modulsignal EIN ist, seine Quelle nicht AUS ist und sein Port Strom hat
+(ein Port ohne Schalter folgt der Schiene) oder eine eigene Versorgung (BEC).
+Der IOmcu treibt den Puls nur nach Quelle und Modulsignal; ohne aktuelles
+Schienenpaket, in dem ein BEC nicht bekannt ist, zählt jeder Kanal mit Quelle
+als aktiv.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
 | ein Tab | Tippen | öffnet ihn |
 | `2s: SCHIENE EIN` | 2s Halten | die Schiene ein (SRV_POWER) |
 | `SCHIENE AUS` | Drücken | die Schiene aus; jeder Port geht mit ihr aus |
-| `2s HALTEN: ARM MODUL` | 2s Halten | SRV_ARM: das Modul öffnet seine ARM-Karte; ARMED folgt auf 2s Halten am Modul binnen 10s |
-| `2s AM MODUL HALTEN` | Drücken | SAFE: die Karte wartet am Modul; das Drücken beendet sie |
-| `DISARM` | Drücken | SRV_SAFE |
+| `2s HALTEN: MODULSIGNAL EIN` | 2s Halten | SRV_ARM: das Modul öffnet seine Einschaltkarte; das Modulsignal geht an auf 2s Halten am Modul binnen 10s |
+| `2s AM MODUL HALTEN` | Drücken | SRV_SAFE: die Karte wartet am Modul; das Drücken beendet sie |
+| `MODULSIGNAL AUS` | Drücken | SRV_SAFE |
 
-Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS
-wirkt beim Drücken, auch als zweiter oder dritter Finger, während ein
-anderer Druck gehalten wird. Ein AUS und der STOP des Panels beenden ein
-laufendes EIN-Halten: es endet ohne Wirkung. Ein Auslösen der Schiene
-beendet es ebenso und verwirft jede noch wartende Anforderung, die etwas
-einschaltet: SCHIENE EIN, das EIN eines Ports, ARM, einen Quellwechsel und
-ein Erhöhen des Sollwerts. Nach dem Auslösen schaltet nichts ohne neues
-Halten ein. Das Verlassen von SERVO MODUL schaltet das
-Modul auf SAFE, wenn es ARMED ist, seine Karte wartet oder ein ARM von
-diesem Bildschirm ausging, das das Modul noch nicht beantwortet hat, auch
-wenn kein Frame kommt und der letzte es so zeigte oder auf dieser Verbindung
-noch keiner kam; Schiene und
-Ports bleiben, wie sie sind, und die Kachel des Hubs nennt sie.
+Jedes Bedienelement, das Strom einschaltet, ist ein 2s-Halten; jedes AUS wirkt
+beim Drücken, auch als zweiter oder dritter Finger, während ein anderer Druck
+gehalten wird. Ein AUS und der STOP des Panels beenden ein laufendes EIN-Halten:
+es endet ohne Wirkung. Ein Auslösen der Schiene beendet es ebenso und verwirft
+jede noch wartende Anforderung, die etwas einschaltet: SCHIENE EIN, das EIN
+eines Ports, MODULSIGNAL EIN, einen Quellwechsel und ein Erhöhen des Sollwerts.
+Nach dem Auslösen schaltet nichts ohne neues Halten ein. Das Verlassen von SERVO
+MODUL schaltet das Modulsignal aus, wenn es EIN ist, die Karte des Moduls wartet
+oder ein Einschalten von diesem Bildschirm ausging, das das Modul noch nicht
+beantwortet hat, auch wenn kein Frame kommt und der letzte es so zeigte oder auf
+dieser Verbindung noch keiner kam; Schiene und Ports bleiben, wie sie sind, und
+die Kachel des Hubs nennt sie.
 
-Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
+Das Modul nimmt ein EIN erst nach einem Einschalten, das auf dieser Verbindung an
 seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
 EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
-`ERST DAS MODUL AUF ARMED: HALTE ARM MODUL 2s, WENN ES FRAGT, AUCH DORT`. Mit gesetztem
+`ERST MODULSIGNAL EIN: HALTE DIE TASTE 2s, WENN DAS MODUL FRAGT, AUCH DORT`. Mit gesetztem
 STOP des Panels zeigen sie `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, ohne Frame der
 letzten 500ms `NOCH NICHTS VOM MODUL: SCHALTE ES EIN`.
 
 Ist das Modul verbunden und kam 500ms lang kein Frame, ist nicht bekannt, was
 ein ist: Das Display des Moduls oder seine App kann es eingeschaltet haben.
-Jedes AUS ist dann da, gleich was der letzte Frame zeigte: SCHIENE AUS, DISARM,
-ALLE PORTS AUS und das PORT AUS jedes Ports mit Schalter, aller 9, wenn kein
-Frame dieser Verbindung sie nannte. Ein Druck sendet das AUS. Ohne
-Verbindung lässt sich nichts senden: ALLE PORTS AUS ist grau, und ein Tippen sagt
-`KEIN LINK ZUM MODUL`.
+Jedes AUS ist dann da, gleich was der letzte Frame zeigte: SCHIENE AUS,
+MODULSIGNAL AUS, ALLE PORTS AUS und das PORT AUS jedes Ports mit Schalter, aller
+9, wenn kein Frame dieser Verbindung sie nannte. Ein Druck sendet das AUS. Ohne
+Verbindung lässt sich nichts senden: ALLE PORTS AUS ist grau, und ein Tippen
+sagt `KEIN LINK ZUM MODUL`.
 
 ### KANÄLE
 
@@ -3469,13 +3472,13 @@ Verbindung lässt sich nichts senden: ALLE PORTS AUS ist grau, und ein Tippen sa
 | SPITZE | der höchste Fenster-Höchstwert seit SPITZEN NULLEN oder dem Start des Stroms |
 | SPANN. | die mittlere Spannung des Ports im Fenster |
 
-Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf
-ihre Quelle öffnet bei SAFE die Liste: AUS, PASS-THROUGH, BENCH und ALLE 9:
-PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor
-ARM keinen Ausgang. Bei ARMED zeigt ein Tippen
-`QUELLE ÄNDERN NUR BEI SAFE: TIPPE ERST AUF SAFE MODUL`.
+Ein Tippen auf eine Zeile öffnet ihre Kanalansicht. Ein Tippen auf ihre Quelle
+öffnet bei MODULSIGNAL AUS die Liste: AUS, PASS-THROUGH, BENCH und ALLE 9:
+PASS-THROUGH. Eine Quelle wechselt mit einem Tippen: das Modul treibt vor dem
+Einschalten keinen Ausgang. Bei MODULSIGNAL EIN zeigt ein Tippen
+`QUELLE ÄNDERN: TIPPE ERST AUF MODULSIGNAL AUS`.
 
-![KANÄLE, SAFE, die Quellenliste von S6](img/de/snode-source.png)
+![KANÄLE, MODULSIGNAL AUS, die Quellenliste von S6](img/de/snode-source.png)
 
 ### Die Kanalansicht
 
@@ -3491,7 +3494,7 @@ sonst 2s HALTEN: PORT EIN.
 
 ### PASS
 
-![PASS, das Modul ARMED](img/de/snode-pass.png)
+![PASS, MODULSIGNAL EIN](img/de/snode-pass.png)
 
 Empfänger ein gegen Servo aus für alle 9: EIN, AUS, DIFF (aus weniger ein,
 gelb, wenn nicht 0), beide Pulse auf einem Balken, PULSRATE aus der Periode
@@ -3501,13 +3504,13 @@ Eingänge und der Zustand der Erfassung.
 
 | Bedienelement | Geste | Wirkung |
 | --- | --- | --- |
-| eine Zeile, von CH bis x 262 | Tippen, nur bei SAFE | die Quellenliste; sie öffnet rechts vom Finger |
-| ALLE PASS-THROUGH, ALLE BENCH | Tippen, nur bei SAFE | ein SRV_SOURCE für alle 9 |
+| eine Zeile, von CH bis x 262 | Tippen, nur bei MODULSIGNAL AUS | die Quellenliste; sie öffnet rechts vom Finger |
+| ALLE PASS-THROUGH, ALLE BENCH | Tippen, nur bei MODULSIGNAL AUS | ein SRV_SOURCE für alle 9 |
 | ZÄHLER NULLEN | Tippen | SRV_PEAKS 0x02: VERPASST, FRAMES und GLITCHES des IOmcu |
 
 ### VERSORGUNG
 
-![VERSORGUNG, SAFE, die Schiene ein](img/de/snode-power.png)
+![VERSORGUNG, MODULSIGNAL AUS, die Schiene ein](img/de/snode-power.png)
 
 Die Karte der Schiene: RAIL gemessen, VIN, GESAMT, der Sollwert (0.80V bis
 8.40V) mit -0.1 und +0.1, und ZUSTAND, PORTPRÜFUNG, die kritische Grenze
@@ -3532,7 +3535,7 @@ wird ebenfalls geschrieben, so endet das Modul beim Wert auf den Tasten.
 Die Tasten zeigen
 wieder den Wert des Moduls nach 1500ms ohne Rücklesen, bei einem
 abgelehnten SRV_SETMV, bei einem STOP und am Ende der Verbindung; ein noch
-im Panel wartender Sollwert entfällt dann. Ein AUS oder SAFE lässt den
+im Panel wartender Sollwert entfällt dann. Ein AUS lässt den
 geschriebenen Wert auf den Tasten. Die Schritte bleiben zwischen 0.80V
 und 8.40V.
 
@@ -3545,7 +3548,7 @@ Verbindungsintervallen.
 
 ### GRAFIK
 
-![GRAFIK, das Modul ARMED, Strom über 10s](img/de/snode-graph.png)
+![GRAFIK, MODULSIGNAL EIN, Strom über 10s](img/de/snode-graph.png)
 
 9 Kacheln von 332x90px, S1 oben links, je eine Kurve. Eine Kachel nennt
 die Quelle des Kanals, seinen aktuellen Wert und beim Strom seine Spitze, die
@@ -3590,15 +3593,15 @@ keine Katze gezeichnet.
 
 | Log | Beginnt | Endet | Ordner |
 | --- | --- | --- | --- |
-| auto | das Modul ARMED bei Auto-Aufzeichnungen EIN (SETUP > SD CARD) | das Modul SAFE, Auto-Aufzeichnungen AUS, LOG STOPPEN, das Modul fort | Ordner Auto-Aufzeichnungen, vorgegeben `BENCH/LOGS` |
-| manuell | LOG STARTEN, SAFE oder ARMED, bei Testaufzeichnungen EIN | LOG STOPPEN, das Modul fort | Ordner Testaufzeichnungen, vorgegeben `USER/LOGS` |
+| auto | MODULSIGNAL EIN bei Auto-Aufzeichnungen EIN (SETUP > SD CARD) | MODULSIGNAL AUS, Auto-Aufzeichnungen AUS, LOG STOPPEN, das Modul fort | Ordner Auto-Aufzeichnungen, vorgegeben `BENCH/LOGS` |
+| manuell | LOG STARTEN, bei MODULSIGNAL EIN oder AUS, bei Testaufzeichnungen EIN | LOG STOPPEN, das Modul fort | Ordner Testaufzeichnungen, vorgegeben `USER/LOGS` |
 
-Es läuft ein Log zugleich: ein ARM während eines manuellen Logs startet
-kein Auto-Log. Nach LOG STOPPEN oder einem Kartenfehler in einer ARMED-Zeit,
-eines Auto-Logs oder eines manuellen, bleibt diese ARMED-Zeit ohne Log; die
-nächste ARMED-Zeit startet eines. ARMED und SAFE stammen aus dem Zustand
-jedes Fensterpakets, so sind die ARMED-Fenster, die zusammen mit dem ersten
-SAFE-Fenster am Panel ankommen, alle Zeilen des Logs. Bei
+Es läuft ein Log zugleich: ein Einschalten während eines manuellen Logs startet
+kein Auto-Log. Nach LOG STOPPEN oder einem Kartenfehler in einer Zeit mit
+MODULSIGNAL EIN, eines Auto-Logs oder eines manuellen, bleibt diese Zeit ohne
+Log; das nächste MODULSIGNAL EIN startet eines. EIN und AUS stammen aus dem
+Zustand jedes Fensterpakets, so sind die Fenster mit EIN, die zusammen mit dem
+ersten Fenster mit AUS am Panel ankommen, alle Zeilen des Logs. Bei
 Testaufzeichnungen AUS sagt LOG STARTEN
 `TESTAUFZEICHNUNGEN steht auf AUS, ohne Datei. Schalte es unter SD CARD EIN.`
 
@@ -3634,8 +3637,7 @@ Die Karte wird wie bei der Datei eines Laufs behandelt: keine Karte, ein
 voller Ordner oder eine volle Karte, oder ein Ordner, den die Karte
 ablehnt, schreiben keine Datei, das Band sagt es, und das Log endet
 (`KARTE VOLL: SCHAFFE PLATZ`); ein fehlgeschlagenes Schreiben oder Schließen
-ist ein Kartenfehler des Panels, ein Fehler, der jeden Ausgang SAFE und aus
-schaltet.
+ist ein Kartenfehler des Panels, ein Fehler, der jeden Ausgang ausschaltet.
 
 ### TEST
 
@@ -3664,21 +3666,21 @@ offenen Liste; unter dem Feld der Liste gehört ein Druck der Liste.
 
 ![TEST, die Liste KANÄLE](img/de/snode-test-list.png)
 
-`2s HALTEN: ARM + START` startet einen Lauf. Er wird mit dem ersten Grund im Band
-abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, das Modul
-nicht SAFE, kein Kanal gewählt,
+`2s HALTEN: SIGNAL + START` startet einen Lauf. Er wird mit dem ersten Grund im
+Band abgelehnt: kein Modul, kein Kanalstrom, der STOP des Panels, MODULSIGNAL
+EIN, kein Kanal gewählt,
 `S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: ORDNE IN OUTPUTS EINEN ZU`,
-`S4: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER`, keine Stufe, der Sollwert nicht
-gelesen, ein manuelles Log auf LOG läuft, oder die Dateien des letzten
-Laufs gehen noch auf die Karte. Der Lauf bindet keinen Slot: das macht
-OUTPUTS.
+`S4: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER`, keine
+Stufe, der Sollwert nicht gelesen, ein manuelles Log auf LOG läuft, oder die
+Dateien des letzten Laufs gehen noch auf die Karte. Der Lauf bindet keinen Slot:
+das macht OUTPUTS.
 
 Ein Lauf, in seiner Reihenfolge:
 
 | Zustand | Was geschieht | Endet |
 | --- | --- | --- |
-| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; QUELLE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: ARM; 3000ms: der Lauf endet, nichts eingeschaltet |
-| ARM | ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas SAFE: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modul ARMED: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, SAFE |
+| PREP | jeder eingeschaltete Port außerhalb des Laufs schaltet zuerst aus, weil die Schiene gemeinsam ist, und der Bericht nennt sie; QUELLE BENCH für die Kanäle des Laufs mit anderer Quelle; der Sollwert der ersten Stufe | das Modul liest sie zurück, die Ports außerhalb des Laufs aus: SIGNAL; 3000ms: der Lauf endet, nichts eingeschaltet |
+| SIGNAL | SRV_ARM an das Modul nur für die Rolle SURFACE auf Platine 4, so bleibt ein PASS-through-Gas aus: seine Karte wartet auf 2s Halten an seiner Anzeige | das Modulsignal EIN: POWER; die Karte geschlossen oder 11000ms: der Lauf endet, Modulsignal AUS |
 | POWER | die Blockierregel des Moduls (SRV_STALL), jeder Kanal des Laufs in der Mitte, SCHIENE EIN, das EIN jedes Ports des Laufs | die Schiene auf der Stufe auf 0.05V genau und jeder Port des Laufs ein, unter 3000ms nach dem EIN; bei 3000ms ein Fehler |
 | SETZEN | der Sollwert einer späteren Stufe; ein Anheben trägt das Halten des Laufs | die Schiene auf 0.05V genau daran unter 3000ms; bei 3000ms ein Fehler |
 | EINSCHWINGEN | jeder Kanal in der Mitte | Einschwingzeit |
@@ -3687,11 +3689,13 @@ Ein Lauf, in seiner Reihenfolge:
 | ALLE ZUSAMMEN | jeder Kanal zugleich zum oberen Ende, gehalten, zurück | wie EINZELN |
 | BROWN-OUT | ab 5.00V abwärts um Brown-out-Schritt bis Brown-out Mindestspannung: SETZEN, EINSCHWINGEN, RUHE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
 
-Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
-dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
-öffnet, und der Lauf endet mit `BERÜHRUNG VERLOREN, KEIN ARM: STARTE NEU`,
-SAFE angefragt, kein Fehler. Ein ARM, das nicht zum Modul geht, weil nach START
-ein SAFE oder AUS kam oder eines aussteht, beendet den Lauf ebenso mit `DAS MODUL NAHM DEN ARM NICHT AN: STARTE NEU`.
+Das Einschalten durch den Lauf besteht dieselbe Prüfung wie ein lokales
+Einschalten: ein seit dem START-Halten verlorenes Berührungsereignis lehnt es
+ab, keine Karte öffnet, und der Lauf endet mit
+`BERÜHRUNG VERLOREN, GING NICHT AN: STARTE NEU`, MODULSIGNAL AUS angefragt, kein
+Fehler. Ein Einschalten, das nicht zum Modul geht, weil nach START ein AUS kam
+oder eines aussteht, beendet den Lauf ebenso mit
+`DAS MODULSIGNAL GING NICHT AN: STARTE NEU`.
 
 Vom Halten, bis Schiene und Ports eingeschaltet sind, beendet eine verlorene
 Verbindung des Panels zu seinem eigenen IOmcu oder ein neuer Fehler im Band den Lauf,
@@ -3744,31 +3748,31 @@ bewertet: 50ms-Fenster messen keine Bewegungszeit.
 ![TEST, der Lauf vollständig](img/de/snode-test-done.png)
 
 Was einen Lauf beendet. Jedes Ende schaltet die Blockierregel, die Ports
-des Laufs und die Schiene aus und das Modul SAFE, alles zugleich; jedes AUS
+des Laufs, die Schiene und das Modulsignal aus, alles zugleich; jedes AUS
 geht vor jedem anderen Schreiben an das Modul.
 
 | Ende | Fehler des Panels |
 | --- | --- |
 | TEST BEENDEN, beim Drücken, auch als zweiter oder dritter Finger | nein |
-| der STOP des Panels, DISARM, das Modul verlässt ARMED, SERVO MODUL verlassen | nein |
+| der STOP des Panels, MODULSIGNAL AUS, das Modulsignal geht aus, SERVO MODUL verlassen | nein |
 | das Modul verloren (500ms kein Frame), sein Strom verloren (300ms kein Fenster), 450ms kein Befehl vom Modul angenommen, wenn ein Servo neben seiner Mitte steht (auch wenn die Render-Schleife so lange steht), oder 4000ms, wenn alle in der Mitte stehen, der Bond verloren, ein Auslösen der Schiene | der eigene Fehler des Moduls, einmal gezählt, wo er gefunden wird |
 | der Blockierstopp des Moduls: ein Kanal des Laufs 1000ms auf der Blockierschwelle: 20 der 50ms-Messfenster des Moduls, bei 20 oder 10 Paketen je Sekunde; das Modul sperrt STOP und nennt den Kanal | der STOP des Moduls ist der Fehler des Panels |
-| ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modul ARMED bleibt | ja: `TEST AM SERVO MODUL: SERVO BLOCKIERT, MODUL STOPPTE NICHT: MACHE HORN FREI` |
+| ein Kanal auf der Blockierschwelle 2 Fenster über die Regel des Moduls hinaus, während das Modulsignal EIN bleibt | ja: `TEST AM SERVO MODUL: SERVO BLOCKIERT, MODUL STOPPTE NICHT: MACHE HORN FREI` |
 | die Schiene 3000ms nach ihrem EIN oder dem Sollwert einer Stufe nicht auf der Stufe | ja: `TEST AM SERVO MODUL: SCHIENE IN 3000ms NICHT AUF STUFE: PRÜFE VERSORGUNG` |
 | eine späte Fensterlücke, 2 Perioden plus 50ms (150ms bei 20 Fenstern je Sekunde, 250ms bei 10) bis unter 300ms, ein zweites Mal binnen 10s nach der ersten | ja: `TEST AM SERVO MODUL: WERTE DES MODULS ZWEIMAL ZU SPÄT: STELLE ES NÄHER` |
 
-Der Render-Watchdog des Panels überwacht einen Lauf von seinem ARM, bis
-das Modul nach dem Ende SAFE liest: eine Render-Schleife, die 1000ms
-steht, ist ein STOP des Prüfstands, und der Lauf endet mit jedem AUS. Ein
-in dieser Zeit verlorenes Dial ist ebenso ein Fehler mit dem STOP. Ein
-Fenster ohne Strommesswerte auf einem Kanal beginnt seine Blockierzählung
-neu, und ein Paket, das der Funk verlor, die jedes Kanals, wie am Modul,
-das die Fenster dazwischen sah.
+Der Render-Watchdog des Panels überwacht einen Lauf von seinem Einschalten, bis
+das Modulsignal nach dem Ende AUS liest: eine Render-Schleife, die 1000ms steht,
+ist ein STOP des Prüfstands, und der Lauf endet mit jedem AUS. Ein in dieser
+Zeit verlorenes Dial ist ebenso ein Fehler mit dem STOP. Ein Fenster ohne
+Strommesswerte auf einem Kanal beginnt seine Blockierzählung neu, und ein Paket,
+das der Funk verlor, die jedes Kanals, wie am Modul, das die Fenster dazwischen
+sah.
 
-Eine späte Lücke in 10s wird überbrückt: die CSV nennt sie in `gap (ms)`,
-der Bericht zählt sie. Jeder Fehler sperrt den STOP des Panels: SAFE und
-jeder Ausgang aus, die des Moduls eingeschlossen. Nach dem Ende, sobald das
-Modul SAFE liest, bekommen die Kanäle des Laufs die Quellen zurück, die sie
+Eine späte Lücke in 10s wird überbrückt: die CSV nennt sie in `gap (ms)`, der
+Bericht zählt sie. Jeder Fehler sperrt den STOP des Panels: Pulse und jeder
+Ausgang aus, die des Moduls eingeschlossen. Nach dem Ende, sobald das
+Modulsignal AUS liest, bekommen die Kanäle des Laufs die Quellen zurück, die sie
 vor dem Lauf hatten. Ein Quellenwechsel wartet, solange das Panel gestoppt
 steht, und entfällt, wenn die Verbindung endet.
 
@@ -3883,10 +3887,10 @@ lesen.
 ![BUS, die Frage vor ALLE 9 LESEN](img/de/snode-bus-ask.png)
 
 ALLE 9 LESEN wird abgelehnt, mit dem Grund im Band, ohne Modul oder seinen
-Zustand, mit gesetztem STOP des Panels, an einem Modul mit Platine 3, mit
-Bank oder Modul nicht SAFE, während ein TEST-Lauf läuft, ohne aktuellen
-Schnappschuss, solange ein Programmierer einen Port hält oder nicht frei
-ist, unter der TARGET-Sperre von SERVO, und ohne Schienenpaket.
+Zustand, mit gesetztem STOP des Panels, an einem Modul mit Platine 3, bei SERVO,
+MOTOR oder MODULSIGNAL EIN, während ein TEST-Lauf läuft, ohne aktuellen
+Schnappschuss, solange ein Programmierer einen Port hält oder nicht frei ist,
+unter der TARGET-Sperre von SERVO, und ohne Schienenpaket.
 
 | Ende | Band | Ausgeschaltet |
 | --- | --- | --- |
@@ -3915,7 +3919,7 @@ Sitzung abläuft, ist ein Fehler des Panels
 ### Ablehnungen und die Auslösung der Schiene
 
 Die AUS, die der Bildschirm ans Panel gibt, gehen vor jeder anderen
-Anfrage und gehen nie verloren: SAFE, das AUS der Schiene, die AUS der
+Anfrage und gehen nie verloren: MODULSIGNAL AUS, das AUS der Schiene, die AUS der
 Ports und QUELLE AUS sind je ein Merker oder eine Maske der Kanäle, und
 jedes verwirft die wartenden EIN, die es aufhebt; ein QUELLE AUS nimmt
 nur seine Kanäle aus einem wartenden Quellwechsel. Die Spuren der
@@ -3931,10 +3935,10 @@ zurück und erscheint als Hinweis, solange SERVO MODUL oben ist, etwa
 ![Die Schiene hat an S4 ausgelöst](img/de/snode-fault.png)
 
 Ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt, ist eine
-Auslösung der Schiene: das Panel sendet SAFE, das AUS der Schiene und ein
+Auslösung der Schiene: das Panel sendet MODULSIGNAL AUS, das AUS der Schiene und ein
 AUS für jeden Port, den der IOmcu will oder treibt, und verwirft jedes
 offene EIN. Der Alarm lautet
-`SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS, SAFE. PRÜFE SERVOS UND KABEL`
+`SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS. PRÜFE SERVOS UND KABEL`
 auf jedem Bildschirm. Der Schienenstreifen zeigt SCHIENENFEHLER mit dem
 Grund, die Zeile des Ports KRIT mit der kritischen Grenze des Ports, ab
 Werk KRIT 4.0A ([Servo Modul: Kritische Grenzen](Nodes-servo-de.md#kritische-grenzen)). Eine Auslösung, die beim Aufbau der
@@ -3991,7 +3995,7 @@ bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP, RUDER,
 LIMIT RUN und RUDER AUTO treiben einen Modulport; das Halten von TEST
 startet SERVO MODUL > TEST an diesem Port
 ([TEST, LIMIT RUN und RUDER AUTO an einem Modulport](#test-limit-run-und-ruder-auto-an-einem-modulport)).
-KST und HITEC führen ihre Sitzungen am Modulport und haben kein ARM.
+KST und HITEC führen ihre Sitzungen am Modulport und haben kein SERVO EIN.
 [Bildschirme](Screens-bench-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
 
@@ -4013,8 +4017,8 @@ im Band und rot in der Zeile PORT, solange:
 | kein Programmierport des Moduls auf dem Pin des Ports | `MODUL S3: KEIN PROG-PORT AUF DEM PIN. ORDNE IHN AUF OUTPUTS ZU` |
 | dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS. ÄNDERE IHN AUF OUTPUTS` |
 | der STOP des Panels gesetzt | `MODUL S3: GESTOPPT. DRÜCKE STOP, DANN HALTE IHN 2s` |
-| der Prüfstand ARMED | `MODUL S3: DER PRÜFSTAND IST ARMED, ERST DISARM` |
-| das Modul nicht SAFE (ARMED, beim Wechsel auf ARMED, seine ARM-Karte offen) | `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM` |
+| SERVO oder MOTOR EIN | `MODUL S3: SERVO ODER MOTOR IST EIN, ERST AUSSCHALTEN` |
+| das Modulsignal EIN, beim Einschalten oder mit offener Einschaltkarte am Modul | `MODUL S3: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: EINE ANDERE PROGRAMMIERUNG BELEGT EINEN MODULPORT. TIPPE DORT AUF VERLASSEN` |
 | ein BEC speist den Port | `MODUL S3: EINE ANDERE QUELLE (BEC) SPEIST DIESEN PORT. TRENNE DEREN PLUSADER` |
 | HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KEINE KLASSISCHE HITEC AM MODUL. NIMM EINEN PROG-PORT ODER D-SERIE` |
@@ -4050,9 +4054,9 @@ ihre Fehler und ihre Stopps stehen in
 ### LIVE, SWEEP und RUDDER an einem Modulport
 
 Die Befehle des Bildschirms erreichen das Modul als seine BENCH-Befehle
-(`RCNODE_OP_SRV_CMD`, [Servo Modul](Nodes-servo-de.md)). ARM braucht, in
-dieser Reihenfolge; die erste, die fehlt, ist die Zeile der ARM-Zeile und
-des Bands:
+(`RCNODE_OP_SRV_CMD`, [Servo Modul](Nodes-servo-de.md)). SERVO EIN braucht, in
+dieser Reihenfolge; die erste, die fehlt, ist der Text der Zeile SIGNAL und des
+Bands:
 
 | Prüfung | Zeile |
 | --- | --- |
@@ -4071,91 +4075,87 @@ Die BEREIT-Zeilen eines Modulziels:
 | --- | --- |
 | PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT AUSGELESEN`, `KEIN SERVO PWM`, `PROG-PORT BELEGT IHN`, `GAS`, `TIPPEN: BENCH`) |
 | MODULSCH. | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
-| ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
+| SIGNAL | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `EIN` |
 
-Ein Tippen auf PORT, solange die QUELLE des Kanals nicht BENCH ist und der
-Prüfstand SAFE ist, fragt das Modul nach QUELLE BENCH; sonst öffnet es die
-Liste PORT.
+Ein Tippen auf PORT, solange die QUELLE des Kanals nicht BENCH ist und SERVO AUS
+ist, fragt das Modul nach QUELLE BENCH; sonst öffnet es die Liste PORT.
 
-Das 2s-Halten von ARM schaltet nichts ein: weder die lokale Versorgung
-noch Schiene oder Port des Moduls. Es fragt das ARM des Moduls über den
-einen Zustand des Prüfstands an
-([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)),
-der die Karte des Moduls öffnet: 2s Halten auf dem Bildschirm des Moduls
-binnen 10s. Der Bildschirm liest ARMED, sobald der Frame des Moduls
-ARMED liest. Das ARM wird abgelehnt, wenn binnen 1000ms nach dem Halten
-keine Karte geht (der eine Zustand des Prüfstands hat es abgelehnt, seine
-Zeile im Band), wenn die Karte ohne ihr Halten schließt, und 11000ms nach
-dem Halten. Ein Modul, das vor dem Halten ARMED war (ARM MODUL), zählt für
-den Lauf 1000ms nach dem Halten, ohne seither an das Modul gesendetes
-SAFE.
+Das 2s-Halten von SERVO EIN schaltet keine Versorgung ein: weder die lokale noch
+Schiene oder Port des Moduls. Es fragt MODULSIGNAL EIN über den einen Zustand
+des Prüfstands an ([Sicherheit, Zwei
+IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)), der die Karte des
+Moduls öffnet: 2s Halten auf dem Bildschirm des Moduls binnen 10s. Der
+Bildschirm liest EIN, sobald der Frame des Moduls EIN liest. Das Einschalten
+wird abgelehnt, wenn binnen 1000ms nach dem Halten keine Karte geht (der eine
+Zustand des Prüfstands hat es abgelehnt, seine Zeile im Band), wenn die Karte
+ohne ihr Halten schließt, und 11000ms nach dem Halten. Ein Modulsignal, das vor
+dem Halten EIN war (MODULSIGNAL EIN), zählt für den Lauf 1000ms nach dem Halten,
+ohne seither an das Modul gesendetes AUS.
 
-Solange ARMED, wirken Position, ZENTRIEREN, FREIGEBEN, SWEEP und HALTEN wie an
-einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDER treiben
-den Port über sie. TEMPO wendet das Panel an. Der Puls geht an das Modul
-als 0 bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl
-geht, wenn sich sein Wert ändert, höchstens alle 50ms, und derselbe Wert
-alle 100ms erneut, damit die IOmcu des Moduls, die einen Kanal 500ms nach
-dem letzten Schreiben loslässt, eine Position oder das Verweilen eines
-Sweeps hält; das Panel sendet
+Solange SERVO EIN ist, wirken Position, ZENTRIEREN, FREIGEBEN, SWEEP und HALTEN
+wie an einem lokalen Port; Drehknopf, Dial und die Auslenkung von RUDER treiben
+den Port über sie. TEMPO wendet das Panel an. Der Puls geht an das Modul als 0
+bis 1000 von CHAN_CFG MIN_US bis MAX_US des Modulkanals. Ein Befehl geht, wenn
+sich sein Wert ändert, höchstens alle 50ms, und derselbe Wert alle 100ms erneut,
+damit die IOmcu des Moduls, die einen Kanal 500ms nach dem letzten Schreiben
+loslässt, eine Position oder das Verweilen eines Sweeps hält; das Panel sendet
 keinen, der 150ms oder älter ist, und das Modul schreibt auch keinen. Eine
-Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird
-abgelehnt mit `SWEEP AM MODULPORT LÄUFT MIT HÖCHSTENS 1.00Hz: STELLE TEMPO NIEDRIGER`.
-Ein HALTEN, FREIGEBEN oder ein Befehl, der einen Sweep beendet, beendet den
-Lauf (SAFE an das Modul), wenn er den Befehlsring des Panels mit 8
-Einträgen voll findet, statt verloren zu gehen. Eine Render-Schleife,
-die 1000ms steht, stoppt den Lauf, wie sie einen lokalen stoppt.
-Ein laufender Sweep, über 1.00Hz gestellt, hält an, wo er ist. Ein neues
-TEMPO, oder ein neuer Bereich, der die Kurve gleich lässt, lässt einen
-laufenden Sweep in seiner Phase weiterlaufen.
+Sweep-Kurve kürzer als 1000ms, eine Rate von SWEEP über 1.00Hz, wird abgelehnt
+mit `SWEEP AM MODULPORT LÄUFT MIT HÖCHSTENS 1.00Hz: STELLE TEMPO NIEDRIGER`. Ein
+HALTEN, FREIGEBEN oder ein Befehl, der einen Sweep beendet, beendet den Lauf
+(MODULSIGNAL AUS an das Modul), wenn er den Befehlsring des Panels mit 8
+Einträgen voll findet, statt verloren zu gehen. Eine Render-Schleife, die 1000ms
+steht, stoppt den Lauf, wie sie einen lokalen stoppt. Ein laufender Sweep, über
+1.00Hz gestellt, hält an, wo er ist. Ein neues TEMPO, oder ein neuer Bereich,
+der die Kurve gleich lässt, lässt einen laufenden Sweep in seiner Phase
+weiterlaufen.
 
-Der Lauf endet, und kein Befehl geht danach, bei DISARM (SAFE an das Modul
-beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls ohne
-Frame für 500ms, seinem 300ms alten Kanalstrom, dem Frame des Moduls,
-der ARMED verlässt, 450ms ohne einen Befehl, den das Modul annahm, dem
-Verlust des Bonds bei stehender Verbindung und dem
-Verlust der Verbindung zur lokalen IOmcu (der
-Bildschirm beendet seinen Sweep und sendet DISARM). Die 450ms
-(`SRV_CMD_GAP_MS`) zählen ab dem Senden des letzten Befehls, den das Modul
-annahm, 50ms vor den 500ms, nach denen das Servo seine Position für die
-Ruhe des Kanals verlässt; ein später angenommener Befehl entschuldigt sie
-nicht. Bis ein Befehl neben der Mitte verlangt ist, und nachdem einer der
-Mitte angenommen wurde, steht das Servo selbst in der Ruhe, und die Grenze
-ist 4000ms (`SRV_CMD_REST_MS`). Ein unter Befehlen verlorener Bond zählt
-sofort. Beides ist ein Fehler: STOP wird gesetzt, Modul und Prüfstand gehen
-auf SAFE mit allen Ausgängen aus, und das Band liest `SERVO MODUL NAHM KEINE BEFEHLE AN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`. Danach geht kein
-Befehl; einer, der bei den 450ms schon unterwegs ist, erreicht das Modul
-noch, also kann ein Servo, das seine Position verließ, dorthin zurückgehen,
-bis SAFE da ist. Ist noch kein Befehl verlangt, beendet ein verlorener Bond
-den Lauf allein mit SAFE. STROM, die
-Schienenzeile und der Plot zeigen den mittleren Strom und die Spannung
-des Ports aus dem Kanalstrom des Moduls, mit dem Namen des Ports
-(`MODUL S3`) als Messgerät; jede liest Striche, sobald das letzte Paket
-des Stroms 300ms alt ist. Der Plot nimmt einen Punkt je Kanalpaket (20
-oder 10 je Sekunde), keinen von einem lokalen Messgerät; seine Zeitachse
-ist die Periode des Stroms, und ein Wechsel der Periode startet ihn neu. SWEEP wird angeboten,
-wenn am Modulport eine Fläche zugewiesen ist, was die lokalen Ausgänge der
-IOmcu auch zeigen.
+Der Lauf endet, und kein Befehl geht danach, bei SERVO AUS (MODULSIGNAL AUS an
+das Modul beim Drücken), jedem STOP und jedem Fehler, der Verbindung des Moduls
+ohne Frame für 500ms, seinem 300ms alten Kanalstrom, dem Frame des Moduls,
+dessen Signal AUS liest, 450ms ohne einen Befehl, den das Modul annahm, dem
+Verlust des Bonds bei stehender Verbindung und dem Verlust der Verbindung zur
+lokalen IOmcu (der Bildschirm beendet seinen Sweep und schaltet SERVO aus). Die
+450ms (`SRV_CMD_GAP_MS`) zählen ab dem Senden des letzten Befehls, den das Modul
+annahm, 50ms vor den 500ms, nach denen das Servo seine Position für die Ruhe des
+Kanals verlässt; ein später angenommener Befehl entschuldigt sie nicht. Bis ein
+Befehl neben der Mitte verlangt ist, und nachdem einer der Mitte angenommen
+wurde, steht das Servo selbst in der Ruhe, und die Grenze ist 4000ms
+(`SRV_CMD_REST_MS`). Ein unter Befehlen verlorener Bond zählt sofort. Beides ist
+ein Fehler: STOP wird gesetzt, an Modul und Prüfstand gehen alle Ausgänge aus,
+und das Band liest
+`SERVO MODUL NAHM KEINE BEFEHLE AN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN NEU EIN`.
+Danach geht kein Befehl; einer, der bei den 450ms schon unterwegs ist, erreicht
+das Modul noch, also kann ein Servo, das seine Position verließ, dorthin
+zurückgehen, bis das AUS da ist. Ist noch kein Befehl verlangt, beendet ein
+verlorener Bond den Lauf allein mit MODULSIGNAL AUS. STROM, die Schienenzeile
+und der Plot zeigen den mittleren Strom und die Spannung des Ports aus dem
+Kanalstrom des Moduls, mit dem Namen des Ports (`MODUL S3`) als Messgerät; jede
+liest Striche, sobald das letzte Paket des Stroms 300ms alt ist. Der Plot nimmt
+einen Punkt je Kanalpaket (20 oder 10 je Sekunde), keinen von einem lokalen
+Messgerät; seine Zeitachse ist die Periode des Stroms, und ein Wechsel der
+Periode startet ihn neu. SWEEP wird angeboten, wenn am Modulport eine Fläche
+zugewiesen ist, was die lokalen Ausgänge der IOmcu auch zeigen.
 
 Grenzen an einem Modulport:
 
 - Eine Bluetooth-Verbindung, deren Writes je 150ms oder länger dauern,
   trägt keinen Befehl: mit jeder Antwort ist wieder ein KEEPALIVE fällig,
-  das das Modul ARMED hält, also endet der Lauf an den 450ms oben. Writes
+  das das Modulsignal EIN hält, also endet der Lauf an den 450ms oben. Writes
   bis 149ms tragen die Befehle des Laufs; mit einem weiteren Write des Panels
   zwischen zweien davon, etwa einem Tippen auf SERVO MODUL, bis 85ms. Eine
   einzelne Störung, die die 300ms des Moduls für das KEEPALIVE und die
   300ms des Stroms einhält, beendet keinen Lauf (`test_servo_node_gap`,
   sonst Writes von 15ms). Die Dauer eines Writes ist nicht an Hardware
   gemessen.
-- ARM schaltet weder Schiene noch Port des Moduls ein; der Tab VERSORGUNG
+- SERVO EIN schaltet weder Schiene noch Port des Moduls ein; der Tab VERSORGUNG
   von SERVO MODUL tut es, mit seinem eigenen 2s-Halten.
-- Das Modul schaltet nur für Ruder (`LINK_ARM_SURFACE`) auf ARMED und nur auf Board 4:
-  ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt
-  SAFE, mit Strom oder ohne. ARM MODUL schaltet jede Rolle auf ARMED
-  (`LINK_ARM_ALL`). Ein Modul, das ARM MODUL für jede Rolle ARMED ließ,
-  bleibt es für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal:
-  SRV_CMD schreibt nie einen.
+- Der Lauf schaltet am Modul nur die Ruder ein (`LINK_ARM_SURFACE`) und nur auf
+  Board 4: ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt aus,
+  mit Strom oder ohne. MODULSIGNAL EIN schaltet jede Rolle ein (`LINK_ARM_ALL`).
+  Ein Modul, das MODULSIGNAL EIN für jede Rolle eingeschaltet ließ, bleibt es
+  für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal: SRV_CMD schreibt
+  nie einen.
 - Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen
   Ende gehalten; der Bereich des Profils ändert den des Moduls nicht.
 - Die Bildschirme von SERVO weisen keinen Slot an der IOmcu des Moduls zu;
@@ -4181,7 +4181,7 @@ enden daran wie an einem lokalen Wert am Bereichsende, ein Fehler mit
 allen Ausgängen aus. Die Stellzeit wird an einem Modulport nicht
 bewertet.
 
-2s HALTEN: ARM + START von TEST bei einem Modulziel startet SERVO MODUL >
+2s HALTEN: SERVO EIN + START von TEST bei einem Modulziel startet SERVO MODUL >
 TEST nur an diesem Port ([TEST](#test)) mit den Stufen, Grenzen und
 HV-SERVO von SERVO > TEST und öffnet SERVO MODUL auf dem Tab TEST. Dort
 zeigt sich der Lauf, TEST BEENDEN stoppt ihn beim Drücken, und seine
@@ -4204,8 +4204,8 @@ einen Lauf einrichten:
    zeigt `PROG-PORT 1`.
 4. SERVO MODUL > VERSORGUNG: die Schiene auf 5.00V und ein, S3 ein.
 5. SERVO, PORT `MODUL S3`, KST oder HITEC als Programmierer, LIMIT RUN oder
-   RUDER AUTO, `2s HALTEN: ARM + START`. Zeigt die Zeile ARM `2s HIER, 2s AM
-   MODUL`, dann das 2s-Halten der RUN-Karte am Modul.
+   RUDER AUTO, `2s HALTEN: SERVO EIN + START`. Zeigt die Zeile SIGNAL
+   `2s HIER, 2s AM MODUL`, dann das 2s-Halten der RUN-Karte am Modul.
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
 RUDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo, das
@@ -4235,35 +4235,35 @@ Schritten:
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVO MODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
 | Programmierer | KST und HITEC D-Serie über den Seitentunnel ([Programmierer an einem Modulport](#programmierer-an-einem-modulport)); der Schalter des Ports schaltet das Servo für jede Sitzung aus und ein |
-| ARM | das 2s-Halten am Panel für den ganzen Lauf, an einem gekoppelten Modul mit APP MODE ein, ohne anderen Port ein und mit dem Sollwert bei 4.90 bis 5.10V ([Die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels)). Sonst zeigt die Zeile ARM `2s HIER, 2s AM MODUL`: Der erste Wechsel nach ARMED öffnet die RUN-Karte des Moduls (`ARM FÜR EINEN LAUF`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Ist das Modul vorher ARMED, wird START abgelehnt. Die Wechsel nach ARMED nach jeder Sitzung des Programmierers brauchen keine Karte. Ablauf und Lauf warten für jeden Wechsel bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
+| SIGNAL | das 2s-Halten am Panel für den ganzen Lauf, an einem gekoppelten Modul mit APP MODE ein, ohne anderen Port ein und mit dem Sollwert bei 4.90 bis 5.10V ([Die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels)). Sonst zeigt die Zeile SIGNAL `2s HIER, 2s AM MODUL`: Das erste Einschalten öffnet die RUN-Karte des Moduls (`LAUF EINSCHALTEN?`), und ihr Halten gibt die Freigabe für den Lauf ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)). Ist das Modulsignal vorher EIN, wird START abgelehnt. Das Einschalten nach jeder Sitzung des Programmierers braucht keine Karte. Ablauf und Lauf warten für jedes Einschalten bis zu 12000ms (die Karte schließt nach 10000ms, das Panel gibt nach 11000ms auf, eine Sekunde mehr für den Frame, der es liest). Die Freigabe endet mit dem Lauf, einem STOP, jedem Fehler, der Verbindung, dem Dial oder dem Verlassen des Bildschirms; der nächste Lauf braucht ein neues Halten |
 | Blockieren | die Blockierregel des Moduls am Port, 1.00A für 400ms: 8 der 50ms-Messfenster des Moduls, bei jeder Rate des Kanalstroms (20 oder 10 Pakete je Sekunde). Der Lauf fordert den Strom mit 20 Paketen je Sekunde an. Das Panel bewertet die empfangenen Fenster auch, jedes einmal, und stoppt 2 Fenster nach der Regel des Moduls; ein Fenster, das der Strom nicht trug (bei 10 Paketen je Sekunde jedes zweite), zählt nie, und die Zählung des Panels beginnt danach neu. Ein Fenster ohne Strommessung des Ports beginnt beide Zählungen neu |
 
-Jeder Wechsel nach ARMED richtet zuerst den Port ein, solange das Modul SAFE
-ist: MIN_US und MAX_US auf die Pulse des Laufs, SLEW auf 0, den Befehl auf
-die Mitte, den Puls ein. Der Bereich ist PULS MIN bis PULS MAX; für RUDER
-AUTO erweitert auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us,
-wie seine Zeile BEREICH ihn prüft (936 bis 2064us bei
-10% mit STANDARD PWM); für einen LIMIT RUN der Hitec-D-Serie 850 bis 2150us. Er
-liegt symmetrisch um PULS MITTE, daher ist die Mitte, auf der der Puls beim
-ARM des Moduls steht, der Puls, von dem die Rampen des Laufs ausgehen. CMD
-des Ports hat darüber 1000 Schritte, 1.1us je Schritt bei 10% und 1.6us bei 50%. Die
-drei Werte stehen im Flash des IOmcu und werden nur geschrieben, wo sie
-abweichen. Ein Port, der nicht binnen 1000ms eingerichtet ist oder einen
-Write ablehnt, lehnt das ARM ab: keine Karte öffnet, und der Pin bleibt
-ruhig. Nach dem Lauf geht der Puls des Ports wieder aus. TEST treibt einen
-OUTPUTS-Slot, dessen CHAN_CFG-SLEW der IOmcu des Moduls selbst anwendet: es
-lehnt START auf PORT bei einem SLEW ungleich 0 ab (`MODUL S3: DAS MODUL BEGRENZT DEN AUSGANG AUF 0.1%/s. ORDNE AUF OUTPUTS PROG-PORT ZU`, SLEW in Zehnteln eines
-Prozents der Spanne je Sekunde). Vom Start bis zum Ende hält ein Lauf den
-Port, wie START ihn fand: seine ARMs nach jeder Sitzung des Programmierers
-und seine Bereichsprüfung nehmen ihn, auch wenn die Sitzung das Abbild des
-Moduls im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt solange
-keine Bindung des Moduls.
+Jedes Einschalten richtet zuerst den Port ein, solange das Modulsignal AUS ist:
+MIN_US und MAX_US auf die Pulse des Laufs, SLEW auf 0, den Befehl auf die Mitte,
+den Puls ein. Der Bereich ist PULS MIN bis PULS MAX; für RUDER AUTO erweitert
+auf den seiner Marge für jeden NEUTRAL von 1360us bis 1640us, wie seine Zeile
+BEREICH ihn prüft (936 bis 2064us bei 10% mit STANDARD PWM); für einen LIMIT RUN
+der Hitec-D-Serie 850 bis 2150us. Er liegt symmetrisch um PULS MITTE, daher ist
+die Mitte, auf der der Puls beim Einschalten des Moduls steht, der Puls, von dem
+die Rampen des Laufs ausgehen. CMD des Ports hat darüber 1000 Schritte, 1.1us je
+Schritt bei 10% und 1.6us bei 50%. Die drei Werte stehen im Flash des IOmcu und
+werden nur geschrieben, wo sie abweichen. Ein Port, der nicht binnen 1000ms
+eingerichtet ist oder einen Write ablehnt, lehnt das Einschalten ab: keine Karte
+öffnet, und der Pin bleibt ruhig. Nach dem Lauf geht der Puls des Ports wieder
+aus. TEST treibt einen OUTPUTS-Slot, dessen CHAN_CFG-SLEW der IOmcu des Moduls
+selbst anwendet: es lehnt START auf PORT bei einem SLEW ungleich 0 ab
+(`MODUL S3: DAS MODUL BEGRENZT DEN AUSGANG AUF 0.1%/s. ORDNE AUF OUTPUTS PROG-PORT ZU`,
+SLEW in Zehnteln eines Prozents der Spanne je Sekunde). Vom Start bis zum Ende
+hält ein Lauf den Port, wie START ihn fand: seine ARMs nach jeder Sitzung des
+Programmierers und seine Bereichsprüfung nehmen ihn, auch wenn die Sitzung das
+Abbild des Moduls im Seitentunnel veralten lässt (2500ms), und OUTPUTS schreibt
+solange keine Bindung des Moduls.
 
-Ein Ablauf ARM + START, der vor dem Lauf scheitert (sein ARM nicht in
-12000ms angenommen, eine Zeile darunter abgelehnt), sendet dem Modul SAFE,
-Port AUS und Schiene AUS und schaltet keine lokale Versorgung.
+Ein Ablauf SERVO EIN + START, der vor dem Lauf scheitert (sein Einschalten nicht
+in 12000ms angenommen, eine Zeile darunter abgelehnt), sendet dem Modul
+MODULSIGNAL AUS, Port AUS und Schiene AUS und schaltet keine lokale Versorgung.
 
-Was einen Lauf an einem Modulport beendet, jedes mit SAFE, Port AUS und
+Was einen Lauf an einem Modulport beendet, jedes mit MODULSIGNAL AUS, Port AUS und
 Schiene AUS sofort angefordert (ein Fehler
 schaltet alle Ausgänge ab), und die Zeile `ABGEBROCHEN` des Berichts mit dem
 Grund:
@@ -4276,7 +4276,7 @@ Grund:
 | Verbindung des Moduls ohne Frame für 500ms | `Servo Modul weg` | ja |
 | kein Fenster für 300ms | `Servo Modul weg` | ja |
 | ein Fenster zweimal in 10s verspätet: 2 Perioden plus 50ms oder mehr (150ms bei 20 Paketen je Sekunde, 250ms bei 10); eine Verspätung wird überbrückt | `Modulfenster 2x spät in 10s` | ja |
-| das Modul verlässt ARMED, während der Lauf treibt | `Servo Modul nicht mehr ARMED` | ja |
+| das Modulsignal geht aus, während der Lauf treibt | `Modulsignal ging aus` | ja |
 | der Blockierstopp des Moduls | `Blockierstopp am Servo Modul` | ja |
 | die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
 | eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | ja |
@@ -4285,16 +4285,14 @@ Grund:
 | die eigenen Ergebnisse des Laufs: der Wechsel der Bank nicht in 12000ms, ein Schritt des Programmierers, was das Servo hält | der Grund des Laufs | nein; jeder Ausgang aus |
 | ein Puls jenseits des Bereichs des Ports, den das Modul an dessen Ende halten würde | `Puls über Modulkanalbereich` | ja |
 
-Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen
-STOP, und das Alarmband liest `LAUF AM SERVO MODUL BEENDET: <Grund>. SAFE,
-ALLE AUSGÄNGE AUS`.
+Jedes als Fehler markierte Ende zählt als einer: das Panel hält seinen STOP, und
+das Alarmband liest `LAUF AM SERVO MODUL BEENDET: <Grund>. ALLE AUSGÄNGE AUS`.
 
 Grenzen an einem Modulport:
 
-- Die Freigabe der RUN-Karte endet nach 30000ms SAFE ohne Wechsel nach
-  ARMED; der nächste Wechsel öffnet dann wieder die RUN-Karte. Eine
-  Sitzung des Programmierers, die länger dauert, braucht ein zweites
-  Halten.
+- Die Freigabe der RUN-Karte endet nach 30000ms MODULSIGNAL AUS; das nächste
+  Einschalten öffnet dann wieder die RUN-Karte. Eine Sitzung des Programmierers,
+  die länger dauert, braucht ein zweites Halten.
 - Stellzeit, Zeitmessung der Bewegung und der Brown-out-Gang von SERVO >
   TEST laufen wie in SERVO MODUL > TEST, nicht wie im lokalen TEST.
 - Die Blockierregel mit 1.00A für 400ms ist die von LIMIT RUN; die
@@ -4314,21 +4312,20 @@ die Einstellungen der SERVO-Seiten stehen nach einem Lauf unverändert. Die
 Serien von [MODELL](Planes-de.md) laufen darauf.
 
 - CENTER bringt den Servo eines Ports auf PULS MITTE und hält ihn dort, bis der
-  Strom 500ms lang innerhalb von 100mA bleibt, frühestens 1000ms nach dem letzten
-  Puls der Fahrt. Wo der Servo steht, ist nicht bekannt: Der erste Puls ist schon
-  PULS MITTE, und der Servo fährt mit seiner eigenen Geschwindigkeit dorthin, ohne
-  Rampe. Dann gehen alle Ausgänge
-  aus und der Prüfstand auf SAFE. Ein Servo, der in 5s nicht zur Ruhe kommt,
-  beendet den Lauf mit allen Ausgängen aus. Das Ergebnis hält zwei Ströme,
-  jeder der Mittelwert von Fenstern zu 50ms: den höchsten, die Fahrt eingeschlossen,
-  und den in Ruhe. Ein höchster Strom unter 20mA beendet CENTER als FAIL,
-  kein Servo zu sehen: Das ist der kleinste Strom, an dem eine Bewegung
-  erkannt wird. Ein Servo, der schon auf PULS MITTE stand und mit weniger
-  hält, endet ebenso. Ein Strom in Ruhe über 150mA beendet es als FAIL,
-  blockiert oder belastet. Um so viel liegt er über dem freien Strom, wenn
-  LIMIT RUN ein Klemmen sieht, hier von 0 aus gezählt. Die Grenzen 100mA und
-  150mA sind gewählt, nicht gemessen. CENTER läuft mit 5.0V, liest
-  keinen Servo und schreibt keine Datei.
+  Strom 500ms lang innerhalb von 100mA bleibt, frühestens 1000ms nach dem
+  letzten Puls der Fahrt. Wo der Servo steht, ist nicht bekannt: Der erste Puls
+  ist schon PULS MITTE, und der Servo fährt mit seiner eigenen Geschwindigkeit
+  dorthin, ohne Rampe. Dann gehen SERVO und alle Ausgänge aus. Ein Servo, der in
+  5s nicht zur Ruhe kommt, beendet den Lauf mit allen Ausgängen aus. Das
+  Ergebnis hält zwei Ströme, jeder der Mittelwert von Fenstern zu 50ms: den
+  höchsten, die Fahrt eingeschlossen, und den in Ruhe. Ein höchster Strom unter
+  20mA beendet CENTER als FAIL, kein Servo zu sehen: Das ist der kleinste Strom,
+  an dem eine Bewegung erkannt wird. Ein Servo, der schon auf PULS MITTE stand
+  und mit weniger hält, endet ebenso. Ein Strom in Ruhe über 150mA beendet es
+  als FAIL, blockiert oder belastet. Um so viel liegt er über dem freien Strom,
+  wenn LIMIT RUN ein Klemmen sieht, hier von 0 aus gezählt. Die Grenzen 100mA
+  und 150mA sind gewählt, nicht gemessen. CENTER läuft mit 5.0V, liest keinen
+  Servo und schreibt keine Datei.
 - RUDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
   etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
   MAX, höchstens 100us, bleibt dort, und die Änderung des Winkels wird
@@ -4345,7 +4342,7 @@ Serien von [MODELL](Planes-de.md) laufen darauf.
   endet der Lauf mit allen Ausgängen aus. Während der Vergleich wartet, beendet
   ein Fehler den Lauf sofort: Versorgung weg, ausgelöst oder aus, die Schiene
   unter 3.0V, der Programmierer ohne den Port, und an einem Port des
-  Servo Moduls ein SAFE oder ein Fehler des Moduls.
+  Servo Moduls ein Ausschalten oder ein Fehler des Moduls.
 - Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf
   verbindet sich als der Hersteller, den das Etikett des Servos nennt, ohne
   einen als KST, und als der nächste, solange kein Servo antwortet. Ein
@@ -4379,10 +4376,10 @@ Namen sind die von `servo_run_code_t`.
 | 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
 | 5 | `SERVO_RUN_C_NO_ANSWER` | keine rechtzeitige Antwort: 30s, 300s für ein Ende nahe der Mitte |
 | 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler. Der Text dieses und jedes anderen Grundes nennt den Ort eines Fehlers dahinter, `ERROR TOUCH` |
-| 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
+| 101 | `SERVO_RUN_C_DISARMED` | SERVO ging im Lauf aus, durch SERVO AUS oder durch einen Fehler |
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
 | 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |
-| 104 | `SERVO_RUN_C_NO_SWITCH` | der Prüfstand ging nicht auf SAFE oder ARMED, als der Lauf es verlangte |
+| 104 | `SERVO_RUN_C_NO_SWITCH` | SERVO ging nicht aus oder nicht an, als der Lauf es verlangte |
 | 105 | `SERVO_RUN_C_FAULT` | ein Fehler des IOmcu im Band während eines Starts oder der Reihe von CENTER |
 | 110 | `SERVO_RUN_C_SUPPLY_LOST` | das Netzteil antwortet nicht |
 | 111 | `SERVO_RUN_C_SUPPLY_TRIP` | das Netzteil hat abgeschaltet |
@@ -4409,7 +4406,7 @@ Namen sind die von `servo_run_code_t`.
 | 136 | `SERVO_RUN_C_ANGLE_LOST` | RUDER AUTO: die Winkelquelle gibt keinen |
 | 140 | `SERVO_RUN_C_NODE_LOST` | die Verbindung zum Servo Modul verloren |
 | 141 | `SERVO_RUN_C_NODE_LATE` | Messfenster des Servo Moduls zu spät |
-| 142 | `SERVO_RUN_C_NODE_LEFT` | das Servo Modul hat ARMED verlassen |
+| 142 | `SERVO_RUN_C_NODE_LEFT` | das Modulsignal ging aus |
 | 143 | `SERVO_RUN_C_NODE_STALL` | der Blockierstopp des Servo Moduls |
 | 144 | `SERVO_RUN_C_NODE_SESSION` | die Sitzung des Programmierers über das Servo Modul abgerissen |
 | 145 | `SERVO_RUN_C_NODE_RANGE` | ein Puls über dem Bereich des Modulkanals |
@@ -4418,9 +4415,9 @@ Namen sind die von `servo_run_code_t`.
 | 148 | `SERVO_RUN_C_NODE_PREP` | Port des Servo Moduls nicht eingerichtet: Quellen, Sollwert oder Einstellungen nicht zurückgelesen |
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servo Moduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servo Modul nahm keine Befehle an |
-| 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servo Modul, während der Vergleich wartet |
+| 151 | `SERVO_RUN_C_NODE_SAFE` | am Servo Modul ausgeschaltet, während der Vergleich wartet |
 | 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servo Modul, während der Vergleich wartet, beim Start oder zwischen zwei Ports |
-| 153 | `SERVO_RUN_C_NODE_ARM` | das ARM des Servo Moduls nicht angenommen: abgelehnt, oder ein SAFE oder AUS kam danach |
+| 153 | `SERVO_RUN_C_NODE_ARM` | MODULSIGNAL EIN nicht angenommen: abgelehnt, oder ein AUS kam danach |
 | 154 | `SERVO_RUN_C_NODE_STOP` | STOP am Servo Modul gedrückt |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
@@ -4458,7 +4455,7 @@ Namen sind die von `servo_run_code_t`.
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |
 | 403 | `SERVO_RUN_C_START_PD` | der Start: der PD mini kam nicht |
-| 404 | `SERVO_RUN_C_START_ARM` | der Start: kein ARMED |
+| 404 | `SERVO_RUN_C_START_ARM` | der Start: SERVO ging nicht an |
 | 405 | `SERVO_RUN_C_START_RUN` | der Lauf lehnte seinen Start ab |
 | 406 | `SERVO_RUN_C_START_FAILSAFE` | der Start: das Failsafe der IOmcu steht |
 

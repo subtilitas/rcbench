@@ -30,7 +30,7 @@ Die Seite HITEC deckt die linke Karte von
 Servoprogrammierung keinen Port hält; die Sitzung hat kein SCHLIESSEN. Die
 rechte Karte ist die Karte BEREIT mit PORT, SERIE, der Versorgung, die
 **VERBINDEN** schaltet, und dem gelesenen Servo; die Mitte der Fußleiste
-ist **WERTE SCHREIBEN** der Sitzung. Die Seite hat kein **ARM**
+ist **WERTE SCHREIBEN** der Sitzung. Die Seite hat kein **SERVO EIN**
 ([Bildschirme: Programmierer](Screens-bench-de.md#programmierer)). Die Kachel ist mit
 `IOMCU OHNE SERVO PWM` ausgegraut und lässt sich nicht öffnen, solange der
 IOmcu, die RP2350-Platine, kein Servo-PWM (Pulsweitenmodulation) meldet.
@@ -80,9 +80,11 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   PORT den Port: ein Tipp auf ihre Beschriftung öffnet J1-1 bis
   J1-4, und VERBINDEN ohne Port sagt `Tippe auf die PORT-Zeile und wähle einen Programmierport.` ([Servo-Programmer: Der Port auf dem
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
-- Der Prüfstand ist SAFE. VERBINDEN wird abgelehnt bei ARMED, bei einem
-  angeforderten Schalten auf ARMED und mit einem Finger auf ARM: `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` Ein
-  gesetzter STOP lehnt es ebenfalls ab: `Gestoppt: Drücke STOP, dann halte ihn 2s.`
+- SERVO und MOTOR sind AUS. VERBINDEN wird abgelehnt bei SERVO oder MOTOR EIN,
+  bei einem angeforderten Einschalten und mit einem Finger auf SERVO EIN:
+  `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`
+  Ein gesetzter STOP lehnt es ebenfalls ab:
+  `Gestoppt: Drücke STOP, dann halte ihn 2s.`
 - Ein klassisches Servo geht nur beim Einschalten in den Programmiermodus.
   Der Prüfstand muss seine Versorgung deshalb aus- und einschalten können.
   VERBINDEN für KLASSISCH braucht entweder einen antwortenden PD mini oder
@@ -121,7 +123,7 @@ ZURÜCKSPIELEN und n WERTE SCHREIBEN.
 | Kopf | Zwei Zeilen: der Port und sein GPIO mit der Serie, `GPIO 13 PROG-PORT 1  D-SERIE`, auf dem rbmod-Carrier `J1-1 PROG-PORT  D-SERIE`; dort öffnet ein Tipp darauf vor VERBINDEN die Liste der Programmierports, dann die Empfangsart und die Versorgung, die VERBINDEN einstellt, `RX PRECHARGE  5.0V 1000mA` (`VERSORGUNG BLEIBT` bei einem Servo der D-Serie ohne PD mini und ohne feste 5V-Versorgung des Carriers). Die erste Zeile steht in der Warnfarbe, solange kein Port gesetzt ist. Die 260px breite Taste lautet VERBINDEN, ABBRECHEN, während der Port in den Programmiermodus wechselt oder Werte ausgelesen werden, WARTEN, VERLASSEN, solange der Port gehalten ist, und PORT FREIGEBEN, solange eine andere Sitzung ihn hält |
 | SERVO | ALLES AUSLESEN liest die Werte der Serie erneut aus. Das ausgelesene Modell, `D485HW` oder `HS-5645MG`, steht in der Zeile SERVO der Karte BEREIT und in der untersten Zeile |
 | SERIE | Vor VERBINDEN: D-SERIE oder KLASSISCH; in den SERVO-Einstellungen gespeichert (SET_HITEC_SERIES), derselbe Wert wie die Zeile SERIE der Karte BEREIT. Solange der Port gehalten ist, nennt der Kopf die Serie, und NACH STOP steht an dieser Stelle |
-| NACH STOP | Solange der Port gehalten ist: LÖSEN nach dem Schalten auf SAFE am Prüfstand: Der IOmcu löscht das Flag STOPPED des Ports. Das Auslesen geht weiter; war die Versorgung ausgeschaltet, beginnt der Einstieg erneut |
+| NACH STOP | Solange der Port gehalten ist: LÖSEN nach dem Ausschalten am Prüfstand: Der IOmcu löscht das Flag STOPPED des Ports. Das Auslesen geht weiter; war die Versorgung ausgeschaltet, beginnt der Einstieg erneut |
 | DATEIEN | Die Servodateien auf der Karte, Speichern und Laden ([Servodateien](#servodateien)); aus, bis der Port gehalten ist |
 | WEITERES | Programmierspannung und Strombegrenzung, jede auf dem Tastenfeld, und [Hitec-D-Empfang](#hitec-d-empfang), solange der Tester den Port hat. Solange der Port gehalten ist: ÄNDERUNGEN VERWERFEN, wenn eine Änderung besteht, PRÜFSUMME REPARIEREN bei einer falschen klassischen Prüfsumme und WERKSEINSTELLUNG für ein gelesenes klassisches Servo ([WERKSEINSTELLUNG](#werkseinstellung)) |
 | ZURÜCKSPIELEN | Das Backup der Sitzung zurück ins Servo, solange es vom Servo abweicht; das Exemplar bestätigt, wo der Prüfstand es nicht prüfen kann ([Zurückspielen des Backups der Sitzung](#zurückspielen-des-backups-der-sitzung)); solange ein Vermerk zu einem unterbrochenen Schreibvorgang besteht: die Werte davor zurück ins Servo, oder der Vermerk verworfen ([Der Vermerk eines Schreibvorgangs](#der-vermerk-eines-schreibvorgangs)) |
@@ -188,22 +190,22 @@ Am Prüfstand sind diese Zeiten nicht gemessen.
 
 Solange der Port gehalten ist:
 
-- ARM ist ausgegraut. Ein Druck darauf schaltet nichts und zeigt
-  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` im
-  Alarmband, auf den anderen SERVO-Seiten wie auf MOTOR & ESC; HITEC
-  selbst hat kein ARM. STOP wirkt. DISARM hat nichts
-  zu beenden: der Prüfstand kann nicht ARMED sein, solange der Port
-  gehalten ist.
+- SERVO EIN und MOTOR EIN sind ausgegraut. Ein Druck darauf schaltet nichts und
+  zeigt
+  `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+  im Alarmband, auf den anderen SERVO-Seiten wie auf MOTOR & ESC; HITEC selbst
+  hat kein SERVO EIN. STOP wirkt. SERVO AUS hat nichts zu beenden: SERVO und
+  MOTOR können nicht EIN sein, solange der Port gehalten ist.
 - Wenn der PD mini die Programmierports versorgt, sind seine Sollwerte und
-  AUSGANG EIN auf der Seite SUPPLY gesperrt. Ein Tipp
-  darauf zeigt `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.` AUSGANG AUS wirkt, ebenso ein
-  Tippen auf die Zeile PD MINI der Karte BEREIT, solange sie EIN liest. Ab Protokoll
-  4.29 hält der IOmcu seine SUPPLY-Page zusätzlich von OPEN bis CLOSE
-  ([Die Versorgung, solange ein Port gehalten ist](LinkHitec-de.md#die-versorgung-solange-ein-port-gehalten-ist)).
-  Die Sollwerte von vor VERBINDEN kommen nach dem Verlassen zurück, sobald
-  der Ausgang aus ist, oder über die Frage von SERVO auf den eingeschalteten
-  Ausgang nach einem Verlassen, das ihn eingeschaltet lässt
-  ([VERLASSEN](#verlassen);
+  NETZTEIL EIN auf der Seite SUPPLY gesperrt. Ein Tipp darauf zeigt
+  `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`
+  NETZTEIL AUS wirkt, ebenso ein Tippen auf die Zeile PD MINI der Karte BEREIT,
+  solange sie EIN liest. Ab Protokoll 4.29 hält der IOmcu seine SUPPLY-Page
+  zusätzlich von OPEN bis CLOSE ([Die Versorgung, solange ein Port gehalten
+  ist](LinkHitec-de.md#die-versorgung-solange-ein-port-gehalten-ist)). Die
+  Sollwerte von vor VERBINDEN kommen nach dem Verlassen zurück, sobald der
+  Ausgang aus ist, oder über die Frage von SERVO auf den eingeschalteten Ausgang
+  nach einem Verlassen, das ihn eingeschaltet lässt ([VERLASSEN](#verlassen);
   [Servoprogrammierung, Die Versorgung](ServoProgrammer-de.md#die-versorgung)).
   Die feste 5V-Versorgung des Carriers sperrt den PD mini nicht.
 - Die Kachel KST und die Zeile ZIEL von MOTOR & ESC
@@ -231,7 +233,7 @@ Servoprogrammierung zeigt:
 
 Ein klassisches Abbild, dessen Zellen 0x00 bis 0x1C modulo 256 nicht 0
 ergeben, zeigt PRÜFSUMME `FALSCH` und den Hinweis `Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.` Ein HS-7955TG mit falscher Prüfsumme
-zog unter ARM und SWEEP 0,88 bis 0,89A, an der Grenze des PD mini von
+zog bei SERVO EIN und SWEEP 0,88 bis 0,89A, an der Grenze des PD mini von
 1,00A, die Spannung fiel auf 4,0 bis 4,2V; mit richtiger Prüfsumme zieht es
 0,12 bis 0,28A (ein Servo, einmal gemessen). WEITERES > PRÜFSUMME
 REPARIEREN schreibt den Ausgleich in 0x1C.
@@ -321,7 +323,7 @@ jede Änderung daran bestätigen.
 
 SERVO BEWEGEN, die Zeile unter DREHRICHTUNG auf WEG eines Servos der
 D-Serie, fährt das Servohorn auf das bearbeitete NEUTRAL, ENDE LINKS oder
-ENDE RECHTS, in der gehaltenen Sitzung, während der Prüfstand SAFE bleibt.
+ENDE RECHTS, in der gehaltenen Sitzung, obwohl SERVO AUS bleibt.
 Es braucht ein PD mini mit eingeschaltetem Ausgang und DREHRICHTUNG CW,
 und 2s Halten schaltet es ein. Es speichert nie.
 Solange es läuft, sucht ANSCHLAG SUCHEN an der Stelle von DREHRICHTUNG
@@ -346,12 +348,12 @@ Die Freigabe schließt:
 - bei jedem Aufruf der Seite SERVO,
 - bei jedem VERBINDEN und jedem VERLASSEN,
 - wenn die Verbindung zum IOmcu abbricht,
-- bei einem STOP und bei einem Schalten auf SAFE am Prüfstand,
+- bei einem STOP und bei einem Ausschalten am Prüfstand,
 - wenn ein Schreibvorgang ohne erfolgreiche Prüfung endet,
 - wenn beim Auslesen andere Werte gefunden werden als die gespeicherten.
 
 Sie öffnet sich nur, wenn der Port gehalten und nicht gestoppt ist, das Servo
-im Programmiermodus ausgelesen wurde, der Prüfstand SAFE ist und kein STOP
+im Programmiermodus ausgelesen wurde, SERVO und MOTOR AUS sind und kein STOP
 gesetzt ist. Wo nicht, startet ein Druck auf **n WERTE SCHREIBEN** kein
 Halten, und der Reiter nennt den Grund sofort.
 
@@ -421,16 +423,16 @@ bei der D-Serie 3,2s bei 16ms je Frame und 3,5s bei 33ms, bei einem
 klassischen Servo 2,4s und 4,9s, das zweite Lesen eingeschlossen. Am
 Prüfstand sind diese Zeiten nicht gemessen.
 
-Das Schreiben wird abgelehnt bei ARMED oder einem angeforderten Schalten
-auf ARMED, mit gesetztem STOP, an einem gestoppten Port, ohne gelesenes
-Servo, ohne Änderung, solange ein Vermerk
-eines früheren Schreibens besteht und solange eine Anfrage an die Karte
-(DATEIEN, Speichern oder Laden) auf ihre Antwort wartet. Port, Prüfstand, STOP, Einstieg und
-Freigabe werden erneut geprüft, wenn die Karte den Vermerk angenommen hat:
-eine inzwischen durch einen Aufruf der Seite SERVO geschlossene Freigabe,
-ein STOP oder ein Finger auf ARM beendet das Schreiben, bevor ein Schritt
-hinausgeht, mit der Meldung der Ablehnung, und löscht seinen Vermerk, auch
-auf der Karte. Eine so geschlossene Freigabe sagt `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.`
+Das Schreiben wird abgelehnt bei SERVO oder MOTOR EIN oder einem angeforderten
+Einschalten, mit gesetztem STOP, an einem gestoppten Port, ohne gelesenes Servo,
+ohne Änderung, solange ein Vermerk eines früheren Schreibens besteht und solange
+eine Anfrage an die Karte (DATEIEN, Speichern oder Laden) auf ihre Antwort
+wartet. Port, Prüfstand, STOP, Einstieg und Freigabe werden erneut geprüft, wenn
+die Karte den Vermerk angenommen hat: eine inzwischen durch einen Aufruf der
+Seite SERVO geschlossene Freigabe, ein STOP oder ein Finger auf SERVO EIN
+beendet das Schreiben, bevor ein Schritt hinausgeht, mit der Meldung der
+Ablehnung, und löscht seinen Vermerk, auch auf der Karte. Eine so geschlossene
+Freigabe sagt `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.`
 
 ![Das Halten zum Schreiben nach 1s](img/de/servo-hitec-write.png)
 ![Ein laufendes Schreiben](img/de/servo-hitec-writing.png)
@@ -564,12 +566,11 @@ abgelehnt: eine von Hand bearbeitete Datei wird nicht geladen. Eine Datei
 ohne die Zeile `backup=` wird geladen; sie zählt als Backup-Datei, wenn ihr
 Name ein vorgeschlagener Name ist, `HITEC001` bis `HITEC999`.
 
-**DATEIEN** öffnet die Liste. Sie nimmt einen Tipp an, wenn der Port
-gehalten, das Servo im Programmiermodus und gelesen ist, kein Lesen nach
-einem Schreiben aussteht, der Port nicht gestoppt, der Prüfstand SAFE und
-kein STOP gesetzt ist; sonst sagt der Tipp, warum nicht. Speichern und
-Laden öffnen keine Schreibfreigabe: eine Datei ändert den
-Entwurf im Panel, nie das Servo.
+**DATEIEN** öffnet die Liste. Sie nimmt einen Tipp an, wenn der Port gehalten,
+das Servo im Programmiermodus und gelesen ist, kein Lesen nach einem Schreiben
+aussteht, der Port nicht gestoppt, SERVO und MOTOR AUS und kein STOP gesetzt
+ist; sonst sagt der Tipp, warum nicht. Speichern und Laden öffnen keine
+Schreibfreigabe: eine Datei ändert den Entwurf im Panel, nie das Servo.
 
 Der erste Eintrag speichert, in einer eigenen Zeile. Darunter stehen die
 Dateien nach Namen sortiert, 5 je Seite, zu zweit in einer Zeile, jede mit
@@ -935,8 +936,8 @@ verlässt ihn:
   Anteil der eigenen Schaltzeit des Moduls ist nicht separat gemessen.
 
 Dann CLOSE: der Port ist wieder in PWM, und die Meldung sagt
-`Der Port ist wieder im Testermodus.` VERLASSEN wird auch an einem
-gestoppten Port, bei ARMED und mit gesetztem STOP angenommen: den Neustart
+`Der Port ist wieder im Testermodus.` VERLASSEN wird auch an einem gestoppten
+Port, bei SERVO oder MOTOR EIN und mit gesetztem STOP angenommen: den Neustart
 lehnt ein gestoppter Port ab, das CLOSE wird immer angenommen.
 
 Wird SERVO verlassen, während ein VERBINDEN läuft, das erste Lesen
@@ -978,11 +979,11 @@ Die Frage kommt einmal je Verlassen, und nicht:
 - solange ein KST- oder Hitec-Programmierport das Netzteil belegt; übernimmt
   ein Port das Netzteil bei geöffneter Frage, wird die Frage geschlossen;
 - solange ein Tastenfeld, eine Liste, eine Warnung oder eine andere Frage
-  von SERVO offen ist oder AUSGANG EIN gehalten wird: sie folgt, sobald
+  von SERVO offen ist oder NETZTEIL EIN gehalten wird: sie folgt, sobald
   diese geschlossen sind;
 - nachdem der Ausgang zwischen dem Verlassen und der Frage ausging, ein
   Fehler ihn ausschaltete oder ein STOP kam; ein Ausschalten, das
-  angefordert wird, während sie steht, AUSGANG AUS eingeschlossen,
+  angefordert wird, während sie steht, NETZTEIL AUS eingeschlossen,
   schließt sie bereits vor der Bestätigung, dass der Ausgang aus ist;
 - innerhalb eines Endlagenlaufs, dessen Lesesitzung durch dasselbe
   Verlassen geht;
@@ -1004,12 +1005,12 @@ unbeantwortet, wenn SERVO verlassen wird, ist sie weg, wie bei NEIN.
 ![Die Frage nach dem Verlassen](img/de/servo-hitec-restore-ask.png)
 ![JA über 6,0V](img/de/servo-hitec-restore-hv.png)
 
-## STOP, SAFE und eine verlorene Verbindung
+## STOP, Ausschalten und eine verlorene Verbindung
 
 | Ereignis | Der Port | Was der Bediener tut |
 | --- | --- | --- |
 | STOP, gedrückt oder vom Prüfstand selbst | Der IOmcu bricht die Transaktion nach dem Frame auf der Leitung ab, behält den Port mit losgelassenem Pin und setzt STOPPED. Das Panel setzt den Stopp und hält den Heartbeat zurück | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`, und keine Zeile bietet LÖSEN an. LÖSEN und ALLES AUSLESEN werden bei gesetztem STOP abgelehnt: der IOmcu würde das CLEAR als UNSAFE ablehnen. Halte STOP 2s und schließe das Lösen ab. Danach setzt LÖSEN fort oder VERLASSEN beendet die Sitzung |
-| Ein Schalten auf SAFE am Prüfstand allein | STOPPED, kein gesetzter Stopp | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` LÖSEN setzt das Auslesen fort |
+| Ein Ausschalten am Prüfstand allein | STOPPED, kein gesetzter Stopp | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` LÖSEN setzt das Auslesen fort |
 | ABBRECHEN | Der Vorgang endet; der Port bleibt gehalten | ALLES AUSLESEN erneut, oder VERLASSEN |
 | Die Verbindung verstummt | Der Failsafe des IOmcu löst aus, und der Port bleibt gehalten; das Modul des Panels zählt ihn nicht als seinen | Sobald die Verbindung zurück ist, sagt die Programmierung `Eine andere Hitec-Verbindung belegt diesen Port.` und bietet PORT FREIGEBEN an |
 | Das Panel startet neu | Wie bei einer verlorenen Verbindung | Wie bei einer verlorenen Verbindung |
@@ -1025,17 +1026,17 @@ der Abschluss eines Vorgangs und jede Meldung in der Gefahrenfarbe.
 
 ## Ein Port, den eine andere Sitzung hält
 
-Ein Port, den die HITEC-Page hält und den dieses Panel nicht geöffnet hat,
-von der Prüfstandskonsole geöffnet oder über eine verlorene Verbindung oder
-einen Neustart des Panels gehalten, lässt die Hitec-Zeile aktiv: die
-Programmierung öffnet sich mit dem Kopf
-`GPIO 13 PROG-PORT 1  BELEGT` und `Andere Hitec-Sitzung belegt ihn.` PORT FREIGEBEN öffnet eine Seite; 2s Halten auf
-`2s HALTEN ZUM FREIGEBEN` sendet CLOSE, das der IOmcu annimmt, ob er dem
-Heartbeat traut oder nicht. Die Versorgung bleibt unverändert. Der Port
-muss freigegeben sein, bevor ARM möglich ist. Ist am Panel ein
-STOP gesetzt, halte STOP 2s und schließe zuerst das Lösen ab. Sind
-die normalen Voraussetzungen zum Schalten auf ARMED erfüllt, hebt dieses
-Schalten den ausgelösten Failsafe des IOmcu auf.
+Ein Port, den die HITEC-Page hält und den dieses Panel nicht geöffnet hat, von
+der Prüfstandskonsole geöffnet oder über eine verlorene Verbindung oder einen
+Neustart des Panels gehalten, lässt die Hitec-Zeile aktiv: die Programmierung
+öffnet sich mit dem Kopf `GPIO 13 PROG-PORT 1  BELEGT` und
+`Andere Hitec-Sitzung belegt ihn.` PORT FREIGEBEN öffnet eine Seite; 2s Halten
+auf `2s HALTEN ZUM FREIGEBEN` sendet CLOSE, das der IOmcu annimmt, ob er dem
+Heartbeat traut oder nicht. Die Versorgung bleibt unverändert. Der Port muss
+freigegeben sein, bevor das Einschalten möglich ist. Ist am Panel ein STOP
+gesetzt, halte STOP 2s und schließe zuerst das Lösen ab. Sind die normalen
+Voraussetzungen zum Einschalten erfüllt, hebt das Einschalten den ausgelösten
+Failsafe des IOmcu auf.
 
 ![Ein Port, den eine andere Sitzung hält](img/de/servo-hitec-other.png)
 ![PORT FREIGEBEN](img/de/servo-hitec-release.png)
@@ -1051,7 +1052,7 @@ Schalten den ausgelösten Failsafe des IOmcu auf.
 | `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | ein Versuch schlug fehl; der Code ist der des Decoders (`hitec_rx_t`) |
 | `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
-| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE: das Modul schreibt CLEAR nur bei einem ARM |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE: das Modul schreibt CLEAR nur beim Einschalten |
 | `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |
@@ -1073,9 +1074,10 @@ Modi, die im NVS unter `hitec_rx` gespeichert werden:
 | PRECHARGE | kein Widerstand; der IOmcu treibt das Pad alle 1086,7ns für 100,0ns auf High und tastet es 113,3ns nach dem Loslassen ab | `PRECHARGE: kein Pull-up an der Signalleitung` |
 
 Fehlt der gespeicherte Wert oder ist er unlesbar, gilt PULL-UP. Das Panel
-schreibt den Modus bei jedem Verbindungsaufbau und nach jeder Änderung auf
-die HITEC-Page, unabhängig von ARMED. Der IOmcu übernimmt ihn beim nächsten
-OPEN einer Leitung der D-Serie; laufende Sitzungen bleiben unverändert.
+schreibt den Modus bei jedem Verbindungsaufbau und nach jeder Änderung auf die
+HITEC-Page, unabhängig davon, ob SERVO oder MOTOR EIN ist. Der IOmcu übernimmt
+ihn beim nächsten OPEN einer Leitung der D-Serie; laufende Sitzungen bleiben
+unverändert.
 
 Während einer Sitzung lässt sich der Modus nicht ändern: WEITERES zeigt
 die Zeile nicht, und die Portzeile nennt den aktiven Modus (`RX PULL-UP`).
