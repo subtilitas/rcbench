@@ -16,6 +16,9 @@ history is in git.
   with a servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its way or still at
   500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. The servo node's screen follows the same
   rule, the Dial says SIGNAL AUS. The English band says SAFE in both cases. No hold, STOP or output changes.
+- Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
+  [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
+  leaves the ESC's battery and the supply on, which the pages on motors say.
 - Continuous integration: a job that builds in the ESP-IDF container pulls the image in up to 4 attempts. One 502 of
   Docker Hub failed the job.
 
