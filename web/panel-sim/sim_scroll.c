@@ -172,7 +172,7 @@ static bool move_list(const ui_setlist_t *shown, double px)
         return false;
     }
     /* The screens hand their list out to be read; each is a variable. */
-    ui_setlist_t *sl = (ui_setlist_t *)(uintptr_t)shown;
+    ui_setlist_t *sl = (ui_setlist_t *)shown;
     ui_setlist_clamp(sl);
     if (sl->scroll_max <= 0) {
         return false;
