@@ -76,7 +76,7 @@ zweimal nach:
 
 | Bild | Das machst du dort |
 | --- | --- |
-| ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo von Hand über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Servo anschließen und testen](FirstServo-de.md) |
+| ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo manuell über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Servo anschließen und testen](FirstServo-de.md) |
 | ![SWEEP mit der Taste SWEEP](img/de/servo-sweep-first-rbmod.png) | **SWEEP**: Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Anschluss: Servo-Port. [Ist das Servo gesund?](FirstServo-de.md#ist-das-servo-gesund) |
 | ![TEST vor dem Start](img/de/servo-test.png) | **TEST**: Prüft ein Servo nacheinander mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch, und sagt am Ende, ob es bestanden hat. Anschluss: Servo-Port. [Automatischer Test](#automatischer-test) |
 | ![LIMIT RUN vor dem Start](img/de/servo-limrun-ready.png) | **LIMIT RUN**: Findet, wo ein eingebautes Servo anstößt. Anschluss: Servo-Port. [Endlage](#eingebaute-mechanische-endlage) |

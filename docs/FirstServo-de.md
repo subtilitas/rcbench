@@ -46,7 +46,7 @@ noch nicht.
 
 ![Die Startseite mit einem Rahmen um SERVO, daneben die Seite SERVO mit einem Rahmen um LIVE](img/de/first-servo-way.png)
 
-Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
+Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
 
 ## Das Servo anstecken und bewegen
 
