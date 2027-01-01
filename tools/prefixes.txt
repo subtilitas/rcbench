@@ -40,6 +40,8 @@ firmware/rpbb/core: rpbb
 firmware/rpbb/src: main rpbb
 protocols/bleota: bleota
 protocols/bleuart: bleuart
+protocols/btline: btl
+protocols/btline/rp2350: btl
 protocols/crsf: crsf
 protocols/dialknob: dialknob dk
 protocols/dshot: dshot
@@ -76,6 +78,7 @@ protocols/rxuart/rp2350: rxu
 protocols/sbus: sbus
 protocols/sbus/rp2350: out
 protocols/sumd: sumd
+protocols/sport: sport
 protocols/supvan: lzlit supvan
 protocols/tps55285: tps55285
 protocols/tps55285/rp2350: tps55285

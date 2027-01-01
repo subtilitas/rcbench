@@ -22,6 +22,10 @@ history is in git.
 - Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
   [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
   leaves the ESC's battery and the supply on, which the pages on motors say.
+- Telemetry sensors, the base: `protocols/sport` builds the poll of a FrSky S.Port sensor and reads current and pack voltage
+  from its answer. `protocols/btline` sends and receives on one wire of the RP2350 with 12 PIO (programmable input/output)
+  instruction words, 1 state machine and 2 DMA (direct memory access) channels. `tools/bus_capture.py` turns a logic
+  analyser's recording of such a wire into a test file. `tools/pio_budget.py` reserves 20 words for the line.
 - Documentation: two plans of the menus, in English and German. One shows the start page with its 7 tiles, what each is for
   and the pages in it. The other shows the pages of [SERVO](docs/FirstServo.md) in the order a beginner needs them, each
   with the port its servo goes into, and what the servo port (J2) needs once before: PD mini ON and SERVO PWM on OUTPUTS.

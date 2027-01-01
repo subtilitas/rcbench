@@ -37,6 +37,10 @@ The boards:
   chained DMA channels) or raw mode (la_raw4 or la_raw8, 1 DMA channel).
   Each mix in the table names the document or code that promises or
   refuses it.
+- boards 1 and 2: the bus telemetry line (protocols/btline, 1 state
+  machine, 2 DMA channels) beside the outputs.  Its program has 12 words;
+  the table reserves 20, the most that fit beside the PD mini and 4
+  bidirectional DShot outputs.
 - board 3, the servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
@@ -613,7 +617,8 @@ class Board:
         gpio: The lowest and highest GPIO a PIO program of it touches.
         boot: Uses loaded before any mix, in order.
         mixes: The table.
-        planned: Programs not in a .pio file yet: name to (words, ref).
+        planned: Programs with reserved words: name, words, ref.  A program
+            not in a .pio file yet, or one that may grow up to them.
         sweep: True to run every slot order with every session.
     """
 
@@ -665,8 +670,8 @@ def board_programs(board: Board,
                    progs: dict[str, Program]) -> dict[str, Program]:
     """The programs a board can load: the files' and its planned ones.
 
-    A planned program that a .pio file defines by the same name is taken
-    from the file.
+    A planned program that a .pio file defines by the same name keeps the
+    larger of the two lengths: the plan reserves the room.
 
     Args:
         board: The board.
@@ -677,7 +682,7 @@ def board_programs(board: Board,
     """
     out = dict(progs)
     for name, words, ref in board.planned:
-        if name not in out:
+        if name not in out or out[name].length < words:
             out[name] = Program(name, words, -1, 0, words - 1,
                                 "planned, " + ref)
     return out
@@ -744,6 +749,13 @@ HITEC_PRE = Use("Hitec D session with precharge",
 #: The telemetry wire of programming for YGE ESCs: transmit and receive DMA.
 YGE = Use("YGE session", (("sm", "oy_line"),), 2,
           "protocols/openyge/rp2350/oy_line.c")
+#: The bus telemetry line: one half-duplex program with transmit and receive
+#: DMA.  Its 20 words are a reservation (BTLINE_PLANNED).
+BTLINE = Use("telemetry line", (("sm", "btline"),), 2,
+             "protocols/btline/rp2350/btl_line.c")
+#: The most words the telemetry line may take: with 21 the PD mini UART and 4
+#: bidirectional DShot outputs leave it no block.
+BTLINE_PLANNED = (("btline", 20, "the bus telemetry line's most words"),)
 #: Every programming session.
 SESSIONS = (KST, ESCWIRE, HITEC, HITEC_PRE, YGE)
 #: The receiver line (the RX_CTL page): the 8E2 program, the longest of its
@@ -808,6 +820,19 @@ _SBUS = ("docs/Link.md, S.BUS output: one slot, one state machine, one DMA "
 LA_IMAGE_MIXES = tuple(Mix(f"LA image, {la.label}", (la,), True, _LA)
                        for la in LA_MODES)
 
+_BT = "the bus telemetry line beside the outputs"
+#: The bus telemetry line on boards 1 and 2.
+BT_MIXES = tuple(
+    Mix(f"{label}, telemetry line", uses + (BTLINE,), fits, _BT)
+    for label, uses, fits in (
+        ("4 bidirectional DShot slots, PD mini UART",
+         _x(BIDIR, 4) + (PD_UART,), True),
+        ("4 plain DShot slots, PD mini UART, phase tap",
+         _x(DSHOT, 4) + (PD_UART, TAP), True),
+        ("3 bidirectional DShot slots, PD mini UART, phase tap",
+         _x(BIDIR, 3) + (PD_UART, TAP), False),
+        ("S.BUS slot, PD mini UART, phase tap", (SBUS, PD_UART, TAP), True)))
+
 BOARD_RP2350_CAN = Board(
     1, "RP2350-CAN module wired by hand", (0, 29),
     mixes=tuple(
@@ -831,7 +856,11 @@ BOARD_RP2350_CAN = Board(
     ) + tuple(
         Mix(f"S.BUS slot, PD mini UART, phase tap, {s.label}",
             (SBUS, PD_UART, TAP, s), True, _SBUS) for s in BENCH_SESSIONS
-    ) + LA_IMAGE_MIXES)
+    ) + BT_MIXES + (
+        Mix("6 bidirectional DShot slots, telemetry line",
+            _x(BIDIR, 6) + (BTLINE,), False, _BT + ": no state machine left"),
+    ) + LA_IMAGE_MIXES,
+    planned=BTLINE_PLANNED)
 
 BOARD_RBMOD = Board(
     2, "rbmod carrier", (0, 29),
@@ -854,7 +883,8 @@ BOARD_RBMOD = Board(
             f"{s.label}",
             (SBUS,) + _x(SERVO, 3) + (PD_UART, TAP, s), True, _SBUS)
         for s in BENCH_SESSIONS
-    ) + LA_IMAGE_MIXES)
+    ) + BT_MIXES + LA_IMAGE_MIXES,
+    planned=BTLINE_PLANNED)
 
 # Board 3.
 RSN_MIRROR = Use("MIRROR", (("fixed", "pass_mirror", 0),), 0,
