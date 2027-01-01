@@ -297,20 +297,20 @@ def once(what, lang):
 STEPS = {
     "de": {
         "arm": ("Das Servo einschalten", (
-            ("SAFE", "heißt Ruhezustand: Das Servo bekommt kein Signal."),
+            ("SICHER", "heißt: An der RCbench ist alles aus."),
             ("J2-1", "muss hier stehen, denn da kommt dein Servo hin."),
             ("SET V", "ist die Spannung. Stelle 5,0V ein."),
-            ("ARM", "(einschalten) 2 Sekunden gedrückt halten."))),
+            ("SERVO EIN", "2 Sekunden gedrückt halten."))),
         "live": ("Das Servo von Hand bewegen", (
-            ("ARMED", "in Rot heißt: eingeschaltet."),
+            ("SERVO EIN", "in Rot: Das Servo kann sich bewegen."),
             ("Hier ziehen,", "nach oben oder unten. Das Servo geht mit."),
             ("Strom:", "beim Fahren hoch, im Stand wieder runter."),
-            ("DISARM", "(ausschalten) antippen, wenn du fertig bist."),
+            ("SERVO AUS", "antippen, wenn du fertig bist."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
         "sweep": ("Das Servo von allein laufen lassen", (
             ("SWEEP", "antippen. Das Servo fährt hin und her."),
             ("Strom:", "Er soll bei jeder Fahrt etwa gleich sein."),
-            ("DISARM", "(ausschalten) antippen, wenn du fertig bist."))),
+            ("SERVO AUS", "antippen, wenn du fertig bist."))),
     },
     "en": {
         "arm": ("Switch the servo on", (
