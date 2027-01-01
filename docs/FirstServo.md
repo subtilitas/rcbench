@@ -37,7 +37,8 @@ voltage. The RCbench remembers the settings. **No servo** may be plugged in yet.
    **Assign the place:** this tells the RCbench that a servo is on J2-1. Tap SETUP,
    then OUTPUTS. Tap the field under PROTOCOL and choose SERVO PWM. Then tap J2-1.
    It is the place at the far left. There is no need to save: the RCbench does
-   that by itself.
+   that by itself. What the other entries mean: [What you choose for
+   PROTOCOL](Glossary.md#what-you-choose-for-protocol).
 
    Does the panel ask whether to move the pin? Then the place was assigned to
    another device, for example an ESC (motor controller). Unplug that one and tap

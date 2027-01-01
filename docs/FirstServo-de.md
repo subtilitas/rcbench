@@ -40,7 +40,8 @@ Servo** angesteckt sein.
    **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
    Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
    SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links. Speichern musst
-   du nicht, das macht die RCbench von selbst.
+   du nicht, das macht die RCbench von selbst. Was die anderen Einträge
+   bedeuten: [Was du bei PROTOKOLL wählst](Glossary-de.md#was-du-bei-protokoll-wählst).
 
    Fragt das Panel, ob es den Pin verschieben soll? Dann war der Platz für ein
    anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Ziehe es ab und
