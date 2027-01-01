@@ -1,24 +1,28 @@
-// The help bubble of a tick in the chooser: what the function or the part
-// does, then what it needs, then the technical data of a function.
+// What a tick of the chooser needs, and its help bubble.
 //
-// "Does" is the plain text of the core for a function and the role of the part
-// from the data file. The technical data is the help text of the core. "Needs" comes from the resolver: the setup with the item
-// alone against the base setup, both in the variants of the page. Rule-added
-// parts that a part of the bench makes unneeded carry that part. A part also
-// names the wires of its supply. No list of parts is written twice.
+// The row of a function shows its purpose and the line "You need". The bubble
+// of a function holds what the plain text says beyond the purpose, the variant
+// the function sets and the technical data. The bubble of a part holds its
+// role from the data file, what it needs and the wires of its supply. What an
+// item needs comes from the resolver: the setup with the item alone against
+// the base setup, both in the variants of the page, each part in the words of
+// PART_PLAIN. Rule-added
+// parts that a part of the bench makes unneeded carry that part. No list of
+// parts is written twice.
 
 import type { Cond, FunctionId, Lang, OptionKey, PartId, ResolvedPart, Selection, Setup } from '../../contract.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, resolve } from '../core.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import { endName, splitRef } from '../names.ts';
 import { variantShort } from './chooser.ts';
 import type { View } from './chooser.ts';
 
 /**
- * A bubble in words: its first line says what the item does, the others what it needs. `data` is the
- * technical data of a function, the last line; null for a part, whose role holds it.
+ * A bubble in words: its first line says more about the item, then come the lines of `needs`. `data` is the
+ * technical data of a function, the last line; null for a part, whose role holds it. `need` is the
+ * line "You need" of the row of a function; null for a part, whose bubble says what it needs.
  */
-export type Help = { id: string; does: string; needs: string[]; data: string | null };
+export type Help = { id: string; does: string; needs: string[]; data: string | null; need: string | null };
 
 /** The id of the bubble of the function or the part `id`. */
 export const helpId = (kind: 'f' | 'p', id: string): string => `hb-${kind}-${id}`;
@@ -32,14 +36,21 @@ function without(cond: Cond | null, negated = false): PartId[] {
   return ('all' in cond ? cond.all : cond.any).flatMap((c) => without(c, negated));
 }
 
-function shortName(view: View, id: PartId): string {
-  const part = view.catalogue.parts.find((p) => p.id === id);
-  return part ? tx(view.lang, part.short) : id;
+/** A part in everyday words: "PD mini (the power supply of RCbench)", its short name for a part without them. */
+function plainPart(view: View, id: PartId): string {
+  const text = PART_PLAIN[id] ?? view.catalogue.parts.find((p) => p.id === id)?.short;
+  return text ? tx(view.lang, text) : id;
 }
 
-/** A part a rule alone adds, with the parts that make it unneeded: "2 × 2.2kΩ (only without INA3221)". */
+/** The name of a part in everyday words, without the brackets that say what it is: "INA3221 add-on board". */
+export const plainName = (view: View, id: PartId): string => plainPart(view, id).split(' (')[0] as string;
+
+/**
+ * A part in everyday words. A part a rule alone adds carries the parts that make it unneeded: "2 resistors of
+ * 2.2kΩ (on the wires of the measuring boards; not needed with the INA3221 add-on board)".
+ */
 function neededName(view: View, r: ResolvedPart): string {
-  const name = shortName(view, r.part.id);
+  const name = plainPart(view, r.part.id);
   if (r.addedBy.some((reason) => reason.kind !== 'rule')) return name;
   const ids = new Set<PartId>();
   for (const reason of r.addedBy) {
@@ -48,7 +59,8 @@ function neededName(view: View, r: ResolvedPart): string {
     for (const id of without(rule?.when ?? null)) ids.add(id);
   }
   if (ids.size === 0) return name;
-  return `${name} (${t(view.lang, 'hWithout', { x: [...ids].map((id) => shortName(view, id)).join(t(view.lang, 'or')) })})`;
+  const spare = t(view.lang, 'hWithout', { x: [...ids].map((id) => plainName(view, id)).join(t(view.lang, 'or')) });
+  return name.endsWith(')') ? `${name.slice(0, -1)}; ${spare})` : `${name} (${spare})`;
 }
 
 /** The setup of `selection` in the variants of the page, or null when the resolver throws. */
@@ -78,25 +90,14 @@ function baseOf(view: View): ReadonlySet<PartId> {
   return ids;
 }
 
-/**
- * The parts the item brings beyond the base setup, as lines: the bench parts,
- * the test objects it connects and the variants it sets. `self` is left out.
- * One line "Needs no further part of the bench." when there is none.
- */
-function needsLines(view: View, setup: Setup, self: PartId | null, forces: Record<string, string>): string[] {
-  const { lang } = view;
+/** The parts the item brings beyond the base setup, in everyday words. `self` is left out. Empty when there is none. */
+function neededParts(view: View, setup: Setup, self: PartId | null): string {
   const before = baseOf(view);
-  const added = setup.parts.filter((r) => !before.has(r.part.id) && r.part.id !== self);
-  const bench = added.filter((r) => r.part.testObject !== true);
-  const objects = added.filter((r) => r.part.testObject === true);
-  const lines: string[] = [];
-  if (bench.length > 0) lines.push(`${t(lang, 'gNeeds')}${bench.map((r) => neededName(view, r)).join(', ')}.`);
-  if (objects.length > 0) lines.push(t(lang, 'stObj', { x: objects.map((r) => shortName(view, r.part.id)).join(', ') }));
-  const variants = Object.entries(forces).map(([key, value]) => variantShort(lang, key as OptionKey, value));
-  if (variants.length > 0) lines.push(t(lang, 'hVar', { x: variants.join(', ') }));
-  if (lines.length === 0) lines.push(t(lang, 'hNone'));
-  return lines;
+  return setup.parts.filter((r) => !before.has(r.part.id) && r.part.id !== self).map((r) => neededName(view, r)).join(', ');
 }
+
+/** The line "You need" of a row. `parts` is the list in words; without one it says that nothing else is needed. */
+export const needLine = (lang: Lang, parts: string): string => `${t(lang, 'need')}${parts || t(lang, 'needNone')}.`;
 
 /** The first letter in upper case: "supply, 3.3V" gives "Supply, 3.3V". */
 const upper = (lang: Lang, s: string): string => s.charAt(0).toLocaleUpperCase(lang) + s.slice(1);
@@ -124,10 +125,15 @@ export function functionHelp(view: View, id: FunctionId): Help | null {
   const plain = FUNCTION_PLAIN[id];
   const setup = setupOf(view, { functions: [id], owned: [] });
   if (!plain || !setup) return null;
+  const { lang } = view;
   const data = FUNCTION_HELP[id];
+  const variants = Object.entries(fn.forces ?? {}).map(([key, value]) => variantShort(lang, key as OptionKey, value));
   return {
-    id: helpId('f', id), does: tx(view.lang, plain), needs: needsLines(view, setup, null, { ...fn.forces }),
-    data: data ? t(view.lang, 'hData') + tx(view.lang, data) : null,
+    id: helpId('f', id),
+    does: tx(lang, plain.more),
+    needs: variants.length > 0 ? [t(lang, 'hVar', { x: variants.join(', ') })] : [],
+    data: data ? t(lang, 'hData') + tx(lang, data) : null,
+    need: needLine(lang, neededParts(view, setup, null)),
   };
 }
 
@@ -138,7 +144,9 @@ export function partHelp(view: View, id: PartId): Help | null {
   const setup = setupOf(view, { functions: [], owned: [id] });
   if (!setup) return null;
   const does = part.role ? tx(view.lang, part.role) : tx(view.lang, part.name);
-  return { id: helpId('p', id), does, needs: [...needsLines(view, setup, id, {}), ...supplyLines(view, setup, id)], data: null };
+  const parts = neededParts(view, setup, id);
+  const first = parts ? `${t(view.lang, 'gNeeds')}${parts}.` : t(view.lang, 'hNone');
+  return { id: helpId('p', id), does, needs: [first, ...supplyLines(view, setup, id)], data: null, need: null };
 }
 
 /** The bubble as markup. Hidden until its tick has the keyboard focus, or its mark the pointer or a tap. */

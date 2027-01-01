@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Configurator: every function shows its purpose and what you need for it without a tap, in English and German. The functions
+  stand under "To get started", "Extras with an add-on part" and "Always included", the simple ones first. Each part has one
+  name in everyday words with what it is in brackets. The German page says Steckernetzteil and RCbench throughout. The supply
+  text states about 19.3V as the highest voltage with a 20V charger, 0.7V below its input, not 20V. The PDF states the purpose
+  under each function of the setup. Links and ticks stay as they are.
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

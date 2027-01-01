@@ -19,7 +19,7 @@ import { ANCHOR_TEXTS, CATALOGUE } from '../catalogue.ts';
 import type { AnchorText } from '../catalogue.ts';
 import { ROW_ID, brought, buyRows } from '../buy.ts';
 import { optionsIn, partsIn, requiresOption } from '../cond.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN } from '../help.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
 import { DEFAULT_OPTIONS, OPTION_KEYS, OPTION_VALUES, resolve } from '../resolve.ts';
 import { PICTURE_DIR, checkPictures, pictureFolder } from './pictures.ts';
 import type { PictureFolder } from './pictures.ts';
@@ -594,23 +594,38 @@ export function checkFunctions(c: Catalogue): Finding[] {
 }
 
 /**
- * One table of help texts, `FUNCTION_PLAIN` or `FUNCTION_HELP`: one entry per function of the
+ * One table of help texts, `FUNCTION_HELP` or a field of `FUNCTION_PLAIN`: one entry per function of the
  * catalogue and no other, in both languages, under the text rules of the data. `at` names the
  * table in a finding.
  */
 export function checkHelp(c: Catalogue, help: Readonly<Record<string, unknown>> = FUNCTION_HELP, at = 'help'): Finding[] {
+  return checkTable(c.functions.map((fn) => fn.id), help, at, 'function');
+}
+
+/** The table `PART_PLAIN`: one entry per part beyond the base setup and no other, under the same rules. */
+export function checkPartPlain(c: Catalogue, table: Readonly<Record<string, unknown>> = PART_PLAIN): Finding[] {
+  return checkTable(c.parts.filter((p) => !p.locked).map((p) => p.id), table, 'part', 'part');
+}
+
+/** Both fields of `FUNCTION_PLAIN` that every function has, each as a table of its own. */
+function plainTables(): Array<[string, Record<string, unknown>]> {
+  const field = (key: 'purpose' | 'more') => Object.fromEntries(Object.entries(FUNCTION_PLAIN).map(([id, plain]) => [id, plain?.[key]]));
+  return [['plain.purpose', field('purpose')], ['plain.more', field('more')]];
+}
+
+function checkTable(known: readonly string[], table: Readonly<Record<string, unknown>>, at: string, what: string): Finding[] {
   const out: Finding[] = [];
-  const ids = new Set<string>(c.functions.map((fn) => fn.id));
+  const ids = new Set(known);
   for (const id of ids) {
-    const text = help[id];
+    const text = table[id];
     if (!isTextLike(text)) {
-      out.push(err(`${at}.${id}`, 'the function has no help text'));
+      out.push(err(`${at}.${id}`, `the ${what} has no help text`));
       continue;
     }
     out.push(...checkString(`${at}.${id}.en`, text.en, false), ...checkString(`${at}.${id}.de`, text.de, false));
   }
-  for (const id of Object.keys(help)) {
-    if (!ids.has(id)) out.push(err(`${at}.${id}`, 'no function has this id'));
+  for (const id of Object.keys(table)) {
+    if (!ids.has(id)) out.push(err(`${at}.${id}`, `no ${what} has this id`));
   }
   return out;
 }
@@ -1052,7 +1067,8 @@ export function checkAll(
     ...guarded('counts', () => checkCounts(c)),
     ...guarded('functions', () => checkFunctions(c)),
     ...guarded('help', () => checkHelp(c)),
-    ...guarded('plain', () => checkHelp(c, FUNCTION_PLAIN, 'plain')),
+    ...plainTables().flatMap(([at, table]) => guarded('plain', () => checkHelp(c, table, at))),
+    ...guarded('part', () => checkPartPlain(c)),
     ...guarded('pins', () => checkPins(c)),
     ...guarded('routes', () => checkRoutes(c)),
     ...guarded('buy', () => checkBuy(c)),

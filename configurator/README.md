@@ -244,40 +244,47 @@ own", the zoom of the picture and a marked wire are not stored.
 
 ## Chooser
 
-Each group of functions is a `fieldset`. Its legend names the bench hardware
-the group needs beyond the base setup: "Needs: PD mini". No legend names a
-servo or an ESC. A group whose parts are all in the setup carries the tag
-"In this setup". The 9 groups: base setup, PD mini, INA3221, AS5600, angle node, INA228,
-microSD card, emergency stop switch, motor simulator + phase tap.
+The functions stand under 3 headings, the simple ones first:
 
-The first group is "Runs on the base setup". It opens with what the base setup
-is, what is in it and what is not: no case, no screws, no carrier. It has 2
-parts:
+1. "To get started" ("Zum Anfangen"): "Move a servo", "Run a speed controller
+   (ESC) and motor" and "Program a KST or Chaservo servo". They need no part
+   beyond the base setup.
+2. "Extras with an add-on part" ("Extras mit einem Zusatzteil"): the other 10
+   ticks, one group per set of needed parts.
+3. "Always included" ("Immer dabei"): what is in the base setup and what is
+   not, then the 12 functions every setup runs, without a tick.
 
-- A list of the 12 functions every setup runs. The name of a row opens its
-  text: what the function is good for, and its technical data below that. An
-  open row stays open when a tick draws the page again. A row has no tick and reads
-  "Included with the base setup.". The id of such a function is never written
-  into the link and never counts as selected by the visitor. The removal of a
-  part and of a tick never lists such a function as going off.
-- 3 rows with a tick, under the sentence "These functions need no further
-  part of the bench. A tick adds the servo or the speed controller that you
-  connect.": "Move a servo", "Program a KST or Chaservo servo" and "Run a speed
-  controller and motor".
+Every row shows, without a tap, its name, its purpose in one sentence and the
+line "You need: ..." ("Du brauchst: ..."). `ORDER` in `src/view/chooser.ts`
+holds the order of the rows; a function it does not name keeps the order of the
+catalogue. The groups come from `groups()` of the core. Their ids, the ids of the
+functions and the link do not depend on the order.
+
+Each group is a `fieldset`. In the second section its legend names the bench
+hardware the group needs beyond the base setup: "Needs: INA3221 add-on board".
+No legend names a servo or an ESC. A group whose parts are all in the setup
+carries the tag "In this setup". The 9 groups: no further part, PD mini, INA3221,
+AS5600, angle node, INA228, microSD card, emergency stop button, motor simulator +
+phase tap.
+
+A row of "Always included" opens to the rest of its text and its technical data
+below that. An open row stays open when a tick draws the page again. The id of
+such a function is never written into the link and never counts as selected by
+the visitor. The removal of a part and of a tick never lists such a function as
+going off.
 
 A function is active when the planned setup includes all required parts,
 uses the options it requires, and includes its test object. This state
-describes the plan; it does not detect a physical connection. Each row
-states its status in words:
+describes the plan; it does not detect a physical connection. A row with a
+tick states its status in words:
 
 | State | Text | Tick |
 |---|---|---|
 | Ticked by the visitor | "Selected by you." | yes |
 | Active through the parts of the setup | "Included with these parts." (German: "Mit diesen Teilen enthalten.") | no |
 | Active through a connected test object | "Active: Servo is connected." | no |
-| Runs on the base setup | "Included with the base setup." | none |
-| Not active, needs the test object only | "Connects: Servo." | no |
-| Not active | "Adds: <parts>" or the reason | no |
+| Not active, its parts and its test object are in the setup | "Not active: needs ESC power B." | no |
+| Not active | no text: the line "You need" names the parts | no |
 
 A part carries one reason line. A part that a rule adds along with a bench part reads "Included with these parts: PD mini." (German: "Mit diesen Teilen enthalten: PD mini."), as the T-plug and the charger do. A part that a rule adds for another cause, such as an option or a test object, reads "Needed by: ESC power B." (German: "Nötig für: ESC-Versorgung B."). A part that a function needs reads "Needed by: <function>."
 
@@ -307,27 +314,35 @@ are stored and not applied; the level of the servo's reply on GPIO 13 is not
 measured. The pin is no visible variant and the hash holds no token for it:
 the function sets it.
 
-The texts of a function stand in `core/help.ts`. `FUNCTION_PLAIN` says in 1 to
-3 short sentences of everyday words what the function is good for.
+The texts of a function stand in `core/help.ts`. `FUNCTION_PLAIN` says in
+everyday words what the function is good for: `purpose`, one sentence of at most
+110 characters for the row, and `more`, 1 to 4 short sentences behind a tap.
 `FUNCTION_HELP` holds the figures, the pins and the names of the controls.
+`PART_PLAIN` names each part beyond the base setup in everyday words, with what
+it is in brackets.
+
+`src/view/help.ts` derives the line "You need" from the resolver in the variants
+of the page: the parts and the test object that the setup with the function
+alone holds beyond the base setup. A part that only a rule adds carries the
+parts whose absence the rule asks for: "2 resistors of 2.2kΩ (for the measuring
+boards; not needed with the INA3221 add-on board)". A function without a tick
+reads "You need: nothing else.", or the phrase `needs` of its entry.
 
 Every function with a tick and every part under "Parts you own" has a help
-bubble. Its first line says what the item does: the plain text for a
-function, the `role` of the part in the data file for a part. The last line of
-a function is its technical data. The lines between say what the item needs, derived by `src/view/help.ts` from
-the resolver in the variants of the page:
+bubble. The bubble of a function opens with the field `more` of its plain text,
+the bubble of a part with the `role` of the part in the data file. The last line
+of a function is its technical data. The lines between:
 
-- "Needs: ..." lists the bench parts the setup with the item alone holds
-  beyond the base setup. A part that only a rule adds carries the parts whose
-  absence the rule asks for: "2 × 2.2kΩ (only without INA3221)".
-- "Connects: ..." names the test object the item connects.
 - "Variant: ..." names the variant the function sets.
+- "INA228 add-on board: one of ..." names the boards of a needed part, and "Also
+  needed, by variant: ..." the parts the variants add.
+- "Needs: ..." lists the parts that a part brings, in the same words as the
+  line "You need".
 - A part names its supply wires, the wires of class logic and power that
   end on it, with the note of the wire: "Supply, 3.3V: IOmcu 3V3
   (pad 36).", and for the PD mini its power input, "PD in: T-plug OUT, USB-C
   socket." and the note of the USB-C cable.
-- Without a further part the line reads "Needs no further part of the
-  bench.".
+- A part that brings no other reads "Needs no further part of RCbench.".
 
 The functions of the base setup, the test objects and the parts that are not
 selectable have no bubble. The bubble opens when its tick has the keyboard
@@ -345,8 +360,8 @@ entering the mark again opens it. The mark has
 `cursor: pointer`: iOS Safari delivers a tap on an element without it and
 without a handler of its own to no click listener of the document. The mark
 and the bubble take no focus, so the Tab order is that of the ticks. Each
-tick names its bubble in `aria-describedby`; the bubble has the role
-`tooltip`. The bubble spans the width of the row, so it stays inside a
+tick has the name and the state of the function as its accessible name and names its purpose, the line
+"You need" and its bubble in `aria-describedby`; the bubble has the role `tooltip`. The bubble spans the width of the row, so it stays inside a
 viewport of 360px. It opens under the row, and over it when the room under
 the row is less than the height of the bubble and the room over it holds the
 whole bubble. The room is the viewport above the bar of the narrow layout,
@@ -377,7 +392,7 @@ trap the focus.
 
 Parts of a removed function that stay in the setup become ticks under "Parts
 you own". Its test object stays connected by the tick of "Move a servo" or
-"Run a speed controller and motor".
+"Run a speed controller (ESC) and motor".
 
 ## Power node and angle node
 
@@ -723,14 +738,14 @@ export chunk on the first use.
 |---|---|
 | File name | `rcbench-setup-<8 hex digits>-<en or de>.pdf`. The digits are a 32 bit FNV-1a hash of the selection and the "have it" ticks as the URL hash writes them, without the language. |
 | Page | A4, 15mm margins. Footer on every page: the sentence on product and company names of the page footer, without the link to `NOTICE`, and "Page x of y". |
-| Sections | Title with firmware release, date, share link and the state of the project. Safety notes. Parts. Devices to connect and test. Parts to buy, with the disclaimer, what you have and what you bring. Power sources. Functions, enabled and not enabled. Wiring drawing and wire table. Build order. Parts outside a release, when the setup has one. |
+| Sections | Title with firmware release, date, share link and the state of the project. Safety notes. Parts. Devices to connect and test. Parts to buy, with the disclaimer, what you have and what you bring. Power sources. Functions: the enabled ones, each with its purpose in one sentence, then the others. Wiring drawing and wire table. Build order. Parts outside a release, when the setup has one. |
 | Text | Inter Regular and Bold, embedded as the subset of the glyphs the document uses. Text is selectable and searchable. |
 | Drawing | The SVG of the page as vector paths and text, in the print colours, scaled to the text width and at most 1 page. |
 | Wire table | The header row repeats on every page. No row is split. |
 | Metadata | Title, document language, creator. |
 | Links | The share link, written without the ids of the functions every setup runs and with a test object as the tick of its function. In the parts list, each maker page and each web search, as a link annotation over its line. |
 | Output | The same bytes for the same setup, language, share link and date. |
-| Size | 49kB for the smallest setup (5 pages), 83kB for the largest (12 pages). |
+| Size | 51kB for the smallest setup (5 pages), 95kB for the largest (15 pages in German, 13 in English). |
 
 Parts of `src/export/`:
 
@@ -745,7 +760,7 @@ Parts of `src/export/`:
 | `font.ts`, `pdf.ts` | TrueType reader and PDF writer. |
 | `font/` | `Inter-Regular-subset.ttf` (22488 bytes), `Inter-Bold-subset.ttf` (22620 bytes), `OFL.txt`. |
 
-The export chunk is 113.98kB (52.34kB gzip). The first load carries the button,
+The export chunk is 117.86kB (53.44kB gzip). The first load carries the button,
 its strings and the chunk loader: 3.2kB (1.1kB gzip).
 
 The font is Inter 4.001 by The Inter Project Authors under the SIL Open Font
@@ -801,7 +816,7 @@ file names no stage, so the checks follow the stages as one list.
 - The page does not show the pin defaults of the data file (`pinDefaults`).
 - Run in headless Chromium only. Firefox and Safari: not run.
 - Print output: not checked on paper.
-- PDF export: the first use needs the network for the export chunk of 113.98kB. Later uses work offline
+- PDF export: the first use needs the network for the export chunk of 117.86kB. Later uses work offline
   until the page reloads.
 - PDF export: the file has no structure tags (not PDF/UA). A screen reader reads the text in page order
   and does not announce headings or table cells.

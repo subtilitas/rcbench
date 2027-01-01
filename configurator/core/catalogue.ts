@@ -214,9 +214,9 @@ const parts: Part[] = [
   },
   {
     id: 'usb',
-    name: t('2 USB-C cables with data lines, USB-C charger of at least 3A', '2 USB-C-Kabel mit Datenleitungen, USB-C-Ladegerät mit mindestens 3A'),
+    name: t('2 USB-C cables with data lines, USB-C charger of at least 3A', '2 USB-C-Kabel mit Datenleitungen, USB-C-Steckernetzteil mit mindestens 3A'),
     short: t('USB-C cables', 'USB-C-Kabel'),
-    role: t('Each board needs its own 5V supply. Connect the panel to the charger with a short cable.', 'Jede Platine benötigt eine eigene 5V-Versorgung. Verbinde das Panel über ein kurzes Kabel mit dem Ladegerät.'),
+    role: t('Each board needs its own 5V supply. Connect the panel to the charger with a short cable.', 'Jede Platine benötigt eine eigene 5V-Versorgung. Verbinde das Panel über ein kurzes Kabel mit dem Steckernetzteil.'),
     locked: true,
     selectable: false,
     release: 'released',
@@ -224,7 +224,7 @@ const parts: Part[] = [
     pins: [],
     buy: [
       buy(null, t('USB-C data cable', 'USB-C-Datenkabel'), t('Use a cable with data lines: both boards are flashed over USB.', 'Verwende ein Kabel mit Datenleitungen. Beide Platinen werden über USB geflasht.'), { id: 'cable', qty: 2 }),
-      buy(null, t('USB-C charger, 5V, 3A', 'USB-C-Ladegerät, 5V, 3A'), t('At least 3A at 5V. It feeds the panel through a short cable.', 'Mindestens 3A bei 5V. Es speist das Panel über ein kurzes Kabel.'), { id: 'charger3a' }),
+      buy(null, t('USB-C charger, 5V, 3A', 'USB-C-Steckernetzteil, 5V, 3A'), t('At least 3A at 5V. It feeds the panel through a short cable.', 'Mindestens 3A bei 5V. Es speist das Panel über ein kurzes Kabel.'), { id: 'charger3a' }),
     ],
     src: guide('also-needed'),
   },
@@ -341,7 +341,7 @@ const parts: Part[] = [
     ],
     yours: true,
     buy: [
-      buy(null, t('ESC and motor', 'ESC und Motor'), t('Connect only signal and ground to the bench. Leave the center wire (BEC +) disconnected.', 'Verbinde nur Signal und Masse mit dem Prüfstand. Lass die Mittelader (BEC +) unbeschaltet.')),
+      buy(null, t('ESC and motor', 'ESC und Motor'), t('Connect only signal and ground to the bench. Leave the center wire (BEC +) disconnected.', 'Verbinde nur Signal und Masse mit der RCbench. Lass die Mittelader (BEC +) unbeschaltet.')),
     ],
     src: guide('also-needed'),
   },
@@ -374,7 +374,7 @@ const parts: Part[] = [
       'WeAct-Studio-PD-Power-Mini-V1-Buck-Modul',
     ),
     short: same('PD mini'),
-    role: t('Power supply controlled by the bench: 1 to 20V, 0.05 to 3A (vendor values, not measured).', 'Vom Prüfstand gesteuertes Netzteil: 1 bis 20V, 0,05 bis 3A (Herstellerangaben, nicht gemessen).'),
+    role: t('Power supply controlled by the bench: 1 to 20V, 0.05 to 3A (vendor values, not measured).', 'Von der RCbench gesteuertes Netzteil: 1 bis 20V, 0,05 bis 3A (Herstellerangaben, nicht gemessen).'),
     locked: false,
     selectable: true,
     release: 'released',
@@ -402,8 +402,8 @@ const parts: Part[] = [
   },
   {
     id: 'charger',
-    name: t('USB-C PD charger', 'USB-C-PD-Ladegerät'),
-    short: t('PD charger', 'PD-Ladegerät'),
+    name: t('USB-C PD charger', 'USB-C-Steckernetzteil mit PD'),
+    short: t('PD charger', 'Steckernetzteil'),
     role: t('Feeds the PD mini. PD: USB Power Delivery.', 'Speist den PD mini. PD: USB Power Delivery.'),
     locked: false,
     selectable: false,
@@ -411,7 +411,7 @@ const parts: Part[] = [
     slot: { column: 'L', order: 8 },
     pins: [pin('USB', same('USB-C'), guide('wires'))],
     buy: [
-      buy(null, t('USB-C PD charger, 20V', 'USB-C-PD-Ladegerät, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the case of RCbench, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Ladegerät mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Ladegeräts. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
+      buy(null, t('USB-C PD charger, 20V', 'USB-C-Steckernetzteil mit PD, 20V'), t('Choose a charger with a 20V profile. The PD mini output stays at least 0.7V below the charger voltage, so a charger without that profile reduces the available output range. A USB-C extension behind it, as in the case of RCbench, must be compatible with USB 3.1 or 3.2.', 'Wähle ein Steckernetzteil mit 20V-Profil. Der Ausgang des PD mini bleibt mindestens 0,7V unter der Spannung des Steckernetzteils. Ohne dieses Profil ist der verfügbare Ausgangsbereich kleiner. Eine USB-C-Verlängerung dahinter, wie im Gehäuse, muss zu USB 3.1 oder 3.2 kompatibel sein.')),
     ],
     src: guide('also-needed'),
   },
@@ -461,7 +461,7 @@ const parts: Part[] = [
       },
     ],
     buy: [
-      buy('DAOKAI', same('INA3221'), t('The board with 3 channels, R100 shunts (0.1Ω) and an 8-hole header from VS to TC. The bench rejects a device that reports die ID 0x1408 instead of 0x3220.', 'Die Platine mit 3 Kanälen, R100-Shunts (0,1Ω) und einer Leiste mit 8 Löchern von VS bis TC. Der Prüfstand lehnt ein Exemplar mit Die-ID 0x1408 statt 0x3220 ab.')),
+      buy('DAOKAI', same('INA3221'), t('The board with 3 channels, R100 shunts (0.1Ω) and an 8-hole header from VS to TC. The bench rejects a device that reports die ID 0x1408 instead of 0x3220.', 'Die Platine mit 3 Kanälen, R100-Shunts (0,1Ω) und einer Leiste mit 8 Löchern von VS bis TC. Die RCbench lehnt ein Exemplar mit Die-ID 0x1408 statt 0x3220 ab.')),
     ],
     src: guide('parts'),
   },
@@ -507,7 +507,7 @@ const parts: Part[] = [
     short: t('Angle node', 'Winkelmodul'),
     role: t(
       'Clamped flat to a control surface, it measures gravity with its QMI8658 accelerometer and sends the angles about its X and Y axes to the panel over Bluetooth LE: every 20ms, in 0.01° steps. It has no wire to the bench.',
-      'Flach an ein Ruder geklemmt, misst es die Schwerkraft mit seinem Beschleunigungssensor QMI8658 und sendet die Winkel um seine X- und Y-Achse über Bluetooth LE an das Panel: alle 20ms, in Schritten von 0,01°. Es hat kein Kabel zum Prüfstand.',
+      'Flach an ein Ruder geklemmt, misst es die Schwerkraft mit seinem Beschleunigungssensor QMI8658 und sendet die Winkel um seine X- und Y-Achse über Bluetooth LE an das Panel: alle 20ms, in Schritten von 0,01°. Es hat kein Kabel zur RCbench.',
     ),
     locked: false,
     selectable: true,
@@ -638,7 +638,7 @@ const parts: Part[] = [
     buy: [
       buy('Matek', same('I2C-INA-BM'), t(
         'The board carries an INA228 or an INA238. The bench reads the INA228 only and refuses an INA238 (ID 0x238x).',
-        'Die Platine trägt einen INA228 oder einen INA238. Der Prüfstand liest nur den INA228 und weist einen INA238 ab (ID 0x238x).',
+        'Die Platine trägt einen INA228 oder einen INA238. Die RCbench liest nur den INA228 und weist einen INA238 ab (ID 0x238x).',
       ), { id: 'matek', page: 'https://www.mateksys.com/?portfolio=i2c-ina-bm', only: { ina228Board: 'matek' } }),
       buy(null, t('INA228 module, XT90', 'INA228-Modul, XT90'), t('With 2 XT90 plugs, board print BIFRC V1.1, header print L A V G 5. Shunt 500µΩ (print 0m50). It shows about a third of the real voltage. Its supply is 3.3V on V, not 5V. The maker is not known.', 'Mit 2 XT90-Steckern, Aufdruck der Platine BIFRC V1.1, Aufdruck der Leiste L A V G 5. Shunt 500µΩ (Aufdruck 0m50). Es zeigt etwa ein Drittel der echten Spannung. Die Versorgung ist 3,3V an V, nicht 5V. Der Hersteller ist nicht bekannt.'), { id: 'xt90', only: { ina228Board: 'xt90' } }),
     ],
@@ -650,7 +650,7 @@ const parts: Part[] = [
     short: t('Power node', 'Leistungsmodul'),
     role: t(
       'Reads the INA228 and sends voltage, current, charge and energy to the panel over Bluetooth LE. It is a measurement, not a protection: no limit or trip of the bench reads it.',
-      'Liest den INA228 und sendet Spannung, Strom, Ladung und Energie über Bluetooth LE an das Panel. Es dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es.',
+      'Liest den INA228 und sendet Spannung, Strom, Ladung und Energie über Bluetooth LE an das Panel. Es dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung der RCbench liest es.',
     ),
     locked: false,
     selectable: false,
@@ -777,10 +777,10 @@ const parts: Part[] = [
       'Emergency stop button, latching, 1 NO and 1 NC contact',
       'Not-Aus-Taster, rastend, 1 Schließer (NO) und 1 Öffner (NC)',
     ),
-    short: t('Emergency stop', 'Not-Aus'),
+    short: t('Emergency stop', 'Not-Aus-Taster'),
     role: t(
       'Its NC (normally closed) contact opens the heartbeat wire. It breaks no power line; the IOmcu switches the bench to SAFE and the output of the PD mini off.',
-      'Sein Öffner (NC) unterbricht den Heartbeat-Draht. Er trennt keine Versorgungsleitung; der IOmcu schaltet den Prüfstand auf SAFE und den Ausgang des PD mini aus.',
+      'Sein Öffner (NC) unterbricht den Heartbeat-Draht. Er trennt keine Versorgungsleitung; der IOmcu schaltet die RCbench auf SAFE und den Ausgang des PD mini aus.',
     ),
     locked: false,
     selectable: true,
@@ -880,7 +880,7 @@ const parts: Part[] = [
     short: t('T-plug', 'T-Stecker'),
     role: t(
       'Sits between the USB-C PD charger and the PD mini: the charger on the socket IN, a USB-C cable from the socket OUT to the PD mini. Brings GND, D+ and D− to the IOmcu.',
-      'Sitzt zwischen USB-C-PD-Ladegerät und PD mini: das Ladegerät an der Buchse IN, ein USB-C-Kabel von der Buchse OUT zum PD mini. Führt GND, D+ und D− zum IOmcu.',
+      'Sitzt zwischen USB-C-Steckernetzteil mit PD und PD mini: das Steckernetzteil an der Buchse IN, ein USB-C-Kabel von der Buchse OUT zum PD mini. Führt GND, D+ und D− zum IOmcu.',
     ),
     between: ['charger', 'pdmini'],
     locked: false,
@@ -1229,7 +1229,7 @@ const wires: Wire[] = [
     signal: t('PD in', 'PD-Eingang'),
     note: t(
       'USB-C cable of the charger, plugged into the socket IN.',
-      'USB-C-Kabel des Ladegeräts, in die Buchse IN gesteckt.',
+      'USB-C-Kabel des Steckernetzteils, in die Buchse IN gesteckt.',
     ),
     when: { has: 'pdmini' }, stage: 2, route: { kind: 'O', lane: 4 }, src: OWNER,
   },
@@ -1628,7 +1628,7 @@ const wires: Wire[] = [
 const functions: Fn[] = [
   {
     id: 'link', group: 'bench',
-    name: t('Check the connection between panel and IOmcu', 'Verbindung zwischen Panel und IOmcu prüfen'),
+    name: t('Check the connection between the two boards', 'Verbindung der beiden Platinen prüfen'),
     needs: [], src: repo('docs/Link.md', 13, 'TWAI controller on GPIO21 (RX) and GPIO22 (TX)'),
   },
   {
@@ -1645,7 +1645,7 @@ const functions: Fn[] = [
   },
   {
     id: 'bind', group: 'bench',
-    name: t('Choose the port for each servo and speed controller (ESC)', 'Anschluss für Servo und Motorregler (ESC) festlegen'),
+    name: t('Choose the ports for servos and speed controllers', 'Anschlüsse für Servo und Motorregler festlegen'),
     needs: [], src: repo('STATUS.md', 123, 'Output binding in the IOmcu\'s flash'),
   },
   {
@@ -1690,7 +1690,7 @@ const functions: Fn[] = [
   },
   {
     id: 'canupdate', group: 'bench',
-    name: t('Update the IOmcu from the panel', 'IOmcu vom Panel aus aktualisieren'),
+    name: t('Update the second board from the panel', 'Die zweite Platine vom Panel aus aktualisieren'),
     needs: [], src: repo('STATUS.md', 148, 'IOmcu firmware update over CAN'),
   },
   {
@@ -1734,7 +1734,7 @@ const functions: Fn[] = [
   },
   {
     id: 'esc', group: 'esc',
-    name: t('Run a speed controller and motor', 'Motorregler und Motor ansteuern'),
+    name: t('Run a speed controller (ESC) and motor', 'Motorregler (ESC) und Motor ansteuern'),
     needs: [], drives: 'esc', src: repo('STATUS.md', 77, 'Output drivers (PWM, PPM, DShot, bidirectional DShot)'),
   },
   {
@@ -1744,7 +1744,7 @@ const functions: Fn[] = [
   },
   {
     id: 'stick', group: 'esc',
-    name: t('Program a speed controller through its throttle stick menu', 'Motorregler über sein Gasknüppelmenü programmieren'),
+    name: t('Program a speed controller with throttle stick and beeps', 'Motorregler mit Gasknüppel und Pieptönen programmieren'),
     // The bench powers the ESC from the PD mini. It counts the beeps from the
     // phase tap while the tap's capture runs, else from an INA3221 channel
     // set to SUPPLY in the ESC supply line, and refuses a run with neither.
@@ -1857,7 +1857,7 @@ const checks: Check[] = [
   },
   {
     id: 'panel-terminals', kind: 'note',
-    text: t('Panel: the 4-pin CAN header H11 has the print CAN with L, H, GND and 5V. CAN H, CAN L and GND take wires 1 to 3. The pin 5V is the 5V rail of the board and takes no wire: the panel runs from its USB-C charger. The heartbeat is the pin IO28 of the 12-pin header P3. The 120Ω termination is the resistor H5, soldered at the factory: nothing to set. The slide switch at the print ON OFF sits on ON.', 'Panel: Die 4-polige CAN-Buchse H11 trägt den Aufdruck CAN mit L, H, GND und 5V. CAN H, CAN L und GND bekommen die Drähte 1 bis 3. Der Pin 5V ist die 5-V-Schiene der Platine und bekommt keinen Draht: Das Panel läuft an seinem USB-C-Ladegerät. Der Heartbeat ist der Pin IO28 der 12-poligen Buchse P3. Der 120-Ω-Abschluss ist der Widerstand H5, ab Werk eingelötet: nichts einzustellen. Der Schiebeschalter am Aufdruck ON OFF steht auf ON.'),
+    text: t('Panel: the 4-pin CAN header H11 has the print CAN with L, H, GND and 5V. CAN H, CAN L and GND take wires 1 to 3. The pin 5V is the 5V rail of the board and takes no wire: the panel runs from its USB-C charger. The heartbeat is the pin IO28 of the 12-pin header P3. The 120Ω termination is the resistor H5, soldered at the factory: nothing to set. The slide switch at the print ON OFF sits on ON.', 'Panel: Die 4-polige CAN-Buchse H11 trägt den Aufdruck CAN mit L, H, GND und 5V. CAN H, CAN L und GND bekommen die Drähte 1 bis 3. Der Pin 5V ist die 5-V-Schiene der Platine und bekommt keinen Draht: Das Panel läuft an seinem USB-C-Steckernetzteil. Der Heartbeat ist der Pin IO28 der 12-poligen Buchse P3. Der 120-Ω-Abschluss ist der Widerstand H5, ab Werk eingelötet: nichts einzustellen. Der Schiebeschalter am Aufdruck ON OFF steht auf ON.'),
     when: null, src: P4_SCHEMATIC,
   },
   {
@@ -1989,7 +1989,7 @@ const checks: Check[] = [
     id: 'servo-external', kind: 'note',
     text: t(
       'Servo supply: a 2S LiPo battery or another external supply that matches the servo. A small servo can run from the bench itself: variant "Servo power", B.',
-      'Servoversorgung: ein 2S-LiPo-Akku oder eine andere externe Versorgung, die zum Servo passt. Ein kleines Servo kann vom Prüfstand selbst laufen: Variante „Servoversorgung“, B.',
+      'Servoversorgung: ein 2S-LiPo-Akku oder eine andere externe Versorgung, die zum Servo passt. Ein kleines Servo kann von der RCbench selbst laufen: Variante „Servoversorgung“, B.',
     ),
     when: SERVO_EXTERNAL, src: OWNER,
   },
@@ -2017,7 +2017,7 @@ const checks: Check[] = [
   },
   {
     id: 'servo-bench-supply', kind: 'note',
-    text: t('The bench itself feeds the servo. At the 5V pin of the IOmcu board the servo then draws its current from the supply that also powers the logic. This is prone to problems. At the V pin of the Osoyoo breakout board the source depends on the jumper V Selector. For anything but a small servo use a 2S LiPo battery or another external supply that matches the servo.', 'Der Prüfstand selbst speist das Servo. Am 5-V-Pin der IOmcu-Platine zieht das Servo seinen Strom dann aus der Versorgung, die auch die Logik speist. Das ist störanfällig. Am V-Pin der Osoyoo-Breakout-Platine hängt die Quelle vom Jumper V Selector ab. Verwende für alle außer kleinen Servos einen 2S-LiPo-Akku oder eine andere externe Versorgung, die zum Servo passt.'),
+    text: t('The bench itself feeds the servo. At the 5V pin of the IOmcu board the servo then draws its current from the supply that also powers the logic. This is prone to problems. At the V pin of the Osoyoo breakout board the source depends on the jumper V Selector. For anything but a small servo use a 2S LiPo battery or another external supply that matches the servo.', 'Die RCbench selbst speist das Servo. Am 5-V-Pin der IOmcu-Platine zieht das Servo seinen Strom dann aus der Versorgung, die auch die Logik speist. Das ist störanfällig. Am V-Pin der Osoyoo-Breakout-Platine hängt die Quelle vom Jumper V Selector ab. Verwende für alle außer kleinen Servos einen 2S-LiPo-Akku oder eine andere externe Versorgung, die zum Servo passt.'),
     when: SERVO_BENCH, src: OWNER,
   },
   {
@@ -2105,7 +2105,7 @@ const checks: Check[] = [
     id: 'esc-programming-power', kind: 'unknown',
     text: t(
       `ESC programming: an owner statement of 2026-10-11 says it needs no power source of the bench. docs/StickProgramming.md of release ${VERSION} powers the ESC from the PD mini and counts the beeps from the phase tap or from an INA3221 channel in the ESC supply line, not from the PD mini current. The page follows the document: ESC STICK programming needs the PD mini and one of the two beep sources. What powers an ESC during other programming: not stated.`,
-      `ESC-Programmierung: Eine Angabe des Projektinhabers vom 2026-10-11 nennt keine Stromquelle des Prüfstands als nötig. docs/StickProgramming.md von Release ${VERSION} versorgt den ESC aus dem PD mini und zählt die Pieptöne am Phasenabgriff oder an einem INA3221-Kanal in der ESC-Versorgungsleitung, nicht am Strom des PD mini. Die Seite folgt dem Dokument: Die ESC-STICK-Programmierung braucht den PD mini und eine der beiden Pieptonquellen. Was einen ESC bei anderer Programmierung versorgt: nicht angegeben.`,
+      `ESC-Programmierung: Eine Angabe des Projektinhabers vom 2026-10-11 nennt keine Stromquelle der RCbench als nötig. docs/StickProgramming.md von Release ${VERSION} versorgt den ESC aus dem PD mini und zählt die Pieptöne am Phasenabgriff oder an einem INA3221-Kanal in der ESC-Versorgungsleitung, nicht am Strom des PD mini. Die Seite folgt dem Dokument: Die ESC-STICK-Programmierung braucht den PD mini und eine der beiden Pieptonquellen. Was einen ESC bei anderer Programmierung versorgt: nicht angegeben.`,
     ),
     when: { all: [{ has: 'esc' }, { has: 'pdmini' }, { opt: 'escPower', is: 'pd' }] },
     src: repo('docs/StickProgramming.md', 252, 'it powers the ESC from the supply and'),
@@ -2123,7 +2123,7 @@ const checks: Check[] = [
     id: 'node-measure', kind: 'note',
     text: t(
       `The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With ${EN.SET_I228_SRC} NODE, a run of MOTOR & ESC or ESC STICK ends on the node's dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.`,
-      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet den Prüfstand auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.`,
+      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung der RCbench liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet die RCbench auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.`,
     ),
     when: PNODE, src: repo('docs/Nodes.md', 109, 'The power node is a measurement'),
   },
@@ -2131,7 +2131,7 @@ const checks: Check[] = [
     id: 'node-bind', kind: 'note',
     text: t(
       `On the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}. Set ${EN.SET_PNODE_EN} to ${EN.ON} and ${EN.SET_I228_SRC} to NODE, tap ${EN.PNODE_ROW_SCAN} (10s), tap the node and answer ${EN.WLS_BIND}. ${EN.SET_I228_SRC} changes on a SAFE bench only.`,
-      `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur bei einem Prüfstand in SAFE.`,
+      `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur, wenn die RCbench in SAFE ist.`,
     ),
     when: PNODE, src: repo('docs/Screens-setup.md', 1215, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
   },
@@ -2179,7 +2179,7 @@ const checks: Check[] = [
     id: 'node-ground', kind: 'note',
     text: t(
       'Ground rule: the node\'s GND is G of the INA228 board, and G is the pack\'s negative. The node has no other wire to the bench. No USB cable on the node while a pack is connected: the cable\'s ground is then the pack\'s negative, and a laptop or the panel on the same USB tree closes a loop through the ESC\'s return. Charge the node with the pack unplugged, or from a power bank with nothing else on it.',
-      'Masseregel: GND des Moduls ist G der INA228-Platine, und G ist das Minus des Packs. Das Modul hat keine andere Leitung zum Prüfstand. Kein USB-Kabel am Modul, solange ein Pack angeschlossen ist: Die Masse des Kabels ist dann das Minus des Packs, und ein Laptop oder das Panel am selben USB-Baum schließt eine Schleife über die Rückleitung des ESC. Lade das Modul bei abgestecktem Pack oder an einer Powerbank, an der sonst nichts hängt.',
+      'Masseregel: GND des Moduls ist G der INA228-Platine, und G ist das Minus des Packs. Das Modul hat keine andere Leitung zur RCbench. Kein USB-Kabel am Modul, solange ein Pack angeschlossen ist: Die Masse des Kabels ist dann das Minus des Packs, und ein Laptop oder das Panel am selben USB-Baum schließt eine Schleife über die Rückleitung des ESC. Lade das Modul bei abgestecktem Pack oder an einer Powerbank, an der sonst nichts hängt.',
     ),
     when: all(PNODE, { any: [ZERO, DISPLAY] }), src: repo('docs/Nodes.md', 204, 'No USB cable on the node'),
   },
@@ -2369,7 +2369,7 @@ const stages: Stage[] = [
   { n: 1, title: t('Stage 1: panel and IOmcu', 'Stufe 1: Panel und IOmcu'), src: guide('stage-1') },
   {
     n: 2,
-    title: t('Stage 2: PD mini, the bench-controlled power supply', 'Stufe 2: PD mini, das vom Prüfstand gesteuerte Netzteil'),
+    title: t('Stage 2: PD mini, the bench-controlled power supply', 'Stufe 2: PD mini, das von der RCbench gesteuerte Netzteil'),
     src: guide('stage-2'),
   },
   {
@@ -2415,7 +2415,7 @@ const safety: Catalogue['safety'] = [
   {
     text: t(
       '<b>The heartbeat wire is the interlock.</b> Without an edge from the panel for 150ms the IOmcu switches to SAFE. If the IOmcu itself hangs, its watchdog resets it after 500ms. Until then PWM outputs repeat their last pulse, and the PD mini output can stay on for up to 3.5s after the reset when its wiring is saved. No hardware monostable backs this on the bench boards.',
-      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Bleibt die Flanke vom Panel 150ms aus, schaltet der IOmcu auf SAFE. Hängt der IOmcu, setzt ihn sein Watchdog nach 500ms zurück. Bis dahin wiederholen PWM-Ausgänge ihren letzten Puls; der PD-mini-Ausgang kann danach bis zu 3,5s an bleiben, wenn seine Anschlüsse gespeichert sind. Am Prüfstand sichert das kein Monoflop ab.',
+      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Bleibt die Flanke vom Panel 150ms aus, schaltet der IOmcu auf SAFE. Hängt der IOmcu, setzt ihn sein Watchdog nach 500ms zurück. Bis dahin wiederholen PWM-Ausgänge ihren letzten Puls; der PD-mini-Ausgang kann danach bis zu 3,5s an bleiben, wenn seine Anschlüsse gespeichert sind. An der RCbench sichert das kein Monoflop ab.',
     ),
     src: repo('docs/Safety.md', 648, 'The monostable is on the carriers of the servo node'),
   },
@@ -2499,9 +2499,9 @@ const pinDefaults: PinDefault[] = [
 const VENDOR = t('Vendor values, not measured.', 'Herstellerangaben, nicht gemessen.');
 const OWN_SUPPLY_TEXT = t(
   'GND joins the GND of the bench. The signal comes from the bench. Plus goes to the servo only, through channel 1 of the INA3221 when it is fitted.',
-  'GND liegt an GND des Prüfstands. Das Signal kommt vom Prüfstand. Plus geht nur an das Servo, über Kanal 1 des INA3221, wenn er eingebaut ist.',
+  'GND liegt an GND der RCbench. Das Signal kommt von der RCbench. Plus geht nur an das Servo, über Kanal 1 des INA3221, wenn er eingebaut ist.',
 );
-const NOT_SET = t('The bench cannot adjust this voltage.', 'Der Prüfstand kann diese Spannung nicht einstellen.');
+const NOT_SET = t('The bench cannot adjust this voltage.', 'Die RCbench kann diese Spannung nicht einstellen.');
 const LOGIC_DRAW = t(
   'It draws from the supply that also powers the logic.',
   'Sie zieht aus der Versorgung, die auch die Logik speist.',
@@ -2512,14 +2512,14 @@ const LOGIC_PEAK = t(
 );
 const ESC_SIGNAL_ONLY = t(
   'The bench gives the ESC signal and ground only.',
-  'Der Prüfstand gibt dem ESC nur Signal und Masse.',
+  'Die RCbench gibt dem ESC nur Signal und Masse.',
 );
 
 const powerSources: PowerSource[] = [
   {
     id: 'usb', feeds: 'logic',
     label: t('USB, 5V, one supply per board', 'USB, 5V, je Platine eine Versorgung'),
-    text: t('The panel and the IOmcu each run from their own USB-C cable. The panel is on a charger of at least 3A with a short cable.', 'Panel und IOmcu laufen je an einem eigenen USB-C-Kabel. Das Panel hängt mit kurzem Kabel an einem Ladegerät mit mindestens 3A.'),
+    text: t('The panel and the IOmcu each run from their own USB-C cable. The panel is on a charger of at least 3A with a short cable.', 'Panel und IOmcu laufen je an einem eigenen USB-C-Kabel. Das Panel hängt mit kurzem Kabel an einem Steckernetzteil mit mindestens 3A.'),
     volts: { min: 5, max: 5 }, amps: null, basis: null,
     pros: [t('Each board has its own supply.', 'Jede Platine hat ihre eigene Versorgung.')],
     cons: [t('A servo connected to the 5V pin also draws from this supply. The same applies to an Osoyoo V pin with the jumper on 3V3.', 'Ein Servo am 5V-Pin bezieht seinen Strom ebenfalls aus dieser Versorgung. Das gilt auch für einen Osoyoo-V-Pin mit dem Jumper auf 3V3.')],
@@ -2539,7 +2539,7 @@ const powerSources: PowerSource[] = [
       LOGIC_DRAW,
       LOGIC_PEAK,
       t('The voltage is fixed at 5V.', 'Die Spannung liegt fest bei 5V.'),
-      t('The bench does not limit the current.', 'Der Prüfstand begrenzt den Strom nicht.'),
+      t('The bench does not limit the current.', 'Die RCbench begrenzt den Strom nicht.'),
     ],
     unknowns: [t('Current limit of the 5V pin: not stated.', 'Strombelastbarkeit des 5-V-Pins: nicht angegeben.')],
     when: { opt: 'connection', is: 'pads' }, used: SERVO_5V_PIN, src: OWNER,
@@ -2562,7 +2562,7 @@ const powerSources: PowerSource[] = [
         'In position 3V3 the servo draws from VSYS of the IOmcu board, the supply that also powers the logic. A current peak can drop it and reset the boards.',
         'In Stellung 3V3 zieht das Servo aus VSYS der IOmcu-Platine, der Versorgung, die auch die Logik speist. Eine Stromspitze kann sie einbrechen lassen und die Platinen zurücksetzen.',
       ),
-      t('The bench does not limit the current.', 'Der Prüfstand begrenzt den Strom nicht.'),
+      t('The bench does not limit the current.', 'Die RCbench begrenzt den Strom nicht.'),
     ],
     unknowns: [
       t('Available board current: not measured. The 2A and 500mA ratings are vendor values.', 'Verfügbarer Platinenstrom: nicht gemessen. Die Angaben 2A und 500mA stammen vom Hersteller.'),
@@ -2573,18 +2573,18 @@ const powerSources: PowerSource[] = [
   },
   {
     id: 'pd-servo', feeds: 'servo',
-    label: t('PD mini from a USB-C PD charger', 'PD mini an einem USB-C-PD-Ladegerät'),
-    text: t('The bench sets the output of the PD mini over a UART. The output stays at least 0.7V below the input voltage. PD: USB Power Delivery.', 'Der Prüfstand stellt den Ausgang des PD mini über einen UART. Der Ausgang bleibt mindestens 0,7V unter der Eingangsspannung. PD: USB Power Delivery.'),
+    label: t('PD mini from a USB-C PD charger', 'PD mini an einem USB-C-Steckernetzteil mit PD'),
+    text: t('The bench sets the output of the PD mini over a UART. The output stays at least 0.7V below the input voltage. PD: USB Power Delivery.', 'Die RCbench stellt den Ausgang des PD mini über einen UART. Der Ausgang bleibt mindestens 0,7V unter der Eingangsspannung. PD: USB Power Delivery.'),
     volts: { min: 1, max: 20 }, amps: { min: 0.05, max: 3 }, basis: VENDOR,
     pros: [
-      t('The bench sets voltage and current limit.', 'Der Prüfstand stellt Spannung und Strombegrenzung ein.'),
+      t('The bench sets voltage and current limit.', 'Die RCbench stellt Spannung und Strombegrenzung ein.'),
       t('It is separate from the supply of the logic.', 'Sie ist von der Versorgung der Logik getrennt.'),
       t('The automatic servo test reads its current.', 'Der automatische Servotest liest ihren Strom.'),
     ],
     cons: [
       t('Maximum current: 3A.', 'Maximaler Strom: 3A.'),
       t('An incorrect voltage setting can exceed the servo rating.', 'Eine falsch eingestellte Spannung kann den zulässigen Wert des Servos überschreiten.'),
-      t('It needs a USB-C PD charger, the T-plug and 3 UART wires.', 'Sie braucht ein USB-C-PD-Ladegerät, den T-Stecker und 3 UART-Drähte.'),
+      t('It needs a USB-C PD charger, the T-plug and 3 UART wires.', 'Sie braucht ein USB-C-Steckernetzteil mit PD, den T-Stecker und 3 UART-Drähte.'),
     ],
     unknowns: [],
     when: null, used: { all: [{ has: 'servo' }, { has: 'pdmini' }] }, src: guide('wires'),
@@ -2630,7 +2630,7 @@ const powerSources: PowerSource[] = [
     volts: null, amps: null, basis: null,
     pros: [t('It delivers the current of a running motor.', 'Er liefert den Strom eines laufenden Motors.')],
     cons: [
-      t('The bench controls neither voltage nor current limit.', 'Der Prüfstand stellt weder Spannung noch Strombegrenzung ein.'),
+      t('The bench controls neither voltage nor current limit.', 'Die RCbench stellt weder Spannung noch Strombegrenzung ein.'),
       t('STOP does not switch it off.', 'STOP schaltet ihn nicht ab.'),
     ],
     unknowns: [],
@@ -2638,14 +2638,14 @@ const powerSources: PowerSource[] = [
   },
   {
     id: 'pd-esc', feeds: 'esc',
-    label: t('B: PD mini from a USB-C PD charger', 'B: PD mini an einem USB-C-PD-Ladegerät'),
+    label: t('B: PD mini from a USB-C PD charger', 'B: PD mini an einem USB-C-Steckernetzteil mit PD'),
     text: t(
       `${ESC_SIGNAL_ONLY.en} The PD mini feeds the ESC. Its output stays at least 0.7V below the input voltage.`,
       `${ESC_SIGNAL_ONLY.de} Der PD mini speist den ESC. Sein Ausgang bleibt mindestens 0,7V unter der Eingangsspannung.`,
     ),
     volts: { min: 1, max: 20 }, amps: { min: 0.05, max: 3 }, basis: VENDOR,
     pros: [
-      t('The bench sets voltage and current limit.', 'Der Prüfstand stellt Spannung und Strombegrenzung ein.'),
+      t('The bench sets voltage and current limit.', 'Die RCbench stellt Spannung und Strombegrenzung ein.'),
       t('STOP switches its output off.', 'STOP schaltet seinen Ausgang ab.'),
       t('ESC STICK programming runs on its output.', 'Die ESC-STICK-Programmierung läuft an seinem Ausgang.'),
     ],

@@ -1,7 +1,7 @@
 // The one seam between the page and the core. No other file of src/ imports
 // core code.
 export {
-  CATALOGUE, resolve, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PICTURES_MAX, alwaysOn, baseParts, brought, buyRows, deselectEffect, groups,
+  CATALOGUE, resolve, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, PICTURES_MAX, alwaysOn, baseParts, brought, buyRows, deselectEffect, groups,
   plainDrive, removalEffect, removalIsPlain, rowToken, testObjects,
   CELL_VOLTS, DEFAULT_SIM, HINT_SHARE, SIM_CELLS, SIM_OHMS, SIM_PART, SIM_WATTS, SIM_WIRINGS, ohmsText, sameSim, sig, simHeat, validSim, voltsText,
   wattsText, withSim,

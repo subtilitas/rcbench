@@ -80,11 +80,11 @@ for (const size of SIZES) {
       const base = CATALOGUE.functions.filter((f) => alwaysOn(CATALOGUE, f));
       for (const lang of ['en', 'de'] as const) {
         await open(page, `#v=1&l=${lang}`);
-        await expect(page.locator('#g-base legend')).toHaveText(STRINGS.gBase[lang === 'en' ? 0 : 1]);
-        await expect(page.locator('#g-base ul.base li')).toHaveCount(base.length);
-        await expect(page.locator('#g-base ul.base input')).toHaveCount(0);
+        await expect(page.locator('#h-start')).toHaveText(STRINGS.secStart[lang === 'en' ? 0 : 1]);
+        await expect(page.locator('#choose ul.base li')).toHaveCount(base.length);
+        await expect(page.locator('#choose ul.base input')).toHaveCount(0);
         // The group holds the 3 ticks that connect a test object, and no other control.
-        expect(await page.locator('#g-base input').evaluateAll((list) => list.map((el) => el.id))).toEqual(['f-servo', 'f-servoprog', 'f-esc']);
+        expect(await page.locator('#g-base input').evaluateAll((list) => list.map((el) => el.id))).toEqual(['f-servo', 'f-esc', 'f-servoprog']);
         for (const fn of base) {
           await expect(page.locator(`#f-${fn.id}`)).toHaveCount(0);
           await expect(page.locator('#result')).toContainText(fn.name[lang]);
@@ -96,7 +96,7 @@ for (const size of SIZES) {
       }
       // A tick keeps the list and adds the second heading.
       await open(page, '#v=1&f=servo');
-      await expect(page.locator('#g-base ul.base li')).toHaveCount(base.length);
+      await expect(page.locator('#choose ul.base li')).toHaveCount(base.length);
       await expect(page.locator('#result h4:has(+ ul.plain)')).toHaveCount(2);
       await expect(page.locator('#does-base li')).toHaveCount(base.length);
       for (const fn of base) await expect(page.locator('#result')).toContainText(fn.name.en);

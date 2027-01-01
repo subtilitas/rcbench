@@ -1,5 +1,5 @@
-// The plain text and the technical data of the functions: one entry per
-// function in each table, none for another id, each under the text rules of
+// The plain text and the technical data of the functions and the words of the
+// parts: one entry per function or part in each table, none for another id, each under the text rules of
 // the data.
 
 import assert from 'node:assert/strict';
@@ -8,57 +8,111 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE } from '../catalogue.ts';
 import { alwaysOn } from '../groups.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN } from '../help.ts';
-import { RELEASE_TAG, checkAll, checkHelp, gitTree } from '../tools/check.ts';
+import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
+import { RELEASE_TAG, checkAll, checkHelp, checkPartPlain, gitTree } from '../tools/check.ts';
 
 const TICKED = CATALOGUE.functions.filter((fn) => !alwaysOn(CATALOGUE, fn)).map((fn) => fn.id);
+
+/** One field of the plain texts as a table of its own. */
+const field = (key: 'purpose' | 'more'): Record<string, { en: string; de: string }> =>
+  Object.fromEntries(Object.entries(FUNCTION_PLAIN).map(([id, plain]) => [id, plain![key]]));
+/** Every string a person reads in the plain tables, with the id of its entry. */
+const PLAIN_TEXTS: Array<[string, { en: string; de: string }]> = [
+  ...Object.entries(FUNCTION_PLAIN).flatMap(([id, plain]) => [plain!.purpose, plain!.more, ...(plain!.needs ? [plain!.needs] : [])]
+    .map((text): [string, { en: string; de: string }] => [id, text])),
+  ...Object.entries(PART_PLAIN).map(([id, text]): [string, { en: string; de: string }] => [id, text!]),
+];
 
 test('the plain text and the technical data cover every function and no other id', () => {
   assert.equal(TICKED.length, 13);
   const all = CATALOGUE.functions.map((fn) => fn.id).sort();
   assert.equal(all.length, 25);
-  for (const table of [FUNCTION_PLAIN, FUNCTION_HELP]) {
+  for (const table of [field('purpose'), field('more'), FUNCTION_HELP]) {
     assert.deepEqual(Object.keys(table).sort(), all);
     assert.deepEqual(checkHelp(CATALOGUE, table), []);
-    assert.ok(Object.isFrozen(table));
   }
+  for (const table of [FUNCTION_PLAIN, FUNCTION_HELP, PART_PLAIN]) assert.ok(Object.isFrozen(table));
 });
 
-test('a plain text is 1 to 3 sentences, and a name fits one line and says Motorregler, not ESC alone', () => {
-  for (const [id, text] of Object.entries(FUNCTION_PLAIN)) {
-    for (const said of [text!.en, text!.de]) {
-      const sentences = said.split(/(?<=[.])\s+/);
-      assert.ok(sentences.length >= 1 && sentences.length <= 3, `${id}: ${sentences.length} sentences`);
-      assert.match(said, /\.$/, id);
-      assert.ok(said.length <= 270, `${id}: ${said.length} characters`);
+test('the words of the parts cover every part beyond the base setup and no other', () => {
+  const parts = CATALOGUE.parts.filter((p) => !p.locked).map((p) => p.id);
+  assert.deepEqual(Object.keys(PART_PLAIN).sort(), [...parts].sort());
+  assert.deepEqual(checkPartPlain(CATALOGUE), []);
+  for (const id of parts) {
+    for (const said of [PART_PLAIN[id]!.en, PART_PLAIN[id]!.de]) {
+      const words = said.split(/\s+/).length;
+      assert.ok(words >= 2 && words <= 14, `${id}: ${words} words`);
+      // At most one pair of brackets, at the end: the page adds its condition inside it. ESC and its motor have their own.
+      if (id !== 'esc') assert.match(said, /^[^()]+(?: \([^()]+\))?$/, id);
     }
-    assert.doesNotMatch(text!.de, /\bPads?\b|Prüfling|Ruderhorn|GPIO|Heartbeat/, id);
-    assert.doesNotMatch(text!.en, /\bpads?\b|GPIO|heartbeat/i, id);
+  }
+  const { sd: _sd, ...missing } = PART_PLAIN;
+  assert.deepEqual(checkPartPlain(CATALOGUE, { ...missing, panel: { en: 'x', de: 'x' } }).map((f) => f.id), ['part.sd', 'part.panel']);
+});
+
+test('the purpose is one sentence of at most 110 characters, and a name fits one line and says Motorregler, not ESC alone', () => {
+  for (const [id, plain] of Object.entries(FUNCTION_PLAIN)) {
+    for (const lang of ['en', 'de'] as const) {
+      const purpose = plain!.purpose[lang];
+      assert.match(purpose, /^[^.]+\.$/, id);
+      assert.ok(purpose.length <= 110, `${id}: ${purpose.length} characters`);
+      const more = plain!.more[lang];
+      const sentences = more.split(/(?<=[.])\s+/);
+      assert.ok(sentences.length >= 1 && sentences.length <= 4, `${id}: ${sentences.length} sentences`);
+      assert.match(more, /\.$/, id);
+      assert.ok(more.length <= 270, `${id}: ${more.length} characters`);
+      // What a function without a tick needs is a phrase: the page puts the full stop.
+      assert.ok(plain!.needs === undefined || !plain!.needs[lang].endsWith('.'), id);
+    }
+    // A tick derives what it needs from the resolver; only a function without one names it.
+    assert.ok(plain!.needs === undefined || !TICKED.includes(id), id);
   }
   for (const fn of CATALOGUE.functions) {
     assert.ok(fn.name.de.length <= 60 && fn.name.en.length <= 60, fn.id);
-    // The first name that says it carries the short form in brackets; the later ones say the word alone.
-    const first = CATALOGUE.functions.find((f) => /Motorregler/.test(f.name.de))!.id;
-    assert.equal(/\bESC\b/.test(fn.name.de), fn.id === first, fn.id);
-    assert.equal(/\bESC\b/.test(fn.name.en), fn.id === first, fn.id);
+    // The name of the first tick that drives one carries the short form in brackets; the others say the word alone.
+    assert.equal(/\bESC\b/.test(fn.name.de), fn.id === 'esc', fn.id);
+    assert.equal(/\bESC\b/.test(fn.name.en), fn.id === 'esc', fn.id);
     assert.doesNotMatch(fn.name.de, /\bPads?\b/, fn.id);
   }
   // The word of the first tick that drives one is explained there too.
-  assert.match(FUNCTION_PLAIN.esc!.de, /Motorregler \(ESC\)/);
-  assert.match(FUNCTION_PLAIN.esc!.en, /speed controller \(ESC\)/);
+  assert.match(FUNCTION_PLAIN.esc!.more.de, /Motorregler \(ESC\)/);
+  assert.match(FUNCTION_PLAIN.esc!.more.en, /speed controller \(ESC\)/);
+});
+
+test('the plain texts use one name per part and keep voltage and current apart', () => {
+  for (const [id, text] of PLAIN_TEXTS) {
+    assert.doesNotMatch(text.de, /\bPads?\b|Prüfling|Ruderhorn|GPIO|Heartbeat|Bildschirm|Display|Firmware|Ladegerät|Prüfstand|Funkgerät|funkt\b/, id);
+    assert.doesNotMatch(text.de, /(?:ohne|unter) Strom\b/, id);
+    assert.doesNotMatch(text.en, /\bpads?\b|GPIO|heartbeat|firmware|without power|test bench/i, id);
+    // A board with a chip name carries an everyday word in front of it, or is named right after one.
+    for (const m of text.de.matchAll(/(\S+) (?:INA\d+|AS\d+)/g)) assert.match(m[1]!, /^(?:Erweiterungsplatine|die)$/, `${id}: ${m[0]}`);
+  }
+  // The technical data of the functions and every other German text of the data name the bench RCbench.
+  for (const text of Object.values(FUNCTION_HELP)) assert.doesNotMatch(text!.de, /Prüfstand|Ladegerät/);
+  assert.doesNotMatch(JSON.stringify(CATALOGUE), /Prüfstand/);
+  // A cell of a node is charged; every other power supply that plugs into the wall is a Steckernetzteil.
+  assert.equal((JSON.stringify(CATALOGUE).match(/Ladegerät/g) ?? []).length, 1);
+});
+
+test('the supply states the voltage the PD mini can give: 0.7V below a 20V charger', () => {
+  const { more } = FUNCTION_PLAIN.supply!;
+  assert.match(more.en, /wired by hand up to about 19\.3V if your charger delivers 20V/);
+  assert.match(more.de, /von Hand verdrahtet bis etwa 19,3V, wenn dein Steckernetzteil 20V liefert/);
+  assert.match(more.en, /at least 0\.7V below the voltage of the charger/);
+  assert.match(more.de, /mindestens 0,7V unter der Spannung des Steckernetzteils/);
 });
 
 test('a plain text that names a switch-off names what stays connected', () => {
   for (const id of ['stop', 'estop'] as const) {
-    assert.match(FUNCTION_PLAIN[id]!.de, /Akku/, id);
-    assert.match(FUNCTION_PLAIN[id]!.en, /battery/, id);
+    assert.match(FUNCTION_PLAIN[id]!.more.de, /Akku/, id);
+    assert.match(FUNCTION_PLAIN[id]!.more.en, /battery/, id);
   }
 });
 
 test('the check finds a missing entry, an entry of no function and a text that breaks a rule', () => {
   const { servo: _servo, ...missing } = FUNCTION_HELP;
   assert.deepEqual(checkHelp(CATALOGUE, missing).map((f) => f.id), ['help.servo']);
-  assert.deepEqual(checkHelp(CATALOGUE, missing, 'plain').map((f) => f.id), ['plain.servo']);
+  assert.deepEqual(checkHelp(CATALOGUE, missing, 'plain.more').map((f) => f.id), ['plain.more.servo']);
   assert.deepEqual(checkHelp(CATALOGUE, { ...FUNCTION_HELP, nosuch: { en: 'x', de: 'x' } }).map((f) => f.id), ['help.nosuch']);
   const bad = checkHelp(CATALOGUE, {
     ...FUNCTION_HELP,
@@ -71,7 +125,7 @@ test('the check finds a missing entry, an entry of no function and a text that b
 
 test('the check of the data file runs the check of the help text', () => {
   const report = checkAll(CATALOGUE, null);
-  assert.deepEqual(report.findings.filter((f) => /^(?:help|plain)/.test(f.id)), []);
+  assert.deepEqual(report.findings.filter((f) => /^(?:help|plain|part)\b/.test(f.id)), []);
 });
 
 const help = (id: string): { en: string; de: string } => FUNCTION_HELP[id as keyof typeof FUNCTION_HELP]!;
@@ -95,8 +149,8 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   assert.match(help('servoprog').en, /programming port, GPIO 13\./);
   // The two states of the bench carry the names of the status band of the panel, SAFE and ARMED, in both
   // languages; no text names them in prose.
-  assert.match(help('logs').en, /while the bench is ARMED, or SAFE with the supply output on\./);
-  assert.match(help('logs').de, /, solange der Prüfstand ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist\./);
+  assert.match(help('logs').en, /while RCbench is ARMED, or SAFE with the supply output on\./);
+  assert.match(help('logs').de, /, solange die RCbench ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist\./);
   // A state word in prose, any case but the band's ARMED; the German words of the glossary and their forms.
   const stateEn = /\b(?:un|dis)?armed\b|\bArmed\b|\bdisarm\w*|\bDisarm\w*|\bDISARM\w*/;
   const stateDe = /scharf|schärf|gesichert|entschärf|\bDISARM\w*|NICHT ARMED|\bnach ARM\b/i;
@@ -111,14 +165,14 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   const parts = CATALOGUE.parts.filter((p) => p.selectable && p.role).map((p) => p.role!);
   // The entry on switching on and off names the key DISARM.
   const { interlock: _keys, ...stated } = FUNCTION_HELP;
-  for (const text of [...Object.values(stated).map((x) => x!), ...Object.values(FUNCTION_PLAIN).map((x) => x!), ...parts]) {
+  for (const text of [...Object.values(stated).map((x) => x!), ...PLAIN_TEXTS.map(([, x]) => x), ...parts]) {
     assert.doesNotMatch(text.en, stateEn, text.en);
     assert.doesNotMatch(text.de, stateDe, text.de);
   }
   // German: one word per English term, as the glossary of docs/Language-de.md and the German docs name it: Log,
   // Netzteil, Piepton, Servohorn, Lastwiderstand, and Pulsrate for the frame rate, as the German panel shows it.
   const names = CATALOGUE.functions.map((fn) => fn.name.de);
-  const plain = Object.values(FUNCTION_PLAIN).map((x) => x!.de);
+  const plain = PLAIN_TEXTS.map(([, x]) => x.de);
   for (const text of [...Object.values(FUNCTION_HELP).map((x) => x!.de), ...plain, ...parts.map((x) => x.de), ...names]) {
     assert.doesNotMatch(text, /Protokoll|Ausgang der Versorgung|Töne|Ruderhorn|Widerstandslast|Frame[- ]Rate/, text);
   }
@@ -137,9 +191,9 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   }
   // Both name the bench switching to SAFE, not the PD mini alone.
   assert.match(estopPart.role!.en, /the IOmcu switches the bench to SAFE and the output of the PD mini off\./);
-  assert.match(estopPart.role!.de, /der IOmcu schaltet den Prüfstand auf SAFE und den Ausgang des PD mini aus\./);
-  assert.match(help('estop').en, /the IOmcu switches the bench to SAFE and turns off its outputs and the PD mini output\./);
-  assert.match(help('estop').de, /schaltet der IOmcu den Prüfstand auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab\./);
+  assert.match(estopPart.role!.de, /der IOmcu schaltet die RCbench auf SAFE und den Ausgang des PD mini aus\./);
+  assert.match(help('estop').en, /the IOmcu switches RCbench to SAFE and turns off its outputs and the PD mini output\./);
+  assert.match(help('estop').de, /schaltet der IOmcu die RCbench auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab\./);
   assert.match(help('estop').en, /an ESC battery or separate servo supply stays connected/);
 });
 
@@ -202,6 +256,9 @@ test('the numbers of the texts match the sources at the release tag', (t) => {
   assert.ok(runs !== null);
   assert.match(help('stick').en, new RegExp(`; ${runs[1]} of the ${runs[2]} ESC profiles are runnable\\.`));
   assert.match(help('stick').de, new RegExp(`; ${runs[1]} der ${runs[2]} ESC-Profile sind ausführbar\\.`));
+
+  assert.match(FUNCTION_PLAIN.stick!.more.en, new RegExp(`for ${runs[1]} of the ${runs[2]} families`));
+  assert.match(FUNCTION_PLAIN.stick!.more.de, new RegExp(`bei ${runs[1]} der ${runs[2]} Familien von Motorreglern`));
 
   // servo, German: the controls carry the labels of the German panel.
   // The German of a screen string: an entry of the one text table, its English then its German, or, in a

@@ -1,129 +1,299 @@
 // What a function is good for, in plain words, and its technical data.
 //
-// FUNCTION_PLAIN says in 1 to 3 short sentences, in everyday words, what a
-// person does with the function. FUNCTION_HELP holds the figures, the pins and
-// the names of the bench's controls; the page shows it below the plain text.
-// The catalogue holds the name of a function and no description; a part has
-// its `role`, which the bubble of a part reads instead. The parts a function needs and the
-// supply of a part are not written here: the page derives them from the
+// FUNCTION_PLAIN says in everyday words what a person does with the function:
+// one sentence for its row, a few more behind a tap. FUNCTION_HELP holds the
+// figures, the pins and the names of the controls; the page shows it below the
+// plain text. PART_PLAIN names each part the way the line "You need" does. The
+// catalogue holds the name of a function and no description; a part has its
+// `role`, which the bubble of a part reads. Which parts a function needs and
+// the supply of a part are not written here: the page derives them from the
 // catalogue and the resolver, so they cannot drift from the data.
 //
 // Every fact below restates a source the catalogue entry of the function
 // names, or a check entry of the catalogue. `tools/check.ts` holds one entry
-// per function in both tables, no other, and applies the text rules of the data.
+// per function or part in each table, no other, and applies the text rules of the data.
 
-import type { FunctionId, Text } from '../contract.ts';
+import type { FunctionId, PartId, Text } from '../contract.ts';
 import { DE, EN, FRESH } from './panel_words.ts';
 
 function t(en: string, de: string): Text {
   return { en, de };
 }
 
+/** What a function is good for, in everyday words. */
+export type Plain = {
+  /** One sentence of at most 110 characters: what a person does with it. The row of the function shows it. */
+  purpose: Text;
+  /** 1 to 4 short sentences more. They open with the row or with the mark beside it. */
+  more: Text;
+  /** What a function without a tick needs, where that is more than the base setup. */
+  needs?: Text;
+};
+
 /**
- * What each function is good for, in 1 to 3 short sentences of everyday words, in English and
- * German. The page shows it first.
+ * What each function is good for, in English and German. The parts it needs are not named as a
+ * list here: the page derives them from the resolver and PART_PLAIN.
  */
-export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Text>>> = Object.freeze({
-  link: t(
-    'The panel is the screen, the IOmcu is the second small computer. At every start the panel checks that the IOmcu answers without errors.',
-    'Das Panel ist der Bildschirm, der IOmcu der zweite kleine Rechner. Bei jedem Start prüft das Panel, ob der IOmcu fehlerfrei antwortet.',
-  ),
-  interlock: t(
-    'The signal for a servo or a motor and the PD mini, the supply of RCbench, come on only when you hold a key for 2s. A short press is enough to switch them off. If the IOmcu loses the connection to the panel, it switches its outputs off by itself.',
-    'Das Signal für Servo oder Motor und das Netzteil PD mini gehen erst an, wenn du eine Taste 2s lang hältst. Zum Ausschalten genügt ein kurzer Druck. Verliert der IOmcu die Verbindung zum Panel, schaltet er seine Ausgänge selbst ab.',
-  ),
-  stop: t(
-    'A press on STOP switches off all outputs and the PD mini at once. STOP stays set until you hold the key for 2s. A battery plugged into the speed controller stays connected: unplug it yourself.',
-    'Ein Druck auf STOP schaltet sofort alle Ausgänge und den PD mini ab. STOP bleibt gesetzt, bis du die Taste 2s lang hältst. Ein Akku, der am Motorregler steckt, bleibt angeschlossen: Zieh ihn selbst ab.',
-  ),
-  bind: t(
-    'On the panel you set which port has a servo and which has a speed controller. The IOmcu remembers it without power.',
-    'Du legst am Panel fest, an welchem Anschluss ein Servo steckt und an welchem ein Motorregler. Der IOmcu merkt sich das auch ohne Strom.',
-  ),
-  signals: t(
-    'RCbench speaks the two usual signals. PWM is for servos and speed controllers. DShot is a digital signal for speed controllers alone.',
-    'RCbench spricht die beiden üblichen Signale. PWM ist für Servos und Motorregler. DShot ist ein digitales Signal nur für Motorregler.',
-  ),
-  sweep: t(
-    'The servo moves back and forth without your doing. For digital servos RCbench can send the signal more often per second. Check in the data sheet first what your servo takes: too fast a signal can destroy it.',
-    'Das Servo fährt ohne dein Zutun hin und her. Für Digitalservos kann die RCbench das Signal öfter pro Sekunde senden. Sieh vorher im Datenblatt nach, was dein Servo verträgt: Ein zu schnelles Signal kann es zerstören.',
-  ),
-  ppm: t(
-    'Every servo usually has its own signal wire. PPM sends 8 channels one after the other over a single wire. It is for devices that understand PPM.',
-    'Normalerweise hat jedes Servo seine eigene Signalleitung. PPM schickt 8 Kanäle nacheinander über eine einzige Leitung. Das ist für Geräte, die PPM verstehen.',
-  ),
-  settings: t(
-    'SETUP is the page with the settings. What you save there the panel remembers without power.',
-    'SETUP ist die Seite mit den Einstellungen. Was du dort speicherst, merkt sich das Panel auch ohne Strom.',
-  ),
-  language: t(
-    'The screens are in English and in German. You change the language in the settings.',
-    'Die Bildschirme gibt es auf Englisch und auf Deutsch. Du wechselst die Sprache in den Einstellungen.',
-  ),
-  profiles: t(
-    'The panel holds a reference for 462 speed controllers. It lists the settings in the menu of each one. The data comes from the manuals of the makers.',
-    'Im Panel steckt ein Nachschlagewerk für 462 Motorregler. Es nennt die Einstellungen im Menü jedes Reglers. Die Angaben stammen aus den Anleitungen der Hersteller.',
-  ),
-  wifi: t(
-    'On a computer or a phone you open a page of RCbench in the browser. There you send new firmware, the software of a device, to the panel and fetch files from the memory card. The very first time, the firmware goes to the panel over a USB cable.',
-    'Du öffnest am Computer oder Handy eine Seite der RCbench im Browser. Dort schickst du neue Firmware, die Software eines Geräts, an das Panel und holst Dateien von der Speicherkarte. Nur das allererste Mal kommt die Firmware über ein USB-Kabel auf das Panel.',
-  ),
-  canupdate: t(
-    'The IOmcu has no Wi-Fi. The panel passes new firmware on to it over the wires between the two, and you replug nothing. The very first time, the firmware goes to the IOmcu over a USB cable.',
-    'Der IOmcu hat kein WLAN. Das Panel gibt ihm neue Firmware über die Leitungen zwischen den beiden weiter, und du steckst nichts um. Nur das allererste Mal kommt sie über ein USB-Kabel auf den IOmcu.',
-  ),
-  servo: t(
-    'You move a servo with your finger on the screen. There you also set its center, travel and direction. This changes the signal, not the servo itself.',
-    'Du bewegst ein Servo mit dem Finger auf dem Bildschirm. Mitte, Weg und Drehrichtung stellst du dort auch ein. Das ändert das Signal, nicht das Servo selbst.',
-  ),
-  servotest: t(
-    'RCbench moves the servo by itself and measures its current. From that it estimates how fast the servo is and below which voltage it stops moving.',
-    'Die RCbench bewegt das Servo selbst und misst dabei seinen Strom. Daraus schätzt sie, wie schnell das Servo ist und unter welcher Spannung es stehen bleibt.',
-  ),
-  servocur: t(
-    'The add-on board INA3221 measures how much current the servo draws. You see from it whether the servo moves stiffly or is stuck. LIMIT RUN needs this measurement too: it finds how far a built-in servo can move.',
-    'Die Erweiterungsplatine INA3221 misst, wie viel Strom das Servo zieht. Daran siehst du, ob es schwergängig ist oder klemmt. Auch LIMIT RUN braucht diese Messung: Er sucht, wie weit sich ein eingebautes Servo bewegen kann.',
-  ),
-  angle: t(
-    'The add-on board AS5600 measures by how many degrees the servo really turns. The servo horn is the small lever on top of the servo. The board reads a magnet that turns with it.',
-    'Die Erweiterungsplatine AS5600 misst, um wie viel Grad sich das Servo wirklich dreht. Das Servohorn ist der kleine Hebel oben auf dem Servo. Die Platine liest einen Magneten, der sich mitdreht.',
-  ),
-  anglenode: t(
-    'You clamp a small device to the control surface of your model. It measures how far the surface moves and sends the angle to the panel by radio.',
-    'Du klemmst ein kleines Gerät an das Ruder deines Modells. Es misst, wie weit das Ruder ausschlägt, und funkt den Winkel an das Panel.',
-  ),
-  servoprog: t(
-    'RCbench reads the settings stored in the servo and writes new ones into it, such as center and end points. The servo keeps them when you build it into a model.',
-    'Die RCbench liest die Einstellungen aus dem Servo und schreibt neue hinein, zum Beispiel Mitte und Endpunkte. Das Servo behält sie, wenn du es in ein Modell einbaust.',
-  ),
-  esc: t(
-    'You work the throttle on the screen. The speed controller (ESC) sits between battery and motor and sets how fast the motor turns. Take the propeller off first.',
-    'Du gibst am Bildschirm Gas. Der Motorregler (ESC) sitzt zwischen Akku und Motor und bestimmt, wie schnell der Motor dreht. Nimm vorher den Propeller ab.',
-  ),
-  escpow: t(
-    'The power node is the better way: it measures by radio and keeps the high current of the motor, 100A for example, away from RCbench. The second way is the add-on board INA228 on RCbench. The panel shows voltage, current and the energy used.',
-    'Besser misst du mit dem Leistungsmodul: Es funkt die Werte und hält den hohen Strom des Motors, zum Beispiel 100A, von der RCbench fern. Der zweite Weg ist die Erweiterungsplatine INA228 an der RCbench. Das Panel zeigt Spannung, Strom und verbrauchte Energie.',
-  ),
-  stick: t(
-    'Many speed controllers are set with the throttle stick and beeps. RCbench does this for you: it moves the throttle and counts the beeps. It can do so for some of the models.',
-    'Viele Motorregler stellst du mit Gasknüppel und Pieptönen ein. Das übernimmt die RCbench: Sie bewegt das Gas und zählt die Pieptöne. Das geht bei einem Teil der Modelle.',
-  ),
-  tap: t(
-    'A small circuit you solder yourself lets RCbench hear the beeps of the speed controller. 3 resistors take the place of the motor.',
-    'Mit einer kleinen Schaltung, die du selbst lötest, hört die RCbench die Pieptöne des Motorreglers mit. 3 Widerstände ersetzen dabei den Motor.',
-  ),
-  supply: t(
-    'The PD mini is a small supply unit that RCbench controls. You set voltage and current limit on the screen. On the carrier the voltage reaches about 14V; wired by hand it reaches 20V with a charger that offers 20V.',
-    'Der PD mini ist ein kleines Netzteil, das die RCbench steuert. Du stellst Spannung und Stromgrenze am Bildschirm ein. Auf dem Carrier reicht die Spannung bis etwa 14V, von Hand verdrahtet bis 20V mit einem Ladegerät, das 20V anbietet.',
-  ),
-  logs: t(
-    'Stores what RCbench measures on a microSD card. You look at it later on the panel or on a computer.',
-    'Speichert auf einer microSD-Karte, was die RCbench misst. Du siehst es dir später am Panel oder am Computer an.',
-  ),
-  estop: t(
-    'A real red button. It switches off all outputs of RCbench and the PD mini. It does not disconnect a battery at the speed controller or a servo supply of your own: do that yourself.',
-    'Ein echter roter Knopf. Er schaltet alle Ausgänge der RCbench und den PD mini ab. Einen Akku am Motorregler und eine eigene Servoversorgung trennt er nicht: Das machst du selbst.',
-  ),
+export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Plain>>> = Object.freeze({
+  link: {
+    purpose: t(
+      'At every start the panel checks that the second board answers.',
+      'Bei jedem Start prüft das Panel, ob die zweite Platine antwortet.',
+    ),
+    more: t(
+      'The second board is the RP2350-CAN; the panel calls it IOmcu. Servo, speed controller and sensors connect to it.',
+      'Die zweite Platine heißt RP2350-CAN, am Panel steht IOmcu. An ihr hängen Servo, Motorregler und Sensoren.',
+    ),
+  },
+  interlock: {
+    purpose: t(
+      'A servo or motor starts only when you hold a key for 2s.',
+      'Ein Servo oder Motor läuft erst los, wenn du eine Taste 2s lang hältst.',
+    ),
+    more: t(
+      'A short press is enough to switch off. The PD mini needs the 2s too. If the connection to the panel breaks, RCbench switches off by itself.',
+      'Zum Ausschalten reicht ein kurzer Druck. Auch der PD mini braucht die 2s. Reißt die Verbindung zum Panel ab, schaltet die RCbench von selbst aus.',
+    ),
+  },
+  stop: {
+    purpose: t(
+      'One press on STOP switches off all outputs and the PD mini at once.',
+      'Ein Druck auf STOP schaltet sofort alle Ausgänge und den PD mini ab.',
+    ),
+    more: t(
+      'To go on, hold STOP for 2s. A battery on the speed controller stays connected: unplug it yourself.',
+      'Zum Weitermachen hältst du STOP 2s lang. Ein Akku am Motorregler bleibt angeschlossen: Zieh ihn selbst ab.',
+    ),
+  },
+  bind: {
+    purpose: t(
+      'You tell RCbench which port has a servo and which has a speed controller.',
+      'Du sagst der RCbench, an welchem Anschluss ein Servo steckt und an welchem ein Motorregler.',
+    ),
+    more: t(
+      'You do this once. RCbench remembers it after you switch it off.',
+      'Das machst du einmal. Die RCbench merkt es sich auch nach dem Ausschalten.',
+    ),
+  },
+  signals: {
+    purpose: t(
+      'RCbench sends the two signals that servos and speed controllers understand: PWM and DShot.',
+      'Die RCbench sendet die beiden Signale, die Servos und Motorregler verstehen: PWM und DShot.',
+    ),
+    more: t(
+      'PWM is for servos and speed controllers. DShot is a digital signal for speed controllers only.',
+      'PWM ist für Servos und Motorregler. DShot ist ein digitales Signal nur für Motorregler.',
+    ),
+  },
+  sweep: {
+    purpose: t(
+      'The servo moves back and forth by itself while you watch.',
+      'Das Servo fährt von allein hin und her, und du kannst in Ruhe zusehen.',
+    ),
+    more: t(
+      'For digital servos RCbench can send the signal more often per second. Check the data sheet first to see what your servo can take: a signal that is too fast can destroy it.',
+      'Für Digitalservos kann die RCbench das Signal öfter pro Sekunde senden. Sieh vorher im Datenblatt nach, was dein Servo verträgt: Ein zu schnelles Signal kann es zerstören.',
+    ),
+    needs: t('your servo', 'dein Servo'),
+  },
+  ppm: {
+    purpose: t(
+      'RCbench sends 8 channels one after the other over a single wire.',
+      'Die RCbench schickt 8 Kanäle nacheinander über eine einzige Leitung.',
+    ),
+    more: t(
+      'Normally every servo has its own wire. You need PPM only for devices that understand it.',
+      'Normalerweise hat jedes Servo seine eigene Leitung. Du brauchst PPM nur für Geräte, die es verstehen.',
+    ),
+  },
+  settings: {
+    purpose: t(
+      'What you set on the SETUP page stays saved after you switch off.',
+      'Was du auf der Seite SETUP einstellst, bleibt auch nach dem Ausschalten gespeichert.',
+    ),
+    more: t('SETUP is the page with the settings.', 'SETUP ist die Seite mit den Einstellungen.'),
+  },
+  language: {
+    purpose: t('You choose the language the panel speaks.', 'Du wählst, in welcher Sprache das Panel mit dir spricht.'),
+    more: t('You change the language on the SETUP page.', 'Die Sprache wechselst du auf der Seite SETUP.'),
+  },
+  profiles: {
+    purpose: t(
+      'You look up your speed controller and see what can be set on it.',
+      'Du suchst deinen Motorregler und siehst, was man an ihm einstellen kann.',
+    ),
+    more: t(
+      'The data comes from the makers\' manuals.',
+      'Die Angaben stammen aus den Anleitungen der Hersteller.',
+    ),
+  },
+  wifi: {
+    purpose: t(
+      'You put new software on the panel without a cable and fetch measurement files from the microSD card.',
+      'Du spielst neue Software ohne Kabel auf das Panel und holst Messdateien von der microSD-Karte.',
+    ),
+    more: t(
+      'To do so, you open a page of RCbench in the browser of a computer or phone. Only the very first time does the software reach the panel over a USB cable.',
+      'Dafür öffnest du am Computer oder Handy eine Seite der RCbench im Browser. Nur das allererste Mal kommt die Software über ein USB-Kabel auf das Panel.',
+    ),
+    needs: t('a Wi-Fi device with a browser, your phone for example', 'ein WLAN-Gerät mit Browser, zum Beispiel dein Handy'),
+  },
+  canupdate: {
+    purpose: t(
+      'The panel passes new software on to the second board, and you replug nothing.',
+      'Das Panel gibt neue Software an die zweite Platine weiter, und du steckst nichts um.',
+    ),
+    more: t(
+      'The second board is the RP2350-CAN; the panel calls it IOmcu. Only the very first time does its software come over a USB cable.',
+      'Die zweite Platine heißt RP2350-CAN, am Panel steht IOmcu. Nur das allererste Mal kommt ihre Software über ein USB-Kabel.',
+    ),
+  },
+  servo: {
+    purpose: t(
+      'You plug in a servo and move it with your finger on the panel.',
+      'Du steckst ein Servo an und bewegst es mit dem Finger auf dem Panel.',
+    ),
+    more: t(
+      'You also set its center, travel and direction there. That changes only the signal, not the servo itself.',
+      'Mitte, Weg und Drehrichtung stellst du dort auch ein. Das ändert nur das Signal, nicht das Servo selbst.',
+    ),
+  },
+  servotest: {
+    purpose: t(
+      'RCbench moves the servo by itself and measures how fast it is and how much current it draws.',
+      'Die RCbench bewegt das Servo selbst und misst, wie schnell es ist und wie viel Strom es zieht.',
+    ),
+    more: t(
+      'It also finds the voltage below which the servo stops moving. So you can compare two servos, or the same servo before and after a gear change.',
+      'Die RCbench findet auch die Spannung, unter der das Servo stehen bleibt. So kannst du zwei Servos vergleichen oder dasselbe Servo vor und nach einem Getriebetausch.',
+    ),
+  },
+  servocur: {
+    purpose: t('You see how much current the servo is drawing.', 'Du siehst, wie viel Strom das Servo gerade zieht.'),
+    more: t(
+      'It tells you whether the servo is stiff or jammed. Finding the end stop of a servo built into a model needs this measurement too.',
+      'Daran erkennst du, ob das Servo schwergängig ist oder klemmt. Auch die Suche nach dem Anschlag eines eingebauten Servos braucht diese Messung.',
+    ),
+  },
+  angle: {
+    purpose: t('You measure how many degrees the servo really turns.', 'Du misst, um wie viel Grad sich das Servo wirklich dreht.'),
+    more: t(
+      'The servo horn is the small lever on top of the servo. The board reads a magnet that turns with it.',
+      'Das Servohorn ist der kleine Hebel oben auf dem Servo. Die Platine liest einen Magneten, der sich mitdreht.',
+    ),
+  },
+  anglenode: {
+    purpose: t('You measure on the model how far a control surface moves.', 'Du misst am Modell, wie weit ein Ruder ausschlägt.'),
+    more: t(
+      'You clamp the angle node to the control surface. It sends the angle to the panel over Bluetooth.',
+      'Dafür klemmst du das Winkelmodul an das Ruder. Es schickt den Winkel per Bluetooth an das Panel.',
+    ),
+  },
+  servoprog: {
+    purpose: t(
+      'You change the settings stored in the servo, its center and end points for example.',
+      'Du änderst die Einstellungen, die im Servo gespeichert sind, zum Beispiel Mitte und Endpunkte.',
+    ),
+    more: t(
+      'The servo keeps the settings when you build it into a model later.',
+      'Das Servo behält die Einstellungen, auch wenn du es danach in ein Modell einbaust.',
+    ),
+  },
+  esc: {
+    purpose: t(
+      'You work the throttle on the panel and see whether speed controller and motor run.',
+      'Du gibst am Panel Gas und siehst, ob Motorregler und Motor laufen.',
+    ),
+    more: t(
+      'The speed controller (ESC) sits between battery and motor and sets how fast the motor turns. Take the propeller off first.',
+      'Der Motorregler (ESC) sitzt zwischen Akku und Motor und bestimmt, wie schnell der Motor dreht. Nimm vorher den Propeller ab.',
+    ),
+  },
+  escpow: {
+    purpose: t(
+      'You see what the speed controller takes from the battery: voltage, current and energy used.',
+      'Du siehst, was der Motorregler aus dem Akku zieht: Spannung, Strom und verbrauchte Energie.',
+    ),
+    more: t(
+      'The power node is the better way: it measures right at the speed controller and sends the values over Bluetooth. That keeps the high current, 100A for example, away from RCbench. Without it, RCbench reads the INA228 add-on board over wires.',
+      'Empfohlen ist das Leistungsmodul. Es misst direkt am Motorregler und schickt die Werte per Bluetooth. So bleibt der hohe Strom, zum Beispiel 100A, von der RCbench fern. Ohne das Modul liest die RCbench die Erweiterungsplatine INA228 über Kabel.',
+    ),
+  },
+  stick: {
+    purpose: t(
+      'Many speed controllers are set with the throttle stick and beeps: RCbench does this for you.',
+      'Viele Motorregler stellt man mit Gasknüppel und Pieptönen ein: Das übernimmt die RCbench für dich.',
+    ),
+    more: t(
+      'RCbench moves the throttle and counts the beeps. This works for 26 of the 74 families of speed controllers. Take the propeller off first.',
+      'Die RCbench bewegt das Gas und zählt die Pieptöne. Das funktioniert bei 26 der 74 Familien von Motorreglern. Nimm vorher den Propeller ab.',
+    ),
+  },
+  tap: {
+    purpose: t(
+      'RCbench listens to the beeps of the speed controller and counts them.',
+      'Die RCbench hört die Pieptöne des Motorreglers mit und zählt sie.',
+    ),
+    more: t(
+      'You solder the circuit for it yourself. 3 resistors take the place of the motor.',
+      'Die Schaltung dafür lötest du selbst. 3 Widerstände ersetzen dabei den Motor.',
+    ),
+  },
+  supply: {
+    purpose: t(
+      'You set on the panel which voltage your servo or speed controller gets.',
+      'Du stellst am Panel ein, mit welcher Spannung dein Servo oder Motorregler läuft.',
+    ),
+    more: t(
+      'You also set the highest current. With the carrier you get up to about 14V, wired by hand up to about 19.3V if your charger delivers 20V. The PD mini always stays at least 0.7V below the voltage of the charger.',
+      'Auch den höchsten Strom legst du fest. Mit dem Carrier bekommst du bis etwa 14V, von Hand verdrahtet bis etwa 19,3V, wenn dein Steckernetzteil 20V liefert. Der PD mini bleibt immer mindestens 0,7V unter der Spannung des Steckernetzteils.',
+    ),
+  },
+  logs: {
+    purpose: t(
+      'RCbench saves what it measures, and you look at it later.',
+      'Die RCbench speichert, was sie misst, und du siehst es dir später an.',
+    ),
+    more: t(
+      'The panel shows it as a curve of the values. The files are CSV files: you open them on a computer, with Excel for example.',
+      'Am Panel siehst du es als Werte-Kurve. Die Dateien sind CSV-Dateien: Du öffnest sie am Computer, zum Beispiel mit Excel.',
+    ),
+  },
+  estop: {
+    purpose: t(
+      'A real red button switches off all outputs of RCbench and the PD mini.',
+      'Ein echter roter Taster schaltet alle Ausgänge der RCbench und den PD mini ab.',
+    ),
+    more: t(
+      'The button does not disconnect a battery on the speed controller or a servo supply of your own: unplug them yourself.',
+      'Einen Akku am Motorregler und eine eigene Servoversorgung trennt der Taster nicht: Zieh sie selbst ab.',
+    ),
+  },
+});
+
+/**
+ * Each part beyond the base setup as the line "You need" names it, in English and German: its
+ * name, then in brackets what it is. The words before the bracket are its name alone.
+ */
+export const PART_PLAIN: Readonly<Partial<Record<PartId, Text>>> = Object.freeze({
+  servo: t('your servo', 'dein Servo'),
+  ssup: t('servo supply (to suit the servo, a 2S LiPo battery for example)', 'Servoversorgung (passend zum Servo, zum Beispiel ein 2S-LiPo-Akku)'),
+  dcsup: t('Osoyoo DC supply (7 to 12V for the Osoyoo board)', 'Osoyoo-DC-Versorgung (7 bis 12V für die Osoyoo-Platine)'),
+  esc: t('your speed controller (ESC) with motor', 'deinen Motorregler (ESC) mit Motor'),
+  batt: t('ESC battery (for the speed controller)', 'ESC-Akku (für den Motorregler)'),
+  pdmini: t('PD mini (the power supply)', 'PD mini (das Netzteil)'),
+  charger: t('PD charger (USB-C, 20V is best)', 'USB-C-Steckernetzteil (am besten eines mit 20V)'),
+  ina3221: t('INA3221 add-on board (measures how much current flows)', 'Erweiterungsplatine INA3221 (misst, wie viel Strom fließt)'),
+  as5600: t('AS5600 add-on board (measures the angle of the servo horn, with a magnet)', 'Erweiterungsplatine AS5600 (misst den Winkel des Servohorns, mit einem Magneten)'),
+  anode: t('angle node (measures the angle of a control surface, over Bluetooth)', 'Winkelmodul (misst den Winkel eines Ruders, per Bluetooth)'),
+  pull: t('2 resistors of 2.2kΩ (for the measuring boards)', '2 Widerstände mit 2,2kΩ (für die Messplatinen)'),
+  ina228: t('INA228 add-on board (measures voltage and current at the speed controller)', 'Erweiterungsplatine INA228 (misst Spannung und Strom am Motorregler)'),
+  pnode: t('power node (reads the INA228 and sends the values over Bluetooth)', 'Leistungsmodul (liest die INA228 und schickt die Werte per Bluetooth)'),
+  sd: t('microSD card (goes into the panel)', 'microSD-Karte (steckt im Panel)'),
+  estop: t('emergency stop button (red, stays pressed, normally closed, NC)', 'Not-Aus-Taster (rot, rastet ein, mit Öffner NC)'),
+  sim: t('motor simulator (3 resistors in place of the motor)', 'Motorsimulator (3 Widerstände statt des Motors)'),
+  tap: t('phase tap (a small circuit you solder yourself)', 'Phasenabgriff (kleine Schaltung zum Selberlöten)'),
+  usbtap: t('T-plug (between charger and PD mini)', 'T-Stecker (zwischen Steckernetzteil und PD mini)'),
 });
 
 /**
@@ -156,8 +326,8 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Sweep als Rechteck, Sinus oder Dreieck. Die voreingestellte Pulsrate beträgt 50Hz; eine Rate über 60Hz verlangt eine Warnung, die du 2s hältst.',
   ),
   ppm: t(
-    '8 channels on 1 pin at 40Hz. PPM takes all 8 channels of the bench: no other pin gives a signal beside it.',
-    '8 Kanäle an 1 Pin mit 40Hz. PPM belegt alle 8 Kanäle des Prüfstands: Kein anderer Pin gibt daneben ein Signal aus.',
+    '8 channels on 1 pin at 40Hz. PPM takes all 8 channels of RCbench: no other pin gives a signal beside it.',
+    '8 Kanäle an 1 Pin mit 40Hz. PPM belegt alle 8 Kanäle der RCbench: Kein anderer Pin gibt daneben ein Signal aus.',
   ),
   settings: t(
     'The screen SETUP; the settings are in the flash of the panel. A backup file can go to the microSD card.',
@@ -168,8 +338,8 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Der Eintrag Sprache in SETUP. Die Wahl wirkt sofort, ohne Neustart.',
   ),
   profiles: t(
-    '74 families with 462 models, from 155 manuals. 2 families hold beep lengths measured on a bench; the manuals state none.',
-    '74 Familien mit 462 Modellen, aus 155 Anleitungen. 2 Familien enthalten am Prüfstand gemessene Längen der Pieptöne; die Anleitungen nennen keine.',
+    '74 families with 462 models, from 155 manuals. 2 families hold measured beep lengths; the manuals state none.',
+    '74 Familien mit 462 Modellen, aus 155 Anleitungen. 2 Familien enthalten gemessene Längen der Pieptöne; die Anleitungen nennen keine.',
   ),
   wifi: t(
     'The panel opens its own Wi-Fi network or joins yours. An upload installs after a 2s hold on the panel. In your network the panel also loads a release from GitHub. Wi-Fi is off at every start and goes off after 10min without a request.',
@@ -212,23 +382,23 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Erfasst Versorgungsspannung und Strom des ESC mit dem INA228 mit jeweils 500 Messwerten pro Sekunde und summiert die verbrauchte Energie. Der INA228 wird über den Sensorbus des IOmcu gelesen oder von einem Leistungsmodul über Bluetooth LE (Variante INA228 gelesen von).',
   ),
   stick: t(
-    `Changes ESC settings through the throttle-stick menu; 26 of the 74 ESC profiles are runnable. The bench counts menu beeps from the phase tap, else from an INA3221 channel in the ESC supply set to ${EN['watch[13]']}. The PD mini powers the ESC. Use a resistive load or a securely mounted motor without a propeller.`,
-    `Ändert ESC-Einstellungen über das Gasknüppelmenü; 26 der 74 ESC-Profile sind ausführbar. Der Prüfstand zählt die Menüpieptöne über den Phasenabgriff, sonst über einen INA3221-Kanal in der ESC-Versorgung, der auf ${DE['watch[13]']} steht. Der PD mini versorgt den ESC. Verwende Lastwiderstände oder einen fest montierten Motor ohne Propeller.`,
+    `Changes ESC settings through the throttle-stick menu; 26 of the 74 ESC profiles are runnable. RCbench counts menu beeps from the phase tap, else from an INA3221 channel in the ESC supply set to ${EN['watch[13]']}. The PD mini powers the ESC. Use a resistive load or a securely mounted motor without a propeller.`,
+    `Ändert ESC-Einstellungen über das Gasknüppelmenü; 26 der 74 ESC-Profile sind ausführbar. Die RCbench zählt die Menüpieptöne über den Phasenabgriff, sonst über einen INA3221-Kanal in der ESC-Versorgung, der auf ${DE['watch[13]']} steht. Der PD mini versorgt den ESC. Verwende Lastwiderstände oder einen fest montierten Motor ohne Propeller.`,
   ),
   tap: t(
     `Measures the pitch and duration of ESC beeps on phase A through the phase tap: a 4.7kΩ resistor from the phase to GPIO 22, and a 3.0V zener diode and an 8.2kΩ pull-down from GPIO 22 to GND. The motor simulator replaces the motor. The panel switches the tap on under SETUP → SENSORS → ${EN.SET_HD_TAP}.`,
     `Erfasst Tonhöhe und Dauer der ESC-Pieptöne an Phase A über den Phasenabgriff: ein Widerstand von 4,7kΩ von der Phase zu GPIO 22 sowie eine 3,0V-Z-Diode und ein Pull-down von 8,2kΩ von GPIO 22 nach GND. Der Motorsimulator ersetzt den Motor. Das Panel schaltet den Abgriff unter SETUP → SENSORS → ${DE.SET_HD_TAP} ein.`,
   ),
   supply: t(
-    'The panel sets the PD mini output: 1 to 20V, 0.05 to 3A (vendor values, not measured). Output voltage must stay at least 0.7V below the module input voltage. The bench reads the module every 102 to 106ms.',
-    'Das Panel stellt den Ausgang des PD mini ein: 1 bis 20V, 0,05 bis 3A (Herstellerangaben, nicht gemessen). Die Ausgangsspannung muss mindestens 0,7V unter der Eingangsspannung des Moduls bleiben. Der Prüfstand liest das Modul alle 102 bis 106ms aus.',
+    'The panel sets the PD mini output: 1 to 20V, 0.05 to 3A (vendor values, not measured). Output voltage must stay at least 0.7V below the module input voltage. RCbench reads the module every 102 to 106ms.',
+    'Das Panel stellt den Ausgang des PD mini ein: 1 bis 20V, 0,05 bis 3A (Herstellerangaben, nicht gemessen). Die Ausgangsspannung muss mindestens 0,7V unter der Eingangsspannung des Moduls bleiben. Die RCbench liest das Modul alle 102 bis 106ms aus.',
   ),
   logs: t(
-    'Records runs on the microSD card in BENCH/LOGS while the bench is ARMED, or SAFE with the supply output on. Automatic servo tests and limit runs use USER/LOGS. The SD CARD tile in SETUP lets you disable each destination or choose another folder. The panel log viewer opens these files.',
-    'Zeichnet Läufe auf der microSD-Karte in BENCH/LOGS auf, solange der Prüfstand ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist. Automatische Servotests und Endlagenläufe verwenden USER/LOGS. Unter SETUP → SD CARD kannst du jedes Ziel abschalten oder einen anderen Ordner wählen. Die Aufzeichnungsansicht des Panels öffnet diese Dateien.',
+    'Records runs on the microSD card in BENCH/LOGS while RCbench is ARMED, or SAFE with the supply output on. Automatic servo tests and limit runs use USER/LOGS. The SD CARD tile in SETUP lets you disable each destination or choose another folder. The panel log viewer opens these files.',
+    'Zeichnet Läufe auf der microSD-Karte in BENCH/LOGS auf, solange die RCbench ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist. Automatische Servotests und Endlagenläufe verwenden USER/LOGS. Unter SETUP → SD CARD kannst du jedes Ziel abschalten oder einen anderen Ordner wählen. Die Aufzeichnungsansicht des Panels öffnet diese Dateien.',
   ),
   estop: t(
-    'A latching button in the heartbeat wire. Pressing it opens the normally closed (NC) contact. After 150ms without a heartbeat edge, the IOmcu switches the bench to SAFE and turns off its outputs and the PD mini output. The button does not interrupt power: an ESC battery or separate servo supply stays connected.',
-    'Ein rastender Taster in der Heartbeat-Leitung. Beim Drücken öffnet sein Öffnerkontakt (NC). Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu den Prüfstand auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab. Der Taster unterbricht keine Versorgung: Ein ESC-Akku oder eine separate Servoversorgung bleibt angeschlossen.',
+    'A latching button in the heartbeat wire. Pressing it opens the normally closed (NC) contact. After 150ms without a heartbeat edge, the IOmcu switches RCbench to SAFE and turns off its outputs and the PD mini output. The button does not interrupt power: an ESC battery or separate servo supply stays connected.',
+    'Ein rastender Taster in der Heartbeat-Leitung. Beim Drücken öffnet sein Öffnerkontakt (NC). Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu die RCbench auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab. Der Taster unterbricht keine Versorgung: Ein ESC-Akku oder eine separate Servoversorgung bleibt angeschlossen.',
   ),
 });

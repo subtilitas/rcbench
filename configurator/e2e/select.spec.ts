@@ -5,22 +5,28 @@
 import { expect, test } from '@playwright/test';
 import { pageOrigin } from './lib/watch.ts';
 import type { Page } from '@playwright/test';
-import type { Lang, OptionKey } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, groups, resolve, alwaysOn } from '../src/core.ts';
+import type { FunctionId, Lang } from '../contract.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, groups, resolve, alwaysOn } from '../src/core.ts';
 import { STRINGS, t } from '../src/i18n.ts';
-import { variantShort } from '../src/view/chooser.ts';
+import { ORDER } from '../src/view/chooser.ts';
+import { needLine } from '../src/view/help.ts';
 
 const SIZES = [{ width: 360, height: 800 }, { width: 1280, height: 800 }];
 const LANGS: Lang[] = ['en', 'de'];
 const GROUPS = groups(CATALOGUE);
 /** The functions the base setup runs. They take no tick and are in no link. */
-const ON_BASE = CATALOGUE.functions.filter((f) => alwaysOn(CATALOGUE, f)).map((f) => f.id);
+const ON_BASE = ORDER.filter((id) => CATALOGUE.functions.some((f) => f.id === id && alwaysOn(CATALOGUE, f)));
 /** The functions with a tick. */
 const FUNCTIONS = CATALOGUE.functions.filter((f) => !alwaysOn(CATALOGUE, f)).map((f) => f.id);
 /** The devices a visitor connects and tests. They are no hardware of the bench. */
 const OBJECTS = CATALOGUE.parts.filter((p) => p.testObject).map((p) => p.id);
 /** The functions with a tick that need no hardware beyond the base setup: each connects a test object. */
-const PLAIN = CATALOGUE.functions.filter((f) => f.needs.length === 0 && f.drives !== undefined).map((f) => f.id);
+const PLAIN = CATALOGUE.functions.filter((f) => f.needs.length === 0 && f.drives !== undefined).map((f) => f.id)
+  .sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+/** The functions of a list in the order of the page: the named ones first, then the order of the catalogue. */
+const inOrder = (ids: FunctionId[]): FunctionId[] => [...ORDER.filter((id) => ids.includes(id)), ...ids.filter((id) => !ORDER.includes(id))];
+/** The name of a part in the heading of a group: its plain words without the brackets. */
+const plainName = (id: string, lang: Lang): string => PART_PLAIN[id]![lang].split(' (')[0]!;
 const enabledCount = (functions: string[], owned: string[] = []): number =>
   resolve(CATALOGUE, { functions, owned, options: { ...DEFAULT_OPTIONS } }).functions.filter((f) => f.enabled).length;
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -123,7 +129,7 @@ for (const size of SIZES) {
       const seen = watch(page);
       expect(GROUPS.flatMap((g) => g.functions).sort()).toEqual([...ON_BASE, ...FUNCTIONS].sort());
       expect([...(GROUPS[0]?.functions ?? [])].sort()).toEqual([...ON_BASE, ...PLAIN].sort());
-      expect(PLAIN).toEqual(['servo', 'servoprog', 'esc']);
+      expect(PLAIN).toEqual(['servo', 'esc', 'servoprog']);
       expect(OBJECTS).toEqual(['servo', 'esc']);
       // No group is keyed by a test object.
       expect(GROUPS.flatMap((g) => g.parts).filter((id) => OBJECTS.includes(id))).toEqual([]);
@@ -135,40 +141,39 @@ for (const size of SIZES) {
         for (const group of GROUPS) {
           const box = page.locator(`#${groupId(group.parts)}`);
           const heading = group.parts.length === 0
-            ? STRINGS.gBase[col(lang)]
-            : STRINGS.gNeeds[col(lang)] + group.parts.map((id) => short(id, lang)).join(' + ');
-          await expect(box.locator('legend')).toHaveText(heading);
-          await expect(box.locator('legend')).toBeVisible();
+            ? STRINGS.secStart[col(lang)]
+            : STRINGS.gNeeds[col(lang)] + group.parts.map((id) => plainName(id, lang)).join(' + ');
+          const title = group.parts.length === 0 ? page.locator('#h-start') : box.locator('legend');
+          await expect(title).toHaveText(heading);
+          await expect(title).toBeVisible();
           // No heading names a servo or an ESC as needed.
-          const legend = await box.locator('legend').innerText();
+          const legend = await title.innerText();
           for (const id of OBJECTS) expect(legend.split(/[^\p{L}\p{N}]+/u), `${legend}: ${id}`).not.toContain(short(id, lang));
-          // The group of the base setup holds a list without a control and the 3 ticks that connect a
-          // test object; every other group holds one tick per function.
+          // Every group holds one tick per function, the simple ones first. The functions of the base setup
+          // stand in a list after the groups.
           const ticks = await box.locator('input[data-f]').evaluateAll((list) => list.map((el) => (el as HTMLElement).dataset.f));
-          const rows = await box.locator('ul.base > li').evaluateAll((list) => list.map((el) => el.id.replace(/^b-/, '')));
-          expect([ticks, rows]).toEqual(group.parts.length === 0
-            ? [group.functions.filter((id) => !ON_BASE.includes(id)), group.functions.filter((id) => ON_BASE.includes(id))]
-            : [group.functions, []]);
+          expect(ticks).toEqual(inOrder(group.functions.filter((id) => !ON_BASE.includes(id))));
+          await expect(box.locator('ul.base')).toHaveCount(0);
           // The group is a named group for assistive technology.
           await expect(page.getByRole('group', { name: heading, exact: true })).toHaveCount(1);
         }
-        // A part that is one of 2 boards, and parts that depend on a variant, are stated in words.
-        const escpow = page.locator('#g-ina228');
+        // The 3 headings, in the order of the page.
+        expect(await page.locator('#choose > h3').evaluateAll((list) => list.map((el) => el.id))).toEqual(['h-start', 'h-extras', 'h-always']);
+        // A part that is one of 2 boards, and parts that depend on a variant, are stated in the bubble.
+        const escpow = page.locator('#hb-f-escpow');
         await expect(escpow).toContainText(lang === 'en' ? /: one of .*MATEK.*, or .*XT90/ : /: wahlweise .*MATEK.* oder .*XT90/);
         await expect(escpow).toContainText(
           t(lang, 'gOneOf', { x: GROUPS.find((g) => g.functions.includes('escpow'))!.oneOf.map((alt) => alt.map((id) => short(id, lang)).join(' + ')).join(STRINGS.or[col(lang)]) }),
         );
-        await expect(page.locator('#g-pdmini')).toContainText(t(lang, 'gAlso', { x: ['charger', 'usbtap'].map((id) => short(id, lang)).join(', ') }));
-        // The 3 ticks of the base group stand under their own sentence.
-        await expect(page.locator('#basetick')).toHaveText(STRINGS.baseTick[col(lang)]);
-        await expect(page.locator('#basetick ~ .row input[data-f]')).toHaveCount(PLAIN.length);
-        // A function that forces an option names the option a tick sets; the others name the test object.
-        for (const id of PLAIN) {
-          const fn = CATALOGUE.functions.find((f) => f.id === id)!;
-          const forced = Object.entries(fn.forces ?? {}) as Array<[OptionKey, string]>;
-          await expect(page.locator(`label:has(#f-${id}) small`)).toHaveText(forced.length > 0
-            ? t(lang, 'stVar', { v: forced.map(([key, value]) => variantShort(lang, key, value)).join(', ') })
-            : t(lang, 'stObj', { x: short(fn.drives as string, lang) }));
+        // Each tick shows its purpose and the line "You need" without a tap, and no state while it is off.
+        for (const id of FUNCTIONS) {
+          const said = page.locator(`#w-${id} > span`);
+          await expect(said.first()).toHaveText(FUNCTION_PLAIN[id]!.purpose[lang]);
+          await expect(said.first()).toBeVisible();
+          await expect(said.nth(1)).toHaveText(new RegExp(`^${STRINGS.need[col(lang)]}.+\\.$`));
+          await expect(said.nth(1)).toBeVisible();
+          await expect(page.locator(`#w-${id} small`)).toHaveCount(0);
+          await expect(page.getByRole('checkbox', { name: fnName(id, lang), exact: true })).toHaveCount(1);
         }
         expect(PLAIN.filter((id) => CATALOGUE.functions.find((f) => f.id === id)!.forces !== undefined)).toEqual(['servoprog']);
         // What is in no release keeps its own greyed list.
@@ -194,23 +199,24 @@ for (const size of SIZES) {
         for (const hash of [`#v=1&l=${lang}`, `#v=1&f=${all.join(',')}&l=${lang}`, `${FULL}&l=${lang}`]) {
           await open(page, hash);
           await expect(page.locator('html')).toHaveAttribute('lang', lang);
-          const box = page.locator('#g-base');
+          const box = page.locator('#choose');
           expect(await page.locator('fieldset.grp').first().getAttribute('id')).toBe('g-base');
-          await expect(box.locator('legend')).toHaveText(STRINGS.gBase[col(lang)]);
-          await expect(box.locator('legend .tag')).toHaveCount(0);
-          await expect(box.locator('> .hint')).toHaveText((['baseWhat', 'baseIn', 'baseOut', 'baseMore', 'baseHint', 'baseTick'] as const).map((key) => STRINGS[key][col(lang)]));
-          // Each row of the list opens its text and holds no other control, in any setup. The group holds the 3 ticks beside them.
+          expect(await page.locator('#g-base').locator('input, button, select, textarea, a, summary, [tabindex], [contenteditable]').evaluateAll((list) => list.map((el) => el.id)))
+            .toEqual(PLAIN.map((id) => `f-${id}`));
+          await expect(page.locator('#h-always')).toHaveText(STRINGS.secAlways[col(lang)]);
+          await expect(box.locator('> .hint')).toHaveText((['chooseHint', 'secStartHint', 'secExtraHint', 'secAlwaysHint', 'baseIn', 'baseOut'] as const).map((key) => STRINGS[key][col(lang)]));
+          // Each row of the list opens its text and holds no other control, in any setup.
           await expect(box.locator('ul.base').locator('input, button, select, textarea, a, [tabindex], [contenteditable]')).toHaveCount(0);
           await expect(box.locator('ul.base details[open]')).toHaveCount(0);
-          expect(await box.locator('input, button, select, textarea, a, summary, [tabindex], [contenteditable]').evaluateAll((list) => list.map((el) => el.id)))
-            .toEqual([...ON_BASE.map((id) => `s-${id}`), ...PLAIN.map((id) => `f-${id}`)]);
-          await expect(box.locator('ul.base > li')).toHaveCount(ON_BASE.length);
+          expect(await box.locator('ul.base > li').evaluateAll((list) => list.map((el) => el.id))).toEqual(ON_BASE.map((id) => `b-${id}`));
           for (const f of CATALOGUE.functions.filter((x) => ON_BASE.includes(x.id))) {
             const row = page.locator(`#b-${f.id}`);
             await expect(row.locator('b')).toHaveText(f.name[lang]);
             await expect(row.locator('.tag')).toHaveCount(0);
-            // Always on, and never "selected by you".
-            await expect(row.locator('small')).toHaveText(STRINGS.stBase[col(lang)]);
+            // Its purpose and what it needs show without a tap; it has no state of its own.
+            await expect(row.locator('.say > span')).toHaveText([FUNCTION_PLAIN[f.id]!.purpose[lang], needLine(lang, FUNCTION_PLAIN[f.id]!.needs?.[lang] ?? '')]);
+            await expect(row.locator('.say > span').first()).toBeVisible();
+            await expect(row.locator('small')).toHaveCount(0);
             await expect(row).toBeVisible();
             await expect(page.locator(`#f-${f.id}`)).toHaveCount(0);
             await expect(page.locator('#does-base li', { hasText: f.name[lang] })).toHaveCount(1);
@@ -227,7 +233,7 @@ for (const size of SIZES) {
           expect(cut).toEqual([]);
         }
 
-        // Tab walks the chooser in document order: the rows of the base setup, then the ticks. It skips no control.
+        // Tab walks the chooser in document order: the ticks, then the rows of the base setup. It skips no control.
         await open(page, `#v=1&f=servotest&l=${lang}`);
         const wanted = await page.evaluate(() => {
           const out: string[] = [];
@@ -242,8 +248,8 @@ for (const size of SIZES) {
           return out;
         });
         expect(wanted.length).toBeGreaterThan(FUNCTIONS.length);
-        expect(wanted.slice(0, ON_BASE.length + PLAIN.length + 1))
-          .toEqual([...ON_BASE.map((id) => `s-${id}`), ...[...PLAIN, GROUPS[1]?.functions[0]].map((id) => `f-${id}`)]);
+        expect(wanted.slice(0, FUNCTIONS.length + ON_BASE.length))
+          .toEqual([...GROUPS.flatMap((g) => inOrder(g.functions.filter((id) => !ON_BASE.includes(id)))).map((id) => `f-${id}`), ...ON_BASE.map((id) => `s-${id}`)]);
         await tabTo(page, wanted[0] as string);
         const walked: string[] = [];
         for (let i = 0; i < wanted.length + 5; i++) {
@@ -260,14 +266,14 @@ for (const size of SIZES) {
         // Backwards from the first row the focus leaves the chooser.
         await tabTo(page, wanted[0] as string);
         await page.keyboard.press('Shift+Tab');
-        expect(await page.evaluate(() => document.activeElement?.closest('#g-base') === null && document.activeElement?.closest('#choose') === null)).toBe(true);
+        expect(await page.evaluate(() => document.activeElement?.closest('#choose') === null)).toBe(true);
         // A click on a row changes nothing.
         const before = [new URL(page.url()).hash, await page.locator('#result').innerHTML()];
         const row = page.locator(`#b-${ON_BASE[0]}`);
         await page.locator(`#s-${ON_BASE[0]}`).click();
         expect([new URL(page.url()).hash, await page.locator('#result').innerHTML()]).toEqual(before);
-        // It opens the plain text and the technical data, which stay open when a tick draws the page again.
-        await expect(row.locator('p')).toHaveText([FUNCTION_PLAIN[ON_BASE[0]!]![lang], t(lang, 'hData') + FUNCTION_HELP[ON_BASE[0]!]![lang]]);
+        // It opens the rest of the plain text and the technical data, which stay open when a tick draws the page again.
+        await expect(row.locator('p')).toHaveText([FUNCTION_PLAIN[ON_BASE[0]!]!.more[lang], t(lang, 'hData') + FUNCTION_HELP[ON_BASE[0]!]![lang]]);
         await expect(row.locator('p').first()).toBeVisible();
         await page.locator(`#f-${PLAIN[0]}`).check();
         await expect(row.locator('p').first()).toBeVisible();
@@ -286,7 +292,7 @@ for (const size of SIZES) {
       const stored = new URLSearchParams(new URL(page.url()).hash.slice(1)).get('f')?.split(',') ?? [];
       expect(stored.length).toBeGreaterThan(0);
       expect(stored.filter((id) => !FUNCTIONS.includes(id))).toEqual([]);
-      await expect(page.locator('#g-base ul.base > li')).toHaveCount(ON_BASE.length);
+      await expect(page.locator('#choose ul.base > li')).toHaveCount(ON_BASE.length);
       await expect(page.locator('#does-base li')).toHaveCount(ON_BASE.length);
       expect(seen).toEqual({ foreign: [], errors: [] });
     });
@@ -307,10 +313,10 @@ for (const size of SIZES) {
           await expect(label(id)).toHaveAttribute('data-state', 'inc');
           await expect(page.getByRole('checkbox', { name: new RegExp(escapeRe(state)) }).and(page.locator(`#f-${id}`))).toHaveCount(1);
         }
-        // The ESC is not connected: its tick connects it and adds no part of the bench by name.
-        await expect(label('esc').locator('small')).toHaveText(t(lang, 'stObj', { x: short('esc', lang) }));
+        // The ESC is not connected and the AS5600 is not there: both rows name what they need and state nothing else.
+        for (const id of ['esc', 'angle']) await expect(label(id).locator('small')).toHaveCount(0);
         await expect(label('esc')).toHaveAttribute('data-state', 'off');
-        await expect(label('angle')).toContainText(STRINGS.adds[col(lang)] + short('as5600', lang));
+        await expect(label('angle')).toContainText(PART_PLAIN.as5600![lang]);
         await expect(page.locator('#g-pdmini legend .tag')).toHaveText(STRINGS.gIn[col(lang)]);
         for (const id of ['g-base', 'g-ina228', 'g-ina3221']) await expect(page.locator(`#${id} legend .tag`)).toHaveCount(0);
         // The link stores the tick of the visitor and nothing of what comes with the parts.
@@ -446,7 +452,7 @@ for (const size of SIZES) {
       await expect(page.locator('#live')).toHaveText(new RegExp(`^PD mini removed\\. ${sumEnd(['servo']).source}`));
       expect(enabledCount(['servo'])).toBe(ON_BASE.length + 1);
       await expect(page.locator('#f-servotest')).not.toBeChecked();
-      await expect(page.locator('label:has(#f-servotest)')).toContainText(`Adds: ${short('pdmini')}`);
+      await expect(page.locator('label:has(#f-servotest)')).toHaveAttribute('data-state', 'off');
       await expect(page.locator('#f-servo')).toBeChecked();
       await expect(page.locator('label:has(#f-servo)')).toContainText('Selected by you.');
       await expect(page.locator('#tested > li')).toHaveCount(1);
@@ -646,7 +652,7 @@ for (const size of SIZES) {
       expect(small).toEqual([]);
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme });
-        for (const selector of ['#rmwarn-h', '#rmwarn li', '#rmwarn li small', '#rm-yes', '#rm-no', 'label[data-state="own"] small', 'fieldset.grp > legend', 'fieldset.grp > legend .tag', 'fieldset.grp > .hint']) {
+        for (const selector of ['#rmwarn-h', '#rmwarn li', '#rmwarn li small', '#rm-yes', '#rm-no', 'label[data-state="own"] small', 'fieldset.grp > legend', 'fieldset.grp > legend .tag', '#choose > .hint', '.say .need']) {
           expect(await contrast(page, selector), `${selector} in ${colorScheme}`).toBeGreaterThanOrEqual(4.5);
         }
         // The frame of the question against the page.
@@ -756,7 +762,7 @@ for (const size of SIZES) {
         for (const f of setup.functions) {
           if (ON_BASE.includes(f.fn.id)) {
             await expect(page.locator(`#f-${f.fn.id}`), `${hash}: ${f.fn.id}`).toHaveCount(0);
-            await expect(page.locator(`#b-${f.fn.id} small`), `${hash}: ${f.fn.id}`).toHaveText(STRINGS.stBase[hash.endsWith('l=de') ? 1 : 0]);
+            await expect(page.locator(`#b-${f.fn.id} small`), `${hash}: ${f.fn.id}`).toHaveCount(0);
           } else {
             await expect(page.locator(`label:has(#f-${f.fn.id})`), `${hash}: ${f.fn.id}`).toHaveAttribute('data-state', f.chosen ? 'own' : f.enabled ? 'inc' : 'off');
           }

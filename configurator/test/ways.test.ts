@@ -72,7 +72,7 @@ test('the power node is recommended where the voltage and the current of a speed
     assert.ok(html.includes(STRINGS.vInaSrcHint[lang === 'en' ? 0 : 1]));
     // Both ways stay on offer, and the plain text names the power node first.
     for (const value of ['wired', 'node']) assert.ok(html.includes(`id="o-inaSource-${value}"`), value);
-    const plain = FUNCTION_PLAIN.escpow![lang];
+    const plain = FUNCTION_PLAIN.escpow!.more[lang];
     assert.ok(plain.indexOf(lang === 'en' ? 'power node' : 'Leistungsmodul') < plain.indexOf('INA228'));
   }
 });
