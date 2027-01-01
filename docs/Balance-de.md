@@ -274,7 +274,7 @@ Das Gütewort ist das erste zutreffende, von oben nach unten:
 
 **Ohne Index.** Nach 2 Berichten in Folge ohne Indexflanke schreibt das
 Panel höchstens alle 250ms die Drehzahl des Prüfstands an das Modul (RPM),
-aus der Telemetrie des ESC oder vom Phasenabgriff, und wieder 0 mit dem
+aus der bidirektionalen DShot-Telemetrie des ESC, und wieder 0 mit dem
 ersten Bericht mit Flanke. Ein simulierter Prüfstand liefert keine
 Drehzahl. Die Vier-Lauf-Methode braucht nur die Beträge und geht in diesem
 Modus; die Zwei-Lauf-Methode lehnt einen Bericht ohne Index ab.

@@ -49,7 +49,7 @@ With a balance node on and bound ([Wireless](setup-wireless.md#the-balance-node)
 | SIGNAL | `GOOD`, `FAIR` or `POOR` with the quality in %, or why there is none: `SENSOR LEVEL`, `CLIPPED`, `RPM RANGE`, `INDEX LOST`, `RPM NEEDED`, `NO INDEX`, `NO REVOLUTION`, `SETTLING`, `NO ANGLE` |
 | ADD, WHERE | the correction of the runs taken on [MOTOR & ESC](motor.md#balance), `--` before then |
 
-A report older than 1000ms shows `--` in every row, never an old value. A dropped link shows `--` too and keeps ADD and WHERE. The panel sends the blade count to the node. Without an index it sends the bench's rpm, from the ESC's telemetry or the phase tap.
+A report older than 1000ms shows `--` in every row, never an old value. A dropped link shows `--` too and keeps ADD and WHERE. The panel sends the blade count to the node. Without an index it sends the bench's rpm, from the ESC's bidirectional DShot telemetry.
 
 ## The TEST RIG tab
 
