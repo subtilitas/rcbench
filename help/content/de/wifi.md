@@ -26,15 +26,15 @@ In Netzwerkliste und Tastatur wirkt Home wie ABBRECHEN: Die Tastatureingabe wird
 
 ## Wenn das Funkmodul nicht starten darf
 
-![Das Funkmodul darf nicht starten, nachdem es bei einem Schalten auf ARMED ausging](view:wifi-blocked)
+![Das Funkmodul darf nicht starten, nachdem es beim Einschalten von SERVO oder MOTOR ausging](view:wifi-blocked)
 
-Das Funkmodul benötigt SAFE, Netzteilausgang und PROG 5V ausgeschaltet, keine offene Aufzeichnung und kein laufendes Update von IOmcu oder C6-Funk. Andernfalls sind die Starttasten grau, und die Karte nennt den Grund. Auf dem rbmod-Carrier zählt die 5V-Schiene der Programmierports an GPIO 21 ebenfalls als Netzteilausgang. Sie sperrt WLAN, solange eine Servoprogrammierung einen Port belegt und bis SUPPLY die Schiene als `AUS` meldet.
+Das Funkmodul benötigt SERVO und MOTOR AUS, Netzteilausgang und PROG 5V ausgeschaltet, keine offene Aufzeichnung und kein laufendes Update von IOmcu oder C6-Funk. Andernfalls sind die Starttasten grau, und die Karte nennt den Grund. Auf dem rbmod-Carrier zählt die 5V-Schiene der Programmierports an GPIO 21 ebenfalls als Netzteilausgang. Sie sperrt WLAN, solange eine Servoprogrammierung einen Port belegt und bis SUPPLY die Schiene als `AUS` meldet.
 
 Das Funkmodul schaltet in folgenden Fällen selbstständig aus; die Karte nennt den Grund:
 
 | Zeile | Ursache |
 |---|---|
-| `WLAN ausgeschaltet: Prüfstand ARMED.` | ein Schalten auf ARMED |
+| `WLAN ausgeschaltet: SERVO oder MOTOR ist EIN.` | ein Einschalten von SERVO oder MOTOR |
 | `WLAN ausgeschaltet: STOP.` | STOP |
 | `WLAN ausgeschaltet: Eine Versorgung ging an.` | der Netzteilausgang oder PROG 5V wurde eingeschaltet |
 | `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.` | ein Lauf begann aufzuzeichnen |
@@ -156,7 +156,7 @@ Die Zeile darunter nennt die Schreibfreigabe, etwa `Der Browser darf auf die Kar
 
 ![Nach dem Halten, drei Schreibvorgänge](view:wifi-writes-allowed)
 
-Browser-Schreibzugriffe unterliegen denselben Prüfungen wie FILES: SAFE, keine laufende Aufzeichnung, geschützte Prüfstandsordner und Programmiervermerke sowie Schutz offener Aufzeichnungsdateien. Namen folgen den Regeln der Paneltastatur. Ein Wechsel auf ARMED stoppt das Schreiben vor dem nächsten Block von 16KiB und löscht die `.NEW`-Datei. Belegt FILES die Karte, wartet die Anfrage bis zu 2s. Danach versucht die Seite es mit 2s Abstand höchstens 3-mal erneut.
+Browser-Schreibzugriffe unterliegen denselben Prüfungen wie FILES: SERVO und MOTOR AUS, keine laufende Aufzeichnung, geschützte Prüfstandsordner und Programmiervermerke sowie Schutz offener Aufzeichnungsdateien. Namen folgen den Regeln der Paneltastatur. Ein Einschalten von SERVO oder MOTOR stoppt das Schreiben vor dem nächsten Block von 16KiB und löscht die `.NEW`-Datei. Belegt FILES die Karte, wartet die Anfrage bis zu 2s. Danach versucht die Seite es mit 2s Abstand höchstens 3-mal erneut.
 
 ## Die Browserseite
 
@@ -188,7 +188,7 @@ Der Server bearbeitet jeweils eine Anfrage. Während eines Downloads wartet die 
 
 ![Ein neueres Image wartet](view:wifi-question)
 
-Nach dem Upload zeigt das Panel eine Rückfrage mit laufender und hochgeladener Version. Halte `2s HALTEN ZUM INSTALLIEREN` für 2s zur Installation; der Browser kann sie nicht starten. ABBRECHEN verwirft das Image. Erforderlich sind SAFE, Netzteilausgang und PROG 5V aus, keine offene Aufzeichnung, keine Platinenzeichnung im Lade- oder Speichervorgang und kein laufendes IOmcu-Update.
+Nach dem Upload zeigt das Panel eine Rückfrage mit laufender und hochgeladener Version. Halte `2s HALTEN ZUM INSTALLIEREN` für 2s zur Installation; der Browser kann sie nicht starten. ABBRECHEN verwirft das Image. Erforderlich sind SERVO und MOTOR AUS, Netzteilausgang und PROG 5V aus, keine offene Aufzeichnung, keine Platinenzeichnung im Lade- oder Speichervorgang und kein laufendes IOmcu-Update.
 
 ![Ein älteres Image, und eine Zeichnung wird gespeichert](view:wifi-older)
 

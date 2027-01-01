@@ -6,9 +6,9 @@ order: 23
 
 # Ruderausschlag
 
-RUDER im Hub von [SERVO](servo.md) steuert ein Servo und zeigt den Ruderausschlag. Die Anzeige nennt Grad ab einem Nullpunkt und bei eingegebener Ruderflächentiefe auch Millimeter an der Hinterkante. WINKELQUELLE wählt den AS5600-Ausgangsencoder oder die IMU: ein Tippen auf die Zeile WINKEL öffnet [ihre Liste](#die-winkelquelle). Wie bei GEMESSEN auf LIVE folgt das Vorzeichen der Richtung des Sollwinkels. Die rechte Karte zeigt die Taste PORT und die Zeilen von BEREIT: PORT, WINKEL, NULLPUNKT, VERSORGUNG und ARM. ARM in der Fußleiste schaltet PORT-PWM und die Versorgung ein, wo sie aus sind, und schaltet dann auf ARMED ([SERVO, ARMED](servo.md#armed)).
+RUDER im Hub von [SERVO](servo.md) steuert ein Servo und zeigt den Ruderausschlag. Die Anzeige nennt Grad ab einem Nullpunkt und bei eingegebener Ruderflächentiefe auch Millimeter an der Hinterkante. WINKELQUELLE wählt den AS5600-Ausgangsencoder oder die IMU: ein Tippen auf die Zeile WINKEL öffnet [ihre Liste](#die-winkelquelle). Wie bei GEMESSEN auf LIVE folgt das Vorzeichen der Richtung des Sollwinkels. Die rechte Karte zeigt die Taste PORT und die Zeilen von BEREIT: PORT, WINKEL, NULLPUNKT, VERSORGUNG und SIGNAL. SERVO EIN in der Fußleiste schaltet PORT-PWM und die Versorgung ein, wo sie aus sind, und dann das Servosignal ([SERVO, SERVO EIN](servo.md#servo-ein)).
 
-![RUDER bei SAFE](view:servo-rudder)
+![RUDER bei SERVO AUS](view:servo-rudder)
 
 ## Die Anzeige
 
@@ -34,9 +34,9 @@ LÄNGE ist der Abstand von der Scharnierlinie zur Hinterkante: 0 oder 10 bis 500
 
 ## Das Servo ansteuern
 
-![RUDER bei ARMED, auf 2000us](view:servo-rudder-armed)
+![RUDER bei SERVO EIN, auf 2000us](view:servo-rudder-armed)
 
-| Bedienelement | SAFE | ARMED |
+| Bedienelement | SERVO AUS | SERVO EIN |
 |---|---|---|
 | 1000us, 2000us | gesperrt und gedimmt | gibt diesen Puls vor, begrenzt durch WEG und den Pulsbereich des eingestellten Typs |
 | ZENTRIEREN | gesperrt und gedimmt | gibt PULS MITTE plus TRIMMUNG vor |
@@ -45,11 +45,11 @@ LÄNGE ist der Abstand von der Scharnierlinie zur Hinterkante: 0 oder 10 bis 500
 | NULLPUNKT | setzt den aktuellen Winkel als Neutrallage und löscht MAX; ohne Messwert grau. Ein Nullpunkt am AS5600 wird gespeichert und kommt nach einem Neustart zurück; ein Nullpunkt an der IMU gilt bis zum Neustart, weil ihre Verbindung nicht authentifiziert ist. Änderungen an WINKELQUELLE, IMU-Achse, IMU-Vorzeichen oder IMU-Algorithmus sowie NULLPUNKT oder NULLPUNKT LÖSCHEN in [Wireless](setup-wireless.md#die-imu) verwerfen Nullpunkt und MAX. | ebenso; bei laufendem AUTO gesperrt |
 | MAX LÖSCHEN | löscht MAX und behält den Nullpunkt | ebenso; bei laufendem AUTO gesperrt |
 
--10us und +10us stehen rechts von MAX LÖSCHEN, solange `Drehknopf` unter SETUP > PANEL AUS ist oder EIN mit einem Knopf, der nicht antwortet; ein antwortender Knopf blendet sie aus. Ein Knopfsensor, der ohne Magnet darüber antwortet, gilt als antwortend, da er keinen Magnetstatus meldet: stelle `Drehknopf` auf AUS, um die Tasten zu bekommen. 1000us, ZENTRIEREN, 2000us, -10us und +10us wirken beim Drücken, und der Puls bleibt beim Loslassen stehen. LÄNGE, NULLPUNKT und MAX LÖSCHEN wirken, wenn du einen Tipp darauf loslässt. PULS unter den Tasten zeigt den Sollpuls. DISARM, STOP oder das Verlassen der Seite schaltet den Prüfstand auf SAFE. [RUDER AUTO](#ruder-auto) programmiert die Endpunkte auf einer eigenen Seite.
+-10us und +10us stehen rechts von MAX LÖSCHEN, solange `Drehknopf` unter SETUP > PANEL AUS ist oder EIN mit einem Knopf, der nicht antwortet; ein antwortender Knopf blendet sie aus. Ein Knopfsensor, der ohne Magnet darüber antwortet, gilt als antwortend, da er keinen Magnetstatus meldet: stelle `Drehknopf` auf AUS, um die Tasten zu bekommen. 1000us, ZENTRIEREN, 2000us, -10us und +10us wirken beim Drücken, und der Puls bleibt beim Loslassen stehen. LÄNGE, NULLPUNKT und MAX LÖSCHEN wirken, wenn du einen Tipp darauf loslässt. PULS unter den Tasten zeigt den Sollpuls. SERVO AUS, STOP oder das Verlassen der Seite schaltet das Servo aus. [RUDER AUTO](#ruder-auto) programmiert die Endpunkte auf einer eigenen Seite.
 
 ## Die Winkelquelle
 
-Ein Tippen auf die Zeile WINKEL von BEREIT, mit Messwert oder ohne, öffnet bei SAFE die Liste WINKELQUELLE über der linken Karte. Bei ARMED oder während eines Laufs wird das Tippen verweigert, der Grund steht im Band. Die Liste fasst bis zu 10 Einträge:
+Ein Tippen auf die Zeile WINKEL von BEREIT, mit Messwert oder ohne, öffnet bei SERVO AUS die Liste WINKELQUELLE über der linken Karte. Bei SERVO EIN oder während eines Laufs wird das Tippen verweigert, der Grund steht im Band. Die Liste fasst bis zu 10 Einträge:
 
 | Eintrag | Ein Tippen |
 |---|---|
@@ -83,7 +83,7 @@ Die gültige Quelle steht in der Akzentfarbe. Bei eingeschalteter IMU ohne gebun
 | `AS5600 OHNE MAGNET: PRÜFE IHN` | Sensor meldet keinen Magneten. |
 | `WINKEL: KEINE VERBINDUNG` | Keine Verbindung zum IOmcu, der RP2350-Platine. |
 | `KEIN NULLPUNKT: SETZE IHN IN DER MITTE` | NULLPUNKT noch nicht gesetzt. |
-| `ZUERST ARM` | Prüfstand ist SAFE. |
+| `ZUERST EINSCHALTEN` | SERVO ist AUS. |
 
 ## RUDER AUTO
 
@@ -103,19 +103,19 @@ Die erste Statuszeile zeigt den Pulsbereich, mit dem ein Lauf das Servo zurückl
 
 ### BEREIT
 
-Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, NULLPUNKT, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und ARM. PROG 5V zeigt `EIN 5.0V`, PD MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`; ein Tippen auf ein PD MINI, das nicht rot ist, öffnet das Tastenfeld von SET A ([Die Strombegrenzung](servo.md#die-strombegrenzung)). [Die Zeichen von BEREIT](servo.md#die-zeichen-von-bereit) zeigen den Zustand jeder Zeile. Ein Soll innerhalb der doppelten Toleranz hat keine Zeile: die erste Zeile zeigt dann `1 FEHLT: TOLERANZ ANTIPPEN`. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](#die-winkelquelle), auf einen roten NULLPUNKT setzt es den Nullpunkt, auf ein rotes MESSGERÄT öffnet es [Sensoren](setup-sensors.md), auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile nennt sie im Alarmband. Die Zeile unter den Zeilen ist das Messgerät des Laufs.
+Die Karte BEREIT rechts zeigt, was der Start braucht, eine Zeile je Punkt: PORT, SERVO, MESSGERÄT, WINKEL, NULLPUNKT, BEREICH, PROGRAMMER, die Versorgung (PROG 5V auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de), PD MINI, wo das PD mini das Servo speist), PORT-PWM und SIGNAL. PROG 5V zeigt `EIN 5.0V`, PD MINI mit SET A von SUPPLY `EIN 5.0V 2.00A`; ein Tippen auf ein PD MINI, das nicht rot ist, öffnet das Tastenfeld von SET A ([Die Strombegrenzung](servo.md#die-strombegrenzung)). [Die Zeichen von BEREIT](servo.md#die-zeichen-von-bereit) zeigen den Zustand jeder Zeile. Ein Soll innerhalb der doppelten Toleranz hat keine Zeile: die erste Zeile zeigt dann `1 FEHLT: TOLERANZ ANTIPPEN`. Ein Tippen auf PORT öffnet die Port-Auswahl, auf SERVO die drei Programmierer über der linken Spalte, auf BEREICH das [Servoprofil](servo-settings.md) bei PULS MIN, auf WINKEL die [Liste WINKELQUELLE](#die-winkelquelle), auf einen roten NULLPUNKT setzt es den Nullpunkt, auf ein rotes MESSGERÄT öffnet es [Sensoren](setup-sensors.md), auf ein rotes PD MINI mit `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` die Grenzen in der Optionsliste von [SUPPLY](supply.md). Ein Tippen auf eine andere rote Zeile nennt sie im Alarmband. Die Zeile unter den Zeilen ist das Messgerät des Laufs.
 
-![Auf dem rbmod-Carrier, SAFE: PROG 5V, PORT-PWM und ARM mit Pfeil, das Halten grün](view:servo-rudder-auto-rbmod)
+![Auf dem rbmod-Carrier, SERVO AUS: PROG 5V, PORT-PWM und SIGNAL mit Pfeil, das Halten grün](view:servo-rudder-auto-rbmod)
 
-### ARM + START
+### SERVO EIN + START
 
-Halte mit einem Winkelmodul zuerst ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann RUDER AUTO; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten ARM ab und beginne von vorn.
+Halte mit einem Winkelmodul zuerst SERVO EIN auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann RUDER AUTO; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten Einschalten ab und beginne von vorn.
 
-Setze zuerst NULLPUNKT bei neutraler Ruderfläche. Halte dann 2s HALTEN: ARM + START in der Fußleiste. Das Halten stellt ein PD mini auf 5,0V, schaltet PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini. Es wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, und auf ein danach genommenes Messfenster, schaltet ARM, wartet bis zu 500ms auf ARMED und startet den Lauf. Der Puls läuft erst ab dem ARM. Die Taste zeigt den Schritt in Gelb, die erste Zeile `START, SCHRITT 3 VON 5: RÜCKMELDUNG`. Ein Tippen darauf stoppt die Folge. Während der Schritte nehmen die linke Karte, OPTIONEN und die Karte BEREIT keinen Druck an, und der Lauf startet mit den Einstellungen beim Auslösen des Haltens. Während des Laufs heißt sie LAUF BEENDEN; ein Druck beendet den Lauf sofort.
+Setze zuerst NULLPUNKT bei neutraler Ruderfläche. Halte dann 2s HALTEN: SERVO EIN + START in der Fußleiste. Das Halten stellt ein PD mini auf 5,0V, schaltet PORT-PWM ein, dann PROG 5V oder den Ausgang des PD mini. Es wartet bis zu 1000ms auf deren Rückmeldung EIN, das PD mini auf 5,0V, und auf ein danach genommenes Messfenster, schaltet das Servosignal ein, wartet bis zu 500ms auf dessen Rückmeldung und startet den Lauf. Der Puls läuft erst ab diesem Schritt. Die Taste zeigt den Schritt in Gelb, die erste Zeile `START, SCHRITT 3 VON 5: RÜCKMELDUNG`. Ein Tippen darauf stoppt die Folge. Während der Schritte nehmen die linke Karte, OPTIONEN und die Karte BEREIT keinen Druck an, und der Lauf startet mit den Einstellungen beim Auslösen des Haltens. Während des Laufs heißt sie LAUF BEENDEN; ein Druck beendet den Lauf sofort.
 
 ![Die Folge wartet auf die Rückmeldung von PROG 5V](view:servo-rudder-auto-start-rbmod)
 
-Ein fehlgeschlagener Schritt nennt sich im Alarmband und in der ersten Zeile, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, und schaltet alle Ausgänge aus: der Prüfstand ist SAFE, PROG 5V und der Ausgang des PD mini sind aus.
+Ein fehlgeschlagener Schritt nennt sich im Alarmband und in der ersten Zeile, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`, und schaltet alle Ausgänge aus: SERVO, PROG 5V und der Ausgang des PD mini sind aus.
 
 ![PROG 5V ohne Rückmeldung in 1000ms](view:servo-rudder-auto-failed-rbmod)
 
@@ -123,7 +123,7 @@ Der Lauf liest das Servo aus und setzt bei KST den Pulsbereich auf den der RESER
 
 Jeder Lauf beginnt mit der Suche des Endlagenlaufs, bevor etwas anderes angefahren wird: von der Mitte in Schritten von 10us nach außen bis zum Bereich der RESERVE ab dem NEUTRAL, 950us und 2050us bei NEUTRAL 1500us und 10%, 936us und 2036us bei NEUTRAL 1640us, zuerst die Seite 1000us, dann die Seite 2000us. Eine Stellung mit mehr als 1,8 x dem Freistrom und 0,15A darüber ist blockiert; das Ende der Seite liegt 25us zurück zur Mitte. Die Suche programmiert nichts. Sie hält das Servo unterwegs auf 1000us und auf 2000us und nimmt dort die erste Messung, mit derselben Einschwingregel. Steht das Servo hinter diesem Puls, fährt es zuerst auf die Mitte, so erreicht jede Messung ihren Puls von der Seite der Mitte. Die erste Zeile zeigt `SUCHE 1230us: SCHRITT 28 VON 100`, die vierte die Enden, `UNTERES ENDE 995us, OBERES ENDE FREI`. Die Enden begrenzen jeden späteren Puls. Ein Ende innerhalb von 1000us oder 2000us wird für seinen Winkel gehalten, ebenfalls von der Mitte erreicht. Liegt er um mehr als die TOLERANZ unter dem SOLL, endet der Lauf mit `ANSCHLAG BEI 1225us VOR DEM SOLL`, ohne Schreiben, jeder Ausgang aus. Sonst liegt der Anschlag hinter dem Soll: Die Seite wird ab dann an ihrem Ende gemessen, jeder Winkel nach der linearen Abbildung auf 1000us (2000us) skaliert, und das Schreiben verkürzt den Weg. Bericht und CSV führen jeden Schritt: Puls, Strom, Winkel.
 
-Welcher Endpunkt welche Seite bewegt: bei einem Hitec-Servo der D-Serie mit CW ist LEFT END die 1000us-Seite und RIGHT END die 2000us-Seite. Bei jedem anderen Servo findet es das erste Schreiben: zuerst der Endpunkt mit dem Namen der Seite, der andere, wenn sich die Seite nicht bewegt. Eine Seite, die ihr Ziel schon erreicht, bekommt kein Schreiben; das erste Schreiben der anderen Seite findet beide. Zwei Schreibvorgänge hintereinander, die ihre Seite nicht bewegen oder in die falsche Richtung, beenden den Lauf mit `Schreiben bewegt 2000us-Seite nicht` (oder 1000us-Seite). Kein Schreiben bewegt einen Endpunkt mehr als 50% von der ersten Schätzung weg, die der Lauf für ihn macht (sein Wert beim Lesen x Sollwert / erste Messung); eines, das es täte, beendet den Lauf mit `Endpoint zu weit von der Schätzung`. Ein Schreiben zählt, sobald seine erwartete Änderung mindestens TOLERANZ beträgt; es hat die Seite bewegt, wenn sich der Winkel um die Hälfte der erwarteten Änderung oder um TOLERANZ geändert hat, je nachdem was kleiner ist. Bei jedem Ende schaltet der Prüfstand auf SAFE und der Netzteilausgang aus. Während des Laufs sind NULLPUNKT und MAX LÖSCHEN gesperrt.
+Welcher Endpunkt welche Seite bewegt: bei einem Hitec-Servo der D-Serie mit CW ist LEFT END die 1000us-Seite und RIGHT END die 2000us-Seite. Bei jedem anderen Servo findet es das erste Schreiben: zuerst der Endpunkt mit dem Namen der Seite, der andere, wenn sich die Seite nicht bewegt. Eine Seite, die ihr Ziel schon erreicht, bekommt kein Schreiben; das erste Schreiben der anderen Seite findet beide. Zwei Schreibvorgänge hintereinander, die ihre Seite nicht bewegen oder in die falsche Richtung, beenden den Lauf mit `Schreiben bewegt 2000us-Seite nicht` (oder 1000us-Seite). Kein Schreiben bewegt einen Endpunkt mehr als 50% von der ersten Schätzung weg, die der Lauf für ihn macht (sein Wert beim Lesen x Sollwert / erste Messung); eines, das es täte, beendet den Lauf mit `Endpoint zu weit von der Schätzung`. Ein Schreiben zählt, sobald seine erwartete Änderung mindestens TOLERANZ beträgt; es hat die Seite bewegt, wenn sich der Winkel um die Hälfte der erwarteten Änderung oder um TOLERANZ geändert hat, je nachdem was kleiner ist. Bei jedem Ende schalten das Servo und der Netzteilausgang aus. Während des Laufs sind NULLPUNKT und MAX LÖSCHEN gesperrt.
 
 Nach einem Lauf, der geschrieben hat, misst der Lauf 1000us, 2000us und die Mitte noch einmal (NACHMESSEN), jede mit derselben Regel, und endet in der Mitte. STOP auf diesem letzten Weg schaltet alle Ausgänge sofort aus und behält BESTANDEN, mit `AUF DEM RÜCKWEG BEENDET` in der dritten Zeile; eine ausgefallene Winkelquelle beendet dort nichts. Jedes Ende kommt wie im Hauptdurchgang von der Mitte, die Mitte von 2000us. Jedes Ende muss innerhalb der TOLERANZ seines Solls liegen, die Mitte innerhalb der TOLERANZ um den NULLPUNKT. Alle drei werden gemessen; eine außerhalb beendet den Lauf mit NICHT BESTANDEN, etwa `Mitte beim Nachmessen außer Toleranz`. Die fünfte Zeile zeigt die drei, `NACHMESSEN +0.03°, -0.02°, MITTE +0.05°`, in der Reihenfolge 1000us, 2000us, Mitte: jedes Ende ab seinem Soll, die Mitte ab dem NULLPUNKT; rot bei der ersten außerhalb, grün, sobald alle drei innerhalb liegen. Der Bericht führt sie unter NACHMESSEN. Nach BESTANDEN sagt die letzte Zeile, ob das Servo Strom hat, `SERVO OHNE VERSORGUNG` oder `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`: sie lesen, bevor eine Hand an die Anlenkung geht. Ein Lauf ohne Schreiben misst nicht nach: seine zwei Messungen liegen nach der letzten Änderung.
 

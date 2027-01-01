@@ -17,18 +17,18 @@ Die letzten beiden Zeilen von [SETUP > SD CARD](setup.md#sd-card):
 | Zeile | Was Antippen tut |
 |---|---|
 | Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT` und ersetzt die vorhandene. Die Zeile zeigt `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n`. Ohne Karte nimmt sie kein Antippen, ebenso nicht, solange SPEICHERN angeboten ist: Die Datei enthält, was das Panel gespeichert hat, keine Änderung. |
-| Einstellungen laden | öffnet BACKUP. Bei ARMED nimmt sie kein Antippen. |
+| Einstellungen laden | öffnet BACKUP. Bei SERVO oder MOTOR EIN nimmt sie kein Antippen. |
 
 ## Die automatischen Kopien
 
-Jedes Mal, wenn das Panel seine Einstellungen mit eingesteckter Karte ins NVS schreibt, schreibt es auch eine Kopie: `AUTO1.TXT` ist die neueste, `AUTO2.TXT` und `AUTO3.TXT` die beiden davor. Eine Kopie wird zuerst ganz als `AUTO.TMP` geschrieben, erst dann rücken die anderen weiter; eine volle Karte lässt die Kopien, wie sie waren. Eine Kopie, die die Karte nicht erreicht, steht einmal im Meldeband, `Die Kopie der Einstellungen fehlt: Die Karte ist voll. Lösche Dateien in FILES.` oder `Die Kopie der Einstellungen wurde nicht geschrieben. Lege die Karte neu ein (Code n).`; der nächste Fehler steht erst nach einer gelungenen Kopie wieder dort. Eine fehlgeschlagene Kopie ist kein Fehler des Prüfstands: Ausgänge, Netzteil und ARMED bleiben, wie sie sind. Solange BACKUP zu sehen ist, wartet eine Kopie und wird geschrieben, sobald BACKUP verlassen wird.
+Jedes Mal, wenn das Panel seine Einstellungen mit eingesteckter Karte ins NVS schreibt, schreibt es auch eine Kopie: `AUTO1.TXT` ist die neueste, `AUTO2.TXT` und `AUTO3.TXT` die beiden davor. Eine Kopie wird zuerst ganz als `AUTO.TMP` geschrieben, erst dann rücken die anderen weiter; eine volle Karte lässt die Kopien, wie sie waren. Eine Kopie, die die Karte nicht erreicht, steht einmal im Meldeband, `Die Kopie der Einstellungen fehlt: Die Karte ist voll. Lösche Dateien in FILES.` oder `Die Kopie der Einstellungen wurde nicht geschrieben. Lege die Karte neu ein (Code n).`; der nächste Fehler steht erst nach einer gelungenen Kopie wieder dort. Eine fehlgeschlagene Kopie ist kein Fehler des Prüfstands: SERVO, MOTOR, Ausgänge und Netzteil bleiben, wie sie sind. Solange BACKUP zu sehen ist, wartet eine Kopie und wird geschrieben, sobald BACKUP verlassen wird.
 
 ## BACKUP
 
 ![BACKUP mit der neuesten Kopie gewählt](view:setup-backup)
 
 - Jede Datei zeigt ihr Datum und die Panel-Version, die sie schrieb. `Datum unbekannt`: Die Uhr des Panels war nicht gestellt; das Panel stellt sie nur über das Netz.
-- Tippe auf eine Datei, um sie zu wählen. 2s HALTEN ZUM LADEN lädt sie; Loslassen vor 2s zeigt `Halte 2s, um die Einstellungsdatei zu laden.` Bei ARMED nimmt die Taste keinen Druck.
+- Tippe auf eine Datei, um sie zu wählen. 2s HALTEN ZUM LADEN lädt sie; Loslassen vor 2s zeigt `Halte 2s, um die Einstellungsdatei zu laden.` Bei SERVO oder MOTOR EIN nimmt die Taste keinen Druck.
 - ZURÜCK oder das Home-Tag führt zurück zu SD CARD.
 - Eine Karte, die gezogen oder getauscht wird, während BACKUP zu sehen ist, leert Liste und Wahl. Eine Datei, die nach deiner Wahl neu geschrieben wurde, lädt nichts: `Einstellungsdatei auf der Karte geändert: neu wählen.` erscheint, und die Liste wird neu gelesen.
 
@@ -51,7 +51,7 @@ Eine Datei ohne `end` als letzte Zeile ist abgeschnitten und lädt nichts: `abge
 
 ## Das Angebot beim Start
 
-Ein Panel, das nur mit den Standardwerten startet, liest die neueste Datei der Karte. Hält sie andere Einstellungen, öffnet BACKUP über dem [Menü](overview.md), sobald der Prüfstand SAFE ist, mit dieser Datei gewählt. 2s HALTEN ZUM LADEN lädt sie; ÜBERSPRINGEN oder das Home-Tag führt zurück ins Menü. Bevor das Angebot beantwortet ist, wird keine automatische Kopie geschrieben.
+Ein Panel, das nur mit den Standardwerten startet, liest die neueste Datei der Karte. Hält sie andere Einstellungen, öffnet BACKUP über dem [Menü](overview.md), sobald SERVO und MOTOR AUS sind, mit dieser Datei gewählt. 2s HALTEN ZUM LADEN lädt sie; ÜBERSPRINGEN oder das Home-Tag führt zurück ins Menü. Bevor das Angebot beantwortet ist, wird keine automatische Kopie geschrieben.
 
 ![Das Angebot beim Start](view:setup-backup-offer)
 

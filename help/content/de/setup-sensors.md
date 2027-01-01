@@ -52,11 +52,11 @@ Shuntwiderstand in uΩ mal Höchststrom in A darf 163840 nicht überschreiten. D
 - Bei einem unzulässigen Sensor-SDA-Pin zeigt das Tastenfeld die gültigen Pins statt des Bereichs. Die Eingabe GPIO 5 führt zu `Zulässige Bus-Pins: 0 4 6 14 16 18 20 26`.
 - Die Adresse stoppt an den Bereichsgrenzen: `-` bei 0x40 und `+` bei 0x4F haben keine Wirkung.
 - Unbeschaltete Pins führen zu nicht antwortenden Monitoren, nicht zur Meldung eines blockierten Busses.
-- Der IOmcu übernimmt Konfigurationsänderungen nur bei SAFE.
+- Der IOmcu übernimmt Konfigurationsänderungen nur, wenn SERVO und MOTOR AUS sind.
 - Ist der INA228 eingeschaltet und antwortet er, entfällt SIMULIERT auf der Kachel MOTOR & ESC. [MOTOR & ESC](motor.md#tabelle) zeigt dann seine Spannung und seinen Strom.
 - Überwacht ein INA3221-Kanal das Ziel des Servotesters, verwendet [SERVO](servo.md#das-messgerät-der-servoschiene) seinen Strommesswert für die Servoschiene.
 - Ein Messwert am oberen Bereichsende wird als übersteuert gekennzeichnet und nicht als gültiger Messwert behandelt: beim INA3221 sind dies 163,8mV über dem Shunt.
-- Eine ausbleibende Monitorantwort schaltet den Prüfstand nicht auf SAFE.
+- Eine ausbleibende Monitorantwort schaltet SERVO und MOTOR nicht aus.
 
 ![GPIO 5 für Sensor-SDA abgelehnt](view:setup-sda-why)
 
@@ -80,14 +80,14 @@ Ein als bestückt aktivierter Baustein zeigt für jeden seiner drei Kanäle drei
 |---|---|---|---|
 | 0x40 CH1 misst | KEINE, AUSGANG 1 bis AUSGANG 8, PORT 1 bis 4, NETZTEIL | AUSGANG 1 für 0x40 CH1, sonst KEINE | Strompfad des Shunts: Ausgangskanal, Programmierport oder Versorgungsschiene. |
 | 0x40 CH1 Shunt | AUS, 5,0 bis 1000,0mΩ, Schritte von 0,1mΩ | 100,0 | AUS deaktiviert die Messung. Mit 100mΩ reicht der Messbereich bis 1,64A. |
-| 0x40 CH1 Grenze | AUS, 10 bis 32767mA, Pfeiltasten in Schritten von 10mA | AUS | Überschreitet der Spitzenstrom eines Fensters von 50ms die Grenze, meldet das Band dies. Der Prüfstand schaltet auf SAFE und den Netzteilausgang aus. |
+| 0x40 CH1 Grenze | AUS, 10 bis 32767mA, Pfeiltasten in Schritten von 10mA | AUS | Überschreitet der Spitzenstrom eines Fensters von 50ms die Grenze, meldet das Band dies. Der Prüfstand schaltet SERVO, MOTOR und den Netzteilausgang aus. |
 
 Am rbmod-Carrier nennt die Zeile den Steckplatz, `J1-4` oder `J2-1`, und ihre Tasten gehen J2-1 bis J2-4 durch, dann J1-1 bis J1-4. AUSGANG n steht dort für einen Ausgangskanal, den kein auf [OUTPUTS](outputs.md) belegter Ausgang trägt.
 
 - `+` schaltet den Shunt von AUS auf 5,0mΩ; `-` bei 5,0mΩ zurück auf AUS.
 - Tippe auf den Shuntwert, um das Tastenfeld zu öffnen. Für 44,4mΩ statt der Vorgabe 100,0mΩ gib `4`, `4`, `.`, `4` und OK ein. Mit `-` wären 556 Schritte nötig. 0 bedeutet AUS. Werte von 0,1 bis 4,9 werden abgelehnt; das Tastenfeld bleibt mit `0 oder 5.0 bis 1000.0mΩ` bis zur nächsten Eingabe offen.
 - [SERVO](servo.md#das-messgerät-der-servoschiene) und der Servotest verwenden den jede Millisekunde gemessenen Kanal. Gewählt wird der niedrigste Kanal mit eingeschaltetem Shunt auf einem bestückten Baustein, der das Testerziel überwacht: ein Ausgang bei OUTPUTS oder PORT n bei Programmierport n.
-- Konfigurationsänderungen werden 500ms nach der letzten Eingabe nur bei SAFE an den IOmcu gesendet. Grenzen werden 500ms nach ihrer letzten Änderung in jedem Zustand an IOmcu 0.22.0 oder neuer gesendet.
+- Konfigurationsänderungen werden 500ms nach der letzten Eingabe an den IOmcu gesendet, aber nur, wenn SERVO und MOTOR AUS sind. Grenzen werden 500ms nach ihrer letzten Änderung in jedem Zustand an IOmcu 0.22.0 oder neuer gesendet.
 
 ## Auf dem rbmod-Carrier
 
@@ -156,7 +156,7 @@ Beim Update von 0.21 werden die bisherigen INA3221-Einstellungen übernommen: Di
 
 Weicht ein Einstellwert vom aktiven IOmcu-Wert ab, erscheinen Rand und Wert in der Warnfarbe. Die Hilfezeile lautet `Der IOmcu nahm es nicht an: Stelle neu ein.` Das gilt:
 
-- nach einer Änderung bis zur Übernahme: 500ms nach der letzten Eingabe, bei Strommonitoren erst bei SAFE;
+- nach einer Änderung bis zur Übernahme: 500ms nach der letzten Eingabe, bei Strommonitoren erst, wenn SERVO und MOTOR AUS sind;
 - nach einer Ablehnung bis zur Änderung auf einen zulässigen Wert;
 - bei einem aktivierten Baustein, den der IOmcu ausgeschaltet hält, etwa wegen Sensor-SDA -1, eines INA228-Adresskonflikts mit einem bestückten INA3221 oder einer zu alten IOmcu-Version.
 
@@ -177,7 +177,7 @@ Der AS5600 benötigt IOmcu 0.15.0 oder neuer. SENSOR-MITTE in den Listen von LIV
 
 ![Die Zeilen des Phasenabgriffs](view:setup-tap)
 
-Der Phasenabgriff erkennt ESC-Pieptöne an einer Motorphase. Ein IOmcu-GPIO liest die Phase über Vorwiderstand und Zener-Klemme. Als Eingang steuert er keinen Ausgang. Änderungen übernimmt der IOmcu sowohl bei SAFE als auch bei ARMED.
+Der Phasenabgriff erkennt ESC-Pieptöne an einer Motorphase. Ein IOmcu-GPIO liest die Phase über Vorwiderstand und Zener-Klemme. Als Eingang steuert er keinen Ausgang. Änderungen übernimmt der IOmcu immer, auch bei SERVO oder MOTOR EIN.
 
 | Einstellung | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|

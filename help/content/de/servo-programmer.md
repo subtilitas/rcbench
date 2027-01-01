@@ -33,10 +33,10 @@ Die rechte Karte ist die Karte BEREIT mit drei Zeilen auf KST, vier auf HITEC, u
 
 - PORT: der Port, an dem die Sitzung arbeitet. Rot mit `KEIN PROG-PORT`, solange der Tester OUTPUTS ansteuert. Ein Tippen öffnet die Liste PORT; hält die Sitzung den Port, bleibt die Liste zu und das Alarmband nennt die Sperre.
 - SERIE, nur auf HITEC: D-SERIE oder KLASSISCH, die Serie, mit der das nächste VERBINDEN arbeitet. Ein Tippen öffnet die beiden über der linken Spalte; eine Wahl wird gespeichert und ist auch die SERIE des Reiters SERVO. Hält die Sitzung den Port, zeigt die Zeile die Serie der Sitzung, und ein Tippen nennt `Tippe zuerst auf VERLASSEN: die Sitzung behält ihre Serie.` im Alarmband.
-- Die Versorgung, die VERBINDEN schaltet: PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN`, solange aus, `EIN` hinter einem Blitz, solange an; dann schaltet ein Druck sie aus wie AUSGANG AUS. Ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND`.
+- Die Versorgung, die VERBINDEN schaltet: PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN`, solange aus, `EIN` hinter einem Blitz, solange an; dann schaltet ein Druck sie aus wie NETZTEIL AUS. Ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND`.
 - SERVO: `NICHT VERBUNDEN` vor VERBINDEN, `NICHT AUSGELESEN` bei gehaltenem Port, danach der Typ des Servos, `V6?`, solange er die Vermutung aus 20k_sel ist.
 
-Ein Tippen auf eine nicht erfüllte Zeile nennt sie im Alarmband. Die Mitte der Fußleiste ist WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus, wie die Taste der Sitzung. Sie ist grau vor VERBINDEN und Lesen, ohne geänderten Wert und solange eine Seite offen ist; ein Tippen nennt den Grund. KST hat kein ARM. OPTIONEN öffnet die Seite KST EXPERT MODE; es ist grau, solange die Sitzung den Port hält.
+Ein Tippen auf eine nicht erfüllte Zeile nennt sie im Alarmband. Die Mitte der Fußleiste ist WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus, wie die Taste der Sitzung. Sie ist grau vor VERBINDEN und Lesen, ohne geänderten Wert und solange eine Seite offen ist; ein Tippen nennt den Grund. KST hat kein SERVO EIN. OPTIONEN öffnet die Seite KST EXPERT MODE; es ist grau, solange die Sitzung den Port hält.
 
 ## Was er braucht
 
@@ -45,7 +45,7 @@ Ein Tippen auf eine nicht erfüllte Zeile nennt sie im Alarmband. Die Mitte der 
 - IOmcu 0.17.0 oder neuer, mit Protokoll 4.15 einschließlich LEAVE.
 - Ein Servo an einem IOmcu-Programmierport, PROG-PORT 1 bis 4, mit Pin und FUNKTION SERVO PWM. Bei manueller Verdrahtung verwendet Port 1 standardmäßig GPIO 13, Pad 17. Andere Pins werden im jeweiligen PROG-PORT-Eintrag auf Ausgänge gewählt. Carrier-Pins sind fest; siehe [Der Port und die Versorgung](#der-port-und-die-versorgung).
 - SERVO-TESTER auf diesem Port: PORT 1, PORT 2, PORT 3 oder PORT 4. Die [Taste PORT](servo-settings.md#die-taste-port) der anderen Funktionsseiten wählt ihn. Ab Carrier-Protokoll 4.48 kannst du den Port auch über die Portzeile im Reiter SERVO der Servoprogrammierung wählen.
-- Prüfstand in SAFE. Bei ARMED wird VERBINDEN mit `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` abgelehnt. Solange der Port belegt ist, kann keine Seite auf ARMED schalten, und der Arm-Chip des Bands zeigt auf jeder Seite bernsteinfarben `SAFE PROG 1` bis `SAFE PROG 4`, ob SERVO verlassen ist oder nicht.
+- SERVO und MOTOR AUS. Sonst wird VERBINDEN mit `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` abgelehnt. Solange der Port belegt ist, gehen SERVO und MOTOR auf keiner Seite an, und der Zustandschip des Bands zeigt auf jeder Seite bernsteinfarben `PROG 1` bis `PROG 4`, ob SERVO verlassen ist oder nicht.
 
 ![Ein IOmcu ohne Programmierport](view:servo-kst-nopage)
 ![Die Standardausgänge sind das Ziel](view:servo-kst-target)
@@ -56,7 +56,7 @@ Fehlt eine Voraussetzung, sind alle Bedienelemente gesperrt. Der Reiter nennt de
 
 Der Port arbeitet entweder mit PWM (Pulsweitenmodulation) oder im Programmiermodus. VERBINDEN beendet PWM, stellt bei antwortendem PD mini die Versorgung ein, führt die Einstiegsfolge aus und liest alle 32 Register aus. Danach heißt die Taste VERLASSEN, während eines Vorgangs ABBRECHEN.
 
-Wo die Sitzung die Servoversorgung schaltet, PROG 5V am Carrier oder einen antwortenden PD mini, schaltet VERBINDEN sie ein und ist eine Halte-Taste von 2s. Die Sitzung beginnt, wenn das Halten vollständig ist. Loslassen vor 2s sendet nichts und zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` Für ein Servo, das du von Hand einschaltest, nimmt VERBINDEN ein Tippen. VERBINDEN ist grau, solange etwas dagegen spricht, zum Beispiel ein Port ohne Pin, ein Prüfstand auf ARMED oder ein klassisches Hitec-Servo ohne PD mini; ein Tippen nennt den Grund. VERLASSEN nimmt ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
+Wo die Sitzung die Servoversorgung schaltet, PROG 5V am Carrier oder einen antwortenden PD mini, schaltet VERBINDEN sie ein und ist eine Halte-Taste von 2s. Die Sitzung beginnt, wenn das Halten vollständig ist. Loslassen vor 2s sendet nichts und zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` Für ein Servo, das du von Hand einschaltest, nimmt VERBINDEN ein Tippen. VERBINDEN ist grau, solange etwas dagegen spricht, zum Beispiel ein Port ohne Pin, SERVO oder MOTOR EIN oder ein klassisches Hitec-Servo ohne PD mini; ein Tippen nennt den Grund. VERLASSEN nimmt ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
 
 ![Was VERBINDEN stellt](view:servo-kst-options)
 
@@ -71,19 +71,19 @@ Solange der Tester den Port verwendet, stellt WEITERES die bei VERBINDEN angewen
 ![Ein PD mini antwortet](view:servo-kst-supply)
 ![Die Versorgung im Programmiermodus](view:servo-kst-supplied)
 
-Im Programmiermodus kontrolliert der Port die Netzteilsollwerte. Die Karte BEREIT von KST und HITEC und SUPPLY lassen weder Änderungen noch EIN zu; AUSGANG AUS, das AUS der Zeile der Versorgung und STOP bleiben verfügbar. Ohne PD mini werden Spannung und Strombegrenzung gespeichert, aber nicht angewendet. Nach Rückkehr zu PWM werden die Sollwerte vor der Sitzung wiederhergestellt, sobald der Ausgang aus ist. Lässt VERLASSEN ihn eingeschaltet, wartet die Wiederherstellung auf das nächste AUS. Ein zwischenzeitlich geänderter Sollwert bleibt erhalten.
+Im Programmiermodus kontrolliert der Port die Netzteilsollwerte. Die Karte BEREIT von KST und HITEC und SUPPLY lassen weder Änderungen noch EIN zu; NETZTEIL AUS, das AUS der Zeile der Versorgung und STOP bleiben verfügbar. Ohne PD mini werden Spannung und Strombegrenzung gespeichert, aber nicht angewendet. Nach Rückkehr zu PWM werden die Sollwerte vor der Sitzung wiederhergestellt, sobald der Ausgang aus ist. Lässt VERLASSEN ihn eingeschaltet, wartet die Wiederherstellung auf das nächste AUS. Ein zwischenzeitlich geänderter Sollwert bleibt erhalten.
 
 ![Die Frage nach dem Verlassen](view:servo-hitec-restore-ask)
 
 Lässt VERLASSEN den Ausgang mit Sitzungssollwerten eingeschaltet, die von den vorherigen Werten abweichen, fragt SERVO nach Rückkehr zu PWM: `Netzteil-Sollwerte 5.50V 2.00A am eingeschalteten Ausgang wiederherstellen?` JA übernimmt beide Werte. Steigt die Spannung dabei von höchstens 6,0V auf über 6,0V, erscheint zuerst NUR HV-SERVOS. NEIN behält die Sitzungswerte bis zum nächsten AUS.
 
-Die Frage erscheint einmal je VERLASSEN. Sie wartet auf Tastenfelder, Listen, Warnungen, Rückfragen und das Halten von AUSGANG EIN. Sie entfällt bei belegtem Netzteil, nach AUS, Fehler oder STOP, während eines Endlagenlaufs oder nach zwischenzeitlicher Sollwertänderung.
+Die Frage erscheint einmal je VERLASSEN. Sie wartet auf Tastenfelder, Listen, Warnungen, Rückfragen und das Halten von NETZTEIL EIN. Sie entfällt bei belegtem Netzteil, nach AUS, Fehler oder STOP, während eines Endlagenlaufs oder nach zwischenzeitlicher Sollwertänderung.
 
 Nur VERLASSEN löst die Frage aus. PORT FREIGEBEN, STOP, Fehler, Verbindungsverlust, Panel- oder IOmcu-Neustart, eine Portfreigabe ohne VERLASSEN oder der Wechsel zur eigenen Portversorgung beendet die Belegung ohne Rückfrage. Dann bleiben die Sitzungswerte bis zum nächsten AUS bestehen. Die Hitec-Servoprogrammierung verhält sich ebenso.
 
 Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) verwenden Programmierports eine eigene feste 5V-Versorgung über GPIO 21. WEITERES zeigt `PROGRAMMIERSPANNUNG: 5V FEST, GPIO 21`. Die Sitzung schaltet diese Schiene dort, wo die folgende Tabelle den PD-mini-Ausgang nennt. Währenddessen zeigt das Feld PROG 5V auf SUPPLY `BELEGT VON PROG-PORT n` und nimmt keinen Druck an. Außerhalb einer Sitzung kannst du dort PROG 5V EIN 2s halten oder PROG 5V AUS antippen.
 
-Ab Carrier-Protokoll 4.48 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: J1-1 (GPIO 15), J1-2 (GPIO 14), J1-3 (GPIO 13) oder J1-4 (GPIO 0), J1 Positionen 1 bis 4 von links; beim Carrier V1 sind es GPIO 14, 13, 0 und 15 ([Layout](layout.md)). J1 und J2 stehen rechts der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des gewählten Ports hervorgehoben. Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei ARMED oder ausstehender ARM-Anfrage, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
+Ab Carrier-Protokoll 4.48 öffnet ein Tipp auf den Kopf des Reiters SERVO, links von VERBINDEN, vor VERBINDEN die Auswahl: J1-1 (GPIO 15), J1-2 (GPIO 14), J1-3 (GPIO 13) oder J1-4 (GPIO 0), J1 Positionen 1 bis 4 von links; beim Carrier V1 sind es GPIO 14, 13, 0 und 15 ([Layout](layout.md)). J1 und J2 stehen rechts der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des gewählten Ports hervorgehoben. Die Wahl setzt SERVO-TESTER und fordert SERVO PWM am gewählten Port sowie KEINE an den anderen drei an. Bis zur Bestätigung sendet der Tester keine Befehle. Bei SERVO oder MOTOR EIN und während des Einschaltens, während Test, Sweep oder Endlagenlauf sowie bei belegtem Programmierport ist die Auswahl gesperrt. Auch ein PWM-Ausgang auf demselben Slice sperrt den betreffenden Port.
 
 ![Der KST-Programmer hält die 5V](view:servo-kst-rbmod)
 
@@ -266,7 +266,7 @@ IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewäh
 
 ## Hitec: SERVO BEWEGEN
 
-SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Servohorn eines Servos der D-Serie auf die bearbeitete Position, in der gehaltenen Sitzung, während der Prüfstand SAFE bleibt. Bis n WERTE SCHREIBEN wird nichts im Servo gespeichert.
+SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Servohorn eines Servos der D-Serie auf die bearbeitete Position, in der gehaltenen Sitzung. Oben steht dabei BEWEGUNG: Das Servo bewegt sich, obwohl SERVO AUS ist. Bis n WERTE SCHREIBEN wird nichts im Servo gespeichert.
 
 ![Die Seite SERVO BEWEGEN](view:servo-hitec-move)
 ![SERVO BEWEGEN an, ENDE LINKS verfolgt](view:servo-hitec-move-on)
@@ -277,9 +277,9 @@ SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Servohorn e
 - NEUTRAL, ENDE LINKS und ENDE RECHTS bekommen Tasten `-` und `+` mit 8 Zählwerten, 0.11°, die beim Halten wiederholen. Das Servohorn folgt der zuletzt geänderten Zeile, ihr Name steht in der Akzentfarbe; es beginnt mit NEUTRAL. Ein Tippen auf den Wert öffnet das Tastenfeld.
 - Das Servohorn fährt höchstens 2.0° je Durchlauf und bleibt in der Reichweite der gespeicherten Endlagen, 2606 bis 13743 bei einem D485HW im Werkszustand.
 - Ein Servohorn, das 2 Durchläufe lang mehr als 2.0° nachhängt, ein Strom von 80% der Stromgrenze für 0.4s oder ein AS5600-Winkel, der nicht folgt, fährt das Servohorn 1.0° zurück und beendet die Schleife: `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Servohorn anfasst.`
-- Solange es läuft, zeigt der Arm-Chip des Bands `SAFE MOVE` in Rot mit einem Blitz.
+- Solange es läuft, zeigt der Zustandschip des Bands `BEWEGUNG` in Rot mit einem Blitz.
 - Ein Druck auf EIN, ein Reiterwechsel oder das Home-Feld beenden es: Ziel 3000, ein Neustart des Servos und ein Lesen, das mit dem Start verglichen wird, etwa 2.6s im Host-Modell. `SERVO BEWEGEN steht auf AUS. Die gespeicherten Werte sind unverändert zurückgelesen.`
-- STOP, ein Schalten auf SAFE am Prüfstand, eine verlorene Verbindung, eine ausgefallene Versorgung und ein gescheitertes Lesen beenden es sofort, mit allen Ausgängen aus.
+- STOP, ein Ausschalten am Prüfstand, eine verlorene Verbindung, eine ausgefallene Versorgung und ein gescheitertes Lesen beenden es sofort, mit allen Ausgängen aus.
 
 ### ANSCHLAG SUCHEN
 

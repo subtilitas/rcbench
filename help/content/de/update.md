@@ -6,7 +6,7 @@ order: 52
 
 # Panel-Update
 
-PANEL UPDATE schreibt ein neues Firmware-Image des Panels in den Flash-Speicher. Die Seite öffnet sich nach 2s Halten auf INSTALLIEREN unter [WLAN](wifi.md) oder nachdem ein Download unter [Updates](updates.md) seine Prüfungen bestanden hat. Sie belegt die gesamte Anzeige, ohne Statusband und ohne STOP. Solange sie geöffnet ist, lässt sich der Prüfstand nicht auf ARMED schalten.
+PANEL UPDATE schreibt ein neues Firmware-Image des Panels in den Flash-Speicher. Die Seite öffnet sich nach 2s Halten auf INSTALLIEREN unter [WLAN](wifi.md) oder nachdem ein Download unter [Updates](updates.md) seine Prüfungen bestanden hat. Sie belegt die gesamte Anzeige, ohne Statusband und ohne STOP. Solange sie geöffnet ist, gehen SERVO und MOTOR nicht an.
 
 ## Schreiben
 
@@ -24,7 +24,7 @@ Die letzte Zeile sagt, was der Release-Schlüssel zum Image sagt: `VOM RCBENCH-R
 
 ![Ein Build, der die Signatur erzwingt](view:panel-update-anyway)
 
-Ein Build mit `RCBENCH_SIGN_ENFORCE=1` schreibt nach dem ersten Halten nichts. Er zeigt den Grund und verlangt ein zweites Halten von 2s, `2s HALTEN: TROTZDEM INSTALLIEREN`. ABBRECHEN, STOP, ARMED und das Verlassen des Bildschirms verwerfen das Image.
+Ein Build mit `RCBENCH_SIGN_ENFORCE=1` schreibt nach dem ersten Halten nichts. Er zeigt den Grund und verlangt ein zweites Halten von 2s, `2s HALTEN: TROTZDEM INSTALLIEREN`. ABBRECHEN, STOP, ein Einschalten von SERVO oder MOTOR und das Verlassen des Bildschirms verwerfen das Image.
 
 ## Geschrieben und geprüft
 
@@ -34,7 +34,7 @@ Nach dem Schreiben liest das Panel den Slot zurück, prüft ihn und wählt ihn f
 
 Der erste Start eines neuen Builds ist ein Probestart. Ist Touch nicht verfügbar, stellt das Panel sofort den vorigen Build wieder her, da STOP nicht bedienbar ist. Wenn Display und Touch funktionieren, wird der Build dauerhaft übernommen, sobald die Karte geprüft, die Einstellungen geladen, Steuer- und Logger-Task gestartet und ein vollständiges Bild angezeigt sind. Auch eine fehlende Karte zählt als abgeschlossene Kartenprüfung. Das Panel wartet nicht auf den IOmcu.
 
-Nach 30s wird der Build übernommen, sobald die Anzeige läuft, auch wenn andere Komponenten fehlen. Die Übernahme wartet, solange der Prüfstand ARMED oder der Netzteilausgang eingeschaltet ist.
+Nach 30s wird der Build übernommen, sobald die Anzeige läuft, auch wenn andere Komponenten fehlen. Die Übernahme wartet, solange SERVO, MOTOR oder der Netzteilausgang EIN ist.
 
 Ein Fehler, Watchdog-Reset, Neustart oder Stromausfall vor der Übernahme stellt den vorigen Build wieder her. Das Band meldet dann `Panel-Firmware 0.24.2 startete nicht, 0.24.1 läuft wieder. Versuche das Update erneut.`. Scheitert die Übernahme eines funktionierenden Builds, erscheint `Panel-Firmware 0.24.2 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`. Vor dem Neustart speichert die Installation die geschriebene Version im NVS (nichtflüchtiger Speicher). Dadurch übersteht die Meldung `ist nicht gestartet` einen Neustart, Fehler oder Stromausfall während des Probestarts und erscheint einmal.
 

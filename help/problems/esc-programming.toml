@@ -38,7 +38,7 @@ do_table = [
   ["`Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS."],
   ["`Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.`", "Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG."],
   ["`Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut."],
-  ["`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."],
+  ["`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Nur das Einschalten löst es am Modul."],
   ["`Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu lehnte die Anfrage ab."],
   ["`Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.`", "Der IOmcu antwortet nicht."],
   ["`Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.`", "Der IOmcu hat keine Seite für die ESC-Programmierung."],
@@ -161,9 +161,9 @@ do_table = [
 more = "[ESC signal wire: Stops and other writers](EscWire.md#stops-and-other-writers)"
 
 [problem.de]
-title = "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt"
-see = "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt."
-why = "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist."
+title = "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder das Einschalten wird wegen eines Pins abgelehnt"
+see = "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband lehnt das Einschalten wegen eines ESC-Pins ab. Eine Zeile nennt den nächsten Schritt."
+why = "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. SERVO und MOTOR gehen nicht an, solange ein Pin belegt ist."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
@@ -173,13 +173,13 @@ do_table = [
   ["`ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.`", "ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt."],
   ["`Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu nahm den Befehl nicht an."],
   ["`Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.`", "Der IOmcu antwortete nicht."],
-  ["`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`", "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."],
+  ["`Der Ausgang nahm den Pin nicht zurück, kein Einschalten: Tippe auf PIN NOCHMALS.`", "Der Ausgang nahm den Pin nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."],
   ["`Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.`", "Ein zweiter Schritt braucht zuerst den Pin zurück."],
-  ["`Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.`", "ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."],
-  ["`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."],
-  ["`ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Dasselbe für einen Port eines Servo Moduls."],
-  ["`YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS."],
-  ["`YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls."],
+  ["`Geht nicht an: ESC-Programmierung belegt einen Pin. Öffne sie, tippe ZURÜCK oder PIN ZURÜCK.`", "SERVO und MOTOR gehen nicht an, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."],
+  ["`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`", "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."],
+  ["`ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`", "Dasselbe für einen Port eines Servo Moduls."],
+  ["`YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`", "Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS."],
+  ["`YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.`", "Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls."],
 ]
 more = "[ESC-Signalleitung: Stops und andere Schreiber](EscWire-de.md#stops-und-andere-schreiber)"
 
@@ -333,18 +333,18 @@ more = "[Stick programming: How a run ends](StickProgramming.md#how-a-run-ends)"
 
 [problem.de]
 title = "Ein Lauf der ESC-STICK-Programmierung endet mit einem Grund"
-see = "die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und der Prüfstand SAFE. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten."
+see = "die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und MOTOR AUS. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten."
 why = "der Lauf zählt die Pieptöne des ESC am Phasenabgriff oder am Strom eines INA3221-Kanals und überwacht das Netzteil. Jeder Grund der Tabelle beendet den Lauf."
 do = "suche den Grund in der Tabelle, tu, was er sagt, und starte den Lauf neu."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.`", "Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Wechsel auf ARMED, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche."],
+  ["`Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.`", "Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Einschalten, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche."],
   ["`Das Netzteil ging aus, von selbst oder per Abschaltung. Prüfe SUPPLY, dann starte neu.`", "Der Ausgang ging aus: eine Abschaltung oder ein EIN, das das Netzteil verfallen ließ."],
   ["`1000ms kein Messwert vom Netzteil. Prüfe die Kabel des PD mini, dann starte neu.`", "Der Zähler der Messwerte des Netzteils bewegte sich 1000ms nicht."],
   ["`Messwerte kamen zu langsam für PIEPTON MIN oder PAUSE MIN. Erhöhe sie in OPTIONEN.`", "Drei späte INA3221-Fenster kamen hintereinander."],
   ["`Das Netzteil ging in 3000ms nicht an. Prüfe seinen Eingang auf SUPPLY, dann starte neu.`", "Der Ausgang wurde nicht innerhalb von 3000ms als ein gemeldet."],
   ["`Das Netzteil bestätigte AUS nicht in 3000ms. Trenne seinen Eingang, wenn es noch an ist.`", "Das Netzteil meldete seinen Ausgang nicht aus, bei gesunkenem Strom, innerhalb von 3000ms nach der Aufforderung des Laufs. Das rote Licht leuchtet."],
-  ["`Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu.`", "Touch-Ereignisse gingen verloren, solange das ARM des Laufs noch nicht angenommen oder der Prüfstand noch nicht ARMED war."],
+  ["`Eine Berührung ging verloren, bevor MOTOR EIN war. Starte neu.`", "Touch-Ereignisse gingen verloren, bevor MOTOR EIN war."],
   ["`Ein Piepton ging auf dem Weg zum Panel verloren. Starte neu.`", "Der Phasenabgriff verlor einen Piepton, oder ein Piepton erreichte den Lauf nicht."],
   ["`Der Phasenabgriff hielt während des Laufs an. Prüfe ihn auf SENSORS, dann starte neu.`", "Die Aufnahme des Phasenabgriffs hielt an, oder kein Statuslesen sagt, dass sie läuft."],
   ["`Die erwarteten Pieptöne kamen nicht. Prüfe das Profil oder erhöhe ZEITLIMIT in OPTIONEN.`", "Keine gewünschte Gruppe von Pieptönen wirkte innerhalb von ZEITLIMIT."],

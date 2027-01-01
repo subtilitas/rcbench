@@ -35,14 +35,14 @@ more = "[Hitec programmer: Messages](HitecProgrammer.md#messages); [Hitec progra
 [problem.de]
 title = "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet"
 see = "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete."
-why = "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
+why = "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, SERVO und MOTOR sind AUS, und kein STOP ist gesetzt. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`", "Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"],
   ["`Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.`", "Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN."],
-  ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."],
+  ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE."],
   ["`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.`", "Der Port ging ohne Befehl dieses Panels zurück auf PWM."],
   ["`Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.`", "Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis."],
   ["`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`", "Für den Port wurde keine freie Leitung gefunden."],
@@ -52,7 +52,7 @@ do_table = [
   ["`Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).`", "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers."],
   ["`Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.`", "Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte."],
   ["`ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.`", "ABBRECHEN beendete den Schritt."],
-  ["`Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.`", "Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort."],
+  ["`Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.`", "Der Prüfstand wurde ausgeschaltet. Der Pin ist frei. LÖSEN setzt fort."],
   ["`Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP."],
 ]
 more = "[Hitec-Programmer: Meldungen](HitecProgrammer-de.md#meldungen); [Hitec-Programmer: STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)"
@@ -258,14 +258,14 @@ more = "[Servo programmer: The port](ServoProgrammer.md#the-port)"
 [problem.de]
 title = "VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung"
 see = "die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung."
-why = "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt."
+why = "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, SERVO oder MOTOR ist EIN, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der IOmcu hat für diesen Port keinen Pin, oder ein Slot von OUTPUTS belegt ihn. Gib dem Port auf OUTPUTS einen Pin."],
   ["`Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.`", "Der IOmcu hat weniger Ports als der verlangte. Tippe auf PORT und wähle einen anderen."],
   ["`Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.`", "Ein anderer Ausgang, eine Programmierung oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. Tu, was die Zeile sagt."],
-  ["`Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.`", "Der Prüfstand ist ARMED oder soll es werden. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf DISARM, dann auf VERBINDEN."],
+  ["`SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`", "SERVO oder MOTOR ist EIN oder schaltet gerade ein. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf SERVO AUS oder MOTOR AUS, dann auf VERBINDEN."],
   ["`Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.`", "PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze der Seite SUPPLY, oder STROMBEGRENZUNG über deren Stromgrenze. Es wird nichts gesendet. Die zweite Zeile lautet `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.`"],
   ["`Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.`", "Die Spannung liegt über 8,4V, die Strombegrenzung außerhalb von 50mA bis 3000mA, oder die Spannung der Sitzung liegt weniger als 0,7V unter der Eingangsspannung des PD mini. Die Versorgung bleibt, wie sie ist. Senke den Wert unter WEITERES."],
   ["`Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.`", "Die Programmierspannung oder die Spannung eines eingeschalteten Ausgangs liegt unter 4,8V. Die Versorgung bleibt, wie sie ist. Stelle mindestens 4,8V ein."],
@@ -305,8 +305,8 @@ do = "suche die Zeile in der Tabelle, löse den Stopp wie beschrieben und tippe 
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.`", "Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn."],
-  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
-  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`", "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN."],
+  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Nur das Einschalten löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
+  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`", "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt das Einschalten ab. Tippe zuerst auf VERLASSEN."],
   ["`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`", "Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt."],
@@ -743,12 +743,12 @@ more = "[Planes: A plane on a servo node](Planes.md#a-plane-on-a-servo-node)"
 [problem.de]
 title = "Eine Serie für ein Modell startet nicht oder meldet ein ungespeichertes Ergebnis"
 see = "eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte."
-why = "eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht ARMED und nicht beschäftigt ist. Alles geht nach jedem Servo auf die Karte."
+why = "eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht beschäftigt ist, und SERVO und MOTOR müssen AUS sein. Alles geht nach jedem Servo auf die Karte."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES`", "NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht."],
-  ["`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE`", "Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist."],
+  ["`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE SERVO UND MOTOR AUS`", "Die Werte des Laufs wurden abgelehnt, weil SERVO oder MOTOR EIN oder der Prüfstand beschäftigt ist."],
   ["`SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH`", "Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus."],
   ["`DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE`", "Die Firmware des Moduls ist älter, als die Serie braucht."],
   ["`SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN`", "Die Verbindung des Moduls ist nicht frisch."],

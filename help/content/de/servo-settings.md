@@ -6,7 +6,7 @@ order: 21
 
 # Servo-Optionen
 
-OPTIONEN in der Fußleiste eines [SERVO](servo.md)-Bildschirms öffnet die Liste dieses Bildschirms. Die Liste des Hubs ist das Servoprofil aller Funktionen: AUSGANG und PRÜFLING; OPTIONEN auf LIVE öffnet dieselbe Liste. SWEEP, TEST, RUDER, RUDER AUTO, LIMIT RUN und HITEC haben eigene Listen, KST seine Seite EXPERT MODE. Ein Tippen auf die Typzeile von LIVE, SWEEP und RUDER öffnet das Profil an der Stelle der Liste mit TYP im Blick; ein Tippen auf die Zeile BEREICH der Karten BEREIT von LIMIT RUN und RUDER AUTO oder auf AUSGANG in der Liste von TEST öffnet es mit PULS MIN im Blick. SCHLIESSEN oben rechts in den Zeilen eines Laufs oder das Home-Feld führt zurück. Die Liste einer Funktion öffnet nur bei SAFE; schaltet der Prüfstand auf ARMED, schließen sie und jede Seite mit Zeilen, samt Tastenfeld, Auswahl oder Warnung darüber; was dort getippt oder gewählt ist, gilt nicht. Die des Hubs öffnet jederzeit. Keine Liste öffnet, solange eine Sitzung ihren Port hält oder ein Finger noch auf einem anderen Bedienelement liegt. Eine Änderung in einer Liste gilt bis SPEICHERN in der Leiste als nicht gespeichert. Tippe auf eine Zahl für das Tastenfeld, auf eine Auswahl für deren Liste, auf einen Schalter zum Umschalten oder auf NAME für die Tastatur.
+OPTIONEN in der Fußleiste eines [SERVO](servo.md)-Bildschirms öffnet die Liste dieses Bildschirms. Die Liste des Hubs ist das Servoprofil aller Funktionen: AUSGANG und PRÜFLING; OPTIONEN auf LIVE öffnet dieselbe Liste. SWEEP, TEST, RUDER, RUDER AUTO, LIMIT RUN und HITEC haben eigene Listen, KST seine Seite EXPERT MODE. Ein Tippen auf die Typzeile von LIVE, SWEEP und RUDER öffnet das Profil an der Stelle der Liste mit TYP im Blick; ein Tippen auf die Zeile BEREICH der Karten BEREIT von LIMIT RUN und RUDER AUTO oder auf AUSGANG in der Liste von TEST öffnet es mit PULS MIN im Blick. SCHLIESSEN oben rechts in den Zeilen eines Laufs oder das Home-Feld führt zurück. Die Liste einer Funktion öffnet nur bei SERVO AUS; geht das Servo an, schließen sie und jede Seite mit Zeilen, samt Tastenfeld, Auswahl oder Warnung darüber; was dort getippt oder gewählt ist, gilt nicht. Die des Hubs öffnet jederzeit. Keine Liste öffnet, solange eine Sitzung ihren Port hält oder ein Finger noch auf einem anderen Bedienelement liegt. Eine Änderung in einer Liste gilt bis SPEICHERN in der Leiste als nicht gespeichert. Tippe auf eine Zahl für das Tastenfeld, auf eine Auswahl für deren Liste, auf einen Schalter zum Umschalten oder auf NAME für die Tastatur.
 
 ## AUSGANG, in der Liste des Hubs
 
@@ -67,7 +67,7 @@ Die Kopfzeile von AUSGANG zeigt den Status der Pulsrate, in Warnfarbe, solange d
 
 ![Die Liste OPTIONEN von TEST](view:servo-test-settings)
 
-OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BEREIT von TEST öffnet die Liste des automatischen Tests, nur bei SAFE. Sie hat 22 Zeilen unter sechs Überschriften; die Zeile jeder Überschrift sagt, was ihre Zeilen gerade bewirken, die von BEREICH die Enden des Laufs, `1100-1900us`. SPEICHERN in der Leiste behält eine Änderung; wer mit einer Änderung geht, wird nach SPEICHERN oder VERWERFEN gefragt. TEST ZURÜCKSETZEN setzt jede Zeile auf ihre Vorgabe und HV-SERVO auf AUS. Die Liste schließt, sobald der Prüfstand ARMED schaltet oder ein Lauf startet. Bereich und Haltezeit sind auch die von SWEEP, Name des Prüflings, Notiz zum Lauf und Bericht die des Hubs: je eine Einstellung, welche Liste sie auch setzt.
+OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BEREIT von TEST öffnet die Liste des automatischen Tests, nur bei SERVO AUS. Sie hat 22 Zeilen unter sechs Überschriften; die Zeile jeder Überschrift sagt, was ihre Zeilen gerade bewirken, die von BEREICH die Enden des Laufs, `1100-1900us`. SPEICHERN in der Leiste behält eine Änderung; wer mit einer Änderung geht, wird nach SPEICHERN oder VERWERFEN gefragt. TEST ZURÜCKSETZEN setzt jede Zeile auf ihre Vorgabe und HV-SERVO auf AUS. Die Liste schließt, sobald das Servo angeht oder ein Lauf startet. Bereich und Haltezeit sind auch die von SWEEP, Name des Prüflings, Notiz zum Lauf und Bericht die des Hubs: je eine Einstellung, welche Liste sie auch setzt.
 
 | Überschrift | Option | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BE
 
 ![NUR HV-SERVOS](view:servo-hv)
 
-Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: ARM + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN: ARM + START schaltet ARMED und startet.
+Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: SERVO EIN + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN: SERVO EIN + START schaltet das Servo ein und startet.
 
 ## Der Brown-out-Lauf
 
@@ -110,7 +110,7 @@ OPTIONEN in der Fußleiste von LIMIT RUN öffnet die Liste. Außerhalb eines PRO
 
 | Option | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| MODUS | NUR SUCHEN, SUCHEN + PROGRAMMIEREN | NUR SUCHEN | ARM + START sucht die Enden und programmiert optional LEFT ANGLE und RIGHT ANGLE. Ein Tippen schaltet um. |
+| MODUS | NUR SUCHEN, SUCHEN + PROGRAMMIEREN | NUR SUCHEN | SERVO EIN + START sucht die Enden und programmiert optional LEFT ANGLE und RIGHT ANGLE. Ein Tippen schaltet um. |
 | SERVO | KST/CHASERVO, HITEC D-SERIE, HITEC KLASSISCH | KST/CHASERVO | Nur bei PORT auf PROG PORT. Wählt Servoprogrammierung und Serie für die Sitzungen des Laufs ([Hitec-Servos](servo.md#hitec-servos)); ein Tippen öffnet die drei. Gehört dem Endlagenlauf, getrennt von RUDER AUTO; dieselbe wie die Zeile SERVO der Karte BEREIT. |
 | Hitec-D-Empfang | PULL-UP, PRECHARGE | PULL-UP | Nur unter SERVO auf HITEC D-SERIE. Wie die IOmcu eine Antwort der D-Serie empfängt; die Einstellung der HITEC-Seite. |
 | SERVOPULSE | BEHALTEN, 1000-2000 | BEHALTEN | Nur bei PORT auf PROG PORT und SERVO KST/CHASERVO. 1000-2000 setzt PULSE LOWER und PULSE UPPER vor der Suche auf 1000,0 und 2000,0us. |
@@ -124,7 +124,7 @@ Die Liste hat keine Spannung: ein Lauf programmiert mit 5,0V ([Die Versorgung: 5
 
 ## Die Grenzen von SUPPLY
 
-Die aktiven Spannungs- und Stromgrenzen begrenzen Sollwerte und Laufstufen. Sie stehen unter der Karte von TEST in einer Taste wie `GRENZEN 21.00V 5.00A: SUPPLY ÖFFNEN`. Tippe darauf, um sie unter der Optionsliste von [SUPPLY](supply.md) einzustellen. Das Home-Feld führt zurück. Bei gesperrter Taste PORT ist die Taste grau, weil das Verlassen von SERVO den Prüfstand auf SAFE schalten würde.
+Die aktiven Spannungs- und Stromgrenzen begrenzen Sollwerte und Laufstufen. Sie stehen unter der Karte von TEST in einer Taste wie `GRENZEN 21.00V 5.00A: SUPPLY ÖFFNEN`. Tippe darauf, um sie unter der Optionsliste von [SUPPLY](supply.md) einzustellen. Das Home-Feld führt zurück. Bei gesperrter Taste PORT ist die Taste grau, weil das Verlassen von SERVO das Servo ausschalten würde.
 
 ## PRÜFLING, in der Liste des Hubs
 
@@ -158,7 +158,7 @@ SERVO-ID und NEUE ID sind gesperrt, solange ein Lauf das aktive Servo hält, `LA
 ![DRUCKEN, der Drucker gebunden](view:servo-label-print)
 ![Das Etikett gedruckt: NOCHMAL DRUCKEN](view:servo-label-printed)
 
-DRUCKEN heißt NOCHMAL DRUCKEN für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, eine der letzten 8 gedruckten IDs, und für ein Servo, dessen ID gescannt oder getippt wurde; das Tippen ist dasselbe. DRUCKEN ist gesperrt ohne aktives Servo, ohne gebundenen Drucker, während einer Anfrage, bei ARMED oder wenn ein Lauf das Servo hält (`NICHT BEI ARMED: ERST DISARM`) und während eines Geräte-Updates. Ein Ergebnis bleibt bis zur nächsten Anfrage oder einem anderen Servo, auch nachdem die Liste verlassen wurde.
+DRUCKEN heißt NOCHMAL DRUCKEN für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, eine der letzten 8 gedruckten IDs, und für ein Servo, dessen ID gescannt oder getippt wurde; das Tippen ist dasselbe. DRUCKEN ist gesperrt ohne aktives Servo, ohne gebundenen Drucker, während einer Anfrage, bei SERVO oder MOTOR EIN oder wenn ein Lauf das Servo hält (`SERVO/MOTOR EIN: ERST AUSSCHALTEN`) und während eines Geräte-Updates. Ein Ergebnis bleibt bis zur nächsten Anfrage oder einem anderen Servo, auch nachdem die Liste verlassen wurde.
 
 ## Die Liste von RUDER und die Seite von KST
 
@@ -182,7 +182,7 @@ Schalte den AS5600 an der Hornwelle unter [Sensoren](setup-sensors.md) ein oder 
 
 Die Taste PORT über der Ausgangskarte nennt den angesteuerten Port, seinen Platz zuerst: am rbmod-Carrier Stecker und Position, an einem Modul den GPIO. Die Portzeile der Fußleiste wiederholt ihn. Tippe darauf für die Liste der Servoausgänge (als SERVO PWM zugeordnete Pins) und der 4 Programmierports. Eine Wahl setzt SERVO-TESTER wie der Eintrag PROG-PORT unter [Ausgänge](outputs.md#der-eintrag-prog-port) und wird gespeichert. Auf dem rbmod-Carrier nennt ein abgelehnter Port den Grund und nimmt keine Wahl an. Ohne Carrier und ohne als SERVO PWM gebundenen Pin lautet der erste Eintrag `OUTPUTS: KEIN PIN, OUTPUTS ÖFFNEN`: eine Wahl setzt OUTPUTS und öffnet [Ausgänge](outputs.md) auf dem Protokoll SERVO PWM, um einen zu binden. Das Home-Feld dort führt zum SERVO-Bildschirm zurück.
 
-Bei ARMED oder angefordertem ARM, während Sweep, automatischem Test oder Endlagenlauf und bei belegtem Programmierport ist die Taste grau und gesperrt; ein Tippen nennt die Sperre im Alarmband. Sie bleibt neben Listen, Seiten und Servoprogrammierung sichtbar.
+Bei SERVO oder MOTOR EIN und während des Einschaltens, während Sweep, automatischem Test oder Endlagenlauf und bei belegtem Programmierport ist die Taste grau und gesperrt; ein Tippen nennt die Sperre im Alarmband. Sie bleibt neben Listen, Seiten und Servoprogrammierung sichtbar.
 
 ![Der Eintrag PROG-PORT von OUTPUTS](view:outputs-port)
 
@@ -202,4 +202,4 @@ Die Taste folgt dem aktiven Ziel des IOmcu, nicht dem Einstellwert. Eine Änderu
 
 ## Die Werte behalten
 
-AUSGANG, HV-SERVO, MODUS des Endlagenlaufs und SERVOPULSE gelten nur für die Sitzung. SERVO des Endlagenlaufs und von RUDER AUTO werden bei der Wahl geschrieben. SWEEP, Optionen des automatischen Tests, PRÜFLING samt KST EXPERT MODE und ZIEL werden im NVS (nichtflüchtiger Speicher) gespeichert. Wie bei den Netzteiloptionen erfolgt das Schreiben im nächsten Frame bei SAFE und ausgeschaltetem Netzteilausgang. Eine Änderung in einer Liste schreibt SPEICHERN in ihrer Leiste.
+AUSGANG, HV-SERVO, MODUS des Endlagenlaufs und SERVOPULSE gelten nur für die Sitzung. SERVO des Endlagenlaufs und von RUDER AUTO werden bei der Wahl geschrieben. SWEEP, Optionen des automatischen Tests, PRÜFLING samt KST EXPERT MODE und ZIEL werden im NVS (nichtflüchtiger Speicher) gespeichert. Wie bei den Netzteiloptionen erfolgt das Schreiben im nächsten Frame, in dem SERVO, MOTOR und der Netzteilausgang aus sind. Eine Änderung in einer Liste schreibt SPEICHERN in ihrer Leiste.

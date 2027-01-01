@@ -6,7 +6,7 @@ order: 110
 
 # Busfehler
 
-Die Busfehler-Seite erklärt, warum Panel und IOmcu nicht über den CAN-Bus (Controller Area Network) kommunizieren können. Sie öffnet sich automatisch, wenn der CAN-Selbsttest beim Start fehlschlägt oder eine bestehende Verbindung seit 4s unterbrochen ist. Sie belegt die gesamte Anzeige, ohne Statusband und ohne STOP. Solange die Seite geöffnet ist, kann der Prüfstand nicht auf ARMED schalten.
+Die Busfehler-Seite erklärt, warum Panel und IOmcu nicht über den CAN-Bus (Controller Area Network) kommunizieren können. Sie öffnet sich automatisch, wenn der CAN-Selbsttest beim Start fehlschlägt oder eine bestehende Verbindung seit 4s unterbrochen ist. Sie belegt die gesamte Anzeige, ohne Statusband und ohne STOP. Solange die Seite geöffnet ist, gehen SERVO und MOTOR nicht an.
 
 ## Der Selbsttest beim Start
 
@@ -55,7 +55,7 @@ Ist eine bestehende Verbindung seit 4s unterbrochen, öffnet sich dieselbe Seite
 | `Verbindung antwortet nicht mehr.` | Der Controller ist am Bus, erhält aber keine Antwort. |
 | `Controller-Zustand nicht auslesbar.` | Der Treiber läuft nicht; Senden ist nicht möglich. |
 
-Die Seite öffnet sich nicht, solange der Prüfstand ARMED ist, da sie kein STOP-Bedienelement hat. Stattdessen meldet das Alarmband die verlorene Verbindung. Die Busfehler-Seite wartet, bis der Prüfstand SAFE ist.
+Die Seite öffnet sich nicht, solange SERVO oder MOTOR EIN ist, da sie kein STOP-Bedienelement hat. Stattdessen meldet das Alarmband die verlorene Verbindung. Die Busfehler-Seite wartet, bis SERVO und MOTOR AUS sind.
 
 Dieselben Zählerstände werden auf der SD-Karte (Secure Digital) in `BENCH/RCBENCH.LOG` geschrieben: eine Zeile je Bericht, solange die Verbindung unterbrochen ist. Die Datei ist auf 1MiB (1.048.576 Bytes) begrenzt. Bevor eine Zeile diese Grenze überschreiten würde, benennt die Aufzeichnung die Datei in `BENCH/RCBENCH.OLD` um und ersetzt eine vorhandene Datei dieses Namens. Anschließend beginnt eine neue `BENCH/RCBENCH.LOG`. Diese Zeilen werden unabhängig von der Einstellung Auto-Aufzeichnungen unter [SETUP](setup.md#sd-card) > SD CARD geschrieben.
 
@@ -65,13 +65,13 @@ Dieselben Zählerstände werden auf der SD-Karte (Secure Digital) in `BENCH/RCBE
 
 Die Zähler rechts folgen der Verbindung, solange die Seite sichtbar ist. Hat der IOmcu 1s lang jede Anfrage beantwortet, wird der Balken grün und zeigt VERBINDUNG WIEDER DA, und `verbunden` zählt die Sekunden seit der ersten Antwort. Die Seite des Starttests verhält sich ebenso und behält rechts die Zähler des Tests.
 
-- 2s HALTEN ZUM NEUVERBINDEN ersetzt 2s HALTEN ZUM BESTÄTIGEN. Es öffnet das Menü am echten Prüfstand, SAFE.
+- 2s HALTEN ZUM NEUVERBINDEN ersetzt 2s HALTEN ZUM BESTÄTIGEN. Es öffnet das Menü am echten Prüfstand, SERVO und MOTOR bleiben AUS.
 - Eine einzige unbeantwortete Anfrage nimmt NEUVERBINDEN sofort zurück. Die nächste 1s Antworten bietet es wieder an.
-- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der FEHLER-Chip. FEHLER 01, der Failsafe des IOmcu, erlischt beim nächsten ARM, beim 2s-Halten von EIN einer Versorgung oder beim Lösen von STOP.
+- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der FEHLER-Chip. FEHLER 01, der Failsafe des IOmcu, erlischt beim nächsten Einschalten, beim 2s-Halten von EIN einer Versorgung oder beim Lösen von STOP.
 
 ## Den Bildschirm verlassen
 
-2s HALTEN ZUM BESTÄTIGEN schließt die Seite mit derselben Haltegeste und demselben Übergang wie ARM. Hat kein IOmcu geantwortet, schließt sie stattdessen ein Tippen auf TIPPEN ZUM FORTFAHREN. Das Bestätigen behebt den Fehler nicht. Der Prüfstand läuft anschließend in der Simulation und steuert keine Ausgänge an. Beim nächsten Start läuft der Selbsttest erneut. Antwortet die Verbindung wieder, tritt 2s HALTEN ZUM NEUVERBINDEN an ihre Stelle.
+2s HALTEN ZUM BESTÄTIGEN schließt die Seite mit derselben Haltegeste und demselben Übergang wie SERVO EIN und MOTOR EIN. Hat kein IOmcu geantwortet, schließt sie stattdessen ein Tippen auf TIPPEN ZUM FORTFAHREN. Das Bestätigen behebt den Fehler nicht. Der Prüfstand läuft anschließend in der Simulation und steuert keine Ausgänge an. Beim nächsten Start läuft der Selbsttest erneut. Antwortet die Verbindung wieder, tritt 2s HALTEN ZUM NEUVERBINDEN an ihre Stelle.
 
 Lässt du vor 2s los, zeigt die Seite anstelle des roten Balkens 4s lang bernsteinfarben, was die Taste tut: `Halte 2s, um zu bestätigen.` oder `Halte 2s, um neu zu verbinden.` Ein Tipp auf den Balken schließt den Hinweis.
 

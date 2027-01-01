@@ -58,7 +58,7 @@ Die rechte Spalte enthält ÄNDERN, den angezeigten Bereich und die Blättertast
 
 Die Fußleiste lautet `[ESC STICK] [START n] [OPTIONEN]`; während eines Laufs steht in der Mitte ABBRECHEN, danach OK. Ein Hinweis über der Fußleiste sagt, warum START nicht starten kann, oder dass das Profil dem Handbuch folgt.
 
-OPTIONEN öffnet die Liste mit den Netzteileinstellungen und den Pieptonzeiten. Es nimmt einen Druck bei SAFE und ohne laufenden Lauf an; ein Schalten auf ARMED unter der offenen Liste schließt sie.
+OPTIONEN öffnet die Liste mit den Netzteileinstellungen und den Pieptonzeiten. Es nimmt einen Druck bei MOTOR AUS und ohne laufenden Lauf an; geht der MOTOR unter der offenen Liste an, schließt sie.
 
 ![Die Optionsliste](view:motor-stick-timing)
 
@@ -72,11 +72,11 @@ Die Vorgaben sind nicht gemessen. Nennt ein Profil seine Pieptonlängen, nimmt d
 
 ![PROPELLER AB? MOTOR GESICHERT?](view:motor-stick-warning)
 
-START öffnet die bildschirmfüllende Warnung PROPELLER AB? MOTOR GESICHERT? mit Profil, Netzteilsollwerten und Anzahl der Änderungen. Halte 2s HALTEN: STARTEN wie ARM für 2s, um den Lauf zu beginnen. Verlässt der Finger die Taste oder wird während des Haltens STOP gedrückt, bricht das Halten ab. ABBRECHEN oder das Home-Feld schließt die Warnung.
+START öffnet die bildschirmfüllende Warnung PROPELLER AB? MOTOR GESICHERT? mit Profil, Netzteilsollwerten und Anzahl der Änderungen. Halte 2s HALTEN: STARTEN wie MOTOR EIN für 2s, um den Lauf zu beginnen. Verlässt der Finger die Taste oder wird während des Haltens STOP gedrückt, bricht das Halten ab. ABBRECHEN oder das Home-Feld schließt die Warnung.
 
 ![Ein Lauf zählt Punktgruppen](view:motor-stick-run)
 
-Der Lauf schaltet den Prüfstand auf ARMED MOTOR. Die Seite zeigt Phase, Pieptonzahl der laufenden Gruppe, letzte Gruppe mit Prüfung der Reihenfolge und woher die Pieptöne kommen: `PIEPTÖNE VOM PHASENABGRIFF`, oder den INA3221-Kanal mit seinem Strom relativ zum Grundwert. ABBRECHEN, das Home-Feld, STOP oder das Verlassen der Seite beendet den Lauf: Gas auf MIN, Netzteil aus, Prüfstand SAFE. Nach ABBRECHEN oder dem Home-Feld bleibt das Ergebnis sichtbar.
+Der Lauf schaltet den MOTOR ein: Oben steht MOTOR EIN. Die Seite zeigt Phase, Pieptonzahl der laufenden Gruppe, letzte Gruppe mit Prüfung der Reihenfolge und woher die Pieptöne kommen: `PIEPTÖNE VOM PHASENABGRIFF`, oder den INA3221-Kanal mit seinem Strom relativ zum Grundwert. ABBRECHEN, das Home-Feld, STOP oder das Verlassen der Seite beendet den Lauf: Gas auf MIN, Netzteil aus, MOTOR AUS. Nach ABBRECHEN oder dem Home-Feld bleibt das Ergebnis sichtbar.
 
 Die grüne Leuchte der Signalsäule leuchtet bei einem erkannten Piepton mindestens 150ms lang.
 

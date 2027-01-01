@@ -27,7 +27,7 @@ more = "[Carrier: On the panel](Carrier.md#on-the-panel)"
 
 [problem.de]
 title = "Ein Servo an J2 des rbmod-Carriers bewegt sich nicht"
-see = "Das Servo an J2 steht still, obwohl SERVO auf ARMED ist."
+see = "Das Servo an J2 steht still, obwohl SERVO EIN ist."
 why = """\
   PORT steht auf einem Programmierport von J1, die Position an J2 ist \
   nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image \
@@ -40,7 +40,7 @@ steps = [
   """\
     J2 bekommt seine Versorgungsspannung vom PD mini. Richte ihn ein ([`ANTWORTET \
     NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).""",
-  "Halte ARM 2s.",
+  "Halte SERVO EIN 2s.",
 ]
 more = "[Carrier: Am Panel](Carrier-de.md#am-panel)"
 
@@ -184,8 +184,8 @@ why = """\
   Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei \
   verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs."""
 do = """\
-  Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT und tippe \
-  bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos \
+  Schalte SERVO, MOTOR und alle Versorgungen aus. Öffne SETUP > LAYOUT und \
+  tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos \
   erneut."""
 more = "[V1 oder V2](Carrier-de.md#v1-oder-v2)"
 
@@ -218,8 +218,8 @@ why = """\
 do = "Halte die Taste 2s, die zu deiner Aufgabe gehört:"
 do_table = [
   ["Aufgabe", "Taste"],
-  ["das Servo auf LIVE, SWEEP oder RUDER bewegen", "ARM"],
-  ["ein Servo auf KST oder HITEC auslesen oder programmieren", "VERBINDEN, bei SAFE"],
+  ["das Servo auf LIVE, SWEEP oder RUDER bewegen", "SERVO EIN"],
+  ["ein Servo auf KST oder HITEC auslesen oder programmieren", "VERBINDEN, bei SERVO und MOTOR AUS"],
   ["jeder andere Zweck", "PROG 5V EIN auf SUPPLY"],
 ]
 more = "[Der Programmierport](Carrier-de.md#der-programmierport)"

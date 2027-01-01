@@ -86,7 +86,7 @@ BEARBEITEN im Textbetrachter öffnet den Editor und seine Tastatur. Der Text än
 
 - Über der Tastatur stehen 8 Textzeilen, mit KLEIN 10. Die Tastatur hat keine Ziffernreihe: `ABC` zeigt Großbuchstaben, `123` Ziffern und häufige Zeichen, `#+=` dort die übrigen Zeichen. `abc` führt zurück. DEL löscht das Zeichen vor dem Cursor. ENTER beginnt eine neue Zeile mit dem Zeilenende der Datei. `<-` und `->` bewegen den Cursor; ein Tipp auf den Text setzt ihn an diese Stelle. FERTIG schließt die Tastatur, TASTATUR öffnet sie wieder.
 - Die Kopfzeile zeigt die Cursorzeile und GEÄNDERT, sobald der Text vom Karteninhalt abweicht.
-- SPEICHERN schreibt den Text als `<Name>.NEW`, löscht die alte Datei und benennt die neue entsprechend um. Bei ARMED oder laufender Aufzeichnung ist SPEICHERN gesperrt; der Text bleibt erhalten. Ein Wechsel auf ARMED während des Speicherns bricht den Vorgang ab; die alte Datei bleibt erhalten.
+- SPEICHERN schreibt den Text als `<Name>.NEW`, löscht die alte Datei und benennt die neue entsprechend um. Bei SERVO oder MOTOR EIN oder laufender Aufzeichnung ist SPEICHERN gesperrt; der Text bleibt erhalten. Geht SERVO oder MOTOR während des Speicherns an, bricht das den Vorgang ab; die alte Datei bleibt erhalten.
 - Wird eine geänderte KST-Datei der Servoprogrammierung gespeichert, entfällt ihre Prüfsummenzeile. Das gilt für alle erkannten Formen (`checksum`, `CHECKSUM=`, `Checksum:`). Die Servoprogrammierung behandelt sie dadurch als manuell bearbeitete Datei.
 - SPEICHERN lehnt Text mit einem NUL-Byte in den ersten 4kB ab, da FILES ihn sonst nicht erneut öffnen könnte: `Nicht gespeichert: Der Text enthält ein Zeichen, das kein Text ist (NUL). Lösche es zuerst.`
 - Ein ESC-Profil in `BENCH/ESC/CONF` wird beim nächsten Panelstart eingelesen.
@@ -98,11 +98,11 @@ BEARBEITEN im Textbetrachter öffnet den Editor und seine Tastatur. Der Text än
 ![Eine KST-Datei mit einem Kommentar gespeichert](view:files-edit-kst)
 ![Die Frage vor ungespeicherten Änderungen](view:files-edit-unsaved)
 
-## ARMED und Aufzeichnung
+## SERVO oder MOTOR EIN und Aufzeichnung
 
-![FILES, während der Prüfstand ARMED ist](view:files-armed)
+![FILES bei SERVO oder MOTOR EIN](view:files-armed)
 
-FILES schreibt nur bei SAFE und ohne laufende Aufzeichnung. Bei ARMED oder laufender Aufzeichnung sind KOPIEREN, VERSCHIEBEN, UMBENENNEN, LÖSCHEN und NEU gedimmt. Durchsehen, Lesen von Dateien, INFO und AKTUALISIEREN bleiben verfügbar; die normalen Beschränkungen für gesperrte Dateien und Dateien im Schreibzugriff gelten weiter. Darüber steht `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` Beginnt einer dieser Zustände während des Kopierens, stoppt die Kopie vor dem nächsten Block von 16KiB.
+FILES schreibt nur, wenn SERVO und MOTOR AUS sind und keine Aufzeichnung läuft. Bei SERVO oder MOTOR EIN oder laufender Aufzeichnung sind KOPIEREN, VERSCHIEBEN, UMBENENNEN, LÖSCHEN und NEU gedimmt. Durchsehen, Lesen von Dateien, INFO und AKTUALISIEREN bleiben verfügbar; die normalen Beschränkungen für gesperrte Dateien und Dateien im Schreibzugriff gelten weiter. Darüber steht `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` Beginnt einer dieser Zustände während des Kopierens, stoppt die Kopie vor dem nächsten Block von 16KiB.
 
 ![FILES, während ein Test aufgezeichnet wird](view:files-logging)
 

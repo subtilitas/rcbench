@@ -57,5 +57,5 @@ Sie laufen im Browser. Dateien, die du im Log-Viewer öffnest, bleiben auf deine
 ## Wo du anfängst
 
 - Einen Prüfstand bauen: Schreibe die Firmware mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/). Der [Schnellstart](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#schnellstart) führt ohne Messgerät von den Teilen bis zum Menü, auch mit Release-Dateien und `sha256sum` statt des Browsers.
-- Einen Prüfstand benutzen: Das [Menü](overview.md) führt zu jedem Bildschirm, und [das Band](band.md) erklärt SAFE, ARMED und STOP.
+- Einen Prüfstand benutzen: Das [Menü](overview.md) führt zu jedem Bildschirm, und [das Band](band.md) erklärt SICHER, SERVO EIN, MOTOR EIN und STOP.
 - Platinen bestellen: Der [Konfigurator](https://subtilitas.github.io/rcbench/) nennt zu jedem Teil deines Aufbaus eine Herstellerseite oder eine Websuche.
