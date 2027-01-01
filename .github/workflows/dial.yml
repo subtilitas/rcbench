@@ -58,6 +58,10 @@ jobs:
           path: firmware/dial/managed_components
           key: dial-components-${{ hashFiles('firmware/dial/dependencies.lock') }}
 
+      - uses: ./.github/actions/idf-image
+        with:
+          version: v6.1
+
       # The checkout holds no sdkconfig, so the build generates one from
       # sdkconfig.defaults.  The application's own files build with -Wextra
       # and -Werror (firmware/dial/main/CMakeLists.txt).

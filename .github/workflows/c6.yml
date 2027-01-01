@@ -59,6 +59,10 @@ jobs:
           path: firmware/panel/managed_components
           key: managed-components-${{ hashFiles('firmware/panel/dependencies.lock') }}
 
+      - uses: ./.github/actions/idf-image
+        with:
+          version: v6.1
+
       - name: Fetch the managed components
         if: steps.components.outputs.cache-hit != 'true'
         uses: espressif/esp-idf-ci-action@v1
