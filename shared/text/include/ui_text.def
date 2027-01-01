@@ -18191,6 +18191,33 @@ UI_TEXT(PB_LK_CHANGE, 14,
 UI_TEXT(PB_LK_OR, 0,
     "OR %s",
     "ODER %s")
+UI_TEXT(LK_BACK, 0,
+    "BACK",
+    "ZURÜCK")
+UI_TEXT(LK_TARGET, 0,
+    "TARGET %c%.1f°",
+    "SOLL %c%.1f°")
+UI_TEXT(LK_SIDE_R, 0,
+    "%c%.1f° OF %.1f°",
+    "%c%.1f° VON %.1f°")
+UI_TEXT(LK_DRIVE, 0,
+    "DRIVE 1000us AND 2000us",
+    "FAHRE 1000us UND 2000us AN")
+UI_TEXT(LK_AGAIN_R, 0,
+    "THEN RESET MAX, DRIVE BOTH ENDS",
+    "DANN MAX LÖSCHEN, BEIDE ENDEN ANFAHREN")
+UI_TEXT(HG_LK_TARGETS, 0,
+    "TARGET",
+    "SOLL")
+UI_TEXT(HG_LK_RUD_KEY, 0,
+    "How much of the servo's travel your deflection uses, and which lever to change.",
+    "Wie viel vom Servoweg dein Ausschlag nutzt und welcher Hebel zu ändern ist.")
+UI_TEXT(HG_LK_RUD_TARGET, 0,
+    "The deflection you want each way. RUDDER AUTO takes - for 1000us, + for 2000us.",
+    "Der Ausschlag, den du je Seite willst. RUDER AUTO nimmt - für 1000us, + für 2000us.")
+UI_TEXT(HG_LK_RUD_LINES, 0,
+    "The travel used from MAX of each side. Drive 1000us and 2000us first.",
+    "Der genutzte Weg aus MAX je Seite. Fahre zuerst 1000us und 2000us an.")
 /* AUTO's box on RUDDER (servo_rudder_auto_panel.c): the button that
  * shows it and the one back, its rows, its START, its lines and why a
  * START is refused. */

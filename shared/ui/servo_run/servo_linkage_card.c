@@ -62,6 +62,7 @@ static lk_state_t s_lk;
 void lk_reset(void)
 {
     memset(&s_lk, 0, sizeof(s_lk));
+    lkr_close();
 }
 
 bool lk_now(servo_linkage_t *l)
@@ -83,7 +84,7 @@ static void press(uint8_t at, uint8_t id)
     ++s.ctrl_rev;
 }
 
-/** @brief Whether a run or its start is under way.  @return true then */
+/** @brief Whether a run or its start is under way.  @return true while one is */
 static bool busy(void)
 {
     return svs_rauto_running() || svs_seq_busy();

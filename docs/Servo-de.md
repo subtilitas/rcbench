@@ -2396,6 +2396,31 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
 | AUSSCHLAG | AS5600: 0,1° angezeigt, 4096 Schritte je Umdrehung, 0,088°; IMU: 0,01° angezeigt, die Grad, wie sie kommen | AS5600: -180,0 bis +179,9°; IMU: -180,00 bis +180,00° |
 | HINTERKANTE | 0,1mm angezeigt | -500,0 bis +500,0mm |
 
+### Weg genutzt auf RUDER
+
+WEG GENUTZT unter den Zustandszeilen sagt, wie viel vom Servoweg der
+gewünschte Ausschlag nutzt. Das ist für ein Servo, das nicht programmiert
+wird: Der Weg ist der von 1000us bis 2000us, so wie er ist. Geschrieben wird
+nichts.
+
+![WEG GENUTZT auf RUDER: Das Ruder geht 45° nach beiden Seiten, gewünscht sind 20°, 44%](img/de/servo-rudder-travel.png)
+
+1. Tippe auf NULLPUNKT, wenn das Ruder gerade steht.
+2. Halte SERVO EIN, tippe auf 1000us, dann auf 2000us. MAX nimmt beide Enden
+   auf.
+3. Tippe auf WEG GENUTZT. SOLL - und SOLL + stehen an der Stelle von LÄNGE:
+   der gewünschte Ausschlag je Seite, 0,5 bis 90,0°. Ein Tippen öffnet das
+   Tastenfeld. Sie sind auch die Ausschläge von RUDER AUTO, `rud_defl_lo`
+   für - und `rud_defl_hi` für +.
+4. Ändere einen Hebel wie angezeigt, tippe auf MAX LÖSCHEN und fahre beide
+   Enden noch einmal an.
+
+Die Zahlen sind die aus [Weg genutzt](#weg-genutzt), mit MAX als Winkel des
+ganzen Wegs und einer RESERVE von 0%. 1000us, MITTE, 2000us, NULLPUNKT und
+MAX LÖSCHEN bleiben; ZURÜCK, rechts neben MAX LÖSCHEN, schließt die Ansicht.
+Vor dem NULLPUNKT steht dort `KEIN NULLPUNKT: SETZE IHN IN DER MITTE`, bevor beide Enden
+angefahren sind `FAHRE 1000us UND 2000us AN`.
+
 ### Grenzen
 
 - Der AS5600 misst die Servoabtriebswelle. Ein Gestänge zwischen Horn und

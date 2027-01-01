@@ -29,6 +29,8 @@
  * servo-rudder-angle on the carrier's PROG PORT 1, for the storyboard videos.
  * servo-rudder-angle-none with the AS5600 off in SETUP and a scan that
  * found none.
+ * servo-rudder-travel is RUDDER with TRAVEL USED open, the surface 45.0° both
+ * ways; servo-rudder-auto-travel-rbmod is the same check after RUDDER AUTO.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -230,6 +232,13 @@ void render_rudder_pose(const char *view)
     reading(2048u + 140u, 1120u);           /* +12.3deg */
     if (strcmp(view, "servo-rudder-85") == 0) {
         reading(2048u - 967u, 1160u);       /* -85.0deg */
+    }
+    if (strcmp(view, "servo-rudder-travel") == 0) {
+        reading(2048u - 512u, 1160u);       /* -45.0deg */
+        reading(2048u + 512u, 1200u);       /* +45.0deg */
+        reading(2048u + 140u, 1240u);
+        const gfx_rect_t k = lkr_rect(1);   /* TRAVEL USED */
+        tap_body(k.x + k.w / 2, k.y + k.h / 2);
     }
     if (strcmp(view, "servo-rudder-armed") == 0) {
         servo_screen_set_armed(true);

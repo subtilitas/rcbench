@@ -106,6 +106,7 @@ set(SRCS
     servo_run/servo_rudder_auto_run.c
     servo_run/servo_rudder_auto_ready.c
     servo_run/servo_linkage_card.c
+    servo_run/servo_linkage_rudder.c
     servo_run/servo_run.c
     servo_run/servo_run_gate.c
     servo_run/servo_run_ask.c

@@ -47,6 +47,14 @@ LENGTH is the distance from the hinge line to the trailing edge: 0 or 10 to 500m
 
 -10us and +10us stand right of RESET MAX while SETUP > PANEL's Rotary knob is OFF, or ON with a knob that does not answer; a knob that answers hides them. A knob sensor that answers with no magnet over it counts as answering, since it reports no magnet status: set Rotary knob OFF to get the keys. 1000us, CENTER, 2000us, -10us and +10us act on press, and the pulse stays when you let go. LENGTH, ZERO and RESET MAX act when you release a tap on them. PULSE below the buttons shows the commanded pulse. DISARM, STOP or leaving the screen switches the bench to SAFE. [RUDDER AUTO](#rudder-auto) programs the end points on a screen of its own.
 
+## TRAVEL USED
+
+TRAVEL USED under the status lines tells how much of the servo's travel the deflection you want uses, for a servo that is not programmed. Tap ZERO, hold ARM and tap 1000us, then 2000us: MAX takes both ends. Then tap TRAVEL USED.
+
+![TRAVEL USED on RUDDER: 44% of the travel](view:servo-rudder-travel)
+
+TARGET - and TARGET + are the deflection wanted each way; RUDDER AUTO takes them for 1000us and 2000us. From 80% to 100% the line reads GOOD. Otherwise it gives a factor for the servo arm and one for the rudder horn: change one of them, tap RESET MAX and drive both ends again. BACK closes the view. The same card for a servo that RUDDER AUTO programs: [TRAVEL USED after a run](#travel-used-after-a-run).
+
 ## The angle source
 
 A tap on READY's ANGLE row, with a reading or without, opens the ANGLE SOURCE list over the left card on a SAFE bench. ARMED or during a run the tap is refused with the reason in the band. The list holds up to 10 entries:
@@ -137,7 +145,7 @@ With ANGLE SOURCE NODE the ANGLE row shows the [angle node](setup-wireless.md)'s
 
 RUDDER AUTO's OPTIONS list holds the targets, MARGIN, TOLERANCE, SERVO, SERVO PULSES and ANGLE SOURCE, then CURRENT and Wait before PWM as on [LIMIT RUN's list](servo-settings.md#the-limit-run-s-settings): CURRENT is SUPPLY's SET A, and Wait before PWM the KST programmer's wait the run's LEAVE sends. Then DUT name, Run note and User logs: the hub's name, which heads the report, the hub's note, which the CSV's `info` column carries, and SETUP > SD CARD's switch. With User logs OFF the run writes neither RUDDRnnn.TXT nor RUDDRnnn.CSV. The READY card holds ten rows, the most it has room for, so User logs is a list row here.
 
-### TRAVEL USED
+### TRAVEL USED after a run
 
 After a run TRAVEL USED stands in the READY card's place. It tells how much of the servo's whole travel the control surface uses. From 80% to 100% the card reads GOOD. Below that the servo turns too little for the deflection: it gives away torque, and the play of its gears shows more at the surface. Above 100% the linkage cannot reach the target.
 

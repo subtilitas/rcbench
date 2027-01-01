@@ -2230,6 +2230,27 @@ the screen is `shared/ui/servo_run/servo_rudder_panel.c`.
 | DEFLECTION | AS5600: 0.1° shown, 4096 counts a turn, 0.088°; IMU: 0.01° shown, the degrees as read | AS5600: -180.0 to +179.9°; IMU: -180.00 to +180.00° |
 | TRAILING EDGE | 0.1mm shown | -500.0 to +500.0mm |
 
+### Travel used on RUDDER
+
+TRAVEL USED under the state lines tells how much of the servo's travel
+the deflection wanted uses. It is for a servo that is not programmed: the
+travel is the one from 1000us to 2000us, as it is. Nothing is written.
+
+![TRAVEL USED on RUDDER: the surface goes 45° both ways and 20° are wanted, 44%](img/servo-rudder-travel.png)
+
+1. Tap ZERO with the surface at neutral.
+2. Hold ARM, tap 1000us, then 2000us. MAX takes both ends.
+3. Tap TRAVEL USED. TARGET - and TARGET + take LENGTH's row: the deflection
+   wanted each way, 0.5 to 90.0°. A tap opens the keypad. They are RUDDER
+   AUTO's targets too, `rud_defl_lo` for - and `rud_defl_hi` for +.
+4. Change one lever as shown, tap RESET MAX and drive both ends again.
+
+The figures are those of [Travel used](#travel-used), with MAX as the
+angle of the full travel and a MARGIN of 0%. 1000us, CENTER, 2000us, ZERO and
+RESET MAX stay; BACK, right of RESET MAX, closes the view. Before ZERO the
+view reads `NO ZERO SET: TAP ZERO AT CENTER`, before both ends are driven `DRIVE 1000us AND
+2000us`.
+
 ### Limits
 
 - The AS5600 measures the servo output shaft. A linkage between horn and

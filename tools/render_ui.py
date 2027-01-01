@@ -1305,6 +1305,7 @@ SCREENS = {
     "servo-rudder-armed": ("servo-rudder-armed.png", "servo", "dark"),
     "servo-rudder-nolength": ("servo-rudder-nolength.png", "servo", "dark"),
     "servo-rudder-85": ("servo-rudder-85.png", "servo", "dark"),
+    "servo-rudder-travel": ("servo-rudder-travel.png", "servo", "dark"),
     # RUDDER's ANGLE row tapped: the ANGLE SOURCE list with the AS5600 in
     # force and two IMUs found; with six found, two columns of entries on
     # two lines; the same with a scan under way; and with the AS5600 off in

@@ -168,6 +168,7 @@ lc: log_compare
 lg: log_graph
 lim: servo_limit servo_ready servo_run servo_screen
 lk: servo_linkage
+lkr: servo_linkage
 ls: ledstrip
 lt: log_table
 lv: log_graph log_viewer

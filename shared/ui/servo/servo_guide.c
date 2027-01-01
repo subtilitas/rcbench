@@ -159,6 +159,16 @@ static void page_limrun(ui_help_page_t *p)
  *  @param p The page. */
 static void page_rudder(ui_help_page_t *p)
 {
+    if (lkr_viewed()) {
+        task_page(p, TX_HG_LK_TITLE);
+        (void)ui_help_add(p, TR(HG_LK_TARGETS), TX_HG_LK_RUD_TARGET,
+                          gfx_rect_union(lkr_rect(2), lkr_rect(3)));
+        (void)ui_help_add(p, TR(LK_TITLE), TX_HG_LK_RUD_LINES,
+                          lkr_lines_rect());
+        (void)ui_help_add(p, TR(RUD_RESET_MAX), TX_HG_SV_RUD_RESET,
+                          rudder_rect(RUD_C_RESET));
+        return;
+    }
     task_page(p, TX_HG_SV_TITLE_RUDDER);
     (void)ui_help_add(p, TR(RUD_LENGTH), TX_HG_SV_RUD_LEN,
                       rudder_len_value_rect());
@@ -192,9 +202,11 @@ static void page_rudder_read(ui_help_page_t *p)
                          (gfx_rect_t){ (int16_t)(ro.x + half), ro.y,
                                        (int16_t)(ro.w - half), ro.h },
                          UI_HELP_AT_RIGHT);
-    if (!rauto_viewed()) {
+    if (!rauto_viewed() && !lkr_viewed()) {
         (void)ui_help_add_at(p, TR(HG_SV_ANGLE_NAME), TX_HG_SV_RUD_STATE,
                              rudder_state_rect(), UI_HELP_AT_RIGHT);
+        (void)ui_help_add_at(p, TR(LK_TITLE), TX_HG_LK_RUD_KEY, lkr_rect(1),
+                             UI_HELP_AT_RIGHT);
     }
 }
 
