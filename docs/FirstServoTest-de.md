@@ -22,7 +22,7 @@ deshalb zuerst SWEEP, dann TEST.
 
 ![Die Spannung während TEST: 1 eine Minute hin und her bei 4,8V, 2 eine Minute bei 6,0V, 3 von 5,0V in Stufen abwärts bis 3,0V, bis das Servo stehen bleibt](img/de/first-test-stairs.png)
 
-![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein: im Bericht den Grund nachlesen; zu viel Strom oder zu langsam, dann nicht einbauen. Ja: die Werte aufschreiben und vergleichen](img/de/first-test-flow.png)
+![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein: den Grund im Bericht lesen, das Servohorn frei machen und TEST noch einmal starten. Wieder nicht bestanden, und ein gleiches Servo besteht? Ja: nicht einbauen. Nein, oder gleich bestanden: Das Servo ist in Ordnung, schreibe die Werte auf](img/de/first-test-flow.png)
 
 ## Anschließen
 
@@ -99,8 +99,9 @@ USER. Tippe auf die Datei ATEST mit der Endung .TXT, dann auf ÖFFNEN. Ab Werk g
 | Blockierschwelle | Es hat mehr als 1,50A gezogen. | Hing etwas am Servohorn? Nimm es ab und starte noch einmal. Sonst läuft es schwer: Getriebe ansehen und fetten. Ein starkes Servo kann auch gesund so viel ziehen. Dann vergleiche es mit einem zweiten vom gleichen Typ. |
 | Verspätet | Es war nach 3 Sekunden noch nicht am Ende. | Getriebe und Motor ansehen. |
 
-Besteht es auch beim zweiten Mal nicht, und ein gleiches Servo besteht: Baue es nicht
-ein.
+Starte TEST danach noch einmal. Besteht es wieder nicht, und ein gleiches Servo
+besteht: Baue es nicht ein. Zieht das gleiche Servo auch so viel Strom, ist das bei
+diesem Typ normal, und dein Servo ist in Ordnung.
 
 ### Etwas anderes
 

@@ -3,7 +3,9 @@
 A flow has five signs and no other: the dot where it begins, boxes for what
 you do, arrows, a diamond for a question and the ring where it ends.  The
 arrow down from a diamond is Yes, the one to the right is No; what follows a No
-ends in a ring of its own or goes back to a box on the left.
+ends in a ring of its own or goes back to a box on the left.  A second question
+on the right has its Yes down too, and its No leads to the next box on the
+left.
 
 SPDX-License-Identifier: MIT
 """
@@ -18,12 +20,14 @@ MAIN, SIDE, BACK = 385, 965, 1214   # the two columns, the way back
 BOX, NO_BOX, HALF = 590, 450, 320   # the widths, half a diamond's
 TALL = 120                      # half a diamond's height
 GAP = 70                        # an arrow's length between two signs
+NEXT, NEXT_HALF, NEXT_TALL = 1000, 225, 170  # a second question after a No
 YES, NO = "#2e7d32", "#b3261e"
 
 ANSWERS = {"de": ("Ja", "Nein"), "en": ("Yes", "No")}
 
 # A step is ("do", lines) or ("ask", lines, boxes after No, back): back is
-# None for a ring after them, else the number of the step to go on with.
+# None for a ring after them, else the number of the step to go on with.  A
+# fifth part is a second question after the boxes, with the box after its Yes.
 FLOWS = {
     "sweep": {
         "de": ("Ist mein Servo in Ordnung?", (
@@ -49,17 +53,20 @@ FLOWS = {
         "de": ("Hat mein Servo bestanden?", (
             ("do", ("Servohorn frei,", "TEST starten")),
             ("ask", ("Steht nach 3min", "BESTANDEN da?"), (
-                ("Im Bericht den", "Grund nachlesen"),
-                ("Zu viel Strom oder", "zu langsam: nicht", "einbauen")),
-             None),
-            ("do", ("Die Werte aufschreiben", "und vergleichen")))),
+                ("Grund im Bericht", "lesen, Servohorn frei,",
+                 "TEST noch einmal"),), None,
+             (("Wieder nicht", "bestanden, und ein", "gleiches Servo",
+               "besteht?"), ("Nicht einbauen",))),
+            ("do", ("Das Servo ist in", "Ordnung. Schreibe",
+                    "die Werte auf.")))),
         "en": ("Did my servo pass?", (
             ("do", ("Servo horn free,", "start TEST")),
             ("ask", ("After 3min, does", "it say PASS?"), (
-                ("Look up the reason", "in the report"),
-                ("Too much current or", "too slow: do not", "install it")),
-             None),
-            ("do", ("Write the values down", "and compare them")))),
+                ("Read the reason in", "the report, free the",
+                 "horn, run TEST again"),), None,
+             (("Again no", "PASS, and a servo", "of the same type",
+               "passes?"), ("Do not install it",))),
+            ("do", ("The servo is all", "right. Write the", "values down.")))),
     },
     "limit": {
         "de": ("Stößt mein Servo an?", (
@@ -163,15 +170,59 @@ def _no(c, y, boxes, back, to):
     return _ring(c, SIDE, at)
 
 
+def _diamond(c, x, mid, half, lines, size):
+    """A question around x and mid; half is half its width and height."""
+    wide, tall = half
+    c.ax.add_patch(Polygon(
+        [(x, mid - tall), (x + wide, mid), (x, mid + tall), (x - wide, mid)],
+        closed=True, fc="#fff6df", ec="#e09b00", lw=7 * c.k * 0.72,
+        zorder=c._top()))
+    _lines(c, x, mid, lines, size, 1.45 * wide)
+
+
+def _second(c, y, boxes, question, answers):
+    """Boxes after a No, then a second question and the box after its Yes.
+
+    Args:
+        c: The canvas.
+        y: The middle of the first question.
+        boxes: The lines of each box.
+        question: The lines of the second question and of the box after Yes.
+        answers: The words for Yes and No.
+
+    Returns:
+        The middle of the second question, and where the column ends.
+    """
+    at, start = y + 92, [(MAIN + HALF, y), (NEXT, y)]
+    for lines in boxes:
+        _arrow(c, [*start, (NEXT, at)])
+        at = _box(c, NEXT, at, NO_BOX, lines, 31)
+        start, at = [(NEXT, at)], at + GAP - 10
+    _arrow(c, [*start, (NEXT, at)])
+    mid = at + NEXT_TALL
+    _diamond(c, NEXT, mid, (NEXT_HALF, NEXT_TALL), question[0], 28)
+    at = mid + NEXT_TALL
+    _arrow(c, [(NEXT, at), (NEXT, at + GAP)])
+    c.text(NEXT + 26, at + 46, answers[0], 38, bold=True, colour=YES)
+    at = _box(c, NEXT, at + GAP, NO_BOX, question[1], 31)
+    _arrow(c, [(NEXT, at), (NEXT, at + GAP - 10)])
+    _arrow(c, [(NEXT - NEXT_HALF, mid), (MAIN + BOX / 2, mid)])
+    c.text(MAIN + BOX / 2 + 16, mid - 24, answers[1], 38, bold=True,
+           colour=NO)
+    return mid, _ring(c, NEXT, at + GAP - 10)
+
+
 def _draw(c, lang, steps):
     """The flow on the canvas; where it ends."""
     yes, no = ANSWERS[lang]
     c.disc(MAIN, 118, 24, TITLE)
-    y, mids, side, low, label = 142, [], 0, 0, None
+    y, mids, side, low, label, join = 142, [], 0, 0, None, None
     for step in steps:
         top = y + GAP
         if step[0] == "ask":
             top = max(top, side + 24 - TALL)
+        elif join:
+            top, join = join - _tall(step[1], 38) / 2, None
         _arrow(c, [(MAIN, y), (MAIN, top)])
         if label:
             c.text(MAIN + 26, y + 46, label, 38, bold=True, colour=YES)
@@ -182,14 +233,13 @@ def _draw(c, lang, steps):
             continue
         mid = top + TALL
         mids.append(mid)
-        c.ax.add_patch(Polygon(
-            [(MAIN, top), (MAIN + HALF, mid), (MAIN, mid + TALL),
-             (MAIN - HALF, mid)], closed=True, fc="#fff6df", ec="#e09b00",
-            lw=7 * c.k * 0.72, zorder=c._top()))
-        _lines(c, MAIN, mid, step[1], 36, 430)
+        _diamond(c, MAIN, mid, (HALF, TALL), step[1], 36)
         c.text(MAIN + HALF + 20, mid - 18, no, 38, bold=True, colour=NO)
-        side = _no(c, mid, step[2], step[3] is not None,
-                   mids[step[3]] if step[3] is not None else 0)
+        if len(step) > 4:
+            join, side = _second(c, mid, step[2], step[4], (yes, no))
+        else:
+            side = _no(c, mid, step[2], step[3] is not None,
+                       mids[step[3]] if step[3] is not None else 0)
         low, y, label = max(low, side), mid + TALL, yes
     _arrow(c, [(MAIN, y), (MAIN, y + GAP)])
     return max(low, _ring(c, MAIN, y + GAP))

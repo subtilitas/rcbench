@@ -69,7 +69,7 @@ dem Servo die Stellung sagt. 1500us ist meist die Mitte. Im Bild darf der Impuls
 von 1205us bis 1845us gehen. Ein kleiner Abstand zum Anschlag, 25us, ist schon
 abgezogen.
 
-**Und jetzt?** Stelle im Sender den Servoweg dieses Kanals so ein, dass er auf beiden
+**Den Sender einstellen:** Stelle im Sender den Servoweg dieses Kanals so ein, dass er auf beiden
 Seiten innerhalb der zwei Zahlen bleibt. Viele Sender zeigen us an. Zeigt deiner nur
 Prozent, lies die us auf der Seite RECEIVER ab:
 [Empfänger anschließen und prüfen](FirstReceiver-de.md).
@@ -90,7 +90,7 @@ nur an der echten RCbench. Bei PORT steht dort J2-2.
 
 **Die Grenzen gleich ins Servo schreiben:** Servos von KST, Chaservo und einige von
 Hitec merken sich ihre Enden selbst. Dann stößt es auch mit einem falsch
-eingestellten Sender nicht mehr an. Kurz gesagt:
+eingestellten Sender nicht an. Kurz gesagt:
 
 1. Stecke das Servo an den Programmierport (J1), Platz ganz links. Dort hat es immer
    5V.

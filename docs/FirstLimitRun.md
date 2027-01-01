@@ -62,14 +62,14 @@ settings in the servo. You need that one only for the [extension](#extensions).
    again.
 6. Write both numbers down and pull the servo's plug off.
 
-**What do the numbers mean?** us are millionths of a second. That is how long the
-pulse is that tells the servo its position. 1500us is usually the center. In the
+**What do the numbers mean?** The unit `us` is a millionth of a second. That is how long
+the pulse is that tells the servo its position. 1500us is usually the center. In the
 picture the pulse may go from 1205us to 1845us. A small distance to the stop, 25us, is
 taken off already.
 
-**And now?** In the transmitter, set the servo travel of this channel so that it stays
-between the two numbers on both sides. Many transmitters show us. If yours shows only
-percent, read the us on the RECEIVER page:
+**Set the transmitter:** set the servo travel of this channel so that it stays
+between the two numbers on both sides. Many transmitters show `us`. If yours shows only
+percent, read the pulse on the RECEIVER page:
 [Connect and check a receiver](FirstReceiver.md).
 
 | It says | It means |

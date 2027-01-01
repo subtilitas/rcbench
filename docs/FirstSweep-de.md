@@ -67,7 +67,7 @@ Erst fährt das Servo leer, dann mit Gewicht.
 4. Schau und hör hin. Vergleiche mit dem Bild oben: Wackelt, zittert oder hakt es?
 5. Tippe auf SERVO AUS.
 
-**Jetzt mit der Flasche:**
+**Mit der Flasche:**
 
 ![Ein Servo ist mit einer Schraubzwinge am Tisch befestigt. An seinem verlängerten Servohorn hängt eine volle Wasserflasche mit 1,5kg: Loch bei 2cm 3kg·cm, bei 5cm 7,5kg·cm, bei 10cm 15kg·cm](img/de/first-sweep-load.png)
 

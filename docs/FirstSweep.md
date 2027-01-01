@@ -64,7 +64,7 @@ First the servo runs empty, then with a weight.
    catch?
 5. Tap DISARM (switch off).
 
-**Now with the bottle:**
+**With the bottle:**
 
 ![A servo is held to the table with a clamp. A full water bottle of 1.5kg hangs on its extended servo horn: hole at 2cm 3kg·cm, at 5cm 7.5kg·cm, at 10cm 15kg·cm](img/first-sweep-load.png)
 
