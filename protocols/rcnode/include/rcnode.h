@@ -903,6 +903,15 @@ typedef struct {
  * from an older node: clear with board 3 is on or not known.
  */
 #define RCNODE_SRV_PORT_SUP_OFF 0x4000u
+/**
+ * @brief Bit 15 of RCNODE_T_SRV's bytes 18-19: a page behind the frame is unread.
+ *
+ * rcnode_srv_t's unread.  Set until STATUS and POWER were each read since the
+ * IOmcu's last IDENTITY, and again once the IOmcu is lost: RAIL, TRIPPED,
+ * FITTED, PORT_ON, rail_mv or FAULTS read 0 then without being off.  A page
+ * the IOmcu refuses stays unread.  An older node never sets it.
+ */
+#define RCNODE_SRV_PORT_UNREAD  0x8000u
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
  *         it. @{ */
@@ -942,8 +951,9 @@ typedef struct {
  * FITTED and PORT_ON from POWER.  rail_mv and vin_mv: board 4's POWER
  * RAIL_V_MV and VIN_MV; board 3's SUPPLY V_MV and VIN_MV, the PD mini
  * that feeds its rail; 0 unread.  Bits 0 to 8 of bytes 18-19 are PORT_ON,
- * bit 14 is sup_off (RCNODE_SRV_PORT_SUP_OFF); the encoder sends the others
- * as 0 and the decoder drops them.  arm_why: why the last switch to ARMED
+ * bit 14 is sup_off (RCNODE_SRV_PORT_SUP_OFF), bit 15 unread
+ * (RCNODE_SRV_PORT_UNREAD); the encoder sends the others as 0 and the decoder
+ * drops them.  arm_why: why the last switch to ARMED
  * failed, RCNODE_ARMWHY_*, set where the node raises RCNODE_SEV_ARM_FAILED
  * and kept until the node's next ARM attempt (an ARM or RUN request, or a
  * card's hold) or its restart; 0 when none failed.  An older node sends 0 in byte 25.
@@ -967,6 +977,7 @@ typedef struct {
     uint16_t     fitted;  /**< POWER FITTED: bit k, a switch on port k */
     uint16_t     port_on; /**< POWER PORT_ON: bit k, port k on; within RCNODE_SPT_PORTS */
     bool         sup_off; /**< board 3's PD mini is off as read (RCNODE_SRV_PORT_SUP_OFF); false is on or not known */
+    bool         unread;  /**< STATUS or POWER is not read: a 0 here is no off (RCNODE_SRV_PORT_UNREAD) */
     uint16_t     rail_mv; /**< the rail, mV; 0 unread */
     uint16_t     vin_mv;  /**< the input, mV; 0 unread */
     uint8_t      events;  /**< RCNODE_SEV_* since the last frame */

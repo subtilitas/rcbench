@@ -64,7 +64,8 @@ size_t rcnode_enc_srv(const rcnode_srv_t *p, uint8_t *out, size_t cap)
     put16(out + 14, p->tripped);
     put16(out + 16, p->fitted);
     put16(out + 18, (uint16_t)((p->port_on & RCNODE_SPT_PORTS)
-                               | (p->sup_off ? RCNODE_SRV_PORT_SUP_OFF : 0u)));
+                               | (p->sup_off ? RCNODE_SRV_PORT_SUP_OFF : 0u)
+                               | (p->unread ? RCNODE_SRV_PORT_UNREAD : 0u)));
     put16(out + 20, p->rail_mv);
     put16(out + 22, p->vin_mv);
     out[24] = p->events;
@@ -89,6 +90,7 @@ rcnode_err_t rcnode_srv_body(const uint8_t *b, rcnode_srv_t *s)
     const uint16_t ports = get16(b + 18);
     s->port_on = (uint16_t)(ports & RCNODE_SPT_PORTS);
     s->sup_off = (ports & RCNODE_SRV_PORT_SUP_OFF) != 0u;
+    s->unread = (ports & RCNODE_SRV_PORT_UNREAD) != 0u;
     s->rail_mv = get16(b + 20);
     s->vin_mv = get16(b + 22);
     s->events = b[24];

@@ -302,6 +302,7 @@ typedef struct {
                                 from its start to its end, rail on or off */
     bool       sup_off;    /**< node_srv_sup_off(): SUPPLY reads the PD mini's output as off,
                                 or no PD mini is enabled */
+    bool       unread;     /**< node_srv_unread(): STATUS or POWER is not read */
     bool       arm_idle;   /**< the policy's switch is SAFE and no card waits: no ARM under way */
     bool       no_fault;   /**< STATUS FAULTS and POWER TRIPPED read 0 */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL

@@ -356,6 +356,23 @@ static inline node_srv_hb_t node_srv_hb_seen(const node_srv_view_t *v)
 }
 
 /**
+ * @brief Whether STATUS or POWER is not read: the node's pill and
+ *        RCNODE_T_SRV's unread both follow it.
+ *
+ * What the view holds of an unread page is 0 and says nothing.  STATUS counts
+ * as node_srv_hb_seen() has it, POWER alike: read since the last IDENTITY,
+ * not refused with BAD_PAGE, and the IOmcu not lost.
+ * @param v The view; NULL is unread.
+ * @return true while one of the two is not read.
+ */
+static inline bool node_srv_unread(const node_srv_view_t *v)
+{
+    const uint32_t row = 1u << NODE_SRV_ROW_POWER;
+    return node_srv_hb_seen(v) == NODE_SRV_HB_UNKNOWN
+           || (v->read_rows & row) == 0u || (v->absent_rows & row) != 0u;
+}
+
+/**
  * @brief Whether the PD mini behind the IOmcu is off as read: the node's pill
  *        and RCNODE_T_SRV's sup_off both follow it.
  *

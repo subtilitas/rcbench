@@ -133,9 +133,11 @@ file names.
 
 A board 3 servo node says in its frame that its PD mini is read as off
 ([Nodes](Nodes-servo.md)); with one on an older release the band stays at
-SIGNAL AUS. Board 4 has no PD mini. The servo node's screen follows the same
-rule for its own rail and ports (`nss_all_off()`). The Dial knows no supply
-and says SIGNAL AUS. The words change no hold, no STOP and no output.
+SIGNAL AUS. Board 4 has no PD mini. With either board the frame also says when
+STATUS or POWER is not read, and the band stays at SIGNAL AUS meanwhile. The
+servo node's screen follows the same rule for its own rail and ports
+(`nss_all_off()`). The Dial knows no supply and says SIGNAL AUS. The words
+change no hold, no STOP and no output.
 
 `tools/check_literals.py` finds one of the English words in a C literal that
 a screen draws, `tools/check_texts.py` one in a German text or a German page,

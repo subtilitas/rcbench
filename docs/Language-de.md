@@ -139,10 +139,12 @@ Register, die Konsole, die Log-Spalten und die Dateinamen.
 
 Ein Servo Modul mit Board 3 sagt in seinem Frame, dass sein PD mini als aus
 gelesen ist ([Module](Nodes-servo-de.md)); mit einem älteren Stand des Moduls
-bleibt das Statusband bei SIGNAL AUS. Board 4 hat keinen PD mini. Der
-Bildschirm des Servo Moduls folgt derselben Regel für die eigene Schiene
-und die eigenen Ports (`nss_all_off()`). Das Dial kennt keine Versorgung und
-sagt SIGNAL AUS. Die Wörter ändern kein Halten, kein STOP und keinen Ausgang.
+bleibt das Statusband bei SIGNAL AUS. Board 4 hat keinen PD mini. Bei
+beiden Boards sagt der Frame auch, wenn STATUS oder POWER nicht gelesen ist;
+so lange bleibt das Statusband bei SIGNAL AUS. Der Bildschirm des Servo
+Moduls folgt derselben Regel für die eigene Schiene und die eigenen Ports
+(`nss_all_off()`). Das Dial kennt keine Versorgung und sagt SIGNAL AUS. Die
+Wörter ändern kein Halten, kein STOP und keinen Ausgang.
 
 `tools/check_literals.py` findet eines der englischen Wörter in einem
 C-Literal, das ein Bildschirm zeichnet, `tools/check_texts.py` eines in einem

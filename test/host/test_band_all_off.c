@@ -362,8 +362,9 @@ TEST_CASE(a_servo_node_not_known_off_is_not_sicher)
 
 /* Board 3's PD mini, from the bytes of the frame on: a PD mini that never
  * answered sends 0mV as one that is off does, so 0mV alone is no off there.
- * A node older than sup_off leaves bytes 18 and 19 at PORT_ON. */
-TEST_CASE(a_board_3_node_is_sicher_only_with_its_pd_mini_read_off)
+ * With a page unread every 0 of the frame says nothing, on both boards.  A
+ * node older than the two bits leaves bytes 18 and 19 at PORT_ON. */
+TEST_CASE(a_servo_node_is_sicher_only_with_its_zeros_read)
 {
     static srv_node_t c;
     static const struct {
@@ -377,6 +378,8 @@ TEST_CASE(a_board_3_node_is_sicher_only_with_its_pd_mini_read_off)
         { 4u, 0x00u, 0u, RCNODE_SF_IOMCU, true },        /* no PD mini */
         { 4u, 0x00u, 6000u, RCNODE_SF_IOMCU, false },
         { 0u, 0x00u, 0u, RCNODE_SF_IOMCU, false },       /* a board not named */
+        { 3u, 0xC0u, 0u, RCNODE_SF_IOMCU, false },       /* STATUS or POWER unread */
+        { 4u, 0x80u, 0u, RCNODE_SF_IOMCU, false },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         band_supply_in_t in;
@@ -437,7 +440,7 @@ int main(void)
     RUN(a_pd_mini_set_to_off_is_read_once_before_sicher);
     RUN(the_ports_5v_not_known_off_is_not_sicher);
     RUN(a_servo_node_not_known_off_is_not_sicher);
-    RUN(a_board_3_node_is_sicher_only_with_its_pd_mini_read_off);
+    RUN(a_servo_node_is_sicher_only_with_its_zeros_read);
     RUN(a_servo_nodes_first_frames_are_not_sicher);
     return test_summary("band_all_off");
 }

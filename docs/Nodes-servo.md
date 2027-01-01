@@ -483,7 +483,8 @@ beside STATUS every 1000ms:
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED and PORT_ON, bit k port k |
 | PD mini off | bit 14 (0x4000) of bytes 18 and 19, beside PORT_ON: board 3's PD mini is off as read. Clear while it is on, may be on, is held by a port, is being rewired or does not answer, and while SUPPLY is not read or the IOmcu is lost. A node built before this bit never sets it, and board 4 has no PD mini |
-| rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread |
+| unread | bit 15 (0x8000) of bytes 18 and 19, both boards: STATUS or POWER is not read since the last IDENTITY, or the IOmcu is lost. RAIL, faults, tripped, port_on and rail_mv read 0 then without being off. A node built before this bit never sets it |
+| rail_mv, vin_mv | board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV, the PD mini that feeds the rail; 0 unread, and always 0 on board 4 before protocol 4.44 |
 | events | since the last frame: STOP taken, KEEPALIVE lost, link lost, IOmcu lost, ARM failed, ARMED, the ARM card closed without its hold, 0x80 a stall stop taken |
 | arm_why | byte 25: why the last switch to ARMED failed, 0 to 9 (table below); 0 when none failed |
 

@@ -232,6 +232,47 @@ TEST_CASE(board_3_says_its_pd_mini_is_off_only_as_read)
     CHECK(!node_srv_sup_off(NULL));
 }
 
+/* Both boards, in order of time: no page read, one of the two, both, the
+ * IOmcu lost, back with its IDENTITY alone, and both read again. */
+TEST_CASE(the_frame_says_when_status_or_power_is_unread)
+{
+    enum { ST = 1u << NODE_SRV_ROW_STATUS, PW = 1u << NODE_SRV_ROW_POWER };
+    static const struct {
+        uint32_t read, absent; bool linked, lost, want;
+    } k[] = {
+        { 0u, 0u, true, false, true },
+        { ST, 0u, true, false, true },
+        { PW, 0u, true, false, true },
+        { ST | PW, 0u, true, false, false },
+        { ST | PW, 0u, true, true, true },
+        { ST | PW, 0u, false, true, true },
+        { 0u, 0u, true, false, true },
+        { ST | PW, 0u, true, false, false },
+        { ST | PW, PW, true, false, true },     /* refused: BAD_PAGE */
+        { ST | PW, ST, true, false, true },
+    };
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+            node_srv_view_t v;
+            rcnode_srv_t f;
+            rcnode_pkt_t p;
+            uint8_t b[RCNODE_SRV_LEN];
+            view(&v, board);
+            v.read_rows = k[i].read;
+            v.absent_rows = k[i].absent;
+            v.linked = k[i].linked;
+            v.pol.iomcu_lost = k[i].lost;
+            memset(&f, 0, sizeof f);
+            node_srv_frame_fill(&v, 0u, &f);
+            CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+            CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+            CHECK_EQ(p.u.srv.unread, k[i].want);
+            CHECK_EQ(p.u.srv.port_on, k[i].linked ? 0x0003u : 0u);
+        }
+    }
+    CHECK(node_srv_unread(NULL));
+}
+
 TEST_CASE(the_frame_carries_the_policys_arm_why)
 {
     node_srv_view_t v;
@@ -846,6 +887,7 @@ int main(void)
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(board_3_says_its_pd_mini_is_off_only_as_read);
+    RUN(the_frame_says_when_status_or_power_is_unread);
     RUN(the_frame_carries_the_policys_arm_why);
     RUN(the_offs_pressed_here_ride_in_bits_14_and_15);
     RUN(nothing_of_the_iomcu_before_its_identity);

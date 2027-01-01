@@ -218,6 +218,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     const rcnode_hdr_t hdr = out->hdr;
     memset(out, 0, sizeof *out);
     out->hdr = hdr;
+    out->unread = node_srv_unread(v);
     if (v == NULL) {
         return;
     }

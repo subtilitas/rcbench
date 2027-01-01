@@ -276,8 +276,11 @@ types only.
   TRIPPED, FITTED and PORT_ON (bit k port k, 0 to 8; bit 14 of these two
   bytes, `RCNODE_SRV_PORT_SUP_OFF` (0x4000), is board 3's PD mini read as
   off: clear while it is on, may be on, does not answer or is not read, with
-  board 4, which has none, and from an older node; the encoder sends the
-  other bits as 0 and the decoder drops them), the rail and the input in mV
+  board 4, which has none, and from an older node; bit 15,
+  `RCNODE_SRV_PORT_UNREAD` (0x8000), is set until STATUS and POWER were each
+  read since the IOmcu's last IDENTITY and while the IOmcu is lost: their
+  fields read 0 then without being off, and an older node never sets it; the
+  encoder sends the other bits as 0 and the decoder drops them), the rail and the input in mV
   (board 4: POWER RAIL_V_MV and VIN_MV; board 3: SUPPLY V_MV and VIN_MV,
   the PD mini that feeds its rail; 0 unread), the events since the last
   frame (`RCNODE_SEV_*`: STOP taken, KEEPALIVE lost, link lost, IOmcu
