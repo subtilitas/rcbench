@@ -195,8 +195,9 @@ Die SD-Karte (Secure Digital) trägt ein FAT32-, FAT16-, FAT12- oder
 exFAT-Volume (extended FAT). Eine Karte bis 2TB lässt sich daher mit ihrem
 Auslieferungsformat einbinden. Das Panel liest kein NTFS (New Technology File
 System), keine Karte mit GPT (GUID-Partitionstabelle) und kein Volume über
-2TiB, und es formatiert keine Karte ([Bildschirme: Das Format der
-SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)). Eine Karte von einem
+2TiB ([Bildschirme: Das Format der
+SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)). SETUP > SD CARD >
+Karte formatieren formatiert eine solche Karte bis 2TB. Eine Karte von einem
 Prüfstand mit 0.21.0 oder älter enthält Dateien in Ordnern, die das Panel
 nicht liest ([unten](#die-sd-karte-von-0210-und-älter)).
 

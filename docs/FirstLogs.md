@@ -13,7 +13,8 @@ and into which folder.
 
 Nothing is plugged in here. You only need a **microSD card** in the panel. A new
 card works as it comes from the pack, from 4GB to 2TB. A small one is enough: one
-minute of measurement takes less than 0.2MB.
+minute of measurement takes less than 0.2MB. If the panel does not read a card, it can
+format it: [Make the card readable](FirstSetup.md#empty-the-sd-card-or-make-it-readable-sd-card).
 
 ![The back of the panel, the slot TF Card is enlarged](img/first-logs-card.png)
 
@@ -155,6 +156,6 @@ You get it onto the computer as above: tap `screenshots` twice in the left colum
 
 - The list is empty: [A run is not recorded](Problems.md#a-run-is-not-recorded).
 - The panel does not take the card:
-  [Card without FAT32 or exFAT](Problems.md#card-is-not-fat32-or-exfat-format-it-on-a-computer).
+  [Card without FAT32 or exFAT](Problems.md#card-is-not-fat32-or-exfat-setup--sd-card--format-card).
 - The Wi-Fi does not switch on:
   [The buttons on WI-FI are grey](Problems.md#the-buttons-on-wi-fi-are-grey).

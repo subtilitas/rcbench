@@ -187,8 +187,9 @@ release's `SHA256SUMS`.
 The SD (Secure Digital) card holds a FAT32, FAT16, FAT12 or exFAT
 (extended FAT) volume, so a card of up to 2TB mounts in the format it is
 sold in. The panel does not read NTFS (New Technology File System), a card
-with a GPT (GUID partition table) or a volume over 2TiB, and it formats no
-card ([Screens: The SD card's format](Screens-bench.md#the-sd-cards-format)). A
+with a GPT (GUID partition table) or a volume over 2TiB
+([Screens: The SD card's format](Screens-bench.md#the-sd-cards-format)).
+SETUP > SD CARD > Format card formats such a card up to 2TB. A
 card from a bench of 0.21.0 or older holds files in folders the panel does
 not read ([below](#the-sd-card-of-0210-and-older)).
 

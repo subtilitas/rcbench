@@ -4775,7 +4775,7 @@
      ],
      [
       "`The card is not FAT32 or exFAT, nothing written to the servo. Use another card.`",
-      "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer."
+      "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on SETUP > SD CARD. That erases it."
      ],
      [
       "`The card does not read, nothing written to the servo. Insert it again.`",
@@ -4844,7 +4844,7 @@
      ],
      [
       "`Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.`",
-      "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer."
+      "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie auf SETUP > SD CARD. Das löscht sie."
      ],
      [
       "`Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.`",
@@ -9129,8 +9129,8 @@
    "texts": [
     {
      "id": "LOG_CARD_NO_FAT",
-     "en": "Card is not FAT32 or exFAT. Format it on a computer.",
-     "de": "Karte ohne FAT32 oder exFAT. Formatiere sie am Computer."
+     "en": "Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.",
+     "de": "Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren."
     },
     {
      "id": "SPLASH_CARD_NO_FAT",
@@ -9140,31 +9140,31 @@
    ],
    "from": null,
    "to": null,
-   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#card-is-not-fat32-or-exfat-format-it-on-a-computer",
-   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#card-is-not-fat32-or-exfat-format-it-on-a-computer",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#card-is-not-fat32-or-exfat-setup--sd-card--format-card",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#card-is-not-fat32-or-exfat-setup-sd-card-format-card",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#karte-ohne-fat32exfat-setup--sd-card--karte-formatieren",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#karte-ohne-fat32-exfat-setup-sd-card-karte-formatieren",
    "en": {
-    "title": "`Card is not FAT32 or exFAT. Format it on a computer.`",
+    "title": "`Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`",
     "see": "this line on LOGS, or `not FAT32/exFAT` at the start.",
     "why": "the card is formatted with NTFS or another file system, or it has a GPT partition table.",
     "steps": [
      "Copy the files you need from the card. Formatting erases it.",
-     "Format the card on a computer with FAT32 or exFAT and an MBR partition table. The panel formats no card.",
-     "Put the card in and tap RESCAN."
+     "Open SETUP > SD CARD and tap Format card, the last row.",
+     "Hold HOLD 2s TO FORMAT for 2s and wait for `Formatted:`."
     ],
-    "more": "[The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-sd-cards-format)"
+    "more": "[Format card](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-format-card)"
    },
    "de": {
-    "title": "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`",
+    "title": "`Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.`",
     "see": "diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start.",
     "why": "Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert, oder sie hat eine GPT-Partitionstabelle.",
     "steps": [
      "Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren löscht sie.",
-     "Formatiere die Karte am Computer mit FAT32 oder exFAT und einer MBR-Partitionstabelle. Das Panel formatiert keine Karte.",
-     "Stecke die Karte ein und tippe auf AKTUALISIEREN."
+     "Öffne SETUP > SD CARD und tippe auf Karte formatieren, die letzte Zeile.",
+     "Halte 2s HALTEN ZUM FORMATIEREN 2s lang und warte auf `Formatiert:`."
     ],
-    "more": "[Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#das-format-der-sd-karte)"
+    "more": "[Karte formatieren](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-karte-formatieren)"
    }
   },
   {
@@ -9183,8 +9183,8 @@
     },
     {
      "id": "ALERT_CARD_NO_FAT_RUN",
-     "en": "The card is not FAT32 or exFAT: run not recorded. Format it on a computer.",
-     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer."
+     "en": "The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.",
+     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren."
     },
     {
      "id": "ALERT_CARD_UNREADABLE",
@@ -9225,9 +9225,9 @@
       "Insert a card, then hold ARM again."
      ],
      [
-      "`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`",
+      "`The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.`",
       "the card holds no FAT volume, so nothing is mounted",
-      "Format the card on a computer."
+      "Format the card: SETUP > SD CARD > Format card. This erases it."
      ],
      [
       "`The card does not read: this run is not recorded. Insert it again.`",
@@ -9264,9 +9264,9 @@
       "Lege eine Karte ein, dann schalte neu ein."
      ],
      [
-      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`",
+      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.`",
       "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden",
-      "Formatiere die Karte am Computer."
+      "Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie."
      ],
      [
       "`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`",

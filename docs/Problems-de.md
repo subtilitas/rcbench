@@ -1369,7 +1369,7 @@ Problem 62
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
 | `Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.` | Es steckt keine Karte im Schacht. Lege eine Karte ein. |
-| `Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.` | Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer. |
+| `Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.` | Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie auf SETUP > SD CARD. Das löscht sie. |
 | `Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.` | Die Karte lässt sich nicht lesen. Lege sie neu ein. |
 | `Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.` | Die Karte ist voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben. Lösche Dateien auf der Karte. |
 | `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.` | Die Karte schlug beim Schreiben der Datei fehl oder antwortete nicht innerhalb von 5s. Lege sie neu ein. |
@@ -2265,7 +2265,7 @@ Problem 98
 
 ## SD-Karte, Dateien und WLAN
 
-### `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`
+### `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.`
 
 Problem 99
 
@@ -2275,11 +2275,9 @@ Problem 99
 - **Was du tust:**
   1. Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren
      löscht sie.
-  2. Formatiere die Karte am Computer mit FAT32 oder exFAT und einer
-     MBR-Partitionstabelle. Das Panel formatiert keine Karte.
-  3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
-- **Mehr:** [Das Format der
-  SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)
+  2. Öffne SETUP > SD CARD und tippe auf Karte formatieren, die letzte Zeile.
+  3. Halte 2s HALTEN ZUM FORMATIEREN 2s lang und warte auf `Formatiert:`.
+- **Mehr:** [Karte formatieren](Screens-setup-de.md#sd-card-karte-formatieren)
 
 ### Ein Lauf wird nicht aufgezeichnet
 
@@ -2294,7 +2292,7 @@ Problem 100
 | Meldung | Was geschah | Was du tust |
 | --- | --- | --- |
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet | Lege eine Karte ein, dann schalte neu ein. |
-| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte am Computer. |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie. |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden | Lege die Karte neu ein. |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen | Prüfe den Riegel, oder lösche Dateien in FILES. |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf | Nimm eine andere Karte. |

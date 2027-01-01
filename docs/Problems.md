@@ -1281,7 +1281,7 @@ Problem 62
 | Panel text | Meaning and what to do |
 | --- | --- |
 | `No card, nothing written to the servo. Insert a card.` | No card is in the slot. Insert a card. |
-| `The card is not FAT32 or exFAT, nothing written to the servo. Use another card.` | The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer. |
+| `The card is not FAT32 or exFAT, nothing written to the servo. Use another card.` | The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on SETUP > SD CARD. That erases it. |
 | `The card does not read, nothing written to the servo. Insert it again.` | The card cannot be read. Insert it again. |
 | `The card is full, nothing written to the servo. Delete files on it.` | The card is full, or `KST001` to `KST999` are all taken at the backup before a write. Delete files on the card. |
 | `The card did not take the file, nothing written to the servo. Insert it again.` | The card failed the write of the file, or did not answer within 5s. Insert it again. |
@@ -2143,7 +2143,7 @@ Problem 98
 
 ## SD card, files and Wi-Fi
 
-### `Card is not FAT32 or exFAT. Format it on a computer.`
+### `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`
 
 Problem 99
 
@@ -2152,10 +2152,9 @@ Problem 99
   GPT partition table.
 - **What to do:**
   1. Copy the files you need from the card. Formatting erases it.
-  2. Format the card on a computer with FAT32 or exFAT and an MBR partition
-     table. The panel formats no card.
-  3. Put the card in and tap RESCAN.
-- **More:** [The SD card's format](Screens-bench.md#the-sd-cards-format)
+  2. Open SETUP > SD CARD and tap Format card, the last row.
+  3. Hold HOLD 2s TO FORMAT for 2s and wait for `Formatted:`.
+- **More:** [Format card](Screens-setup.md#sd-card-format-card)
 
 ### A run is not recorded
 
@@ -2170,7 +2169,7 @@ Problem 100
 | Message | What happened | What to do |
 | --- | --- | --- |
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened | Insert a card, then hold ARM again. |
-| `The card is not FAT32 or exFAT: run not recorded. Format it on a computer.` | the card holds no FAT volume, so nothing is mounted | Format the card on a computer. |
+| `The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.` | the card holds no FAT volume, so nothing is mounted | Format the card: SETUP > SD CARD > Format card. This erases it. |
 | `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, or it does not mount | Insert the card again. |
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created | Check the lock slider, or delete files in FILES. |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |

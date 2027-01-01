@@ -4605,7 +4605,7 @@ niedrigeren Nummern. Das Band meldet
 `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` oder für
 einen Test `Keine Karte: Der Servotest wird nicht aufgezeichnet. Lege eine ein, dann starte neu.`
 Bei vorhandener, nicht einbindbarer Karte erscheint
-`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie am Computer.` oder
+`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` oder
 `Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.` Ist ein Ordnername
 bereits durch eine Datei belegt oder die Karte voll oder schreibgeschützt,
 erscheint `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.`
@@ -4644,7 +4644,7 @@ Seite. Ohne Karte wechselt die Auswahl ebenso. Das Feld zeigt
 `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` samt
 Erklärung der Registerkarte. Der Tipp sucht wie AKTUALISIEREN erneut nach
 einer Karte. Bei nicht einbindbarer Karte erscheint stattdessen
-`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` oder
+`Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` oder
 `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.`
 ([Das Format der SD-Karte](#das-format-der-sd-karte)).
 
@@ -4833,7 +4833,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 | Meldung | Was passiert ist |
 |---|---|
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
-| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
@@ -4925,9 +4925,12 @@ Nicht unterstützt:
 - NTFS (New Technology File System), ext4, HFS+ und APFS.
 
 Eine Karte mit nicht unterstützter Partitionierung, Volumegröße oder
-Dateisystem wird nicht eingebunden. Das Panel formatiert keine Karten.
+Dateisystem wird nicht eingebunden. [SETUP > SD CARD > Karte
+formatieren](Screens-setup-de.md#sd-card-karte-formatieren) gibt ihr ein
+Format, das das Panel liest.
 
-Verwende zum Formatieren den SD Memory Card Formatter der SD Association.
+Verwende zum Formatieren am Computer den SD Memory Card Formatter der SD
+Association.
 Er verwendet eine MBR-Partitionstabelle, bis 32GB mit FAT32 und ab 64GB
 mit exFAT. Alternativ:
 
@@ -4960,7 +4963,7 @@ Jede Seite, die eine Karte benötigt, zeigt den Zustand des Steckplatzes:
 | Steckplatz | [Splash](Screens-de.md#splash), Zeile SD-Karte | LOGS | Lauf im Band |
 |---|---|---|---|
 | leer | `keine Karte` | `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` |
-| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` |
+| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` |
 | eine Karte, die sich aus anderem Grund nicht einbinden lässt oder trotz Antwort Lesefehler liefert, etwa bei einem Lesefehler oder unvollständigem Kartenstart | `nicht lesbar` | `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` |
 
 Die Panel-Konsole nennt das Ergebnis mit dem zugrunde liegenden
