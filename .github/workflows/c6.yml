@@ -59,7 +59,10 @@ jobs:
           path: firmware/panel/managed_components
           key: managed-components-${{ hashFiles('firmware/panel/dependencies.lock') }}
 
+      # A release built again from a tag before this action has no such file
+      # in its checkout: the build then pulls the image itself, once.
       - uses: ./.github/actions/idf-image
+        if: hashFiles('.github/actions/idf-image/action.yml') != ''
         with:
           version: v6.1
 

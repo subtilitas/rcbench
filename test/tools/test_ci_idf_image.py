@@ -46,7 +46,11 @@ def test_the_image_is_pulled_before_the_first_build(workflow, name, steps):
     uses = [s.get("uses", "") for s in steps]
     first = next(i for i, u in enumerate(uses) if u.startswith(BUILDER))
     assert PULL in uses[:first], f"{workflow}: {name}"
-    pulled = steps[uses.index(PULL)]["with"]["version"]
+    pull = steps[uses.index(PULL)]
+    # release.yml can check out a tag that has no such action.
+    assert pull["if"] == (
+        "hashFiles('.github/actions/idf-image/action.yml') != ''")
+    pulled = pull["with"]["version"]
     built = {s["with"]["esp_idf_version"] for s in steps
              if s.get("uses", "").startswith(BUILDER)}
     assert built == {pulled}, f"{workflow}: {name}"
