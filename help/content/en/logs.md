@@ -6,6 +6,8 @@ order: 50
 
 # Logs
 
+First time here? [Look at saved measurements](https://github.com/subtilitas/rcbench/wiki/FirstLogs) shows every step with pictures.
+
 LOGS lists CSV (comma-separated values) recordings and reports on the panel's SD (Secure Digital) card. It previews the CSV import, plots up to 4 columns, and opens reports in the [Files text viewer](files.md#the-text-viewer). Open it from the LOGS tile on the [menu](overview.md).
 
 The four tabs at the top left select a folder: ROOT for the card root, USER for the User log folder (`USER/LOGS` by default), BENCH for the Auto log folder (`BENCH/LOGS` by default), and PLANES for the planes of the PLANE screen and their batches. WI-FI at the bottom left opens [Wi-Fi](wifi.md). FILES in the strip above the tabs opens [Files](files.md) to copy, move, rename or delete card files.

@@ -2,6 +2,9 @@
 
 <sub>**English** · [Deutsch](Receivers-de.md)</sub>
 
+First time here? [Connect and check a receiver](FirstReceiver.md) shows it with pictures,
+step by step.
+
 ![RECEIVER with 5 numbers: kind of signal, place, PROG 5V ON, LIVE, channels](img/menu-receiver.png)
 
 Does the signal of the transmitter arrive? RECEIVER shows all channels of your

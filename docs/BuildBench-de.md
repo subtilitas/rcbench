@@ -201,7 +201,10 @@ Einzelheiten: [Zum Panel](BuildCarrier-de.md#zum-panel),
    4 Schrauben befestigen, die am PD mini dabei sind.
 4. Unter den Carrier an jede der 6 Stellen eine isolierende Scheibe legen, dann
    mit 6 Schrauben M3x6 festschrauben. Keine längeren nehmen.
-5. Alle Kabel wieder anstecken, wie im Kabelplan.
+5. Alle Kabel wieder anstecken, wie im Kabelplan. Eine microSD-Karte in den
+   Schlitz TF Card auf der Rückseite des Panels stecken
+   ([Bild](FirstLogs-de.md#anschließen)): Im fertigen Gehäuse ist er verdeckt. Die
+   Karte speichert deine Messungen.
 6. ![Das Panel schräg über dem Gehäuse: 1 Schalter ON OFF abschneiden, 2 die lange Seite mit den Flachbandkabeln in die Vertiefung an der Wand mit dem STOP-Taster, 3 die andere Seite absenken und hineindrücken](img/de/build-panel-in.png)
 
    Das Panel einsetzen. Sein kleiner Schalter ON OFF ist seit

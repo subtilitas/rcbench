@@ -15,6 +15,9 @@ history is in git.
   unplugged before the propeller is touched and names two limits of the result.
 - Documentation: the page for the first run of a motor is called [Connect and test a motor](docs/FirstMotor.md). It is ordered
   as connect, set up, example, extensions, and says why an ESC (electronic speed controller) never gets SERVO PWM.
+- Documentation: two new pages for beginners, each step with a picture. [Connect and check a receiver](docs/FirstReceiver.md)
+  takes an S.BUS receiver from its cable to the moving channel. [Look at saved measurements](docs/FirstLogs.md) says what is
+  recorded by itself and where the card goes, reads a curve, and gets files and screenshots onto the computer.
 - Documentation: the page for the first movement of a servo is called [Connect and test a servo](docs/FirstServo.md). It starts
   with what it is for, the picture of the ports and the servo port (J2). Its parts are connect, set up, example, extensions. The picture names the power supply at the USB-C input.
   It says what is saved by itself, what MOVE PIN asks, and that J2 takes up to 4 servos. The [glossary](docs/Glossary.md)

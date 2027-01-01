@@ -3249,7 +3249,8 @@ must be answered first; with the output on the list does not open.
 
 RECEIVER shows what your receiver puts out. When you move a stick on the
 transmitter, the line of its channel moves along here. What you need and how to
-plug it in, step by step: [Receivers](Receivers.md).
+plug it in, step by step: [Connect and check a receiver](FirstReceiver.md). Every
+detail of the signals: [Receivers](Receivers.md).
 
 - **CHANNELS:** all channels at a glance.
 - **RAW DATA:** what exactly arrives on the wire, for finding faults.
@@ -3475,7 +3476,8 @@ channels. [Receiver buses](Receivers.md) describes the states.
 ![LOGS with 5 numbers: folders, recording, OPEN, FILES, OPTIONS](img/menu-logs.png)
 
 LOGS shows what the RCbench has recorded. You see every run as a plot and can
-compare up to 4 runs, for example a servo before and after greasing.
+compare up to 4 runs, for example a servo before and after greasing. First time
+here? [Look at saved measurements](FirstLogs.md) shows every step with pictures.
 
 **What you need:** an SD card (FAT32 or exFAT) in the panel. Every run is then saved
 by itself as a CSV file.

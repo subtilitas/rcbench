@@ -3511,7 +3511,8 @@ eingeschaltetem Ausgang öffnet die Liste nicht.
 
 RECEIVER zeigt, was dein Empfänger ausgibt. Bewegst du am Sender einen Knüppel,
 bewegt sich hier die Linie des Kanals mit. Was du brauchst und wie du ihn
-ansteckst, Schritt für Schritt: [Empfänger](Receivers-de.md).
+ansteckst, Schritt für Schritt: [Empfänger anschließen und prüfen](FirstReceiver-de.md).
+Jede Einzelheit zu den Signalen: [Empfängerbusse](Receivers-de.md).
 
 - **KANÄLE:** alle Kanäle auf einen Blick.
 - **ROHDATEN:** was genau auf dem Kabel ankommt, für die Fehlersuche.
@@ -3756,6 +3757,8 @@ Kanäle sind dann keine gültigen Steuereingaben.
 
 LOGS zeigt, was die RCbench aufgezeichnet hat. Du siehst jeden Lauf als Grafik und
 kannst bis zu 4 Läufe vergleichen, zum Beispiel ein Servo vor und nach dem Fetten.
+Zum ersten Mal hier? [Gespeicherte Messungen ansehen](FirstLogs-de.md) zeigt jeden
+Schritt mit Bildern.
 
 **Das brauchst du:** eine SD-Speicherkarte (FAT32 oder exFAT) im Panel. Dann wird
 jeder Lauf von selbst als CSV-Datei gespeichert.

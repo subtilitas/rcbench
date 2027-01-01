@@ -39,6 +39,7 @@ connectors and supplies.
 | `supply_setup_pictures.py` | the pictures of [Set a voltage and feed a device](../../docs/FirstSupply.md) and [Set up the RCbench](../../docs/FirstSetup.md), drawn the same way |
 | `menu_pictures.py` | the pictures of [Connect and test a motor](../../docs/FirstMotor.md) and at the start of the menu pages, drawn the same way |
 | `first_balance_pictures.py` | the pictures of [Balance a propeller](../../docs/FirstBalance.md), drawn the same way |
+| `menu_first_pictures.py` | the pictures of [Connect and check a receiver](../../docs/FirstReceiver.md) and [Look at saved measurements](../../docs/FirstLogs.md), drawn the same way |
 | `first_servo_pictures.py` | the pictures of [Connect and test a servo](../../docs/FirstServo.md), drawn by `gen_build_pictures.py` on the screens of `docs/img/` that `tools/render_ui.py` writes |
 
 ![The four copper layers](images/copper-layers.png)

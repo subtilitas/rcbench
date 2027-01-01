@@ -937,6 +937,16 @@ SCREENS = {
                                 "dark"),
     "servo-sweep-first-rbmod": ("servo-sweep-first-rbmod.png", "servo",
                                 "dark"),
+    # The page "Connect and check a receiver": RECEIVER before PROG 5V is
+    # switched on.
+    "analyser-first-off-rbmod": ("analyser-first-off-rbmod.png", "analyser",
+                                 "dark"),
+    # The page "Look at saved measurements": a SERVO run that lifts a
+    # weight, with the cursor on its highest current and with both
+    # cursors, and the hotspot before a browser asks for anything.
+    "logs-first-peak": ("logs-first-peak.png", "logs", "dark"),
+    "logs-first-cursors": ("logs-first-cursors.png", "logs", "dark"),
+    "wifi-first": ("wifi-first.png", "wifi", "dark"),
     # The page "Connect and test a motor" and the starts of the pages on
     # ESCs, on the carrier with an ESC on J2-2: MOTOR PWM on OUTPUTS, LIVE
     # before ARM, ARMED, and with a power node's readings; PROGRAM's list,
