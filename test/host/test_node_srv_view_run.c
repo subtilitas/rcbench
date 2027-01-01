@@ -540,7 +540,7 @@ TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
     (void)nss_render(&d, &c, &m, &t);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
 
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < 11; ++i) {
         nss_model_t w = m;
         switch (i) {
         case 0: w.rail = (uint8_t)NSR_ON;             break;
@@ -552,6 +552,7 @@ TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
         case 6: w.data = NSS_DATA_LOST;               break;
         case 7: w.link = NSS_LINK_PANEL_LOST;         break;
         case 8: w.port_held = true;                   break;
+        case 9: w.sup_off = false;                    break;
         default: w.link = NSS_LINK_STOP;              break;
         }
         CHECK(!nss_all_off(&w));
@@ -634,6 +635,37 @@ TEST_CASE(a_programmer_on_a_port_is_not_sicher)
     }
 }
 
+/* The PD mini with the rail off: on counts whoever switched it on, and an
+ * enabled module that is silent or may be on is not off. */
+TEST_CASE(the_pd_mini_on_or_not_known_is_not_sicher)
+{
+    static node_srv_view_t v;
+    static const struct { uint16_t en, out, flags; int word; } k[] = {
+        { 1u, 0u, LINK_SP_ONLINE, NSS_T_SAFE },
+        { 1u, 1u, LINK_SP_ONLINE | LINK_SP_ON | LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 1u, 0u, LINK_SP_ONLINE | LINK_SP_ON, NSS_T_SIGNAL_OFF },
+        { 1u, 1u, LINK_SP_ONLINE, NSS_T_SIGNAL_OFF },   /* asked, not on yet */
+        { 1u, 0u, LINK_SP_ONLINE | LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 1u, 0u, 0u, NSS_T_SIGNAL_OFF },               /* silent */
+        { 0u, 0u, 0u, NSS_T_SAFE },                     /* none enabled */
+        { 0u, 0u, LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        for (int mine = 0; mine < 2; ++mine) {
+            board3(&v, 2u);
+            v.power[LINK_PW_PORT_ON] = 0u;
+            v.supply[LINK_SP_ENABLE] = k[i].en;
+            v.supply[LINK_SP_OUTPUT] = k[i].out;
+            v.supply[LINK_SP_FLAGS] = k[i].flags;
+            v.pw_sup_mine = mine != 0;
+            CHECK_EQ(pill_built(&v), k[i].word);
+        }
+    }
+    v.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_SUPPLY);        /* never read */
+    CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+}
+
 /* German words are longer: no text pushes a sign of the overview out of its
  * line, in either language, with the longest name, reason and voltage. */
 TEST_CASE(every_sign_of_the_overview_stands_whole_in_both_languages)
@@ -683,6 +715,7 @@ int main(void)
     RUN(the_german_pill_says_sicher_only_with_rail_and_ports_off);
     RUN(board_3_reads_its_ports_off_with_the_rail_off);
     RUN(a_programmer_on_a_port_is_not_sicher);
+    RUN(the_pd_mini_on_or_not_known_is_not_sicher);
     RUN(every_sign_of_the_overview_stands_whole_in_both_languages);
     RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);
