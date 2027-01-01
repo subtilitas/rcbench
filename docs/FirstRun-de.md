@@ -27,6 +27,11 @@ Auf SUPPLY und BALANCE steht SIMULIERT. Auch das ist normal: SUPPLY ist das
 einstellbare Netzteil, das du beim ersten Servo freigibst. BALANCE braucht ein
 Zusatzgerät.
 
+Der Plan der Startseite zeigt, welche Kachel wofür ist. Die Kacheln heißen auf
+Englisch genauso:
+
+![Der Plan der Startseite mit den 7 Kacheln MOTOR & ESC, SERVO, SUPPLY, LOGS, RECEIVER, BALANCE und SETUP. Neben jeder steht, wofür sie ist und welche Seiten darin sind. Vorher einmal: SETUP, OUTPUTS, dort steht für MOTOR & ESC und SERVO, was an J2 steckt](img/de/menu-plan-start.png)
+
 ## Das Panel auf Deutsch stellen
 
 ![Der Weg in 4 Schritten: SETUP auf der Startseite, PANEL, in der Zeile Language der Pfeil rechts, SAVE](img/de/start-language.png)

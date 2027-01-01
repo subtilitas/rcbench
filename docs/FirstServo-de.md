@@ -9,6 +9,12 @@ Ports: J1 und J2.
 
 ![Die geschlossene RCbench von vorn, links der Eingang USB-C für das Steckernetzteil. Rechts die Ports für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
+So findest du dich auf dem Panel bei SERVO zurecht. Was im grünen Rahmen
+steht, machst du einmal vorher, Schritt für Schritt unter
+[Einstellen](#einstellen). Dann fängst du mit LIVE an:
+
+![Der Plan von SERVO. Vorher einmal, für den Servo-Port (J2): SUPPLY, OPTIONEN, PD mini EIN, SPEICHERN; dann SETUP, OUTPUTS, SERVO PWM, J2-1. Danach geht es von der Startseite zu SERVO und dort zu den Seiten. Zum Anfangen: LIVE, SWEEP. Prüfen und messen: TEST, LIMIT RUN. Servo einstellen: MODELL, KST, HITEC. Mit Zusatzgerät: RUDER, RUDER AUTO, SERVO MODUL. Dazu die Taste OPTIONEN. Neben jeder Seite steht, wofür sie ist und wo das Servo steckt](img/de/menu-plan-servo.png)
+
 Los geht es mit Port 2, dem **Servo-Port (J2)**: Er ist zum Bewegen und Prüfen
 da und von vorn gesehen der linke. Der Programmierport (J1) rechts daneben bleibt
 frei.

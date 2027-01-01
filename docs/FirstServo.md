@@ -8,6 +8,12 @@ too. There are two ports to plug it in: J1 and J2.
 
 ![The closed RCbench from the front, on the left the USB-C input for the charger. On the right the ports for servos: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
+This is how you find your way around SERVO on the panel. You do what stands in the
+green frame once before, step by step under [Set up](#set-up). Then you begin with
+LIVE:
+
+![The plan of SERVO. Once before, for the servo port (J2): SUPPLY, OPTIONS, PD mini ON, SAVE; then SETUP, OUTPUTS, SERVO PWM, J2-1. After that it goes from the start page to SERVO and there to the pages. To begin with: LIVE, SWEEP. Test and measure: TEST, LIMIT RUN. Set up a servo: PLANE, KST, HITEC. With an extra device: RUDDER, RUDDER AUTO, SERVO NODE. Then the button OPTIONS. Beside each page stands what it is for and where the servo goes](img/menu-plan-servo.png)
+
 It starts with port 2, the **servo port (J2)**: it is there to move and test
 servos and is the left one, seen from the front. The programming port (J1) on its
 right stays free.

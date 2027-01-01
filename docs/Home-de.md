@@ -42,6 +42,10 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
   in einem Satz.
 - **Sofort alles aus?** Drücke [STOP](Stop-de.md).
 
+**Was ist wo auf dem Panel?** Der Plan der Startseite:
+
+![Der Plan der Startseite mit den 7 Kacheln MOTOR & ESC, SERVO, SUPPLY, LOGS, RECEIVER, BALANCE und SETUP. Neben jeder steht, wofür sie ist und welche Seiten darin sind. Vorher einmal: SETUP, OUTPUTS, dort steht für MOTOR & ESC und SERVO, was an J2 steckt](img/de/menu-plan-start.png)
+
 ## Extras
 
 Zusatzgeräte. Am Anfang brauchst du keins davon.

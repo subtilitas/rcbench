@@ -74,6 +74,11 @@ zweimal nach:
 
 ![Die Seite SERVO mit allen Kacheln](img/de/servo-hub-rbmod.png)
 
+Der Plan sagt, womit du anfängst und wo das Servo jeweils steckt. Der grüne Rahmen
+gilt für den Servo-Port (J2); der Programmierport (J1) braucht ihn nicht:
+
+![Der Plan von SERVO. Vorher einmal, für den Servo-Port (J2): SUPPLY, OPTIONEN, PD mini EIN, SPEICHERN; dann SETUP, OUTPUTS, SERVO PWM, J2-1. Danach geht es von der Startseite zu SERVO und dort zu den Seiten. Zum Anfangen: LIVE, SWEEP. Prüfen und messen: TEST, LIMIT RUN. Servo einstellen: MODELL, KST, HITEC. Mit Zusatzgerät: RUDER, RUDER AUTO, SERVO MODUL. Dazu die Taste OPTIONEN. Neben jeder Seite steht, wofür sie ist und wo das Servo steckt](img/de/menu-plan-servo.png)
+
 | Bild | Das machst du dort |
 | --- | --- |
 | ![LIVE mit gezeichnetem Servo, Strom und Spannung](img/de/servo-first-armed-rbmod.png) | **LIVE**: Servo manuell über das Panel bewegen und dabei Strom, Spannung und Steuersignal sehen. Anschluss: Servo-Port. [Servo anschließen und testen](FirstServo-de.md) |

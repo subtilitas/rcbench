@@ -69,6 +69,11 @@ Modern HV servos need 7.4V or 8.4V, for example. The panel asks twice for that:
 
 ![The SERVO page with all its tiles](img/servo-hub-rbmod.png)
 
+The plan says what to begin with and where the servo goes each time. The green
+frame is for the servo port (J2); the programming port (J1) does not need it:
+
+![The plan of SERVO. Once before, for the servo port (J2): SUPPLY, OPTIONS, PD mini ON, SAVE; then SETUP, OUTPUTS, SERVO PWM, J2-1. After that it goes from the start page to SERVO and there to the pages. To begin with: LIVE, SWEEP. Test and measure: TEST, LIMIT RUN. Set up a servo: PLANE, KST, HITEC. With an extra device: RUDDER, RUDDER AUTO, SERVO NODE. Then the button OPTIONS. Beside each page stands what it is for and where the servo goes](img/menu-plan-servo.png)
+
 | Picture | What you do there |
 | --- | --- |
 | ![LIVE with the drawn servo, current and voltage](img/servo-first-armed-rbmod.png) | **LIVE**: move a servo by hand from the panel and see its current, voltage and control signal. Connector: servo port. [Connect and test a servo](FirstServo.md) |

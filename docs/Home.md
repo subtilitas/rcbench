@@ -37,6 +37,10 @@ Start at the top. Every page begins with a picture.
   sentence.
 - **Everything off at once?** Press [STOP](Stop.md).
 
+**What is where on the panel?** The plan of the start page:
+
+![The plan of the start page with its 7 tiles MOTOR & ESC, SERVO, SUPPLY, LOGS, RECEIVER, BALANCE and SETUP. Beside each stands what it is for and which pages are in it. Once before: SETUP, OUTPUTS, which says for MOTOR & ESC and SERVO what is in J2](img/menu-plan-start.png)
+
 ## Extras
 
 Add-on devices. You need none of them at the start.

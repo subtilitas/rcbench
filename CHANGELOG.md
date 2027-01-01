@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: two plans of the menus, in English and German. One shows the start page with its 7 tiles, what each is for
+  and the pages in it. The other shows the pages of [SERVO](docs/FirstServo.md) in the order a beginner needs them, each
+  with the port its servo goes into, and what the servo port (J2) needs once before: PD mini ON and SERVO PWM on OUTPUTS.
+  `hardware/carrier/menu_plan_pictures.py` draws them.
 - Documentation: two pages for beginners, in English and German. [Set a voltage and feed a device](docs/FirstSupply.md) feeds a
   servo with 5.0V from SUPPLY, reads its current and names what the XT60 socket is for.
   [Set up the RCbench](docs/FirstSetup.md) says what each tile of SETUP is for and which ones save by themselves.

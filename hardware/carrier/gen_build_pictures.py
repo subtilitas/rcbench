@@ -18,8 +18,9 @@ docs/FirstBalance.md in first_balance_pictures.py, those of
 docs/FirstMotor.md and of the menu pages in menu_pictures.py, those of
 docs/FirstSupply.md and docs/FirstSetup.md in supply_setup_pictures.py, those
 of docs/FirstLogs.md and docs/FirstReceiver.md in menu_first_pictures.py, those
-of docs/Home.md and docs/FirstRun.md in start_pictures.py.  All show screens
-of docs/img, so tools/render_ui.py runs first when a screen changes.
+of docs/Home.md and docs/FirstRun.md in start_pictures.py.  They show screens
+of docs/img, so tools/render_ui.py runs first when a screen changes.  The
+plans of the menus are in menu_plan_pictures.py and show no screen.
 A text that does not fit its box or column ends the run with an error.
 
 SPDX-License-Identifier: MIT
@@ -37,6 +38,7 @@ import first_servo_pictures
 import gen_pad_maps as maps
 import menu_first_pictures
 import menu_pictures
+import menu_plan_pictures
 import start_pictures
 import supply_setup_pictures
 from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
@@ -1068,7 +1070,7 @@ PICTURES = {
     **first_servo_pictures.PICTURES, **menu_pictures.PICTURES,
     **start_pictures.PICTURES, **supply_setup_pictures.PICTURES,
     **first_balance_pictures.PICTURES,
-    **menu_first_pictures.PICTURES,
+    **menu_first_pictures.PICTURES, **menu_plan_pictures.PICTURES,
 }
 
 
