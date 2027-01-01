@@ -158,7 +158,7 @@ Der Zustandschip nennt die Ausgänge, die angesteuert werden:
 | Chip | Angesteuerte Ausgänge |
 | --- | --- |
 | SICHER | keine: Pulse, jede Versorgung und das Servo Modul sind als aus gelesen, die Verbindung steht, kein Fehler steht an und kein Programmierport ist belegt. Ein direkt angesteckter Akku, ein Netzteil, das unter SUPPLY > OPTIONEN auf AUS steht, oder ein Servo Modul, das in SETUP auf AUS steht, kann trotzdem an sein |
-| SIGNAL AUS | keine; aber eine Versorgung ist an oder antwortet nicht, die Verbindung fehlt oder ein Fehler steht an |
+| SIGNAL AUS | keine; aber eine Versorgung oder das Servo Modul ist an oder antwortet nicht, die Verbindung fehlt, ein Port ist belegt, oder ein Fehler oder STOP steht an, auch am Servo Modul (`PANEL WEG`, `STOP`) |
 | PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4, auf dem rbmod-Carrier nach seinem Steckplatz, `PROG J1-4`, oder nach seinem GPIO, `PROG GPIO 0`, solange die Version des Carriers nicht ausgelesen ist; `PROG BELEGT`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und das Einschalten ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
 | BEWEGUNG (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während SERVO AUS ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | MOTOR EIN | die Gas-Ausgänge, durch MOTOR EIN auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |

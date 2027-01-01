@@ -89,7 +89,10 @@ void band_supply_main(const supply_link_t *l, bool enabled,
     } else {
         band_supply_from_model(m, link_up, in);
         /* A PD mini set to OFF is the page's to tell: until its first read
-         * of this link a module left on is not ruled out. */
+         * of this link a module left on is not ruled out.  An IOmcu older
+         * than protocol 4.3 has no SUPPLY page and the logic analyser image
+         * is not asked for it: no read comes, and the German band stays at
+         * SIGNAL AUS. */
         in->off_known = in->off_known
                         && (!link_up || (l != NULL && l->read_any));
     }
