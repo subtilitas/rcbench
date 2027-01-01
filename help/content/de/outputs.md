@@ -91,7 +91,7 @@ Die Protokollauswahl schreibt nichts. Sie hebt die zugehörigen Pins hervor und 
 
 ## Leerlaufpuls und Vollgaspuls
 
-Ein MOTOR-PWM-Kanal bildet 0% Gas auf Leerlaufpuls und 100% auf Vollgaspuls ab, mit den Vorgaben 1000us und 2000us. Beide stehen unter [MOTOR & ESC, OPTIONEN](motor-settings.md): Leerlaufpuls von 800 bis 1600us, Vollgaspuls von 1400 bis 2400us, jeweils in Schritten von 10us. SERVO PWM verwendet weiterhin 1000 bis 2000us oder den von SERVO gesendeten Bereich. Änderungen erreichen den IOmcu bei SAFE 300ms nach der letzten Eingabe. Liegt Leerlaufpuls nicht mindestens 100us unter Vollgaspuls, wird nichts gesendet. Das Band zeigt `Nicht gesendet: Leerlaufpuls weniger als 100us unter Vollgaspuls. Senke Leerlaufpuls.`.
+Ein MOTOR-PWM-Kanal bildet 0% Gas auf Leerlaufpuls und 100% auf Vollgaspuls ab, mit den Vorgaben 1000us und 2000us. Beide stehen unter [MOTOR & ESC, OPTIONEN](motor-settings.md): Leerlaufpuls von 800 bis 1600us, Vollgaspuls von 1400 bis 2400us, jeweils in Schritten von 10us. SERVO PWM verwendet weiterhin 1000 bis 2000us oder den von SERVO gesendeten Bereich. Änderungen erreichen den IOmcu bei SERVO und MOTOR AUS 300ms nach der letzten Eingabe. Liegt Leerlaufpuls nicht mindestens 100us unter Vollgaspuls, wird nichts gesendet. Das Band zeigt `Nicht gesendet: Leerlaufpuls weniger als 100us unter Vollgaspuls. Senke Leerlaufpuls.`.
 
 Ein am Sender kalibrierter ESC verwendet dessen kürzesten Puls als Nullgas. Stelle Leerlaufpuls höchstens auf diesen Wert und Vollgaspuls mindestens auf den längsten Puls. Für einen Sender mit 985 bis 2012us sind das beispielsweise 980us und 2020us.
 
@@ -147,7 +147,7 @@ Ein Tipp auf eine Taste, die ein anderes Protokoll hält, fragt, ob der Pin zum 
 | die Frage | `GPIO 7 AUS DSHOT600 ENTFERNEN UND SERVO PWM ZUWEISEN?` |
 | was der Halter behält | `DSHOT600 BEHÄLT 1 PIN.`, `... BEHÄLT KEINEN PIN.` |
 | die neue Rolle des Kanals, wenn sie wechselt | `CH4 WIRD ZUM SERVOKANAL: IN RUHE MITTE.` |
-| die Leitung, in Bernstein | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.` |
+| die Leitung, in Bernstein | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN EINSCHALTEN SERVO PWM.` |
 
 1. Tippe auf PIN VERSCHIEBEN. Ein Tipp genügt: das Verschieben schaltet nichts ein.
 2. Die Zuordnung wird einmal geschrieben, mit dem verschobenen Pin. [LETZTER SCHREIBVORGANG](#letzter-schreibvorgang) zeigt das Ergebnis.
@@ -157,7 +157,7 @@ ABBRECHEN, das Home-Feld oder ein Druck irgendwo neben der Karte schließt sie u
 
 ![Der letzte Pin von SERVO PWM unter DSHOT600 BIDIR](view:outputs-take-last)
 
-Das Verschieben wird im Ruhezustand geschrieben. An einer ARMED-Bank lehnt der IOmcu es ab: LETZTER SCHREIBVORGANG zeigt `ABGELEHNT`, und der Pin bleibt bei seinem Halter. Ab dem nächsten ARM bekommt die Leitung am Pin das neue Signal: ein dort gelassener ESC bekommt beim ARM auf SERVO die 1500us-Mitte von SERVO PWM. Was ein ESC mit diesem Puls beim ARM macht, ist nicht gemessen; stecke die Leitung deshalb um, wie die Zeile in Bernstein sagt.
+Das Verschieben wird im Ruhezustand geschrieben. Solange SERVO oder MOTOR EIN ist, lehnt der IOmcu es ab: LETZTER SCHREIBVORGANG zeigt `ABGELEHNT`, und der Pin bleibt bei seinem Halter. Ab dem nächsten Einschalten bekommt die Leitung am Pin das neue Signal: ein dort gelassener ESC bekommt bei SERVO EIN die 1500us-Mitte von SERVO PWM. Was ein ESC mit diesem Puls beim Einschalten macht, ist nicht gemessen; stecke die Leitung deshalb um, wie die Zeile in Bernstein sagt.
 
 Ein Tipp, der nichts fragt, nennt stattdessen den Grund unter der Anzahl: der Pin eines Programmierports, gesetzt in dessen Eintrag; ein Pin von SENSORS oder des PD mini, gesetzt auf dieser Seite; AUS gewählt; ein volles Protokoll; eine PWM-Regel, die das Verschieben bricht.
 
@@ -176,7 +176,7 @@ Die offene Protokollliste enthält eine weitere, letzte Spalte mit einem PROG-PO
 | Zeile | Anzeige und Wirkung |
 |---|---|
 | PIN | `PIN GPIO 13` mit Pad, `PIN WÄHLEN`, `GPIO 14 BELEGT: WÄHLE NEU` oder `KEIN PIN BEKANNT`. Eine freie Taste fordert den Pin beim IOmcu an; die hervorgehobene Port-Taste fordert dessen Freigabe an. |
-| FUNKTION | Signal außerhalb einer Programmiersitzung. Ein Tipp öffnet die Auswahl. SERVO PWM gibt Servopulse an einem PWM-Pin aus. KEINE setzt einen beliebigen freien Pin als Eingang mit Pull-down. DSHOT150, DSHOT300 und DSHOT600 ab IOmcu 0.22.0 senden Gas von MOTOR & ESC: alle 1ms ein Frame bei ARMED für Gas, an einem beliebigen freien Pin. |
+| FUNKTION | Signal außerhalb einer Programmiersitzung. Ein Tipp öffnet die Auswahl. SERVO PWM gibt Servopulse an einem PWM-Pin aus. KEINE setzt einen beliebigen freien Pin als Eingang mit Pull-down. DSHOT150, DSHOT300 und DSHOT600 ab IOmcu 0.22.0 senden Gas von MOTOR & ESC: alle 1ms ein Frame bei MOTOR EIN, an einem beliebigen freien Pin. |
 | ÜBERWACHT VON | INA3221-Kanal aus SETUP > SENSORS, etwa `ÜBERWACHT VON INA3221 0x41 CH2`, oder `VON KEINEM STROMKANAL ÜBERWACHT`. |
 | SERVO-TESTER | OUTPUTS oder PORT n, am rbmod-Carrier J2 oder J1-n, als Ziel von [SERVO](servo.md). Die Taste PORT auf SERVO setzt denselben Wert. |
 | PORT-PWM | EIN oder AUS für den Puls am Testerziel-Port. EIN nimmt ein Tippen; AUS wirkt beim Aufsetzen. |
@@ -190,16 +190,16 @@ Der IOmcu speichert Pin und Funktion jedes Ports zusammen mit den Ausgangszuordn
 | `GPIO 5: TEILT PWM-SLICE MIT AUSGANG GPIO 4` | eine Taste getippt auf dem PWM-Slice eines zugeordneten PWM-Ausgangs, bei einem SERVO-PWM-Port; die Taste ist grau |
 | `GPIO 28: GLEICHER PWM-KANAL WIE GPIO 12` | eine Taste getippt auf dem Compare-Register eines anderen SERVO-PWM-Ports; die Taste ist grau |
 | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | die [Servoprogrammierung](servo-programmer.md) hat einen Port |
-| `WARTET: AUF SAFE, TEST, SWEEP UND PROGRAMMIERUNG BEENDEN` | eine Anfrage für diesen Port wartet auf einen Prüfstand in Ruhe |
+| `WARTET: SCHALTE AUS, BEENDE TEST, SWEEP UND PROGRAMMIERUNG` | eine Anfrage für diesen Port wartet auf einen Prüfstand in Ruhe |
 | `DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS` | der IOmcu hat die letzte Anfrage abgelehnt oder nicht beantwortet |
 | `IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL` | die Verbindung brach ab, bevor die Anfrage geschrieben war |
 | `PORTS NOCH NICHT AUSGELESEN: WARTE KURZ` | die Ports des IOmcu seit dem Linkaufbau nicht gelesen |
-| `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | der Prüfstand ist ARMED, oder ein Sweep oder ein Test läuft; PORT-PWM geht trotzdem aus |
+| `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` | SERVO oder MOTOR ist EIN, oder ein Sweep oder ein Test läuft; PORT-PWM geht trotzdem aus |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Tester steuert einen anderen Port |
 | `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM` | der Port ist KEINE oder DShot |
 | `NUR SERVO PWM: AKTUALISIERE DEN IOMCU (0.22.0) FÜR MEHR` | der IOmcu hat keine FUNKTION |
 | `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | PORT-PWM auf einem Port, der nicht das Ziel des Testers ist |
-| `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN` | der rbmod-Carrier, PORT-PWM ein und PROG 5V aus: der Puls wartet auf PROG 5V, das ARM auf SERVO einschaltet |
+| `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN` | der rbmod-Carrier, PORT-PWM ein und PROG 5V aus: der Puls wartet auf PROG 5V, das SERVO EIN mit einschaltet |
 
 Das Öffnen eines Port-Eintrags schreibt nichts und zeigt LETZTER SCHREIBVORGANG nicht. Die beiden Tester-Einstellungen bleiben im Panel gespeichert und werden bei ruhendem Prüfstand an den IOmcu gesendet. Bei mehreren Ports heißen die Einträge `PROG-PORT 1` bis `PROG-PORT 4`.
 
@@ -238,13 +238,13 @@ J2-3 und J2-4 teilen sich einen PWM-Slice und damit eine Pulsrate. SERVO PWM und
 
 ![J2-3 unter DSHOT300 angetippt](view:outputs-rbmod-take)
 
-Ein Tipp auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem Verschieben, wie auf der Platine. Die Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN ARM DSHOT300.`
+Ein Tipp auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem Verschieben, wie auf der Platine. Die Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN EINSCHALTEN DSHOT300.`
 
 ![PROG-PORT 1 auf dem Carrier](view:outputs-rbmod-port)
 
 Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` nennen ihren Pin, etwa `J1-4 AUF GPIO 0`. PIN und FUNKTION lassen sich nicht direkt ändern. FUNKTION zeigt SERVO PWM, wenn der Port den Tester bedient, sonst PROGRAMMIERUNG.
 
-Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl fordert die Servopulsfunktion an. Ein PWM-Ausgang auf demselben Slice sperrt die Wahl. PORT-PWM EIN wird auch bei ausgeschaltetem PROG 5V angenommen; der Puls startet, sobald PROG 5V EIN zeigt. ARM auf LIVE, SWEEP und RUDER von SERVO schaltet PROG 5V und PORT-PWM selbst ein. Das Verlassen von SERVO schaltet ein dort eingeschaltetes PROG 5V aus. Ältere Protokolle blenden die Testerzeilen aus und zeigen `PIN FEST. AKTUALISIERE DEN IOMCU (4.48) FÜR DEN TESTER`.
+Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl fordert die Servopulsfunktion an. Ein PWM-Ausgang auf demselben Slice sperrt die Wahl. PORT-PWM EIN wird auch bei ausgeschaltetem PROG 5V angenommen; der Puls startet, sobald PROG 5V EIN zeigt. SERVO EIN auf LIVE, SWEEP und RUDER schaltet PROG 5V und PORT-PWM selbst ein. Das Verlassen von SERVO schaltet ein dort eingeschaltetes PROG 5V aus. Ältere Protokolle blenden die Testerzeilen aus und zeigen `PIN FEST. AKTUALISIERE DEN IOMCU (4.48) FÜR DEN TESTER`.
 
 ## Die Übersicht: AUS
 
@@ -263,13 +263,13 @@ Pin-Änderungen werden sofort geschrieben. LETZTER SCHREIBVORGANG steht neben de
 | `NOCH KEINER` | seit dem Start des Panels nichts geschrieben |
 | `GESCHRIEBEN` | der IOmcu hat das Schreiben bestätigt |
 | `KEINE VERBINDUNG` | ein Austausch bekam binnen 1000ms keine Antwort, oder die Verbindung ist unterbrochen |
-| `ABGELEHNT` | der IOmcu hat abgelehnt: ein Pin, den er nicht zuordnen kann, eine Änderung bei ARMED oder eine Pulsrate, die er nicht zurücksetzen konnte |
+| `ABGELEHNT` | der IOmcu hat abgelehnt: ein Pin, den er nicht zuordnen kann, eine Änderung bei SERVO oder MOTOR EIN oder eine Pulsrate, die er nicht zurücksetzen konnte |
 
 Ein IOmcu mit Link-Protokoll 4.38 oder neuer nennt die Ursache eines abgelehnten Schreibens. Die Zeile unter dem Protokoll zeigt sie, solange LETZTER SCHREIBVORGANG `ABGELEHNT` zeigt und dort keine andere Zeile steht:
 
 | Zeile | Ursache |
 |---|---|
-| `KEIN PINWECHSEL BEI ARMED: ERST DISARM` | eine Rolle, ein Throttle-Kanal oder ein Slot ändert sich bei ARMED |
+| `KEIN PINWECHSEL BEI SERVO/MOTOR EIN: SCHALTE AUS` | eine Rolle, ein Throttle-Kanal oder ein Slot ändert sich bei SERVO oder MOTOR EIN |
 | `KEIN PLATZ FÜR NOCH EIN PROTOKOLL: SCHALTE EINS AUS` | der IOmcu hat für einen Ausgang keine freie PIO-State-Machine, keinen PIO-Instruktionsspeicher oder keinen PWM-Slice, oder der Pin hat den Treiber abgewiesen |
 | `DER PD MINI BRAUCHT PLATZ: SCHALTE EIN PROTOKOLL AUS` | die Ausgänge würden den PIO-Block belegen, auf den der UART des PD mini wartet |
 | `EIN PROG-PORT NUTZT DEN PIN: WÄHLE EINEN ANDEREN` | ein Programmierport hält den Pin, dessen Kanal oder dessen PWM-Slice |
@@ -291,7 +291,7 @@ Der IOmcu enthält eine Zeichnung seiner Platine mit Umriss, Bauteilen und Pads 
 
 Ohne Zeichnung oder während der Übertragung werden Umriss und Pads aus der Formbeschreibung dargestellt. Die Tasten bleiben an denselben Stellen. Fehlt auch die Formbeschreibung, zeigt OUTPUTS [die Rasteransicht](#die-rasteransicht).
 
-Die RP2350-CAN-Zeichnung umfasst 1.560 Bytes und wird in 26 Blöcken zu 62 Bytes übertragen. Die Dauer wurde nicht gemessen. Das Speichern im Flash wartet auf SAFE und einen ausgeschalteten Netzteilausgang.
+Die RP2350-CAN-Zeichnung umfasst 1.560 Bytes und wird in 26 Blöcken zu 62 Bytes übertragen. Die Dauer wurde nicht gemessen. Das Speichern im Flash wartet, bis SERVO, MOTOR und der Netzteilausgang aus sind.
 
 ## Eine Bindung, die nicht bestätigt ist
 
@@ -305,7 +305,7 @@ Enthalten ausgelesene Pages eine ungültige Zuordnung, etwa denselben Pin in zwe
 
 ## Der IOmcu behält die Bindung
 
-Der IOmcu speichert die Zuordnung in seinem eigenen Flash und stellt sie beim Start wieder her. Das Panel speichert sie nicht. Wiederhergestellte Zuordnungen belegen ihre Pins und halten sie bis ARMED im Ruhezustand. Bei Stromausfall während des Speicherns bleibt die vorherige Zuordnung erhalten.
+Der IOmcu speichert die Zuordnung in seinem eigenen Flash und stellt sie beim Start wieder her. Das Panel speichert sie nicht. Wiederhergestellte Zuordnungen belegen ihre Pins und halten sie bis zum Einschalten im Ruhezustand. Bei Stromausfall während des Speicherns bleibt die vorherige Zuordnung erhalten.
 
 ## Verwandte Seiten
 

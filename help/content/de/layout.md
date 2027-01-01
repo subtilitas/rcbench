@@ -37,13 +37,13 @@ Unter den Karten steht die untere Wand maßstäblich, 4mm bis 23mm hinter dem Gl
 
 CARRIER sagt, welche Version der Platine das ist: V1 ist Rev 1, V2 ist Rev 2. Der IOmcu speichert sie, und bis du V1 wählst, gilt V2. `J1-1 PROG-PORT` ist bei beiden J1 Position 1, überall, wo ein Port genannt wird. Solange der IOmcu seine Version nicht genannt hat, heißt ein Port von J1 stattdessen nach seinem GPIO, `GPIO 15 PROG-PORT 4`. Hat ein Servo an J1 Spannung und bekommt keinen Puls, prüfe zuerst diese Wahl.
 
-1. Stelle den Prüfstand auf SAFE und schalte den PD mini und PROG 5V aus.
+1. Schalte SERVO, MOTOR, den PD mini und PROG 5V aus. Oben steht dann SICHER.
 2. Tippe auf V1 oder V2. Die Zeile daneben zeigt `WIRD IN DEN IOMCU GESCHRIEBEN`, bis die Version aus dem IOmcu ausgelesen ist.
 3. Wähle den Port der Position deines Servos erneut.
 
 Schritt 3 ist nötig, weil die Leitungen mit der Wahl nicht wandern: Ein vorher gewählter Port behält seinen GPIO und zeigt seine neue Position. Von V2 nach V1 werden J1-1, 2, 3, 4 zu J1-4, 1, 2, 3. Die Messzuordnungen auf SENSORS und der Port von RECEIVER folgen ebenso; die Ports eines Flugzeugs behalten ihre Nummern.
 
-Solange die Wahl grau ist, nennt ein Tipp den Grund: Der Prüfstand ist nicht SAFE oder eine Versorgung ist an, der IOmcu ist älter als Protokoll 4.61, oder er antwortet nicht. Eine gedimmt gezeichnete Version ist nicht aus dem IOmcu ausgelesen; die Zeile daneben nennt den Grund. `NICHT GEÄNDERT` nennt, was dem IOmcu im Weg stand. Folgen die Portnummern einer Version, die du nicht gewählt hast, sagt das ein Hinweis: Sieh hier nach, ob es die deiner Platine ist. Ein Zurücksetzen der Einstellungen lässt die Version stehen.
+Solange die Wahl grau ist, nennt ein Tipp den Grund: SERVO, MOTOR oder eine Versorgung ist an, der IOmcu ist älter als Protokoll 4.61, oder er antwortet nicht. Eine gedimmt gezeichnete Version ist nicht aus dem IOmcu ausgelesen; die Zeile daneben nennt den Grund. `NICHT GEÄNDERT` nennt, was dem IOmcu im Weg stand. Folgen die Portnummern einer Version, die du nicht gewählt hast, sagt das ein Hinweis: Sieh hier nach, ob es die deiner Platine ist. Ein Zurücksetzen der Einstellungen lässt die Version stehen.
 
 ## Platinen Rev 1
 
