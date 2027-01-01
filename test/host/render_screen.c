@@ -1078,6 +1078,14 @@ static void band_supplies(const char *view)
             .mv = 5000u, .has_mv = true };
     }
     const srv_view_t *node = srvn_screen_view();
+    /* The others are off as read, or not there; a bound node that does not
+     * answer is not. */
+    for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
+        st.supply[i].off_read =
+            st.supply[i].state == (uint8_t)BAND_SUPPLY_OFF
+            && (i != (int)BAND_SUPPLY_NODE || node->link == SRV_LINK_UP
+                || node->link == SRV_LINK_OFF || node->link == SRV_LINK_NONE);
+    }
     if (node->link == SRV_LINK_UP
         && (node->f.flags & RCNODE_SF_RAIL) != 0u) {
         st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
@@ -4067,10 +4075,18 @@ static void band_view(const char *view, ui_bench_status_t *st)
         st->stop_latched = true;
     } else if (strncmp(view, "band-safe-", 10) == 0) {
         /* SAFE with PROG PORT 2 held by a programmer (-prog), one whose
-         * number is not known (-any), or MOVE SERVO driving (-move). */
+         * number is not known (-any), or MOVE SERVO driving (-move); or
+         * none held and the supply on (-supply). */
         chip = UI_BAND_CHIP_ARMED;
+        const bool on = strcmp(view, "band-safe-supply") == 0;
         st->prog_port = (strcmp(view, "band-safe-any") == 0)
-                            ? (uint8_t)UI_PROG_PORT_SOME : 2u;
+                            ? (uint8_t)UI_PROG_PORT_SOME
+                        : on ? 0u : 2u;
+        if (on) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u,
+                .has_mv = true };
+        }
         st->prog_moving = strcmp(view, "band-safe-move") == 0;
     } else if (strncmp(view, "band-armed", 10) == 0
                || strcmp(view, "band-safe") == 0) {

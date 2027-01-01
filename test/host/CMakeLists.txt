@@ -332,6 +332,7 @@ foreach(suite
     bal_cfg
     bal_ctl
     balance
+    band_all_off
     band_hwstop
     band_rxpwm
     band_supply

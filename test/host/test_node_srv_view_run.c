@@ -472,9 +472,6 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
 {
     static const int k_state[] = { NSS_T_R_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
                                    NSS_T_R_FAULT };
-    static const int k_pill[] = { [NSS_PILL_SAFE] = NSS_T_SAFE,
-                                  [NSS_PILL_ARMED] = NSS_T_ARMED,
-                                  [NSS_PILL_FAILSAFE] = NSS_T_FAILSAFE };
     const gfx_rect_t g = nss_graph_rect(m->n);
     const gfx_rect_t strip = gfx_rect_make(NSS_STRIP_X, g.y + 1,
                                            g.x + g.w - 1 - NSS_STRIP_X, 26);
@@ -502,7 +499,7 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
     if (m->bond.app_mode && m->rail_why[0] == '\0') {
         CHECK(whole(nss_text(NSS_T_FREE, m->lang), strip, n));
     }
-    CHECK(whole(nss_text(k_pill[m->pill], m->lang), band, n));
+    CHECK(whole(nss_text(nss_pill_text(m), m->lang), band, n));
     CHECK(whole(named, band, n));
     const gfx_rect_t bolt = gfx_rect_make(NSS_STRIP_X, g.y + 3, 7, 11);
     for (int i = 0; i < n; ++i) {
@@ -514,6 +511,65 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
             }
         }
     }
+}
+
+/* The pill's word: SICHER promises that nothing on the node is on, so it
+ * stands only while all of it reads as off.  The word is in the band's hash:
+ * a rail that goes on with the pill unchanged draws the band again. */
+TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
+{
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    gfx_canvas_t c;
+    nss_view_t d;
+
+    nss_trace_init(&t);
+    board3(&v, 2u);
+    v.power[LINK_PW_PORT_ON] = 0u;
+    nss_build(&m, &v, &t, RCNODE_LANG_DE);
+    m.ui.page = NSS_PG_MAIN;
+    CHECK_EQ(m.pill, NSS_PILL_SAFE);
+    CHECK(nss_all_off(&m));
+    CHECK_STR_EQ(nss_text(nss_pill_text(&m), RCNODE_LANG_DE),
+                 nss_text(NSS_T_SAFE, RCNODE_LANG_DE));
+    CHECK_EQ(nss_pill_rect(&m).w, NSS_PILL_W);
+    gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+    nss_view_init(&d);
+    (void)nss_render(&d, &c, &m, &t);
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+
+    for (int i = 0; i < 9; ++i) {
+        nss_model_t w = m;
+        switch (i) {
+        case 0: w.rail = (uint8_t)NSR_ON;             break;
+        case 1: w.rail = (uint8_t)NSR_STARTING;       break;
+        case 2: w.rail = (uint8_t)NSR_FAULT;          break;
+        case 3: w.rail_asked = true;                  break;
+        case 4: w.ports_on = true;                    break;
+        case 5: w.data = NSS_DATA_WAIT;               break;
+        case 6: w.data = NSS_DATA_LOST;               break;
+        case 7: w.link = NSS_LINK_PANEL_LOST;         break;
+        default: w.link = NSS_LINK_STOP;              break;
+        }
+        CHECK(!nss_all_off(&w));
+        CHECK_EQ(nss_pill_text(&w), NSS_T_SIGNAL_OFF);
+        CHECK_STR_EQ(nss_text(nss_pill_text(&w), RCNODE_LANG_EN), "SAFE");
+        CHECK_STR_EQ(nss_text(nss_pill_text(&w), RCNODE_LANG_DE),
+                     "SIGNAL AUS");
+        /* 10 cells of 6px with 3px on each side, its right edge in place. */
+        CHECK_EQ(nss_pill_rect(&w).w, 66);
+        CHECK_EQ(nss_pill_rect(&w).x + nss_pill_rect(&w).w,
+                 NSS_PILL_X + NSS_PILL_W);
+    }
+    m.ports_on = true;
+    CHECK(nss_render(&d, &c, &m, &t) > 0);
+    m.lang = RCNODE_LANG_EN;
+    CHECK_EQ(nss_pill_rect(&m).w, NSS_PILL_W);
+    m.pill = NSS_PILL_ARMED;
+    CHECK_EQ(nss_pill_text(&m), NSS_T_ARMED);
+    m.pill = NSS_PILL_FAILSAFE;
+    CHECK_EQ(nss_pill_text(&m), NSS_T_FAILSAFE);
 }
 
 /* German words are longer: no text pushes a sign of the overview out of its
@@ -562,6 +618,7 @@ TEST_CASE(every_sign_of_the_overview_stands_whole_in_both_languages)
 
 int main(void)
 {
+    RUN(the_german_pill_says_sicher_only_with_rail_and_ports_off);
     RUN(every_sign_of_the_overview_stands_whole_in_both_languages);
     RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);

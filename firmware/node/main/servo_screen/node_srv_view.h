@@ -201,7 +201,7 @@ typedef enum {
 
 /** @brief The state pill. */
 typedef enum {
-    NSS_PILL_SAFE = 0, /**< SAFE */
+    NSS_PILL_SAFE = 0, /**< SAFE; its word is nss_pill_text()'s */
     NSS_PILL_ARMED,    /**< ARMED, in red: an output drives */
     NSS_PILL_FAILSAFE, /**< FAILSAFE: the IOmcu acted on its own */
 } nss_pill_t;
@@ -553,6 +553,32 @@ typedef enum {
  * @return The word; "" for an id out of range.
  */
 const char *nss_text(int id, uint8_t lang);
+
+/**
+ * @brief Whether everything on the node is off as read: SAFE, the IOmcu's
+ *        pages read, no STOP and no lost panel latched, the rail off with no
+ *        RAIL ON under way, and no port on.  The pill's word alone follows
+ *        it: no hold, no STOP and no output reads it.
+ * @param m The model.
+ * @return true while all of it is off; what is not read is not off.
+ */
+bool nss_all_off(const nss_model_t *m);
+
+/**
+ * @brief The state pill's word: SAFE in English for a node that is not
+ *        ARMED; in German SICHER while nss_all_off(), else SIGNAL AUS.
+ * @param m The model.
+ * @return nss_text_t.
+ */
+int nss_pill_text(const nss_model_t *m);
+
+/**
+ * @brief The state pill: NSS_PILL_W wide, and for a word of more than 9 cells
+ *        as much wider to the left as 3px beside the word need.
+ * @param m The model.
+ * @return Its place on the screen.
+ */
+gfx_rect_t nss_pill_rect(const nss_model_t *m);
 
 /**
  * @brief The suffix of an IOmcu firmware version: "" for a final release,

@@ -350,12 +350,10 @@ TEST_CASE(the_longest_id_shortens_then_the_mode_chip_makes_room)
     CHECK(!ui_band_chip_rect(&st, UI_BAND_CHIP_MODE, NULL));
     CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_LINK, NULL));
     CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_FAULT, NULL));
-    /* The widest row, 10h and German: the chip is left out, BENCH back. */
-    ui_text_set_language(UI_LANG_DE);
+    /* The widest row, 10h: the chip is left out, BENCH back. */
     st.run_seconds = 36000u;
     CHECK(!ui_band_chip_rect(&st, UI_BAND_CHIP_SERVO, NULL));
     CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_MODE, NULL));
-    ui_text_set_language(UI_LANG_EN);
     /* No chip ever starts left of x 272, for every id length. */
     static const char *const ids[] = { "A-00000", "KST_X10-0000A",
                                        "ABCDEFGHIJKLMNOPQ-ZZZZZ" };

@@ -171,6 +171,30 @@ ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop);
 bool ui_band_at_rest(const ui_bench_status_t *st);
 
 /**
+ * @brief Whether the bench reads as off, all of it: the one state the German
+ *        band calls SICHER.
+ *
+ * The link is up, the bench SAFE with no STOP latched and no fault, every
+ * supply off as read (band_supply_all_off()), no programming port held, and
+ * the servo node, where there is one, answers with its rail and its ports
+ * off.  What is not known is not off.  A word alone follows it: no hold, no
+ * STOP and no output reads it.  ui_band_at_rest() asks less.
+ *
+ * @param st the bench status
+ * @return true while all of it is off
+ */
+bool ui_band_all_off(const ui_bench_status_t *st);
+
+/**
+ * @brief The word of a bench that is not ARMED and names nothing else: SAFE
+ *        in English; in German SICHER while ui_band_all_off(), else
+ *        SIGNAL AUS.
+ * @param st the bench status
+ * @return the word, in the language showing
+ */
+const char *ui_band_safe_label(const ui_bench_status_t *st);
+
+/**
  * @brief Where @p chip is drawn for @p st, in panel coordinates, into @p out (which
  * may be NULL).  False when @p st draws no such chip: no FAULT chip while
  * the bitmap is 0, no clock before a run, no mode chip without a mode.

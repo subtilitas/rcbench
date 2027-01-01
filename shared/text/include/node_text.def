@@ -304,10 +304,14 @@ UI_NODE_SRV_TEXT(NSS_T_IOMCU_LOST,
     "IOMCU WEG")
 UI_NODE_SRV_TEXT(NSS_T_SAFE,
     "SAFE",
-    "SAFE")
+    "SICHER")
+/* In SAFE's place while something is on, or not read as off */
+UI_NODE_SRV_TEXT(NSS_T_SIGNAL_OFF,
+    "SAFE",
+    "SIGNAL AUS")
 UI_NODE_SRV_TEXT(NSS_T_ARMED,
     "ARMED",
-    "ARMED")
+    "SIGNAL EIN")
 UI_NODE_SRV_TEXT(NSS_T_FAILSAFE,
     "FAILSAFE",
     "FAILSAFE")

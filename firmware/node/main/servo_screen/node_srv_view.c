@@ -57,6 +57,29 @@ const char *nss_text(int id, uint8_t lang)
     return de != NULL ? de : k_text[id][0];
 }
 
+/* -------------------------------------------------------- the state pill */
+
+bool nss_all_off(const nss_model_t *m)
+{
+    return m->pill == NSS_PILL_SAFE && m->data == NSS_DATA_OK
+           && (m->link == NSS_LINK_LINKED || m->link == NSS_LINK_STANDALONE)
+           && m->rail == NSR_OFF && !m->rail_asked && !m->ports_on;
+}
+
+int nss_pill_text(const nss_model_t *m)
+{
+    return m->pill == NSS_PILL_ARMED      ? NSS_T_ARMED
+           : m->pill == NSS_PILL_FAILSAFE ? NSS_T_FAILSAFE
+           : nss_all_off(m)               ? NSS_T_SAFE : NSS_T_SIGNAL_OFF;
+}
+
+gfx_rect_t nss_pill_rect(const nss_model_t *m)
+{
+    const int w = gfx_text_width(&gfx_font_6x12, nss_text(nss_pill_text(m), m->lang), 1) + 6;
+    const int more = w > NSS_PILL_W ? w - NSS_PILL_W : 0;
+    return gfx_rect_make(NSS_PILL_X - more, NSS_PILL_Y, NSS_PILL_W + more, NSS_PILL_H);
+}
+
 /* ------------------------------------------------------------ the traces */
 
 void nss_trace_init(nss_trace_t *t)

@@ -106,6 +106,9 @@ static uint32_t band_sum(const nss_model_t *m)
     h = gfx_key_bytes(h, &m->link, 1u);
     h = gfx_key_bytes(h, &m->bond.link, 1u);
     h = gfx_key_bytes(h, &m->pill, 1u);
+    /* The pill's word follows the rail and the ports too. */
+    const uint8_t all_off = nss_all_off(m) ? 1u : 0u;
+    h = gfx_key_bytes(h, &all_off, 1u);
     h = gfx_key_bytes(h, &m->ask, sizeof m->ask);
     h = gfx_key_bytes(h, &m->ui.page, 1u);
     const bool chan = m->view >= 0;
@@ -123,12 +126,13 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
     /* A paired panel by its name, left of the pill, in place of BONDED. */
     const bool named = m->link == NSS_LINK_LINKED && m->who[0] != '\0';
-    const int word_x = named ? NSS_PILL_X - 5 - gfx_text_width(&gfx_font_6x12, m->who, 1)
+    const int pill_x = nss_pill_rect(m).x;
+    const int word_x = named ? pill_x - 5 - gfx_text_width(&gfx_font_6x12, m->who, 1)
                              : NSS_LINK_X;
     const int dot_x = word_x - (NSS_LINK_X - NSS_DOT_X);
     const int room = dot_x - 6 - NSS_TITLE_X;
     if (m->note[0] != '\0') {
-        const int w = NSS_PILL_X - 4 - NSS_TITLE_X;
+        const int w = pill_x - 4 - NSS_TITLE_X;
         const gfx_font_t *f = fit(m->note, w, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
         gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, w, 19), m->note, f, C_AMBER, 1,
                     GFX_ALIGN_LEFT);
@@ -161,11 +165,10 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
     const gfx_color_t face = pill == NSS_PILL_ARMED ? C_STOP
                              : pill == NSS_PILL_FAILSAFE ? C_AMBER : NUI_C_WELL;
     const gfx_color_t ink = pill == NSS_PILL_SAFE ? C_TEXT : C_INK;
-    const int word = pill == NSS_PILL_ARMED ? NSS_T_ARMED
-                     : pill == NSS_PILL_FAILSAFE ? NSS_T_FAILSAFE : NSS_T_SAFE;
-    gfx_fill_round_rect(c, NSS_PILL_X, NSS_PILL_Y, NSS_PILL_W, NSS_PILL_H, 3, face);
-    gfx_text_in(c, gfx_rect_make(NSS_PILL_X, NSS_PILL_Y + 1, NSS_PILL_W, NSS_PILL_H - 1),
-                nss_text(word, m->lang), &gfx_font_6x12, ink, 1, GFX_ALIGN_CENTER);
+    const gfx_rect_t r = nss_pill_rect(m);
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 3, face);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 1, r.w, r.h - 1), nss_text(nss_pill_text(m), m->lang),
+                &gfx_font_6x12, ink, 1, GFX_ALIGN_CENTER);
 }
 
 /* ----------------------------------------------------------------- graph */

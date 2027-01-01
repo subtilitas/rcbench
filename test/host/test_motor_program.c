@@ -366,13 +366,16 @@ TEST_CASE(the_strip_reads_the_target_the_supply_and_the_bench)
     supply(true, true, SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT, 7.6f, 1.0f);
     strip(line, sizeof(line), false, NULL);
     CHECK_STR_EQ(line,
-                 "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE");
+                 "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   "
+                 "MOTOR AUS");
     supply(true, false, 0u, 0.0f, 0.0f);
     strip(line, sizeof(line), true, NULL);
-    CHECK_STR_EQ(line, "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL AUS   ARMED");
+    CHECK_STR_EQ(line,
+                 "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL AUS   MOTOR EIN");
     supply(false, false, 0u, 0.0f, 0.0f);
     strip(line, sizeof(line), false, NULL);
-    CHECK_STR_EQ(line, "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL --   SAFE");
+    CHECK_STR_EQ(line,
+                 "ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL --   MOTOR AUS");
     ui_text_set_language(UI_LANG_EN);
 
     /* No buffer, or none of it: nothing written, nothing read past. */

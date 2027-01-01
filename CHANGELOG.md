@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off, no
+  programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or with a
+  servo node that does not answer it says SIGNAL AUS. The servo node's screen follows the same rule, the Dial says SIGNAL AUS. The
+  English band says SAFE in both cases. No hold, STOP or output changes.
 - Web: the privacy policy of the Android app names the developer as Google Play shows it, "UV Software".
 - Documentation: [Home](docs/Home.md) leads a beginner in 6 steps from building RCbench to the first motor, in English and
   German. Add-on devices and technical pages follow. [The first start](docs/FirstRun.md) shows what a correct start looks like

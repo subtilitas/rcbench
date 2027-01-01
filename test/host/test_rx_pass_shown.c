@@ -443,9 +443,9 @@ TEST_CASE(a_channel_the_frame_lacks_shows_no_pulse)
 
 TEST_CASE(each_state_of_the_iomcu_shows_its_word_and_no_pulse)
 {
-    static const struct { ui_lang_t lang; const char *off, *wait, *hold; } k[] = {
-        { UI_LANG_EN, "OFF", "WAIT", "HOLD" },
-        { UI_LANG_DE, "AUS", "WARTEN", "HALTEN" },
+    static const struct { ui_lang_t lang; const char *off, *wait, *hold, *safe; } k[] = {
+        { UI_LANG_EN, "OFF", "WAIT", "HOLD", "SAFE" },
+        { UI_LANG_DE, "AUS", "WARTEN", "HALTEN", "AUS" },
     };
     uint16_t raw[SBUS_CHANNELS];
 
@@ -470,7 +470,7 @@ TEST_CASE(each_state_of_the_iomcu_shows_its_word_and_no_pulse)
         }
         CHECK_EQ(rx_pass_state(&ps), LINK_RXP_LIVE);
         CHECK(!outputs_channel_driving(&bk, 0u));
-        all_show("SAFE");
+        all_show(k[lg].safe);
         arm();
         for (unsigned i = 0u; i < 15u; ++i) {
             sbus_say(raw, false, false, false);

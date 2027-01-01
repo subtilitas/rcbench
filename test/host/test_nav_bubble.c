@@ -50,6 +50,11 @@ TEST_CASE(the_armed_chip_names_the_role)
                  "ARMED");
     CHECK_STR_EQ(ui_band_armed_label(0u), "ARMED");
     CHECK_STR_EQ(ui_band_armed_label(0xF0u | UI_ARMED_SERVO), "ARMED SERVO");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(ui_band_armed_label(UI_ARMED_MOTOR), "MOTOR EIN");
+    CHECK_STR_EQ(ui_band_armed_label(UI_ARMED_SERVO), "SERVO EIN");
+    CHECK_STR_EQ(ui_band_armed_label(0u), "SIGNAL EIN");
+    ui_text_set_language(UI_LANG_EN);
 }
 
 /* The band draws the label, not only the label function returns it: an arm
@@ -437,7 +442,7 @@ static int chips_left(const ui_bench_status_t *st)
  * minutes, of hours, of 10 hours and of 99.  The row starts left of the
  * guide's "?", which keeps its place on every screen.  MOTOR & ESC's tag is
  * the widest and ends at x 268; the widest row, a clock of 10 hours or
- * more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px wide and
+ * more, PROG BELEGT, FEHLER 7F, BENCH and LINK in German, is 528px wide and
  * starts at x 270.
  */
 TEST_CASE(the_widest_chip_row_clears_the_home_tag)

@@ -258,7 +258,7 @@ TEST_CASE(a_red_row_shows_its_tag_and_keeps_the_whole_text)
         CHECK_EQ(r.st, (uint8_t)RDY_BAD);
         CHECK(r.why == ui_servo_str(SERVO_STR_START_BUSY));
         CHECK_STR_EQ(r.value, TR(RDY_TAG_BUSY));
-        snprintf(want, sizeof(want), TR(RDY_BAND), "ARM", r.why);
+        snprintf(want, sizeof(want), TR(RDY_BAND), TR(RDY_L_ARM), r.why);
         tap(SV_RDY_X, SV_RDY_ROW_Y(RAR_ARM));
         CHECK_STR_EQ(alert(), want);
         go(SERVO_FN_LIMRUN);

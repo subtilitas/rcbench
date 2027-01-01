@@ -61,6 +61,9 @@ typedef struct {
     uint16_t mv;       /**< the voltage in steps of 100mV; meaningless unless
                             has_mv */
     bool     has_mv;   /**< mv is known */
+    bool     off_read; /**< state is off because the last read says so, or
+                            because there is no such supply; false for one no
+                            read has shown off */
 } band_supply_t;
 
 /** @brief One pass's facts of an output. */
@@ -101,7 +104,7 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
 /**
  * @brief An output in one word, for a store between two tasks.
  * @param s the output; NULL reads off
- * @return the word; 0 is off
+ * @return the word; 0 is off without a read of it
  */
 uint32_t band_supply_pack(const band_supply_t *s);
 
@@ -140,6 +143,14 @@ bool band_supply_on(const band_supply_t *s);
  * @return true while one is not known
  */
 bool band_supply_unknown(const band_supply_t *s);
+
+/**
+ * @brief Whether every output is off as read: none on, none silent, none
+ *        that no read has shown off.
+ * @param s the outputs, BAND_SUPPLY_COUNT of them, or NULL
+ * @return true while all are; false for NULL
+ */
+bool band_supply_all_off(const band_supply_t *s);
 
 /**
  * @brief One output's voltage: `7.4V`, `5V` for a nominal one, `--V` with

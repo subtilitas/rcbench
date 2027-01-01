@@ -36,8 +36,8 @@
 /** @brief The pill: middle row, height, padding, SAFE's width. @{ */
 #define PILL_Y     66
 #define PILL_H     19 /**< height */
-#define PILL_PAD   12 /**< width beyond ARMED's text */
-#define PILL_SAFE  76 /**< SAFE's width */
+#define PILL_PAD   12 /**< width beyond the text */
+#define PILL_SAFE  76 /**< the least width while not ARMED */
 #define ICON_GAP   6  /**< from the pill to an icon */
 /** @} */
 /** @brief The link bars: 4 of 3px at a 4px pitch, bottom row 72. @{ */
@@ -206,9 +206,9 @@ static void pill_row(const dial_scene_t *s, pill_row_t *out)
     out->font = &gfx_font_10x20;
     out->usb = false;
     for (int k = 0; k < 2; ++k) {
-        int w = PILL_SAFE;
-        if (s->pill == DIAL_PILL_ARMED) {
-            w = gfx_text_width(out->font, s->pill_text, 1) + PILL_PAD;
+        int w = gfx_text_width(out->font, s->pill_text, 1) + PILL_PAD;
+        if (s->pill != DIAL_PILL_ARMED && w < PILL_SAFE) {
+            w = PILL_SAFE;
         }
         out->left = MID - w / 2;
         out->right = out->left + w - 1;
