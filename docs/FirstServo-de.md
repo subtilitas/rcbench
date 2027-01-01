@@ -157,6 +157,7 @@ Das alles brauchst du am Anfang nicht:
 | Du willst | So geht es |
 | --- | --- |
 | messen, wie weit ein Ruder ausschlägt | mit dem Winkelmodul, einem kleinen Zusatzgerät: [Das Winkelmodul am Panel](Nodes-angle-de.md) |
+| sehen, ob das Servo im Modell seinen Weg nutzt | auch mit dem Winkelmodul: [Passt mein Gestänge?](FirstLinkage-de.md) |
 | die Einstellungen im Servo ändern | am Programmierport (J1), mit einem programmierbaren Servo: [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
 | ein Etikett für dein Servo drucken | mit einem Etikettendrucker: [Druckerdateien für Etikettendrucker](Printers-de.md) |
 | 9 weitere Servos anschließen | mit dem Servo Modul, ohne Kabel zur RCbench: [Das Servo Modul](RemoteServo-de.md) |

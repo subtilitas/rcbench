@@ -36,6 +36,8 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
     Motorregler laufen lassen.
 11. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
     Zusatzgerät.
+12. [Passt mein Gestänge?](FirstLinkage-de.md) Nur mit dem Winkelmodul, einem
+    Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
@@ -113,6 +115,7 @@ Konfigurator.
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
 | Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
+| Sehen, ob das Servo seinen Weg nutzt und welcher Hebel zu ändern ist, Schritt für Schritt mit Bildern | [Passt mein Gestänge?](FirstLinkage-de.md) |
 | Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
 | Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
