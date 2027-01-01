@@ -298,6 +298,8 @@ typedef struct {
     uint8_t    run_out;    /**< nss_run_out_t: what the RUN page says is on */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
+    bool       port_held;  /**< SUPPLY's LINK_SP_PORT: a programming session holds a port,
+                                from its start to its end, rail on or off */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
                                 ON is under way, whatever the other pages hold: the splash
                                 ends (node_srv_spl.h) */
@@ -557,8 +559,14 @@ const char *nss_text(int id, uint8_t lang);
 /**
  * @brief Whether everything on the node is off as read: SAFE, the IOmcu's
  *        pages read, no STOP and no lost panel latched, the rail off with no
- *        RAIL ON under way, and no port on.  The pill's word alone follows
- *        it: no hold, no STOP and no output reads it.
+ *        RAIL ON under way, no port on and none held by a programming
+ *        session.  The pill's word alone follows it: no hold, no STOP and
+ *        no output reads it.
+ *
+ * PORT_ON reads 0 on board 3 too once the rail is off, with the port
+ * switches and without them (power_port_on() of power_page.h): a port that
+ * idles on a rail that is off does not count as on.  While a write to a
+ * servo's memory holds the port on after an OFF, 10000ms at most, it does.
  * @param m The model.
  * @return true while all of it is off; what is not read is not off.
  */

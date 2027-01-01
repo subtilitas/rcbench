@@ -28,6 +28,7 @@
 #include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "node_srv_view.h"
+#include "power_page.h"
 #include "rcnode.h"
 
 static gfx_color_t s_fb[NSS_W * NSS_H];     /**< the screen */
@@ -539,7 +540,7 @@ TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
     (void)nss_render(&d, &c, &m, &t);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
 
-    for (int i = 0; i < 9; ++i) {
+    for (int i = 0; i < 10; ++i) {
         nss_model_t w = m;
         switch (i) {
         case 0: w.rail = (uint8_t)NSR_ON;             break;
@@ -550,6 +551,7 @@ TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
         case 5: w.data = NSS_DATA_WAIT;               break;
         case 6: w.data = NSS_DATA_LOST;               break;
         case 7: w.link = NSS_LINK_PANEL_LOST;         break;
+        case 8: w.port_held = true;                   break;
         default: w.link = NSS_LINK_STOP;              break;
         }
         CHECK(!nss_all_off(&w));
@@ -570,6 +572,66 @@ TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
     CHECK_EQ(nss_pill_text(&m), NSS_T_ARMED);
     m.pill = NSS_PILL_FAILSAFE;
     CHECK_EQ(nss_pill_text(&m), NSS_T_FAILSAFE);
+}
+
+/** @brief Build the German model of @p v and read its pill.
+ *  @param v The view.  @return nss_pill_text(). */
+static int pill_built(const node_srv_view_t *v)
+{
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    nss_build(&m, v, &t, RCNODE_LANG_DE);
+    return nss_pill_text(&m);
+}
+
+/* Board 3's own POWER page, with the port switches and without them: its
+ * ports read off as soon as the rail is off, so the pill says SICHER. */
+TEST_CASE(board_3_reads_its_ports_off_with_the_rail_off)
+{
+    static node_srv_view_t v;
+    static const uint16_t k_fitted[] = { 0u, LINK_PW_PORT_ALL };
+    for (size_t i = 0; i < sizeof k_fitted / sizeof k_fitted[0]; ++i) {
+        power_page_t p;
+        memset(&p, 0, sizeof p);
+        p.fitted = k_fitted[i];
+        p.want = 0x5u;                  /* PORT_WANT outlives RAIL 0 */
+        board3(&v, 2u);
+        p.rail = true;
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK(v.power[LINK_PW_PORT_ON] != 0u);
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        p.rail = false;
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+        p.held_on = 0x1u;               /* a write holds the port on */
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+    }
+}
+
+/* A programmer holds a port with the rail off: SUPPLY says so on boards 3
+ * and 4, with no module on its wiring too. */
+TEST_CASE(a_programmer_on_a_port_is_not_sicher)
+{
+    static node_srv_view_t v;
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        board3(&v, 2u);
+        v.board = board;
+        v.identity[LINK_ID_HARDWARE] = board;
+        v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+        v.need_rows = node_srv_screen_rows(board, LINK_MINOR_RSN9_RAIL, 0u);
+        v.read_rows = v.need_rows;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+        v.supply[LINK_SP_FLAGS] = 0u;
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+        v.supply[LINK_SP_FLAGS] = LINK_SP_PORT;
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        v.supply[LINK_SP_FLAGS] = 0u;
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+    }
 }
 
 /* German words are longer: no text pushes a sign of the overview out of its
@@ -619,6 +681,8 @@ TEST_CASE(every_sign_of_the_overview_stands_whole_in_both_languages)
 int main(void)
 {
     RUN(the_german_pill_says_sicher_only_with_rail_and_ports_off);
+    RUN(board_3_reads_its_ports_off_with_the_rail_off);
+    RUN(a_programmer_on_a_port_is_not_sicher);
     RUN(every_sign_of_the_overview_stands_whole_in_both_languages);
     RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);

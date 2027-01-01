@@ -179,10 +179,43 @@ TEST_CASE(a_servo_node_lost_with_its_rail_off_is_not_sicher)
     chip_reads(&st, "SAFE", "SICHER", TX_BH_SAFE);
 }
 
+/* A radio scan, a C6 that failed or does not answer yet: with no servo node
+ * bound nothing of one can be on, and the band keeps SICHER.  With one bound
+ * its rail is not known. */
+TEST_CASE(the_radio_takes_sicher_only_with_a_servo_node_bound)
+{
+    static srv_node_t c;
+    static const struct { uint8_t radio; bool scan; srv_link_t link; } k[] = {
+        { IMU_RADIO_READY, true, SRV_LINK_SCANNING },
+        { IMU_RADIO_NO_LINK, false, SRV_LINK_C6_FAILED },
+        { IMU_RADIO_NO_SYNC, false, SRV_LINK_NO_BT },
+        { IMU_RADIO_STARTING, false, SRV_LINK_STARTING },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (int bound = 0; bound < 2; ++bound) {
+            band_supply_track_t t = { 0 };
+            band_supply_in_t in;
+            ui_bench_status_t st = all_off();
+            memset(&c, 0, sizeof(c));
+            c.core.en = true;
+            c.core.radio = k[i].radio;
+            c.core.b.scanning = k[i].scan;
+            c.core.b.bound = bound != 0;
+            CHECK_EQ(srv_node_link(&c, 1000u), k[i].link);
+            band_supply_from_node(&c, false, 0u, 1000u, &in);
+            band_supply_step(&t, &in, 1000u);
+            st.supply[BAND_SUPPLY_NODE] = t.out;
+            chip_reads(&st, "SAFE", bound != 0 ? "SIGNAL AUS" : "SICHER",
+                       bound != 0 ? TX_BH_SIGNAL_OFF : TX_BH_SAFE);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(the_german_band_says_sicher_only_with_everything_off_as_read);
     RUN(a_held_port_a_moving_servo_and_the_node_are_not_sicher);
     RUN(a_servo_node_lost_with_its_rail_off_is_not_sicher);
+    RUN(the_radio_takes_sicher_only_with_a_servo_node_bound);
     return test_summary("band_all_off");
 }

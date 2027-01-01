@@ -63,7 +63,7 @@ bool nss_all_off(const nss_model_t *m)
 {
     return m->pill == NSS_PILL_SAFE && m->data == NSS_DATA_OK
            && (m->link == NSS_LINK_LINKED || m->link == NSS_LINK_STANDALONE)
-           && m->rail == NSR_OFF && !m->rail_asked && !m->ports_on;
+           && m->rail == NSR_OFF && !m->rail_asked && !m->ports_on && !m->port_held;
 }
 
 int nss_pill_text(const nss_model_t *m)
@@ -432,6 +432,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
         memcpy(m->who, v->who, sizeof m->who);
     }
     m->ports_on = ports_on_of(v);
+    m->port_held = (v->supply[LINK_SP_FLAGS] & LINK_SP_PORT) != 0u;
     m->data = data_of(v);
     m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
                     && (rail_asked_of(v) || m->ports_on);

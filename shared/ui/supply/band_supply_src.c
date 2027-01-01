@@ -119,7 +119,9 @@ void band_supply_from_node(const srv_node_t *c, bool held, uint32_t offs,
         return;
     }
     const srv_link_t link = srv_node_link(c, now_ms);
-    in->fitted = link != SRV_LINK_OFF && link != SRV_LINK_NONE;
+    /* Without a bound node no rail is there, also while a scan runs or the
+     * C6 does not answer. */
+    in->fitted = link != SRV_LINK_OFF && c->core.b.bound;
     /* The frame's rail is its IOmcu's only while the node has that one:
      * without it every word of POWER is sent as 0. */
     in->fresh  = link == SRV_LINK_UP

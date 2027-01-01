@@ -68,7 +68,8 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
  *        node's IOmcu measures it (rail_mv; none on a board that does not).
  *        Not known while the link of a bound node brings no frame, or its
  *        frames say that it has no IOmcu, if the rail was on before: a node
- *        whose rail never read on stays off (band_supply_in_t.due).
+ *        whose rail never read on stays off (band_supply_in_t.due).  With no
+ *        node bound it is not fitted, whatever the radio does.
  * @param c      the node's controller
  * @param held   a programmer holds a node port; its power cycle has the rail
  *               off only on a board without port switches (FITTED 0)
