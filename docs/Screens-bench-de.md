@@ -237,15 +237,15 @@ abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
-| `KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT. SIEH ZIEL AN, DANN HALTE ARM` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
-| `KEIN ARM: DER LINK ZUM SERVO MODUL HAT KEINEN BOND: KOPPLE ZUERST DAS SERVO MODUL` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
-| `KEIN ARM: MOTORPINS AM PRÜFSTAND UND AM SERVO MODUL. LASS AUF OUTPUTS NUR EINE PLATINE` | Gasausgänge am IOmcu des Prüfstands und am Modul |
-| `KEIN ARM: DIESER LAUF BRAUCHT EIN SERVO MODUL(9x). BINDE EINS UNTER WIRELESS IM SETUP` | der IOmcu des Moduls ist nicht Platine 4 |
-| `NOCH KEIN ARM: SERVO MODUL HAT DIE POLZAHL NICHT ÜBERNOMMEN. WARTE, DANN HALTE ARM` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
-| `NOCH KEIN ARM: SERVO MODUL FEHLEN LEERLAUF- UND VOLLGASPULS. WARTE, DANN HALTE ARM` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
-| `NOCH KEIN ARM: SCHIENE DES SERVO MODULS NICHT AUSGELESEN. WARTE, DANN HALTE ARM` | kein Schienenpaket vom Modul binnen 500ms |
-| `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS. TRENNE DIE PLUSADER DES BEC` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
-| `KEIN ARM: KEINE INA228-MESSWERTE VOM SERVO MODUL. PRÜFE DIE KABEL DES INA228 AM MODUL` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist, oder kein Übersteuerungsbit seines INA228 (SENSE-FLAGS), das 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
+| `GEHT NICHT AN: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT. SIEH ZIEL AN, DANN SCHALTE EIN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
+| `GEHT NICHT AN: DER LINK ZUM SERVO MODUL HAT KEINEN BOND: KOPPLE ZUERST DAS SERVO MODUL` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
+| `GEHT NICHT AN: MOTORPINS AM PRÜFSTAND UND AM SERVO MODUL. LASS AUF OUTPUTS NUR EINE PLATINE` | Gasausgänge am IOmcu des Prüfstands und am Modul |
+| `GEHT NICHT AN: DIESER LAUF BRAUCHT DAS SERVO MODUL(9x). BINDE EINS UNTER WIRELESS IM SETUP` | der IOmcu des Moduls ist nicht Platine 4 |
+| `GEHT NOCH NICHT AN: SERVO MODUL HAT DIE POLZAHL NICHT ÜBERNOMMEN. WARTE, DANN SCHALTE EIN` | der IOmcu des Moduls hat die Polzahl von MOTOR & ESC auf dieser Verbindung nicht bestätigt |
+| `GEHT NOCH NICHT AN: SERVO MODUL FEHLEN LEERLAUF- UND VOLLGASPULS. WARTE, DANN SCHALTE EIN` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
+| `GEHT NOCH NICHT AN: SCHIENE DES SERVO MODULS NICHT AUSGELESEN. WARTE, DANN SCHALTE EIN` | kein Schienenpaket vom Modul binnen 500ms |
+| `GEHT NICHT AN: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS. TRENNE DIE PLUSADER DES BEC` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
+| `GEHT NICHT AN: KEINE INA228-MESSWERTE VOM SERVO MODUL. PRÜFE DIE KABEL DES INA228 AM MODUL` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist, oder kein Übersteuerungsbit seines INA228 (SENSE-FLAGS), das 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
 Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
 die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
@@ -267,8 +267,8 @@ aus, auch vor ARMED:
 
 | Bandzeile | Bedingung |
 | --- | --- |
-| `MOTORPINS DES MODULS BEI ARM GEÄNDERT: PRÜFE OUTPUTS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
-| `SERVO MODUL LEHNTE DAS GAS AB: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
+| `MOTORPINS DES MODULS BEI MOTOR EIN GEÄNDERT: PRÜFE OUTPUTS. STOP, 2s HALTEN, DANN NEU EIN` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
+| `SERVO MODUL LEHNTE DAS GAS AB: ALLES AUS. DRÜCKE STOP, HALTE IHN 2s, DANN SCHALTE NEU EIN` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
 
 STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
@@ -296,7 +296,7 @@ und Leistung `--`. Während der Lauf
 treibt, kommt die erste Page binnen 1000ms nach dem ARMED des Moduls; eine Lücke von
 200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
 eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
-`MOTORMESSWERTE DES MODULS BLIEBEN AUS: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`.
+`MOTORMESSWERTE DES MODULS BLIEBEN AUS: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN NEU EIN`.
 
 [ESC STICK](#esc-stick) an einem Ausgang des Moduls zählt die Pieptöne des
 ESC nur aus dem INA228 des Moduls, eine Strommessung je Page von 50ms;
@@ -863,7 +863,7 @@ misst 600 x 150px, von oben nach unten:
   600 x 48px: bei SAFE öffnet es SETUP > WIRELESS auf dem Eintrag
   AUSWUCHTMODUL, und das Home-Feld dort führt zurück zu MOTOR & ESC. Bei
   ARMED ist es grau, öffnet nichts, und das Band zeigt
-  `ERST AUF SAFE SCHALTEN: AUSWUCHTMODUL ÖFFNET SETUP NUR BEI SAFE`.
+  `TIPPE ERST AUF MOTOR AUS: AUSWUCHTMODUL ÖFFNET SETUP NUR BEI MOTOR AUS`.
 - Die untere Reihe, Tasten 48px hoch in 8 x 16: 2 LÄUFE, 3 LÄUFE (nur bei
   BLÄTTER 2, [Auswuchten](Balance-de.md#drei-läufe-ohne-index)), 4 LÄUFE
   und LÖSCHEN, je 60px; `-` (48px), die Blattzahl (`2 BLÄTTER`, 88px) und
@@ -872,7 +872,7 @@ misst 600 x 150px, von oben nach unten:
   andere. `-` und `+` stellen beim Aufsetzen 2 bis 12 ein. Ein Tipp auf die
   Zahl öffnet bei SAFE ihr Tastenfeld, das von BALANCE (1008 x 428px ab
   Körper-y 64, Tasten 242 x 72px); bei ARMED zeigt das Band
-  `FÜR DIE EINGABE DER BLÄTTER AUF SAFE SCHALTEN; - UND + GEHEN BEI ARMED`.
+  `TIPPE FÜR DIE EINGABE DER BLÄTTER AUF MOTOR AUS; - UND + GEHEN BEI MOTOR EIN`.
   Das Tastenfeld deckt DISARM ab, daher schließt es ein Wechsel auf ARMED;
   ABBRECHEN und das Home-Feld schließen es ohne Änderung.
 
@@ -947,7 +947,7 @@ Sonst ist er gedimmt, und ein Tipp nennt den ersten Grund im Alarmband:
 
 | Bedingung | Meldung |
 | --- | --- |
-| ARMED, oder ARM gehalten | `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` |
+| ARMED, oder ARM gehalten | `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` |
 | eine Log-Datei offen | `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` |
 | eine Umbenennung läuft | `Die Karte ist belegt. Benenne die Datei gleich noch einmal um.` |
 | seit dem Einschalten kein MOTOR-Log | `Seit dem Start kein MOTOR-Log.`; bei Auto-Aufzeichnungen AUS `AUTO-AUFZEICHNUNGEN AUS unter SD CARD.` |
@@ -1045,7 +1045,7 @@ die Eingabe zu übernehmen.
 
 Die 2s-Haltegeste gibt einer zuvor eingegebenen Änderung Zeit, den IOmcu zu
 erreichen. Ist bei bestehender Verbindung noch eine Übertragung offen,
-wird ARM mit `Pulsbereich noch nicht an den IOmcu gesendet. Halte ARM erneut.`
+wird ARM mit `Pulsbereich noch nicht an den IOmcu gesendet. Schalte neu ein.`
 abgelehnt; der Prüfstand bleibt SAFE. Lehnt der IOmcu das Paar ab oder
 speichert er andere Werte, bleibt ARM gesperrt. Eine Meldung nennt die
 nötige Änderung. Erst eine Änderung hier, eine Zuordnung auf OUTPUTS oder
@@ -1286,7 +1286,7 @@ OPTIONEN in der Fußleiste öffnet die Optionsliste
 Spannung und Strombegrenzung unter NETZTEIL, die Zeiten der Pieptöne unter
 TIMING UND ERKENNUNG. Keine davon ist gemessen. OPTIONEN nimmt einen Druck
 bei SAFE und ohne laufenden Lauf an; sonst ist es grau, und ein Tippen
-zeigt `OPTIONEN nur bei SAFE. Schalte zuerst auf SAFE.` im Meldeband. Ein
+zeigt `OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.` im Meldeband. Ein
 Prüfstand, der unter der offenen Liste auf ARMED schaltet, schließt sie.
 
 ![Die Optionsliste](img/de/motor-stick-timing.png)
@@ -1444,7 +1444,7 @@ Werte des PD mini stehen nie für die PROG 5V.
 | WINKEL, RUDER | der Name der Winkelquelle | - | Dreieck, `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` | - |
 | NULLPUNKT, LIVE | `GESETZT` | - | Strich, `NICHT GESETZT`: LIVE treibt auch ohne ihn; ein Tippen setzt den Nullpunkt, von dem GEMESSEN misst | - |
 | NULLPUNKT, RUDER | `GESETZT` | - | Dreieck, `NICHT GESETZT`; ein Tippen setzt den Nullpunkt | - |
-| VERSORGUNG | Blitz: `EIN` für PROG 5V, `EIN 6.00V` für den PD mini. Haken: die Schiene hat 3.0V oder mehr ohne PD mini, `FREMD GESPEIST` | in SAFE und aus, `ARM SCHALTET EIN` | Dreieck: eine Schiene mit 3.0V oder mehr bei PD mini aus, `FREMD GESPEIST`, und ARM lässt den PD mini aus; kein PD mini antwortet, `EXTERN`; ein Programmierport hält den PD mini. Strich: PROG 5V wartet auf einen Port mit Kreuz | ein Sollwert über 6.0V, `TIPPEN: HV-WARNUNG`; PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
+| VERSORGUNG | Blitz: `EIN` für PROG 5V, `EIN 6.00V` für den PD mini. Haken: die Schiene hat 3.0V oder mehr ohne PD mini, `FREMD GESPEIST` | in SAFE und aus, `GEHT MIT SERVO AN` | Dreieck: eine Schiene mit 3.0V oder mehr bei PD mini aus, `FREMD GESPEIST`, und ARM lässt den PD mini aus; kein PD mini antwortet, `EXTERN`; ein Programmierport hält den PD mini. Strich: PROG 5V wartet auf einen Port mit Kreuz | ein Sollwert über 6.0V, `TIPPEN: HV-WARNUNG`; PROG 5V nicht ausgelesen oder von einem Programmierport belegt |
 | ARM | Blitz, `ARMED` | `2s HALTEN`; `ARM ANGEFRAGT`, solange die Schritte des Haltens laufen, an einem Modulport `AM MODUL HALTEN` | Strich: eine andere Zeile nennt den Grund, aus dem ARM abgelehnt wird | eine Servoprogrammierung, ein Endlagenlauf oder ein automatischer Test, der ARM sperrt, mit Namen |
 
 Die Bezeichnung der Zeile VERSORGUNG nennt die Quelle: PROG 5V am
@@ -1647,7 +1647,7 @@ kann so weder ein Servo halten noch den Prüfstand ARMED lassen.
 Auf LIVE, SWEEP und RUDER schaltet ARM auch ein, was aus ist und was ARM
 schalten kann: PORT-PWM auf einem Programmierport, dann PROG 5V auf dem
 rbmod-Carrier oder den Ausgang des PD mini. Der Hinweis des Haltens lautet
-`Halte 2s: Port und Versorgung gehen an, dann ARM.`, und die Taste blinkt
+`Halte 2s: Port, Versorgung und Pulse gehen an.`, und die Taste blinkt
 300ms, wenn das Halten auslöst. Das Halten führt dann die gemeinsamen
 Schritte des Starts von RUDER AUTO aus: PORT-PWM, die Versorgung, ihre
 Rückmeldung in 1000ms, ARM, ARMED in 500ms. Die Taste nennt jeden Schritt
@@ -2082,7 +2082,7 @@ INA3221 oder das Modell des Panels, öffnet er nichts. Beide nehmen kein Tippen,
 solange der Lauf oder seine Schritte laufen.
 Ein roter Text, länger als die 20 Zellen der Zeile, zeigt eine Kurzform:
 `5V FEST: OHNE STUFEN`, `ANTWORTET NICHT`, `FREMD GESPEIST`,
-`AUSSERHALB GRENZEN`, `PORT-PWM AUS: DISARM`, `SERVOPROGRAMMIERUNG`,
+`AUSSERHALB GRENZEN`, `PWM FEHLT: ERST AUS`, `SERVOPROGRAMMIERUNG`,
 `TEST LÄUFT`, `SCHREIBT BERICHT`. Das Alarmband nennt den ganzen Text
 ([Servo: AUTO-Endpoints](Servo-de.md#auto-endpoints)).
 
@@ -2318,18 +2318,17 @@ Einträge ([Die Ports neben einem Pin](Screens-setup-de.md#die-ports-neben-einem
 Die Wahl setzt SERVO-TESTER und fordert für diesen Port SERVO PWM, für
 die anderen drei KEINE an. Der Tester wartet auf die Auslesebestätigung.
 
-Solange ein Port gehalten wird, öffnet das Home-Feld
-PROGRAMMIERMODUS VERLASSEN. Während des Wechsels in den Programmiermodus
-oder zurück hat es keine Wirkung. Das Verlassen von SERVO erhält den
-gehaltenen Port, und der Arm-Chip des Bands nennt ihn auf jeder Seite:
-`SAFE PROG 2` in Bernsteinfarbe, auf dem rbmod-Carrier `SAFE J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet
-auf ihrem eigenen Bildschirm wieder: von einem anderen
-SERVO-Funktionsbildschirm wechselt das Panel dorthin. KST und HITEC haben
-kein ARM. Auf den anderen SERVO-Bildschirmen und auf MOTOR & ESC ist ARM
-gesperrt.
-Ein Druck zeigt `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
-STOP bleibt überall aktiv, ZENTRIEREN und FREIGEBEN auf LIVE. SOLL-PULSBREITE zeigt `---`,
-weil der Tester keine Pulse an den gehaltenen Port sendet.
+Solange ein Port gehalten wird, öffnet das Home-Feld PROGRAMMIERMODUS VERLASSEN.
+Während des Wechsels in den Programmiermodus oder zurück hat es keine Wirkung.
+Das Verlassen von SERVO erhält den gehaltenen Port, und der Arm-Chip des Bands
+nennt ihn auf jeder Seite: `PROG 2` in Bernsteinfarbe, auf dem rbmod-Carrier
+`SAFE J1-3`. Eine gehaltene Sitzung, die nicht sichtbar ist, öffnet auf ihrem
+eigenen Bildschirm wieder: von einem anderen SERVO-Funktionsbildschirm wechselt
+das Panel dorthin. KST und HITEC haben kein ARM. Auf den anderen
+SERVO-Bildschirmen und auf MOTOR & ESC ist ARM gesperrt. Ein Druck zeigt
+`Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+STOP bleibt überall aktiv, ZENTRIEREN und FREIGEBEN auf LIVE. SOLL-PULSBREITE
+zeigt `---`, weil der Tester keine Pulse an den gehaltenen Port sendet.
 
 Der Reiter SERVO von KST beginnt mit einem Kopf: Port und GPIO,
 `GPIO 13 PROG-PORT 1` (ohne Port `KEIN PROG-PORT GESETZT` in der
@@ -2930,7 +2929,7 @@ langsameren Profils kombiniert. AUSGANG meldet das Ergebnis:
 
 | Hinweis | Bedeutung |
 | --- | --- |
-| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: OUTPUTS laufen mit 330Hz.` (`J2 SERVOAUSGÄNGE` auf dem Carrier) oder `Aktiv: GPIO 13 PROG-PORT 1 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`Keine Pulse: Schalte PORT-PWM EIN.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: ARM SCHALTET ES EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Pulsrate unbekannt, kein IOmcu: Prüfe das CAN-Kabel.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servo Moduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
+| Aktiv | die Rate läuft auf dem Ziel, das der IOmcu hält, benannt nach seiner PROG-Page: `Aktiv: OUTPUTS laufen mit 330Hz.` (`J2 SERVOAUSGÄNGE` auf dem Carrier) oder `Aktiv: GPIO 13 PROG-PORT 1 läuft mit 330Hz.`, der Port mit der Nummer, die ZIEL nennt: PORT 1, PORT 2, PORT 3 oder PORT 4. Der Hinweis steht in der Warnfarbe, solange dieses Ziel vom gewählten ZIEL abweicht (zweite Zeile `Der gewählte PORT ist nicht aktiv.`; PROG-PORT ohne an den Port zugeordneten Pin lässt OUTPUTS das Ziel), solange das Port-Ziel keinen Pin hat, solange PORT-PWM AUS ist (`Keine Pulse: Schalte PORT-PWM EIN.`; auf dem rbmod-Carrier mit PORT-PWM EIN und PROG 5V aus `PROG 5V AUS: SERVO EIN SCHALTET SIE MIT EIN`, als Überschrift von AUSGANG) und solange das Ziel unbekannt ist. Mit einem IOmcu vor Protokoll 4.19 lautet der Hinweis "jedes PWM-Ruder läuft mit": ein solcher IOmcu fährt jede PWM-Ruder mit der Rate, gleich was ZIEL nennt. Ohne Verbindung lauten beide `Pulsrate unbekannt, kein IOmcu: Prüfe das CAN-Kabel.` in der Warnfarbe: ein IOmcu, der bei unterbrochener Verbindung neu startet, fährt jeden Pin wieder mit seiner eigenen Rate. Mit einem gewählten Port eines Servo Moduls steht dort `Aktiv: MODUL S1 läuft mit 50Hz.` und `Das Modul gibt die Rate vor, nicht PULSRATE.` oder `MODUL S1: seine Rate ist nicht bekannt.`, solange die Pages des Moduls keinen Ausgang am Pin des Ports enthalten |
 | Die Pulsrate wird mit der nächsten Position | noch nicht geschrieben |
 | ABGELEHNT | ein Puls des Ziels (eines Ruders, oder des Programmierports, solange sein Puls eingeschaltet ist) ist länger als der Frame bei dieser Rate, oder ein Pin des Ziels teilt sich einen PWM-Slice mit einem Ausgang auf einer anderen Rate; die Pins behalten ihre Rate |
 | Dieser IOmcu nimmt keine Pulsrate | Protokoll 4.0: jeder PWM-Ausgang läuft mit den 50Hz seiner Zuordnung |
@@ -2942,7 +2941,7 @@ erneut. Ein Zuordnungsschreibvorgang wartet, wenn das Zurücksetzen
 unbeantwortet (`KEINE VERBINDUNG` auf OUTPUTS) oder abgelehnt (`ABGELEHNT`) ist.
 
 ARM bleibt auf jeder Seite gesperrt, solange die Rate von ZIEL unbekannt
-ist: `Pulsrate des Servos unbekannt. Halte ARM erneut.` Ein bei fehlender
+ist: `Pulsrate des Servos unbekannt. Halte SERVO EIN erneut.` Ein bei fehlender
 Verbindung angefordertes ARM erreicht den IOmcu erst nach erfolgreichem
 Zurücksetzen.
 
@@ -3472,9 +3471,9 @@ Zuständen sind die Zeilen deshalb gesperrt:
 
 | Zustand | Ein Druck auf eine Zeile | Hilfezeile und Band |
 | --- | --- | --- |
-| Ausgang an oder eine Einschaltanforderung unterwegs, von jeder Seite, am PD mini oder am Modell | ändert nichts; die Liste schließt im nächsten Frame | `Ausgang ein: schalte ihn zuerst aus` |
+| Ausgang an oder eine Einschaltanforderung unterwegs, von jeder Seite, am PD mini oder am Modell | ändert nichts; die Liste schließt im nächsten Frame | `Netzteil EIN: schalte es zuerst aus` |
 | ein Programmierport hält das Netzteil | ändert nichts | `Ein Programmierport belegt das Netzteil` |
-| Prüfstand ARMED | ändert nichts; auch `settings_set()` und eine Rücksetzung lassen die Zeilen unverändert | `Nur bei SAFE einstellbar` |
+| Prüfstand ARMED | ändert nichts; auch `settings_set()` und eine Rücksetzung lassen die Zeilen unverändert | `Nur bei SERVO und MOTOR AUS` |
 
 Ein offenes Pin-Tastenfeld schließt bei Eintritt eines dieser Zustände,
 ohne die Eingabe zu übernehmen. Auch eine laufende Berührung wird
@@ -3525,69 +3524,130 @@ ansteckst, Schritt für Schritt: [Empfänger](Receivers-de.md).
 
 ![Die Durchleitung bei ARMED abgelehnt](img/de/analyser-pass-armed-rbmod.png)
 
-Der rechte Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px, in
-12 x 24. Wie AUSGANG EIN und AUS sagt er, was ein Druck tut: `DURCHLEITUNG
-EIN` in Grün, grau, solange ein EIN abgelehnt würde, und `DURCHLEITUNG AUS` in
-Rot, solange die Durchleitung ein ist. Er ist ein Tipp,
-kein Halten: er schaltet keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und ein Ausgang
-pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
-(unten). EIN wirkt beim Loslassen auf dem
-Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
-PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
-den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`, `PINBELEGUNG DEFEKT: OUTPUTS`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
+Der rechte Platz der Fußleiste ist der Schalter DURCHLEITUNG, 328 x 48px, in 12
+x 24. Wie AUSGANG EIN und AUS sagt er, was ein Druck tut: `DURCHLEITUNG EIN` in
+Grün, grau, solange ein EIN abgelehnt würde, und `DURCHLEITUNG AUS` in Rot,
+solange die Durchleitung ein ist. Er ist ein Tipp, kein Halten: er schaltet
+keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und
+ein Ausgang pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm
+trägt (unten). EIN wirkt beim Loslassen auf dem Schalter, bei SAFE, mit einem
+IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder PPM (PPM mit einem IOmcu
+ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt
+die Zeile unter dem Zustand den Grund (`SERVO/MOTOR EIN: ERST AUS`,
+`ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`,
+`PINBELEGUNG DEFEKT: OUTPUTS`, `AB 4.55: AKTUALISIERE DEN IOMCU`,
+`PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`,
+`AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`;
+`NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch
+wartete), und der Tipp antwortet mit
 `Durchleitung nur mit S.BUS, SUMD, CRSF, PPM: Wähle eines.`,
 `Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).`,
 `Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).` oder
-`AUTO fand keinen Bus: Empfänger einschalten oder Bus wählen.` AUS wirkt beim Drücken und wird nie
-abgelehnt. Bei ausgeschalteter Durchleitung nennt der mittlere Platz den
-Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) in 12 x 24 und darunter
-den Grund in 10 x 20.
+`AUTO fand keinen Bus: Empfänger einschalten oder Bus wählen.` AUS wirkt beim
+Drücken und wird nie abgelehnt. Bei ausgeschalteter Durchleitung nennt der
+mittlere Platz den Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) in 12 x
+24 und darunter den Grund in 10 x 20.
 
 ![ROHDATEN mit ARMED von RECEIVER aus](img/de/analyser-pass-disarm-rbmod.png)
 
 Solange die Durchleitung freigegeben ist, ziehen der Zustand und sein Grund
 unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
-höchstens 31 Zeichen), und der mittlere Platz, 328 x 48px, trägt wie auf jeder Seite 2s HALTEN: ARM: ein
-Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
-in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s, der Prüfstand bleibt SAFE. Halte ARM neu.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
-`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG 5V und den Ausgang des PD mini mit aus. ARM
-setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
-Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
-skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
-ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
-Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Beende ihn zuerst.`). Ein Halten
-endet, wenn der Finger den Platz verlässt, der Prüfstand auf ARMED schaltet oder die
+höchstens 31 Zeichen), und der mittlere Platz, 328 x 48px, trägt wie auf jeder
+Seite 2s HALTEN: ARM: ein Halten von 2s in den Farben jedes ARM (grün, das zu
+rot übergeht), `ARMING` in Bernstein, solange der Prüfstand nicht geantwortet
+hat (höchstens 3s; danach geht ein DISARM, und das Band sagt
+`Keine Antwort in 3s, SERVO bleibt AUS. Halte SERVO EIN noch einmal.`; ein
+später eintreffendes ARM wird mit einem weiteren zurückgenommen), und `DISARM`
+in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG
+5V und den Ausgang des PD mini mit aus. ARM setzt die Oberflächen-Rolle über den
+Arming-Dienst des Panels, mit dem Pulsbereich des SERVO-Profils als den Grenzen,
+über die der Empfänger skaliert wird, so dass ARMED, das Band, STOP und jeder
+Stopp-Weg wie bei jedem ARM wirken. Es nimmt einen Druck nur bei SAFE und
+solange kein SERVO-Lauf die Rolle hält
+(`Ein SERVO-Lauf hält die Ausgänge. Beende ihn zuerst.`). Ein Halten endet, wenn
+der Finger den Platz verlässt, der Prüfstand auf ARMED schaltet oder die
 Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
-Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
-und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
-SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die Liste von RECEIVER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es sonst mit `Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
+Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist, und
+ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
+SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die
+Liste von RECEIVER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die
+mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch
+nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet
+ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es
+sonst mit `Geht nicht an: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.`
+ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
 Wartezeit, ein verlorener Link, die Durchleitung, die aus irgendeinem Grund
-ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und
-sendet ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch
-gezeigt wird, bis der Prüfstand SAFE gesehen wird, so dass ein spät
-eintreffendes ARM zurückgenommen wird. Mit den Standard-Ausgängen als
-SERVO-Ziel schreibt ARM die Bildrate und die Grenzen des Profils in der
-Reihenfolge, die der IOmcu annimmt (zuerst die niedrigere Rate, wenn die Pulse
-länger werden, zuerst die Grenzen, wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel
-SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
-Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
-Bevor der Prüfstand auf ARMED schaltet, bekommt jede Oberfläche der Bank unter diesem
+ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und sendet
+ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch gezeigt
+wird, bis der Prüfstand SAFE gesehen wird, so dass ein spät eintreffendes ARM
+zurückgenommen wird. Mit den Standard-Ausgängen als SERVO-Ziel schreibt ARM die
+Bildrate und die Grenzen des Profils in der Reihenfolge, die der IOmcu annimmt
+(zuerst die niedrigere Rate, wenn die Pulse länger werden, zuerst die Grenzen,
+wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel SERVO
+auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die Oberflächen
+der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts. Bevor der
+Prüfstand auf ARMED schaltet, bekommt jede Oberfläche der Bank unter diesem
 Bereich den Befehl auf ihre Mitte, so dass eine Oberfläche, die die Zuordnung
 auslässt, keinen Befehl aus der Zeit vor einem Neustart des Panels wieder
-aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen schaltet nichts auf ARMED und lehnt das ARM unter seinem Stempel ab, mit dem Grund im Band (`Kein ARM: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.`, `Kein ARM: Ein Pin teilt den Takt mit anderer Pulsrate. Senke PULSRATE oder gleiche sie an.`, `Kein ARM: Der IOmcu nahm PULS MIN und MAX nicht an. Ändere sie in OPTIONEN.`, `Kein ARM: Der IOmcu zentrierte die Ausgänge nicht. Halte ARM noch einmal.`); der Bildschirm liest die Ablehnung und beendet das Eigentum. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
-Profils, die Ruhe nach einer Profiländerung) wirken nicht auf ein ARM von
-RECEIVER. ARM wartet, bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist, den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab, etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende Ausgang genannt (`Kein ARM: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.`); die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Ein Eintrag der Zuordnung gehört zum Pin seines Ausgangs. Eine Änderung in OUTPUTS und eine vom IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung) zählen die Bankkanäle neu: Jeder Ausgang, der ein Servo-PWM bleibt, behält seinen Empfängerkanal und UMKEHREN, und das Panel speichert die Zuordnung. Ein neu belegter Ausgang beginnt ohne Kanal. Der Eintrag eines Ausgangs, der kein Servo-PWM mehr ist, verlässt die Zuordnung, und das Band sagt es (`Ein Ausgang ist kein Servo-PWM mehr, sein Eintrag ist aus der Zuordnung entfernt. Prüfe ZUORDNEN.`); er kommt zurück, wenn der IOmcu die Änderung ablehnt. Der IOmcu nimmt eine neue Belegung nur bei SAFE an, wenn kein Ausgang einen Puls trägt. DURCHLEITUNG bleibt dabei EIN. Von der Änderung an, bis das Panel die Ausgänge zurückgelesen und der IOmcu die neue Zuordnung hat, wird ARM abgelehnt; solange die Ausgänge ungelesen sind, mit `Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.`, und ZUORDNEN nimmt aus demselben Grund keinen Kanal an. Ein noch unbeantwortetes ARM von RECEIVER endet, sobald eine Belegung geschrieben wird. Die Arming-Logik hält fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet, und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
-der Prüfstand ihn annimmt oder ablehnt; eine späte Ablehnung beendet daher das
-Eigentum.
-AUS und DISARM wirken beim Drücken auch bei geöffneter Liste oder gehaltenem
-anderem Bedienelement; EIN und ARM nicht. Verlässt man RECEIVER, während ein von dort gesendetes
-ARM steht, beantwortet oder nicht, geht ein DISARM; das Eigentum an einem ARM
-endet nur mit der Ablehnung des Prüfstands, einem hier gedrückten DISARM oder
-wenn der Prüfstand ARMED und dann SAFE gesehen wird. Ein ARM von einem anderen
-Bildschirm bleibt. Die
-Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und die
-Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED verlorener Link lässt sie wieder frei, sobald das Panel SAFE ist); AUS wirkt und gibt die zugeordneten Ausgänge in Ruhe an
-den Prüfstand zurück.
+aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt
+der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die
+Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen schaltet
+nichts auf ARMED und lehnt das ARM unter seinem Stempel ab, mit dem Grund im
+Band
+(`Geht nicht an: Der IOmcu antwortet nicht. Prüfe Versorgung und CAN-Kabel.`,
+`Geht nicht an: Ein Pin teilt den Takt, andere Pulsrate. Senke PULSRATE oder gleiche sie an.`,
+`Geht nicht an: Der IOmcu nahm PULS MIN und MAX nicht an. Ändere sie in OPTIONEN.`,
+`Geht nicht an: Der IOmcu zentrierte die Ausgänge nicht. Halte SERVO EIN erneut.`);
+der Bildschirm liest die Ablehnung und beendet das Eigentum. Die
+ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des Profils, die Ruhe
+nach einer Profiländerung) wirken nicht auf ein ARM von RECEIVER. ARM wartet,
+bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist,
+den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab,
+etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz
+abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende
+Ausgang genannt
+(`Geht nicht an: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.`);
+die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Ein Eintrag der
+Zuordnung gehört zum Pin seines Ausgangs. Eine Änderung in OUTPUTS und eine vom
+IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung) zählen die
+Bankkanäle neu: Jeder Ausgang, der ein Servo-PWM bleibt, behält seinen
+Empfängerkanal und UMKEHREN, und das Panel speichert die Zuordnung. Ein neu
+belegter Ausgang beginnt ohne Kanal. Der Eintrag eines Ausgangs, der kein
+Servo-PWM mehr ist, verlässt die Zuordnung, und das Band sagt es
+(`Ein Ausgang ist kein Servo-PWM mehr, sein Eintrag ist aus der Zuordnung entfernt. Prüfe ZUORDNEN.`);
+er kommt zurück, wenn der IOmcu die Änderung ablehnt. Der IOmcu nimmt eine neue
+Belegung nur bei SAFE an, wenn kein Ausgang einen Puls trägt. DURCHLEITUNG
+bleibt dabei EIN. Von der Änderung an, bis das Panel die Ausgänge zurückgelesen
+und der IOmcu die neue Zuordnung hat, wird ARM abgelehnt; solange die Ausgänge
+ungelesen sind, mit
+`Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.`, und ZUORDNEN
+nimmt aus demselben Grund keinen Kanal an. Ein noch unbeantwortetes ARM von
+RECEIVER endet, sobald eine Belegung geschrieben wird. Die Arming-Logik hält
+fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER
+liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es
+besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer
+Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein
+verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis
+dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer
+Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet,
+und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat
+sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge
+nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt
+seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die
+Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des
+SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von
+Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die
+3s Wartezeit hinaus, bis der Prüfstand ihn annimmt oder ablehnt; eine späte
+Ablehnung beendet daher das Eigentum. AUS und DISARM wirken beim Drücken auch
+bei geöffneter Liste oder gehaltenem anderem Bedienelement; EIN und ARM nicht.
+Verlässt man RECEIVER, während ein von dort gesendetes ARM steht, beantwortet
+oder nicht, geht ein DISARM; das Eigentum an einem ARM endet nur mit der
+Ablehnung des Prüfstands, einem hier gedrückten DISARM oder wenn der Prüfstand
+ARMED und dann SAFE gesehen wird. Ein ARM von einem anderen Bildschirm bleibt.
+Die Durchleitung bleibt beim Verlassen freigegeben. Bei ARMED sind ENABLE und
+die Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei
+ARMED verlorener Link lässt sie wieder frei, sobald das Panel SAFE ist); AUS
+wirkt und gibt die zugeordneten Ausgänge in Ruhe an den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
 Spalte im Abstand von 24px: `J2-2 <- CH1 1512us`, bei einem umgekehrten mit
@@ -3615,8 +3675,8 @@ und wenn ihr Ausgang anders belegt wird.
 
 | Zustand | ZUORDNEN zeigt |
 | --- | --- |
-| der Prüfstand ARMED | `ARMED: ZUM ÄNDERN ERST DISARM` in Bernsteinfarbe unter den Feldern; die Liste öffnet mit gedimmten Zeilen |
-| vom Druck auf ARM, bis dieses ARM abgelehnt oder verworfen oder der Prüfstand wieder SAFE ist, ohne Antwort höchstens 6,5s nach dem Halten | `ARMING: ZUM ÄNDERN ERST DISARM` in Bernsteinfarbe; eine offene Liste schließt, ein Tipp auf ein Feld ändert nichts und nennt denselben Grund |
+| der Prüfstand ARMED | `SERVO EIN: ZUM ÄNDERN ERST AUS` in Bernsteinfarbe unter den Feldern; die Liste öffnet mit gedimmten Zeilen |
+| vom Druck auf ARM, bis dieses ARM abgelehnt oder verworfen oder der Prüfstand wieder SAFE ist, ohne Antwort höchstens 6,5s nach dem Halten | `SCHALTET EIN: ZUM ÄNDERN ERST AUS` in Bernsteinfarbe; eine offene Liste schließt, ein Tipp auf ein Feld ändert nichts und nennt denselben Grund |
 | kein Ausgang als SERVO PWM belegt | `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.` und die Taste `OUTPUTS ÖFFNEN`, 240 x 48px: ein Tipp öffnet OUTPUTS auf SERVO PWM, und das Home-Feld dort führt zurück zu RECEIVER |
 | gelesene Pages, die keine Belegung beschreiben | `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU` und `OUTPUTS ÖFFNEN` |
 | keine Belegung gelesen | `Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.` |
@@ -4740,7 +4800,7 @@ bestätigt. ABBRECHEN oder Verlassen schließt ohne Löschung. Eine vom
 Logger offene Datei kann nicht gelöscht werden. Solange der Prüfstand
 ARMED ist oder ein Lauf aufgezeichnet wird, ist LÖSCHEN grau und löscht
 nichts, wie jeder Schreibvorgang in FILES: Ein Tipp darauf zeigt in der
-Fußzeile `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder
+Fußzeile `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` oder
 `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` Ein Wechsel auf
 ARMED oder ein Lauf, der bei offenem Dialog startet, verweigert dessen
 LÖSCHEN mit derselben Zeile. Eine gelöschte Datei
@@ -4771,7 +4831,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 
 | Meldung | Was passiert ist |
 |---|---|
-| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
+| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
 | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen |
@@ -4827,7 +4887,7 @@ zeigt den neuen Ordner des Reiters.
 
 | Text | Wann |
 | --- | --- |
-| `Prüfstand ARMED. Für die Grafik auf SAFE schalten.` | der Prüfstand ist ARMED |
+| `SERVO oder MOTOR ist EIN. Für die Grafik erst ausschalten.` | der Prüfstand ist ARMED |
 | `Der Lauf wird noch geschrieben: Warte einen Moment.` | die Datei des Laufs ist noch offen |
 | `LIMIT013.CSV ist nicht auf der Karte. Tippe in LOGS auf eine andere.` | die Karte im Slot ist nicht die, auf die der Lauf schrieb, oder die Datei ist umbenannt oder gelöscht |
 
@@ -4898,7 +4958,7 @@ Jede Seite, die eine Karte benötigt, zeigt den Zustand des Steckplatzes:
 
 | Steckplatz | [Splash](Screens-de.md#splash), Zeile SD-Karte | LOGS | Lauf im Band |
 |---|---|---|---|
-| leer | `keine Karte` | `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` |
+| leer | `keine Karte` | `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` |
 | eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` |
 | eine Karte, die sich aus anderem Grund nicht einbinden lässt oder trotz Antwort Lesefehler liefert, etwa bei einem Lesefehler oder unvollständigem Kartenstart | `nicht lesbar` | `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` |
 
@@ -5305,13 +5365,13 @@ Schlägt das Speichern fehl, bleibt die Rückfrage mit aktivem VERWERFEN
 offen. Ohne Änderungen ist SPEICHERN grau; ein Tipp darauf meldet
 `Keine Änderungen zu speichern.`
 
-SPEICHERN ist gesperrt, solange der Prüfstand ARMED ist, ein Lauf
-aufgezeichnet wird oder der Logger die Datei schreibt. Die Meldung nennt
-den Grund, etwa `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.`; die
-Änderungen bleiben erhalten. Wechselt der Prüfstand während des
-Speicherns auf ARMED oder beginnt ein Lauf, stoppt das Speichern vor dem
-nächsten Block, entfernt `.NEW` und lässt die Originaldatei unverändert.
-Die Meldung lautet `Gestoppt, der Prüfstand ist ARMED: Tippe auf DISARM, dann starte neu.` oder
+SPEICHERN ist gesperrt, solange der Prüfstand ARMED ist, ein Lauf aufgezeichnet
+wird oder der Logger die Datei schreibt. Die Meldung nennt den Grund, etwa
+`SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.`; die
+Änderungen bleiben erhalten. Wechselt der Prüfstand während des Speicherns auf
+ARMED oder beginnt ein Lauf, stoppt das Speichern vor dem nächsten Block,
+entfernt `.NEW` und lässt die Originaldatei unverändert. Die Meldung lautet
+`Gestoppt, SERVO oder MOTOR ist EIN: Schalte aus, dann starte neu.` oder
 `Gestoppt, ein Lauf wird aufgezeichnet: Warte auf sein Ende, dann starte neu.`
 
 Wird die Karte während des Speicherns entnommen, bleiben die Änderungen
@@ -5493,7 +5553,7 @@ Die Kartenaufgabe bearbeitet jeweils eine Anfrage.
 FILES schreibt nur, solange der Prüfstand SAFE ist und keine
 Aufzeichnungsdatei offen ist. Bei ARMED oder laufender Aufzeichnung sind
 KOPIEREN, VERSCHIEBEN, UMBENENNEN, LÖSCHEN und NEU gedimmt. Die Meldung
-lautet `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder
+lautet `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` oder
 `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.` Durchsehen,
 Lesen von Dateien, INFO und AKTUALISIEREN bleiben verfügbar. Dabei gelten
 weiterhin die normalen Beschränkungen für gesperrte Dateien und Dateien,
@@ -5505,7 +5565,7 @@ die gerade geschrieben werden.
 Wechselt der Prüfstand während des Kopierens auf ARMED oder beginnt
 eine Aufzeichnung, stoppt die Kopie vor dem nächsten 16KiB-Block.
 Die unvollständige Kopie wird entfernt; die Meldung lautet
-`Gestoppt, der Prüfstand ist ARMED: Tippe auf DISARM, dann starte neu.` oder
+`Gestoppt, SERVO oder MOTOR ist EIN: Schalte aus, dann starte neu.` oder
 `Gestoppt, ein Lauf wird aufgezeichnet: Warte auf sein Ende, dann starte neu.`
 
 ### Die Boxen

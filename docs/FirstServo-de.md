@@ -47,7 +47,7 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
 
 ## Das Servo anstecken und bewegen
 
-![LIVE vor dem Einschalten: 1 zeigt auf SAFE, 2 auf J2-1 bei PORT, 3 auf SET V, 4 auf die grüne Taste ARM](img/de/first-servo-arm.png)
+![LIVE vor dem Einschalten: 1 zeigt auf SICHER, 2 auf J2-1 bei PORT, 3 auf SET V, 4 auf die grüne Taste SERVO EIN](img/de/first-servo-arm.png)
 
 1. **Anschluss prüfen:** Rechts oben bei PORT steht J2-1. Steht dort etwas
    anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
@@ -59,17 +59,17 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo von Hand.
    Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
    schwarz) nach unten. Nur beim älteren Carrier V1 ist es
    [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
-4. **Servo einschalten:** Oben steht SAFE (Ruhezustand, kein Signal). Nimm die
-   Finger vom Servo. Halte dann unten die grüne Taste ARM (einschalten)
-   2 Sekunden. Oben steht danach rot ARMED (eingeschaltet). Das Servo bekommt
-   seine Spannung und fährt in die Mitte.
-5. ![LIVE, eingeschaltet: 1 zeigt auf ARMED, 2 auf das gezeichnete Servohorn, 3 auf den Strom, 4 auf DISARM, 5 auf STOP](img/de/first-servo-live.png)
+4. **Servo einschalten:** Oben steht SICHER: Alles ist aus. Nimm die Finger vom
+   Servo. Halte dann unten die grüne Taste SERVO EIN 2 Sekunden. Oben steht
+   danach rot SERVO EIN. Das Servo bekommt seine Spannung und fährt in die
+   Mitte.
+5. ![LIVE, eingeschaltet: 1 zeigt auf SERVO EIN, 2 auf das gezeichnete Servohorn, 3 auf den Strom, 4 auf SERVO AUS, 5 auf STOP](img/de/first-servo-live.png)
 
    **Bewegen:** Lege den Finger auf das gezeichnete Servohorn und ziehe nach oben
    oder unten. Das echte Servo geht mit.
 6. **Auf den Strom schauen:** Er steht unten bei STROM, in Ampere (A). Beim
    Fahren geht er hoch, im Stand wieder runter.
-7. **Ausschalten:** Tippe unten auf DISARM (ausschalten). Am Servo-Port liegt
+7. **Ausschalten:** Tippe unten auf SERVO AUS. Am Servo-Port liegt
    keine Spannung mehr.
 8. **Abstecken:** Ziehe den Stecker vom Servo ab.
 
@@ -87,7 +87,7 @@ Dein Servo braucht mehr als 6,0V:
 
 ## Ist das Servo gesund?
 
-![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf DISARM](img/de/first-servo-sweep.png)
+![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf SERVO AUS](img/de/first-servo-sweep.png)
 
 Auf der Seite SWEEP fährt das Servo von allein gleichmäßig hin und her. So siehst
 du, ob es ruhig läuft, zum Beispiel nach einem Getriebetausch. Das Servo steckt
@@ -96,12 +96,12 @@ wieder am Servo-Port, ganz links.
 1. Tippe links oben auf LIVE. Du bist wieder auf der Seite SERVO.
 2. Tippe auf SWEEP. Bei PORT steht J2-1, bei SET V deine Spannung. War die
    RCbench inzwischen aus, steht dort wieder 6,0V: Stelle deine Spannung neu ein.
-3. Halte unten ARM 2 Sekunden.
+3. Halte unten SERVO EIN 2 Sekunden.
 4. Tippe rechts auf SWEEP. Das Servo fährt los.
 5. Schau und hör hin: kein Wackeln, kein Zittern, kein Haken. Springt es immer an
    derselben Stelle, ist meist das Poti defekt. Das ist ein kleiner Drehwiderstand
    im Servo. Er meldet der Elektronik, wo das Servohorn gerade steht.
-6. Tippe auf DISARM.
+6. Tippe auf SERVO AUS.
 
 **Tipp:** Wie viel Strom normal ist, ist bei jedem Servo anders. Vergleiche es am
 besten mit einem zweiten vom gleichen Typ.
@@ -121,9 +121,9 @@ Damit nichts kaputtgeht:
 - **Weg:** Stelle auf SWEEP unter OPTIONEN vor dem Einschalten Bereich auf 30%
   und Tempo auf 0,20Hz. Dann hebt es die Flasche langsam und nicht zu weit.
   Danach stellst du zurück auf 80% und 0,50Hz.
-- **Reihenfolge:** Erst ARM halten, dann die Flasche einhängen, dann SWEEP. Zum
-  Schluss auf PAUSE tippen, die Flasche abnehmen, dann DISARM. Ohne Spannung hält
-  das Servo die Flasche nicht.
+- **Reihenfolge:** Erst SERVO EIN halten, dann die Flasche einhängen, dann
+  SWEEP. Zum Schluss auf PAUSE tippen, die Flasche abnehmen, dann SERVO AUS.
+  Ohne Spannung hält das Servo die Flasche nicht.
 - **Füße weg.** Bleibt das Servo stehen, drücke sofort STOP.
 
 ## Wie geht es weiter?

@@ -295,11 +295,13 @@ kopfüber eingebaut ist.
   Workaround für den Hardwarefehler DIG-734 bei jeder Kopie, so wie
   Espressifs esp_lvgl_adapter 0.6.4 ihn patcht
   (`firmware/panel/ppa_dig734.cmake`).
-- Solange der Prüfstand ARMED ist, bleibt die Einstellung gesperrt. Die
-  Zeile hat keine Tasten, ihre Hilfezeile und das Band bei einem Druck zeigen
-  `Nur bei SAFE einstellbar`, und KATEGORIE ZURÜCKSETZEN und VERWERFEN ändern sie nicht. Eine Drehung
-  bewegt jedes Bedienelement unter dem Finger weg, STOP eingeschlossen. Es gilt dieselbe Regel wie für Leerlaufpuls und Vollgaspuls unter
-  MOTOR & ESC, OPTIONEN: Änderungen sind nur bei einem Prüfstand in SAFE erlaubt.
+- Solange der Prüfstand ARMED ist, bleibt die Einstellung gesperrt. Die Zeile
+  hat keine Tasten, ihre Hilfezeile und das Band bei einem Druck zeigen
+  `Nur bei SERVO und MOTOR AUS`, und KATEGORIE ZURÜCKSETZEN und VERWERFEN ändern
+  sie nicht. Eine Drehung bewegt jedes Bedienelement unter dem Finger weg, STOP
+  eingeschlossen. Es gilt dieselbe Regel wie für Leerlaufpuls und Vollgaspuls
+  unter MOTOR & ESC, OPTIONEN: Änderungen sind nur bei einem Prüfstand in SAFE
+  erlaubt.
 
 ### PANEL: Zeitzone und Uhr
 
@@ -1197,7 +1199,7 @@ Einstellungen ab IMU-Rate:
 
 | Zeile | Wert | Was sie tut |
 | --- | --- | --- |
-| Sensor suchen | `SUCHEN`, `BLUETOOTH STARTET`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und fordert eine Suche von 10s an. Startet Bluetooth LE noch, wartet die Suche und geht hinaus, sobald es läuft. Bei ARMED zeigt das Band `KEINE IMU-SUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ohne Bluetooth am C6 oder mit ausgefallenem C6 `KEINE SENSORSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet in jedem Fall |
+| Sensor suchen | `SUCHEN`, `BLUETOOTH STARTET`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und fordert eine Suche von 10s an. Startet Bluetooth LE noch, wartet die Suche und geht hinaus, sobald es läuft. Bei ARMED zeigt das Band `KEINE IMU-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ohne Bluetooth am C6 oder mit ausgefallenem C6 `KEINE SENSORSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet in jedem Fall |
 | Gebundener Sensor | der Name des gebundenen Sensors, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Letzter Fehler | | nur, solange die letzte Suche, Verbindung oder ein Schreibzugriff fehlschlug: der Fehler in der Hilfezeile, in der Warnfarbe ([Die Bluetooth-IMU](IMU-de.md)) |
 | Winkel X, Winkel Y, Winkel Z | `+12.30°`, `---` ohne Messwert | die Winkel ab dem Nullpunkt durch den IMU-Filter, 0,01°. Die Achse, die IMU-Achse nennt, heißt `Winkel X: für Läufe` |
@@ -1262,7 +1264,7 @@ Die Zeilen des DIAL-Eintrags ([Das M5Stack Dial](Dial-de.md#das-panel)):
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
 | Dial | EIN, AUS | AUS | die Verbindung zum gebundenen Dial; AUS beendet sie ohne Fehler |
-| Dial suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; während eine Suche läuft, startet Tippen keine, und das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; bevor Bluetooth LE läuft, `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet in jedem Fall |
+| Dial suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE DIAL-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; während eine Suche läuft, startet Tippen keine, und das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; bevor Bluetooth LE läuft, `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet in jedem Fall |
 | Gebundenes Dial | der Name des gebundenen Dials, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Dial-Modell | `M5STACK DIAL`, `GUITION K518`, `NICHT VERBUNDEN` | | das Board, das das INFO des verbundenen Dials nennt; nur lesbar |
 | Dial-Akku | `3.92V`, `SCHWACH 3.45V` (STATUS Bit4), `LEER 3.33V` (Bit5), `USB`, `NICHT GEMESSEN`, `NICHT VERBUNDEN` | | die Zelle aus dem STATUS des Dials, gelesen nach INFO und alle 5s, solange es verbunden ist, alle 2s bei einem schwachen Akku; `USB`, solange USB es versorgt, `NICHT GEMESSEN` bei einem Dial ohne Messung (dem M5Stack Dial); nur lesbar |
@@ -1272,7 +1274,7 @@ Die Zeilen des DIAL-Eintrags ([Das M5Stack Dial](Dial-de.md#das-panel)):
 DIAL ZURÜCKSETZEN setzt Dial auf AUS und die Schritte auf 1% und 1° zurück;
 das gebundene Dial bleibt. Das Band zeigt `500ms NICHTS VOM DIAL: HOLE ES NÄHER`, wenn
 ein verbundenes Dial verstummt, `DIAL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER`, wenn es bei SAFE verloren
-geht, und `DIAL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`
+geht, und `DIAL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN`
 für den Fehler bei ARMED.
 
 ### WIRELESS: das Leistungsmodul
@@ -1287,7 +1289,7 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | --- | --- | --- | --- |
 | Leistungsmodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie ohne Fehler |
 | INA228-Quelle | WIRED, NODE, SERVO MODUL | WIRED | WIRED: der INA228 des IOmcu unter SENSORS; NODE: die Messwerte des Leistungsmoduls; SERVO MODUL: der INA228 am Servo Modul. Auch bei ausgeschaltetem Modul sichtbar, damit die Quelle ohne Einschalten des Moduls auf WIRED zurück kann |
-| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Leistungsmodulen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall. Ein Auswuchtmodul wird nicht gelistet |
+| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Leistungsmodulen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall. Ein Auswuchtmodul wird nicht gelistet |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
@@ -1310,22 +1312,24 @@ Mit INA228-Quelle auf NODE:
   daneben.
 - Ein Messwert, der älter als 300ms ist, gilt als keiner: Spannung, Strom
   und Leistung erscheinen als nicht gemessen.
-- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange
-  Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam; das
-  Band zeigt `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
-  Kann das Modul seinen Shunt oder die Adresse seines INA228 nicht lesen, zeigt es `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
+- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange Leistungsmodul
+  AUS ist oder in den letzten 100ms kein Messwert kam; das Band zeigt
+  `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
+  Kann das Modul seinen Shunt oder die Adresse seines INA228 nicht lesen, zeigt
+  es
+  `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`
   und der Eintrag `MODULWERT NICHT LESBAR` ([Ein Shunt oder eine Adresse, die
   nicht lesbar
-  sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)). Die ARMs von SERVO und OUTPUTS lesen
-  keinen INA228 und werden nicht abgelehnt.
+  sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)).
+  Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden nicht abgelehnt.
 - Ein Lauf von MOTOR & ESC oder ESC STICK zählt auf das Modul. Eine Lücke
   ohne Messwert von bis zu 300ms wird überbrückt, einmal in 10s. Eine
   längere Lücke oder eine zweite innerhalb von 10s nach dem Beginn der
   ersten ist ein Fehler: SAFE, alle Ausgänge aus, und das Band zeigt
-  `LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`.
+  `LEISTUNGSMODUL IM BETRIEB VERLOREN: ALLES AUS. HOLE ES NÄHER, DANN SCHALTE NEU EIN`.
   Ein SERVO- oder OUTPUTS-Lauf endet nicht am Modul.
 - INA228-Quelle ändert sich bei ARMED nicht: ihre Zeile hat keine Tasten,
-  und ein Druck darauf zeigt `Nur bei SAFE einstellbar` auf dem Band.
+  und ein Druck darauf zeigt `Nur bei SERVO und MOTOR AUS` auf dem Band.
 - Die Messwerte des Moduls speisen keine Schutzfunktion: das Stromlimit
   des IOmcu und die Abschaltungen des Panels lesen ihre eigenen Sensoren.
 
@@ -1348,7 +1352,7 @@ Die Zeilen des AUSWUCHTMODUL-Eintrags ([Auswuchten](Balance-de.md#messen-mit-dem
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
 | Auswuchtmodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und sein Verlust ist kein Fehler: das Modul misst und steuert nichts |
-| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Modulen, die die Rolle Auswuchten anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
+| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Modulen, die die Rolle Auswuchten anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
@@ -1374,7 +1378,7 @@ Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
 | Winkelmodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und sein Verlust ist kein Fehler: das Modul misst und steuert nichts |
-| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Modulen, die die Rolle Winkel (Rolle 4) anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
+| Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang nach Modulen, die die Rolle Winkel (Rolle 4) anzeigen; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE MODULSUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; bevor Bluetooth LE läuft, `KEINE MODULSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`. SEARCH öffnet in jedem Fall |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SAFE zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SAFE die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
@@ -1447,17 +1451,17 @@ Port-EIN ab
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Modulen, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein zeigt |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Bond | `KEIN BOND`, `PRÜFT`, `BONDED`, `WEG: NEU KOPPELN`; während des Koppelns `KOPPELT`, die Zahl zum Vergleich mit ihren Sekunden, `WARTET AUF MODUL`, `FEHLGESCHLAGEN` | | die verschlüsselte, geprüfte Verbindung zum Modul; nur Anzeige |
-| Modul koppeln | `2s HALTEN: KOPPELN`; `Gleiche Zahl` mit `2s HALTEN: GLEICH`, solange die Zahl zu sehen ist | | 2s Halten koppelt innerhalb der 30s, die KOPPELN am Modul öffnet ([Das Servo Modul](Nodes-servo-de.md)). Gesperrt, mit dem Grund in der Hilfezeile, ohne Verbindung, während eines Koppelns und solange das Modul ARMED ist oder seine Schiene oder ein Port ein ist. Ist der Prüfstand ARMED, eine Versorgung ein oder eine Programmierung aktiv, bewirkt das Halten nichts und das Band zeigt `KEIN KOPPELN, LÖSCHEN, LÖSEN: DISARM, SCHALTE NETZTEILE AUS, VERLASSE PROGRAMMIERUNGEN` |
+| Modul koppeln | `2s HALTEN: KOPPELN`; `Gleiche Zahl` mit `2s HALTEN: GLEICH`, solange die Zahl zu sehen ist | | 2s Halten koppelt innerhalb der 30s, die KOPPELN am Modul öffnet ([Das Servo Modul](Nodes-servo-de.md)). Gesperrt, mit dem Grund in der Hilfezeile, ohne Verbindung, während eines Koppelns und solange das Modul ARMED ist oder seine Schiene oder ein Port ein ist. Ist der Prüfstand ARMED, eine Versorgung ein oder eine Programmierung aktiv, bewirkt das Halten nichts und das Band zeigt `KEIN KOPPELN, LÖSCHEN, LÖSEN: SCHALTE ALLES AUS, VERLASSE PROGRAMMIERUNGEN` |
 | Nicht die gleiche Zahl | | | nur, solange die Zahl zu sehen ist: Tippen lehnt das Koppeln ab |
 | Bond löschen | `2s HALTEN: LÖSCHEN` | | 2s Halten löscht den Schlüssel des Panels; gesperrt und abgelehnt wie Modul koppeln, ohne Verbindung aber nicht gesperrt |
-| Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| Modulverbindung | `VERBUNDEN, HB EIN`, `ERST MODULSIGNAL`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `ERST MODULSIGNAL`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (das Servo Modul(9x)) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort auf ARMED, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
+| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Mit Bond und APP MODE des Moduls ein schaltet es sofort auf ARMED, ohne seine Karte. Das Band liest `AM SERVO MODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` ohne Frame in den letzten 500ms und mit `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s`, solange der STOP des Panels gesetzt ist |
 | SAFE Modul | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
@@ -1470,24 +1474,31 @@ des Moduls auf seinem eigenen Bildschirm.
 
 ![Dasselbe Modul bei SAFE, gezogen bis ARM MODUL und SAFE MODUL](img/de/setup-wireless-srv-arm.png)
 
-Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES SERVO MODULS, GESTOPPT: DRÜCKE STOP, HALTE IHN 2s, DANN ARM` ,
-`KEIN ARM DES SERVO MODULS: ES SENDET NICHTS. SCHALTE ES EIN UND WARTE AUF DIE VERBINDUNG` oder
-`KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL`. Ein Modul, das
-verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
-Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
-Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
-`SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
-annimmt oder dessen Bond verloren geht, liest `SERVO MODUL NAHM KEINE BEFEHLE AN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM`; ein Modul, das ein AUS ablehnt
-und den Ausgang weiter ein zeigt, liest `SERVO MODUL LEHNTE EIN AUS AB: ALLES AUS. TRENNE SEINE VERSORGUNG, WENN NOCH EINER AN IST`; ein Modul, das ein AUS 1000ms nicht annimmt,
-liest `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL
-STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und ARM Modul zeigt `AUS NICHT GENOMMEN: TRENNE DIE VERSORGUNG`, bis es das AUS annimmt ([Ein AUS, das das
-Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt));
-das Log des Laufs nennt es an der Stelle `NODE`. SERVO MODUL ZURÜCKSETZEN
-setzt Servo Modul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
-dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
-`ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
-Platine als dem ES3C28P (Platine 2) nennt, `PLATINE b: KEIN SERVO`, und
-keiner von beiden bekommt ein KEEPALIVE.
+Ein am Panel abgelehntes ARM sagt im Band warum:
+`MODULSIGNAL GEHT NICHT AN, GESTOPPT: DRÜCKE STOP, HALTE IHN 2s, DANN SCHALTE NEU EIN`
+,
+`SERVO MODUL SENDET NICHTS: SCHALTE SEINE VERSORGUNG EIN UND WARTE AUF DIE VERBINDUNG`
+oder `MODULSIGNAL GEHT OHNE BOND NICHT AN: KOPPLE ZUERST DAS SERVO MODUL`. Ein
+Modul, das verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
+Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein Fehler
+des Panels: SAFE, alle Ausgänge aus, und das Band liest
+`SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN`;
+ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle annimmt oder dessen
+Bond verloren geht, liest
+`SERVO MODUL NAHM KEINE BEFEHLE AN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN NEU EIN`;
+ein Modul, das ein AUS ablehnt und den Ausgang weiter ein zeigt, liest
+`SERVO MODUL LEHNTE EIN AUS AB: ALLES AUS. TRENNE SEINE VERSORGUNG, WENN NOCH EINER AN IST`;
+ein Modul, das ein AUS 1000ms nicht annimmt, liest
+`SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS`
+oder nennt seine Ports, und ARM Modul zeigt
+`AUS NICHT GENOMMEN: TRENNE DIE VERSORGUNG`, bis es das AUS annimmt ([Ein AUS,
+das das Modul nicht
+annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)); das Log des
+Laufs nennt es an der Stelle `NODE`. SERVO MODUL ZURÜCKSETZEN setzt Servo Modul
+auf AUS zurück; das gebundene Modul bleibt. Ein Modul, dessen INFO eine andere
+Rolle oder ein anderes Protokoll nennt, liest `ROLLE r, PROTOKOLL p`, eines, das
+die Servorolle auf einer anderen Platine als dem ES3C28P (Platine 2) nennt,
+`PLATINE b: KEIN SERVO`, und keiner von beiden bekommt ein KEEPALIVE.
 
 ### WIRELESS: der Etikettendrucker
 
@@ -1529,7 +1540,7 @@ Antwort gesucht.
 
 | Zeile | Werte | Wirkung |
 | --- | --- | --- |
-| Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Druckern; bei ARMED zeigt das Band `KEINE DRUCKERSUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; während einer Anfrage `DRUCK LÄUFT: NACH DEM ENDE SUCHEN`; während eines Geräte-Updates `KEINE DRUCKERSUCHE WÄHREND EINES UPDATES: WARTE SEIN ENDE AB`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ist Bluetooth LE 10s nach dem Tippen nicht bereit, `BLUETOOTH STARTET NOCH: WARTE, DANN SUCHE NEU`. Das Schalten auf ARMED beendet eine Suche. SEARCH öffnet in jedem Fall |
+| Drucker suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Druckern; bei ARMED zeigt das Band `KEINE DRUCKERSUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`; während einer Anfrage `DRUCK LÄUFT: NACH DEM ENDE SUCHEN`; während eines Geräte-Updates `KEINE DRUCKERSUCHE WÄHREND EINES UPDATES: WARTE SEIN ENDE AB`; während einer Suche `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; ist Bluetooth LE 10s nach dem Tippen nicht bereit, `BLUETOOTH STARTET NOCH: WARTE, DANN SUCHE NEU`. Das Schalten auf ARMED beendet eine Suche. SEARCH öffnet in jedem Fall |
 | Gebundener Drucker | der Name des gebundenen Druckers, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Treiber | `T50M PRO V1 EINGEBAUT`, `NIIMBOT B1 V2 KARTE`, `KEINE DRUCKERDATEI: SIEHE UPDATES`, `DATEIFEHLER E07 ZEILE 12` | die Druckerdatei, die den gebundenen Drucker treibt (`prn_drv`); Tippen öffnet die Treiberliste unten |
 | Adresse | `A4:93:40:30:FA:71 P` oder `--` | die gebundene Adresse und ihr Typ |
@@ -1537,7 +1548,7 @@ Antwort gesucht.
 | Rolle | `40x30mm ABST. 3mm`, `KEIN ETIKETT: LEGE EINE ROLLE EIN`, `--` | Etikettengröße und Abstand, wie der Drucker sie meldet; bei einer Druckerdatei mit `roll source fixed` die gewählte Rolle: Tippen listet die Rollen der Datei, die angetippte bleibt in `prn_roll` |
 | Etiketten übrig | `293`, `--` | der Zähler des Druckers für die Rolle |
 | Drucker lesen | der Name des gebundenen Druckers | Tippen liest Rolle und übrige Etiketten; gesperrt ohne gebundenen Drucker (`KEIN DRUCKER GEBUNDEN: suche oben einen`), während einer Anfrage (`DRUCKER BELEGT: warte, bis die letzte Anfrage endet`) und während eines Updates (`UPDATE LÄUFT: nach dem Update drucken`) |
-| Testetikett | der Name des gebundenen Druckers | Tippen druckt das Testetikett des Bench; die Sperren von Drucker lesen und `KEIN DRUCK BEI ARMED ODER IM LAUF: tippe erst auf DISARM` |
+| Testetikett | der Name des gebundenen Druckers | Tippen druckt das Testetikett des Bench; die Sperren von Drucker lesen und `KEIN DRUCK BEI SERVO/MOTOR EIN ODER IM LAUF: schalte aus` |
 
 ![Nichts gebunden](img/de/printer-none.png)
 
@@ -1599,7 +1610,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `DRUCK GESTOPPT` | `print stop` auf der Konsole |
 | `UPDATE LÄUFT` | ein Geräte-Update läuft |
 | `KEIN SPEICHER: STARTE PANEL NEU` | der Block von 100kB für das Etikett wurde verweigert |
-| `NICHT BEI ARMED: ERST DISARM` | der Bench ist ARMED |
+| `SERVO/MOTOR EIN: ERST AUSSCHALTEN` | der Bench ist ARMED |
 
 ### WIRELESS: SEARCH
 
@@ -1631,7 +1642,7 @@ Tippen auf ein gefundenes Gerät öffnet die Bindungsfrage anstelle der
 Liste, 700 x 280px bei x 162, y 100: `LEISTUNGSMODUL BINDEN?`
 (`IMU BINDEN?`, `DIAL BINDEN?`, `AUSWUCHTMODUL BINDEN?`), der Name des Geräts, seine
 Adresse und sein RSSI, das gebundene Gerät, das es ersetzt,
-`DIE BINDUNG WIRD BEI SAFE VON SELBST GESPEICHERT`, dann ABBRECHEN und
+`SPEICHERT SICH VON SELBST, WENN SERVO UND MOTOR AUS SIND`, dann ABBRECHEN und
 BINDEN, je 300 x 56px. ABBRECHEN und das Home-Feld schließen sie und binden
 nichts. BINDEN fordert beim Controller die Bindung des Geräts an seinem
 Platz in der Liste an; die Frage schließt, und SEARCH bleibt. Karte und
@@ -1690,7 +1701,7 @@ ARMED lehnt BINDUNG LÖSEN nur beim Servo Modul ab, ebenso eine
 eingeschaltete Versorgung, eine Programmierung, die einen Port hält, und ein
 Modul bei ARMED oder mit Schiene oder Port ein: Der Prüfstand muss ruhen,
 während der Schlüssel des Moduls gelöscht wird. Zum Prüfstand zeigt das Band
-`KEIN KOPPELN, LÖSCHEN, LÖSEN: DISARM, SCHALTE NETZTEILE AUS, VERLASSE PROGRAMMIERUNGEN`.
+`KEIN KOPPELN, LÖSCHEN, LÖSEN: SCHALTE ALLES AUS, VERLASSE PROGRAMMIERUNGEN`.
 Bei den übrigen trifft das Lösen, was das Gerät nutzt, wie eine verlorene
 Verbindung:
 
@@ -1771,7 +1782,7 @@ auf die Karte.
 | Zeile | Antippen | Wert | Nimmt kein Antippen |
 | --- | --- | --- | --- |
 | Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT`; jedes Antippen ersetzt sie | `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n` (Codes unten) | `Keine Karte: Lege eine ein`; `Änderungen nicht gespeichert: Tippe erst auf SPEICHERN`, solange SPEICHERN angeboten ist: Die Datei enthält, was der Speicher enthält, keine Änderung |
-| Einstellungen laden | öffnet BACKUP | keiner | `Nicht bei ARMED: erst DISARM` |
+| Einstellungen laden | öffnet BACKUP | keiner | `Nicht bei SERVO oder MOTOR EIN: erst ausschalten` |
 
 **Die Dateien.** Alle liegen in `BENCH/SETUP`, einem FEST-Ordner von
 [Files](Screens-bench-de.md#files):
@@ -1861,7 +1872,7 @@ abgelehnten Zeilen bleiben erhalten; eine Zeile darunter zählt den Rest.
 Eine ganz abgelehnte Datei lädt nichts und zeigt `<Datei> ist defekt: Lade eine neue (n/m).` Eine Datei, deren Lesen in einem Frame endet, der den Prüfstand
 ARMED sieht oder ein ARM, das wartet oder eingereiht ist, wird ebenfalls
 nicht geladen, wie auch immer der Prüfstand beim
-Halten stand: `<Datei> nicht geladen: ARMED. Tippe DISARM.`
+Halten stand: `<Datei> nicht geladen. Schalte erst aus.`
 
 **Das Angebot beim Start.** Ein Panel, das nur mit den Standardwerten
 startet (das NVS hielt keine Einstellungen oder nach einem Löschen die
@@ -2069,13 +2080,12 @@ Schreiben der zurückgestellten Werte an. Das Medium kann bereits einen
 Teil des fehlgeschlagenen Auftrags enthalten, den ein Neustart sonst laden würde.
 
 Bei ARMED ist VERWERFEN inaktiv gezeichnet, und die Zeile
-`VERWERFEN wartet, bis der Prüfstand SAFE ist.` sagt warum. Mehrere Werte auf einmal
-zurückzustellen, Pins darunter, ist auf einem laufenden Prüfstand eine
-Änderung, die der Bediener in diesem Moment nicht vorgenommen hat. BLEIBEN
-und SPEICHERN wirken bei ARMED; ein Speichern wartet als `BEI STILLSTAND` auf
-SAFE. Nach einem abgelehnten Speichern steht die Zeile
-`Speichern fehlgeschlagen. Tippe erneut auf SPEICHERN.` in der
-Gefahrenfarbe.
+`VERWERFEN wartet, bis SERVO und MOTOR AUS sind.` sagt warum. Mehrere Werte auf
+einmal zurückzustellen, Pins darunter, ist auf einem laufenden Prüfstand eine
+Änderung, die der Bediener in diesem Moment nicht vorgenommen hat. BLEIBEN und
+SPEICHERN wirken bei ARMED; ein Speichern wartet als `BEI STILLSTAND` auf SAFE.
+Nach einem abgelehnten Speichern steht die Zeile
+`Speichern fehlgeschlagen. Tippe erneut auf SPEICHERN.` in der Gefahrenfarbe.
 
 Die Warnung betrifft nur das Verlassen über das Home-Feld:
 
@@ -2132,19 +2142,21 @@ Die Karte nennt die fehlende Bedingung:
 
 ![Der Funk darf nicht starten](img/de/wifi-blocked.png)
 
-Das WLAN schaltet sich beim Wechsel auf ARMED, bei STOP, beim Einschalten
-des Netzteilausgangs oder von PROG 5V, beim Beginn eines Aufzeichnungslaufs,
-beim Start eines Updates des IOmcu oder des C6-Funks, nach 10min ohne
-Anfrage oder nach 16 falschen Zugangscodes aus. Die Karte nennt den Grund: `WLAN ausgeschaltet: Prüfstand ARMED.`, `WLAN ausgeschaltet: STOP.`,
-`WLAN ausgeschaltet: Eine Versorgung ging an.`, `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.`,
+Das WLAN schaltet sich beim Wechsel auf ARMED, bei STOP, beim Einschalten des
+Netzteilausgangs oder von PROG 5V, beim Beginn eines Aufzeichnungslaufs, beim
+Start eines Updates des IOmcu oder des C6-Funks, nach 10min ohne Anfrage oder
+nach 16 falschen Zugangscodes aus. Die Karte nennt den Grund:
+`WLAN ausgeschaltet: SERVO oder MOTOR ist EIN.`, `WLAN ausgeschaltet: STOP.`,
+`WLAN ausgeschaltet: Eine Versorgung ging an.`,
+`WLAN ausgeschaltet: Aufzeichnungslauf gestartet.`,
 `WLAN nach 10min ohne Anfrage ausgeschaltet.`,
 `WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.`,
 `WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.`,
 `WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` oder
-`WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` Ein
-STOP oder ein Schalten auf ARMED verwirft auch ein hochgeladenes Image, das
-am Panel wartet. Solange der Funk läuft, laufen der Link zum IOmcu und
-der Heartbeat wie auf jedem anderen Bildschirm.
+`WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.`
+Ein STOP oder ein Schalten auf ARMED verwirft auch ein hochgeladenes Image, das
+am Panel wartet. Solange der Funk läuft, laufen der Link zum IOmcu und der
+Heartbeat wie auf jedem anderen Bildschirm.
 
 Ließ sich das WLAN beim Start nicht einrichten (kein Speicher für seine
 Sperre oder seine Puffer), sind alle Tasten grau, und die Karte sagt
@@ -3037,13 +3049,14 @@ Spalte, 408px breit ab x 600, enthält die Bedienelemente.
 ![IOMCU mit dem normalen Image](img/de/iomcu.png)
 
 Mit dem normalen Image enthält die rechte Spalte ein Bedienelement,
-`2s HALTEN: LOGIC ANALYSER INSTALLIEREN`. Darunter nennt eine Ablehnung
-ihren Grund in 2 Zeilen der Schrift 10 x 20px: ein laufendes Update, der
-Prüfstand ARMED, ein ARM unterwegs (`Ein ARM ist unterwegs. Erst DISARM, dann wieder halten.`)
-oder kein Logic-Analyser-Image für das Board. Der Hold
-startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
-IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
-Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.
+`2s HALTEN: LOGIC ANALYSER INSTALLIEREN`. Darunter nennt eine Ablehnung ihren
+Grund in 2 Zeilen der Schrift 10 x 20px: ein laufendes Update, der Prüfstand
+ARMED, ein ARM unterwegs
+(`SERVO oder MOTOR schaltet gerade ein. Schalte aus, dann halte wieder.`) oder
+kein Logic-Analyser-Image für das Board. Der Hold startet das IOmcu-Update mit
+dem Logic-Analyser-Image des Boards, das der IOmcu meldet. Ein IOmcu mit dem
+Logic-Analyser-Image wird gegen dieses Image geprüft: Es erscheint kein
+Update-Angebot zum normalen Image.
 
 Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
 RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
@@ -3104,7 +3117,7 @@ wartet:
 
 | Das Öffnen wartet auf | Alarm |
 | --- | --- |
-| SAFE, Netzteilausgang und PROG 5V aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE, alle Versorgungen aus.` |
+| SAFE, Netzteilausgang und PROG 5V aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, wenn SERVO, MOTOR und Netzteil AUS sind.` |
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
 
@@ -3163,13 +3176,17 @@ laufendes Halten in Schritt 2, da sich seine Versionen geändert haben
 können. Ein durch den Bildschirmwechsel abgebrochenes Halten löst kein
 Update aus. STOP lehnt nichts ab.
 
-Nach dem vollständigen Halten beginnt das Update. Die normale
-Verbindung zum IOmcu wird unterbrochen, die Ausgänge sind aus, und der
-IOmcu und das Panel lehnen ARM bis zum Ende des Updates ab. Die Fortschrittsanzeige füllt
-den Bildschirm. Er hat kein Band und kein STOP, wie der Bus-Fehler-Bildschirm:
-hinter ihm kann der Prüfstand nicht auf ARMED schalten. Bis zum Ende des
-Updates lehnt das Panel auf jedem Bildschirm ARM (`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`), AUSGANG EIN des Netzteils, PROG 5V EIN und den Start
-einer Programmierung ab, zum Beispiel mit `Netzteil bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` Das WLAN startet nicht: WI-FI meldet
+Nach dem vollständigen Halten beginnt das Update. Die normale Verbindung zum
+IOmcu wird unterbrochen, die Ausgänge sind aus, und der IOmcu und das Panel
+lehnen ARM bis zum Ende des Updates ab. Die Fortschrittsanzeige füllt den
+Bildschirm. Er hat kein Band und kein STOP, wie der Bus-Fehler-Bildschirm:
+hinter ihm kann der Prüfstand nicht auf ARMED schalten. Bis zum Ende des Updates
+lehnt das Panel auf jedem Bildschirm ARM
+(`Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`),
+AUSGANG EIN des Netzteils, PROG 5V EIN und den Start einer Programmierung ab,
+zum Beispiel mit
+`Netzteil bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` Das
+WLAN startet nicht: WI-FI meldet
 `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`
 
 ![Der Fortschritt](img/de/coproc-update-progress.png)
@@ -3287,9 +3304,9 @@ das gespeicherte Heimnetz. Suche und Download brauchen:
   aus, wie auf jedem Weg von WI-FI weg. Eine Prüfung, die mangels
   Netz endete, sagt auf PANEL UPDATE `Speichere ein Netzwerk unter WI-FI.`;
 - einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keinen
-  offenen Aufzeichnungslauf.
-  Sonst ist die Taste grau, und die Karte sagt
-  `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`;
+  offenen Aufzeichnungslauf. Sonst ist die Taste grau, und die Karte sagt
+  `WLAN benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` und
+  `Es darf kein Aufzeichnungslauf offen sein.`;
 - kein laufendes Update des IOmcu, des C6-Funks oder eines Bluetooth-Geräts und
   keine Panel-Installation im Gang. Während der Übertragung eines Geräts
   ist die Taste grau, und die Karte sagt
@@ -3491,7 +3508,7 @@ einmal, und wieder, wenn sich der Grund ändert:
 
 | Band | Bedingung |
 | --- | --- |
-| `Update-Lauf: UPDATES öffnet bei SAFE, alle Versorgungen aus.` | ARMED, ein wartendes ARM, oder Netzteilausgang oder PROG 5V an oder im Einschalten |
+| `Update-Lauf: UPDATES öffnet, wenn SERVO, MOTOR und alle Versorgungen AUS sind.` | ARMED, ein wartendes ARM, oder Netzteilausgang oder PROG 5V an oder im Einschalten |
 | `Update-Lauf: UPDATES öffnet, sobald das WLAN des Panels aus ist.` | eine Suche, ein Download oder der Bildschirm WI-FI hält den Funk an |
 | `Update-Lauf: UPDATES öffnet nach der Panel-Installation.` | ein Download oder eine Installation des Panels läuft |
 
@@ -3631,7 +3648,7 @@ verschwindet ihr Ergebnis nach Ende der WI-FI-Sitzung und Abschalten des WLANs:
 | `GitHub-Anfragelimit erreicht: HTTP 403.` und `GitHub erlaubt 60 API-Anfragen pro Stunde und Adresse.` | `TESTING`: GitHub antwortete mit 403 oder 429, seinem Limit für Anfragen ohne Konto. |
 | `Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.` und `Neuestes Release auf GitHub: 0.24.1.` | Die Version des laufenden Builds ist nicht lesbar. Kein Release wird angeboten. |
 | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` | Der `Location`-Header (`STABLE`) oder die Antwort der API (`TESTING`) fehlt oder ist ungültig; eine zweite Zeile sagt, was (Tabellen unten). |
-| `WLAN ausgeschaltet: Prüfstand ARMED.`, `...: Eine Versorgung ging an.`, `...: Aufzeichnungslauf gestartet.`, `...: STOP.` | Die Suche endete deshalb. |
+| `WLAN ausgeschaltet: SERVO oder MOTOR ist EIN.`, `...: Eine Versorgung ging an.`, `...: Aufzeichnungslauf gestartet.`, `...: STOP.` | Die Suche endete deshalb. |
 | `Abgebrochen, WI-FI nutzt das WLAN: Tippe dort auf WLAN AUS.` | WI-FI wurde geöffnet. Die Zeile verschwindet, sobald die Sitzung von WI-FI geendet hat und das Funkteil aus ist. |
 | `Abgebrochen, das IOmcu-Update läuft: Warte auf sein Ende, dann versuche es neu.` | Das Update des IOmcu begann. |
 | `Abgebrochen.` | ABBRECHEN. |
@@ -3814,10 +3831,10 @@ und der Geräte:
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | Der IOmcu hat keine Update-Pages oder keine Partitionstabelle. |
 | `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | Der IOmcu meldet ein Board (IDENTITY-Register 5), für das dieser Panel-Build kein Image trägt. Kein Update wird angeboten: das Image eines anderen Boards brächte dessen Pinbelegung auf dieses. |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | Die Digests sind gleich: es gibt nichts zu senden. |
-| `Das Update benötigt SAFE, Netzteilausgang aus.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an oder schaltet ein. Die Zeile nennt, was an ist: `Netzteilausgang`, `PROG 5V` oder `Netzteilausgang und PROG 5V`. |
+| `Das Update benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an oder schaltet ein. Die Zeile nennt, was an ist: `Netzteilausgang`, `PROG 5V` oder `Netzteilausgang und PROG 5V`. |
 | `Wartet, bis das WLAN des Panels aus ist.` | Eine Suche, ein Download oder der Bildschirm WI-FI hat den Funk an, oder er schaltet noch ab. |
 | `Wartet: Die Installation der Panel-Firmware läuft.` | Eine Panel-Installation ist im Gang. |
-| `Ausgänge bleiben aus. ARMED ist bis zum Ende des Updates gesperrt.` | Das Halten startet das Update. Bei einem älteren Image lautet die Zeile `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe, bei gleicher Versionsnummer `Gleiche Versionsnummer, aber ein anderer Build.` |
+| `Ausgänge bleiben aus. Einschalten ist bis zum Ende des Updates gesperrt.` | Das Halten startet das Update. Bei einem älteren Image lautet die Zeile `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe, bei gleicher Versionsnummer `Gleiche Versionsnummer, aber ein anderer Build.` |
 
 Die Bedingungen sind die von Schritt 2 und vom Öffnen durch ein Angebot:
 ein anderer Build, der Prüfstand SAFE, Netzteilausgang und PROG 5V aus, der Funk
@@ -3973,7 +3990,7 @@ es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
 | `Das C6-Funk-Update läuft.` | Ein Update läuft, oder sein Image ist unterwegs. |
 | `Der C6-Funk hat nicht geantwortet. Starte das Panel neu.` | Die Verbindung zum C6 ist seit dem Panel-Start ausgefallen; der C6 wird im Reset gehalten. |
 | `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4.096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
-| `Das C6-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
+| `Für das C6-Update müssen SERVO und MOTOR AUS sein.` | ARMED, oder ein ARM wartet. |
 | `Das C6-Update benötigt: Netzteilausgang aus.` | Der Netzteilausgang oder PROG 5V ist an oder schaltet ein; die Zeile nennt, was von beiden. |
 | `Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.` | Ein Log-Lauf ist offen. |
 | `Das C6-Update wartet: Eine Platinenzeichnung wird geladen oder gespeichert.` | Eine Platinenzeichnung wird geholt oder behalten. |
@@ -3984,7 +4001,7 @@ es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
 | `Das C6-Update wartet auf das Ende des Funkgeräte-Updates.` | Das Update eines Dial läuft oder wurde angefordert ([Das Dial](#das-dial)). |
 | `C6-Update erst ohne Programmierung: Tippe dort auf VERLASSEN, bei ESC WIRE auf PIN ZURÜCK.` | Eine KST-, Hitec- oder ESC-Programmierung belegt einen Port, oder eine Sitzung startet. |
 | `Das C6-Update wartet auf die letzte Antwort des C6-Funks.` | Ein Schritt eines beendeten Updates ist aus seinem Aufruf noch nicht zurück. |
-| `C6-Funk aktualisiert. Neustart, sobald SAFE und alle Ausgänge aus sind.` | Das Update endete erfolgreich, und der Neustart des Panels steht an: frühestens 3s nach dem Ende, und nur bei einem Prüfstand in SAFE mit allen Ausgängen aus. |
+| `C6-Funk aktualisiert. Neustart, sobald alle Ausgänge aus sind.` | Das Update endete erfolgreich, und der Neustart des Panels steht an: frühestens 3s nach dem Ende, und nur bei einem Prüfstand in SAFE mit allen Ausgängen aus. |
 
 Ein C6, der keine Version meldet, wie der ausgelieferte, bekommt das Update
 angeboten. Ein C6, der die Version des Release meldet, bekommt die
@@ -3997,14 +4014,21 @@ Alarmband sagt, wie ein Update endete:
 | Alarm | Bedeutung |
 | --- | --- |
 | `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet neu.` | Grün. Der C6 hat das Image angenommen und geprüft; das Panel startet 3s später neu, und der Update-Lauf geht danach weiter ([Nach einem Neustart](#nach-einem-neustart)). |
-| `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald SAFE und alle Ausgänge aus sind.` | Der Neustart wartet: Der Prüfstand ist ARMED, ein Ausgang ist an oder eine Programmierung belegt einen Port ([Der ESP32-C6-Funk](C6-de.md)). |
+| `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald alle Ausgänge aus sind.` | Der Neustart wartet: Der Prüfstand ist ARMED, ein Ausgang ist an oder eine Programmierung belegt einen Port ([Der ESP32-C6-Funk](C6-de.md)). |
 | `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` | Der Beginn-Aufruf ist fehlgeschlagen oder abgelaufen: die Firmware des C6 hat kein Update über SDIO ([Der Funk über den ESP32-C6: Wiederherstellung über Header H4](C6-de.md#wiederherstellung-über-header-h4)). |
 | `Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.` | Die Verbindung zum C6 ist ausgefallen. |
 | `C6-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` | Ein Schreiben, die Prüfung im C6 oder das Aktivieren ist fehlgeschlagen (`Schreiben gescheitert, neu versuchen`, `kam beschädigt an, neu versuchen`, `startete nicht, neu versuchen`), oder ein Schritt blieb über seine Grenze ohne Antwort (`keine Antwort`). |
 
-Vom Start des Updates bis zum Neustart wird ARM mit `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` abgelehnt, AUSGANG EIN von SUPPLY mit `Netzteil bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.`, PROG 5V EIN mit `PROG 5V bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und der Start einer
-Programmierung mit `Programmierung nicht gestartet: Das C6-Funk-Update läuft. Warte, bis es fertig ist.`. Das WLAN startet nicht, und Installation des Panels, GitHub-Prüfung
-und IOmcu-Update warten.
+Vom Start des Updates bis zum Neustart wird ARM mit
+`Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.`
+abgelehnt, AUSGANG EIN von SUPPLY mit
+`Netzteil bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.`, PROG
+5V EIN mit
+`PROG 5V bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und
+der Start einer Programmierung mit
+`Programmierung nicht gestartet: Das C6-Funk-Update läuft. Warte, bis es fertig ist.`.
+Das WLAN startet nicht, und Installation des Panels, GitHub-Prüfung und
+IOmcu-Update warten.
 
 ### Die Funkgeräte
 
@@ -4073,7 +4097,7 @@ den ersten Grund im Alarmband:
 | Band | Bedingung |
 | --- | --- |
 | `Das Geräte-Update läuft.` | Ein Update läuft oder wurde angefordert. |
-| `Das Geräte-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
+| `Für das Geräte-Update müssen SERVO und MOTOR AUS sein.` | ARMED, oder ein ARM wartet. |
 | `Das Geräte-Update wartet auf das Ende des anderen Updates.` | Das Update des C6 oder des IOmcu, oder Download oder Installation des Panels laufen. |
 | `Verbinde das Gerät zuerst auf WIRELESS.` | Kein Dial ist verbunden, oder seine INFO ist noch nicht gekommen. |
 | `Die Firmware dieses K518 liest kein Tippen: Flashe es einmal über USB.` | Das verbundene Dial ist ein Guition K518 mit einer Version unter 0.24.1; seine Zeile zeigt `K518: 0.24.0. Einmal über USB flashen.`, sein Schritt `NUR USB` ([Das Update des K518](Dial-de.md#das-update-des-k518)). |
@@ -4103,7 +4127,7 @@ verloren`.
 | `Schreiben abgelehnt, neu versuchen` | der Host-Stack hat ein Schreiben abgelehnt |
 | `stand 30s still, versuche es neu` | das Dial hat geantwortet, aber sein nächster Offset hat sich 30s nicht bewegt |
 | `auf UPDATES abgebrochen` | `UPDATE ABBRECHEN` vor END |
-| `Prüfstand nicht SAFE, erst DISARM` | ARMED, oder ein ARM wartete, als das Update starten sollte |
+| `SERVO/MOTOR EIN: erst ausschalten` | ARMED, oder ein ARM wartete, als das Update starten sollte |
 | `Image für ein anderes Gerät` | das Dial hat die Art abgelehnt |
 | `Image zu groß, Update über USB` | das Dial hat die Größe abgelehnt |
 | `es läuft schon diese Version` | das Dial läuft mit der Version, und das Halten war keine Neuinstallation |
@@ -4114,12 +4138,15 @@ verloren`.
 | `Image abgelehnt, Update über USB` | die Image-Prüfung von ESP-IDF auf dem Dial hat es abgelehnt |
 | `Fehler 6` | ein anderer Code des Dial, etwa 6 für ein Schreiben außer der Reihe ([protocols/bleota](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md)) |
 
-Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6 wartet. AUSGANG EIN des
-Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem
-Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`. Download und
-Installation der Panel-Firmware warten ebenfalls, mit `Wartet auf das Ende
-des Funkgeräte-Updates.`: Ihr Neustart würde die Übertragung abbrechen, und
-das Gerät verwirft ein halbes Image. Der Knopf
+Während das Update läuft, wird ARM mit
+`Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.`
+abgelehnt, und das Update des C6 wartet. AUSGANG EIN des Netzteils, PROG 5V EIN
+und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das
+Update nennt, zum Beispiel
+`Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`.
+Download und Installation der Panel-Firmware warten ebenfalls, mit
+`Wartet auf das Ende des Funkgeräte-Updates.`: Ihr Neustart würde die
+Übertragung abbrechen, und das Gerät verwirft ein halbes Image. Der Knopf
 steuert das Panel vom Halten an nicht, bis sich sein Link wieder verbindet;
 diese Lücke ist kein Verlustfehler. Die Dauer der Übertragung ist nicht
 gemessen.
@@ -4534,17 +4561,24 @@ ist der Port-Pin hier nicht wählbar.
 | KEINE | ein Eingang mit seinem Pull-down; kein Puls | jeder freie Pin der Stiftleiste |
 | DSHOT150, DSHOT300, DSHOT600 | einfaches DShot mit 150, 300 oder 600kbit/s, ein Frame alle 1ms, solange der Prüfstand für Gas ARMED ist; sonst kein Frame. MOTOR & ESC treibt ihn ([ZIEL](Screens-bench-de.md#ziel-nennt-das-protokoll-und-die-pins)) | jeder freie Pin der Stiftleiste, den ein PIO-Block erreicht; keine Slice-Regel |
 
-Port 1 beginnt als SERVO PWM auf GPIO 13, die Ports 2 bis 4 als KEINE ohne
-Pin. Der IOmcu hält Pin und Funktion jedes Ports in seinem Flash mit der
-Bindung der Ausgänge, sie gehören also zur Platine, nicht zum Panel. Ein Tipp auf FUNKTION oder eine Taste der Platinenansicht fordert eine
-Änderung an. Das Panel schreibt sie bei ruhendem Prüfstand: SAFE, kein Test,
-kein Sweep und keine Sitzung der Servoprogrammierung. Die gelbe Zeile zeigt
-den Zustand der Anforderung: `DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS`, `IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL` oder was sie aufhält: `WARTET AUF SAFE`, `WARTET: BEENDE SERVOTEST ODER SWEEP`, `WARTET: VERLASSE ZUERST KST AUF SERVO`,
-`WARTET: VERLASSE ZUERST HITEC AUF SERVO`, `WARTET: VERLASSE ZUERST DIE ESC-PROGRAMMIERUNG` oder `WARTET, BIS DIE PORTS AUSGELESEN SIND`. `WARTET: AUF SAFE, TEST, SWEEP UND PROGRAMMIERUNG BEENDEN` steht
-höchstens einen Steuerungsdurchlauf lang, bis das Panel die Anforderung geprüft hat.
-Ist der Port das Ziel des Testers, wird er für den Schreibzugriff
-freigegeben: Sein Puls endet, das Ziel wechselt zu den Ausgängen. Danach
-übernimmt der Tester den Port erneut.
+Port 1 beginnt als SERVO PWM auf GPIO 13, die Ports 2 bis 4 als KEINE ohne Pin.
+Der IOmcu hält Pin und Funktion jedes Ports in seinem Flash mit der Bindung der
+Ausgänge, sie gehören also zur Platine, nicht zum Panel. Ein Tipp auf FUNKTION
+oder eine Taste der Platinenansicht fordert eine Änderung an. Das Panel schreibt
+sie bei ruhendem Prüfstand: SAFE, kein Test, kein Sweep und keine Sitzung der
+Servoprogrammierung. Die gelbe Zeile zeigt den Zustand der Anforderung:
+`DER IOMCU NAHM ES NICHT AN: TIPPE NEU ODER WÄHLE ANDERS`,
+`IOMCU VERLOREN, NICHTS GESCHRIEBEN: PRÜFE DAS CAN-KABEL` oder was sie aufhält:
+`WARTET AUF SAFE`, `WARTET: BEENDE SERVOTEST ODER SWEEP`,
+`WARTET: VERLASSE ZUERST KST AUF SERVO`,
+`WARTET: VERLASSE ZUERST HITEC AUF SERVO`,
+`WARTET: VERLASSE ZUERST DIE ESC-PROGRAMMIERUNG` oder
+`WARTET, BIS DIE PORTS AUSGELESEN SIND`.
+`WARTET: SCHALTE AUS, BEENDE TEST, SWEEP UND PROGRAMMIERUNG` steht höchstens
+einen Steuerungsdurchlauf lang, bis das Panel die Anforderung geprüft hat. Ist
+der Port das Ziel des Testers, wird er für den Schreibzugriff freigegeben: Sein
+Puls endet, das Ziel wechselt zu den Ausgängen. Danach übernimmt der Tester den
+Port erneut.
 
 ![Der Eintrag PROG-PORT](img/de/outputs-port.png)
 
@@ -4559,7 +4593,7 @@ Der gelbe Hinweis darunter nennt den ersten zutreffenden Grund:
 | `PORTS NOCH NICHT AUSGELESEN: WARTE KURZ` | die Seite seit dem Linkaufbau nicht gelesen: FUNKTION nimmt kein Tippen an |
 | `ESC BELEGT EINEN PIN: TIPPE DORT AUF ZURÜCK, PIN ZURÜCK` | eine Sitzung über die ESC-Signalleitung hält einen Pin |
 | `HITEC BELEGT EINEN PORT: VERLASSE HITEC ZUERST` | eine Hitec-Sitzung hält einen Port |
-| `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | ARMED, oder ein Test oder Sweep läuft |
+| `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` | ARMED, oder ein Test oder Sweep läuft |
 | `SERVO-TESTER STEUERT PROG-PORT n`, auf dem Carrier `J1-n PROG-PORT` | der Tester steuert einen anderen Port, Port n |
 | `DER SERVO-TESTER BRAUCHT DIE FUNKTION SERVO PWM` | der Port ist KEINE oder DShot: der Tester nimmt ihn nicht als Ziel |
 | `NUR SERVO PWM: AKTUALISIERE DEN IOMCU (0.22.0) FÜR MEHR` | der IOmcu hat keine FUNKTION: jeder Port ist SERVO PWM, und die Zeile nimmt kein Tippen an |
@@ -4697,45 +4731,56 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
   einer Zustandsmaschine des PIO (Programmable Input/Output) und wird
   neben beiden angeboten.
 - Die Zeile unter dem Protokoll zählt gegen 4.
-- Ein Tippen auf einen Ausgang, den ein anderes Protokoll hält, fragt
-  nach dem Verschieben, auf einer Karte über den Spalten 2 und 3; die
-  Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN
-  ARM DSHOT300.`. Ein Verschieben, das die Regel für Slice 2 bricht, wird
-  mit der Zeile oben abgelehnt.
+- Ein Tippen auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem
+  Verschieben, auf einer Karte über den Spalten 2 und 3; die Karte nennt den
+  Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN EINSCHALTEN DSHOT300.`.
+  Ein Verschieben, das die Regel für Slice 2 bricht, wird mit der Zeile oben
+  abgelehnt.
 
 ![J2-3 von SERVO PWM unter DSHOT300 angetippt](img/de/outputs-rbmod-take.png)
 
 ![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
 
-In der Übersicht (Protokoll AUS) öffnet ein Tipp auf einen Servo-PWM-Ausgang
-die Liste `J2-2 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
-je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
-48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
-und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
-bis 2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs);
-ENTFERNEN gibt den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt
-`RX K5` oder `RX K5 R` in ihrer Unterzeile. Ein Druck neben der Liste
-schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
-der Titel lautet `ARMED: ZUM ÄNDERN ERST DISARM`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
-dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
-Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt
-(`J2-2` auf dem Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den
-kein gebundener Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM),
-ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
-Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
-jedem Board dieselbe Liste öffnet ([Receiver](Screens-bench-de.md#durchleitung-auf-die-pwm-ausgänge)). Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
-Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS). Die Einstellungen
-`rxp_out0` bis `rxp_out15` halten dieselben Einträge mit dem GPIO ihres Ausgangs, je Ausgang eine
-(GPIO in Bits 9 bis 14, der Eintrag in Bits 0 bis 8). Nach einem Start, einem Stromausfall, dem Laden
-von Einstellungen oder einem Verwerfen legt das Panel die Zuordnung daraus für die Belegung an, die
-der IOmcu meldet: Ein Ausgang behält seinen Empfängerkanal, was auch sonst belegt ist, und der Eintrag
-eines Ausgangs ohne Servo-PWM verlässt die Zuordnung mit der Meldung im Band. `rxp_sum` und
-`rxp_sum_end`, die Summe von `rxp_map0` bis `rxp_map15` vor und hinter ihnen, zeigen dem Panel, ob ein
-älteres Image die Zuordnung danach geändert hat; dann gelten die Kanäle in `rxp_map0` bis `rxp_map15`
-bei der Belegung, die der IOmcu meldet. Einstellungen und Dateien eines älteren Images haben nur diese
-Kanäle: Prüfe ZUORDNEN, wenn du eine solche Datei bei einer anderen Belegung lädst als der, mit der sie
-gespeichert wurde.
+In der Übersicht (Protokoll AUS) öffnet ein Tipp auf einen Servo-PWM-Ausgang die
+Liste `J2-2 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu je 4,
+und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens 48px
+hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu und
+schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us bis
+2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs); ENTFERNEN gibt
+den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt `RX K5` oder
+`RX K5 R` in ihrer Unterzeile. Ein Druck neben der Liste schließt sie. Bei ARMED
+sind die Zeilen gedimmt und nehmen keinen Druck, und der Titel lautet
+`SERVO EIN: ZUM ÄNDERN ERST AUS`; ein Prüfstand, der zwischen Drücken und
+Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von
+400ms nach dem Schließen der Liste wird verbraucht. Von hier aus werden die
+ersten 8 Bankkanäle zugeordnet, die der ersten OUTPUTS-Seite. Die Liste und
+ROHDATEN nennen einen Ausgang nach dem Pin, der ihn trägt (`J2-2` auf dem
+Carrier, `GPIO 5` auf einem anderen Board); ein Bankkanal, den kein gebundener
+Pin trägt, heißt `OUT06`. Ein Gas-Pin (MOTOR PWM), ein DShot- und ein PPM-Pin
+öffnen keine Liste. Die Boardansicht hat keine Liste; dort wird die Zuordnung
+auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf jedem Board dieselbe
+Liste öffnet
+([Receiver](Screens-bench-de.md#durchleitung-auf-die-pwm-ausgänge)). Die
+Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal
+eine (0 = Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und
+bleibt nach einem Neustart (jede Änderung fordert ein Speichern der
+Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch
+Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern,
+meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED
+gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie);
+der Schalter auf RECEIVER nicht (beim Start immer AUS). Die Einstellungen
+`rxp_out0` bis `rxp_out15` halten dieselben Einträge mit dem GPIO ihres
+Ausgangs, je Ausgang eine (GPIO in Bits 9 bis 14, der Eintrag in Bits 0 bis 8).
+Nach einem Start, einem Stromausfall, dem Laden von Einstellungen oder einem
+Verwerfen legt das Panel die Zuordnung daraus für die Belegung an, die der IOmcu
+meldet: Ein Ausgang behält seinen Empfängerkanal, was auch sonst belegt ist, und
+der Eintrag eines Ausgangs ohne Servo-PWM verlässt die Zuordnung mit der Meldung
+im Band. `rxp_sum` und `rxp_sum_end`, die Summe von `rxp_map0` bis `rxp_map15`
+vor und hinter ihnen, zeigen dem Panel, ob ein älteres Image die Zuordnung
+danach geändert hat; dann gelten die Kanäle in `rxp_map0` bis `rxp_map15` bei
+der Belegung, die der IOmcu meldet. Einstellungen und Dateien eines älteren
+Images haben nur diese Kanäle: Prüfe ZUORDNEN, wenn du eine solche Datei bei
+einer anderen Belegung lädst als der, mit der sie gespeichert wurde.
 
 ![Ein Eintrag PROG-PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 
@@ -4755,7 +4800,7 @@ gespeichert wurde.
   oder angefordertes ARMED, ein laufender Test, Sweep oder Endlagenlauf
   sowie ein von der Programmierung belegter Port. Der Hinweis darunter
   nennt den Grund:
-  `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` oder
+  `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` oder
   `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST`.
 - J1-4 (GPIO 0; bei V1 ist das J1-3) teilt PWM-Slice 0 mit J2-1 (GPIO 1). Solange J2-1
   einen PWM-Ausgang trägt, wird J1-4 nicht angeboten, und die Zeile
@@ -4766,7 +4811,7 @@ gespeichert wurde.
   PROG 5V liegt auf SUPPLY, nicht hier. Auf SERVO schalten ARM und
   ARM + START die 5V ein, und das Verlassen von SERVO schaltet ein dort
   eingeschaltetes PROG 5V aus. Die Zeile lautet dann
-  `PORT-PWM EIN: ARM AUF SERVO SCHALTET PROG 5V UND PULSE EIN`, und es geht kein
+  `PORT-PWM EIN: SERVO EIN SCHALTET PROG 5V UND SIGNAL EIN`, und es geht kein
   Puls hinaus, bis PROG 5V an ist. Der Puls endet, wenn PROG 5V
   ausgeht.
 - Mit einem IOmcu vor 4.48 werden SERVO-TESTER und PORT-PWM nicht
@@ -4855,7 +4900,7 @@ solange:
 
 | Bedingung | Zeile |
 | --- | --- |
-| das Modul ARMED ist oder seine ARM-Karte wartet | `SERVO MODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
+| das Modul ARMED ist oder seine ARM-Karte wartet | `MODULSIGNAL IST EIN: SCHALTE ES ERST AUS, DANN ORDNE ZU` |
 | eine Programmier-Sitzung den Tunnel des Moduls hält | `PROGRAMMIERUNG BELEGT DAS SERVO MODUL: VERLASSE SIE ERST` |
 | ein LIMIT RUN oder RUDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF NUTZT DEN MODULPORT: BEENDE IHN AUF SERVO` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
@@ -5254,7 +5299,7 @@ Zelle nie ab; deren Rand wird zur Akzentfarbe.
 | die Frage | 10 x 20, umbrochen | `GPIO 7 AUS DSHOT600 ENTFERNEN UND SERVO PWM ZUWEISEN?` |
 | was der Halter behält, gedimmt | 10 x 20 | `DSHOT600 BEHÄLT 1 PIN.`, `SERVO PWM BEHÄLT 2 PINS.`, `SERVO PWM BEHÄLT KEINEN PIN.` |
 | die neue Rolle des Kanals, nur wenn sie wechselt | 10 x 20 | `CH4 WIRD ZUM SERVOKANAL: IN RUHE MITTE.`, `CH0 WIRD ZUM MOTORKANAL: IN RUHE AUS.` |
-| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN ARM SERVO PWM.`; der Carrier nennt seinen Ausgang, `J2-1`; eine Platine ohne Pad-Nummern den GPIO |
+| die Leitung, in Bernstein | 10 x 20 | `DIE LEITUNG AN PAD 10 BEKOMMT AB DEM NÄCHSTEN EINSCHALTEN SERVO PWM.`; der Carrier nennt seinen Ausgang, `J2-1`; eine Platine ohne Pad-Nummern den GPIO |
 | PIN VERSCHIEBEN, ABBRECHEN | 12 x 24 | 240 x 56px nebeneinander auf der Karte der Platine; volle Breite und übereinander, ABBRECHEN unten, auf der Karte des Rasters |
 
 Der Text endet 6px über den Tasten. Wo 10 x 20 darüber hinausläuft, gehen
@@ -5419,7 +5464,7 @@ Zeilen.
 | V2 gilt | `J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` | leer |
 | V1 gilt | `J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN` | `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` ([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)) |
 | die andere angetippt, noch nicht ausgelesen | die geltende Version | `WIRD IN DEN IOMCU GESCHRIEBEN` |
-| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: DISARM, STROM AUS, PORTS FREI, WARTE AUF UPDATES`, gelb |
+| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: SCHALTE ALLES AUS, PORTS FREI, WARTE AUF UPDATES`, gelb |
 | aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT, DER IOMCU LEHNTE AB: TIPPE NEU` oder `NICHT GEÄNDERT, IOMCU SCHWEIGT: PRÜFE DAS CAN-KABEL, TIPPE NEU`, gelb; die letzte bleibt bis zum nächsten Tipp oder bis die verlangte Version ausgelesen ist |
 | keine Version ausgelesen: keine Verbindung oder das Logic-Analyser-Image | die vom Panel gemerkte Version, gedimmt | `DAS IST DIE NOTIZ DES PANELS: PRÜFE DIE VERBINDUNG ZUM IOMCU`, gelb |
 | ein IOmcu vor Protokoll 4.61 | V2, gedimmt | `DIESER IOMCU MERKT KEINE CARRIER-VERSION: AKTUALISIERE IHN (4.61)`, gelb |
@@ -5431,7 +5476,7 @@ nennt den Grund im Band:
 
 | Bedingung | Text |
 | --- | --- |
-| ARMED oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SAFE: DISARM und alle Versorgungen ausschalten.` |
+| ARMED oder eine Versorgung an, oder eines davon unterwegs | `Die Carrier-Version wechselt nur bei SICHER: Schalte SERVO, MOTOR und alle Versorgungen aus.` |
 | ein IOmcu vor Protokoll 4.61 | `Die Carrier-Version braucht einen IOmcu ab Protokoll 4.61. Aktualisiere ihn in UPDATES.` |
 | keine Verbindung oder das Logic-Analyser-Image | `Die Carrier-Version steht im IOmcu, und er antwortet nicht: Prüfe das CAN-Kabel.` |
 

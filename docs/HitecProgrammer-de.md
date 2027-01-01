@@ -81,8 +81,10 @@ und von je 1 HS-5645MG, HS-7955TG und HS-5955TG (18.10. bis 20.10.2026)
   J1-4, und VERBINDEN ohne Port sagt `Tippe auf die PORT-Zeile und wähle einen Programmierport.` ([Servo-Programmer: Der Port auf dem
   rbmod-Carrier](ServoProgrammer-de.md#der-port-auf-dem-rbmod-carrier)).
 - Der Prüfstand ist SAFE. VERBINDEN wird abgelehnt bei ARMED, bei einem
-  angeforderten Schalten auf ARMED und mit einem Finger auf ARM: `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` Ein
-  gesetzter STOP lehnt es ebenfalls ab: `Gestoppt: Drücke STOP, dann halte ihn 2s.`
+  angeforderten Schalten auf ARMED und mit einem Finger auf ARM:
+  `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`
+  Ein gesetzter STOP lehnt es ebenfalls ab:
+  `Gestoppt: Drücke STOP, dann halte ihn 2s.`
 - Ein klassisches Servo geht nur beim Einschalten in den Programmiermodus.
   Der Prüfstand muss seine Versorgung deshalb aus- und einschalten können.
   VERBINDEN für KLASSISCH braucht entweder einen antwortenden PD mini oder
@@ -189,7 +191,7 @@ Am Prüfstand sind diese Zeiten nicht gemessen.
 Solange der Port gehalten ist:
 
 - ARM ist ausgegraut. Ein Druck darauf schaltet nichts und zeigt
-  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` im
+  `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` im
   Alarmband, auf den anderen SERVO-Seiten wie auf MOTOR & ESC; HITEC
   selbst hat kein ARM. STOP wirkt. DISARM hat nichts
   zu beenden: der Prüfstand kann nicht ARMED sein, solange der Port

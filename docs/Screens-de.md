@@ -295,7 +295,7 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Lösen von STOP |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `DER IOMCU HING UND STARTETE NEU: ALLES AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Lösen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
 ist, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release
@@ -506,10 +506,10 @@ anderen Bits so, wie das Band sie zeigt.
 
 | Bits | Alarm |
 | --- | --- |
-| HEARTBEAT, Hardware-STOP AUS | `ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` |
-| HEARTBEAT, Hardware-STOP EIN | `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.` |
-| ein anderes Bit | `Der IOmcu ging nicht auf ARMED. Tippe für den Grund im Statusband auf FEHLER.` |
-| keines | `Der IOmcu ging nicht auf ARMED. Halte ARM noch einmal.` |
+| HEARTBEAT, Hardware-STOP AUS | `Geht nicht an: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` |
+| HEARTBEAT, Hardware-STOP EIN | `Geht nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.` |
+| ein anderes Bit | `Der IOmcu schaltete nicht ein. Tippe für den Grund im Statusband auf FEHLER.` |
+| keines | `Der IOmcu schaltete nicht ein. Schalte noch einmal ein.` |
 
 ## Die Bildschirmhilfe
 
@@ -1026,14 +1026,14 @@ ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 
 | Taste | Hinweis |
 | --- | --- |
-| ARM auf MOTOR & ESC und SERVO | `Halte 2s, um auf ARMED zu schalten.` |
-| ARM auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port und Versorgung gehen an, dann ARM.` |
+| ARM auf MOTOR & ESC und SERVO | `Halte 2s, um einzuschalten.` |
+| ARM auf LIVE, SWEEP und RUDER, wenn es PORT-PWM oder die Versorgung einschaltet | `Halte 2s: Port, Versorgung und Pulse gehen an.` |
 | AUSGANG EIN auf SUPPLY, `6.00V EIN` im Feld der Servoversorgung von RECEIVER | `Halte 2s, um den Ausgang einzuschalten.` |
 | PROG 5V EIN im Feld PROG 5V auf SUPPLY und RECEIVER, rbmod-Carrier | `Halte 2s, um die 5V der Programmierports einzuschalten.` |
 | VERBINDEN in den Programmierern für KST und HITEC, wo die Sitzung die Servoversorgung schaltet | `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` |
 | Das Halten in den Warnungen zu HV, Pulsrate und weichen Grenzen von SERVO, KST und Chaservo und auf den Hitec-Seiten | `Halte 2s, um zu übernehmen.` |
-| 2s HALTEN: ARM + START auf TEST | `Halte 2s, um auf ARMED zu schalten und den Test zu starten.` |
-| 2s HALTEN: ARM + START auf LIMIT RUN | `Halte 2s, um Port und Versorgung einzuschalten, ARM und den Endlagenlauf zu starten.` |
+| 2s HALTEN: ARM + START auf TEST | `Halte 2s, um einzuschalten und den Test zu starten.` |
+| 2s HALTEN: ARM + START auf LIMIT RUN | `Halte 2s, um Port, Versorgung und Pulse einzuschalten und den Endlagenlauf zu starten.` |
 | 2s HALTEN ZUM SCHREIBEN, und n WERTE SCHREIBEN in den Programmierern für KST und HITEC | `Halte 2s, um zu schreiben.` |
 | 2s HALTEN ZUM ZURÜCKSPIELEN | `Halte 2s, um zurückzuspielen.` |
 | 2s HALTEN ZUM FORTFAHREN | `Halte 2s, um fortzufahren.` |
@@ -1456,7 +1456,7 @@ Prüfstand in SAFE ohne gehaltenes ARM, SUPPLY einen ausgeschalteten Ausgang
 ohne unterwegs befindliches EIN, ESC STICK einen Prüfstand in SAFE ohne
 Lauf, UPDATES keine laufende Suche, keinen laufenden Download und kein
 laufendes Update. Sonst ist die Taste grau, und ein Tippen zeigt
-`OPTIONEN nur bei SAFE. Schalte zuerst auf SAFE.`,
+`OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.`,
 `OPTIONEN nur bei Ausgang aus. Schalte ihn zuerst aus.` oder
 `OPTIONEN nur ohne laufende Suche, Download oder Update.` im Alarmband.
 Wird ein Ausgang unter der offenen Liste aktiv, schließt sie.

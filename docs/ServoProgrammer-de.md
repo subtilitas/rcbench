@@ -85,12 +85,12 @@ bevor man sich auf ein Schreiben verlässt.
   Puls darauf, und seine Zeile **SOLL-PULSBREITE** zeigt `---`.
 - Programmieren und ein Prüfstand in ARMED schließen sich aus.
   **VERBINDEN** wird abgelehnt mit
-  `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.`, wenn ARMED für
+  `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`, wenn ARMED für
   irgendeine Rolle gilt, angefragt ist oder ein Finger auf **ARM** liegt. Solange der Port
   gehalten wird, von **VERBINDEN** bis er PWM meldet, setzt kein Bildschirm
   den Prüfstand auf ARMED: **ARM** auf den anderen SERVO-Seiten und auf MOTOR & ESC ist
   gesperrt gezeichnet; ein Druck darauf schaltet nichts und zeigt den
-  Hinweis `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` Ein
+  Hinweis `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.` Ein
   Lauf des ESC-Stick-Programmierers startet nicht und meldet
   `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.` Ein ARM, das den
   Prüfstand auf anderem Weg erreicht, wird mit demselben Hinweis
@@ -160,7 +160,7 @@ gezeichnet, und die Zeile darunter nennt den Grund:
 | Zeile | Bedingung |
 | --- | --- |
 | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | der Programmierer hat den Port |
-| `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
+| `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET` | der Prüfstand ist ARMED oder soll es werden, oder ein Sweep oder ein Test läuft |
 | `SERVO-TESTER STEUERT PROG-PORT 3` | der Eintrag eines anderen Ports: der Tester steuert Port 3 |
 | `PORT-PWM: WÄHLE ZUERST AUF SERVO MIT PORT EINEN PROG-PORT` | **PORT-PWM** auf einem Eintrag, dessen Port nicht das Ziel ist |
 
@@ -224,7 +224,7 @@ einen Neustart erhalten.
 - Die Liste öffnet nicht, solange ARMED oder ARMED angefordert ist,
   während eines Tests, eines Sweeps oder eines Endlagenlaufs, oder solange
   eine Servoprogrammierung einen Port hält. Die Zustandszeile sagt dann warum:
-  `GESPERRT: DISARM ODER WARTE AUF DAS ENDE VON TEST, SWEEP`.
+  `GESPERRT: SCHALTE AUS ODER WARTE, BIS TEST ODER SWEEP ENDET`.
 - Solange J2-1 einen PWM-Ausgang trägt, lautet der Eintrag J1-4
   `J1-4 TEILT PWM-SLICE 0 MIT J2-1 (GPIO 1)` und lässt sich nicht auswählen;
   bei V1 ist GPIO 0 J1-3, und die Zeile nennt ihn.
@@ -313,12 +313,12 @@ wieder KST.
 | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, beim Drücken | der Port hat keinen Pin, oder ein Slot von OUTPUTS hält ihn; **VERBINDEN** ist grau und die Zeile PORT der Karte BEREIT rot mit `PORT OHNE PIN` |
 | `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | der IOmcu hat weniger Ports als den angefragten |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` und `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze des SUPPLY-Bildschirms oder STROMBEGRENZUNG über seiner Stromgrenze; nichts wird gesendet |
-| `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` ab |
+| `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` | ARMED gilt oder ist angefragt; der IOmcu lehnt dasselbe von sich aus mit `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` ab |
 | `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
 | `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
 | `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
-| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Solange die Sitzung den Port belegt, lehnt das Panel ARM ab, und die Zeile lautet `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`; auf den Seiten ESC WIRE und YGE `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.` | der Port gehört zum Servo Modul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Solange die Sitzung den Port belegt, lehnt das Panel ARM ab, und die Zeile lautet `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`; auf den Seiten ESC WIRE und YGE `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.` Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
 | `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
@@ -885,7 +885,7 @@ während des Haltens von Grün nach Bernstein über. Ein Finger, der vor 2s
 loslässt oder von der Taste rutscht, sendet nichts. Ein Tipp sendet nichts
 und zeigt `Halte 2s, um zu schreiben.` Ein Druck, den die Sitzung ablehnt,
 startet kein Halten, und der Reiter nennt den Grund sofort, zum Beispiel
-`Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.`
+`SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.`
 Keine Seite listet die Werte vor dem Schreiben: jeder geänderte Wert ist
 auf seinem Reiter markiert, und [VERLASSEN](#verlassen) listet sie.
 
@@ -933,7 +933,7 @@ geänderten Werte stehen. Die Zeile nennt die Ablehnung:
 | die Freigabe ist zu | `Schreiben vor dem Senden gesperrt. Halte die Taste erneut 2s.` |
 | der Port meldet PWM, oder ein anderer Port ist belegt | `Kein Servo verbunden. Tippe zuerst auf VERBINDEN.` |
 | der Port meldet einen laufenden Vorgang, oder sein Status ist noch nicht gelesen | `Ein anderer Schritt läuft noch: Warte, bis er endet.` |
-| der Prüfstand ist ARMED | `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` |
+| der Prüfstand ist ARMED | `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` |
 
 Ein **STOP** beendet das Schreiben sofort, wie unter
 [Stopps und Ausfälle](#stopps-und-ausfälle). Der Prüfstand nimmt kein ARM an,
