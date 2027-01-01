@@ -21,8 +21,8 @@ right stays free.
 
 ## Prepare once
 
-You do this the first time only. The RCbench remembers it. The servo is not plugged
-in yet.
+You do this the first time only: the servo port (J2) has to be supplied with
+voltage. The RCbench remembers the settings. **No servo** may be plugged in yet.
 
 1. **Switch the RCbench on:** plug the USB-C charger into the wall socket, then
    its USB-C cable into the RCbench. The start page appears on the panel.

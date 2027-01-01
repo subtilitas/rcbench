@@ -24,7 +24,7 @@ Beispiel die Mitte. Er hat immer 5V.
 **Welche Spannung?** Sie steht im Datenblatt oder auf dem Servo. Stelle nie
 mehr ein, als dort steht.
 
-Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#einmal-vorbereiten),
+Weiter: [den Servo-Port einmal vorbereiten](FirstServo-de.md#vorbereitung),
 dann [das Servo anstecken und
 bewegen](FirstServo-de.md#das-servo-anstecken-und-bewegen).
 

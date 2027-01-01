@@ -21,10 +21,11 @@ frei.
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
 
-## Einmal vorbereiten
+## Vorbereitung
 
-Das machst du nur beim ersten Mal. Die RCbench merkt es sich. Das Servo steckt
-noch nicht.
+Das musst du nur beim ersten Mal machen: Der Servo-Port (J2) muss mit Spannung
+versorgt werden. Die RCbench merkt sich die Einstellungen. Es darf noch **kein
+Servo** angesteckt sein.
 
 1. **RCbench einschalten:** Stecke das Steckernetzteil in die 230V-Steckdose,
    dann das USB-C-Kabel in die RCbench. Auf dem Panel erscheint die Startseite.

@@ -65,7 +65,7 @@ steps = [
     gezeichneten Servohorn.""",
 ]
 more = """\
-  Mit Bildern: [Servo anschließen und testen](FirstServo-de.md#einmal-vorbereiten). \
+  Mit Bildern: [Servo anschließen und testen](FirstServo-de.md#vorbereitung). \
   Genauer: [Ein Servo an \
   J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)"""
 
