@@ -89,22 +89,26 @@ ROWS = ((1020, 756), (1201, 796))
 BIG = (((40, 40, 260, 200), (90, 230)), ((390, 115, 270, 200), (448, 598)))
 
 PORTS = {
-    "de": ("Wohin mit dem Servo?", "Ausgang XT60", "Eingang USB-C"),
-    "en": ("Where does the servo go?", "XT60 output", "USB-C input"),
+    "de": ("Wohin mit dem Servo?", "Ausgang XT60", "Eingang USB-C",
+           ("Spannungsversorgung", "(Steckernetzteil)")),
+    "en": ("Where does the servo go?", "XT60 output", "USB-C input",
+           ("power supply", "(USB-C charger)")),
 }
 
 
 def ports(lang):
     """The closed case from the front with both connectors named."""
-    title, xt60, usb = PORTS[lang]
+    title, xt60, usb, feed = PORTS[lang]
     c = Canvas(1600, 1226, title)
     top, cut = 80, (0, 90, 1600, 840)
     c.image(PARTS / "bench_ports.png", 0, top, cut[2], cut[3], cut)
     down = top - cut[1]
     for s, x, y, tip in ((xt60, 60, 790, (220, 642)),
-                         (usb, 330, 850, (500, 600))):
+                         (usb, 330, 780, (500, 600))):
         c.line([(x + 110, y - 32), (tip[0], tip[1] + down)], INK, 3)
         c.text(x, y, s, 30)
+    for i, s in enumerate(feed):
+        c.text(330, 818 + 34 * i, s, 26)
     for n, (head, first, second) in enumerate(SOCKETS[lang]):
         x, y, w = 20 + 790 * n, 940, 770
         (px, py), (part, (one, four)) = ROWS[n], BIG[n]

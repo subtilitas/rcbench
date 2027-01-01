@@ -2,12 +2,14 @@
 
 <sub>[English](FirstServo.md) · **Deutsch**</sub>
 
-Geht mein Servo? Hier steckst du es an, bewegst es von Hand und siehst, wie viel
-Strom es braucht.
+Funktioniert mein Servo? Hier steckst du es an, bewegst es manuell über das Panel
+und siehst, wie viel Strom es zieht und welche Ansteuerzeit (Impulslänge) es
+bekommt. Manche Servos kannst du auch programmieren. Zum Anstecken gibt es zwei
+Ports: J1 und J2.
+
+![Die geschlossene RCbench von vorn, links der Eingang USB-C für das Steckernetzteil. Rechts die Ports für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 ## Was du brauchst
-
-![Die geschlossene RCbench von vorn: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 - die fertig aufgebaute RCbench mit ihrem Steckernetzteil
 - ein Servo mit Servohorn, damit du die Bewegung siehst. Es liegt lose auf dem

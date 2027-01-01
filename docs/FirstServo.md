@@ -2,12 +2,13 @@
 
 <sub>**English** · [Deutsch](FirstServo-de.md)</sub>
 
-Does my servo work? Here you plug it in, move it by hand and see how much current
-it takes.
+Does my servo work? Here you plug it in, move it from the panel and see how much
+current it draws and how long its control pulse is. Some servos you can program
+too. There are two ports to plug it in: J1 and J2.
+
+![The closed RCbench from the front, on the left the USB-C input for the charger. On the right the ports for servos: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
 ## What you need
-
-![The closed RCbench from the front: first the servo port (J2) to move and test servos, on its right the programming port (J1) to change settings in the servo. Both enlarged, the places 1 to 4 from the left](img/first-servo-ports.png)
 
 - the finished RCbench with its USB-C charger
 - a servo with a servo horn, so that you see it move. It lies loose on the table.
