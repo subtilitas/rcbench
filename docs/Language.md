@@ -48,11 +48,10 @@ digits there. `tools/check_prose.py` fails on a German page that does
 ## Terms that stay English
 
 These are the words an operator meets on the transmitter, in an ESC
-configurator, a manual or a datasheet, and the safety controls, which read
-the same in every language. A translated ARM would not match the word in the
-manual beside the bench.
+configurator, a manual or a datasheet, and STOP, which reads the same in
+every language.
 
-- The safety and drive controls: ARM, DISARM, STOP, SWEEP, PAUSE. The SERVO
+- The controls STOP, SWEEP and PAUSE. The SERVO
   rows are German where the word has a German equivalent: TRIMMUNG,
   UMKEHREN, PULS MITTE; the button that moves the servo to the center reads
   ZENTRIEREN. HOLD stays
@@ -73,9 +72,6 @@ manual beside the bench.
   Network), BLHeli_S, AM32, ESCape32, VESC, KISS, PD mini, AUTO, CV
   (constant voltage), CC (constant current), STANDARD PWM, HELI CYCLIC,
   ESC STICK, BUS OFF, and the status band's BENCH and SIM.
-- The bench's state words, short enough for their place: SAFE and ARMED on
-  the status band. ARM and DISARM are
-  the buttons; SAFE and ARMED are the states.
 - SERVO NODE's tabs PASS, LOG, TEST and BUS, its sources PASS-THROUGH and
   BENCH, its column heads CH, PORT, DIFF and FRAMES, VIN, GLITCHES, and the
   rail's states and trip reasons as the IOmcu's registers name them (RUN,
@@ -120,6 +116,30 @@ the bus-fault screen and every text that refuses something, 40 at most for the
 box of a chip of the band and for a page's explanation. There is no list of
 exceptions.
 
+## The states in German
+
+ARM, DISARM, ARMED and SAFE are German on the screens: EIN and AUS behind the
+noun of what is switched, as in NETZTEIL EIN. English keeps the four words,
+and so do the protocol, the registers, the console, the log columns and the
+file names.
+
+| English | German | Where |
+|---|---|---|
+| HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | the button |
+| DISARM | SERVO AUS, MOTOR AUS | the button |
+| ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | the band; SIGNAL EIN for both roles at once |
+| SAFE | SICHER | the band, while the link is up, every supply is read as off, no fault stands, no programming port is held and the servo node's rail and ports are off (`ui_band_all_off()`) |
+| SAFE | SIGNAL AUS | the band in every other state without pulses: a supply is on, or something was not read |
+
+The servo node's screen follows the same rule for its own rail and ports
+(`nss_all_off()`). The Dial knows no supply and says SIGNAL AUS. The words
+change no hold, no STOP and no output.
+
+`tools/check_literals.py` finds one of the English words in a C literal that
+a screen draws, `tools/check_texts.py` one in a German text or a German page,
+and `tools/state_words.py`, part of the same check, holds SICHER to 5 named
+entries of the tables and finds "Halte EIN", which means "stop".
+
 ## Glossary
 
 One German word per English concept, on every screen and in the report.
@@ -151,16 +171,16 @@ does not find a pronoun in the sentence after.
 <!-- glossary -->
 | English | German | Meaning or use | Not |
 | --- | --- | --- | --- |
-| SAFE | SAFE | the bench state in which no output can move or drive | disarmed, entschärf…, Modul sicher |
-| ARMED | ARMED | the bench state in which the outputs follow their set points; to arm is "schaltet auf ARMED" | scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
-| ARM, DISARM | ARM, DISARM | the two buttons and the commands on the wire; the servo node's are ARM MODUL and SAFE MODUL | |
+| SAFE | SICHER, SIGNAL AUS | the bench state in which no output can move or drive; German says SICHER only while every supply is read as off too, and SIGNAL AUS otherwise | disarmed, SAFE, entschärf…, Modul sicher |
+| ARMED | SERVO EIN, MOTOR EIN, SIGNAL EIN | the bench state in which the outputs follow their set points; to arm is "schaltet ein" | ARMED, ARMING, scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
+| ARM, DISARM | SERVO EIN, SERVO AUS; MOTOR EIN, MOTOR AUS | the two buttons, by what they switch, and the commands on the wire, which stay English; the servo node's are MODULSIGNAL EIN and MODULSIGNAL AUS | ARM, ARM-…, DISARM |
 | STOP | STOP | the control and its command | STOPP |
 | stop | Stopp | the event: a run or the outputs were stopped | |
 | STOP latched | STOP GESETZT | STOP acted and holds until it is reset; a refusal reads `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP, Stopp eingerastet, STOP rastet, Stopp rastet, verriegelte… STOP, STOP verriegelt, gehaltene… Stopp, eingerastete… Stopp |
 | reset a STOP | STOP LÖSEN | a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | the hardware button in the heartbeat wire | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | the 2s press; never a state | gedrückt halten, gedrückt gehalten |
-| HOLD 2s TO … | 2s HALTEN ZUM … | the label of a hold that confirms, with one verb (`2s HALTEN ZUM SCHREIBEN`); `HOLD 2s: ` and `2s HALTEN: ` stand before what a hold switches on, arms or starts (`2s HALTEN: AUSGANG EIN`) and before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
+| HOLD 2s TO … | 2s HALTEN ZUM … | the label of a hold that confirms, with one verb (`2s HALTEN ZUM SCHREIBEN`); `HOLD 2s: ` and `2s HALTEN: ` stand before what a hold switches on, arms or starts (`2s HALTEN: NETZTEIL EIN`) and before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
 | trip, current trip, voltage trip | Abschaltung, Überstrom, Überspannung | the supply or a port cut itself off: ABGESCHALTET as a state | TRIPPED |
 | lost | VERLOREN | a link or a device stopped answering | LINK GONE, NODE GONE, IOMCU GONE, PANEL GONE, RX GONE, LINK WEG, MODUL WEG, IOMCU WEG, PANEL WEG, RX WEG |
 | bench | Prüfstand | the panel, the IOmcu and what is wired to them | test stand, Bench, Teststand, Messplatz |

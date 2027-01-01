@@ -2,9 +2,10 @@
 # pages (tools/gen_panel_words.py).  A row: the page or *, the word, an ID of
 # the table or -, the reason, with a tab between.  With an ID the release the
 # page describes has to show the word in English and in German.
-*	SAFE	BAND_SAFE	the bench's state, the same in both languages
-*	ARMED	-	the bench's state, the same in both languages; the band builds it
-*	ARM	SERVO_STR_L_PH_ARM	the command, the same in both languages
+*	SAFE	BAND_SAFE	the bench's state, the same in both languages in the release the pages describe
+*	ARMED	-	the bench's state, the same in both languages in that release; its band builds it
+*	ARM	SERVO_STR_L_PH_ARM	the command, the same in both languages in that release
+*	DISARM	-	the command, the same in both languages in that release; it draws the word without the table
 *	STOP	SP_R_STOP	the command, the same in both languages
 *	SETUP	NS_TX_SETUP	the screen, the same in both languages
 *	OUTPUTS	servo_target[0]	the screen, the same in both languages
