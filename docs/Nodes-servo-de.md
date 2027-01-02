@@ -242,7 +242,7 @@ Bildschirm oder ein Central sie wieder einschaltet.
 
 MODUL-INFO zeigt, nur zum Lesen: den beworbenen Namen des Moduls, seine
 Firmware, das Board aus IDENTITY, die eigene Bluetooth-LE-Adresse des
-Moduls, Protokoll und Firmware des IOmcu aus IDENTITY (`FW 0.24.2-rc3`, `-rc?` von einem IOmcu vor Protokoll 4.50), die Verbindung mit dem Namen des gekoppelten Panels und
+Moduls, Protokoll und Firmware des IOmcu aus IDENTITY (`FW 0.24.2-rc4`, `-rc?` von einem IOmcu vor Protokoll 4.50), die Verbindung mit dem Namen des gekoppelten Panels und
 die geltende Sprache mit ihrer Quelle. Ein noch unbekannter Wert lautet
 `UNBEKANNT`.
 
@@ -519,7 +519,9 @@ Alle 100ms sendet das Modul seinen Zustand auf STREAM als
 | board, minor | Board (3 oder 4) und Protokoll-Minor aus IDENTITY; 0 vor IDENTITY |
 | faults | STATUS FAULTS |
 | tripped, fitted, port_on | POWER TRIPPED, FITTED und PORT_ON, Bit k Port k |
-| rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen |
+| PD mini aus | Bit 14 (0x4000) der Bytes 18 und 19, neben PORT_ON: Der PD mini von Board 3 ist als aus gelesen. Gelöscht, solange er an ist, an sein kann, von einem Port belegt ist, neu verdrahtet wird oder nicht antwortet, und solange SUPPLY nicht gelesen oder der IOmcu verloren ist. Ein Modul mit einem Stand vor diesem Bit setzt es nie, und Board 4 hat keinen PD mini |
+| ungelesen | Bit 15 (0x8000) der Bytes 18 und 19, beide Boards: STATUS oder POWER ist seit dem letzten IDENTITY nicht gelesen, oder der IOmcu ist verloren. RAIL, faults, tripped, port_on und rail_mv lesen dann 0, ohne aus zu sein. Ein Modul mit einem Stand vor diesem Bit setzt es nie |
+| rail_mv, vin_mv | Board 4: POWER RAIL_V_MV und VIN_MV; Board 3: SUPPLY V_MV und VIN_MV, der PD mini, der die Schiene speist; 0 ungelesen, und bei Board 4 vor Protokoll 4.44 immer 0 |
 | events | seit dem letzten Frame: STOP angenommen, KEEPALIVE verloren, Verbindung verloren, IOmcu verloren, ARM gescheitert, ARMED, die Einschaltkarte ohne Halten geschlossen, 0x80 ein Blockierstopp |
 | arm_why | Byte 25: warum das letzte Einschalten scheiterte, 0 bis 9 (Tabelle unten); 0, wenn keiner scheiterte |
 

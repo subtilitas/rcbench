@@ -78,7 +78,9 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
  *        whose rail never read on stays off (band_supply_in_t.due).  With no
  *        node bound it is not fitted, whatever the radio does.  Off as read
  *        takes more than RAIL 0: no RAIL ON under way, no port on, no
- *        voltage, no STOP, lost panel, fault or trip on the node.
+ *        voltage, no STOP, lost panel, fault or trip on the node, and with
+ *        board 3 its PD mini off as read (rcnode_srv_t.sup_off), and none of
+ *        it from a page the node has not read (rcnode_srv_t.unread).
  * @param c      the node's controller
  * @param held   a programmer holds a node port; its power cycle has the rail
  *               off only on a board without port switches (FITTED 0)

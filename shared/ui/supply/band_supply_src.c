@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "link_pages_supply.h"
+#include "out_bind.h"
 #include "rcnode.h"
 
 void band_supply_from_page(const supply_link_t *l, uint32_t offs,
@@ -135,7 +136,10 @@ void band_supply_from_prog(const prog_supply_link_t *l, uint32_t offs,
  * SAFE with no STOP and no lost panel latched, no fault and no trip, the
  * rail and the ports off with no RAIL ON under way, and no voltage where
  * the rail is fed.  Board 3 sends its PD mini's output there, which its
- * RAIL does not tell.
+ * RAIL does not tell, and 0 for one that never answered: its frame has to say
+ * that the PD mini is off as read (sup_off), which an older node does not.
+ * Board 4 has no PD mini.  With a page unread on the node (unread) the 0s are
+ * no reading.
  * @param f the frame
  * @return true while all of it is off
  */
@@ -143,6 +147,8 @@ static bool node_off(const rcnode_srv_t *f)
 {
     return (f->flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) == 0u
            && (f->port_on & RCNODE_SPT_PORTS) == 0u
+           && !f->unread
+           && (f->board == (uint8_t)OUTBIND_BOARD_RSN9 || f->sup_off)
            && f->rail_mv < BAND_SUPPLY_NODE_OFF_MV
            && f->arm == RCNODE_SRV_SAFE
            && f->panel != RCNODE_SRV_LOST && f->panel != RCNODE_SRV_STOPPED
@@ -178,6 +184,6 @@ void band_supply_from_node(const srv_node_t *c, bool held, uint32_t offs,
     in->offs   = offs;
     in->off_known = !in->fitted || (in->fresh && !held && node_off(&c->frame));
     /* A node that has taken its IOmcu's IDENTITY sends 0 for each page it
-     * has not read yet. */
+     * has not read yet, and one older than `unread` does not say so. */
     in->settle_ms = in->fitted ? BAND_SUPPLY_SETTLE_MS : 0u;
 }

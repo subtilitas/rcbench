@@ -128,10 +128,14 @@ file names.
 | HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | the button |
 | DISARM | SERVO AUS, MOTOR AUS | the button |
 | ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | the band; SIGNAL EIN for both roles at once |
-| SAFE | SICHER | the band, while the link is up, every supply is read as off, no fault stands, no programming port is held and on the servo node the rail and the ports are off, the rail is below 500mV and no STOP or fault stands (`ui_band_all_off()`) |
+| SAFE | SICHER | the band, while the link is up, every supply is read as off, no fault stands, no programming port is held and on the servo node the rail and the ports are off, the rail is below 500mV, the PD mini of a board 3 node is read as off and no STOP or fault stands (`ui_band_all_off()`) |
 | SAFE | SIGNAL AUS | the band in every other state without pulses: a supply is on, or something was not read |
 
-The servo node's screen follows the same rule for its own rail and ports
+A board 3 servo node says in its frame that its PD mini is read as off
+([Nodes](Nodes-servo.md)); with one on an older release the band stays at
+SIGNAL AUS. Board 4 has no PD mini. With either board the frame also says when
+STATUS or POWER is not read, and the band stays at SIGNAL AUS meanwhile. The
+servo node's screen follows the same rule for its own rail and ports
 (`nss_all_off()`). The Dial knows no supply and says SIGNAL AUS. The words
 change no hold, no STOP and no output.
 

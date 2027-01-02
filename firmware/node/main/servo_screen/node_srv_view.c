@@ -61,7 +61,7 @@ const char *nss_text(int id, uint8_t lang)
 
 bool nss_all_off(const nss_model_t *m)
 {
-    return m->pill == NSS_PILL_SAFE && m->data == NSS_DATA_OK
+    return m->pill == NSS_PILL_SAFE && m->data == NSS_DATA_OK && !m->unread
            && (m->link == NSS_LINK_LINKED || m->link == NSS_LINK_STANDALONE)
            && m->rail == NSR_OFF && !m->rail_asked && !m->ports_on && !m->port_held
            && m->sup_off && m->arm_idle && m->no_fault
@@ -276,19 +276,6 @@ static bool ports_on_of(const node_srv_view_t *v)
 }
 
 /**
- * @brief Whether the PD mini's output is off as read.
- * @param v The view.
- * @return false while it is asked, on or may be on, and while an enabled
- *         module does not answer.
- */
-static bool sup_off_of(const node_srv_view_t *v)
-{
-    const uint16_t f = v->supply[LINK_SP_FLAGS];
-    return v->supply[LINK_SP_OUTPUT] == 0u && (f & (LINK_SP_ON | LINK_SP_LIVE)) == 0u
-           && (v->supply[LINK_SP_ENABLE] == 0u || (f & LINK_SP_ONLINE) != 0u);
-}
-
-/**
  * @brief What has power: the ports switched on, and with the rail each one
  *        without a switch.
  * @param v The view.  @param rail nsr_state().
@@ -448,7 +435,8 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     }
     m->ports_on = ports_on_of(v);
     m->port_held = (v->supply[LINK_SP_FLAGS] & LINK_SP_PORT) != 0u;
-    m->sup_off = sup_off_of(v);
+    m->sup_off = node_srv_sup_off(v);
+    m->unread = node_srv_unread(v);
     m->arm_idle = v->pol.arm == NODE_SRV_SAFE && !v->ask.open;
     m->no_fault = v->status[LINK_ST_FAULTS] == 0u && v->power[LINK_PW_TRIPPED] == 0u;
     m->data = data_of(v);

@@ -15,6 +15,42 @@ history is in git.
   `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
 - Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
   that the angle drifts by up to 0.5° until then.
+## 0.24.2-rc4 - 2027-01-02
+
+0.24.2-rc4 is a release candidate of 0.24.2, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and every node
+report `0.24.2-rc4`. The Dial's Bluetooth LE status carries 0.24.2 alone,
+so a Dial on 0.24.2-rc1 to rc3 or on this release reports 0.24.2, and
+UPDATES calls them the same version.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol stays 4.61.
+- The power, balance, display, 1.85 and 1.69 nodes, from UPDATES.
+- The Dial and the K518 from a release before 0.24.2-rc1, from UPDATES.
+  From 0.24.2-rc1 on they work unchanged. In German they keep the words
+  ARM and ARMED until the image of this release is written with the
+  [web flasher](flasher/README.md), as UPDATES does not offer it. A K518 on
+  a release before 0.24.1-rc8 needs one flash over USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the web flasher: the panel does not update them.
+  A servo node with a board 3 IOmcu on an older release keeps the German
+  band at SIGNAL AUS, as it does not say that its PD mini is off.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,889,120 bytes, 2,237,344
+bytes (27.5%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.2-rc3 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.2-rc3 set to RELEASES: TESTING is offered
+0.24.2-rc4. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.2-rc4.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
@@ -23,8 +59,11 @@ history is in git.
 - Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off,
   no programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or
   with a servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its way or still at
-  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. The servo node's screen follows the same
-  rule, the Dial says SIGNAL AUS. The English band says SAFE in both cases. No hold, STOP or output changes.
+  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. A servo node with board 3 tells the panel
+  that its PD mini is read as off, bit 14 of the two bytes with PORT_ON; until the node has this release, the band stays at SIGNAL
+  AUS with it. Board 4 has no PD mini and needs no update for it. Bit 15 says on both boards that the node has not read STATUS or
+  POWER of its IOmcu: the band says SIGNAL AUS meanwhile. The servo node's screen follows the same rule, the Dial says SIGNAL AUS.
+  The English band says SAFE in both cases. No hold, STOP or output changes.
 - Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
   [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
   leaves the ESC's battery and the supply on, which the pages on motors say.
