@@ -68,7 +68,7 @@ wird. Darauf achtest du selbst.
 ### Mehrere Sensoren an einem Kabel
 
 An einem S.Port-Kabel können mehrere Sensoren hängen. Dann steht links
-`2 GEFUNDEN: WÄHLE EINEN`. Tippe auf Sensor und wähle die Nummer. Welche Nummer dein
+`2 GEFUNDEN: WÄHLE`. Tippe auf Sensor und wähle die Nummer. Welche Nummer dein
 Sensor hat, steht in seiner Anleitung; ein UniSens-E hat ab Werk die 20.
 
 ### Wie schnell misst der Sensor?

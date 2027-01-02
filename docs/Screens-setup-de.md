@@ -1221,7 +1221,7 @@ und in der
 | ein Messwert | grün | mindestens ein Wert ist höchstens 300ms alt |
 | `FRAGT AB`, `SUCHT` | gedimmt | der Sensor oder jede ID wird abgefragt |
 | `PORT WÄHLEN` | bernstein | kein Port ist gewählt |
-| `2 GEFUNDEN: WÄHLE EINEN` | bernstein | tippe auf Sensor |
+| `2 GEFUNDEN: WÄHLE` | bernstein | tippe auf Sensor |
 | `KEIN SENSOR GEFUNDEN` | bernstein | keine ID hat geantwortet: prüfe den Stecker, die Versorgung und den am Sensor eingestellten Bus |
 | `KEINE ANTWORT` | bernstein | der gewählte Sensor gab 300ms lang keinen Wert |
 | `GESTOPPT` | bernstein | ein Stopp wirkt; ist er aufgehoben, wird der Sensor wieder abgefragt |
