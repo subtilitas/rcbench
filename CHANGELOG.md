@@ -20,6 +20,7 @@ history is in git.
   [Measure how far a control surface moves](docs/FirstRudder.md) reads degrees and millimeters with the angle node. Each page
   has a flow. The screens show a servo on J2-1 of the carrier. `hardware/carrier/servo_pages_pictures.py` and
   `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
+- Panel: on RECEIVER the line beside the pass-through without a mapped output says where to tap: `TAP MAPPING AT THE TOP`.
 - Documentation: the beginner pages give every step where it is done. The servo is plugged in after the voltage is set.
 - Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
   that the angle drifts by up to 0.5° until then.

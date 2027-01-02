@@ -3609,7 +3609,7 @@ EIN wirkt beim Loslassen auf dem Schalter, bei SERVO und MOTOR AUS, mit einem
 IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder PPM (PPM mit einem IOmcu
 ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt
 die Zeile unter dem Zustand den Grund (`SERVO/MOTOR EIN: ERST AUS`,
-`ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`,
+`OBEN AUF ZUORDNEN TIPPEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`,
 `PINBELEGUNG DEFEKT: OUTPUTS`, `AB 4.55: AKTUALISIERE DEN IOMCU`,
 `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`,
 `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`;

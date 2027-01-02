@@ -144,7 +144,7 @@ The line in the footer says why PASS-THROUGH is off or lacks an output:
 | `BENCH ARMED: SAFE FIRST` | press DISARM on the screen that armed, then tap ON again |
 | `AUTO FOUND NO BUS: PICK ONE` | switch the receiver on, or choose its bus |
 | `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `FUTABA ONLY: UPDATE THE IOMCU` | update the IOmcu to the link protocol named or a later one |
-| `MAP AN OUTPUT ON MAPPING FIRST` | give an output a channel on MAPPING |
+| `TAP MAPPING AT THE TOP` | give an output a channel on MAPPING |
 | `OUTPUTS NOT READ: CHECK THE CAN` | check the CAN cable and the IOmcu's power |
 | `PINS DAMAGED: SEE OUTPUTS` | CLEAR ALL on OUTPUTS, then set the pins again |
 | `LINE NOT OPEN IN 3s: TAP AGAIN`, `IOMCU TOOK NO BUS: TAP AGAIN`, `NOT TAKEN: TAP AGAIN` | tap PASS-THROUGH ON again |
