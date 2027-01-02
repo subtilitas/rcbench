@@ -14,6 +14,42 @@ history is in git.
 - Configurator: the box "Not in a release" is gone. A new box lists what RCbench can do and the page does not plan: the rotary
   knob and the receiver, whose page reads S.BUS, SUMD, CRSF, EX Bus and PPM. The technical data of the functions loads after
   the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
+## 0.24.2-rc4 - 2027-01-02
+
+0.24.2-rc4 is a release candidate of 0.24.2, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and every node
+report `0.24.2-rc4`. The Dial's Bluetooth LE status carries 0.24.2 alone,
+so a Dial on 0.24.2-rc1 to rc3 or on this release reports 0.24.2, and
+UPDATES calls them the same version.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol stays 4.61.
+- The power, balance, display, 1.85 and 1.69 nodes, from UPDATES.
+- The Dial and the K518 from a release before 0.24.2-rc1, from UPDATES.
+  From 0.24.2-rc1 on they work unchanged. In German they keep the words
+  ARM and ARMED until the image of this release is written with the
+  [web flasher](flasher/README.md), as UPDATES does not offer it. A K518 on
+  a release before 0.24.1-rc8 needs one flash over USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the web flasher: the panel does not update them.
+  A servo node with a board 3 IOmcu on an older release keeps the German
+  band at SIGNAL AUS, as it does not say that its PD mini is off.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,889,120 bytes, 2,237,344
+bytes (27.5%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.2-rc3 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.2-rc3 set to RELEASES: TESTING is offered
+0.24.2-rc4. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.2-rc4.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
