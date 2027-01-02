@@ -6,6 +6,46 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.2-rc5 - 2027-01-02
+
+0.24.2-rc5 is a release candidate of 0.24.2, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and every node
+report `0.24.2-rc5`. The Dial's Bluetooth LE status carries 0.24.2 alone,
+so a Dial on 0.24.2-rc1 to rc4 or on this release reports 0.24.2, and
+UPDATES calls them the same version.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol goes from 4.61 to 4.63: 4.62 carries the telemetry sensor, 4.63
+  the INA228's board.
+- The power node, from UPDATES: an older one has no BOARD setting and its
+  row reads `NODE NEEDS UPDATE`. Then the balance, display, 1.85 and 1.69
+  nodes.
+- The Dial and the K518 from a release before 0.24.2-rc1, from UPDATES.
+  From 0.24.2-rc1 on they work unchanged. A K518 on a release before
+  0.24.1-rc8 needs one flash over USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the web flasher: the panel does not update them. From 0.24.2-rc4 on
+  they work as before; the mark of a backwards current of the servo
+  node's own INA228 needs this release.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+PLANE writes `batch_NNN.csv` in format 5. A panel on an older release
+refuses such a file as newer; the files of older releases are read here.
+
+The panel image with its IOmcu images is 5,969,824 bytes, 2,156,640
+bytes (26.5%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.2-rc4 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.2-rc4 set to RELEASES: TESTING is offered
+0.24.2-rc5. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.2-rc5.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - Power node: BOARD sets the measuring board in the node with one pick, MATEK, XT90 or OWN VALUES, on the panel
   (SETUP > WIRELESS > POWER NODE) and in SETUP on every node with a screen. It writes the shunt, the new VOLTAGE FACTOR (1.000 to
   10.000) and the new CURRENT DIRECTION. With XT90 (print BIFRC V1.1: 500µΩ, 4.030, REVERSED) the node sends the real voltage
