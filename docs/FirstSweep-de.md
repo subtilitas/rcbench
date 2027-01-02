@@ -18,7 +18,7 @@ und Haken.
   Poti ist ein kleiner Drehwiderstand im Servo. Er meldet der Elektronik, wo das
   Servohorn gerade steht.
 
-![Ablauf: Servo anstecken, SWEEP starten. Fährt es sauber, ohne Wackler? Nein: Es springt, dann ist es ein Zahn; es zittert oder hakt, dann ist es das Poti. Ja: Wasserflasche anhängen. Hebt es sie, ohne zu springen? Nein: Meist ist ein Zahn im Getriebe defekt. Ja: Das Servo ist in Ordnung](img/de/first-sweep-flow.png)
+![Ablauf: Servo anstecken, SWEEP starten. Fährt es sauber, ohne Wackler? Nein: Es springt, dann ist es ein Zahn; es zittert oder hakt, dann ist es das Poti. Ja: Wasserflasche anhängen. Hebt es sie, ohne zu springen? Nein: Es springt, dann ist es ein Zahn; es bleibt stehen, dann nimm weniger Wasser. Ja: Das Servo ist in Ordnung](img/de/first-sweep-flow.png)
 
 ## Anschließen
 

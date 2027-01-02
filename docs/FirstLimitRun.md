@@ -14,7 +14,7 @@ gets hot, drains the battery and can burn out.
 The RCbench moves the servo in small steps from the center outwards and measures the
 current. When it rises, the end is found. Then it stops at once.
 
-![Flow: start LIMIT RUN. Does it say FOUND? No, it says FREE: it does not hit anything. Yes: are both ends far from 1500us? No: the linkage jams, make it move freely and start again. Yes: set both values in the transmitter](img/first-limit-flow.png)
+![Flow: start LIMIT RUN. Does it say FOUND? No: if it says FREE, it hits nothing; if it says ABORTED, read the reason and start again. Yes: are both ends far from 1500us? No: usually the linkage jams, make it move freely and start again. Yes: set both values in the transmitter](img/first-limit-flow.png)
 
 ## Connect
 
@@ -77,7 +77,7 @@ percent, read the pulse on the RECEIVER page:
 | LIMITS FOUND | It hits a stop on at least one side. |
 | FREE at one end | On this side it hits nothing up to 1000us or 2000us. |
 | a number close to 1500us | The linkage jams, or something is in the way. Disconnect it and move the surface with your hand: it has to move freely. Then start again. |
-| LIMITS ABORTED | The reason stands below it. |
+| LIMITS ABORTED | The reason stands below it. The ends are not found then: remove the reason and start again. |
 
 **In the browser:** the
 [RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en)

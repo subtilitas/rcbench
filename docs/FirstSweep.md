@@ -17,7 +17,7 @@ trembling or catching.
   potentiometer is a small variable resistor in the servo. It tells the electronics
   where the servo horn is.
 
-![Flow: plug the servo in, start SWEEP. Does it run clean, no wobble? No: if it jumps, it is a tooth; if it trembles or catches, it is the potentiometer. Yes: hang the water bottle on. Does it lift it without a jump? No: usually a tooth of the gears is broken. Yes: the servo is all right](img/first-sweep-flow.png)
+![Flow: plug the servo in, start SWEEP. Does it run clean, no wobble? No: if it jumps, it is a tooth; if it trembles or catches, it is the potentiometer. Yes: hang the water bottle on. Does it lift it without a jump? No: if it jumps, it is a tooth; if it stops, take less water. Yes: the servo is all right](img/first-sweep-flow.png)
 
 ## Connect
 

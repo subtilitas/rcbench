@@ -37,7 +37,8 @@ FLOWS = {
                  "das Poti."),), None),
             ("do", ("Wasserflasche", "anhängen")),
             ("ask", ("Hebt es sie, ohne", "zu springen?"), (
-                ("Meist ist ein Zahn", "im Getriebe defekt."),), None),
+                ("Es springt: ein Zahn.", "Es bleibt stehen:",
+                 "weniger Wasser."),), None),
             ("do", ("Das Servo ist", "in Ordnung")))),
         "en": ("Is my servo all right?", (
             ("do", ("Plug the servo in,", "start SWEEP")),
@@ -46,42 +47,48 @@ FLOWS = {
                  "the potentiometer."),), None),
             ("do", ("Hang the water", "bottle on")),
             ("ask", ("Does it lift it", "without a jump?"), (
-                ("Usually a tooth of", "the gears is broken."),), None),
+                ("It jumps: a tooth.", "It stops: take",
+                 "less water."),), None),
             ("do", ("The servo is", "all right")))),
     },
     "test": {
         "de": ("Hat mein Servo bestanden?", (
             ("do", ("Servohorn frei,", "TEST starten")),
             ("ask", ("Steht nach 3min", "BESTANDEN da?"), (
-                ("Grund im Ergebnis", "lesen, Servohorn frei,",
+                ("NICHT BESTANDEN:", "Grund im Ergebnis",
+                 "lesen, Servohorn frei,",
                  "TEST noch einmal"),), None,
-             (("Wieder nicht", "bestanden, und ein", "gleiches Servo",
-               "besteht?"), ("Nicht einbauen",))),
+             (("Wieder nicht", "bestanden?"),
+              ("Mit einem gleichen", "Servo vergleichen.", "Besteht nur das",
+               "andere: nicht einbauen"))),
             ("do", ("Das Servo ist in", "Ordnung. Schreibe",
                     "die Werte auf.")))),
         "en": ("Did my servo pass?", (
             ("do", ("Servo horn free,", "start TEST")),
             ("ask", ("After 3min, does", "it say PASS?"), (
-                ("Read the reason in", "the result, free the",
+                ("FAIL: read the reason", "in the result, free the",
                  "horn, run TEST again"),), None,
-             (("Again no", "PASS, and a servo", "of the same type",
-               "passes?"), ("Do not install it",))),
+             (("Again", "no PASS?"),
+              ("Compare it with one", "of the same type.",
+               "Only the other passes:", "do not install yours"))),
             ("do", ("The servo is all", "right. Write the", "values down.")))),
     },
     "limit": {
         "de": ("Stößt mein Servo an?", (
             ("do", ("LIMIT RUN starten",)),
             ("ask", ("Steht dort", "GEFUNDEN?"), (
-                ("FREI: Es stößt", "nirgends an."),), None),
+                ("FREI: Es stößt nicht an.", "ABGEBROCHEN: Grund",
+                 "lesen, neu starten"),), None),
             ("ask", ("Beide Enden weit", "weg von 1500us?"), (
-                ("Das Gestänge klemmt:", "leichtgängig machen"),), 0),
+                ("Meist klemmt das", "Gestänge: leichtgängig", "machen"),), 0),
             ("do", ("Beide Werte im", "Sender einstellen")))),
         "en": ("Does my servo hit a stop?", (
             ("do", ("Start LIMIT RUN",)),
             ("ask", ("Does it say", "FOUND?"), (
-                ("FREE: it does not", "hit anything."),), None),
+                ("FREE: it hits nothing.", "ABORTED: read the",
+                 "reason, start again"),), None),
             ("ask", ("Both ends far", "from 1500us?"), (
-                ("The linkage jams:", "make it move freely"),), 0),
+                ("Usually the linkage", "jams: make it move", "freely"),), 0),
             ("do", ("Set both values in", "the transmitter")))),
     },
     "rudder": {
