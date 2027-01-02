@@ -12,13 +12,16 @@ yet, start here: [The power node](Nodes.md#the-power-node).
 
 1. Switch the node off and on.
 2. Tap SETUP within 10s.
-3. Tap a row and choose the value. PAGE 2 shows more rows.
+3. Tap a row and choose the value. PAGE 2, 3 and 4 show more rows.
 4. Tap SAVE.
 
 | Row | What you set there | Do you have to? |
 | --- | --- | --- |
 | NAME | a name of your own, for example for two equal nodes | no |
-| SHUNT | the number of the measuring board in the node; the current is right only with it | only with a board other than MATEK's |
+| BOARD | which measuring board sits in the node: MATEK or XT90; it sets the next three rows | only with a board other than MATEK's |
+| SHUNT | the number of the measuring board; the current is right only with it | no, BOARD sets it |
+| VOLTAGE FACTOR | by how much the board divides the voltage | no, BOARD sets it |
+| CURRENT DIRECTION | whether a load counts as plus | only if a load shows a minus sign |
 | INA228 ADDRESS | the address at which the measuring board answers | no, AUTO finds it |
 | INA228 RANGE | how finely the node measures the current | no, AUTO fits |
 | SCREEN | figures or a curve | as you like |
@@ -29,7 +32,7 @@ yet, start here: [The power node](Nodes.md#the-power-node).
 
 This page holds the display node's screens: the meter (the values screen or
 the graph screen), the boot splash and the node's own SETUP. It also holds the settings every node keeps itself
-(NAME, INA228 ADDRESS, SHUNT), how the panel writes them over the link, and
+(NAME, INA228 ADDRESS, SHUNT, VOLTAGE FACTOR, CURRENT DIRECTION), how the panel writes them over the link, and
 how the panel and the node keep the shunt in step. The node's parts,
 wiring and packets are on [The sensor nodes](Nodes.md).
 
@@ -102,9 +105,9 @@ wrote LANG German (kept in NVS). `JuWi made` reads the same in both.
 
 ![SETUP's rows](img/node-setup-list.png)
 
-SETUP takes taps only: no hold and no swipe. It has three pages of up to
+SETUP takes taps only: no hold and no swipe. It has four pages of up to
 three rows of 48px, over a foot row of three buttons of 96 × 48px; the band
-shows the page, `1/3` to `3/3`. Each row edits a copy of the value;
+shows the page, `1/4` to `4/4`. Each row edits a copy of the value;
 nothing reaches the part or the store before SAVE. All pages edit the
 same copy. Every screen of SETUP has BACK as the bottom left button of its
 foot row, and every control is 48px high or more.
@@ -114,16 +117,19 @@ foot row, and every control is 48px high or more.
 | 1 | NAME | the name, or `NONE` | opens the keyboard |
 | 1 | SCREEN | `VALUES` or `GRAPH` | opens the choice list |
 | 1 | LIGHT | `OFF`, `POWER` or `TEMPERATURE` | opens the choice list |
-| 2 | INA228 ADDRESS | `AUTO`, or the fixed address (`0x45`) | opens the choice: AUTO and the INA228s the scan found |
-| 2 | INA228 RANGE | `AUTO`, `FINE` or `COARSE` | opens the choice list |
+| 2 | BOARD | `MATEK`, `XT90` or `OWN VALUES` | opens the choice list |
 | 2 | SHUNT | the shunt, `200uΩ` | opens the keypad |
-| 3 | I2C SCAN | `TAP TO SCAN`, or `n FOUND` after a scan | runs the scan and lists the answers |
+| 2 | VOLTAGE FACTOR | the factor, `1.000` | opens the keypad |
+| 3 | CURRENT DIRECTION | `NORMAL` or `REVERSED` | opens the choice list |
+| 3 | INA228 ADDRESS | `AUTO`, or the fixed address (`0x45`) | opens the choice: AUTO and the INA228s the scan found |
+| 3 | INA228 RANGE | `AUTO`, `FINE` or `COARSE` | opens the choice list |
+| 4 | I2C SCAN | `TAP TO SCAN`, or `n FOUND` after a scan | runs the scan and lists the answers |
 | all | BACK (left) | | leaves; nothing is stored |
-| all | PAGE 2, PAGE 3, PAGE 1 (middle) | | shows the next page |
+| all | PAGE 2, PAGE 3, PAGE 4, PAGE 1 (middle) | | shows the next page |
 | all | SAVE (right) | | stores the values and restarts the meter |
 
-**SAVE.** Each value that changed is stored in NVS. A new shunt sets the
-part up again with it; a new address setting ends the binding and starts
+**SAVE.** Each value that changed is stored in NVS. A new shunt, voltage
+factor or current direction sets the part up again with it; a new address setting ends the binding and starts
 the search on it; a new range choice sets the part up again at its
 ADCRANGE; a new name goes into the advertising. The highest and
 lowest restart. A changed shunt starts the clock of the node's own change,
@@ -152,8 +158,7 @@ its address. BACK keeps the name before.
 
 ### I2C SCAN
 
-![SETUP's page 3](img/node-setup-page3.png)
-
+![SETUP's page 4](img/node-setup-page4.png)
 
 ![I2C SCAN's answers](img/node-setup-scan.png)
 
@@ -191,6 +196,27 @@ stands in the foot row's middle slot and shows the next page; the last page
 goes round to the first, and every address stays selectable. A
 tap picks; AGAIN (bottom right) scans again; BACK keeps the setting.
 
+### BOARD, VOLTAGE FACTOR and CURRENT DIRECTION
+
+![SETUP's page 2](img/node-setup-page2.png)
+
+![BOARD's choice list](img/node-setup-board.png)
+
+MATEK and XT90 write SHUNT, VOLTAGE FACTOR and CURRENT DIRECTION in one pick
+([the values](Nodes.md#the-ina228)). The row shows the board whose three values
+stand, and OWN VALUES for any others. OWN VALUES changes nothing: set the three
+rows for a board that is not in the list. SAVE stores the values.
+
+![VOLTAGE FACTOR's keypad](img/node-setup-factor.png)
+
+The factor's keypad sets the point by itself: the digits 4030 read `4.030`. OK
+takes 1.000 to 10.000; another value is refused, and the range turns amber.
+
+![SETUP's page 3](img/node-setup-page3.png)
+
+CURRENT DIRECTION is `NORMAL` or `REVERSED`, with every board: choose the other one
+where a load shows a minus sign.
+
 ### SHUNT
 
 ![SHUNT's keypad](img/node-setup-shunt.png)
@@ -202,16 +228,15 @@ shunt before.
 
 ### SCREEN, LIGHT and INA228 RANGE
 
-![SETUP's page 2](img/node-setup-page2.png)
+![SETUP's page 1](img/node-setup-list.png)
 
-Page 1 holds NAME, SCREEN and LIGHT; page 2 holds INA228 ADDRESS,
-INA228 RANGE and SHUNT. SCREEN and LIGHT are the display node's own
+SCREEN and LIGHT are the display node's own
 settings (decisions D7, D14): no panel reads or writes them, and they are
 stored in NVS under `screen` and `light` in namespace `node`. INA228 RANGE
 is the panel's NODE RANGE ([The INA228 range](#the-ina228-range)): the
 same value under the key `range`, which a panel's RANGE write changes too.
-A stored value out of range reads as the default, but for SHUNT and INA228
-ADDRESS ([A shunt or address that cannot be
+A stored value out of range reads as the default, but for SHUNT, VOLTAGE
+FACTOR, CURRENT DIRECTION and INA228 ADDRESS ([A shunt or address that cannot be
 read](#a-shunt-or-address-that-cannot-be-read)).
 
 | Row | Values | Default |
@@ -532,8 +557,8 @@ the strip on J403:
 
 ## The settings over the link
 
-Every node keeps its own NAME; the power node also its INA228 ADDRESS and
-SHUNT. A node without a screen (the C6-Zero power node and the balance
+Every node keeps its own NAME; the power node also its INA228 ADDRESS, SHUNT,
+VOLTAGE FACTOR and CURRENT DIRECTION. A node without a screen (the C6-Zero power node and the balance
 node) takes them from the panel: SETUP > WIRELESS, POWER NODE or BALANCE
 NODE ([Screens](Screens-setup.md#wireless-the-power-node)).
 
@@ -544,7 +569,10 @@ NODE ([Screens](Screens-setup.md#wireless-the-power-node)).
 | Node name | POWER NODE, BALANCE NODE | the node's name; `rcbench-pwr-XXXX` without one; `NOT LINKED`; `OLD FIRMWARE` | opens the name keyboard on the name; OK writes NAME, an empty name clears it |
 | Node role | POWER NODE, BALANCE NODE, ANGLE NODE | the role INFO names, as its entry's name; `NOT LINKED`; `OLD FIRMWARE` | lists the roles the node's image runs; a pick writes ROLE ([The role](#the-role)) |
 | INA228 address | POWER NODE | `AUTO`, `0x40` to `0x4F`, `NOT LINKED`, `OLD FIRMWARE` | `<` and `>` step AUTO, 0x40 ... 0x4F, AUTO; each step writes I228, from the value last asked for until the node's CONFIG answers, so two quick steps go two addresses on |
+| Board | POWER NODE | `MATEK`, `XT90`, `OWN VALUES`, `ASKING NODE`, `NOT LINKED`, `NODE NEEDS UPDATE` | opens the choice list; MATEK and XT90 set Node shunt, save it and write FRONT ([below](#the-board-values-over-the-link)) |
 | Node shunt | POWER NODE | 50 to 10,000uΩ | the panel's setting; the sync below |
+| Voltage factor | POWER NODE | 1.000 to 10.000, or as Board without one | opens the keypad; OK writes FRONT |
+| Current direction | POWER NODE | `NORMAL`, `REVERSED`, or as Board without one | opens the choice list; a pick writes FRONT |
 
 ![The name keyboard on the panel](img/setup-wireless-pnode-name.png)
 
@@ -564,6 +592,21 @@ Bound node shows the node's name. The panel keeps it in SETUP
 while the node is away. A node with a name advertises it as its complete
 name, so WIRELESS SEARCH lists it by its name (`XT90 MAIN`), also on a
 panel built before the name.
+
+### The board values over the link
+
+Board, Voltage factor and Current direction hold the node's own values: the
+panel stores none of them. It reads them with FRONT after the node's CONFIG,
+while SAFE, and shows `ASKING NODE` until the answer. A change goes to the node at once
+and needs no SAVE. The shunt of a picked board is the panel's Node shunt, so the
+panel saves it with the pick and the sync writes it to the node. Every value the
+node sends is corrected; the panel corrects none.
+
+| Node | Panel | What holds |
+| --- | --- | --- |
+| with FRONT | with FRONT | the values above |
+| with FRONT | built before it | the node's SETUP sets the board; the panel shows the corrected values and has no rows for them |
+| built before FRONT | with FRONT | the rows read `NODE NEEDS UPDATE`, a tap reads `THE NODE KNOWS NO BOARD, ITS VALUES ARE AS MEASURED: UPDATE ITS FIRMWARE`, and the values come as the INA228 measures them: on an XT90 board a quarter of the voltage and a minus sign |
 
 ### The role
 
@@ -615,6 +658,8 @@ to the same roles for every board an image is built for):
 | RANGE (0x0B) | 2: op, 0 AUTO, 1 FINE, 2 COARSE | NODE RANGE; power role only |
 | ROLE (0x0C) | 2: op, 1 POWER, 2 BALANCE, 4 ANGLE | NODE ROLE; the node restarts in the role |
 | SHUNT (0x07) | 3 | the shunt, and the value both ends agree on |
+| FRONT (0x28) | 4: op, bit 0 reversed, the factor in 0.001 (0 reads) | VOLTAGE FACTOR and CURRENT DIRECTION; power role only; the node then sends RCNODE_T_PWR_FRONT at once and after each change on this link |
+| RCNODE_T_PWR_FRONT (0x04) | 10 | bit 0 reversed, the factor in 0.001; 0 when it cannot be read |
 | RCNODE_T_CONFIG (0x32) | 30 | flags (bit 1: the node keeps NODE RANGE, bits 2-3 its choice), address setting, shunt, agreed shunt, the age of the node's own change in s, the name |
 
 The layouts are in [protocols/rcnode](../protocols/rcnode/README.md). A
@@ -622,37 +667,39 @@ stored name out of range reads as no name.
 
 ## A shunt or address that cannot be read
 
-Under a wrong shunt every current is wrong by the shunts' ratio, and AUTO in
-place of a fixed address can find another part. A stored SHUNT or INA228
-ADDRESS that NVS does not give back, or that is out of range, has no default
+Under a wrong shunt every current is wrong by the shunts' ratio, under a wrong
+factor every voltage is, and AUTO in place of a fixed address can find another
+part. A stored SHUNT, INA228 ADDRESS or VOLTAGE FACTOR with its CURRENT
+DIRECTION that NVS does not give back, or that is out of range, has no default
 for that reason; the default stands only where none was ever stored. NVS drops a
 damaged record and answers that there is none: a missing shunt beside a stored
 agreed shunt counts as not readable. For INA228
-ADDRESS a second record marks that one was stored. An erase of all of NVS, or the
-loss of the flash page that holds the records, reads as never stored: 200µΩ and
-AUTO, as on a new node. Until a value that is not readable is written again, the
+ADDRESS and VOLTAGE FACTOR a second record marks that one was stored. An erase of all of NVS, or the
+loss of the flash page that holds the records, reads as never stored: 200µΩ,
+AUTO, 1.000 and NORMAL, as on a new node. Until a value that is not readable is written again, the
 power node sends none:
 
 - the windows carry no sample, no current and no voltage, and no
-  `RCNODE_WF_ONLINE`, and `RCNODE_WF_NO_ADDR` while the address is the one not
-  read; the accumulators' packet carries no flag;
+  `RCNODE_WF_ONLINE`, `RCNODE_WF_NO_ADDR` while the address is the one not
+  read and `RCNODE_WF_NO_FRONT` while the factor is; the accumulators' packet carries no flag;
 - STATUS carries the sensor state `RCNODE_SENSOR_UNPROBED` (1) without
   `RCNODE_ST_SENSOR`; a pack at 5V or more still sets `RCNODE_ST_PACK` and
   holds the node awake and in its role;
 - CONFIG carries 0 for the shunt and the agreed shunt, and AUTO for the
-  address. INFO names the 200µΩ the node measures with.
+  address, and RCNODE_T_PWR_FRONT 0 for the factor. INFO names the 200µΩ the node measures with.
 
-The node's screen shows dashes with `SHUNT NOT READABLE` or
-`ADDRESS UNREADABLE`, and the row in SETUP reads `NOT READABLE`. A SAVE without
+The node's screen shows dashes with `SHUNT NOT READABLE`, `ADDRESS UNREADABLE` or
+`FACTOR UNREADABLE`, and the row in SETUP reads `NOT READABLE`. A SAVE without
 a new value for the row leaves it as it is.
 
-![Address and shunt cannot be read](img/node-setup-not-readable.png)
+![Shunt and factor cannot be read](img/node-setup-not-readable.png)
 
 A panel writes its own NODE SHUNT to the node by itself once the bench is
 SAFE, as for every shunt that differs. The address waits for a hand: INA228
 address of the node on the panel, where the first step gives `AUTO`, or the
-node's SETUP. The panel reads `NODE SETTING UNREADABLE` meanwhile and refuses
-an ARM that reads BENCH; Node INA228 names which of the two is lost, and with
+node's SETUP. The factor waits for a pick at Board or a value at Voltage factor.
+The panel reads `NODE SETTING UNREADABLE` meanwhile and refuses
+an ARM that reads BENCH; Node INA228 names which of them is lost, and with
 the shunt alone the address shows and steps as before ([The switch to ARMED](Nodes.md#the-panel)). A panel
 built before that text reads `NO INA228 ON THE NODE`, shows no value and
 refuses the ARM as well. A node that starts again in a run without such a
@@ -717,7 +764,7 @@ NODE RANGE on the panel's POWER NODE entry picks the INA228's ADCRANGE.
 The node keeps it (NVS namespace `node`, key `range`) through restarts; a
 stored value other than 0, 1 or 2 reads as AUTO. The panel shows the
 node's choice from CONFIG and writes RANGE at each step while SAFE. The
-node's own SETUP shows it as INA228 RANGE on page 2; a SAVE there stores
+node's own SETUP shows it as INA228 RANGE on page 3; a SAVE there stores
 it under the same key, and the next CONFIG carries it to the panel.
 
 | Choice | ADCRANGE | Use |

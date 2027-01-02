@@ -310,7 +310,7 @@ Berührung.
 | Rolle | Kachel | Zeilen |
 | --- | --- | --- |
 | beide | MODUL | ROLLE: LEISTUNG oder WINKEL; NAME |
-| POWER | SENSOR | INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
+| POWER | SENSOR | PLATINE: MATEK, XT90 oder EIGENE WERTE, eine Wahl für die drei Werte einer Messplatine ([Der INA228](Nodes-de.md#der-ina228)); INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; SPANNUNGSFAKTOR: 1.000 bis 10.000, als 4030 für 4.030 getippt; STROMRICHTUNG: NORMAL oder UMGEKEHRT; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
 | POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigemodul ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
 | POWER | I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77: TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) des Boards mit Namen, INA228 und TMP1075 an ihren ID-Registern; ERNEUT scannt noch einmal |
 | ANGLE | MONTAGE | MODULACHSE: X (die Linie von der USB-C-Buchse zum gegenüberliegenden Rand) oder Y (quer dazu), für den eigenen Bildschirm des Moduls; das Panel hat seine eigene ([Die zwei Einstellungen der Achse](Nodes-angle-de.md#die-zwei-einstellungen-der-achse)); LÄNGE: 0 (keine) oder 10 bis 500mm, die eigene des Moduls, ohne Verbindung benutzt; BOGENSKALA: 10, 20, 30, 45, 60 oder 90°, der Winkel, der den Balken füllt |
@@ -347,12 +347,13 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![Der Hub mit einer Änderung](img/de/rnode-setup-hub-dirty.png) | SPEICHERN in Cyan |
 | ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![MODUL](img/de/rnode-setup-node.png) | ROLLE und NAME |
-| ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
+| ![SENSOR](img/de/rnode-setup-sensor.png) | PLATINE und INA228-ADRESSE; die übrigen vier Zeilen auf den Seiten, die SEITE n zeigt |
 | ![Nicht lesbar](img/de/rnode-setup-not-readable.png) | die gespeicherte Adresse und der Shunt sind nicht lesbar |
 | ![LICHT](img/de/rnode-setup-light.png) | LICHT |
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |
 | ![ROLLE](img/de/rnode-setup-role.png) | die Popup-Liste der ROLLE |
+| ![PLATINE](img/de/rnode-setup-board.png) | die Popup-Liste von PLATINE auf XT90 |
 | ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, ihre Seite 3 |
 | ![INA228-MESSBEREICH](img/de/rnode-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS |
 | ![Die Werte von LICHT](img/de/rnode-setup-light-pick.png) | die Popup-Liste von LICHT |
@@ -360,6 +361,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![BOGENSKALA](img/de/rnode-setup-arc.png) | die Popup-Liste der BOGENSKALA auf 45° |
 | ![DIMMEN NACH](img/de/rnode-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
 | ![SHUNT](img/de/rnode-setup-shunt.png) | das Ziffernfeld des SHUNT bei 125uΩ |
+| ![SPANNUNGSFAKTOR](img/de/rnode-setup-factor.png) | das Ziffernfeld des SPANNUNGSFAKTORS bei 4.030 |
 | ![SHUNT abgelehnt](img/de/rnode-setup-shunt-refused.png) | 20uΩ abgelehnt: der Bereich in Bernstein |
 | ![LÄNGE](img/de/rnode-setup-length.png) | das Ziffernfeld der LÄNGE bei 55mm |
 | ![NAME](img/de/rnode-setup-name.png) | die Tastatur des NAME, 4 Zeichen getippt |

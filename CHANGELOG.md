@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- Power node: BOARD sets the measuring board in the node with one pick, MATEK, XT90 or OWN VALUES, on the panel
+  (SETUP > WIRELESS > POWER NODE) and in SETUP on every node with a screen. It writes the shunt, the new VOLTAGE FACTOR (1.000 to
+  10.000) and the new CURRENT DIRECTION. With XT90 (print BIFRC V1.1: 500µΩ, 4.030, REVERSED) the node sends the real voltage
+  and a load as a positive current; without it this board shows a quarter of the voltage and a minus sign. Voltage, current, power,
+  mAh, Wh, the cell count, the pack check and the sleep of the node use the corrected values, so an older panel shows them too.
+  A node built before this reads `NODE NEEDS UPDATE` on the panel: update the node, then choose its board. The protocol has the
+  write FRONT (0x28) and the packet `RCNODE_T_PWR_FRONT` (0x04). SETUP on the ES3C28P has four pages.
 - Documentation: 4 pages for beginners on SERVO, in English and German, each with connect, set up, one example and extensions.
   [Let a servo run on its own](docs/FirstSweep.md) finds a broken tooth and a worn potentiometer with SWEEP and a bottle of
   water. [Check a servo automatically](docs/FirstServoTest.md) says what TEST measures and what PASS and FAIL mean.

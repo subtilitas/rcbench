@@ -157,6 +157,9 @@ SCL mit 2,2kΩ auf 3V3. Ein Modul, das 4 bis 9V braucht, wie das MATEK
 I2C-INA-BM, braucht eine eigene Versorgung. Was das Pad 5V an USB und an
 der Zelle führt, ist nicht gemessen.
 
+Die verwendete Platine stellst du einmal ein, mit SETUP > SENSOR > PLATINE auf
+MATEK oder XT90, oder mit Platine am Panel ([Der INA228](Nodes-de.md#der-ina228)).
+
 ## Stromversorgung
 
 | Taste | Wirkung |
@@ -205,7 +208,7 @@ Zeichnung von Waveshare; jeder Text und jedes Ziel liegt innerhalb des
 Umrisses 3px vom Rand (`test_node_bui`, Englisch und Deutsch).
 
 Die Leiste hält bis zu 3 Schaltflächen, ZURÜCK zuerst. Der Hub zeigt 3
-Kacheln je Reihe. SHUNT und LÄNGE haben `-` und `+`; NAME hat `<` und `>`
+Kacheln je Reihe. SHUNT, SPANNUNGSFAKTOR (0.010 je Druck) und LÄNGE haben `-` und `+`; NAME hat `<` und `>`
 für den Cursor und `-` und `+` für das Zeichen darunter. Eine gehaltene
 Taste wirkt beim Drücken, nach 500ms noch einmal und dann alle 150ms.
 ZURÜCK behält den alten Wert. SETUP öffnet sich nur über die Taste des
@@ -246,9 +249,11 @@ Startbildschirms, 10s lang nach dem Start
 | ![BOGENSKALA](img/de/ws169-setup-arc.png) | die Popup-Liste von BOGENSKALA auf 45° |
 | ![ANZEIGE](img/de/ws169-setup-screen.png) | DIMMEN NACH und AUTO-AUS |
 | ![DIMMEN NACH](img/de/ws169-setup-dim.png) | die Popup-Liste von DIMMEN NACH |
-| ![SENSOR](img/de/ws169-setup-sensor.png) | INA228-ADRESSE und SHUNT; INA228-MESSBEREICH auf der Seite, die SEITE 2 zeigt |
+| ![SENSOR](img/de/ws169-setup-sensor.png) | PLATINE und INA228-ADRESSE; SHUNT, SPANNUNGSFAKTOR, STROMRICHTUNG und INA228-MESSBEREICH auf den Seiten, die SEITE n zeigt |
+| ![PLATINE](img/de/ws169-setup-board.png) | die Popup-Liste von PLATINE auf XT90; EIGENE WERTE auf der Seite, die SEITE 2 zeigt |
 | ![INA228-ADRESSE](img/de/ws169-setup-addr.png) | die Popup-Liste von INA228-ADRESSE auf 0x45 |
 | ![SHUNT](img/de/ws169-setup-shunt.png) | `-` und `+` von SHUNT bei 125µΩ |
+| ![SPANNUNGSFAKTOR](img/de/ws169-setup-factor.png) | `-` und `+` des SPANNUNGSFAKTORS bei 4.030 |
 | ![INA228-MESSBEREICH](img/de/ws169-setup-range.png) | die Popup-Liste von INA228-MESSBEREICH |
 | ![LICHT](img/de/ws169-setup-light.png) | LICHT |
 | ![Die Werte von LICHT](img/de/ws169-setup-light-pick.png) | die Popup-Liste von LICHT |

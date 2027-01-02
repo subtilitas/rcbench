@@ -287,7 +287,7 @@ names the screen and takes no touch.
 | Role | Tile | Rows |
 | --- | --- | --- |
 | both | NODE | ROLE: POWER or ANGLE; NAME |
-| POWER | SENSOR | INA228 ADDRESS: AUTO or 0x40 to 0x4F; SHUNT: 50 to 10,000uΩ; INA228 RANGE: AUTO, FINE or COARSE |
+| POWER | SENSOR | BOARD: MATEK, XT90 or OWN VALUES, one pick for the three values of a measuring board ([The INA228](Nodes.md#the-ina228)); INA228 ADDRESS: AUTO or 0x40 to 0x4F; SHUNT: 50 to 10,000uΩ; VOLTAGE FACTOR: 1.000 to 10.000, typed as 4030 for 4.030; CURRENT DIRECTION: NORMAL or REVERSED; INA228 RANGE: AUTO, FINE or COARSE |
 | POWER | LIGHT | LIGHT: OFF, POWER or TEMPERATURE, the LED strip on IO44 (header J9 pin 1), as the display node's ([The LED strip](Nodes-setup.md#the-led-strip)) |
 | POWER | I2C SCAN | the answering addresses of 0x08 to 0x77: the board's own TCA9554 (0x20), PCF85063 (0x51) and QMI8658 (0x6B) by name, INA228s and TMP1075s by their ID registers; AGAIN scans again |
 | ANGLE | MOUNT | NODE AXIS: X (the line from the USB-C socket to the opposite rim) or Y (across it), for the node's own screen; the panel has its own ([The two axis settings](Nodes-angle.md#the-two-axis-settings)); LENGTH: 0 (none) or 10 to 500mm, the node's own, used without a link; ARC SCALE: 10, 20, 30, 45, 60 or 90°, the angle that fills the bar |
@@ -321,12 +321,13 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![The hub with a change](img/rnode-setup-hub-dirty.png) | SAVE in cyan |
 | ![The ANGLE hub](img/rnode-setup-angle-hub.png) | the ANGLE role's hub |
 | ![NODE](img/rnode-setup-node.png) | ROLE and NAME |
-| ![SENSOR](img/rnode-setup-sensor.png) | INA228 ADDRESS, SHUNT, INA228 RANGE |
+| ![SENSOR](img/rnode-setup-sensor.png) | BOARD and INA228 ADDRESS; the other four rows on the pages PAGE n shows |
 | ![Not readable](img/rnode-setup-not-readable.png) | the stored address and shunt cannot be read |
 | ![LIGHT](img/rnode-setup-light.png) | LIGHT |
 | ![MOUNT](img/rnode-setup-mount.png) | NODE AXIS, LENGTH, ARC SCALE |
 | ![SCREEN](img/rnode-setup-screen.png) | DIM AFTER, AUTO OFF |
 | ![ROLE](img/rnode-setup-role.png) | ROLE's popup list |
+| ![BOARD](img/rnode-setup-board.png) | BOARD's popup list on XT90 |
 | ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 3 |
 | ![INA228 RANGE](img/rnode-setup-range.png) | INA228 RANGE's popup list |
 | ![LIGHT's values](img/rnode-setup-light-pick.png) | LIGHT's popup list |
@@ -334,6 +335,7 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![ARC SCALE](img/rnode-setup-arc.png) | ARC SCALE's popup list on 45° |
 | ![DIM AFTER](img/rnode-setup-dim.png) | DIM AFTER's popup list |
 | ![SHUNT](img/rnode-setup-shunt.png) | SHUNT's keypad at 125uΩ |
+| ![VOLTAGE FACTOR](img/rnode-setup-factor.png) | VOLTAGE FACTOR's keypad at 4.030 |
 | ![SHUNT refused](img/rnode-setup-shunt-refused.png) | 20uΩ refused: the range in amber |
 | ![LENGTH](img/rnode-setup-length.png) | LENGTH's keypad at 55mm |
 | ![NAME](img/rnode-setup-name.png) | NAME's keyboard, 4 characters in |
