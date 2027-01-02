@@ -86,6 +86,11 @@ bool rcnode_range_ok(uint8_t choice)
     return choice <= RCNODE_RANGE_COARSE;
 }
 
+bool rcnode_factor_ok(uint16_t factor)
+{
+    return factor >= RCNODE_FACTOR_MIN && factor <= RCNODE_FACTOR_MAX;
+}
+
 uint8_t rcnode_adcrange_for(uint8_t choice, uint32_t shunt_uohm)
 {
     if (choice == RCNODE_RANGE_FINE) {

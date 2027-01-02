@@ -55,6 +55,7 @@ extern "C" {
 #define RCNODE_T_PWR_WIN    0x01u  /**< STREAM, power: one 20ms window */
 #define RCNODE_T_PWR_ACC    0x02u  /**< STREAM, power: the accumulators, every 500ms */
 #define RCNODE_T_PWR_RUN    0x03u  /**< STREAM, power: the extremes since the RUN marker, every 500ms */
+#define RCNODE_T_PWR_FRONT  0x04u  /**< STREAM, power: the INA228 board's voltage factor and current direction, after RCNODE_OP_FRONT */
 #define RCNODE_T_BAL_REPORT 0x20u  /**< STREAM, balance: one report, every 250ms */
 #define RCNODE_T_STATUS     0x30u  /**< STATUS, both roles */
 #define RCNODE_T_INFO       0x31u  /**< INFO, both roles */
@@ -75,6 +76,7 @@ extern "C" {
 #define RCNODE_PWR_WIN_LEN   20u  /**< RCNODE_T_PWR_WIN */
 #define RCNODE_PWR_ACC_LEN   20u  /**< RCNODE_T_PWR_ACC */
 #define RCNODE_PWR_RUN_LEN   18u  /**< RCNODE_T_PWR_RUN */
+#define RCNODE_PWR_FRONT_LEN 10u  /**< RCNODE_T_PWR_FRONT */
 #define RCNODE_BAL_REPORT_LEN 24u  /**< needs an ATT (attribute protocol) MTU of 27 or more */
 #define RCNODE_STATUS_LEN    20u  /**< RCNODE_T_STATUS */
 #define RCNODE_INFO_LEN      20u  /**< RCNODE_T_INFO */
@@ -148,6 +150,7 @@ typedef struct {
 #define RCNODE_WF_RUN       0x10u  /**< a RUN marker has been taken since the node started */
 #define RCNODE_WF_READ_FAIL 0x20u  /**< a sample's read failed in the window */
 #define RCNODE_WF_NO_ADDR   0x40u  /**< the node cannot read its INA228 address setting: no value, without RCNODE_WF_ONLINE */
+#define RCNODE_WF_NO_FRONT  0x80u  /**< the node cannot read its voltage factor and current direction: no value, without RCNODE_WF_ONLINE */
 /** @} */
 
 /** @brief The pack is present at this bus voltage and above, µV. */
@@ -247,6 +250,41 @@ typedef struct {
     uint16_t     v_min;    /**< 2mV steps, the lowest voltage; RCNODE_V_NONE without a value */
     uint32_t     windows;  /**< windows closed since the marker */
 } rcnode_pwr_run_t;
+
+/** @brief The INA228 board's voltage factor, 0.001 a step: the pack's
+ *         voltage over the voltage at the part's VBUS pin. @{ */
+#define RCNODE_FACTOR_ONE  1000u   /**< 1.000: VBUS is the pack's voltage, the default */
+#define RCNODE_FACTOR_MIN  1000u   /**< the smallest factor taken */
+#define RCNODE_FACTOR_MAX 10000u   /**< the largest: 10.000 */
+#define RCNODE_FACTOR_NONE    0u   /**< RCNODE_OP_FRONT: a read only; RCNODE_T_PWR_FRONT: the node cannot read its own */
+/** @} */
+
+/** @brief Flags of RCNODE_OP_FRONT and RCNODE_T_PWR_FRONT. @{ */
+#define RCNODE_FF_REVERSED 0x01u  /**< the board measures a discharge as a negative current: the node turns the sign */
+#define RCNODE_FF_ALL      0x01u  /**< the defined bits */
+/** @} */
+
+/**
+ * @brief The power node's voltage factor and current direction,
+ * RCNODE_T_PWR_FRONT, 10 bytes.
+ *
+ * | Byte | Field          |
+ * |------|----------------|
+ * | 0-5  | header         |
+ * | 6    | flags          |
+ * | 7    | 0, not read    |
+ * | 8-9  | factor         |
+ *
+ * A node sends it only after a central wrote RCNODE_OP_FRONT on the link, at
+ * once and after each change, so a central built before it never receives
+ * one.  Every other packet carries values the node has corrected already: the
+ * central never applies the factor or the sign.
+ */
+typedef struct {
+    rcnode_hdr_t hdr;     /**< seq: this packet's own count, as CONFIG's */
+    uint8_t      flags;   /**< RCNODE_FF_* */
+    uint16_t     factor;  /**< 0.001 steps, RCNODE_FACTOR_MIN to RCNODE_FACTOR_MAX; RCNODE_FACTOR_NONE not readable */
+} rcnode_pwr_front_t;
 
 /* -------------------------------------------------------- balance node */
 
@@ -461,6 +499,7 @@ typedef struct {
 #define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, RCNODE_RUN_*, then 16 bits: the IOmcu's ARM value (not 0) to begin, the run's number of its SRV_GRANT (not 0) to begin under it, 0 to end (RCNODE_RUN_END, _NEXT); servo only: a run's ARM. Without a grant the node's card asks, and its 2s hold grants the run's later ARMs of the same central and roles (node_srv_grant.h) */
 #define RCNODE_OP_SRV_GRANT 0x26u /**< 18 bytes: op, the run's number (16 bits, not 0), the port 1 to RCNODE_SRV_CH, the ARM value (16 bits, not 0), RCNODE_GRANT_MVS set points in mV (16 bits each, RCNODE_SMV_MIN to RCNODE_SMV_MAX, the unused ones 0 and last); servo only, on a link with RCNODE_SF_RUN_FREE: the 2s hold on the panel for one run of one port; again with the same bytes while the run stands (node_srv_grant.h) */
 #define RCNODE_OP_SRV_WHO   0x27u /**< 17 bytes: op, the panel's name, RCNODE_UNAME_MAX characters of 0x21 to 0x7E, 0 past the last, one or more; servo only, on a link with RCNODE_SF_RUN_FREE: the node shows it while the link stands */
+#define RCNODE_OP_FRONT  0x28u  /**< 4 bytes: op, RCNODE_FF_* flags, the voltage factor in 0.001 steps (16 bits), RCNODE_FACTOR_MIN to RCNODE_FACTOR_MAX, or RCNODE_FACTOR_NONE with flags 0 to read only; power only, kept: RCNODE_T_PWR_FRONT on this link now and after each change */
 #define RCNODE_OP_SRV_TRIP  0x25u /**< 4 bytes: op, the port (0 to 8, or RCNODE_TRIP_REPORT), its critical limit in mA (16 bits, 0 the default or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT); servo only: board 4's POWER CRIT_MA of that port, the INA3221 limit whose alert cuts the rail in hardware, and RCNODE_T_SRV_LIM on this link from now on */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
@@ -610,6 +649,8 @@ typedef struct {
     char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none; RCNODE_OP_SRV_WHO: the panel's, not "" */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
+    uint8_t  front_flags; /**< RCNODE_OP_FRONT: RCNODE_FF_*; 0 with RCNODE_FACTOR_NONE */
+    uint16_t factor;  /**< RCNODE_OP_FRONT: the voltage factor, 0.001 steps, or RCNODE_FACTOR_NONE */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
     uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
     uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN and _GRANT: not 0, but 0 with RCNODE_RUN_END, _NEXT and _GRANTED */
@@ -1290,6 +1331,7 @@ typedef struct {
         rcnode_pwr_win_t    win;     /**< RCNODE_T_PWR_WIN */
         rcnode_pwr_acc_t    acc;     /**< RCNODE_T_PWR_ACC */
         rcnode_pwr_run_t    run;     /**< RCNODE_T_PWR_RUN */
+        rcnode_pwr_front_t  front;   /**< RCNODE_T_PWR_FRONT */
         rcnode_bal_report_t bal;     /**< RCNODE_T_BAL_REPORT */
         rcnode_status_t     status;  /**< RCNODE_T_STATUS */
         rcnode_info_t       info;    /**< RCNODE_T_INFO */
@@ -1394,7 +1436,8 @@ size_t rcnode_enc_info(const rcnode_info_t *p, uint8_t *out, size_t cap);
  * quality over 100, a status's sensor state past the last, an info's role
  * or protocol of 0, a config's name that rcnode_uname_ok() refuses, its
  * address that rcnode_i228_ok() refuses or its LENGTH that rcnode_len_ok()
- * refuses, are refused as RCNODE_ERR_RANGE.  Flag bits
+ * refuses, a voltage factor other than RCNODE_FACTOR_NONE that
+ * rcnode_factor_ok() refuses, are refused as RCNODE_ERR_RANGE.  Flag bits
  * that are not defined are kept and not refused.
  *
  * @param b The bytes.
@@ -1427,7 +1470,10 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap);
  * count, an rpm or a shunt out of range, a language other than
  * RCNODE_LANG_EN and RCNODE_LANG_DE, a name rcnode_uname_ok() refuses, an
  * INA228 address rcnode_i228_ok() refuses, a range choice
- * rcnode_range_ok() refuses, a LENGTH rcnode_len_ok() refuses, a
+ * rcnode_range_ok() refuses, a FRONT whose factor is neither
+ * RCNODE_FACTOR_NONE nor one rcnode_factor_ok() takes, whose flags are
+ * outside RCNODE_FF_ALL or not 0 with RCNODE_FACTOR_NONE, a LENGTH
+ * rcnode_len_ok() refuses, a
  * KEEPALIVE flag outside RCNODE_KA_ALL, an ARM value of 0, or a
  * SRV_POWER whose ON byte is not 0 or 1 or whose target is not
  * RCNODE_SPT_RAIL or exactly one bit of RCNODE_SPT_PORTS, a SRV_WINREP
@@ -1448,8 +1494,8 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out);
  * @param role RCNODE_ROLE_*.
  * @param op RCNODE_OP_*.
  * @return true for RUN, SLEEP, OFF, CONFIG, NAME and ROLE on the power
- * and balance roles, LANG, SHUNT, I228 and RANGE on the power role, BLADES
- * and RPM on the balance role, RUN, OFF, CONFIG, NAME, ROLE, ZERO and
+ * and balance roles, LANG, SHUNT, I228, RANGE and FRONT on the power role,
+ * BLADES and RPM on the balance role, RUN, OFF, CONFIG, NAME, ROLE, ZERO and
  * LENGTH on the angle role, and LANG, SRV_KA, SRV_STOP, SRV_ARM,
  * SRV_SAFE, SRV_PWREP, SRV_POWER, SRV_WINREP, SRV_KAT, SRV_SETMV,
  * SRV_SOURCE, SRV_PEAKS, SRV_CMD and SRV_TRIP on the servo role.
@@ -1701,6 +1747,26 @@ uint8_t rcnode_cfg_kind(const rcnode_config_t *c);
  *         RCNODE_CF_RANGE or for a value rcnode_range_ok() refuses.
  */
 uint8_t rcnode_cfg_range(const rcnode_config_t *c);
+
+/**
+ * @brief Whether a voltage factor is one a node takes.
+ *
+ * @param factor The factor, 0.001 steps.
+ * @return true for RCNODE_FACTOR_MIN to RCNODE_FACTOR_MAX.
+ */
+bool rcnode_factor_ok(uint16_t factor);
+
+/**
+ * @brief Encode the power node's voltage factor and current direction.
+ *
+ * @param p The values; p->hdr.type is ignored.
+ * @param out The buffer.
+ * @param cap The buffer's size.
+ * @return RCNODE_PWR_FRONT_LEN; 0 for a small buffer, a NULL argument or a
+ * factor that is neither RCNODE_FACTOR_NONE nor one rcnode_factor_ok() takes.
+ */
+size_t rcnode_enc_pwr_front(const rcnode_pwr_front_t *p, uint8_t *out,
+                            size_t cap);
 
 /**
  * @brief Encode the node's settings.
