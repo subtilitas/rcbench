@@ -888,7 +888,7 @@ uint8_t yge_data_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 void bustel_init(void);
 /**
  * @brief Reads BUSTEL_CTL.
- * @param ctx The iomcu_state_t.
+ * @param ctx Not used.
  * @param off First register.
  * @param n   Registers.
  * @param out Receives them.
@@ -896,7 +896,7 @@ void bustel_init(void);
 void bustel_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
 /**
  * @brief Writes BUSTEL_CTL: a command.
- * @param ctx The iomcu_state_t.
+ * @param ctx Not used.
  * @param off First register.
  * @param n   Registers.
  * @param in  Their values.
@@ -905,7 +905,7 @@ void bustel_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
 uint8_t bustel_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
 /**
  * @brief Reads BUSTEL_DATA.
- * @param ctx The iomcu_state_t.
+ * @param ctx Not used.
  * @param off First register.
  * @param n   Registers.
  * @param out Receives them.

@@ -20,6 +20,7 @@
 #include "fw_cu.h"
 #include "hitec_prog.h"
 #include "kst_prog.h"
+#include "bustel_link.h"
 #include "rx_link.h"
 #include "rx_pass_link.h"
 #include "servo_source.h"
@@ -136,6 +137,7 @@ typedef struct {
     /** @brief What the RECEIVER screen is fed; see rx_publish(). */
     rx_link_feed_t rx;
     rx_pass_feed_t rxp;   /**< the pass-through of a bus receiver to the PWM outputs */
+    bustel_feed_t bustel; /**< the telemetry sensor; see bustel_publish() */
     /** @brief The IOmcu's update; see cu_service(). */
     cu_snap_t     cu;
 } panel_snap_t;

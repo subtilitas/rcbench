@@ -18,6 +18,7 @@ docs/FirstBalance.md in first_balance_pictures.py, those of
 docs/FirstMotor.md and of the menu pages in menu_pictures.py, those of
 docs/FirstSupply.md and docs/FirstSetup.md in supply_setup_pictures.py, those
 of docs/FirstLogs.md and docs/FirstReceiver.md in menu_first_pictures.py, those
+of docs/FirstBusSensor.md in bus_sensor_pictures.py, those
 of docs/Home.md and docs/FirstRun.md in start_pictures.py.  They show screens
 of docs/img, so tools/render_ui.py runs first when a screen changes.  The
 plans of the menus are in menu_plan_pictures.py and show no screen.
@@ -33,6 +34,7 @@ import io
 import pathlib
 import sys
 
+import bus_sensor_pictures
 import first_balance_pictures
 import first_servo_pictures
 import gen_pad_maps as maps
@@ -1067,6 +1069,7 @@ PICTURES = {
     "build-voltage": voltage, "build-cables": cables,
     "build-panel-in": panel_in,
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
+    **bus_sensor_pictures.PICTURES,
     **first_servo_pictures.PICTURES, **menu_pictures.PICTURES,
     **start_pictures.PICTURES, **supply_setup_pictures.PICTURES,
     **first_balance_pictures.PICTURES,

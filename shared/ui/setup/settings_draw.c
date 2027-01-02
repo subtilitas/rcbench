@@ -84,6 +84,8 @@ static uint32_t entries_look(int pane)
  */
 static void draw_entries(gfx_canvas_t *c, int pane)
 {
+    const gfx_rect_t saved = gfx_clip_get(c);
+    gfx_clip_intersect(c, gfx_rect_make(HUB_M, LIST_Y, ENTRY_W, ENTRIES_H));
     for (int e = 0; e < stg_pane_count(pane); ++e) {
         const gfx_rect_t r = settings_screen_entry_rect(e);
         const bool sel = e == stg_pane_selected(pane);
@@ -106,6 +108,18 @@ static void draw_entries(gfx_canvas_t *c, int pane)
             gfx_text(c, r.x + 12, r.y + ENTRY_STATE_DY, state, &gfx_font_8x16,
                      ink, 1);
         }
+    }
+    c->clip = saved;
+    if (stg_left_max(pane) > 0) {
+        /* In the 10px between the two lists. */
+        const int thumb = ENTRIES_H * STG_PANE_SHOWN / stg_pane_count(pane);
+        const int at = (ENTRIES_H - thumb) * s.left_scroll[pane]
+                       / stg_left_max(pane);
+        ui_scroll_bar(c, gfx_rect_make(HUB_M + ENTRY_W + 2, LIST_Y, 6,
+                                       ENTRIES_H),
+                      gfx_rect_make(HUB_M + ENTRY_W + 2, LIST_Y + at, 6,
+                                    thumb),
+                      UI_ACCENT);
     }
     s.drawn_entries = entries_look(pane);
 }

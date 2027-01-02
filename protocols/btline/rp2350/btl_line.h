@@ -83,7 +83,7 @@ void btl_line_init(btl_line_t *line);
  *
  * @param line the line
  * @param pin  GPIO number
- * @param form a btl_form_id_t
+ * @param form the baud rate, polarity and parity to open it with
  * @return BTL_LINE_OK, or why it was refused
  */
 btl_line_err_t btl_line_open(btl_line_t *line, unsigned pin, unsigned form);

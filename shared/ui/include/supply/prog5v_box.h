@@ -116,6 +116,8 @@ typedef enum {
     PROG5V_BY_SERVO,   /**< SERVO's output card, the programmers' too */
     PROG5V_BY_SUPPLY,  /**< SUPPLY's LIVE task                        */
     PROG5V_BY_RECEIVER, /**< RECEIVER's receiver supply              */
+    PROG5V_BY_SENSOR,  /**< SETUP > SENSORS > BUS SENSOR: stays on past
+                            SETUP while the sensor is ON            */
 } prog5v_by_t;
 
 /** @brief SERVO's programmers whose session holds the ports' 5V. */

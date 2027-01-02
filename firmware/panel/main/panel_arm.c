@@ -30,6 +30,7 @@
 #include "panel_log_run.h"
 #include "panel_outputs.h"
 #include "panel_poll.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_services.h"
 #include "panel_settings.h"
@@ -192,6 +193,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
 #undef PROG_INIT
 /// @endcond
     rx_init();
+    bustel_init();
     prog_link_init(&s_prog_link);
     s_supply_ms      = now_ms();
     s_supply_step_ms = now_ms();

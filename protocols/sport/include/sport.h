@@ -137,7 +137,7 @@ sport_kind_t sport_kind(uint16_t id);
 
 /**
  * @brief A current in 10mA; the wire counts 0.1A, signed.
- * @param v  the value
+ * @param v  the answer of a sensor, as decoded
  * @param ca takes the current
  * @return false for another kind, or a current that 16 bits do not hold
  *         (past 327.6A)
@@ -146,7 +146,7 @@ bool sport_current_ca(const sport_value_t *v, int16_t *ca);
 
 /**
  * @brief A voltage in 10mV, the count of the wire.
- * @param v  the value
+ * @param v  the answer of a sensor, as decoded
  * @param cv takes the voltage
  * @return false for another kind, or a voltage past 655.35V
  */

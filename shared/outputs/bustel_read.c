@@ -30,7 +30,7 @@ void bustel_read_init(bustel_read_t *r, uint32_t now_ms)
 /**
  * @brief The interval that ends now, and the count of readings.
  * @param r      the readings
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 static void pair(bustel_read_t *r, uint32_t now_ms)
 {

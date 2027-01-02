@@ -146,7 +146,7 @@ static void pass(void)
     ++now;
     bustel_port_step(&pg, true, false, now);
 }
-static void run(uint32_t ms)
+static inline void run(uint32_t ms)
 {
     while (ms-- != 0u) {
         pass();
@@ -167,29 +167,29 @@ static void rig_fresh(uint32_t start)
     pass();
 }
 
-static uint8_t rig_cmd(link_bt_op_t op, uint16_t port, uint16_t bus,
-                       uint16_t id)
+static inline uint8_t rig_cmd(link_bt_op_t op, uint16_t port, uint16_t bus,
+                              uint16_t id)
 {
     const uint16_t in[LINK_BTC_W_COUNT] = { (uint16_t)op, ++rig_seq, port,
                                             (uint16_t)((bus << 8) | id) };
 
     return bustel_port_write(&pg, 0u, LINK_BTC_W_COUNT, in, now);
 }
-static uint16_t ctl(unsigned r)
+static inline uint16_t ctl(unsigned r)
 {
     uint16_t v = 0xEEEEu;
 
     bustel_port_read(&pg, (uint8_t)r, 1u, &v);
     return v;
 }
-static uint16_t data(unsigned r)
+static inline uint16_t data(unsigned r)
 {
     uint16_t v = 0xEEEEu;
 
     bustel_port_data(&pg, (uint8_t)r, 1u, &v, now);
     return v;
 }
-static unsigned refusal(void) { return ctl(LINK_BTC_RESULT) >> 8; }
-static unsigned result(void) { return ctl(LINK_BTC_RESULT) & 0xFFu; }
+static inline unsigned refusal(void) { return ctl(LINK_BTC_RESULT) >> 8; }
+static inline unsigned result(void) { return ctl(LINK_BTC_RESULT) & 0xFFu; }
 
 #endif /* BUSTEL_RIG_H */

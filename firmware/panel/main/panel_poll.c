@@ -60,6 +60,7 @@
 #include "panel_pnode.h"
 #include "panel_poll.h"
 #include "panel_ports.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_samples.h"
 #include "panel_sbus.h"
@@ -635,6 +636,9 @@ static void link_came_up(const link_msg_t *reply)
     /* And the receiver pages (4.51), the same. */
     rx_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                 reply->regs[LINK_ID_CAPABILITIES]);
+    /* And the telemetry sensor's pages (4.63). */
+    bustel_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
+                   reply->regs[LINK_ID_CAPABILITIES]);
     /* And the S.BUS output's (4.52): the flags written, the counts read. */
     sbus_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                  reply->regs[LINK_ID_CAPABILITIES]);
@@ -1166,6 +1170,7 @@ void advance_model_and_log(bool link_up, float emitted,
             log_row_t row = { .kind = s_log_kind, .t_s = t_s,
                               .node_ports = s_log_node_ports };
             bench_state_log_row(bench, last, &row.u.bench);
+            bustel_log_row(&row.bus);
             if (k + node_n >= rows) {
                 row.node = s_log_node_rows[k + node_n - rows];
             }
@@ -1240,6 +1245,7 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
 #undef PROG_PUBLISH
 /// @endcond
     rx_publish(&s_snap.rx, &s_snap.rxp);
+    bustel_publish(&s_snap.bustel);
     snap_unlock();
 
     /* One queue entry per sample, so none of the plot's time base is lost to

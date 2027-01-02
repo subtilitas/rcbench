@@ -637,6 +637,14 @@ Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
 einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
 ([Logs](#logs)).
 
+Steht Bus-Sensor auf EIN ([SENSORS: der
+Bus-Sensor](Screens-setup-de.md#sensors-der-bus-sensor)), zeigt TABELLE rechts
+neben den Zeilen des ESC Spannung und Strom dieses Sensors als zweiten Messwert,
+`BUS-SENSOR 23.28V`. Ein unbekannter Wert steht als `--`. Die Kanäle, die Summen
+und die Grenzwerte behalten ihre eigene Quelle.
+
+![TABELLE mit dem Messwert eines Bus-Sensors](img/de/motor-table-bus-sensor.png)
+
 #### Spalten des Servo Moduls in einer Laufdatei
 
 Eine SERVO- oder MOTOR-Datei, deren Lauf ein Ziel am Servo Modul hat, trägt
@@ -685,10 +693,30 @@ oben.
   einer SERVO-Datei behalten ihre Bedeutung von oben: die eigenen
   Messgeräte und der eigene Befehl des Panels.
 - Die vollste Datei, ein SERVO-Lauf mit 3 INA3221-Gruppen und allen 9 Ports
-  des Moduls, hat 55 Spalten und eine Kopfzeile von höchstens 983 Bytes.
+  des Moduls, hat 55 Spalten und eine Kopfzeile von höchstens 983 Bytes, mit den
+  vier des Bus-Sensors 59 und 1074.
   LOGS liest bis zu 64 Spalten. Firmware 0.24.0 liest höchstens 32 und
   weist eine Datei mit den Spalten von 2 oder mehr Ports ab: 33 Spalten und
   mehr.
+
+#### Spalten des Bus-Sensors in einer Laufdatei
+
+Eine SERVO- oder MOTOR-Datei hat vor `source`, nach den Spalten des Servo
+Moduls, vier Spalten des Telemetriesensors, wenn Bus-Sensor bei der ersten Zeile
+des Laufs auf EIN stand
+([SENSORS: der Bus-Sensor](Screens-setup-de.md#sensors-der-bus-sensor)).
+
+| Spalte | Einheit | Inhalt |
+| --- | --- | --- |
+| `bus sensor voltage (V)` | V, auf 0,01 | wie der Sensor sie nennt |
+| `bus sensor current (A)` | A, auf 0,01 | wie der Sensor ihn nennt |
+| `bus sensor age (ms)` | ms | das Alter des älteren der beiden bei der Abtastung |
+| `bus sensor interval (ms)` | ms | der mittlere Abstand zweier Messwerte über die letzten 5s |
+
+Eine Zelle ist leer, solange ihr Wert unbekannt ist: 300ms ohne Antwort oder ein
+Stopp. Nie steht eine 0 für einen unbekannten Wert. Ein Sensor, der langsamer
+ist als die Zeilen, eine alle 50ms, wiederholt seinen Messwert in den Zeilen
+dazwischen.
 
 #### Ereignisse in einer Laufdatei
 

@@ -136,7 +136,8 @@ static int first_row(bool keys)
 static ui_text_id_t entry_text(int pane, int e)
 {
     if (pane != STG_PANE_WIRELESS) {
-        return (e == SENS_ENTRY_SCANNER) ? TX_HG_SET_ENTRY_SCANNER
+        return (e == SENS_ENTRY_BUSTEL)  ? TX_HG_SET_ENTRY_BUSTEL
+               : (e == SENS_ENTRY_SCANNER) ? TX_HG_SET_ENTRY_SCANNER
                                          : TX_HG_SET_ENTRY;
     }
     switch (e) {
@@ -163,8 +164,13 @@ static void list_rows(ui_help_page_t *p)
                                              : TX_HG_SET_TITLE_ROWS;
     if (pane >= 0) {
         const int e = stg_pane_selected(pane);
-        (void)ui_help_add(p, stg_pane_name(pane, e, s_entry, sizeof(s_entry)),
-                          entry_text(pane, e), settings_screen_entry_rect(e));
+        const gfx_rect_t r = settings_screen_entry_rect(e);
+        /* Not while the left list's scroll hides a part of it. */
+        if (r.y >= LIST_Y && r.y + r.h <= LIST_Y + ENTRIES_H) {
+            (void)ui_help_add(p,
+                              stg_pane_name(pane, e, s_entry, sizeof(s_entry)),
+                              entry_text(pane, e), r);
+        }
     }
     const int row = first_row(false);
     if (row >= 0) {

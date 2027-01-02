@@ -82,7 +82,7 @@ typedef struct {
 
 /**
  * @brief A line format.
- * @param id a btl_form_id_t
+ * @param id which one, below BTL_FORMS
  * @return the format; NULL past BTL_FORMS
  */
 const btl_form_t *btl_form(unsigned id);

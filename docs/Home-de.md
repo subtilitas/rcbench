@@ -113,6 +113,7 @@ Konfigurator.
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
 | Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
+| Den Stromsensor eines RC-Modells auslesen, Schritt für Schritt mit Bildern | [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md) |
 | Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
 | Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |

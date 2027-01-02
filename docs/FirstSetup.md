@@ -87,8 +87,9 @@ connected once. After that the RCbench finds it by itself:
 ### Sensors with a cable: SENSORS
 
 With the carrier the current measurement of the servos is set already. You need this
-tile only when you solder a sensor on yourself:
-[SENSORS](Screens-setup.md#sensors-the-split-pane).
+tile when you plug in the current sensor of a model:
+[Measure with a sensor from a model](FirstBusSensor.md). Or when you solder a sensor on
+yourself: [SENSORS](Screens-setup.md#sensors-the-split-pane).
 
 ### Which way round the plug goes: LAYOUT
 

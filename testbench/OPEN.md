@@ -24,6 +24,24 @@ the stall level of the session's current limit; the refusal row of
 `docs/HitecMove.md` and `move_servo_is_refused_on_the_carriers_fixed_5v`
 change with it; then `hitec-rbmod` is drawn without `g_fixed_reads`.
 
+## A telemetry sensor on a programming port
+
+[BUSTEL_CTL and BUSTEL_DATA](../docs/LinkTelemetry.md) poll an FrSky S.Port
+sensor. The host suite feeds them built frames and a line model; no capture of
+a sensor is in the tree.
+
+**Next step:** with a FAS40 ADV and a UniSens-E set to FrSky:
+
+- the idle level of the wire before the bench drives it;
+- the delay from a poll to the answer, and whether values come in turn
+  (`tools/bus_capture.py` turns the analyser's recording into a fixture);
+- the sensor's minus against the pack's minus, so that no motor current returns
+  through J1;
+- current and voltage against the INA228 at 0A, 10A and 30A;
+- the interval between new values over 60s;
+- 4 bidirectional DShot outputs with the sensor open;
+- STOP on the wire, and the current PROG 5V gives the sensor.
+
 ## The control page under measurement
 
 The paths a session has to provoke rather than pass through are the failsafe clear, a STOP

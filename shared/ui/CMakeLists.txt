@@ -16,6 +16,7 @@ set(SRCS
     controls/ui_cache.c
     setup/scan_flow.c
     setup/scanner_pane.c
+    setup/bus_sensor_pane.c
     setup/scanner_code.c
     update/iomcu_screen.c
     update/board_ask.c

@@ -24,7 +24,7 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
        "first_servo_pictures", "menu_pictures", "start_pictures",
        "supply_setup_pictures", "menu_first_pictures",
-       "menu_plan_pictures")
+       "menu_plan_pictures", "bus_sensor_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")

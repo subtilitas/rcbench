@@ -11,8 +11,8 @@
 
 /**
  * @brief A bit of a number.
- * @param v the number
- * @param n the bit
+ * @param v where the bit is read
+ * @param n which one, 0 the lowest
  * @return 0 or 1
  */
 static unsigned bit(unsigned v, unsigned n)
@@ -24,7 +24,7 @@ static unsigned bit(unsigned v, unsigned n)
  * @brief The running sum with a byte added: the carry goes back into the low
  *        bits.
  * @param sum  the sum so far, 0 to 255
- * @param byte the byte
+ * @param byte what is added, 0 to 255
  * @return the new sum, 0 to 255
  */
 static unsigned sum_add(unsigned sum, uint8_t byte)
@@ -78,7 +78,8 @@ void sport_rx_start(sport_rx_t *rx)
  * @brief What the 8 bytes of a frame come to.
  * @param rx  the frame, whole
  * @param out takes the value
- * @return the result
+ * @return SPORT_VALUE and the like: what the frame holds or what is wrong with
+ *         it
  */
 static sport_result_t judge(const sport_rx_t *rx, sport_value_t *out)
 {

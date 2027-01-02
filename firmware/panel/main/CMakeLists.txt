@@ -18,7 +18,7 @@ rcbench_header_dirs(MAIN_DIRS "${CMAKE_CURRENT_LIST_DIR}")
 
 idf_component_register(
     SRCS "main.c" "panel_card.c" "panel_log.c" "panel_link.c" "panel_poll.c"
-         "panel_services.c" "panel_kst.c" "panel_hitec.c" "panel_esc.c" "panel_esc_card.c" "panel_yge.c" "panel_rx.c" "panel_sbus.c" "panel_log_rename.c" "panel_ports.c" "panel_sense.c" "panel_limit.c" "panel_supply.c" "panel_arm.c" "panel_stop.c"
+         "panel_services.c" "panel_kst.c" "panel_hitec.c" "panel_esc.c" "panel_esc_card.c" "panel_yge.c" "panel_rx.c" "panel_bustel.c" "panel_sbus.c" "panel_log_rename.c" "panel_ports.c" "panel_sense.c" "panel_limit.c" "panel_supply.c" "panel_arm.c" "panel_stop.c"
          "panel_render.c" "panel_art.c" "panel_update.c" "selftest.c"
          "knob_task.c" "panel_card_job.c" "hitec_record.c" "hitec_files.c" "panel_boot.c" "panel_settings.c" "panel_control_settings.c"
          "panel_band.c" "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c" "panel_start.c"

@@ -21,6 +21,7 @@
 #include "fm_logname.h"
 #include "log_cadence.h"
 #include "log_event.h"
+#include "log_bus.h"
 #include "log_node.h"
 #include "log_take.h"
 #include "log_writer.h"
@@ -219,6 +220,7 @@ typedef struct {
     uint16_t       node_ports;
     /** @brief The node's window this row carries (have false for none). */
     log_node_t     node;
+    log_bus_t      bus;      /**< the telemetry sensor (log_bus.h) */
     /** @brief The row's `event` cell (log_event.h): CARD after a row the
      *         queue refused, the run's end on its end row. */
     log_event_t    event;

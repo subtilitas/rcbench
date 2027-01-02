@@ -612,9 +612,10 @@ geteilten Ansicht derselben Art.
 ![SENSORS, zwei Bausteine bestückt](img/de/setup-sensors.png)
 
 Die linke Liste hat von Body-y 8 bis 440, 4px über dem Streifen, Platz für 9
-Einträge von 220 x 48px im Abstand von 48px. SENSORS belegt alle 9, von oben
-nach unten SENSORBUS, INA228, INA3221 0x40 bis 0x43, AS5600, PHASENABGRIFF
-und SCANNER. Ein Eintrag nimmt
+Einträge von 220 x 48px im Abstand von 48px. SENSORS hat 10, von oben
+nach unten SENSORBUS, INA228, INA3221 0x40 bis 0x43, AS5600, PHASENABGRIFF,
+SCANNER und BUS-SENSOR. Ziehen auf der Liste verschiebt sie, und ein Balken
+rechts daneben zeigt die Lage. Ein Eintrag nimmt
 Berührungen über seine 48px an und zeichnet seine Karte 1px innerhalb seiner
 Ober- und Unterkante, 2px zwischen zwei Karten. Jeder Eintrag zeigt seinen Namen in der Schrift 12 x 24px und darunter
 seinen Zustand in 8 x 16px. Der gewählte Eintrag hat die helle Füllung und
@@ -631,12 +632,14 @@ Schrift 10 x 20px.
 | AS5600 | `EIN`, `VOM IOMCU ABGELEHNT` | 2 |
 | PHASENABGRIFF | `EIN`, `VOM IOMCU ABGELEHNT` | 7 |
 | SCANNER | ein Zustand der Tabelle unter [SENSORS: der QR-Scanner](#sensors-der-qr-scanner) | 12; 2 im ausgeschalteten Zustand |
+| BUS-SENSOR | der Messwert, oder ein Zustand der Tabelle unter [SENSORS: der Bus-Sensor](#sensors-der-bus-sensor) | 10; 11 auf einem Board, das die 5V seiner Programmierports schaltet |
 
 - Bei einem ausgeschalteten Eintrag mit Einschaltzeile erscheint nur diese
   Zeile; sein Zustand lautet `AUS`. EIN blendet die übrigen Zeilen ein.
 - Ein Eintrag wird beim Loslassen gewählt, wenn der Finger auf ihm bleibt
   und höchstens 8px vom Aufsetzpunkt entfernt ist. Eine weitere Bewegung
-  wählt und verschiebt nichts. Ein geöffnetes Tastenfeld sperrt die
+  wählt nichts. Nach oben oder unten verschiebt sie die linke Liste, wenn diese
+  mehr Einträge als Platz hat, und nie die Zeilen. Ein geöffnetes Tastenfeld sperrt die
   Bedienelemente darunter.
 - Jeder Eintrag behält seine Scrollposition beim Wechsel zu anderen
   Einträgen, Kacheln oder Kategorien. Beim erneuten Öffnen wird sie auf den
@@ -1185,6 +1188,55 @@ zurück.
 
 Eine ID ohne Scanner gibst du mit ID TIPPEN in der Zeile SERVO-ID auf SERVO ein;
 die Liste von Aktives Servo bietet nur KEINES.
+
+### SENSORS: der Bus-Sensor
+
+![BUS-SENSOR mit einem Messwert von 23,28V und 36,00A](img/de/setup-bus-sensor.png)
+
+BUS-SENSOR liest den Strom- und Spannungssensor eines Modells über seine
+FrSky-S.Port-Leitung an einem Programmierport. Zum ersten Mal hier:
+[Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md). Die Werte sind
+zum Ansehen und für den Log. Keiner davon geht in einen Grenzwert, ein ARM oder
+einen Fehler ein. Sie stehen hier, in
+[TABELLE](Screens-bench-de.md#tabelle-und-was-der-esc-meldet) auf MOTOR & ESC
+und in der
+[Laufdatei](Screens-bench-de.md#spalten-des-bus-sensors-in-einer-laufdatei).
+
+| Zeile | Art | Inhalt |
+| --- | --- | --- |
+| Bus-Sensor | Einstellung, EIN oder AUS, Vorgabe AUS | AUS: der Port ist wieder frei, gesendet wird nichts |
+| Port | Auswahlliste mit 4 Einträgen | der Programmierport. Ein anderer Port löscht den gewählten Sensor |
+| Port-5V | 2s halten für ein, drücken für aus | die 5V aller Programmierports, für einen Sensor ohne eigene Versorgung. Nur auf einem Board, das sie schaltet. Das Verlassen von SETUP schaltet sie nicht aus, solange Bus-Sensor auf EIN steht; die Kopfzeile zeigt sie auf jeder Seite. Bus-Sensor auf AUS schaltet sie aus, wenn diese Zeile sie eingeschaltet hat |
+| Suchen | Taste | fragt alle 28 IDs einmal ab, 336ms. Ohne gewählten Sensor läuft die Suche von selbst; der einzige gefundene Sensor wird übernommen |
+| Sensor | Auswahlliste der gefundenen, höchstens 8 | die Nummer des Sensors, 1 bis 28 |
+| Messwert | Text | Spannung und Strom; `--` für einen unbekannten Wert |
+| Leistung | Text | ihr Produkt |
+| Neuer Wert alle | Text | mittlerer und längster Abstand zweier Messwerte der letzten 5s |
+| Tempo | Text | `SCHNELL GENUG`: kein Abstand über 70ms bei 50 oder mehr. `NUR ANZEIGE`: einer war länger. `ZÄHLT`: noch unter 50 |
+| Alter | Text | des älteren der beiden Werte. Über 300ms ist der Wert unbekannt |
+| Bus | Text | `S.PORT` |
+
+| Zustand | Farbe | Bedeutung |
+| --- | --- | --- |
+| ein Messwert | grün | mindestens ein Wert ist höchstens 300ms alt |
+| `FRAGT AB`, `SUCHT` | gedimmt | der Sensor oder jede ID wird abgefragt |
+| `PORT WÄHLEN` | bernstein | kein Port ist gewählt |
+| `2 GEFUNDEN: WÄHLE EINEN` | bernstein | tippe auf Sensor |
+| `KEIN SENSOR GEFUNDEN` | bernstein | keine ID hat geantwortet: prüfe den Stecker, die Versorgung und den am Sensor eingestellten Bus |
+| `KEINE ANTWORT` | bernstein | der gewählte Sensor gab 300ms lang keinen Wert |
+| `GESTOPPT` | bernstein | ein Stopp wirkt; ist er aufgehoben, wird der Sensor wieder abgefragt |
+| `KEIN PLATZ NEBEN AUSG.` | bernstein | die Ausgänge belegen den PIO-Platz des IOmcu (PIO: programmierbare Ein- und Ausgabe); neuer Versuch alle 1s. Kein Ausgang wird weggenommen |
+| `PORTS BELEGT` | bernstein | ein Programmiergerät, RECEIVER oder ein Update hält einen Port |
+| `IOMCU ZU ALT: UPDATE` | bernstein | Link-Protokoll unter 4.63 |
+
+![BUS-SENSOR, die Zeilen bis ans Ende verschoben](img/de/setup-bus-sensor-more.png)
+
+![BUS-SENSOR, zwei Sensoren gefunden und keiner gewählt](img/de/setup-bus-sensor-choose.png)
+
+![BUS-SENSOR ohne Antwort, Port-5V aus](img/de/setup-bus-sensor-5v.png)
+
+Die Link-Seiten und die Zeiten auf der Leitung: [Telemetriesensor an einem
+Programmierport](LinkTelemetry-de.md).
 
 ### Die Bluetooth-IMU
 

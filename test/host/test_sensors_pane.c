@@ -46,18 +46,20 @@ static const char *state_of(int e, gfx_color_t *ink)
 
 /* ------------------------------------------------------------ the entries */
 
-TEST_CASE(the_list_names_9_entries_in_order)
+TEST_CASE(the_list_names_10_entries_in_order)
 {
     fresh_hub();
     static const char *const en[SENS_ENTRY_COUNT] = {
         "SENSOR BUS", "INA228", "INA3221 0x40", "INA3221 0x41",
         "INA3221 0x42", "INA3221 0x43", "AS5600", "PHASE TAP", "SCANNER",
+        "BUS SENSOR",
     };
     static const char *const de[SENS_ENTRY_COUNT] = {
         "SENSORBUS", "INA228", "INA3221 0x40", "INA3221 0x41",
         "INA3221 0x42", "INA3221 0x43", "AS5600", "PHASENABGRIFF", "SCANNER",
+        "BUS-SENSOR",
     };
-    CHECK_EQ(SENS_ENTRY_COUNT, 9);
+    CHECK_EQ(SENS_ENTRY_COUNT, 10);
     char buf[24];
     for (int e = 0; e < SENS_ENTRY_COUNT; ++e) {
         ui_text_set_language(UI_LANG_EN);
@@ -73,13 +75,14 @@ TEST_CASE(the_list_names_9_entries_in_order)
 }
 
 /* Each row of SET_CAT_SENSORS on one entry, but for the two with no firmware
- * behind them, whose keys stay.  The QR scanner's two are SCANNER's. */
+ * behind them, whose keys stay.  The QR scanner's two are SCANNER's, the telemetry
+ * sensor's one BUS SENSOR's. */
 TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
 {
     fresh_hub();
     setting_id_t ids[96];
     const int n = settings_in_category(SET_CAT_SENSORS, ids, 96);
-    CHECK_EQ(n, 61);
+    CHECK_EQ(n, 62);
     int on_entry = 0;
     for (int i = 0; i < n; ++i) {
         const int e = sensors_pane_entry_of(ids[i]);
@@ -90,7 +93,7 @@ TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
             ++on_entry;
         }
     }
-    CHECK_EQ(on_entry, 58);
+    CHECK_EQ(on_entry, 59);
     CHECK_EQ(sensors_pane_entry_of(SET_HITEC_RX), -1);
     CHECK_STR_EQ(settings_def(SET_VIBE_EN)->key, "vibe_en");
     CHECK_STR_EQ(settings_def(SET_OPTICAL_EN)->key, "optical_en");
@@ -389,6 +392,9 @@ TEST_CASE(a_press_arms_an_entry_and_its_release_selects_it)
     CHECK_EQ(changed(), 0);
     /* Every entry, its first and last px; no gap: each takes its pitch. */
     for (int e = 0; e < SENS_ENTRY_COUNT; ++e) {
+        if (e == SENS_ENTRY_COUNT - 1) {    /* past the pane: scrolled to */
+            settings_screen_open_on(SET_CAT_SENSORS, e);
+        }
         const gfx_rect_t r = settings_screen_entry_rect(e);
         feed_tap(FEED_LONE, r.x, UI_BAND_H + r.y);
         CHECK_EQ(sensors_pane_selected(), e);
@@ -430,7 +436,9 @@ TEST_CASE(sliding_off_an_entry_selects_nothing)
     glide(FEED_LONE, x, y, 4);
     lift(FEED_LONE);
     CHECK_EQ(sensors_pane_selected(), SENS_ENTRY_BUS);
-    /* From an entry to the next one: neither. */
+    /* From an entry to the next one: neither.  The drags scrolled the
+     * list; opened again it shows BUS at its top. */
+    settings_screen_open_on(SET_CAT_SENSORS, SENS_ENTRY_BUS);
     finger(FEED_LONE, x, y);
     glide(FEED_LONE, x, entry_y(SENS_ENTRY_INA3221_0), 4);
     lift(FEED_LONE);
@@ -443,12 +451,12 @@ TEST_CASE(sliding_off_an_entry_selects_nothing)
     CHECK_EQ(sensors_pane_selected(), SENS_ENTRY_BUS);
 }
 
-/* A drag on the left list scrolls no pane, and a drag that starts on a row
+/* A drag on the left list scrolls it alone and no pane, and a drag that starts on a row
  * and ends on the list selects nothing. */
-TEST_CASE(a_drag_on_the_list_scrolls_nothing)
+TEST_CASE(a_drag_on_the_list_scrolls_no_pane)
 {
     gesture_screen(SET_CAT_SENSORS);
-    const int max_y = entry_y(SENS_ENTRY_COUNT - 1);
+    const int max_y = entry_y(SENS_ENTRY_SCANNER);
     swipe(entry_x(0), max_y, entry_x(0), entry_y(0), 9);
     CHECK_EQ(settings_screen_scroll(NULL), 0);
     CHECK_EQ(changed(), 0);
@@ -740,7 +748,7 @@ TEST_CASE(the_carrier_holds_its_soldered_rows_on_the_pane)
 
 int main(void)
 {
-    RUN(the_list_names_9_entries_in_order);
+    RUN(the_list_names_10_entries_in_order);
     RUN(every_sensor_row_has_one_entry_and_balance_has_none);
     RUN(a_moved_row_keeps_its_key);
     RUN(rows_appear_when_a_sensor_is_enabled);
@@ -753,7 +761,7 @@ int main(void)
     RUN(a_reset_with_nothing_to_change_is_no_edit);
     RUN(a_press_arms_an_entry_and_its_release_selects_it);
     RUN(sliding_off_an_entry_selects_nothing);
-    RUN(a_drag_on_the_list_scrolls_nothing);
+    RUN(a_drag_on_the_list_scrolls_no_pane);
     RUN(a_jump_onto_an_entry_selects_nothing);
     RUN(a_flick_into_the_strip_resets_nothing);
     RUN(a_flick_onto_the_warning_answers_nothing);

@@ -182,6 +182,9 @@ bool ui_board_rev_step(uint8_t rev, ui_board_changed_fn changed)
         put(SET_RX_PORT,
             (int)rbmod_order_port((unsigned)settings_get_int(SET_RX_PORT),
                                   kept, rev), changed);
+        put(SET_BTEL_PORT,
+            (int)rbmod_order_port((unsigned)settings_get_int(SET_BTEL_PORT),
+                                  kept, rev), changed);
     }
     settings_set(SET_RBMOD_REV, (float)rev);
     settings_request_save();

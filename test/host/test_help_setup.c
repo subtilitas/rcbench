@@ -214,17 +214,20 @@ TEST_CASE(a_list_marks_the_keys_of_a_row_whose_value_opens_the_keypad)
 
 /* The IMU and the Dial are the panel's, over Bluetooth LE through the
  * ESP32-C6: their entries' marks say so and not that the IOmcu reads them,
- * every SENSORS entry's but the scanner's says the IOmcu reads it.  The
- * scanner's, on the panel's header P3, says it is not needed. */
+ * every SENSORS entry's but the last two says the IOmcu reads it.  The
+ * scanner's, on the panel's header P3, says it is not needed, and BUS
+ * SENSOR's names the programming port. */
 TEST_CASE(the_imu_entry_says_the_panel_reads_it)
 {
     s_board = (uint16_t)OUTBIND_BOARD_UNKNOWN;
     for (int e = 0; e < SENS_ENTRY_COUNT; ++e) {
         pose_sensors();
-        sensors_pane_select(e);
+        settings_screen_open_on(SET_CAT_SENSORS, e);
         ui_help_page_t p;
         REQUIRE(ui_help_page(settings_screen(), false, 0, &p));
-        CHECK_EQ(p.item[0].text, (e == SENS_ENTRY_SCANNER)
+        CHECK_EQ(p.item[0].text, (e == SENS_ENTRY_BUSTEL)
+                                     ? TX_HG_SET_ENTRY_BUSTEL
+                                 : (e == SENS_ENTRY_SCANNER)
                                      ? TX_HG_SET_ENTRY_SCANNER
                                      : TX_HG_SET_ENTRY);
     }

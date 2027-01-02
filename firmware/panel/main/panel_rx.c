@@ -113,14 +113,7 @@ void rx_came_up(uint16_t minor, uint16_t caps)
     atomic_store(&s_rx_minor, minor);
 }
 
-/**
- * @brief One exchange of the pages, as rx_link_xchg_fn.
- * @param ctx  Unused.
- * @param x    The exchange.
- * @param regs Receives a read's registers.
- * @return RX_LINK_ACK, a NACK's reason, or RX_LINK_NO_ANSWER.
- */
-static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
+int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 {
     link_msg_t reply = { 0 };
     const bool answered =

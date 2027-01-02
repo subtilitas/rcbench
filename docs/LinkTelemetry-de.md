@@ -128,6 +128,16 @@ mit `BAD_VALUE` abgelehnt.
 | 11 | `MAH` | die eigene Ladungszählung des Sensors |
 | 12 bis 15 | | lesen 0 |
 
+## Die Seite des Panels
+
+SETUP > SENSORS > BUS-SENSOR stellt Port und Sensor ein
+([die Seite](Screens-setup-de.md#sensors-der-bus-sensor)). Das Panel liest den
+Zustand alle 200ms und die Werte alle 50ms, höchstens ein Austausch je Durchlauf
+von 5ms. Zum Alter zählt es die Zeit seit dem Lesen: auch ohne Link ist ein Wert
+nach 300ms unbekannt. Ein Stopp am Panel schreibt STOP; ist kein Stopp mehr
+wirksam, schreibt das Panel RESUME. Eine Ablehnung und NO ROOM werden alle 1000ms
+neu versucht. Ein IOmcu ohne das Fähigkeitsbit wird nichts gefragt.
+
 ## Nicht gemessen
 
 - Die Zeit von einer Abfrage bis zur Antwort und der Pegel der Leitung, solange

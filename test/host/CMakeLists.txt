@@ -363,8 +363,10 @@ foreach(suite
     btl_form
     btl_line
     btl_pio
+    bus_sensor_pane
     busfault_reconnect
     busfault_screen
+    bustel_link
     bustel_port
     bustel_read
     can_selftest
@@ -685,6 +687,7 @@ foreach(suite
     link_uart_retry
     link_update
     link_watchdog
+    log_bus
     log_cadence
     log_cols
     log_csv

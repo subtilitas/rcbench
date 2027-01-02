@@ -236,6 +236,39 @@ void log_writer_set_node(log_writer_t *w, const log_node_t *row)
     w->node = *row;
 }
 
+void log_writer_set_bus(log_writer_t *w, const log_bus_t *row)
+{
+    if (w == NULL) {
+        return;
+    }
+    const bool cols = w->header_done ? w->bus.cols
+                                     : row != NULL && row->cols;
+    if (row != NULL) {
+        w->bus = *row;
+    } else {
+        memset(&w->bus, 0, sizeof(w->bus));
+    }
+    w->bus.cols = cols;
+}
+
+/**
+ * @brief The telemetry sensor's column names, each with its separator.
+ * @param w The writer.
+ * @return true when the sink took them all.
+ */
+static bool bus_head(log_writer_t *w)
+{
+    for (unsigned c = 0u; w->bus.cols && c < LOG_BUS_COLS; ++c) {
+        char name[LOG_BUS_NAME_MAX + 2u];
+        (void)snprintf(name, sizeof(name), "%s%c", log_bus_head(c),
+                       LOG_WRITER_SEP);
+        if (!put_head(w, name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /**
  * @brief The servo node's column names, each with its separator.
  * @param w The writer.
@@ -328,7 +361,7 @@ static bool header(log_writer_t *w, bool servo)
     const char *const tail_servo = servo ? k_servo_cols : "";
     if (!w->by_map) {
         return put_head(w, k_ch123) && put_head(w, tail_servo)
-               && node_head(w) && put_head(w, k_tail);
+               && node_head(w) && bus_head(w) && put_head(w, k_tail);
     }
     static const char *const k_what[3] = { "current (A)", "max (A)",
                                            "voltage (V)" };
@@ -343,7 +376,8 @@ static bool header(log_writer_t *w, bool servo)
             }
         }
     }
-    return put_head(w, tail_servo) && node_head(w) && put_head(w, k_tail);
+    return put_head(w, tail_servo) && node_head(w) && bus_head(w)
+           && put_head(w, k_tail);
 }
 
 bool log_writer_header(log_writer_t *w)
@@ -737,6 +771,10 @@ static bool bench_row(log_writer_t *w, float t_s, const bench_state_t *b,
     /* The servo node's window, empty on a row without one. */
     fits = fits && log_node_cells(line, cap, &n, LOG_WRITER_SEP,
                                   w->node_ports, &w->node);
+    /* The telemetry sensor at the sample, on a file with its columns. */
+    fits = fits && (!w->bus.cols
+                    || log_bus_cells(line, cap, &n, LOG_WRITER_SEP,
+                                     &w->bus.at));
     fits = fits && text_cell(line, cap, &n, bench_source_word(w, b))
            && text_cell(line, cap, &n, w->event)
            && text_cell(line, cap, &n, info_cell(w));

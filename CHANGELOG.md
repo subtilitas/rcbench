@@ -31,6 +31,10 @@ history is in git.
   ([Telemetry sensor on a programming port](docs/LinkTelemetry.md)). Bus 0 is FrSky S.Port. A value older than 300ms is
   unknown, never 0. STOP, a lost heartbeat and a silent link end the polling in the same pass. ARM stays possible, no value
   feeds a limit, and the other programmers and RECEIVER keep the port to themselves as before.
+- SETUP > SENSORS > BUS SENSOR reads the current and voltage of such a sensor: port, the port's 5V by a 2s hold, a search of
+  the 28 IDs, the reading with its age and how often a new one comes. MOTOR & ESC's TABLE shows it as a second reading, and
+  SERVO and MOTOR files carry it in four columns. The list on the left of SENSORS scrolls
+  ([First time](docs/FirstBusSensor.md)).
 - Documentation: two plans of the menus, in English and German. One shows the start page with its 7 tiles, what each is for
   and the pages in it. The other shows the pages of [SERVO](docs/FirstServo.md) in the order a beginner needs them, each
   with the port its servo goes into, and what the servo port (J2) needs once before: PD mini ON and SERVO PWM on OUTPUTS.

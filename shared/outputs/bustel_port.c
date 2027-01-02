@@ -135,7 +135,7 @@ static void poll(bustel_port_t *p)
  * @brief A value into the readings.  Of several sensors of a kind under one
  *        ID the one with the lowest data ID counts.
  * @param p the page
- * @param v the value
+ * @param v the answer of the sensor, as decoded
  */
 static void value(bustel_port_t *p, const sport_value_t *v)
 {

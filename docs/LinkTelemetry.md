@@ -121,6 +121,16 @@ acknowledged and done once. Another `SEQ` is refused with `BAD_VALUE`.
 | 11 | `MAH` | the sensor's own charge count |
 | 12 to 15 | | read 0 |
 
+## The panel's side
+
+SETUP > SENSORS > BUS SENSOR sets the port and the sensor
+([the screen](Screens-setup.md#sensors-the-bus-sensor)). The panel reads the
+state every 200ms and the values every 50ms, one exchange in a pass of 5ms at
+most. It adds the time since the read to an age: a value is unknown over 300ms
+with the link down as well. A stop on the panel writes STOP; once no stop is
+latched, the panel writes RESUME. A refusal and NO ROOM are tried again every
+1000ms. An IOmcu without the capability bit is asked nothing.
+
 ## Not measured
 
 - The delay from a poll to the answer, and the level of the wire while nobody

@@ -108,6 +108,7 @@ way.
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](FirstMotor.md) |
 | Balance a propeller, step by step with pictures | [Balance a propeller](FirstBalance.md) |
+| Read the current sensor of a model, step by step with pictures | [Measure with a sensor from a model](FirstBusSensor.md) |
 | Plug in a receiver and see its channels, step by step with pictures | [Connect and check a receiver](FirstReceiver.md) |
 | Look at a saved measurement and get it onto the computer, step by step with pictures | [Look at saved measurements](FirstLogs.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |

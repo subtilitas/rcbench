@@ -55,7 +55,7 @@ typedef struct {
 /**
  * @brief No value, no interval and a count of 0.
  * @param r      the readings
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void bustel_read_init(bustel_read_t *r, uint32_t now_ms);
 
@@ -63,7 +63,7 @@ void bustel_read_init(bustel_read_t *r, uint32_t now_ms);
  * @brief A voltage came.
  * @param r      the readings
  * @param cv     10mV
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void bustel_read_volt(bustel_read_t *r, uint16_t cv, uint32_t now_ms);
 
@@ -71,7 +71,7 @@ void bustel_read_volt(bustel_read_t *r, uint16_t cv, uint32_t now_ms);
  * @brief A current came.
  * @param r      the readings
  * @param ca     10mA
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void bustel_read_curr(bustel_read_t *r, int16_t ca, uint32_t now_ms);
 
@@ -80,14 +80,14 @@ void bustel_read_curr(bustel_read_t *r, int16_t ca, uint32_t now_ms);
  *        LINK_BT_FRESH_MS is dropped, so its stamp never wraps round to a
  *        young one.
  * @param r      the readings
- * @param now_ms the clock; at least once in 24 days
+ * @param now_ms the clock, ms; at least once in 24 days
  */
 void bustel_read_step(bustel_read_t *r, uint32_t now_ms);
 
 /**
  * @brief The registers of BUSTEL_DATA, but for the sensor's ID.
  * @param r      the readings
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @param out    takes LINK_BTD_COUNT registers
  */
 void bustel_read_regs(const bustel_read_t *r, uint32_t now_ms,
