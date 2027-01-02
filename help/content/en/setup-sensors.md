@@ -36,9 +36,31 @@ The IOmcu reads a TI INA228 in the ESC's power path and up to four TI INA3221 on
 | Setting | Range | Default | What it does |
 |---|---|---|---|
 | INA228 | ON, OFF | OFF | the monitor in the ESC's power path |
+| Board | MATEK, XT90, OWN VALUES | MATEK | the board the INA228 sits on |
 | INA228 address | 0x40 to 0x4F | 0x45 | the MATEK I2C-INA-BM as shipped |
 | INA228 shunt | 50 to 20000uΩ | 200 | the shunt it measures across |
+| Voltage factor | 1.000 to 10.000 | 1.000 | the INA228's voltage is multiplied by it |
+| Current direction | NORMAL, REVERSED | NORMAL | REVERSED turns the sign of the current |
 | INA228 max current | 1.0 to 300.0A, 0.1A steps | 204.8 | the current the range is set for |
+
+### The board of the INA228
+
+![The list of boards](view:setup-sensors-ina228-board)
+
+Tap Board and choose yours. It sets three rows at once:
+
+| Board | INA228 shunt | Voltage factor | Current direction |
+|---|---|---|---|
+| MATEK | 200uΩ | 1.000 | NORMAL |
+| XT90 | 500uΩ | 4.030 | REVERSED |
+
+- For another board change the three rows. Board then shows OWN VALUES.
+- Voltage factor: the pack's voltage on a multimeter divided by the voltage the panel shows at 1.000.
+- Current direction: REVERSED when a running motor shows `<-0.5A`.
+- The highest pack voltage of the XT90 board is not known.
+- `Not in use: update the IOmcu.` on a row: the IOmcu is older than link protocol 4.63. Update it on [UPDATES](updates.md).
+
+### Limits of shunt and current
 
 Shunt resistance in uΩ multiplied by maximum current in A must not exceed 163840, equivalent to 163.84mV across the shunt. Each row shows the compatible limit, such as `Up to 300.0A on 200uΩ (163.84mV)`. Every allowed shunt has a valid current range: up to 546uΩ allows 300.0A, 1000uΩ allows 163.8A, and 20000uΩ allows 8.1A. The sensor resolves 78.125nV steps up to 40.96mV and 312.5nV steps above that.
 

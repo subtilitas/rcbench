@@ -29,7 +29,9 @@ extern "C" {
 /** @brief The left list's entries, top to bottom. */
 enum {
     SENS_ENTRY_BUS = 0,      /**< SDA, SCL and the range warnings         */
-    SENS_ENTRY_INA228,       /**< enable, address, shunt, range            */
+    SENS_ENTRY_INA228,       /**< enable, address, shunt, voltage factor,
+                                  current direction, range and the Board row
+                                  of sensors_i228.h                          */
     SENS_ENTRY_INA3221_0,    /**< FITTED and 3 channels x 3 rows, 0x40     */
     SENS_ENTRY_AS5600 = SENS_ENTRY_INA3221_0 + SET_INA_PARTS, /**< enable, center */
     SENS_ENTRY_TAP,          /**< enable, pin, 2 tones, split, gap, periods */

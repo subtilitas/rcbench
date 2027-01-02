@@ -242,6 +242,7 @@ set(SRCS
     setup/fmt_screen.c
     setup/fmt_draw.c
     setup/settings_panes.c
+    setup/sensors_i228.c
     setup/sensors_rows.c
     setup/sensors_watch.c
     outputs/outputs_screen.c

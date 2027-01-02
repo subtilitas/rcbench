@@ -3120,6 +3120,11 @@ UI_TEXT(I228_DIR_NORMAL, 18,
 UI_TEXT(I228_DIR_REV, 18,
     "REVERSED",
     "UMGEKEHRT")
+/* The help line of the wired INA228's voltage factor and current direction
+ * while the IOmcu has neither (protocol older than 4.63). */
+UI_TEXT(I228_FRONT_OLD, 43,
+    "Not in use: update the IOmcu.",
+    "Ohne Wirkung: Aktualisiere den IOmcu.")
 UI_TEXT(SET_UNHELD, 0,
     "The IOmcu did not take it: set it again.",
     "Der IOmcu nahm es nicht an: Stelle neu ein.")
@@ -11221,6 +11226,12 @@ UI_TEXT(ALERT_SENSE_STUCK, 94,
 UI_TEXT(ALERT_SENSE_I228_CLIPPED, 94,
     "More current than the INA228 can show. Raise INA228 max current on SENSORS.",
     "Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.")
+/* The INA228's current at -0.5A or less for 1s while the motor is driven
+ * (bench_rev.h): the row Current direction stands on SENSORS for the wired
+ * part and on WIRELESS for a power node. */
+UI_TEXT(ALERT_CURRENT_REV, 94,
+    "The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.",
+    "Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.")
 UI_TEXT(ALERT_SENSE_I3221_CLIPPED, 94,
     "INA3221 0x%02X CH%u shows %u.%02uA at most, the current is higher. Fit a smaller shunt.",
     "INA3221 0x%02X CH%u zeigt höchstens %u.%02uA, der Strom ist höher. Nimm kleineren Shunt.")
@@ -15038,6 +15049,18 @@ UI_SETTING_LABEL(SET_INA228_UOHM,
 UI_SETTING_HELP(SET_INA228_UOHM,
     "The shunt the INA228 measures across",
     "Shunt, über dem der INA228 misst")
+UI_SETTING_LABEL(SET_INA228_FACTOR,
+    "Voltage factor",
+    "Spannungsfaktor")
+UI_SETTING_HELP(SET_INA228_FACTOR,
+    "Pack voltage over the INA228's; XT90: 4.030",
+    "Akkuspannung durch INA228-Wert; XT90: 4.030")
+UI_SETTING_LABEL(SET_INA228_DIR,
+    "Current direction",
+    "Stromrichtung")
+UI_SETTING_HELP(SET_INA228_DIR,
+    "REVERSED where a load shows a minus sign",
+    "UMGEKEHRT, wenn Last ein Minus zeigt")
 UI_SETTING_LABEL(SET_INA228_MAX_A,
     "INA228 max current",
     "INA228-Höchststrom")
@@ -15903,6 +15926,13 @@ UI_OPTION("0x4D", NULL)
 UI_OPTION("0x4E", NULL)
 UI_OPTION("0x4F", NULL)
 UI_OPTIONS_END(ina228_addr)
+
+/* The current direction of the INA228's board: the load current through its
+ * shunt from IN+ to IN-, or from IN- to IN+. */
+UI_OPTIONS(ina228_dir)
+UI_OPTION("NORMAL", NULL)
+UI_OPTION("REVERSED", "UMGEKEHRT")
+UI_OPTIONS_END(ina228_dir)
 
 UI_OPTIONS(servo_curve)
 UI_OPTION("SQUARE", "RECHTECK")

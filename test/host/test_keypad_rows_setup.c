@@ -170,10 +170,10 @@ TEST_CASE(every_number_row_on_setup_takes_ok_and_refuses_and_cancels)
             ++rows;
         }
     }
-    /* PANEL 4, SENSORS 34, WIRELESS 8 (IMU FILTER, IMU SETTLING TIME, IMU
+    /* PANEL 4, SENSORS 35, WIRELESS 8 (IMU FILTER, IMU SETTLING TIME, IMU
      * PRECISION, NODE SHUNT, TRIAL MASS, NODE FILTER, NODE SETTLING TIME,
      * NODE PRECISION): every number row an entry shows. */
-    CHECK_EQ(rows, 46);
+    CHECK_EQ(rows, 47);
 }
 
 /*

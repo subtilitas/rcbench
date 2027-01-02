@@ -303,7 +303,7 @@ ins Menü in der Simulation ([Den Link in Betrieb nehmen](Bringup-de.md#der-bus-
 
 Ein IOmcu mit 0.19.0 oder neuer hat die Partitionstabelle von seinem
 USB-Laden und bekommt das Image, das das Panel trägt, über CAN. Das
-Link-Protokoll des Panels ist 4.62, und ein IOmcu mit 0.19.0 oder neuer
+Link-Protokoll des Panels ist 4.63, und ein IOmcu mit 0.19.0 oder neuer
 spricht 4.22 oder neuer: die Hauptversion, 4, ist gleich, also verbinden
 sich beide Platinen vor und nach dem Update.
 
@@ -751,7 +751,8 @@ einem Netzteil mit Strombegrenzung.
 SENSORS: `0x40 bestückt` auf EIN. Die übrigen Sensoreinstellungen passen in
 der Vorgabe zu den Modulen oben: INA228 auf 0x45 mit 200µΩ, der INA3221 auf
 0x40 mit 0,1Ω je Kanal und CH1, der AUSGANG 1 misst, SDA an GPIO 16 und SCL an
-GPIO 17. Ohne Panel gibt die Build-Option `IOMCU_SENSE_BRINGUP=ON` beide
+GPIO 17. Mit der XT90-Platine statt des MATEK stellst du `Platine` auf XT90
+([Die Platine des INA228](Screens-setup-de.md#die-platine-des-ina228)). Ohne Panel gibt die Build-Option `IOMCU_SENSE_BRINGUP=ON` beide
 Bauteile mit den Vorgaben der Page frei, solange im Flash keine
 Konfiguration liegt:
 

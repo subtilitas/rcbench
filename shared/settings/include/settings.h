@@ -112,6 +112,10 @@ typedef enum {
     SET_INA228_ADDR,          /**< its address, 0x40 to 0x4F, as a place in
                                    the list */
     SET_INA228_UOHM,          /**< its shunt, microohm */
+    SET_INA228_FACTOR,        /**< its board's voltage factor, 1.000 to
+                                   10.000 (ina228_board.h) */
+    SET_INA228_DIR,           /**< its board's current direction: 0 NORMAL,
+                                   1 REVERSED */
     SET_INA228_MAX_A,         /**< the highest current expected: sets its
                                    range */
     /* The one INA3221 of 0.21: in no category and on no screen, loaded

@@ -70,6 +70,7 @@ void sense_link_lost(sense_link_t *s)
     s->page          = false;
     s->enc_page      = false;
     s->win_page      = false;
+    s->front_page    = false;
     s->known         = false;
     s->refused_bus   = false;
     s->bus_told      = false;
@@ -101,6 +102,7 @@ void sense_link_came_up(sense_link_t *s, uint16_t minor, uint32_t now_ms)
     s->page = minor >= SENSE_LINK_MINOR;
     s->enc_page = minor >= SENSE_LINK_ENC_MINOR;
     s->win_page = minor >= SENSE_LINK_WIN_MINOR;
+    s->front_page = minor >= SENSE_LINK_FRONT_MINOR;
     s->setup_ms = now_ms;
     if (!s->page && (s->want_i228 || s->want_i3221)) {
         s->events |= SENSE_LINK_EV_NO_PAGE;
@@ -147,6 +149,7 @@ static bool setup_valid(const sense_setup_t *w)
            && w->i228_uohm <= LINK_SN_I228_UOHM_MAX
            && w->i228_max_da >= LINK_SN_I228_DA_MIN
            && w->i228_max_da <= LINK_SN_I228_DA_MAX
+           && link_sn_i228_factor_ok(w->i228_factor)
            && w->i3221_addr >= LINK_SN_I3221_ADDR_MIN
            && w->i3221_addr <= LINK_SN_I3221_ADDR_MAX
            && w->i3221_dmohm >= LINK_SN_I3221_DMOHM_MIN
@@ -182,6 +185,8 @@ void sense_link_want(sense_link_t *s, const sense_setup_t *w,
     next[LINK_SN_I228_ADDR]         = w->i228_addr;
     next[LINK_SN_I228_SHUNT_UOHM]   = w->i228_uohm;
     next[LINK_SN_I228_MAX_DA]       = w->i228_max_da;
+    next[LINK_SN_I228_FRONT] = link_sn_i228_front(w->i228_factor,
+                                                  w->i228_reversed);
     next[LINK_SN_I3221_ADDR]        = w->i3221_addr;
     next[LINK_SN_I3221_SHUNT_DMOHM] = w->i3221_dmohm;
     next[LINK_SN_I3221_CHANNELS]    = w->i3221_ch;
@@ -283,6 +288,23 @@ static void bus_frame(const sense_link_t *s, uint16_t *out)
 }
 
 /**
+ * @brief A part's frame as it is to be written: as asked, with the INA228's
+ *        front end 0 for an IOmcu that has none, which would refuse the whole
+ *        frame.
+ *
+ * @param s   The link state.
+ * @param at  The first register of the frame.
+ * @param out Receives the frame.
+ */
+static void part_frame(const sense_link_t *s, uint8_t at, uint16_t *out)
+{
+    memcpy(out, &s->want[at], FRAME_N * sizeof(uint16_t));
+    if (at == I228_AT && !s->front_page) {
+        out[LINK_SN_I228_FRONT - LINK_SN_I228_ADDR] = 0u;
+    }
+}
+
+/**
  * @brief Whether the wanted frame differs from the held one.
  *
  * @param s  The link state.
@@ -291,8 +313,9 @@ static void bus_frame(const sense_link_t *s, uint16_t *out)
  */
 static bool frame_differs(const sense_link_t *s, uint8_t at)
 {
-    return memcmp(&s->want[at], &s->held[at],
-                  FRAME_N * sizeof(uint16_t)) != 0;
+    uint16_t frame[FRAME_N];
+    part_frame(s, at, frame);
+    return memcmp(frame, &s->held[at], sizeof(frame)) != 0;
 }
 
 /* The write owed now, or NONE, with its registers in @p regs. */
@@ -323,11 +346,11 @@ sense_link_op_kind_t sense_link_write_owed(const sense_link_t *s,
         return SENSE_LINK_OP_OFF;
     }
     if (i228) {
-        memcpy(regs, &s->want[I228_AT], FRAME_N * sizeof(uint16_t));
+        part_frame(s, I228_AT, regs);
         return SENSE_LINK_OP_I228;
     }
     if (i3221) {
-        memcpy(regs, &s->want[I3221_AT], FRAME_N * sizeof(uint16_t));
+        part_frame(s, I3221_AT, regs);
         return SENSE_LINK_OP_I3221;
     }
     uint16_t bus[FRAME_N];

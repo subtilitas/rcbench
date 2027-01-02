@@ -1119,8 +1119,13 @@ SCREENS = {
     "setup-sensors-limit": ("setup-sensors-limit.png", "setup", "dark"),
     # SENSORS on the rbmod carrier: 0x40 soldered, its rows on the rails.
     "setup-sensors-rbmod": ("setup-sensors-rbmod.png", "setup", "dark"),
-    # SENSORS on the INA228, online with its 4 rows.
+    # SENSORS on the INA228, online with its 7 rows; the list of its boards
+    # open on XT90; and XT90 on an IOmcu without the front end.
     "setup-sensors-ina228": ("setup-sensors-ina228.png", "setup", "dark"),
+    "setup-sensors-ina228-board":
+        ("setup-sensors-ina228-board.png", "setup", "dark"),
+    "setup-sensors-ina228-old":
+        ("setup-sensors-ina228-old.png", "setup", "dark"),
     # The keypad of 0x40 CH1's shunt, 44.4mOhm typed.
     "setup-sensors-keypad": ("setup-sensors-keypad.png", "setup", "dark"),
     # Values inside the range the steps never reach, refused with the
@@ -2347,7 +2352,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
-                 "setup-bus-sensor-choose",
+                 "setup-bus-sensor-choose", "setup-sensors-ina228-board",
                  "plane-new-target", "plane-edit-port", "plane-rbmod-port",
                  "plane-rbmod-port-wide",
                  "plane-edit-saved",

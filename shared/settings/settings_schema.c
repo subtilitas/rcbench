@@ -136,6 +136,15 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_INA228_UOHM] = {
         "ina228_uohm", "uΩ",
         SET_CAT_SENSORS, SET_TYPE_INT, 50, 20000, 1, 200, NULL, 0 },
+    /* What the board puts before the part (SENSE register 7); the BOARD
+     * row over them names a board from these two and the shunt
+     * (ina228_board.h) and is no setting. */
+    [SET_INA228_FACTOR] = {
+        "ina228_fact", "",
+        SET_CAT_SENSORS, SET_TYPE_FLOAT, 1.0f, 10.0f, 0.001f, 1.0f, NULL, 0 },
+    [SET_INA228_DIR] = {
+        "ina228_dir", "",
+        SET_CAT_SENSORS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(ina228_dir) },
     [SET_INA228_MAX_A] = {
         "ina228_max_a", "A",
         SET_CAT_SENSORS, SET_TYPE_FLOAT, 1.0f, 300.0f, 0.1f, 204.8f, NULL, 0 },

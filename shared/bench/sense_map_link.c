@@ -713,8 +713,13 @@ sens_part_t sense_map_link_i228(const sense_link_t *sl, uint32_t now_ms)
     if (!sl->known) {
         return SENS_PART_UNKNOWN;
     }
-    /* A frame not written yet first: the flags are the old frame's. */
-    const uint16_t rows = (uint16_t)(SENSE_LINK_ROW_I228
+    /* A frame not written yet first: the flags are the old frame's.  A
+     * front end the IOmcu does not have is never written. */
+    const uint16_t rows = (uint16_t)((sl->front_page
+                                          ? SENSE_LINK_ROW_I228_FACTOR
+                                                | SENSE_LINK_ROW_I228_DIR
+                                          : 0u)
+                                     | SENSE_LINK_ROW_I228
                                      | SENSE_LINK_ROW_I228_ADDR
                                      | SENSE_LINK_ROW_I228_SHUNT
                                      | SENSE_LINK_ROW_I228_MAX
