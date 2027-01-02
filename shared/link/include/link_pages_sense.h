@@ -293,12 +293,8 @@ static inline bool link_sn_i228_factor_ok(unsigned milli)
  */
 static inline unsigned link_sn_i228_max_da(unsigned uohm)
 {
-    if (uohm == 0u) {
-        return 0u;
-    }
-    const unsigned da = LINK_SN_I228_DA_UOHM_MAX / uohm;
-    return (da > (unsigned)LINK_SN_I228_DA_MAX) ? (unsigned)LINK_SN_I228_DA_MAX
-                                                : da;
+    const unsigned da = uohm == 0u ? 0u : LINK_SN_I228_DA_UOHM_MAX / uohm;
+    return da > LINK_SN_I228_DA_MAX ? LINK_SN_I228_DA_MAX : da;
 }
 
 /**
@@ -308,12 +304,8 @@ static inline unsigned link_sn_i228_max_da(unsigned uohm)
  */
 static inline unsigned link_sn_i228_max_uohm(unsigned da)
 {
-    if (da == 0u) {
-        return 0u;
-    }
-    const unsigned uohm = LINK_SN_I228_DA_UOHM_MAX / da;
-    return (uohm > (unsigned)LINK_SN_I228_UOHM_MAX)
-               ? (unsigned)LINK_SN_I228_UOHM_MAX : uohm;
+    const unsigned uohm = da == 0u ? 0u : LINK_SN_I228_DA_UOHM_MAX / da;
+    return uohm > LINK_SN_I228_UOHM_MAX ? LINK_SN_I228_UOHM_MAX : uohm;
 }
 
 /** @brief What the IOmcu says about the bus and the two parts. */

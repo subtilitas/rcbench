@@ -64,6 +64,7 @@ ASSERTED = {
         ),
         "shared/node_link/node_cfg_link.c": (
             "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
+            "RCNODE_PWR_FRONT_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         "shared/ui/wireless/dial_ctl.c": (
@@ -319,6 +320,7 @@ ASSERTED = {
         # A node's own settings come in one event and go in one write.
         "shared/node_link/node_cfg_link.c": (
             "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
+            "RCNODE_PWR_FRONT_LEN <= BLEU_EVT_DATA",
             "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
         ),
         # The panel's motor run on the servo node: its BENCH subscription
@@ -410,6 +412,8 @@ ASSERTED = {
             "(uint64_t)RCNODE_FS_NARROW_NV "
             "<= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM",
             "RCNODE_FS_MAX_MA == INA228_FS_MA_LIMIT",
+            "RCNODE_FACTOR_ONE == INA228_FACTOR_ONE"
+            " && RCNODE_FACTOR_MAX == INA228_FACTOR_MAX",
             "RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA",
             "RCNODE_FS_NARROW_NV "
             "/ (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u) "
