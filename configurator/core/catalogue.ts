@@ -640,7 +640,7 @@ const parts: Part[] = [
         'The board carries an INA228 or an INA238. The bench reads the INA228 only and refuses an INA238 (ID 0x238x).',
         'Die Platine trägt einen INA228 oder einen INA238. Die RCbench liest nur den INA228 und weist einen INA238 ab (ID 0x238x).',
       ), { id: 'matek', page: 'https://www.mateksys.com/?portfolio=i2c-ina-bm', only: { ina228Board: 'matek' } }),
-      buy(null, t('INA228 module, XT90', 'INA228-Modul, XT90'), t('With 2 XT90 plugs, board print BIFRC V1.1, header print L A V G 5. Shunt 500µΩ (print 0m50). Where the software has the row Board, choose XT90 there: voltage and current are then right. Without that row, or with another board chosen, it shows a quarter of the real voltage and a load with a minus sign. The highest pack voltage it takes is not known. Its supply is 3.3V on V, not 5V. The maker is not known.', 'Mit 2 XT90-Steckern, Aufdruck der Platine BIFRC V1.1, Aufdruck der Leiste L A V G 5. Shunt 500µΩ (Aufdruck 0m50). Hat die Software die Zeile Platine, wähle dort XT90: Dann stimmen Spannung und Strom. Ohne diese Zeile oder mit einer anderen Platine in der Wahl zeigt es ein Viertel der echten Spannung und eine Last mit einem Minus. Die höchste Akkuspannung, die es verträgt, ist nicht bekannt. Die Versorgung ist 3,3V an V, nicht 5V. Der Hersteller ist nicht bekannt.'), { id: 'xt90', only: { ina228Board: 'xt90' } }),
+      buy(null, t('INA228 module, XT90', 'INA228-Modul, XT90'), t('With 2 XT90 plugs, board print BIFRC V1.1, header print L A V G 5. Shunt 500µΩ (print 0m50). Choose XT90 in the row Board: voltage and current are then right. With another board chosen, or on an older release, it shows a quarter of the real voltage and a load with a minus sign. The highest pack voltage it takes is not known. Its supply is 3.3V on V, not 5V. The maker is not known.', 'Mit 2 XT90-Steckern, Aufdruck der Platine BIFRC V1.1, Aufdruck der Leiste L A V G 5. Shunt 500µΩ (Aufdruck 0m50). Wähle in der Zeile Platine XT90: Dann stimmen Spannung und Strom. Mit einer anderen Platine in der Wahl oder mit einer älteren Version zeigt es ein Viertel der echten Spannung und eine Last mit einem Minus. Die höchste Akkuspannung, die es verträgt, ist nicht bekannt. Die Versorgung ist 3,3V an V, nicht 5V. Der Hersteller ist nicht bekannt.'), { id: 'xt90', only: { ina228Board: 'xt90' } }),
     ],
     src: guide('parts'),
   },
@@ -660,18 +660,18 @@ const parts: Part[] = [
     // docs name them. The prefix names the board: Z the ESP32-C6-Zero, D the
     // display node, R the round node, W the 1.69 node.
     pins: [
-      { ...pin('ZV5', same('5V'), repo('docs/Nodes.md', 183, 'MATEK 5V')), only: { pnodeBoard: 'c6zero' } },
-      { ...pin('ZV3', same('3V3'), repo('docs/Nodes.md', 165, '2.2kΩ')), only: { pnodeBoard: 'c6zero' } },
-      { ...pin('ZG', same('GND'), repo('docs/Nodes.md', 184, 'MATEK G')), only: { pnodeBoard: 'c6zero' } },
-      { ...pin('ZSDA', same('GPIO19 (SDA)'), repo('docs/Nodes.md', 181, 'GPIO19')), only: { pnodeBoard: 'c6zero' } },
-      { ...pin('ZSCL', same('GPIO18 (SCL)'), repo('docs/Nodes.md', 182, 'GPIO18')), only: { pnodeBoard: 'c6zero' } },
-      { ...pin('DV5', t('Buck 5V', 'Buck 5V'), repo('docs/Nodes.md', 582, 'buck 5V')), only: { pnodeBoard: 'es3c28p' } },
-      { ...pin('DVIN', t('Buck in: pack +', 'Buck-Eingang: Pack +'), repo('docs/Nodes.md', 550, 'before the shunt')), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('ZV5', same('5V'), repo('docs/Nodes.md', 184, 'MATEK 5V')), only: { pnodeBoard: 'c6zero' } },
+      { ...pin('ZV3', same('3V3'), repo('docs/Nodes.md', 166, '2.2kΩ')), only: { pnodeBoard: 'c6zero' } },
+      { ...pin('ZG', same('GND'), repo('docs/Nodes.md', 185, 'MATEK G')), only: { pnodeBoard: 'c6zero' } },
+      { ...pin('ZSDA', same('GPIO19 (SDA)'), repo('docs/Nodes.md', 182, 'GPIO19')), only: { pnodeBoard: 'c6zero' } },
+      { ...pin('ZSCL', same('GPIO18 (SCL)'), repo('docs/Nodes.md', 183, 'GPIO18')), only: { pnodeBoard: 'c6zero' } },
+      { ...pin('DV5', t('Buck 5V', 'Buck 5V'), repo('docs/Nodes.md', 614, 'buck 5V')), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('DVIN', t('Buck in: pack +', 'Buck-Eingang: Pack +'), repo('docs/Nodes.md', 582, 'before the shunt')), only: { pnodeBoard: 'es3c28p' } },
       // The pin order of the I2C socket comes from the schematic's text and is unconfirmed on a delivered board.
-      { ...pin('DV3', t('Socket 1: 3V3', 'Buchse 1: 3V3'), repo('docs/Nodes.md', 573, 'pin 1 VCC3V3'), false), only: { pnodeBoard: 'es3c28p' } },
-      { ...pin('DG', t('Socket 2: GND', 'Buchse 2: GND'), repo('docs/Nodes.md', 583, 'I2C socket pin 2'), false), only: { pnodeBoard: 'es3c28p' } },
-      { ...pin('DSDA', t('Socket 4: SDA, IO16', 'Buchse 4: SDA, IO16'), repo('docs/Nodes.md', 584, 'IIC_SDA, IO16'), false), only: { pnodeBoard: 'es3c28p' } },
-      { ...pin('DSCL', t('Socket 3: SCL, IO15', 'Buchse 3: SCL, IO15'), repo('docs/Nodes.md', 585, 'IIC_SCL, IO15'), false), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('DV3', t('Socket 1: 3V3', 'Buchse 1: 3V3'), repo('docs/Nodes.md', 605, 'pin 1 VCC3V3'), false), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('DG', t('Socket 2: GND', 'Buchse 2: GND'), repo('docs/Nodes.md', 615, 'I2C socket pin 2'), false), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('DSDA', t('Socket 4: SDA, IO16', 'Buchse 4: SDA, IO16'), repo('docs/Nodes.md', 616, 'IIC_SDA, IO16'), false), only: { pnodeBoard: 'es3c28p' } },
+      { ...pin('DSCL', t('Socket 3: SCL, IO15', 'Buchse 3: SCL, IO15'), repo('docs/Nodes.md', 617, 'IIC_SCL, IO15'), false), only: { pnodeBoard: 'es3c28p' } },
       { ...pin('RSCL', t('J7 pin 1: SCL, IO10', 'J7 Pin 1: SCL, IO10'), repo('docs/Nodes-round.md', 46, 'pin 1 SCL IO10')), only: { pnodeBoard: 'ws185' } },
       { ...pin('RSDA', t('J7 pin 2: SDA, IO11', 'J7 Pin 2: SDA, IO11'), repo('docs/Nodes-round.md', 46, 'pin 2 SDA IO11')), only: { pnodeBoard: 'ws185' } },
       { ...pin('RV3', t('J7 pin 3: 3V3', 'J7 Pin 3: 3V3'), repo('docs/Nodes-round.md', 46, 'pin 3 3.3V')), only: { pnodeBoard: 'ws185' } },
@@ -744,7 +744,7 @@ const parts: Part[] = [
         'An der Buchse BAT. Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Er bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards.',
       ), { id: 'cell169', only: { pnodeBoard: 'ws169' } }),
     ],
-    src: repo('docs/Nodes.md', 109, 'The power node is a measurement'),
+    src: repo('docs/Nodes.md', 110, 'The power node is a measurement'),
   },
   {
     id: 'sd',
@@ -1278,14 +1278,14 @@ const wires: Wire[] = [
     signal: SDA,
     note: t('One bus for all sensors, 400kHz. No output on GPIO 16 or GPIO 17.', 'Ein Bus für alle Sensoren, 400kHz. Kein Ausgang auf GPIO 16 oder GPIO 17.'),
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 7 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 728, '| SDA | GPIO 16 (pad 21) |'),
+    src: repo('docs/FirstRun.md', 731, '| SDA | GPIO 16 (pad 21) |'),
   },
   {
     n: 27, kind: 'wire', a: 'pad.22', b: 'ina3221.SCL', net: 'scl', cls: 'scl',
     signal: SCL,
     note: null,
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 8 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 729, '| SCL | GPIO 17 (pad 22) |'),
+    src: repo('docs/FirstRun.md', 732, '| SCL | GPIO 17 (pad 22) |'),
   },
   {
     n: 28, kind: 'wire', a: 'pdmini.OP', b: 'ina3221.C1A', net: 'pd_out', cls: 'power',
@@ -1461,7 +1461,7 @@ const wires: Wire[] = [
     signal: t('tap signal, held at 3.0V by the zener diode', 'Abgriffsignal, von der Z-Diode auf 3,0V gehalten'),
     note: t('Keep the lead shorter than 30cm. GPIO 22 must not drive an output while the tap is enabled.', 'Halte die Leitung kürzer als 30cm. GPIO 22 darf keinen Ausgang treiben, solange der Abgriff eingeschaltet ist.'),
     when: { has: 'tap' }, stage: 5, route: { kind: 'R', lane: 4 }, pin: 'default',
-    src: repo(SETTINGS_SCHEMA, 176, 'the pin GP22 (pad 29)'),
+    src: repo(SETTINGS_SCHEMA, 189, 'the pin GP22 (pad 29)'),
   },
   {
     n: 53, kind: 'component', a: 'pad.29', b: 'pad.28', net: 'tap', netB: 'gnd', cls: 'phase',
@@ -1584,27 +1584,27 @@ const wires: Wire[] = [
   // The boards of the round node and the 1.69 node have no documented 5V
   // supply for the MATEK board, so no wire is drawn for it; see the check
   // entry `node-matek-supply`.
-  nodeWire(67, 'pnode.ZSDA', 'ina228.SDA', 'sda', 'sda', SDA, NODE_BUS_C6ZERO, ZERO, 2, repo('docs/Nodes.md', 181, 'ESP32-C6-Zero GPIO19')),
-  nodeWire(68, 'pnode.ZSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, ZERO, 3, repo('docs/Nodes.md', 182, 'ESP32-C6-Zero GPIO18')),
-  nodeWire(69, 'pnode.ZG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, ZERO, 1, repo('docs/Nodes.md', 184, 'ESP32-C6-Zero GND')),
+  nodeWire(67, 'pnode.ZSDA', 'ina228.SDA', 'sda', 'sda', SDA, NODE_BUS_C6ZERO, ZERO, 2, repo('docs/Nodes.md', 182, 'ESP32-C6-Zero GPIO19')),
+  nodeWire(68, 'pnode.ZSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, ZERO, 3, repo('docs/Nodes.md', 183, 'ESP32-C6-Zero GPIO18')),
+  nodeWire(69, 'pnode.ZG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, ZERO, 1, repo('docs/Nodes.md', 185, 'ESP32-C6-Zero GND')),
   nodeWire(70, 'pnode.ZV5', 'ina228.V5', 'node_5v', 'logic', t('supply, 5V', 'Versorgung, 5V'), t(
     'The 5V pin of the board, fed from OUT of the CD42 module. The MATEK board needs 4 to 9V.',
     'Der 5V-Pin der Platine, gespeist von OUT des CD42-Moduls. Die MATEK-Platine braucht 4 bis 9V.',
-  ), all(ZERO, MATEK), 0, repo('docs/Nodes.md', 183, 'ESP32-C6-Zero 5V')),
+  ), all(ZERO, MATEK), 0, repo('docs/Nodes.md', 184, 'ESP32-C6-Zero 5V')),
   nodeWire(71, 'pnode.ZV3', 'ina228.V3', '3v3', 'logic', SUPPLY_33, NODE_XT90_SUPPLY, all(ZERO, XT90_BOARD), 0, OWNER),
   nodeWire(72, 'pnode.DSDA', 'ina228.SDA', 'sda', 'sda', SDA, t(
     'The node has no pull-up of its own here: the board pulls SDA and SCL to 3.3V with 4.7kΩ (R29, R30). The pin order of the socket is unconfirmed.',
     'Das Modul hat hier keinen eigenen Pull-up: Die Platine zieht SDA und SCL mit 4,7kΩ (R29, R30) auf 3,3V. Die Pinbelegung der Buchse ist nicht bestätigt.',
-  ), DISPLAY, 2, repo('docs/Nodes.md', 584, 'IIC_SDA, IO16')),
-  nodeWire(73, 'pnode.DSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, DISPLAY, 3, repo('docs/Nodes.md', 585, 'IIC_SCL, IO15')),
-  nodeWire(74, 'pnode.DG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, DISPLAY, 1, repo('docs/Nodes.md', 583, 'I2C socket pin 2')),
+  ), DISPLAY, 2, repo('docs/Nodes.md', 616, 'IIC_SDA, IO16')),
+  nodeWire(73, 'pnode.DSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, DISPLAY, 3, repo('docs/Nodes.md', 617, 'IIC_SCL, IO15')),
+  nodeWire(74, 'pnode.DG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, DISPLAY, 1, repo('docs/Nodes.md', 615, 'I2C socket pin 2')),
   nodeWire(75, 'pnode.DV5', 'ina228.V5', 'node_5v', 'logic', t('supply, 5V', 'Versorgung, 5V'), t(
     'The buck converter feeds the MATEK 5V pin and, through a USB-C pigtail, the USB-C socket of the board. The MATEK board needs 4 to 9V.',
     'Der Buck-Wandler speist den 5V-Pin der MATEK-Platine und über ein USB-C-Anschlusskabel die USB-C-Buchse der Platine. Die MATEK-Platine braucht 4 bis 9V.',
-  ), all(DISPLAY, MATEK), 0, repo('docs/Nodes.md', 582, 'buck 5V | MATEK 5V')),
+  ), all(DISPLAY, MATEK), 0, repo('docs/Nodes.md', 614, 'buck 5V | MATEK 5V')),
   nodeWire(76, 'pnode.DV3', 'ina228.V3', '3v3', 'logic', SUPPLY_33, NODE_XT90_SUPPLY, all(DISPLAY, XT90_BOARD), 0, OWNER),
-  nodeWire(77, 'pnode.DVIN', 'ina228.BAT', 'batt_pos', 'logic', ESC_POWER, NODE_BUCK_IN, all({ has: 'esc' }, DISPLAY, { opt: 'escPower', is: 'battery' }), 18, repo('docs/Nodes.md', 550, 'fed from the pack at its connector, before the shunt')),
-  nodeWire(78, 'pnode.DVIN', 'ina228.BAT', 'pd_out', 'logic', t('ESC power, 1 to 20V', 'ESC-Versorgung, 1 bis 20V'), NODE_BUCK_IN, all({ has: 'esc' }, DISPLAY, { opt: 'escPower', is: 'pd' }), 18, repo('docs/Nodes.md', 550, 'fed from the pack at its connector, before the shunt')),
+  nodeWire(77, 'pnode.DVIN', 'ina228.BAT', 'batt_pos', 'logic', ESC_POWER, NODE_BUCK_IN, all({ has: 'esc' }, DISPLAY, { opt: 'escPower', is: 'battery' }), 18, repo('docs/Nodes.md', 582, 'fed from the pack at its connector, before the shunt')),
+  nodeWire(78, 'pnode.DVIN', 'ina228.BAT', 'pd_out', 'logic', t('ESC power, 1 to 20V', 'ESC-Versorgung, 1 bis 20V'), NODE_BUCK_IN, all({ has: 'esc' }, DISPLAY, { opt: 'escPower', is: 'pd' }), 18, repo('docs/Nodes.md', 582, 'fed from the pack at its connector, before the shunt')),
   nodeWire(79, 'pnode.RSDA', 'ina228.SDA', 'sda', 'sda', SDA, NODE_BUS_NOPULL, ROUND, 2, repo('docs/Nodes-round.md', 46, 'pin 2 SDA IO11')),
   nodeWire(80, 'pnode.RSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, ROUND, 3, repo('docs/Nodes-round.md', 46, 'pin 1 SCL IO10')),
   nodeWire(81, 'pnode.RG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, ROUND, 1, repo('docs/Nodes-round.md', 46, 'pin 4 GND')),
@@ -1636,12 +1636,12 @@ const functions: Fn[] = [
     name: t('Switch on and off safely', 'Sicher ein- und ausschalten'),
     // Arming works on the bring-up bench. The decision to arm is tested on
     // the host only.
-    needs: [], src: repo('docs/Link.md', 1724, 'is `shared/safety/safety_gate.c`'),
+    needs: [], src: repo('docs/Link.md', 1744, 'is `shared/safety/safety_gate.c`'),
   },
   {
     id: 'stop', group: 'bench',
     name: t('Stop with the STOP key', 'Mit der STOP-Taste anhalten'),
-    needs: [], src: repo('README.md', 142, 'receives a STOP command'),
+    needs: [], src: repo('README.md', 148, 'receives a STOP command'),
   },
   {
     id: 'bind', group: 'bench',
@@ -1657,7 +1657,7 @@ const functions: Fn[] = [
     id: 'sweep', group: 'bench',
     name: t('Let a servo move back and forth by itself', 'Servo von allein hin und her fahren lassen'),
     needs: [],
-    src: repo('docs/Screens-bench.md', 1784, 'sets CURVE (square, sine or triangle) and SPEED'),
+    src: repo('docs/Screens-bench.md', 1855, 'sets CURVE (square, sine or triangle) and SPEED'),
   },
   {
     id: 'ppm', group: 'bench',
@@ -1796,7 +1796,7 @@ const rules: Rule[] = [
     when: { all: [{ has: 'ina228' }, { opt: 'inaSource', is: 'node' }] },
     adds: 'pnode',
     because: t(`${EN.SET_I228_SRC} NODE`, `${DE.SET_I228_SRC} NODE`),
-    src: repo('docs/Screens-setup.md', 1218, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
+    src: repo('docs/Screens-setup.md', 1310, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
   },
   {
     id: 'pd-charger',
@@ -1898,7 +1898,7 @@ const checks: Check[] = [
   {
     id: 'ina3221-pullups', kind: 'unknown',
     text: t('Pull-ups with the INA3221 on the bus: the sources disagree. The build guide lists none, because the INA3221 board carries 10kΩ pull-ups. docs/FirstRun.md lists 2.2kΩ from SDA and from SCL to 3V3 (pad 36) as well. The drawing follows the build guide. No measurement of the bus at 400kHz is stated.', 'Pull-ups mit dem INA3221 am Bus: Die Quellen widersprechen sich. Die Bauanleitung nennt keine, weil die INA3221-Platine 10-kΩ-Pull-ups trägt. docs/FirstRun.md nennt zusätzlich je 2,2kΩ von SDA und SCL nach 3V3 (Pad 36). Die Zeichnung folgt der Bauanleitung. Eine Messung des Busses bei 400kHz ist nicht angegeben.'),
-    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 730, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
+    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 733, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
   },
   {
     id: 'matek-pullup', kind: 'measure',
@@ -2002,18 +2002,18 @@ const checks: Check[] = [
     id: 'prog-supply-pd', kind: 'note',
     text: t(`Servo programmer with the PD mini: ${EN.KP_CONNECT} switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with ${EN.SV_ROW_HV} on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; ${EN.KP_CONNECT} raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.`, `Servoprogrammierung mit dem PD mini: ${DE.KP_CONNECT} schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit ${DE.SV_ROW_HV} auf ${DE.ON}, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungen; ${DE.KP_CONNECT} erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.`),
     when: { all: [SERVO_PROG, { has: 'pdmini' }] },
-    src: repo(PROGRAMMER, 384, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
+    src: repo(PROGRAMMER, 385, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
   },
   {
     id: 'prog-supply-own', kind: 'note',
     text: t('Servo programmer without the PD mini: the programming voltage and the current limit are stored and not applied. The servo runs from the supply of the variant "Servo power". STOP switches no supply.', 'Servoprogrammierung ohne den PD mini: Programmierspannung und Strombegrenzung werden gespeichert und nicht angewendet. Das Servo läuft an der Versorgung der Variante „Servoversorgung“. STOP schaltet keine Versorgung.'),
     when: { all: [SERVO_PROG, { not: { has: 'pdmini' } }] },
-    src: repo(PROGRAMMER, 499, 'Without a PD mini the voltage and the current limit are stored and not'),
+    src: repo(PROGRAMMER, 500, 'Without a PD mini the voltage and the current limit are stored and not'),
   },
   {
     id: 'prog-level', kind: 'unknown',
     text: t('Servo reply level on GPIO 13: not measured; at most 5V and typically 3.3V. GPIO 13 is rated for 5.5V while the IOmcu is powered and 3.63V while unpowered. Power the IOmcu before the servo supply.', 'Pegel der Servoantwort an GPIO 13: nicht gemessen; höchstens 5V und typisch 3,3V. GPIO 13 ist bei versorgtem IOmcu für 5,5V und ohne Versorgung für 3,63V ausgelegt. Schalte den IOmcu vor der Servoversorgung ein.'),
-    when: SERVO_PROG, src: repo(PROGRAMMER, 361, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
+    when: SERVO_PROG, src: repo(PROGRAMMER, 362, 'The level is not measured. GPIO 13 is rated 5.5V while the'),
   },
   {
     id: 'servo-bench-supply', kind: 'note',
@@ -2125,7 +2125,7 @@ const checks: Check[] = [
       `The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With ${EN.SET_I228_SRC} NODE, a run of MOTOR & ESC or ESC STICK ends on the node's dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.`,
       `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung der RCbench liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ${DE.BAND_ARMED_MOTOR}, solange in den letzten 100ms kein Messwert kam.`,
     ),
-    when: PNODE, src: repo('docs/Nodes.md', 109, 'The power node is a measurement'),
+    when: PNODE, src: repo('docs/Nodes.md', 110, 'The power node is a measurement'),
   },
   {
     id: 'node-bind', kind: 'note',
@@ -2133,7 +2133,7 @@ const checks: Check[] = [
       `On the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}. Set ${EN.SET_PNODE_EN} to ${EN.ON} and ${EN.SET_I228_SRC} to NODE, tap ${EN.PNODE_ROW_SCAN} (10s), tap the node and answer ${EN.WLS_BIND}. ${EN.SET_I228_SRC} changes on a SAFE bench only.`,
       `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur, wenn Servo und Motor ausgeschaltet sind.`,
     ),
-    when: PNODE, src: repo('docs/Screens-setup.md', 1218, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
+    when: PNODE, src: repo('docs/Screens-setup.md', 1310, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
   },
   {
     id: 'node-matek-shunt', kind: 'note',
@@ -2141,13 +2141,13 @@ const checks: Check[] = [
       `MATEK board on the node: INA228 with a 200µΩ shunt at address 0x45. ${EN.SET_PNODE_UOHM} on the panel is 200µΩ by default, so the default values fit the board.`,
       `MATEK-Platine am Modul: INA228 mit 200µΩ-Shunt auf Adresse 0x45. ${DE.SET_PNODE_UOHM} am Panel steht werkseitig auf 200µΩ, die Voreinstellung passt also zur Platine.`,
     ),
-    when: all(PNODE, MATEK), src: repo('docs/Nodes.md', 163, 'address 0x45'),
+    when: all(PNODE, MATEK), src: repo('docs/Nodes.md', 164, 'address 0x45'),
   },
   {
     id: 'node-xt90-shunt', kind: 'note',
     text: t(
-      `INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement) and the shunt print 0m50. Set ${EN.SET_PNODE_UOHM} (50 to 10,000µΩ, 200µΩ by default) to 500µΩ on the panel or in the SETUP of the node. Where the software has the row Board, choose XT90 there: voltage and current are then right. Without that row, or with another board chosen, this board shows a quarter of the real voltage and a load with a minus sign. The highest pack voltage it takes is not known. ${EN.NS_TX_ADDR} is AUTO by default and finds 0x40 to 0x4F.`,
-      `INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers) und den Shunt-Aufdruck 0m50. Stelle ${DE.SET_PNODE_UOHM} (50 bis 10.000µΩ, werkseitig 200µΩ) am Panel oder im SETUP des Moduls auf 500µΩ. Hat die Software die Zeile Platine, wähle dort XT90: Dann stimmen Spannung und Strom. Ohne diese Zeile oder mit einer anderen Platine in der Wahl zeigt diese ein Viertel der echten Spannung und eine Last mit einem Minus. Die höchste Akkuspannung, die sie verträgt, ist nicht bekannt. ${DE.NS_TX_ADDR} steht werkseitig auf AUTO und findet 0x40 bis 0x4F.`,
+      `INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement) and the shunt print 0m50. Choose XT90 in the row Board on the panel or in the SETUP of the node: it sets ${EN.SET_PNODE_UOHM} to 500µΩ (50 to 10,000µΩ, 200µΩ by default), and voltage and current are right. With another board chosen, or on an older release, this board shows a quarter of the real voltage and a load with a minus sign. The highest pack voltage it takes is not known. ${EN.NS_TX_ADDR} is AUTO by default and finds 0x40 to 0x4F.`,
+      `INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers) und den Shunt-Aufdruck 0m50. Wähle am Panel oder im SETUP des Moduls in der Zeile Platine XT90: Das stellt ${DE.SET_PNODE_UOHM} auf 500µΩ (50 bis 10.000µΩ, werkseitig 200µΩ), und Spannung und Strom stimmen. Mit einer anderen Platine in der Wahl oder mit einer älteren Version zeigt diese ein Viertel der echten Spannung und eine Last mit einem Minus. Die höchste Akkuspannung, die sie verträgt, ist nicht bekannt. ${DE.NS_TX_ADDR} steht werkseitig auf AUTO und findet 0x40 bis 0x4F.`,
     ),
     when: all(PNODE, XT90_BOARD), src: OWNER,
   },
@@ -2173,7 +2173,7 @@ const checks: Check[] = [
       'MATEK board on a node: the supply of its I2C pull-ups is not known. Before the first connect, power the MATEK board alone from 5V, leave SDA and SCL open and measure each against G. Both must read 3.3V or less. A higher reading needs a level shifter: the pins of the node take 3.3V.',
       'MATEK-Platine an einem Modul: Die Versorgung ihrer I2C-Pull-ups ist nicht bekannt. Versorge die MATEK-Platine vor dem ersten Anschluss allein mit 5V, lass SDA und SCL offen und miss beide gegen G. Beide müssen bei höchstens 3,3V liegen. Ein höherer Wert braucht einen Pegelwandler: Die Pins des Moduls vertragen 3,3V.',
     ),
-    when: all(PNODE, MATEK), src: repo('docs/Nodes.md', 193, 'Before the first connect'),
+    when: all(PNODE, MATEK), src: repo('docs/Nodes.md', 194, 'Before the first connect'),
   },
   {
     id: 'node-ground', kind: 'note',
@@ -2181,7 +2181,7 @@ const checks: Check[] = [
       'Ground rule: the node\'s GND is G of the INA228 board, and G is the pack\'s negative. The node has no other wire to the bench. No USB cable on the node while a pack is connected: the cable\'s ground is then the pack\'s negative, and a laptop or the panel on the same USB tree closes a loop through the ESC\'s return. Charge the node with the pack unplugged, or from a power bank with nothing else on it.',
       'Masseregel: GND des Moduls ist G der INA228-Platine, und G ist das Minus des Packs. Das Modul hat keine andere Leitung zur RCbench. Kein USB-Kabel am Modul, solange ein Pack angeschlossen ist: Die Masse des Kabels ist dann das Minus des Packs, und ein Laptop oder das Panel am selben USB-Baum schließt eine Schleife über die Rückleitung des ESC. Lade das Modul bei abgestecktem Pack oder an einer Powerbank, an der sonst nichts hängt.',
     ),
-    when: all(PNODE, { any: [ZERO, DISPLAY] }), src: repo('docs/Nodes.md', 204, 'No USB cable on the node'),
+    when: all(PNODE, { any: [ZERO, DISPLAY] }), src: repo('docs/Nodes.md', 205, 'No USB cable on the node'),
   },
   {
     id: 'node-ground-round', kind: 'unknown',
@@ -2189,7 +2189,7 @@ const checks: Check[] = [
       'The ground rule of the power node is written for the ESP32-C6-Zero and the display node. For this board the docs state none; its GND joins G of the INA228 board as on those two, so the same loop through a USB cable is possible. The board is not named as safe on a USB cable with a pack connected.',
       'Die Masseregel des Leistungsmoduls ist für den ESP32-C6-Zero und das Anzeigemodul geschrieben. Für diese Platine nennen die Unterlagen keine; ihr GND liegt wie bei jenen beiden an G der INA228-Platine, die gleiche Schleife über ein USB-Kabel ist also möglich. Die Platine ist nicht als sicher an einem USB-Kabel mit angeschlossenem Pack genannt.',
     ),
-    when: all(PNODE, { any: [ROUND, WS169] }), src: repo('docs/Nodes.md', 204, 'No USB cable on the node'),
+    when: all(PNODE, { any: [ROUND, WS169] }), src: repo('docs/Nodes.md', 205, 'No USB cable on the node'),
   },
   {
     id: 'node-c6zero-bus', kind: 'note',
@@ -2197,7 +2197,7 @@ const checks: Check[] = [
       'ESP32-C6-Zero: 2.2kΩ from SDA to 3V3 and from SCL to 3V3 sit on the node; the firmware switches the pads\' own pull-ups off. The lead to the INA228 board is 10cm or shorter and the bus runs at 400kHz. SDA is GPIO19, SCL is GPIO18.',
       'ESP32-C6-Zero: 2,2kΩ von SDA an 3V3 und von SCL an 3V3 sitzen am Modul; die Firmware schaltet die eigenen Pull-ups der Pads ab. Die Leitung zur INA228-Platine ist 10cm lang oder kürzer, der Bus läuft mit 400kHz. SDA ist GPIO19, SCL ist GPIO18.',
     ),
-    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 186, 'The lead to the MATEK is 10cm or shorter'),
+    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 187, 'The lead to the MATEK is 10cm or shorter'),
   },
   {
     id: 'node-c6zero-power', kind: 'note',
@@ -2205,7 +2205,7 @@ const checks: Check[] = [
       'ESP32-C6-Zero: the cell sits on BAT of the CD42 module, OUT of the module feeds the 5V pin and GND of the board, and the battery divider (200kΩ to GPIO3, 200kΩ and 100nF from GPIO3 to GND) reads the cell. The divider draws 10.5µA at 4.2V, also while the node sleeps. With OUT on the 5V pin nothing feeds back into a USB cable.',
       'ESP32-C6-Zero: Die Zelle liegt an BAT des CD42-Moduls, OUT des Moduls speist den 5V-Pin und GND der Platine, und der Akkuteiler (200kΩ an GPIO3, 200kΩ und 100nF von GPIO3 an GND) liest die Zelle. Der Teiler zieht 10,5µA bei 4,2V, auch während das Modul schläft. Mit OUT am 5V-Pin fließt nichts in ein USB-Kabel zurück.',
     ),
-    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 190, 'The divider draws 10.5µA'),
+    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 191, 'The divider draws 10.5µA'),
   },
   {
     id: 'node-cd42', kind: 'unknown',
@@ -2213,7 +2213,7 @@ const checks: Check[] = [
       'GERUI CD42 module: the light-load shutdown threshold, the quiescent current at the cell and whether KEY or a load starts the boost are not known, and the node\'s sleep load on OUT is not measured. If the module switches OUT off under that load, the node goes dark at its first sleep and only KEY or a charger on VIN, not known which, brings it back.',
       'GERUI-CD42-Modul: Die Abschaltschwelle bei geringer Last, der Ruhestrom an der Zelle und ob KEY oder eine Last den Boost startet sind nicht bekannt, und die Schlaflast des Moduls an OUT ist nicht gemessen. Schaltet das Modul OUT unter dieser Last ab, wird das Modul bei seinem ersten Schlaf dunkel, und nur KEY oder ein Ladegerät an VIN, nicht bekannt welches, holt es zurück.',
     ),
-    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 225, 'light-load auto-shutdown threshold'),
+    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 226, 'light-load auto-shutdown threshold'),
   },
   {
     id: 'node-display-bus', kind: 'note',
@@ -2221,7 +2221,7 @@ const checks: Check[] = [
       'Display node: touch, the I2C socket and the audio codec share one I2C bus. The board pulls SDA and SCL to 3.3V with 4.7kΩ (R29, R30); the node adds none. SDA is IO16 (socket pin 4), SCL is IO15 (socket pin 3), GND is socket pin 2.',
       'Anzeigemodul: Touch, die I2C-Buchse und der Audio-Codec teilen sich einen I2C-Bus. Die Platine zieht SDA und SCL mit 4,7kΩ (R29, R30) auf 3,3V; das Modul fügt keine hinzu. SDA ist IO16 (Buchsenpin 4), SCL ist IO15 (Buchsenpin 3), GND ist Buchsenpin 2.',
     ),
-    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 571, 'The board pulls SDA and SCL to 3.3V with 4.7kΩ'),
+    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 603, 'The board pulls SDA and SCL to 3.3V with 4.7kΩ'),
   },
   {
     id: 'node-display-socket', kind: 'measure',
@@ -2229,7 +2229,7 @@ const checks: Check[] = [
       'Display node: the pin order of the I2C socket comes from the schematic\'s text and is unconfirmed on a delivered board (pin 1 VCC3V3, pin 2 GND, pin 3 IIC_SCL, pin 4 IIC_SDA). Before the first connect, measure 3.3V between pins 1 and 2 of the socket.',
       'Anzeigemodul: Die Pinbelegung der I2C-Buchse stammt aus dem Text des Schaltplans und ist auf einer gelieferten Platine nicht bestätigt (Pin 1 VCC3V3, Pin 2 GND, Pin 3 IIC_SCL, Pin 4 IIC_SDA). Miss vor dem ersten Anschluss 3,3V zwischen Pin 1 und 2 der Buchse.',
     ),
-    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 587, 'Measure 3.3V between pins 1 and 2'),
+    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 619, 'Measure 3.3V between pins 1 and 2'),
   },
   {
     id: 'node-display-power', kind: 'unknown',
@@ -2237,7 +2237,7 @@ const checks: Check[] = [
       'Display node: a 5V buck converter takes the pack at its connector, before the shunt, and feeds the USB-C socket of the board and the MATEK 5V pin. The model, the input range and the current of the converter are not stated, and its current is not measured. The drawing takes the input from BAT+ of the INA228 board, where the pack plugs in; with no ESC in the setup no pack is drawn and the input has no wire. The node never sleeps and refuses SLEEP; OFF switches it off until RESET or a power cycle.',
       'Anzeigemodul: Ein 5V-Buck-Wandler nimmt das Pack am Anschluss vor dem Shunt und speist die USB-C-Buchse der Platine und den 5V-Pin der MATEK-Platine. Modell, Eingangsbereich und Strom des Wandlers sind nicht angegeben, und sein Strom ist nicht gemessen. Die Zeichnung nimmt den Eingang von BAT+ der INA228-Platine, wo das Pack eingesteckt wird; ohne ESC im Aufbau ist kein Pack gezeichnet, und der Eingang hat keine Leitung. Das Modul schläft nie und verweigert SLEEP; OFF schaltet es bis RESET oder einem Neustart der Versorgung ab.',
     ),
-    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 550, 'a 5V buck converter'),
+    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 582, 'a 5V buck converter'),
   },
   {
     id: 'node-round-bus', kind: 'unknown',
@@ -2277,7 +2277,7 @@ const checks: Check[] = [
       `1.69 node: the image starts in the role ${FRESH.NS_TX_R_ANGLE}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_POWER} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role pwr on its console; the node restarts in the new role.`,
       `1.69-Modul: Das Image startet in der Rolle ${FRESH.NS_TX_R_ANGLE}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_POWER} oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.`,
     ),
-    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 806, 'with the console\'s `role pwr` and'),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 838, 'with the console\'s `role pwr` and'),
   },
   {
     id: 'node-image-c6zero', kind: 'note',
@@ -2285,7 +2285,7 @@ const checks: Check[] = [
       `Firmware of the ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-pwr-${VERSION}.bin (update kind 2) goes over Bluetooth LE from the panel's ${EN.UPD_PNODE_HEAD} row, with the BOOT key (GPIO9) held 1s on the node.`,
       `Firmware des ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-pwr-${VERSION}.bin (Update-Art 2) geht über Bluetooth LE von der Zeile ${DE.UPD_PNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (GPIO9) am Modul.`,
     ),
-    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 1028, '| 1, ESP32-C6-Zero |'),
+    when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 1060, '| 1, ESP32-C6-Zero |'),
   },
   {
     id: 'node-image-display', kind: 'note',
@@ -2293,7 +2293,7 @@ const checks: Check[] = [
       `Firmware of the display node: rcbench-node-display-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-display-${VERSION}.bin (update kind 4) goes over Bluetooth LE from the panel's ${EN.UPD_DNODE_HEAD} row, with the BOOT key (IO0) held 1s on the node.`,
       `Firmware des Anzeigemoduls: rcbench-node-display-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-display-${VERSION}.bin (Update-Art 4) geht über Bluetooth LE von der Zeile ${DE.UPD_DNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (IO0) am Modul.`,
     ),
-    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 1029, '| 2, ES3C28P |'),
+    when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 1061, '| 2, ES3C28P |'),
   },
   {
     id: 'node-image-round', kind: 'note',
@@ -2301,7 +2301,7 @@ const checks: Check[] = [
       `Firmware of the round node: rcbench-node-ws185-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws185-${VERSION}.bin (update kind 6) goes over Bluetooth LE from the panel's ${EN.UPD_WS185_HEAD} row. The image starts in the role ${FRESH.NS_TX_POWER}.`,
       `Firmware des runden Moduls: rcbench-node-ws185-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws185-${VERSION}.bin (Update-Art 6) geht über Bluetooth LE von der Zeile ${DE.UPD_WS185_HEAD} des Panels. Das Image startet in der Rolle ${FRESH.NS_TX_POWER}.`,
     ),
-    when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 1030, '| 3, 1.85 round node |'),
+    when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 1062, '| 3, 1.85 round node |'),
   },
   {
     id: 'node-image-ws169', kind: 'note',
@@ -2309,7 +2309,7 @@ const checks: Check[] = [
       `Firmware of the 1.69 node: rcbench-node-ws169-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws169-${VERSION}.bin (update kind 8) goes over Bluetooth LE from the panel's ${EN.UPD_WS169_HEAD} row.`,
       `Firmware des 1.69-Moduls: rcbench-node-ws169-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws169-${VERSION}.bin (Update-Art 8) geht über Bluetooth LE von der Zeile ${DE.UPD_WS169_HEAD} des Panels.`,
     ),
-    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 1135, '`rcbench-node-<build>-merged-<version>.bin`, which'),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 1167, '`rcbench-node-<build>-merged-<version>.bin`, which'),
   },
   {
     id: 'node-angle-bind', kind: 'note',
@@ -2333,7 +2333,7 @@ const checks: Check[] = [
       `${EN.DIAL_N_CALIBRATE} on the node's own screen takes 6 positions of 2s each: ${EN.DIAL_N_FACE_SCREEN_UP}, ${EN.DIAL_N_FACE_SCREEN_DOWN}, ${EN.DIAL_N_FACE_USB_UP}, ${EN.DIAL_N_FACE_USB_DOWN}, ${EN.DIAL_N_FACE_LEFT_UP}, ${EN.DIAL_N_FACE_RIGHT_UP}. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ${EN.DIAL_N_ZERO} waits until the die temperature moves 0.2°C/min or less, at most 10min.`,
       `${DE.DIAL_N_CALIBRATE} auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: ${DE.DIAL_N_FACE_SCREEN_UP}, ${DE.DIAL_N_FACE_SCREEN_DOWN}, ${DE.DIAL_N_FACE_USB_UP}, ${DE.DIAL_N_FACE_USB_DOWN}, ${DE.DIAL_N_FACE_LEFT_UP}, ${DE.DIAL_N_FACE_RIGHT_UP}. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: ${DE.DIAL_N_ZERO} wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.`,
     ),
-    when: ANODE, src: repo('docs/Nodes-round.md', 344, 'CALIBRATE'),
+    when: ANODE, src: repo('docs/Nodes-round.md', 346, 'CALIBRATE'),
   },
   {
     id: 'node-angle-role', kind: 'note',
@@ -2341,7 +2341,7 @@ const checks: Check[] = [
       `Round node as angle node: the image starts in the role ${FRESH.NS_TX_POWER}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_R_ANGLE} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
       `Rundes Modul als Winkelmodul: Das Image startet in der Rolle ${FRESH.NS_TX_POWER}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_R_ANGLE} oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
     ),
-    when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 811, 'rcbench-node-ws185-<version>.bin'),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 843, 'rcbench-node-ws185-<version>.bin'),
   },
   {
     id: 'node-angle-ws169', kind: 'note',
@@ -2461,15 +2461,15 @@ const pinDefaults: PinDefault[] = [
     signal: 'sda', gpio: 16, pad: 21, choice: 'default', role: 'bus',
     // settings_sense_sda_valid(): −1 and the SDA pins whose pair is free.
     allowed: [-1, 0, 4, 6, 14, 16, 18, 20, 26],
-    src: repo(SETTINGS_SCHEMA, 146, '[SET_SENSE_SDA] = {'),
+    src: repo(SETTINGS_SCHEMA, 159, '[SET_SENSE_SDA] = {'),
   },
   {
     signal: 'scl', gpio: 17, pad: 22, choice: 'default', role: 'bus',
     // SCL follows SDA: the GPIO after it.
     allowed: [-1, 1, 5, 7, 15, 17, 19, 21, 27],
-    src: repo(SETTINGS_SCHEMA, 149, '[SET_SENSE_SCL] = {'),
+    src: repo(SETTINGS_SCHEMA, 162, '[SET_SENSE_SCL] = {'),
   },
-  { signal: 'tap', gpio: 22, pad: 29, choice: 'default', role: 'input', allowed: 'catalogue', src: repo(SETTINGS_SCHEMA, 184, '[SET_TONE_PIN] = {') },
+  { signal: 'tap', gpio: 22, pad: 29, choice: 'default', role: 'input', allowed: 'catalogue', src: repo(SETTINGS_SCHEMA, 197, '[SET_TONE_PIN] = {') },
   { signal: 'esc', gpio: 5, pad: 7, choice: 'example', role: 'output', allowed: 'catalogue', src: guide('wires') },
   { signal: 'servo', gpio: 2, pad: 4, choice: 'proposal', role: 'output', allowed: 'catalogue', src: PAGE },
   { signal: 'prog', gpio: 13, pad: 17, choice: 'default', role: 'output', allowed: 'catalogue', src: repo(PROG_PORT, 87, '#define PROG_PORT_DEFAULT_PIN 13u') },

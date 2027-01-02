@@ -12,6 +12,8 @@ history is in git.
   scatter between the passes of the two runs. A servo that stands still or jerks gives no figure. Measured on one MG90S at 5.0V
   with 0 to 200g on a 40mm arm. The run has LIMIT RUN's limits, writes nothing to the servo and ends with every output off. Its
   file is `load run_NNN.csv` in the servo's folder.
+- Configurator: it describes release 0.24.2-rc5. The note on the INA228 module with XT90 plugs names the row Board.
+
 ## 0.24.2-rc5 - 2027-01-02
 
 0.24.2-rc5 is a release candidate of 0.24.2, a testing release: GitHub

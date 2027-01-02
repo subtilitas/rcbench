@@ -152,8 +152,8 @@ test('the XT90 module on a node: the shunt is 500µΩ, the ground point is unkno
   assert.ok(checks(setup).includes('ina228-xt90-pads'));
   const text = CATALOGUE.checks.find((c) => c.id === 'node-xt90-shunt')!.text;
   for (const lang of ['en', 'de'] as const) assert.match(text[lang], /0m50.* 500µΩ/);
-  assert.match(text.en, /choose XT90 there.*a quarter of the real voltage and a load with a minus sign/);
-  assert.match(text.de, /wähle dort XT90.*ein Viertel der echten Spannung und eine Last mit einem Minus/);
+  assert.match(text.en, /Choose XT90 in the row Board.*it sets .* to 500µΩ.*a quarter of the real voltage and a load with a minus sign/);
+  assert.match(text.de, /Wähle .* in der Zeile Platine XT90.*auf 500µΩ.*ein Viertel der echten Spannung und eine Last mit einem Minus/);
   // No figure for the pack voltage the board takes: none is known.
   assert.match(text.en, /The highest pack voltage it takes is not known/);
   assert.match(text.de, /Die höchste Akkuspannung, die sie verträgt, ist nicht bekannt/);
