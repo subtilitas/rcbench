@@ -3,6 +3,9 @@
 espressif/esp-idf-ci-action pulls its image once, so one 502 of Docker Hub
 fails the job.  .github/actions/idf-image pulls it before, with retries.
 
+The action puts its ``command`` inside ``bash -c '...'``, so a single quote
+in it ends that string and the shell reads the rest as its own words.
+
 SPDX-License-Identifier: MIT
 """
 
@@ -54,6 +57,56 @@ def test_the_image_is_pulled_before_the_first_build(workflow, name, steps):
     built = {s["with"]["esp_idf_version"] for s in steps
              if s.get("uses", "").startswith(BUILDER)}
     assert built == {pulled}, f"{workflow}: {name}"
+
+
+def action_line(command):
+    """The shell line the action makes of a command, without the docker."""
+    return f"/bin/bash -c '{command}'"
+
+
+def quoted(steps):
+    """The names of the container steps whose command has a single quote."""
+    return [s["name"] for s in steps
+            if s.get("uses", "").startswith(BUILDER)
+            and "'" in s["with"]["command"]]
+
+
+@pytest.mark.parametrize("workflow, name, steps", idf_jobs())
+def test_no_command_ends_the_quotes_of_the_action(workflow, name, steps):
+    """The command stands inside the action's single quotes."""
+    assert not quoted(steps), f"{workflow}: {name}: use double quotes"
+
+
+def test_a_single_quote_in_a_command_is_found():
+    """And only in a step of this action."""
+    steps = [
+        {"name": "bad", "uses": BUILDER + "v1",
+         "with": {"command": "ctest -R '^(a|b)$'"}},
+        {"name": "good", "uses": BUILDER + "v1",
+         "with": {"command": 'ctest -R "^(a|b)$"'}},
+        {"name": "other", "uses": "actions/checkout@v6",
+         "with": {"command": "echo 'a'"}},
+        {"name": "run", "run": "echo 'a'"}]
+    assert quoted(steps) == ["bad"]
+
+
+@pytest.mark.parametrize("quote, code", [("'", 2), ('"', 0)])
+def test_the_shell_refuses_the_single_quotes(quote, code):
+    """What bash makes of a regex in either quotes: the reason for it."""
+    command = f"printf %s {quote}^(a|b)${quote}"
+    done = subprocess.run(["bash", "-c", action_line(command)],
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == code, done.stderr
+    assert done.stdout == ("^(a|b)$" if code == 0 else "")
+
+
+def test_the_suites_on_fatfs_fail_the_step_when_none_is_found():
+    """A regex that matches nothing leaves ctest at 0, so it needs the flag."""
+    commands = [s["with"]["command"] for _, _, steps in idf_jobs()
+                for s in steps if s.get("uses", "").startswith(BUILDER)]
+    tests = [c for c in commands if "ctest" in c]
+    assert tests
+    assert all("--no-tests=error" in c for c in tests)
 
 
 def run_action(tmp_path, failures):
