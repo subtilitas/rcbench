@@ -14,7 +14,7 @@ Strom. Es wird heiß, leert den Akku und kann durchbrennen.
 Die RCbench bewegt das Servo in kleinen Schritten von der Mitte nach außen und misst
 dabei den Strom. Steigt er, ist das Ende gefunden. Dann hört sie sofort auf.
 
-![Ablauf: LIMIT RUN starten. Steht dort GEFUNDEN? Nein, dort steht FREI: Es stößt nirgends an. Ja: Sind beide Enden weit weg von 1500us? Nein: Das Gestänge klemmt, mach es leichtgängig und starte noch einmal. Ja: beide Werte im Sender einstellen](img/de/first-limit-flow.png)
+![Ablauf: LIMIT RUN starten. Steht dort GEFUNDEN? Nein: Steht dort FREI, stößt es nicht an; steht dort ABGEBROCHEN, lies den Grund und starte neu. Ja: Sind beide Enden weit weg von 1500us? Nein: Meist klemmt das Gestänge, mach es leichtgängig und starte noch einmal. Ja: beide Werte im Sender einstellen](img/de/first-limit-flow.png)
 
 ## Anschließen
 
@@ -79,7 +79,7 @@ Prozent, lies die us auf der Seite RECEIVER ab:
 | ENDLAGEN GEFUNDEN | Mindestens auf einer Seite stößt es an. |
 | FREI bei einem Ende | Auf dieser Seite stößt es bis 1000us oder 2000us nicht an. |
 | eine Zahl nah bei 1500us | Das Gestänge klemmt, oder etwas ist im Weg. Hänge es aus und bewege das Ruder mit der Hand: Es muss leicht gehen. Dann starte noch einmal. |
-| ENDLAGEN ABGEBROCHEN | Darunter steht der Grund. |
+| ENDLAGEN ABGEBROCHEN | Darunter steht der Grund. Die Enden sind dann nicht gefunden: Behebe den Grund und starte neu. |
 
 **Im Browser:** In der
 [RCbench im Browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=de) siehst

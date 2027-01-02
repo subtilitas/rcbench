@@ -22,7 +22,7 @@ deshalb zuerst SWEEP, dann TEST.
 
 ![Die Spannung während TEST: 1 eine Minute hin und her bei 4,8V, 2 eine Minute bei 6,0V, 3 von 5,0V in Stufen abwärts bis 3,0V, bis das Servo stehen bleibt](img/de/first-test-stairs.png)
 
-![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein: den Grund im Bericht lesen, das Servohorn frei machen und TEST noch einmal starten. Wieder nicht bestanden? Ja: mit einem gleichen Servo vergleichen, besteht nur das andere, nicht einbauen. Nein, oder gleich bestanden: Das Servo ist in Ordnung, schreibe die Werte auf](img/de/first-test-flow.png)
+![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein, dort steht NICHT BESTANDEN: den Grund im Bericht lesen, das Servohorn frei machen und TEST noch einmal starten. Wieder nicht bestanden? Ja: mit einem gleichen Servo vergleichen, besteht nur das andere, nicht einbauen. Nein, oder gleich bestanden: Das Servo ist in Ordnung, schreibe die Werte auf](img/de/first-test-flow.png)
 
 ## Anschließen
 

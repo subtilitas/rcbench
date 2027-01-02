@@ -19,7 +19,7 @@ that on [SWEEP](FirstSweep.md). So do SWEEP first, then TEST.
 
 ![The voltage during TEST: 1 one minute back and forth at 4.8V, 2 one minute at 6.0V, 3 from 5.0V down in steps to 3.0V, until the servo stands still](img/first-test-stairs.png)
 
-![Flow: servo horn free, start TEST. After 3min, does it say PASS? No: read the reason in the report, free the servo horn and run TEST again. Again no PASS? Yes: compare it with one of the same type; if only the other passes, do not install yours. No, or PASS at once: the servo is all right, write the values down](img/first-test-flow.png)
+![Flow: servo horn free, start TEST. After 3min, does it say PASS? No, it says FAIL: read the reason in the report, free the servo horn and run TEST again. Again no PASS? Yes: compare it with one of the same type; if only the other passes, do not install yours. No, or PASS at once: the servo is all right, write the values down](img/first-test-flow.png)
 
 ## Connect
 
