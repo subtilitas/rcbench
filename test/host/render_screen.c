@@ -59,6 +59,7 @@
 #include "render_printer.h"
 #include "render_about.h"
 #include "render_rxbus.h"
+#include "render_bustel.h"
 #include "render_scanner.h"
 #include "render_plane.h"
 #include "render_fmt.h"
@@ -6794,7 +6795,7 @@ static void pose_shown_views(const char *view)
         supply_screen_set_output(false);
         tap(SU_OUT_X, UI_BAND_H + SU_OUT_Y);
     }
-    if (strcmp(view, "motor-table") == 0) {
+    if (strncmp(view, "motor-table", 11) == 0) {
         tap(18 + 150, UI_BAND_H + 82 + 20);             /* TABLE */
     }
     if (strncmp(view, "motor-balance", 13) == 0) {
@@ -7580,6 +7581,7 @@ int main(int argc, char **argv)
     pose_shown_tools(id, view);
     render_imu_pose(view);
     render_scanner_pose(view);
+    render_bustel_pose(view);
     render_about_pose(view);
     render_iomcu_pose(view);
     render_srvn_pose(view);

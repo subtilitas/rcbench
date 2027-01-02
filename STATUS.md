@@ -41,7 +41,7 @@ The accelerometer and the index sensor for balancing are on a third board, the
 wireless [balance node](docs/Nodes.md#the-balance-node).
 
 **Link.** Classic CAN at 1Mbit/s; a UART at 1Mbaud inside a servo node.
-Protocol version 4.61. The IOmcu transmits only when asked. A request whose
+Protocol version 4.62. The IOmcu transmits only when asked. A request whose
 answer is lost is sent once more after 50ms. [Reference](docs/Link.md).
 
 **Safety.** The panel's control task drives GPIO28 (`PANEL_HEARTBEAT_PIN`)

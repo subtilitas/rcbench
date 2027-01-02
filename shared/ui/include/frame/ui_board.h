@@ -99,10 +99,10 @@ bool ui_board_apply_pins(ui_board_changed_fn changed);
  *
  * SET_RBMOD_REV says which version the kept numbers are of.  Where @p rev
  * differs, SET_SERVO_TARGET at 1 to 4, every SENSORS WATCHES row at PORT 1 to
- * PORT 4 and SET_RX_PORT move (rbmod_order_port()), the key takes @p rev and
+ * PORT 4, SET_RX_PORT and SET_BTEL_PORT move (rbmod_order_port()), the key takes @p rev and
  * a save is asked for; the numbers of a store or file of the order before
- * link 4.48 move first (SET_RBMOD_PORTS), and SET_RX_PORT, which is younger
- * than that order, then stays.  With @p rev 0, or off the carrier, the
+ * link 4.48 move first (SET_RBMOD_PORTS), and the two ports named last,
+ * which are younger than that order, then stay.  With @p rev 0, or off the carrier, the
  * version is the key's.  Nothing moves while SET_SERVO_TARGET is held, by a
  * session or by a run it is lent to: the next frame asks again.
  *

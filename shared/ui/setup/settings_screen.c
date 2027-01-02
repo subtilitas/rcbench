@@ -203,7 +203,48 @@ int stg_list_x(void)
 
 gfx_rect_t settings_screen_entry_rect(int entry)
 {
-    return gfx_rect_make(HUB_M, LIST_Y + entry * ENTRY_PITCH, ENTRY_W, ENTRY_H);
+    const int pane = stg_pane(s.cat);
+    const int up = (pane >= 0) ? s.left_scroll[pane] : 0;
+    return gfx_rect_make(HUB_M, LIST_Y + entry * ENTRY_PITCH - up, ENTRY_W,
+                         ENTRY_H);
+}
+
+int stg_left_max(int pane)
+{
+    const int over = (stg_pane_count(pane) - STG_PANE_SHOWN) * ENTRY_PITCH;
+    return over > 0 ? over : 0;
+}
+
+/**
+ * @brief Scrolls a pane's left list, kept within its ends.
+ * @param pane The pane.
+ * @param to   The scroll, px.
+ */
+static void left_scroll_to(int pane, int to)
+{
+    const int max = stg_left_max(pane);
+    to = to < 0 ? 0 : to > max ? max : to;
+    if (to != s.left_scroll[pane]) {
+        s.left_scroll[pane] = to;
+        settings_screen_invalidate();
+    }
+}
+
+/**
+ * @brief Scrolls a pane's left list until its selected entry shows whole.
+ * @param pane The pane; -1 for none does nothing.
+ */
+static void left_show_selected(int pane)
+{
+    if (pane < 0) {
+        return;
+    }
+    const int top = stg_pane_selected(pane) * ENTRY_PITCH;
+    if (top < s.left_scroll[pane]) {
+        left_scroll_to(pane, top);
+    } else if (top + ENTRY_PITCH > s.left_scroll[pane] + ENTRIES_H) {
+        left_scroll_to(pane, top + ENTRY_PITCH - ENTRIES_H);
+    }
 }
 
 gfx_rect_t stg_tile_rect(int i)
@@ -484,7 +525,7 @@ static void open_entry(int entry);
 static int entry_at(int x, int y)
 {
     const int pane = stg_pane(s.cat);
-    if (!s.sl.open || pane < 0) {
+    if (!s.sl.open || pane < 0 || y < LIST_Y || y >= LIST_Y + ENTRIES_H) {
         return -1;
     }
     for (int e = 0; e < stg_pane_count(pane); ++e) {
@@ -534,13 +575,17 @@ static int host_press(int x, int y, bool jump, int *index)
     const int entry = jump ? -1 : entry_at(x, y);
     if (entry >= 0) {
         *index = entry;
+        s.left_drag = false;
+        s.left_y = y;
         return HIT_ENTRY;
     }
     return 0;
 }
 
 /**
- * @brief A MOVE: an entry's press ends where the contact slides off it.
+ * @brief A MOVE: an entry's press ends where the contact slides off it; on
+ *        a left list longer than its pane a drag scrolls it instead, and the
+ *        release then selects nothing.
  * @param kind what the press began on, HIT_*
  * @param index its tile or entry
  * @param x the contact's column, body pixels
@@ -549,7 +594,22 @@ static int host_press(int x, int y, bool jump, int *index)
  */
 static bool host_still(int kind, int index, int x, int y)
 {
-    return kind != HIT_ENTRY || still_on_entry(index, x, y);
+    const int pane = stg_pane(s.cat);
+    if (kind != HIT_ENTRY) {
+        return true;
+    }
+    if (pane >= 0 && stg_left_max(pane) > 0) {
+        const int moved = y - s.sl.press_y;
+        if (moved > DRAG_SLOP || moved < -DRAG_SLOP) {
+            s.left_drag = true;
+        }
+        if (s.left_drag) {
+            left_scroll_to(pane, s.left_scroll[pane] - (y - s.left_y));
+            s.left_y = y;
+            return true;
+        }
+    }
+    return still_on_entry(index, x, y);
 }
 
 /**
@@ -564,7 +624,8 @@ static void host_release(int kind, int index, int x, int y)
     if (kind == HIT_TILE && !s.sl.open
         && gfx_rect_contains(stg_tile_rect(index), x, y)) {
         open_tile(index);
-    } else if (kind == HIT_ENTRY && still_on_entry(index, x, y)) {
+    } else if (kind == HIT_ENTRY && !s.left_drag
+               && still_on_entry(index, x, y)) {
         open_entry(index);
     }
 }
@@ -732,6 +793,7 @@ static void open_list(setting_cat_t cat)
                           ? s.entry_scroll[pane][stg_pane_selected(pane)] : 0;
     }
     s.sl.open = true;
+    left_show_selected(stg_pane(cat));
     stg_clamp_scroll();
     settings_screen_invalidate();
 }
@@ -758,6 +820,7 @@ static void open_entry(int entry)
     }
     s.entry_scroll[pane][stg_pane_selected(pane)] = s.sl.scroll;
     stg_pane_select(pane, entry);
+    left_show_selected(pane);
     s.sl.scroll = s.entry_scroll[pane][stg_pane_selected(pane)];
     stg_clamp_scroll();
     settings_screen_invalidate();

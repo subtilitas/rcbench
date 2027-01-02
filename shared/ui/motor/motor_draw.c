@@ -14,6 +14,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "bus_sensor_pane.h"
 #include "esc_stick_panel.h"
 #include "mbal_guide.h"
 #include "motor_screen.h"
@@ -306,6 +307,32 @@ static void draw_esc_says(gfx_canvas_t *c)
 }
 
 /**
+ * @brief The telemetry sensor of SETUP > SENSORS > BUS SENSOR, right of the
+ *        ESC's rows: its voltage and current, `--` for an unknown one.  A
+ *        second reading, never the pack's.  Nothing while the sensor is OFF.
+ * @param c the canvas
+ */
+static void draw_bus_sensor(gfx_canvas_t *c)
+{
+    const bustel_feed_t *f = bus_sensor_pane_view();
+
+    if (f->state == (uint8_t)BUSTEL_OFF) {
+        return;
+    }
+    char v[16], a[16], line[40];
+    ui_fmt(v, sizeof(v), f->volt_ok ? f->volts : NAN, 2);
+    ui_fmt(a, sizeof(a), f->curr_ok ? f->amps : NAN, 2);
+    ui_rule(c, PLOT_X, ESC_RULE_Y, PLOT_W, ui_theme_color(UI_C_EDGE));
+    for (int i = 0; i < 2; ++i) {
+        snprintf(line, sizeof(line), i == 0 ? "%s %sV" : "%s%sA",
+                 i == 0 ? TR(BTEL_ENTRY) : "", i == 0 ? v : a);
+        gfx_text_in(c, gfx_rect_make(PLOT_X, ESC_ROW_Y(i), PLOT_W, 20),
+                    line, MO_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
+                    GFX_ALIGN_RIGHT);
+    }
+}
+
+/**
  * @brief Draws the readings table: a row per channel with its present value
  *        and its extreme.
  * @param c the canvas
@@ -369,6 +396,7 @@ static void draw_table(gfx_canvas_t *c)
     if (sensed) {
         draw_esc_says(c);
     }
+    draw_bus_sensor(c);
 }
 
 /**

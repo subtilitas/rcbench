@@ -23,6 +23,7 @@
 #include "log_cols.h"
 #include "log_event.h"
 #include "log_info.h"
+#include "log_bus.h"
 #include "log_node.h"
 #include "sense_link.h"
 #include "supply.h"
@@ -50,9 +51,9 @@ typedef struct {
 } log_sink_t;
 
 /** @brief The longest bench row, terminator included: 256 bytes of figures,
- *         256 for the servo node's 28 columns (log_node.h), an `event` cell
+ *         32 for the telemetry sensor (log_bus.h), 256 for the servo node's 28 columns (log_node.h), an `event` cell
  *         (LOG_EVENT_MAX) and the first row's `info` cell (LOG_INFO_MAX). */
-#define LOG_WRITER_LINE_MAX (512u + LOG_EVENT_MAX + LOG_INFO_MAX)
+#define LOG_WRITER_LINE_MAX (544u + LOG_EVENT_MAX + LOG_INFO_MAX)
 /** @brief The longest supply row, terminator included: 256 bytes of
  *         figures, the `event` and the `info` cell.  A supply file has no
  *         node columns. */
@@ -81,6 +82,9 @@ typedef struct {
     uint16_t   node_ports;
     /** @brief The node window the next row carries (log_writer_set_node()). */
     log_node_t node;
+    /** @brief The telemetry sensor's columns and the next row's values
+     *         (log_writer_set_bus()). */
+    log_bus_t  bus;
     /**
      * @brief A bench row as it is built: up to 27 cells, here rather than on the
      *        stack of the task that writes the card.
@@ -186,6 +190,17 @@ void log_writer_set_node_ports(log_writer_t *w, uint16_t ports);
  * @param row The window, or NULL (or row->have false) for none.
  */
 void log_writer_set_node(log_writer_t *w, const log_node_t *row);
+
+/**
+ * @brief The telemetry sensor of the next bench row (log_bus.h).  Before the
+ *        header its `cols` says whether the file has the four columns; after
+ *        it `cols` is ignored.  No call writes none.
+ *
+ * @param w   The writer; NULL does nothing.
+ * @param row The sensor; NULL for no columns, and empty cells on a file
+ *            that has them.
+ */
+void log_writer_set_bus(log_writer_t *w, const log_bus_t *row);
 
 /**
  * @brief The run's description (log_info.h), written into the file's last

@@ -570,8 +570,10 @@ Dial](#wireless-the-imu-and-the-dial)), in a split view of the same kind.
 ![SENSORS, two parts fitted](img/setup-sensors.png)
 
 The left list has room from body y 8 to 440, 4px above the strip, for 9
-entries of 220 x 48px at a 48px pitch. SENSORS fills all 9, top to bottom
-SENSOR BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP and SCANNER. An entry takes touches over its 48px and
+entries of 220 x 48px at a 48px pitch. SENSORS has 10, top to bottom
+SENSOR BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP, SCANNER and
+BUS SENSOR. A drag on the list scrolls it, and a bar right of it shows the
+position. An entry takes touches over its 48px and
 draws its card 1px in from its top and bottom, 2px between two cards. An
 entry shows its name in the 12 x 24px face and its state under it in the
 8 x 16px face. The selected entry has the lit fill and the accent
@@ -588,12 +590,14 @@ of the 10 x 20px face.
 | AS5600 | `ON`, `NOT ACCEPTED BY THE IOMCU` | 2 |
 | PHASE TAP | `ON`, `NOT ACCEPTED BY THE IOMCU` | 7 |
 | SCANNER | a state of the table in [SENSORS: the QR scanner](#sensors-the-qr-scanner) | 12; 2 while off |
+| BUS SENSOR | the reading, or a state of the table in [SENSORS: the bus sensor](#sensors-the-bus-sensor) | 10; 11 on a board that switches the 5V of its programming ports |
 
 - An entry with an enable row shows that row alone and reads `OFF` while it is
   off. ON adds the entry's other rows under it.
 - A press arms an entry and its release selects it, within 8px of the press,
-  on the entry. A contact that slides further selects nothing and scrolls
-  nothing. Nothing presses under the keypad.
+  on the entry. A contact that slides further selects nothing. Up or down it
+  scrolls the left list, where that has more entries than room, and never the
+  rows. Nothing presses under the keypad.
 - Each entry retains its scroll position across visits to other entries,
   tiles and categories. On reopening, the position is limited to the range
   of its displayed rows.
@@ -1113,6 +1117,53 @@ BACK returns to SENSORS on SCANNER.
 
 An id is typed without a scanner with TYPE ID in the SERVO ID row on SERVO;
 Active servo's list offers NONE alone.
+
+### SENSORS: the bus sensor
+
+![BUS SENSOR with a reading of 23.28V and 36.00A](img/setup-bus-sensor.png)
+
+BUS SENSOR reads the current and voltage sensor of a model over its FrSky
+S.Port wire on a programming port. First time:
+[Measure with a sensor from a model](FirstBusSensor.md). The values are for the
+eye and the log. None of them feeds a limit, an ARM or an error. They show here,
+on MOTOR & ESC's [TABLE](Screens-bench.md#table-and-what-the-esc-says) and in
+the [run file](Screens-bench.md#bus-sensor-columns-in-a-run-file).
+
+| Row | Kind | Content |
+| --- | --- | --- |
+| Bus sensor | setting, ON or OFF, default OFF | OFF: the port is given back, nothing is sent |
+| Port | choice list of 4 | the programming port. Another port clears the sensor chosen |
+| Port 5V | 2s hold for on, press for off | the 5V of all programming ports, for a sensor without a supply of its own. Only on a board that switches it. Leaving SETUP does not switch it off while Bus sensor is ON; the band shows it on every screen. Bus sensor OFF switches it off if this row switched it on |
+| Search | key | asks all 28 IDs once, 336ms. Without a sensor chosen it runs by itself; the only sensor found is taken |
+| Sensor | choice list of those found, 8 at most | the number of the sensor, 1 to 28 |
+| Reading | text | voltage and current; `--` for a value that is unknown |
+| Power | text | their product |
+| New value every | text | mean and longest time between two readings of the last 5s |
+| Speed | text | `FAST ENOUGH`: no interval over 70ms in 50 or more. `MEASURE ONLY`: one was longer. `COUNTING`: fewer than 50 yet |
+| Age | text | of the older of the two values. Over 300ms the value is unknown |
+| Bus | text | `S.PORT` |
+
+| State | Ink | Meaning |
+| --- | --- | --- |
+| a reading | green | at least one value is 300ms old or younger |
+| `ASKING`, `SEARCHING` | dim | the sensor or every ID is asked |
+| `CHOOSE THE PORT` | amber | no port is chosen |
+| `2 FOUND: CHOOSE ONE` | amber | tap Sensor |
+| `NO SENSOR FOUND` | amber | no ID answered: check the plug, the supply and the bus the sensor is set to |
+| `NO ANSWER` | amber | the sensor chosen gave no value for 300ms |
+| `STOPPED` | amber | a stop is in force; the sensor is asked again when it is lifted |
+| `NO ROOM BESIDE OUTPUTS` | amber | the outputs use the IOmcu's PIO (programmable input/output) room; tried again every 1s. No output is taken away |
+| `PORTS IN USE` | amber | a programmer, RECEIVER or an update holds a port |
+| `IOMCU TOO OLD: UPDATE` | amber | link protocol under 4.62 |
+
+![BUS SENSOR, the rows scrolled to the end](img/setup-bus-sensor-more.png)
+
+![BUS SENSOR, two sensors found and none chosen](img/setup-bus-sensor-choose.png)
+
+![BUS SENSOR without an answer, Port 5V off](img/setup-bus-sensor-5v.png)
+
+The pages and the timing on the wire: [Telemetry sensor on a programming
+port](LinkTelemetry.md).
 
 ### The Bluetooth IMU
 

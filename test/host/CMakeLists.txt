@@ -112,6 +112,8 @@ add_subdirectory("${PROTOCOLS}/sbus"     sbus)
 add_subdirectory("${PROTOCOLS}/sumd"     sumd)
 add_subdirectory("${PROTOCOLS}/crsf"     crsf)
 add_subdirectory("${PROTOCOLS}/exbus"    exbus)
+add_subdirectory("${PROTOCOLS}/sport"    sport)
+add_subdirectory("${PROTOCOLS}/btline"   btline)
 add_subdirectory("${PROTOCOLS}/rxuart"   rxuart)
 add_subdirectory("${PROTOCOLS}/dshot"    dshot)
 add_subdirectory("${PROTOCOLS}/ppm"      ppm)
@@ -202,6 +204,8 @@ set(UNDER_TEST
     rcbench_sumd
     rcbench_crsf
     rcbench_exbus
+    rcbench_sport
+    rcbench_btline
     rcbench_rxuart
     rcbench_dshot
     rcbench_ppm
@@ -358,8 +362,15 @@ foreach(suite
     board_fix_rsn
     board_fix_rsn9
     boot_diag
+    btl_form
+    btl_line
+    btl_pio
+    bus_sensor_pane
     busfault_reconnect
     busfault_screen
+    bustel_link
+    bustel_port
+    bustel_read
     can_selftest
     can_timing
     can_txq
@@ -680,6 +691,7 @@ foreach(suite
     link_uart_retry
     link_update
     link_watchdog
+    log_bus
     log_cadence
     log_cols
     log_csv
@@ -1159,6 +1171,7 @@ foreach(suite
     shot_file
     shot_popup
     slider_fingers
+    sport
     sprog
     sprog_draw
     sprog_page
@@ -2430,6 +2443,9 @@ target_compile_definitions(test_servo_test_replay PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 target_compile_definitions(test_servo_test_win PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
+# And the made telemetry wire test_sport reads.
+target_compile_definitions(test_sport PRIVATE
+    "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 # test_logview_time draws two of those recordings in LOGS' graph.
 target_compile_definitions(test_logview_time PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
@@ -2505,6 +2521,17 @@ target_sources(test_pulse_cap PRIVATE
 target_include_directories(test_pulse_cap PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_pulse"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350")
+
+# The telemetry line's PIO program, the same way, and its RP2350 driver on a
+# fake of the pico-sdk calls it makes.
+target_compile_definitions(test_btl_pio PRIVATE
+    "BTLINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350/btline.pio\""
+    "BTLINE_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/btline_words.txt\"")
+target_sources(test_btl_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350/btl_line.c")
+target_include_directories(test_btl_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_btl"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350")
 
 # The edge program of the PPM bus, the same way.
 target_compile_definitions(test_rxu_ppm_pio PRIVATE

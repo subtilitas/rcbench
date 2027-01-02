@@ -14,6 +14,7 @@
 #include "settings_rows_int.h"
 
 #include "about_screen.h"
+#include "bus_sensor_pane.h"
 #include "fmt_screen.h"
 #include "sbk_screen.h"
 #include "scanner_pane.h"
@@ -23,15 +24,17 @@
 #include "settings_sensors.h"
 #include "wireless_pane.h"
 
-/** @brief The settings a category holds, at most: SENSORS' 65, the 40 of
- *         the INA3221 parts and 25 others (test_imu_pane holds it). */
-#define MAX_ROWS 65
+/** @brief The settings a category holds, at most: SENSORS' 66, the 40 of
+ *         the INA3221 parts and 26 others (test_imu_pane holds it). */
+#define MAX_ROWS 66
 
 /** @brief The most rows a list has: its settings, its strings and SD
- *         CARD's rows of the settings backup and the format, SCANNER's, and PANEL's About
- *         rcbench and heading. */
+ *         CARD's rows of the settings backup and the format, SCANNER's or
+ *         BUS SENSOR's (the more), and PANEL's About rcbench and heading. */
 #define MAX_ENTRIES (MAX_ROWS + SETTING_TEXT_COUNT + SBK_SETUP_ROWS \
-                     + 1 + SCANNER_ROWS_MAX + 2)
+                     + 1 + BUS_SENSOR_ROWS_MAX + 2)
+_Static_assert(BUS_SENSOR_ROWS_MAX >= SCANNER_ROWS_MAX,
+               "the larger of the two entries' rows");
 
 /** @brief PANEL's settings few benches change, under ADVANCED at the end of
  *         its list, in schema order. */
@@ -135,6 +138,15 @@ static int entries(setting_cat_t cat, settings_row_t *out, int max)
             put_custom(&l, sc[i]);
         }
     }
+    /* SENSORS > BUS SENSOR: its rows after its enable row. */
+    if (cat == SET_CAT_SENSORS
+        && sensors_pane_selected() == SENS_ENTRY_BUSTEL) {
+        const ui_setlist_custom_t *bs[BUS_SENSOR_ROWS_MAX];
+        const int nb = bus_sensor_pane_rows(bs, BUS_SENSOR_ROWS_MAX);
+        for (int i = 0; i < nb && i < BUS_SENSOR_ROWS_MAX; ++i) {
+            put_custom(&l, bs[i]);
+        }
+    }
     setting_text_id_t texts[SETTING_TEXT_COUNT];
     const int nt = settings_texts_in_category(cat, texts, SETTING_TEXT_COUNT);
     for (int i = 0; i < nt && i < SETTING_TEXT_COUNT; ++i) {
@@ -203,5 +215,5 @@ settings_row_t settings_rows_entry(setting_cat_t cat, int index)
     return e[index];
 }
 
-_Static_assert(MAX_ROWS == SET_INA_PARTS + SET_INA_CHANNELS * SET_INA_CH_ROWS + 25,
+_Static_assert(MAX_ROWS == SET_INA_PARTS + SET_INA_CHANNELS * SET_INA_CH_ROWS + 26,
                "SENSORS' rows fit a list");

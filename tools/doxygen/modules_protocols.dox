@@ -24,6 +24,11 @@
  */
 
 /**
+ * @dir protocols/btline
+ * @brief One wire, half duplex: the characters of a telemetry poll out, the wire let go, the answer in.
+ */
+
+/**
  * @dir protocols/crsf
  * @brief Decoder and encoder of CRSF frames: the RC channels frame and the link statistics frame.
  */
@@ -138,6 +143,11 @@
 /**
  * @dir protocols/sbus
  * @brief Decoder and encoder of Futaba S.BUS frames (16 channels in 25 bytes) and an output pin driver for the RP2350.
+ */
+
+/**
+ * @dir protocols/sport
+ * @brief The poll of an S.Port (FrSky Smart Port) sensor and its answer: one value a frame, current and voltage.
  */
 
 /**

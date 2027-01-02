@@ -180,7 +180,7 @@ static bool same_others(const wire_facts_t f[WIRE_COUNT], const by_hand_t *h,
 {
     const uint8_t esc = h->esc_held ? 0xFFu : 0u;
     const uint8_t yge = h->yge_held ? 0xFFu : 0u;
-    const uint8_t rx = b->rx ? 0xFFu : 0u;
+    const uint8_t rx = b->rx || b->bustel ? 0xFFu : 0u;
     const uint8_t update = b->update ? 0xFFu : 0u;
     const uint8_t servo = (uint8_t)(h->kst | h->hitec);
 
@@ -192,13 +192,18 @@ static bool same_others(const wire_facts_t f[WIRE_COUNT], const by_hand_t *h,
                   == (uint8_t)(servo | h->yge | (b->update ? 0x80u : 0u)
                                | (b->attach ? 0x40u : 0u)
                                | (b->bec ? 0x20u : 0u)
-                               | (b->rx ? 0x10u : 0u))
+                               | (rx & 0x10u))
            && wire_others(f, WIRE_YGE, b)
                   == yge_port_others((uint8_t)(servo | rx), esc != 0u,
                                      b->attach, b->update, b->rail)
            && wire_rx_others(f, b)
-                  == rx_port_others(servo, esc != 0u, yge != 0u, b->update,
-                                    b->rail);
+                  == (uint8_t)(rx_port_others(servo, esc != 0u, yge != 0u,
+                                              b->update, b->rail)
+                               | (b->bustel ? RX_PORT_OTHER_ALL : 0u))
+           && wire_bustel_others(f, b)
+                  == (uint8_t)(rx_port_others(servo, esc != 0u, yge != 0u,
+                                              b->update, b->rail)
+                               | (b->rx ? RX_PORT_OTHER_ALL : 0u));
 }
 
 /** @brief The two supplies.  @return true when all agree */
@@ -277,15 +282,16 @@ TEST_CASE(every_rule_reads_as_the_families_named_by_hand)
                 for (unsigned y = 0u; set_yge(y); ++y) {
                     wire_facts_t f[WIRE_COUNT];
                     const by_hand_t h = by_hand();
-                    /* The bench's 96 settings go round over the ports'
+                    /* The bench's 192 settings go round over the ports'
                      * states, one further in every round. */
-                    const unsigned c = (n * 17u + n / 96u) % 96u;
+                    const unsigned c = (n * 17u + n / 192u) % 192u;
                     const wire_bench_t b = {
                         .rx = (c & 1u) != 0u,
                         .update = (c & 2u) != 0u,
                         .attach = (c & 4u) != 0u,
                         .bec = (c & 8u) != 0u,
-                        .rail = k_rail[c / 32u],
+                        .rail = k_rail[c / 32u % 3u],
+                        .bustel = c >= 96u,
                     };
                     read_facts(f);
                     bad += same_reads(f, &h) ? 0u : 1u;

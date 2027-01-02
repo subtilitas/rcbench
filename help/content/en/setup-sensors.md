@@ -218,6 +218,24 @@ SETUP CODE shows the module's "Serial Output" setup code. Hold the scanner 10cm 
 
 ![SETUP CODE](view:setup-scanner-setup-code)
 
+## The bus sensor
+
+![A reading of 23.28V and 36.00A](view:setup-bus-sensor)
+
+BUS SENSOR reads the FrSky S.Port current and voltage sensor of a model on a programming port. The values are for the eye and the log; no limit uses them. They also show on MOTOR & ESC in TABLE.
+
+| Row | What it shows or does |
+|---|---|
+| Bus sensor | ON asks the sensor, OFF frees the port |
+| Port | the programming port the sensor is in |
+| Port 5V | hold 2s for on, press for off; only for a sensor without a supply of its own |
+| Search | asks all 28 IDs once; the only sensor found is taken |
+| Sensor | tap to choose from those found |
+| Reading, Power, Age | `--` is unknown: no answer for 300ms |
+| New value every, Speed | `FAST ENOUGH` has no gap over 70ms; `MEASURE ONLY` is slower |
+
+![Two sensors found: choose one](view:setup-bus-sensor-choose)
+
 ## Related pages
 
 - [Setup](setup.md)

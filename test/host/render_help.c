@@ -54,6 +54,7 @@ static const struct {
     { "help-setup-list", "setup-application" },
     { "help-setup-sensors", "setup-sensors" },
     { "help-setup-scanner", "setup-scanner-ready" },
+    { "help-setup-bus-sensor", "setup-bus-sensor" },
     { "help-setup-wireless-imu", "setup-wireless-imu" },
     { "help-setup-wireless-dial", "setup-wireless-dial" },
     { "help-setup-wireless-pnode", "setup-wireless-pnode" },

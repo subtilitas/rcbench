@@ -59,6 +59,19 @@ history is in git.
   line: beside the PD mini and 4 bidirectional DShot outputs one of the two fits, not both.
 - Documentation and panel help: [Balancing](docs/Balance.md#measuring-with-the-balance-node) says that the bench's rpm comes from the ESC's
   bidirectional DShot telemetry. It is not taken from the phase tap.
+- Telemetry sensors, the base: `protocols/sport` builds the poll of a FrSky S.Port sensor and reads current and pack voltage
+  from its answer. `protocols/btline` sends and receives on one wire of the RP2350 with 12 PIO (programmable input/output)
+  instruction words, 1 state machine and 2 DMA (direct memory access) channels. `tools/bus_capture.py` turns a logic
+  analyser's recording of such a wire into a test file. `tools/pio_budget.py` reserves 20 words for the line.
+- IOmcu, boards 1 and 2, link protocol 4.62: `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll a model's telemetry sensor on
+  a programming port every 12ms and hold its current and voltage with their ages
+  ([Telemetry sensor on a programming port](docs/LinkTelemetry.md)). Bus 0 is FrSky S.Port. A value older than 300ms is
+  unknown, never 0. STOP, a lost heartbeat and a silent link end the polling in the same pass. ARM stays possible, no value
+  feeds a limit, and the other programmers and RECEIVER keep the port to themselves as before.
+- SETUP > SENSORS > BUS SENSOR reads the current and voltage of such a sensor: port, the port's 5V by a 2s hold, a search of
+  the 28 IDs, the reading with its age and how often a new one comes. MOTOR & ESC's TABLE shows it as a second reading, and
+  SERVO and MOTOR files carry it in four columns. The list on the left of SENSORS scrolls
+  ([First time](docs/FirstBusSensor.md)).
 
 ## 0.24.2-rc4 - 2027-01-02
 

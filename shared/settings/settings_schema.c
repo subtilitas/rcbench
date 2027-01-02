@@ -693,6 +693,20 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "scan_mode", "",
         SET_CAT_SENSORS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(scan_mode) },
     /*
+     * A model's telemetry sensor on a programming port (bustel_link.h,
+     * docs/LinkTelemetry.md).  ON polls it.  The port and the ID are chosen
+     * from the lists of SETUP > SENSORS > BUS SENSOR.
+     */
+    [SET_BTEL_EN] = {
+        "btel_en", "",
+        SET_CAT_SENSORS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    [SET_BTEL_PORT] = {
+        "btel_port", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 4, 1, 4, NULL, 0 },
+    [SET_BTEL_ID] = {
+        "btel_id", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 28, 1, 0, NULL, 0 },
+    /*
      * The angle node (ang_node.h, docs/Nodes.md): ON starts Bluetooth LE
      * and connects the bound node, SET_TEXT_ANODE_ADDR.
      */

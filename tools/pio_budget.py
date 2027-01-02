@@ -37,11 +37,13 @@ The boards:
   chained DMA channels) or raw mode (la_raw4 or la_raw8, 1 DMA channel).
   Each mix in the table names the document or code that promises or
   refuses it.
-- every board: the rpm input (protocols/pulse_in, 10 words, 1 state
-  machine, 1 DMA channel) and the bus telemetry line, a planned program of
-  20 words that no .pio file holds yet, each alone and both in the order
-  given beside the outputs.  No firmware binds either one.  The rows of
-  boards 3 and 4 say what the chip has room for.
+- boards 1 and 2: the rpm input (protocols/pulse_in, 10 words, 1 state
+  machine, 1 DMA channel), which no firmware binds yet, and the bus
+  telemetry line (protocols/btline, 1 state machine, 2 DMA channels), each
+  alone and both in the order given beside the outputs.  The telemetry
+  line's program has 12 words; the table reserves 20, the most that fit
+  beside the PD mini and 4 bidirectional DShot outputs.  Rows of boards 3
+  and 4 say what the chip has room for.
 - board 3, the servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
@@ -618,7 +620,8 @@ class Board:
         gpio: The lowest and highest GPIO a PIO program of it touches.
         boot: Uses loaded before any mix, in order.
         mixes: The table.
-        planned: Programs not in a .pio file yet: name to (words, ref).
+        planned: Programs with reserved words: name, words, ref.  A program
+            not in a .pio file yet, or one that may grow up to them.
         sweep: True to run every slot order with every session.
     """
 
@@ -670,8 +673,8 @@ def board_programs(board: Board,
                    progs: dict[str, Program]) -> dict[str, Program]:
     """The programs a board can load: the files' and its planned ones.
 
-    A planned program that a .pio file defines by the same name is taken
-    from the file.
+    A planned program that a .pio file defines by the same name keeps the
+    larger of the two lengths: the plan reserves the room.
 
     Args:
         board: The board.
@@ -682,7 +685,7 @@ def board_programs(board: Board,
     """
     out = dict(progs)
     for name, words, ref in board.planned:
-        if name not in out:
+        if name not in out or out[name].length < words:
             out[name] = Program(name, words, -1, 0, words - 1,
                                 "planned, " + ref)
     return out
@@ -755,7 +758,7 @@ PULSE = Use("rpm input", (("sm", "pulse_cap"),), 1,
 #: The bus telemetry line: one half-duplex program with transmit and receive
 #: DMA.  Its 20 words are a reservation (BTLINE_PLANNED).
 BTLINE = Use("telemetry line", (("sm", "btline"),), 2,
-             "planned: no driver in the tree")
+             "protocols/btline/rp2350/btl_line.c")
 #: The most words the telemetry line may take: with 21 the PD mini UART and 4
 #: bidirectional DShot outputs leave it no block.
 BTLINE_PLANNED = (("btline", 20, "the bus telemetry line's most words"),)
@@ -859,6 +862,8 @@ def _rpm_mixes() -> tuple[Mix, ...]:
             f"{s.label}", _x(SERVO, 4) + (PD_UART, TAP, PULSE, s),
             s is not HITEC_PRE, _RPM) for s in BENCH_SESSIONS]
     rows += [
+        Mix("S.BUS slot, PD mini UART, phase tap, telemetry line",
+            (SBUS, PD_UART, TAP, BTLINE), True, _RPM),
         Mix("4 bidirectional DShot slots, PD mini UART, receiver line",
             _x(BIDIR, 4) + (PD_UART, RX), True, _RPM),
         Mix("4 bidirectional DShot slots, PD mini UART, rpm input, "
@@ -894,6 +899,9 @@ BOARD_RP2350_CAN = Board(
     ) + _rpm_mixes() + (
         Mix("6 bidirectional DShot slots, rpm input",
             _x(BIDIR, 6) + (PULSE,), False,
+            _RPM + ": no state machine left"),
+        Mix("6 bidirectional DShot slots, telemetry line",
+            _x(BIDIR, 6) + (BTLINE,), False,
             _RPM + ": no state machine left"),
     ) + LA_IMAGE_MIXES,
     planned=BTLINE_PLANNED)

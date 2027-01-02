@@ -36,6 +36,8 @@ Start at the top. Every page begins with a picture.
 12. [Set up the RCbench](FirstSetup.md): language, brightness and what is where.
 13. [Connect and test a motor](FirstMotor.md): run a motor with its speed controller.
 14. [Balance a propeller](FirstBalance.md): only with the balance node, an add-on.
+15. [Measure with a sensor from a model](FirstBusSensor.md): only with a telemetry
+    sensor.
 
 - **Something does not work?** [Problems and solutions](Problems.md) begins with
   the five problems of a first start.
@@ -118,6 +120,7 @@ way.
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](FirstMotor.md) |
 | Balance a propeller, step by step with pictures | [Balance a propeller](FirstBalance.md) |
+| Read the current sensor of a model, step by step with pictures | [Measure with a sensor from a model](FirstBusSensor.md) |
 | Plug in a receiver and see its channels, step by step with pictures | [Connect and check a receiver](FirstReceiver.md) |
 | Look at a saved measurement and get it onto the computer, step by step with pictures | [Look at saved measurements](FirstLogs.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |
@@ -160,6 +163,7 @@ way.
 | The pages that read and write an ESC's settings over its signal wire | [The ESC settings pages](LinkEsc.md) |
 | The pages that read and write the settings of a YGE ESC | [Programming for YGE ESCs](LinkYge.md) |
 | The pages that carry a receiver's bus | [Receiver bus on a programming port](LinkRx.md) |
+| The pages that read a telemetry sensor | [Telemetry sensor on a programming port](LinkTelemetry.md) |
 | The INA3221 current monitors' map and sample windows | [The INA3221 map and windows](LinkSensors.md) |
 | The IOmcu's command console on its USB serial port, a bench tool | [The bench console](BenchConsole.md) |
 | The IOmcu's logic analyser image and its captures | [The bench logic analyser](LogicAnalyser.md) |

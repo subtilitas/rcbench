@@ -86,6 +86,8 @@ SOURCES = [
     "test/host/render_imu.c",
     # The QR scanner: SETUP > SENSORS > SCANNER handed a view, SETUP CODE.
     "test/host/render_scanner.c",
+    # A telemetry sensor: SETUP > SENSORS > BUS SENSOR and MOTOR & ESC.
+    "test/host/render_bustel.c",
     # IOMCU: the panel's view of the IOmcu handed in.
     "test/host/render_iomcu.c",
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
@@ -1021,6 +1023,19 @@ SCREENS = {
     "printer-printing": ("printer-printing.png", "setup", "dark"),
     "printer-done": ("printer-done.png", "setup", "dark"),
     "printer-error": ("printer-error.png", "setup", "dark"),
+    # SENSORS > BUS SENSOR: a reading, its rows scrolled on, two sensors
+    # found, and no answer with the port's 5V off.
+    "setup-bus-sensor": ("setup-bus-sensor.png", "setup", "dark"),
+    "setup-bus-sensor-more": ("setup-bus-sensor-more.png", "setup", "dark"),
+    "setup-bus-sensor-choose": ("setup-bus-sensor-choose.png", "setup",
+                                "dark"),
+    "setup-bus-sensor-5v": ("setup-bus-sensor-5v.png", "setup", "dark"),
+    # The same on the carrier, for the beginner page.
+    "setup-bus-sensor-5v-rbmod": ("setup-bus-sensor-5v-rbmod.png", "setup",
+                                  "dark"),
+    # MOTOR & ESC's TABLE with the sensor's second reading.
+    "motor-table-bus-sensor": ("motor-table-bus-sensor.png", "motor",
+                               "dark"),
     "setup-scanner-ready": ("setup-scanner-ready.png", "setup", "dark"),
     "setup-scanner-not-connected": ("setup-scanner-not-connected.png",
                                     "setup", "dark"),
@@ -1856,6 +1871,7 @@ FIT_ONLY = {
     "help-setup-list-2": (None, "setup", "dark"),
     "help-setup-sensors": (None, "setup", "dark"),
     "help-setup-scanner": (None, "setup", "dark"),
+    "help-setup-bus-sensor": (None, "setup", "dark"),
     "help-setup-sensors-2": (None, "setup", "dark"),
     "help-setup-wireless-imu": (None, "setup", "dark"),
     "help-setup-wireless-dial": (None, "setup", "dark"),
@@ -2331,6 +2347,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
+                 "setup-bus-sensor-choose",
                  "plane-new-target", "plane-edit-port", "plane-rbmod-port",
                  "plane-rbmod-port-wide",
                  "plane-edit-saved",

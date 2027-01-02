@@ -19987,6 +19987,150 @@ UI_OPTIONS(scan_mode)
 UI_OPTION("SENSING", NULL)
 UI_OPTION("CONTINUOUS", NULL)
 UI_OPTIONS_END(scan_mode)
+/* --- a model's telemetry sensor on a programming port (bus_sensor_pane.c):
+ * SETUP > SENSORS > BUS SENSOR, its states (25 cells of 8 x 16), its rows
+ * (43 cells) and their values (18 cells). ------------------------------- */
+UI_SETTING_LABEL(SET_BTEL_EN,
+    "Bus sensor",
+    "Bus-Sensor")
+UI_SETTING_HELP(SET_BTEL_EN,
+    "Telemetry sensor on a programming port",
+    "Telemetrie-Sensor an einem Programmierport")
+UI_SETTING_LABEL(SET_BTEL_PORT,
+    "Bus sensor port",
+    "Bus-Sensor-Port")
+UI_SETTING_HELP(SET_BTEL_PORT,
+    "The programming port, 0 to 3; 4 for none",
+    "Der Programmierport, 0 bis 3; 4 für keinen")
+UI_SETTING_LABEL(SET_BTEL_ID,
+    "Bus sensor ID",
+    "Bus-Sensor-ID")
+UI_SETTING_HELP(SET_BTEL_ID,
+    "The sensor's number, 1 to 28; 0 for none",
+    "Die Nummer des Sensors, 1 bis 28; 0 für keine")
+UI_TEXT(BTEL_ENTRY, 16,
+    "BUS SENSOR",
+    "BUS-SENSOR")
+UI_TEXT(BTEL_ST_NO_PORT, 25,
+    "CHOOSE THE PORT",
+    "PORT WÄHLEN")
+UI_TEXT(BTEL_ST_NO_LINK, 25,
+    "NO IOMCU ANSWER",
+    "IOMCU ANTWORTET NICHT")
+UI_TEXT(BTEL_ST_TOO_OLD, 25,
+    "IOMCU TOO OLD: UPDATE",
+    "IOMCU ZU ALT: UPDATE")
+UI_TEXT(BTEL_ST_ASKING, 25,
+    "ASKING",
+    "FRAGT AB")
+UI_TEXT(BTEL_ST_SEARCHING, 25,
+    "SEARCHING",
+    "SUCHT")
+UI_TEXT(BTEL_ST_CHOOSE, 25,
+    "%u FOUND: CHOOSE ONE",
+    "%u GEFUNDEN: WÄHLE")
+UI_TEXT(BTEL_ST_NONE, 25,
+    "NO SENSOR FOUND",
+    "KEIN SENSOR GEFUNDEN")
+UI_TEXT(BTEL_ST_NO_ANSWER, 25,
+    "NO ANSWER",
+    "KEINE ANTWORT")
+UI_TEXT(BTEL_ST_STOPPED, 25,
+    "STOPPED",
+    "GESTOPPT")
+UI_TEXT(BTEL_ST_NO_ROOM, 25,
+    "NO ROOM BESIDE OUTPUTS",
+    "KEIN PLATZ NEBEN AUSG.")
+UI_TEXT(BTEL_ST_IN_USE, 25,
+    "PORTS IN USE",
+    "PORTS BELEGT")
+UI_TEXT(BTEL_ST_NO_PIN, 25,
+    "PORT HAS NO PIN",
+    "PORT HAT KEINEN PIN")
+UI_TEXT(BTEL_ROW_PORT, 43,
+    "Port",
+    "Port")
+UI_TEXT(BTEL_ROW_PORT_HELP, 43,
+    "Programming port the sensor plugs into",
+    "Programmierport, an dem der Sensor steckt")
+UI_TEXT(BTEL_ROW_5V, 43,
+    "Port 5V",
+    "Port-5V")
+UI_TEXT(BTEL_ROW_5V_HELP, 43,
+    "Only for a sensor without its own supply",
+    "Nur für Sensoren ohne eigene Versorgung")
+UI_TEXT(BTEL_ROW_5V_ON_HELP, 43,
+    "Tap: off at once",
+    "Tippen: sofort aus")
+UI_TEXT(BTEL_ROW_SEARCH, 43,
+    "Search",
+    "Suchen")
+UI_TEXT(BTEL_ROW_SEARCH_HELP, 43,
+    "Asks all 28 sensor IDs once, 0.4s",
+    "Fragt alle 28 Sensor-IDs einmal ab, 0.4s")
+UI_TEXT(BTEL_V_SEARCH, 18,
+    "SEARCH",
+    "SUCHEN")
+UI_TEXT(BTEL_ROW_ID, 43,
+    "Sensor",
+    "Sensor")
+UI_TEXT(BTEL_ROW_ID_HELP, 43,
+    "One of those Search has found",
+    "Einer von denen, die Suchen gefunden hat")
+UI_TEXT(BTEL_V_NONE, 18,
+    "NONE",
+    "KEINER")
+UI_TEXT(BTEL_ROW_READ, 43,
+    "Reading",
+    "Messwert")
+UI_TEXT(BTEL_ROW_READ_HELP, 43,
+    "As the sensor says it; -- is unknown",
+    "Wie der Sensor ihn nennt; -- ist unbekannt")
+UI_TEXT(BTEL_ROW_POWER, 43,
+    "Power",
+    "Leistung")
+UI_TEXT(BTEL_ROW_POWER_HELP, 43,
+    "Voltage times current",
+    "Spannung mal Strom")
+UI_TEXT(BTEL_ROW_AGE, 43,
+    "Age",
+    "Alter")
+UI_TEXT(BTEL_ROW_AGE_HELP, 43,
+    "Older than 300ms counts as unknown",
+    "Älter als 300ms gilt als unbekannt")
+UI_TEXT(BTEL_ROW_IV, 43,
+    "New value every",
+    "Neuer Wert alle")
+UI_TEXT(BTEL_ROW_IV_HELP, 43,
+    "Mean and longest of the last 5s",
+    "Mittel und längster Abstand der letzten 5s")
+UI_TEXT(BTEL_V_IV, 18,
+    "%ums, MAX %ums",
+    "%ums, MAX %ums")
+UI_TEXT(BTEL_ROW_GRADE, 43,
+    "Speed",
+    "Tempo")
+UI_TEXT(BTEL_ROW_GRADE_HELP, 43,
+    "Enough: no gap over 70ms in 50 readings",
+    "Genug: 50 Werte, keine Lücke über 70ms")
+UI_TEXT(BTEL_V_FAST, 18,
+    "FAST ENOUGH",
+    "SCHNELL GENUG")
+UI_TEXT(BTEL_V_SLOW, 18,
+    "MEASURE ONLY",
+    "NUR ANZEIGE")
+UI_TEXT(BTEL_V_COUNTING, 18,
+    "COUNTING",
+    "ZÄHLT")
+UI_TEXT(BTEL_ROW_BUS, 43,
+    "Bus",
+    "Bus")
+UI_TEXT(BTEL_ROW_BUS_HELP, 43,
+    "FrSky S.Port: set the sensor to FrSky",
+    "FrSky S.Port: Sensor auf FrSky stellen")
+UI_TEXT(HG_SET_ENTRY_BUSTEL, 0,
+    "A model's telemetry sensor on a programming port: current and voltage to watch and log. A tap shows its rows on the right.",
+    "Ein Telemetrie-Sensor am Programmierport: Strom und Spannung zum Ansehen und Loggen. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(BNODE_ENTRY, 16,
     "BALANCE NODE",
     "AUSWUCHTMODUL")

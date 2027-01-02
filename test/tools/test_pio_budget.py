@@ -120,7 +120,8 @@ def test_the_held_programs_have_the_fixture_lengths():
     progs = pb.load_programs(REPO)
     for name in ("kst_line", "hitec_line", "ew_line", "tone_cap",
                  "pass_mirror", "pass_capture", "la_edge", "la_raw4",
-                 "la_raw8", "rxu_rx8", "rxu_rx9", "rxu_ppm", "pulse_cap"):
+                 "la_raw8", "rxu_rx8", "rxu_rx9", "rxu_ppm", "pulse_cap",
+                 "btline"):
         words = (REPO / "test/host/fixtures" / f"{name}_words.txt")
         lines = [w for w in words.read_text().split() if w.strip()]
         assert progs[name].length == len(lines), name
@@ -411,12 +412,26 @@ def test_board_4_boot_leaves_pio0_two_machines(progs):
         pb.BOARD_RSN, progs), ZERO).allowed
 
 
-def test_a_planned_program_in_a_file_is_taken_from_the_file(progs):
-    """A .pio that defines a planned program replaces its planned words."""
+def test_a_planned_program_in_a_file_keeps_its_reserved_words(progs):
+    """A .pio shorter than its plan holds the room, a longer one its own."""
     brd = dataclasses.replace(pb.BOARD_RSN, planned=(
-        ("pass_capture", 6, "test"), ("not_written", 3, "test")))
-    assert pb.board_programs(brd, progs)["pass_capture"].length == 5
-    assert pb.board_programs(brd, progs)["not_written"].length == 3
+        ("pass_capture", 6, "test"), ("pass_mirror", 0, "test"),
+        ("not_written", 3, "test")))
+    got = pb.board_programs(brd, progs)
+    assert got["pass_capture"].length == 6
+    assert got["pass_mirror"].length == 1
+    assert got["not_written"].length == 3
+
+
+def test_the_telemetry_line_has_20_words_beside_four_bidirectional(progs):
+    """20 words fit beside the PD mini and 4 bidirectional outputs, 21 not."""
+    for brd in (pb.BOARD_RP2350_CAN, pb.BOARD_RBMOD):
+        bp = pb.board_programs(brd, progs)
+        assert progs["btline"].length <= bp["btline"].length == 20
+        uses = (pb.BIDIR,) * 4 + (pb.PD_UART, pb.BTLINE)
+        assert pb.run(brd, uses, bp).fits
+        longer = dict(bp, btline=pb.Program("btline", 21, -1, 0, 20, "test"))
+        assert pb.run(brd, uses, longer).refused == ["telemetry line"]
 
 
 def test_a_table_that_allows_what_does_not_fit_fails(progs, capsys,

@@ -66,6 +66,7 @@
 #include "panel_poll.h"
 #include "panel_ports.h"
 #include "panel_render.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_samples.h"
 #include "panel_sbus.h"
@@ -365,6 +366,7 @@ void panel_frame_loop(void)
 #undef PROG_UI
 /// @endcond
         rx_ui_service();
+        bustel_ui_service();
         motor_log_ui_service();
 
         /* The slider follows the bench: a disarm returns the command to

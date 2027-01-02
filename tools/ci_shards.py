@@ -72,7 +72,8 @@ PIN_DRIVER = "/rp2350/"
 NO_COMPILE_COMMAND = frozenset(f"test/host/{name}.c" for name in (
     "render_screen", "render_files", "render_hitec", "render_esc_wire",
     "render_yge", "render_help", "render_shot", "render_rudder",
-    "render_imu", "render_scanner", "render_about", "render_printer",
+    "render_imu", "render_scanner", "render_bustel", "render_about",
+    "render_printer",
     "render_dial", "render_node", "render_bnode", "render_upd_wiz",
     "render_outputs", "render_servo_label", "render_iomcu", "bench_frame",
     "test_plane_store_fat", "test_storage_mkfs_fat"))

@@ -281,6 +281,10 @@ typedef enum {
     /* --- the QR scanner (SETUP > SENSORS > SCANNER, panel_scan.h) ------- */
     SET_SCANNER_ENABLE,       /**< a scanner is on header P3 */
     SET_SCANNER_MODE,         /**< when it reads */
+    /* --- the telemetry sensor (SETUP > SENSORS > BUS SENSOR) ------------ */
+    SET_BTEL_EN,              /**< a programming port polls one */
+    SET_BTEL_PORT,            /**< the port, 0 to 3; 4 none chosen */
+    SET_BTEL_ID,              /**< the sensor's ID, 1 to 28; 0 none chosen */
     /* --- the angle node (SETUP > WIRELESS > ANGLE NODE, ang_node.h) ---- */
     SET_ANODE_EN,             /**< the panel connects to the bound angle
                                    node */

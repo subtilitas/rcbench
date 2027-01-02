@@ -25,7 +25,7 @@ OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
        "first_servo_pictures", "menu_pictures", "start_pictures",
        "supply_setup_pictures", "menu_first_pictures",
        "menu_plan_pictures", "servo_pages_pictures", "flow_pictures",
-       "first_linkage_pictures")
+       "first_linkage_pictures", "bus_sensor_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")

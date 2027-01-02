@@ -110,7 +110,9 @@ verbindest du einmal. Danach findet die RCbench es von selbst:
 ### Sensoren mit Kabel: SENSORS
 
 Mit dem Carrier ist die Strommessung der Servos schon eingestellt. Du brauchst die
-Kachel erst, wenn du selbst einen Sensor anlötest:
+Kachel, wenn du den Stromsensor eines RC-Modells ansteckst:
+[Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md). Oder wenn du selbst
+einen Sensor anlötest:
 [SENSORS](Screens-setup-de.md#sensors-die-geteilte-ansicht).
 
 ### Wie herum gehört der Stecker: LAYOUT

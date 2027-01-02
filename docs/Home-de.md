@@ -42,6 +42,8 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
     Motorregler laufen lassen.
 14. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
     Zusatzgerät.
+15. [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md): nur mit einem
+    Telemetriesensor.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
@@ -124,6 +126,7 @@ Konfigurator.
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
 | Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
+| Den Stromsensor eines RC-Modells auslesen, Schritt für Schritt mit Bildern | [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md) |
 | Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
 | Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
@@ -166,6 +169,7 @@ Konfigurator.
 | Pages zum Auslesen und Schreiben von ESC-Einstellungen über die Signalleitung | [Die Pages für ESC-Einstellungen](LinkEsc-de.md) |
 | Pages zum Auslesen und Schreiben der Einstellungen eines YGE-ESC | [Programmierung für YGE-ESCs](LinkYge-de.md) |
 | Pages, die den Bus eines Empfängers übertragen | [Empfängerbus an einem Programmierport](LinkRx-de.md) |
+| Pages, die einen Telemetriesensor lesen | [Telemetriesensor an einem Programmierport](LinkTelemetry-de.md) |
 | Die Map der INA3221-Strommonitore und ihre Abtastfenster | [Die INA3221-Map und ihre Fenster](LinkSensors-de.md) |
 | Die Befehlskonsole des IOmcu an seinem seriellen USB-Anschluss (Universal Serial Bus), ein Werkzeug für den Prüfstand | [Die Prüfstandskonsole](BenchConsole-de.md) |
 | Das Logic-Analyser-Image des IOmcu und seine Aufzeichnungen | [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md) |

@@ -174,7 +174,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.61. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.62. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -262,6 +262,7 @@ jede Minor, die eine Page, eine Operation oder eine Regel bringt; die Liste daru
 | 4.59 | RX_CTL nimmt Bit 8 von `BUS` mit SUMD und CRSF; RX_FRAME (0x4E) und RX_FRAW (0x4F); `LINK_CAP_RX_FRAMES` (Bit 13) auf Board 1 und 2 | er weist das Bit mit der Ablehnung `BUS` und die Pages mit BAD_PAGE ab |
 | 4.60 | RX_PASS dekodiert CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge | er weist `ENABLE` 1 darauf mit BAD_VALUE ab; das Panel fragt nicht |
 | 4.61 | Der IOmcu des rbmod-Carriers (Board 2) bedient BOARD (0x50), die Version des Carriers, die den GPIO jedes Programmierports bestimmt | ein IOmcu vor 4.61 und jedes andere Board weisen die Page mit BAD_PAGE ab; das Panel nimmt einen Carrier von 4.48 bis 4.60 als V2 |
+| 4.62 | BUSTEL_CTL (0x4C) und BUSTEL_DATA (0x4D): ein Telemetriesensor an einem Programmierport; `LINK_CAP_BUSTEL` (Bit 12) auf Board 1 und 2 | ein IOmcu vor 4.62 und Board 3 und 4 weisen beide mit BAD_PAGE ab; das Panel fragt nicht |
 
 #### Einzelheiten je Minor
 
@@ -454,6 +455,10 @@ jede Minor, die eine Page, eine Operation oder eine Regel bringt; die Liste daru
   des Carriers, die den GPIO jedes Programmierports bestimmt. Ein IOmcu vor 4.61 und jedes
   andere Board lehnen die Page mit BAD_PAGE ab; das Panel fragt sie nicht und nimmt einen
   Carrier von 4.48 bis 4.60 als V2.
+- Ab 4.62 fragen BUSTEL_CTL (0x4C) und BUSTEL_DATA (0x4D) einen Telemetriesensor eines
+  Modells an einem Programmierport ab und halten seinen Strom und seine Spannung
+  ([Telemetriesensor an einem Programmierport](LinkTelemetry-de.md)). Der IOmcu der Boards 1
+  und 2 meldet `LINK_CAP_BUSTEL` (Bit 12).
 
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt keine Page, die es nicht kennt.
 
@@ -1399,6 +1404,12 @@ blockiert und was er der Bench überlässt, die Stopps, die Blöcke empfangener
 Bytes und ihre Bestätigung, die Zuordnung der Kanäle eines Bus-Empfängers auf
 die PWM-Ausgänge und die Register.
 
+### Telemetriesensor an einem Programmierport
+
+BUSTEL_CTL (0x4C) und BUSTEL_DATA (0x4D) haben [eine eigene
+Seite](LinkTelemetry-de.md): die Kommandos, die Stopps, die Werte mit ihrem Alter
+und die Register.
+
 ### S.BUS-Ausgang
 
 Ab Protokoll 4.52 sendet ein OUTPUTS-Slot mit dem Treiber S.BUS (Nummer 5)
@@ -1679,6 +1690,8 @@ Include-Zeilen, auch die eines Branches, der `link_pages.h` einbindet.
 | 0x49 | `RX_DATA` | lesen | der älteste noch nicht bestätigte Block empfangener Bytes, 62 Bytes: Register 0 seine Sequenznummer, 0 wenn keiner wartet, Register 1 bis 31 seine Bytes (seit 4.51) |
 | 0x4A | `SBUS_CTL` | lesen, schreiben | der S.BUS-Ausgang (seit 4.52; Boards 1 und 2): Register 0 `FLAGS` (Bit 0 CH17, Bit 1 CH18, seit 4.56 Bit 2 bis 3 die Skala, geschrieben), 1 `FRAMES` und 2 `NOT_SENT` (gelesen, modulo 65536), 3 `SERVO` (der Kanal, den Sweep und Hold ansteuern, geschrieben) ([S.BUS-Ausgang](#sbus-ausgang)) |
 | 0x4B | `RX_PASS` | lesen, schreiben | die Kanäle eines Bus-Empfängers auf den PWM-Ausgängen, auf dem IOmcu decodiert (seit 4.55; Boards 1 und 2): Zustand, Flags, Bus, Zähler, `ENABLE` (Bit 0 EIN, Bit 1 bis 2 die S.BUS-Skala seit 4.56), und die `MAP` der Bank-Kanäle 1 bis 16 ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)) |
+| 0x4C | `BUSTEL_CTL` | lesen, schreiben | ein Telemetriesensor an einem Programmierport (seit 4.62; Boards 1 und 2): Zustand, Port, Bus, Sensor-ID, die gefundenen IDs, Zähler und die Kommandos OPEN, CLOSE, SEARCH, STOP und RESUME ([Telemetriesensor an einem Programmierport](LinkTelemetry-de.md)) |
+| 0x4D | `BUSTEL_DATA` | lesen | sein neuester Strom und seine neueste Spannung mit ihrem Alter und der Abstand zwischen Messungen (seit 4.62) |
 | 0x4E | `RX_FRAME` | lesen | der neueste Frame einer SUMD- oder CRSF-Leitung, auf dem IOmcu decodiert (seit 4.59; Boards 1 und 2): 32 Register, Frame-Zähler, Flags, Bus und Kanalzahl, Länge, Alter, Fehlerzähler, der Funkbericht, die Kanäle 1 bis 16 in us und die Bytes 64 bis 71; ein Lesen ab Register 0 hält den Frame für beide Pages fest ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)) |
 | 0x4F | `RX_FRAW` | lesen | die Bytes 0 bis 63 des Frames, den `RX_FRAME` festhält, Low-Byte zuerst: 32 Register (seit 4.59) |
 | 0x50 | BOARD | lesen, schreiben | nur Board 2 (seit 4.61): Register 0 `REV`, die Version des rbmod-Carriers, 1 V1 oder 2 V2. Im Flash gespeichert; 2 ohne gespeicherten Wert ([BOARD](#board)) |
@@ -1745,7 +1758,7 @@ Capabilities-Bitmap: Bit 0 ESC-Ansteuerung, Bit 1 ESC-Telemetrie, Bit 2
 Servo-PWM, Bit 3 Servo-Strommessung, Bit 4 Akkumessung, Bit 5 Empfängerbus,
 Bit 6 Vibrationssensor und Indeximpuls, Bit 7 Zellenmonitor, Bit 8
 Programmierung, Bit 9 Programmierung für YGE-ESCs (seit 4.42), Bit 11 der S.BUS-Ausgang
-(seit 4.52), Bit 13 auf dem IOmcu decodierte Empfänger-Frames (seit 4.59). Das
+(seit 4.52), Bit 12 ein Telemetriesensor an einem Programmierport (seit 4.62), Bit 13 auf dem IOmcu decodierte Empfänger-Frames (seit 4.59). Das
 Panel leitet daraus die Markierungen im Menü ab. Bits 3
 und 4 beschreiben die konfigurierte Messung: Bit 3 den INA3221, Bit 4 den
 INA228, unabhängig davon, ob die konfigurierten Bauteile antworten (seit

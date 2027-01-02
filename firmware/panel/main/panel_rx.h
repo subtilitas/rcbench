@@ -23,6 +23,15 @@
  */
 bool control_clear_failsafe(link_msg_t *reply);
 
+/**
+ * @brief One exchange of a page's module, as rx_link_xchg_fn.  Control task.
+ * @param ctx  Unused.
+ * @param x    The exchange.
+ * @param regs Receives a read's registers.
+ * @return RX_LINK_ACK, a NACK's reason, or RX_LINK_NO_ANSWER.
+ */
+int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs);
+
 /** @brief Starts the receiver module; control task, once. */
 void rx_init(void);
 

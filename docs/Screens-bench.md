@@ -603,6 +603,14 @@ After it, `event` says what happened to the run at a row
 on the first row: DUT name on a SERVO file, the run note, the date and the
 firmware ([Logs](#logs)).
 
+While Bus sensor is ON ([SENSORS: the bus
+sensor](Screens-setup.md#sensors-the-bus-sensor)), TABLE shows that sensor's
+voltage and current as a second reading, `BUS SENSOR 23.28V`, right of the
+ESC's rows. An unknown value reads `--`. The channels, the totals and the
+limits keep their own source.
+
+![TABLE with the reading of a bus sensor](img/motor-table-bus-sensor.png)
+
 #### Servo node columns in a run file
 
 A SERVO or MOTOR file whose run has a servo node target carries the
@@ -647,9 +655,27 @@ above.
 - `voltage`, `current`, `power`, `charge`, `energy`, `pulse` and `angle` of
   a SERVO file keep their meaning above: the panel's own meters and command.
 - The fullest file, a SERVO run with 3 INA3221 groups and all 9 node ports,
-  has 55 columns and a header of at most 983 bytes. LOGS reads up to 64
+  has 55 columns and a header of at most 983 bytes, with the bus sensor's
+  four 59 and 1074. LOGS reads up to 64
   columns. Firmware 0.24.0 reads 32 at most and refuses a file with the
   node columns of 2 or more ports: 33 columns and more.
+
+#### Bus sensor columns in a run file
+
+A SERVO or MOTOR file has four columns of the telemetry sensor before
+`source`, after the servo node's, when Bus sensor was ON at the run's first row
+([SENSORS: the bus sensor](Screens-setup.md#sensors-the-bus-sensor)).
+
+| Column | Unit | Content |
+| --- | --- | --- |
+| `bus sensor voltage (V)` | V, to 0.01 | as the sensor says it |
+| `bus sensor current (A)` | A, to 0.01 | as the sensor says it |
+| `bus sensor age (ms)` | ms | the age of the older of the two at the sample |
+| `bus sensor interval (ms)` | ms | the mean time between two readings over the last 5s |
+
+A cell is empty while its value is unknown: no answer for 300ms, or a stop. It
+is never a 0 in place of an unknown value. A sensor slower than the row, one
+every 50ms, repeats its reading on the rows between.
 
 #### Events in a run file
 

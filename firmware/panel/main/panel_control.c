@@ -42,6 +42,7 @@
 #include "panel_log_run.h"
 #include "panel_pair.h"
 #include "panel_poll.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_sbus.h"
 #include "panel_services.h"
@@ -542,6 +543,7 @@ void control_task(void *arg)
 #undef PROG_PASS
 /// @endcond
         rx_pass(out_link);
+        bustel_pass(out_link);
         (void)outputs_keepalive(&s_out, PANEL_CH_THROTTLE, now_ms());
         servo_link_service(out_link);
 

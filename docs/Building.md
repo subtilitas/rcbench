@@ -58,6 +58,8 @@ rcbench/
     sumd/                 SUMD (Graupner HoTT) decoder and encoder; no pin driver
     crsf/                 CRSF (Crossfire) decoder and encoder: RC channels and link statistics; no pin driver
     exbus/                JETI EX Bus packet decoder and encoder, read only; no pin driver
+    sport/                S.Port (FrSky): the poll of a sensor, its answer, current and voltage; no pin driver
+    btline/               telemetry line: one wire, half duplex, five line formats · rp2350: btline.pio · btl_line
     rxuart/               receiver line: line formats, DMA ring reader, PPM edge reader, bursts, block queue · rp2350: rxu_line.pio · rxu_line
     openyge/              OpenYGE framing, CRC, status and parameter cache; no pin driver
     pdmini/               PD mini driver · PIO UART
@@ -234,7 +236,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
 | `sense` · `pdmini` · `phase_tap` · `kst` · `hitec` · `dshot` · `passthru` | yes | yes | yes |
-| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` | yes | yes | yes |
+| `escwire` · `openyge` · `la` · `rxuart` · `sbus` · `ppmin` · `sport` · `btline` | yes | yes | yes |
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` · `pulse_in` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
@@ -770,6 +772,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/psram_bss.py` | reads the linker map of a panel build and fails when a line in the entries of a mapping in `firmware/panel/main/psram_bss.lf` is not `<object> (rcbench_extram_bss)`, when an object that the fragment maps to PSRAM (pseudo-static random-access memory) holds no .bss in `.ext_ram.bss` or keeps any .bss in internal RAM; prints the bytes moved; `--list N` also lists every object with more than N bytes of .bss in internal RAM; takes the build directory, default `firmware/panel/build` |
 | `tools/check_sizes.py` | counts the code lines of every file git tracks (a code line is not blank and not comment-only: comments and Doxygen blocks in C, C++, headers, TypeScript and JavaScript, and `#` comments and docstrings in Python, are left out; other file kinds count their non-blank lines) and holds the files over 1,000 code lines to `tools/check_sizes.txt`, which gives each one's reason to stay whole and, for some, a code-line count with a tolerance; `--check` fails on a file over 1,000 code lines that the list does not name, a listed file at or under 1,000 code lines, a count outside its tolerance and an exclusion that covers nothing; a file whose head names the `tools/gen_*.py` that generates it, when CI runs that generator with `--check`, is not listed |
 | `tools/sense_trace.py` | reads a captured console of an IOmcu built with `-DSENSE_TRACE=ON`: reads each line against the line format and each trace of INA3221 CH1's 1ms samples against its end line, writes one CSV (comma-separated values) file per trace, and replays every move through `shared/servo/servo_move.c` with the filter at 1, 4 and 8 samples and the band at 0.02, 0.05 and 0.10A; `--servo-csv` adds the arrival less the AS5600's travel time, `--loaded-channel` names the output channels with a servo connected and leaves the commands of the others out ([First run](FirstRun.md#89-ch1s-1ms-samples-on-the-console)) |
+| `tools/bus_capture.py` | turns a logic analyser's CSV (comma-separated values) export of a telemetry wire into a test file under `test/host/fixtures/`: one line a character with its start in us, its value and a mark for a wrong parity or stop bit; `--bus` names the line format (`sport`, `hott`, `jeti`, `exbus`, `sbus2`), `--sensor` ends the file's name, `--column` picks the channel; it prints the longest gap inside a burst and the shortest between two |
 | `tools/pinmap_check.py` | checks the IO board's draft pin map, `hardware/docs/ioboard-pinmap-draft.json`, against the pin functions in the pico-sdk's `io_bank0.h`; needs a pico-sdk checkout |
 | `tools/gen_board_drawing.py`, `tools/gen_esc_profiles.py` | generate the checked-in board drawings and ESC profile tables from their JSON sources (the board drawing from the configurator's `configurator/drawings/panel.json`); `--check` fails if the committed tables differ |
 | `tools/check_prose.py` | holds the Markdown pages to the writing rules, each a rule name in the output (`dash`, `marketing`, `narrator-en`, `history-en`, `exclamation`, `emoji`, `stale-esp32s3`, `stale-simulation`, `stale-coprocessor`, `stale-usable` and the German `narrator-de`, `history-de` and `thousands-de`); reads the READMEs, `STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md` and the pages under `docs/`, `help/content/`, `testbench/` and `hardware/`; each exception is an entry of `tools/check_prose_allow.txt` with its reason; `--check` fails on a hit and on an entry that matches nothing; `--long` also lists sentences of more than 40 words |

@@ -84,9 +84,10 @@ _Static_assert(STRIP_Y == UI_FOOTER_Y && STRIP_H == UI_FOOTER_H,
 #define LIST_Y UI_SL_LIST_Y
 
 /**
- * @brief The split panes' left list, SENSORS' and WIRELESS': up to 9
- *        entries of 220 x 48px at a 48px pitch, from the list's top to 4px
- *        above the strip, 432px.  Each entry takes
+ * @brief The split panes' left list, SENSORS' and WIRELESS': entries of
+ *        220 x 48px at a 48px pitch, 9 of them from the list's top to 4px
+ *        above the strip, 432px; a longer list scrolls by a drag and shows
+ *        a bar right of it.  Each entry takes
  *        touches over its 48px and draws its card 1px in from its top and
  *        bottom, 2px between two cards.  The name in the body face at 3px,
  *        the state in the 8 x 16 face at 28px: 25 cells end short of the
@@ -118,7 +119,11 @@ enum {
 #define STG_PANE_SENSORS  0 /**< SET_CAT_SENSORS */
 #define STG_PANE_WIRELESS 1 /**< SET_CAT_WIRELESS */
 /** @brief The most entries a pane's left list has. */
-#define STG_PANE_ENTRIES 9
+#define STG_PANE_ENTRIES 10
+/** @brief The entries that show at once. */
+#define STG_PANE_SHOWN 9
+/** @brief The left list's height, px. */
+#define ENTRIES_H (STG_PANE_SHOWN * ENTRY_PITCH)
 /** @} */
 _Static_assert(SENS_ENTRY_COUNT <= STG_PANE_ENTRIES
                && WL_ENTRY_COUNT <= STG_PANE_ENTRIES,
@@ -183,7 +188,7 @@ _Static_assert(SETTINGS_HUB_SLOTS == HUB_COLS * HUB_ROWS,
                "the hub's slots are its grid");
 _Static_assert(HUB_M + HUB_ROWS * (HUB_TH + HUB_M) <= STRIP_Y,
                "the grid ends above the strip");
-_Static_assert(LIST_Y + STG_PANE_ENTRIES * ENTRY_PITCH <= STRIP_Y - 4,
+_Static_assert(LIST_Y + ENTRIES_H <= STRIP_Y - 4,
                "a split pane's left list ends 4px above the strip");
 _Static_assert(ENTRY_STATE_DY + 16 <= ENTRY_H - ENTRY_INSET,
                "an entry's state ends inside its card");
@@ -206,6 +211,9 @@ typedef struct {
     setting_cat_t cat;                  /**< the category the list shows */
     /** @brief The scroll each split pane's entry had when last left, px */
     int      entry_scroll[STG_PANES][STG_PANE_ENTRIES];
+    int      left_scroll[STG_PANES];    /**< each left list's own scroll, px */
+    bool     left_drag;      /**< the press on an entry scrolls the left list */
+    int      left_y;         /**< the contact's y at the last scroll, px */
     bool     opened;   /**< another screen opened the list: no tiles above it */
     bool     resume;   /**< the next entry keeps the list as it was left
                             (settings_screen_resume()) */
@@ -291,6 +299,12 @@ void stg_pane_reset(int pane, int entry);
 
 /* --- settings_screen.c: the geometry and the rows settings_draw.c reads -- */
 
+/**
+ * @brief How far a pane's left list scrolls.
+ * @param pane The pane.
+ * @return The largest scroll, px; 0 for a list that fits.
+ */
+int stg_left_max(int pane);
 /**
  * @brief Returns the rectangle of hub tile @p i.
  * @param i tile index, 0 to TILE_COUNT - 1
