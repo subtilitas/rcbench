@@ -305,6 +305,7 @@ TEST_CASE(a_list_of_more_than_two_panes_ends_on_its_rare_rows)
     } k_want[] = {
         { SET_CAT_APP, 0, 11, 4, TX_SET_HD_ADVANCED },
         { SET_CAT_WIRELESS, WL_ENTRY_IMU, 13, 7, TX_SET_HD_ADVANCED },
+        { SET_CAT_WIRELESS, WL_ENTRY_PNODE, 11, 3, TX_SET_HD_ADVANCED },
         { SET_CAT_WIRELESS, WL_ENTRY_ANG, 14, 3, TX_SET_HD_ADVANCED },
     };
     fresh_hub();

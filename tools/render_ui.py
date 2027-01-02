@@ -1394,10 +1394,17 @@ SCREENS = {
     # SOURCE NODE, one node found and bound, named XT90 MAIN, its cell at
     # 3.92V, its INA228 found at 0x40 on NODE SHUNT 500uΩ, its address AUTO.
     "setup-wireless-pnode": ("setup-wireless-pnode.png", "setup", "dark"),
-    # The same, the list dragged to its end: NODE INA228, INA228 ADDRESS and
-    # NODE SHUNT.
+    # The same, the list dragged up by a pane: NODE INA228, INA228 ADDRESS,
+    # BOARD on XT90 and NODE SHUNT.
     "setup-wireless-pnode-shunt": ("setup-wireless-pnode-shunt.png", "setup",
                                    "dark"),
+    # The same, BOARD tapped: its choices MATEK, XT90 and OWN VALUES.
+    "setup-wireless-pnode-board": ("setup-wireless-pnode-board.png", "setup",
+                                   "dark"),
+    # The list at its end: VOLTAGE FACTOR, CURRENT DIRECTION and NODE RANGE
+    # under ADVANCED.
+    "setup-wireless-pnode-adv": ("setup-wireless-pnode-adv.png", "setup",
+                                 "dark"),
     # The same, NODE NAME tapped: the name keyboard on XT90 MAIN.
     "setup-wireless-pnode-name": ("setup-wireless-pnode-name.png", "setup",
                                   "dark"),

@@ -70,6 +70,36 @@ UI_NODE_TEXT(NS_TX_ADDR,
 UI_NODE_TEXT(NS_TX_SHUNT,
     "SHUNT",
     "SHUNT")
+/* The INA228's board: writes SHUNT, VOLTAGE FACTOR and CURRENT DIRECTION, and
+ * is read back from them.  MATEK and XT90 are the boards' names. */
+UI_NODE_TEXT(NS_TX_BOARD,
+    "BOARD",
+    "PLATINE")
+UI_NODE_TEXT(NS_TX_B_MATEK,
+    "MATEK",
+    NULL)
+UI_NODE_TEXT(NS_TX_B_XT90,
+    "XT90",
+    NULL)
+/* Values that are no board's */
+UI_NODE_TEXT(NS_TX_B_OWN,
+    "OWN VALUES",
+    "EIGENE WERTE")
+UI_NODE_TEXT(NS_TX_FACTOR,
+    "VOLTAGE FACTOR",
+    "SPANNUNGSFAKTOR")
+UI_NODE_TEXT(NS_TX_FACTOR_RANGE,
+    "1.000-10.000",
+    "1.000-10.000")
+UI_NODE_TEXT(NS_TX_DIR,
+    "CURRENT DIRECTION",
+    "STROMRICHTUNG")
+UI_NODE_TEXT(NS_TX_NORMAL,
+    "NORMAL",
+    NULL)
+UI_NODE_TEXT(NS_TX_REVERSED,
+    "REVERSED",
+    "UMGEKEHRT")
 UI_NODE_TEXT(NS_TX_BACK,
     "BACK",
     "ZURÜCK")
@@ -121,6 +151,9 @@ UI_NODE_TEXT(NS_TX_PAGE2,
 UI_NODE_TEXT(NS_TX_PAGE3,
     "PAGE 3",
     "SEITE 3")
+UI_NODE_TEXT(NS_TX_PAGE4,
+    "PAGE 4",
+    "SEITE 4")
 UI_NODE_TEXT(NS_TX_SCREEN,
     "SCREEN",
     "ANZEIGE")
@@ -186,14 +219,17 @@ UI_NODE_TEXT(NS_TX_RUN_RESET,
 UI_NODE_TEXT(NS_TX_NO_SENSOR,
     "NO SENSOR",
     "KEIN SENSOR")
-/* The same place, 18 characters: the shunt or the INA228's address setting
- * cannot be read, no value shows until it is set in SETUP */
+/* The same place, 18 characters: the shunt, the INA228's address setting or
+ * the voltage factor cannot be read, no value shows until it is set in SETUP */
 UI_NODE_TEXT(NS_TX_NO_SHUNT,
     "SHUNT NOT READABLE",
     "SHUNT NICHT LESBAR")
 UI_NODE_TEXT(NS_TX_NO_ADDR,
     "ADDRESS UNREADABLE",
     "ADRESSE UNLESBAR")
+UI_NODE_TEXT(NS_TX_NO_FACTOR,
+    "FACTOR UNREADABLE",
+    "FAKTOR UNLESBAR")
 /* The graph screen's LIGHT chip, 3 modes */
 UI_NODE_TEXT(NS_TX_CHIP_POWER,
     "LIGHT:PWR",

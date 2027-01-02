@@ -412,7 +412,11 @@ int wireless_pane_rows(int entry, wl_row_t *out, int max)
             n = add_custom(out, max, n, &wireless_pane_pnode_bat_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_i228_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_addr_row);
+            n = add_custom(out, max, n, &wireless_pane_pnode_board_row);
             n = add_id(out, max, n, SET_PNODE_UOHM);
+            n = add_custom(out, max, n, &settings_head_advanced);
+            n = add_custom(out, max, n, &wireless_pane_pnode_factor_row);
+            n = add_custom(out, max, n, &wireless_pane_pnode_dir_row);
             n = add_custom(out, max, n, &wireless_pane_pnode_range_row);
         }
     } else if (entry == WL_ENTRY_BAL) {

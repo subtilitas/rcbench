@@ -211,6 +211,16 @@ extern const ui_setlist_custom_t wireless_pane_pnode_role_row;
  *         writes the next while SAFE. */
 extern const ui_setlist_custom_t wireless_pane_pnode_addr_row;
 
+/** @brief BOARD: the INA228 board whose shunt, voltage factor and current
+ *         direction stand (ina228_board.h); a pick writes the three, NODE
+ *         SHUNT among them, while SAFE. */
+extern const ui_setlist_custom_t wireless_pane_pnode_board_row;
+/** @brief VOLTAGE FACTOR on the node, 1.000 to 10.000; a tap opens the
+ *         keypad while SAFE. */
+extern const ui_setlist_custom_t wireless_pane_pnode_factor_row;
+/** @brief CURRENT DIRECTION on the node: NORMAL or REVERSED. */
+extern const ui_setlist_custom_t wireless_pane_pnode_dir_row;
+
 /** @brief NODE RANGE: AUTO, FINE or COARSE on the node (rcnode_adcrange_for());
  *         each step writes the next while SAFE. */
 extern const ui_setlist_custom_t wireless_pane_pnode_range_row;

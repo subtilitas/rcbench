@@ -373,6 +373,195 @@ TEST_CASE(a_lost_shunt_hides_no_address_and_a_step_goes_on_from_it)
     CHECK(strncmp(val, "0x45, 200", 9) == 0);
 }
 
+/* ------------------------- BOARD, VOLTAGE FACTOR, CURRENT DIRECTION */
+
+/** @brief A linked node with the MATEK's values. */
+static pnode_view_t boarded(void)
+{
+    pnode_view_t v = linked("N", 0x45u);
+    v.shunt_uohm = 200u;
+    v.front_known = true;
+    v.factor = 1000u;
+    return v;
+}
+
+/** @brief A row's value. */
+static const char *value_of(const ui_setlist_custom_t *row)
+{
+    static char t[32];
+    row->value_text(t, sizeof t);
+    return t;
+}
+
+#define BOARD (&wireless_pane_pnode_board_row)
+#define FACTOR (&wireless_pane_pnode_factor_row)
+#define DIR (&wireless_pane_pnode_dir_row)
+
+/* One pick: NODE SHUNT, the factor and the direction, a save asked, and the
+ * row on XT90 from the pick to the node's echo and after it. */
+TEST_CASE(xt90_picked_once_sets_all_three_values)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    wireless_pane_set_pnode(NULL);
+    settings_set(SET_PNODE_UOHM, 200.0f);
+    pnode_view_t v = boarded();
+    wireless_pane_set_pnode(&v);
+    CHECK_STR_EQ(value_of(BOARD), "MATEK");
+    CHECK_STR_EQ(value_of(FACTOR), "1.000");
+    CHECK_STR_EQ(value_of(DIR), TR(I228_DIR_NORMAL));
+    CHECK_EQ(BOARD->choices(), 3);
+    CHECK_EQ(BOARD->chosen(), 0);
+    CHECK_STR_EQ(BOARD->choice(1), "XT90");
+    settings_cancel_save();
+    BOARD->pick(1);
+    CHECK_EQ(settings_get_int(SET_PNODE_UOHM), 500);
+    CHECK(settings_save_asked());
+    pnode_cmd_t c;
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_EQ(c.kind, PNODE_CMD_FRONT);
+    CHECK_EQ(c.num, 4030u);
+    CHECK_EQ(c.arg, 1u);
+    CHECK(!wireless_pane_take_pnode(&c));
+    CHECK_STR_EQ(value_of(BOARD), "XT90");
+    CHECK_STR_EQ(value_of(FACTOR), "4.030");
+    CHECK_STR_EQ(value_of(DIR), TR(I228_DIR_REV));
+    v.factor = 4030u;                       /* one half echoed */
+    v.reversed = true;
+    wireless_pane_set_pnode(&v);
+    CHECK_STR_EQ(value_of(BOARD), "XT90");
+    v.shunt_uohm = 500u;
+    wireless_pane_set_pnode(&v);
+    CHECK_STR_EQ(value_of(BOARD), "XT90");
+    /* A change on the node's own SETUP shows from here on. */
+    v.reversed = false;
+    wireless_pane_set_pnode(&v);
+    CHECK_STR_EQ(value_of(BOARD), TR(I228_BOARD_OWN));
+    CHECK_STR_EQ(value_of(DIR), TR(I228_DIR_NORMAL));
+}
+
+/* OWN VALUES writes nothing; the direction and the factor go out one at a
+ * time with the other one kept, also before the echo. */
+TEST_CASE(own_values_change_one_at_a_time_and_own_itself_writes_nothing)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    wireless_pane_set_pnode(NULL);
+    settings_set(SET_PNODE_UOHM, 200.0f);
+    pnode_view_t v = boarded();
+    wireless_pane_set_pnode(&v);
+    BOARD->pick(2);
+    pnode_cmd_t c;
+    CHECK(!wireless_pane_take_pnode(&c));
+    CHECK_STR_EQ(value_of(BOARD), "MATEK");
+    CHECK_EQ(DIR->choices(), 2);
+    CHECK_EQ(DIR->chosen(), 0);
+    CHECK_STR_EQ(DIR->choice(1), TR(I228_DIR_REV));
+    DIR->pick(1);
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_EQ(c.num, 1000u);
+    CHECK_EQ(c.arg, 1u);
+    CHECK_STR_EQ(value_of(BOARD), TR(I228_BOARD_OWN));
+    /* The keypad: 4.03 typed and OK. */
+    open_category(SET_CAT_WIRELESS);
+    FACTOR->tap();
+    const ui_keypad_t *k = settings_screen_keypad();
+    CHECK(k->open);
+    CHECK_EQ(settings_screen_keypad_setting(), -1);
+    CHECK_EQ(k->decimals, 3);
+    CHECK_NEAR(k->min, 1.0, 1e-6);
+    CHECK_NEAR(k->max, 10.0, 1e-6);
+    static const ui_key_t k_type[] = { UI_KEY_4, UI_KEY_DOT, UI_KEY_0,
+                                       UI_KEY_3, UI_KEY_OK };
+    for (size_t i = 0u; i < sizeof k_type / sizeof k_type[0]; ++i) {
+        const gfx_rect_t r = ui_keypad_key_rect(k, k_type[i]);
+        tap(r.x + r.w / 2, r.y + r.h / 2 + UI_BAND_H);
+    }
+    CHECK(!k->open);
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_EQ(c.kind, PNODE_CMD_FRONT);
+    CHECK_EQ(c.num, 4030u);
+    CHECK_EQ(c.arg, 1u);                    /* the direction asked before */
+    CHECK_EQ(settings_get_int(SET_PNODE_UOHM), 200);
+    /* A refusal ends the wait: the node's own values again. */
+    v.cfg_refused = 1u;
+    wireless_pane_set_pnode(&v);
+    CHECK_STR_EQ(value_of(BOARD), "MATEK");
+    CHECK_STR_EQ(value_of(FACTOR), "1.000");
+}
+
+/* What the rows say and what a tap does without the node's values: not
+ * linked, asked and not answered, a node built before them, one that cannot
+ * read its own, and ARMED. */
+TEST_CASE(the_board_rows_name_what_is_missing_and_write_nothing)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    wireless_pane_set_pnode(NULL);
+    pnode_cmd_t c;
+    static const ui_setlist_custom_t *const k_rows[3] = { BOARD, FACTOR, DIR };
+    pnode_view_t none;
+    memset(&none, 0, sizeof none);
+    pnode_view_t info = none;               /* INFO alone: before CONFIG */
+    info.have_info = true;
+    pnode_view_t wait = boarded();
+    wait.front_known = false;
+    pnode_view_t old = wait;
+    old.front_old = true;
+    pnode_view_t bad = boarded();
+    bad.factor = RCNODE_FACTOR_NONE;
+    const struct { const pnode_view_t *v; const char *val; const char *band; }
+    k[] = {
+        { &none, TR(PNODE_BAT_UNKNOWN), TR(PNODE_CFG_UNLINKED) },
+        { &info, TR(PNODE_FRONT_OLD), TR(PNODE_FRONT_NONE) },
+        { &wait, TR(PNODE_FRONT_WAIT), TR(PNODE_FRONT_ASKED) },
+        { &old, TR(PNODE_FRONT_OLD), TR(PNODE_FRONT_NONE) },
+    };
+    for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        wireless_pane_set_pnode(k[i].v);
+        for (size_t j = 0u; j < 3u; ++j) {
+            CHECK_STR_EQ(value_of(k_rows[j]), k[i].val);
+            CHECK(k_rows[j]->choices == NULL || k_rows[j]->choices() == 0);
+            ui_router_set_alert("");
+            k_rows[j]->tap();
+            CHECK_STR_EQ(ui_router_alert(), k[i].band);
+        }
+        CHECK(!wireless_pane_take_pnode(&c));
+    }
+    wireless_pane_set_pnode(&bad);
+    CHECK_STR_EQ(value_of(BOARD), TR(PNODE_I228_UNREAD));
+    CHECK_STR_EQ(value_of(&wireless_pane_pnode_i228_row),
+                 TR(PNODE_I228_NO_FACTOR));
+    CHECK_EQ(BOARD->chosen(), -1);
+    CHECK_EQ(DIR->choices(), 0);            /* no factor to send with it */
+    DIR->tap();
+    CHECK_STR_EQ(ui_router_alert(), TR(PNODE_FRONT_FIRST));
+    CHECK_EQ(BOARD->choices(), 3);          /* a board sets it */
+    BOARD->pick(1);
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_STR_EQ(value_of(BOARD), "XT90");
+    /* A shunt that cannot be read: INFO's 200 is no board's. */
+    wireless_pane_set_pnode(NULL);
+    pnode_view_t ns = boarded();
+    ns.shunt_unread = true;
+    wireless_pane_set_pnode(&ns);
+    CHECK_STR_EQ(value_of(BOARD), TR(PNODE_I228_NO_SHUNT));
+    /* ARMED: the rows lock. */
+    pnode_view_t v = boarded();
+    wireless_pane_set_pnode(&v);
+    set_armed(true);
+    CHECK(BOARD->locked() != NULL);
+    CHECK(FACTOR->locked() != NULL);
+    CHECK_EQ(BOARD->choices(), 0);
+    CHECK_EQ(DIR->choices(), 0);
+    FACTOR->tap();
+    CHECK(!settings_screen_keypad()->open);
+    set_armed(false);
+}
+
 int main(void)
 {
     RUN(the_rows_say_what_the_node_holds);
@@ -387,5 +576,8 @@ int main(void)
     RUN(the_range_row_shows_and_steps_the_nodes_choice);
     RUN(a_setting_the_node_cannot_read_shows_so_and_a_step_gives_auto);
     RUN(a_lost_shunt_hides_no_address_and_a_step_goes_on_from_it);
+    RUN(xt90_picked_once_sets_all_three_values);
+    RUN(own_values_change_one_at_a_time_and_own_itself_writes_nothing);
+    RUN(the_board_rows_name_what_is_missing_and_write_nothing);
     return test_summary("wireless_pnode_cfg");
 }

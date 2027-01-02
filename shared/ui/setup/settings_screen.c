@@ -909,6 +909,13 @@ void settings_screen_type_name(const char *title, const char *text,
     ui_setlist_type_name(&s.sl, title, text, done);
 }
 
+void settings_screen_type_number(const char *title, float value, float min,
+                                 float max, int decimals,
+                                 void (*done)(float v))
+{
+    ui_setlist_type_number(&s.sl, title, "", value, min, max, decimals, done);
+}
+
 int settings_screen_keypad_setting(void)
 {
     return ui_setlist_keypad_setting(&s.sl);

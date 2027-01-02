@@ -11,6 +11,7 @@
 #include <string.h>
 
 _Static_assert(RCNODE_CONFIG_LEN <= BLEU_EVT_DATA, "CONFIG is one event");
+_Static_assert(RCNODE_PWR_FRONT_LEN <= BLEU_EVT_DATA, "so is the front end");
 _Static_assert(RCNODE_CTL_MAX <= BLEU_WRITE_MAX, "NAME is one write");
 
 void ncl_link(ncl_t *n)
@@ -19,7 +20,7 @@ void ncl_link(ncl_t *n)
         return;
     }
     const bool lost = n->name_owed || n->i228_owed || n->range_owed
-                      || n->role_owed || (n->wr && n->wr_set);
+                      || n->front_owed || n->role_owed || (n->wr && n->wr_set);
     const uint32_t refused = n->refused;
     const uint32_t req_no = n->req_no;
     const uint8_t req_why = n->req_why;
@@ -35,10 +36,20 @@ void ncl_link(ncl_t *n)
 
 bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms)
 {
-    if (n == NULL || data == NULL || len == 0u || data[0] != RCNODE_T_CONFIG) {
+    if (n == NULL || data == NULL || len == 0u) {
         return false;
     }
     rcnode_pkt_t p;
+    if (data[0] == RCNODE_T_PWR_FRONT) {
+        if (rcnode_decode(data, len, &p) == RCNODE_OK) {
+            n->front = p.u.front;
+            n->front_st = NCL_HAVE;
+        }
+        return true;
+    }
+    if (data[0] != RCNODE_T_CONFIG) {
+        return false;
+    }
     if (rcnode_decode(data, len, &p) == RCNODE_OK) {
         n->cfg = p.u.config;
         n->kind = rcnode_cfg_kind(&p.u.config);
@@ -49,6 +60,27 @@ bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms)
     return true;
 }
 
+/**
+ * @brief FRONT's read ended: taken, refused by a node built before it, or cut
+ *        by the link's drop.
+ * @param n      The state.
+ * @param b      The central.
+ * @param now_ms The clock, ms.
+ */
+static void front_answer(ncl_t *n, const bleu_t *b, uint32_t now_ms)
+{
+    n->front_rd = false;
+    if (n->front_st != NCL_ASKING) {
+        return;                     /* the packet came before the answer */
+    }
+    if (b->wr == BLEU_WR_OK) {
+        n->front_st = NCL_WAIT;
+        n->front_ms = now_ms;
+    } else if (b->wr_status != BLEU_STATUS_LOST) {
+        n->front_st = NCL_NONE;
+    }
+}
+
 void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
 {
     if (n == NULL || b == NULL) {
@@ -56,7 +88,9 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
     }
     if (n->wr && b->wr != BLEU_WR_BUSY) {
         n->wr = false;
-        if (n->st == NCL_ASKING) {
+        if (n->front_rd) {
+            front_answer(n, b, now_ms);
+        } else if (n->st == NCL_ASKING) {
             if (b->wr == BLEU_WR_OK) {
                 n->st = NCL_WAIT;
                 n->asked_ms = now_ms;
@@ -76,6 +110,9 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
         }
         n->range_wr = false;
         n->wr_set = false;
+    }
+    if (n->front_st == NCL_WAIT && now_ms - n->front_ms >= NCL_WAIT_MS) {
+        n->front_st = n->front_asks < NCL_ASKS ? NCL_UNKNOWN : NCL_NONE;
     }
     if (n->st == NCL_WAIT && now_ms - n->asked_ms >= NCL_WAIT_MS) {
         /* No CONFIG: ask once more, then count the node as one without. */
@@ -118,6 +155,17 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
     if (n->st != NCL_HAVE || armed) {
         return false;
     }
+    if (n->front_st == NCL_UNKNOWN && (n->cfg.flags & RCNODE_CF_SHUNT) != 0u) {
+        w.op = RCNODE_OP_FRONT;      /* factor 0: a read */
+        if (!write(b, &w, now_ms)) {
+            return false;
+        }
+        n->front_st = NCL_ASKING;
+        n->front_rd = true;
+        n->wr = true;
+        ++n->front_asks;
+        return true;
+    }
     if (n->name_owed) {
         w.op = RCNODE_OP_NAME;
         memcpy(w.name, n->name, sizeof(w.name));
@@ -130,6 +178,11 @@ bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms)
         w.op = RCNODE_OP_RANGE;
         w.range = n->range;
         n->range_owed = false;
+    } else if (n->front_owed) {
+        w.op = RCNODE_OP_FRONT;
+        w.factor = n->front_to;
+        w.front_flags = n->front_rev ? RCNODE_FF_REVERSED : 0u;
+        n->front_owed = false;
     } else if (n->role_owed) {
         w.op = RCNODE_OP_ROLE;
         w.role = n->role;
@@ -226,6 +279,32 @@ ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed)
     n->range = choice;
     n->range_owed = true;
     return NCL_REQ_OK;
+}
+
+ncl_req_t ncl_set_front(ncl_t *n, uint16_t factor, bool reversed, bool armed)
+{
+    if (n == NULL) {
+        return NCL_REQ_UNKNOWN;
+    }
+    const ncl_req_t r = may(n, armed);
+    if (r != NCL_REQ_OK) {
+        return answer(n, r);
+    }
+    if (n->front_st != NCL_HAVE) {
+        return answer(n, NCL_REQ_UNKNOWN);
+    }
+    if (!rcnode_factor_ok(factor)) {
+        return answer(n, NCL_REQ_BAD);
+    }
+    n->front_to = factor;
+    n->front_rev = reversed;
+    n->front_owed = true;
+    return NCL_REQ_OK;
+}
+
+ncl_state_t ncl_front_state(const ncl_t *n)
+{
+    return n != NULL ? (ncl_state_t)n->front_st : NCL_UNKNOWN;
 }
 
 ncl_req_t ncl_set_role(ncl_t *n, uint8_t role, uint8_t offered, bool armed)

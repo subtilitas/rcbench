@@ -86,9 +86,10 @@ typedef struct {
     uint32_t i_n;       /**< ...with a current, clipped ends included */
     int64_t  i_sum;     /**< their currents summed, µA */
     uint32_t clip_n;    /**< ...with a clipped sample */
-    bool     unread;    /**< the node cannot read its shunt (CONFIG names 0) or
-                             its INA228's address setting (the windows carry
-                             RCNODE_WF_NO_ADDR), so it sends no reading */
+    bool     unread;    /**< the node cannot read its shunt (CONFIG names 0),
+                             its INA228's address setting or its voltage
+                             factor (the windows carry RCNODE_WF_NO_ADDR or
+                             RCNODE_WF_NO_FRONT), so it sends no reading */
     bool     have_win;  /**< a reading window came */
     uint32_t win_ms;    /**< the last one's arrival */
     bool     last_v;    /**< it carries a voltage */
@@ -124,6 +125,7 @@ typedef struct {
     uint32_t         any_ms;   /**< the last one's arrival */
     bool             no_shunt; /**< the last CONFIG names no shunt */
     bool             no_addr;  /**< the last window carries RCNODE_WF_NO_ADDR */
+    bool             no_front; /**< the last window carries RCNODE_WF_NO_FRONT */
     pnode_reading_t  r;        /**< what the control task takes */
     bool             have_acc; /**< acc holds a packet with both _OK */
     rcnode_pwr_acc_t acc;      /**< the last such packet */

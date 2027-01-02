@@ -217,6 +217,7 @@ set(SRCS
     setup/settings_rows.c
     controls/ui_setlist.c
     controls/ui_setlist_draw.c
+    controls/ui_setlist_help.c
     controls/ui_setlist_hold.c
     controls/ui_setlist_save.c
     controls/ui_footer.c

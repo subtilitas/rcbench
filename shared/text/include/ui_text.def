@@ -11104,8 +11104,8 @@ UI_TEXT(ALERT_ARM_PNODE, 94,
     "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
     "Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.")
 UI_TEXT(ALERT_ARM_PNODE_UNREAD, 94,
-    "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
-    "Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.")
+    "No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.",
+    "Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.")
 UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "Einschalten gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
@@ -19711,6 +19711,28 @@ UI_TEXT(PNODE_I228_NO_ADDR, 18,
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")
+UI_TEXT(PNODE_I228_NO_FACTOR, 18,
+    "FACTOR UNREADABLE",
+    "FAKTOR UNLESBAR")
+/* BOARD, VOLTAGE FACTOR and CURRENT DIRECTION of a power node (their names
+ * and values are I228_BOARD and after): the value until the node named its
+ * own, the value from a node built before them, and the band's answers to a
+ * tap. */
+UI_TEXT(PNODE_FRONT_WAIT, 18,
+    "ASKING NODE",
+    "WIRD GELESEN")
+UI_TEXT(PNODE_FRONT_OLD, 18,
+    "NODE NEEDS UPDATE",
+    "MODUL-UPDATE NÖTIG")
+UI_TEXT(PNODE_FRONT_NONE, 94,
+    "THE NODE KNOWS NO BOARD, ITS VALUES ARE AS MEASURED: UPDATE ITS FIRMWARE",
+    "MODUL KENNT KEINE PLATINE, WERTE OHNE KORREKTUR: FIRMWARE AKTUALISIEREN")
+UI_TEXT(PNODE_FRONT_ASKED, 94,
+    "THE NODE HAS NOT NAMED ITS BOARD VALUES YET: WAIT 2s",
+    "DAS MODUL HAT SEINE PLATINENWERTE NOCH NICHT GEMELDET: WARTE 2s")
+UI_TEXT(PNODE_FRONT_FIRST, 94,
+    "THE NODE CANNOT READ ITS VOLTAGE FACTOR: SET THE BOARD FIRST",
+    "DAS MODUL KANN SEINEN SPANNUNGSFAKTOR NICHT LESEN: STELLE ERST DIE PLATINE EIN")
 /* NODE NAME and INA228 ADDRESS: the node's own settings (node_cfg_link.h),
  * written to the linked node; OLD FIRMWARE for a node built before them.
  * The band's texts: a change asked while ARMED, without a link, from a
@@ -22822,8 +22844,8 @@ UI_DIAL_TEXT(DIAL_N_TILE_SENSOR,
     "SENSOR",
     "SENSOR")
 UI_DIAL_TEXT(DIAL_N_TILE_SENSOR_SUB,
-    "ADDRESS, SHUNT, RANGE",
-    "ADRESSE, SHUNT, BEREICH")
+    "BOARD, ADDRESS, SHUNT",
+    "PLATINE, ADRESSE, SHUNT")
 UI_DIAL_TEXT(DIAL_N_TILE_LIGHT_SUB,
     "LED STRIP",
     "LED-STREIFEN")

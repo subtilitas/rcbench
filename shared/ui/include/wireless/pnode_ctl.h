@@ -63,7 +63,9 @@
  *   INFO names another shunt.  Nothing of this runs while the bench is
  *   ARMED or a switch to ARMED waits.  NAME, INA228 ADDRESS and NODE RANGE
  *   are written on SETUP's request (pnode_ctl_name(), pnode_ctl_i228(),
- *   pnode_ctl_range()).
+ *   pnode_ctl_range()), and so are VOLTAGE FACTOR and CURRENT DIRECTION
+ *   (pnode_ctl_front()), which the node alone keeps and applies: its
+ *   readings are true values and the panel corrects nothing.
  *
  * Every function of one controller is called from one task.  Times are
  * unsigned differences of a free-running 32-bit ms clock.
@@ -325,6 +327,18 @@ ncl_req_t pnode_ctl_i228(pnode_ctl_t *c, uint8_t a, bool armed);
  * @return NCL_REQ_OK, or the refusal (ncl_set_range()).
  */
 ncl_req_t pnode_ctl_range(pnode_ctl_t *c, uint8_t choice, bool armed);
+
+/**
+ * @brief VOLTAGE FACTOR and CURRENT DIRECTION: RCNODE_OP_FRONT to the linked
+ *        node (ncl_set_front()).
+ * @param c        The controller.
+ * @param factor   The factor, 0.001 steps.
+ * @param reversed The direction.
+ * @param armed    The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or the refusal.
+ */
+ncl_req_t pnode_ctl_front(pnode_ctl_t *c, uint16_t factor, bool reversed,
+                          bool armed);
 
 /**
  * @brief What SETUP shows.

@@ -128,9 +128,13 @@ bool ui_focus_add_setlist(ui_focus_list_t *out, ui_setlist_t *sl)
     }
     if (sl->kp.open) {
         const setting_def_t *d = settings_def(sl->kp_id);
+        static const float k_step[4] = { 1.0f, 0.1f, 0.01f, 0.001f };
+        const int dec = sl->kp.decimals;
         out->list = out->list * 31u + MODE_KEYPAD + (uint32_t)sl->kp_id;
         out->keypad = &sl->kp;
-        out->step = (d != NULL) ? d->step : 0.0f;
+        /* A number that is no setting steps its last digit. */
+        out->step = (d != NULL) ? d->step
+                    : (dec >= 0 && dec < 4) ? k_step[dec] : 0.0f;
         out->off_below = (d != NULL) ? d->off_below : 0.0f;
         return true;
     }

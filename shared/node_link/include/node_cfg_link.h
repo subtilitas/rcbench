@@ -1,8 +1,9 @@
 /**
  * @file
  * @brief A node's own settings over the link, on the panel: the ask for
- *        RCNODE_T_CONFIG, the packets taken, the NAME, I228, RANGE and
- *        ROLE writes.
+ *        RCNODE_T_CONFIG, the packets taken, the NAME, I228, RANGE, FRONT
+ *        and ROLE writes, and the ask for a power node's voltage factor and
+ *        current direction (RCNODE_T_PWR_FRONT).
  *        The power node's controller (pnode_ctl.h) and the balance node's
  *        (bal_ctl.h) each run one beside their central.  Pure C, under the
  *        host suite (test_wireless_pnode_cfg).
@@ -29,6 +30,14 @@
  * is counted for the band (dropped).  The three counts last across links.
  * The node answers a change with CONFIG, and a ROLE with a restart about
  * 200ms after its write's answer.
+ *
+ * FRONT, a power node alone (RCNODE_CF_SHUNT): once CONFIG came and while
+ * SAFE, CONTROL gets RCNODE_OP_FRONT as a read, asked and awaited as CONFIG
+ * is.  A node built before it refuses (ATT error 0x13): NCL_NONE, the node
+ * sends uncorrected values, SETUP says it needs the update, and nothing on
+ * the panel corrects them.  A node that takes it answers with
+ * RCNODE_T_PWR_FRONT, then and after each change.  ncl_set_front() writes the
+ * factor and the direction together, only with NCL_HAVE.
  *
  * CONFIG's flag bits 4-7 name the node's image kind (rcnode_cfg_kind(),
  * BLEOTA_KIND_*), which picks the image UPDATES sends it
@@ -101,6 +110,14 @@ typedef struct {
     uint32_t        taken;     /**< CONFIG packets taken on this link */
     uint8_t         asks;      /**< CONFIG asks on this link */
     bool            wr_set;    /**< the write in flight is NAME or I228 */
+    uint8_t         front_st;  /**< ncl_state_t of the factor and direction */
+    uint8_t         front_asks; /**< FRONT reads on this link */
+    bool            front_rd;  /**< the write in flight is FRONT's read */
+    uint32_t        front_ms;  /**< when the read's answer came */
+    rcnode_pwr_front_t front;  /**< the last RCNODE_T_PWR_FRONT */
+    bool            front_owed; /**< FRONT waits */
+    uint16_t        front_to;  /**< its factor, 0.001 steps */
+    bool            front_rev; /**< its direction: reversed */
     uint32_t        req_no;    /**< settings requests refused here */
     uint8_t         req_why;   /**< the last one's ncl_req_t */
     uint32_t        dropped;   /**< settings writes a link's drop ended */
@@ -117,12 +134,13 @@ typedef struct {
 void ncl_link(ncl_t *n);
 
 /**
- * @brief One STREAM notification: a CONFIG is taken, in any state.
+ * @brief One STREAM notification: a CONFIG or an RCNODE_T_PWR_FRONT is
+ *        taken, in any state.
  * @param n      The state.
  * @param data   The bytes.
  * @param len    Their count.
  * @param now_ms The clock, ms.
- * @return true when it was a CONFIG packet (taken, or one that would not
+ * @return true when it was one of the two (taken, or one that would not
  *         decode): not the meter's.
  */
 bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms);
@@ -138,8 +156,8 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms);
 
 /**
  * @brief The write owed, when @p ready and the central can send: the
- *        CONFIG ask once a link, else NAME, else I228, else RANGE, else
- *        ROLE; those never while @p armed.
+ *        CONFIG ask once a link, else FRONT's read, else NAME, else I228,
+ *        else RANGE, else FRONT, else ROLE; those never while @p armed.
  * @param n      The state.
  * @param b      The central.
  * @param ready  INFO taken and no write of the controller's owed first.
@@ -177,6 +195,27 @@ ncl_req_t ncl_set_i228(ncl_t *n, uint8_t a, bool armed);
  * @return NCL_REQ_OK, or the refusal.
  */
 ncl_req_t ncl_set_range(ncl_t *n, uint8_t choice, bool armed);
+
+/**
+ * @brief Ask for a FRONT write: the voltage factor and the current direction
+ *        of the node's INA228 board.  A refusal counts in req_no:
+ *        NCL_REQ_UNKNOWN also for a node built before FRONT.
+ * @param n        The state.
+ * @param factor   The factor, 0.001 steps (rcnode_factor_ok()).
+ * @param reversed The board measures a discharge as a negative current.
+ * @param armed    The bench is ARMED, or a switch to ARMED waits.
+ * @return NCL_REQ_OK, or the refusal.
+ */
+ncl_req_t ncl_set_front(ncl_t *n, uint16_t factor, bool reversed, bool armed);
+
+/**
+ * @brief Where the node's voltage factor and direction stand on this link.
+ * @param n The state.
+ * @return NCL_HAVE once they came; NCL_NONE for a node built before FRONT;
+ *         NCL_UNKNOWN, NCL_ASKING and NCL_WAIT before either, and for NULL
+ *         NCL_UNKNOWN.
+ */
+ncl_state_t ncl_front_state(const ncl_t *n);
 
 /**
  * @brief Ask for a ROLE write: the node keeps @p role and restarts in it.

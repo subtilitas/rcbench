@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ina228_board.h"
+#include "settings.h"
 #include "settings_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -43,6 +45,16 @@ static uint8_t     s_range_asked;
 /** @brief s_range_asked waits for its echo. */
 static bool        s_range_ask;
 
+/** @brief The board values last asked for, until the node echoes them. */
+typedef struct {
+    bool     on;       /**< they wait for their echo */
+    uint16_t factor;   /**< the voltage factor, 0.001 steps */
+    bool     reversed; /**< the direction */
+    uint16_t uohm;     /**< the shunt a board's pick wrote, 0 none */
+} front_ask_t;
+/** @brief The request in flight. */
+static front_ask_t s_front_ask;
+
 bool wireless_pane_take_pnode(pnode_cmd_t *out)
 {
     return wln_take(&s_f, out);
@@ -70,6 +82,8 @@ static bool view_same(const pnode_view_t *a, const pnode_view_t *b)
         && a->i228_set == b->i228_set && a->addr_unread == b->addr_unread
         && a->shunt_unread == b->shunt_unread
         && a->range_known == b->range_known && a->range_set == b->range_set
+        && a->front_known == b->front_known && a->front_old == b->front_old
+        && a->factor == b->factor && a->reversed == b->reversed
         && a->adopt_seq == b->adopt_seq;
 }
 
@@ -100,6 +114,16 @@ void wireless_pane_set_pnode(const pnode_view_t *v)
     if (v == NULL || !next.range_known || next.range_set == s_range_asked
         || next.range_set != s_node.range_set || cfg_no || req_no || dropped) {
         s_range_ask = false;
+    }
+    const bool front_echo = next.factor == s_front_ask.factor
+                            && next.reversed == s_front_ask.reversed
+                            && (s_front_ask.uohm == 0u
+                                || next.shunt_uohm == s_front_ask.uohm
+                                || settings_get_int(SET_PNODE_UOHM)
+                                       != (int)s_front_ask.uohm);
+    if (v == NULL || !next.front_known || front_echo || cfg_no || req_no
+        || dropped || shunt_no) {
+        s_front_ask.on = false;
     }
     const rnode_view_t was = s_node.rv;
     s_node = next;
@@ -229,16 +253,26 @@ const ui_setlist_custom_t wireless_pane_pnode_bat_row = {
 
 /* ------------------------------------------------------------ NODE INA228 */
 
+/** @brief Whether the node names a voltage factor it cannot read.
+ *  @return true while it does. */
+static bool front_unread(void)
+{
+    return s_node.front_known && s_node.factor == RCNODE_FACTOR_NONE;
+}
+
 /** @brief NODE INA228's value: "0x40, 125uΩ 1310A" from INFO, the
  *         address, the shunt and the full scale of INFO's ADCRANGE over it
  *         in whole A rounded down; NOT FOUND when the node names no
  *         address, NOT LINKED before INFO; the address or the shunt named as
- *         not readable, NOT READABLE for both.
+ *         not readable, NOT READABLE for both, and a voltage factor that is
+ *         not before either.
  *  @param out The text. @param n Its size. */
 static void i228_value(char *out, size_t n)
 {
     if (!s_node.have_info) {
         snprintf(out, n, "%s", TR(PNODE_BAT_UNKNOWN));
+    } else if (front_unread()) {
+        snprintf(out, n, "%s", TR(PNODE_I228_NO_FACTOR));
     } else if (s_node.shunt_unread || s_node.addr_unread) {
         /* INFO names the default the node measures with, or the part that
          * AUTO finds: no setting of the node. */
@@ -422,6 +456,268 @@ const ui_setlist_custom_t wireless_pane_pnode_range_row = {
     .cycles = true,
     .value_text = range_value,
     .step = range_step,
+    .locked = cfg_locked,
+};
+
+/* ------------------------- BOARD, VOLTAGE FACTOR, CURRENT DIRECTION */
+
+/** @brief The board values the rows show: the ones asked for until the node
+ *         echoes them, else the node's.
+ *  @param uohm Receives the shunt, µΩ.  @return The factor and direction. */
+static ina228_front_t board_now(uint16_t *uohm)
+{
+    const ina228_front_t f = {
+        .factor_milli = s_front_ask.on ? s_front_ask.factor : s_node.factor,
+        .reversed = s_front_ask.on ? s_front_ask.reversed : s_node.reversed,
+    };
+    *uohm = s_front_ask.on && s_front_ask.uohm != 0u ? s_front_ask.uohm
+                                                     : s_node.shunt_uohm;
+    return f;
+}
+
+/** @brief Whether the board values stand on this link and a pick may go.
+ *  @return true while SAFE with the node's values known. */
+static bool board_may(void)
+{
+    return s_node.have_cfg && s_node.front_known && cfg_locked() == NULL;
+}
+
+/** @brief A row's value while the node's is not known: NOT LINKED, READING
+ *         until the node answered, NODE NEEDS UPDATE from a node built before
+ *         the values, NOT READABLE.
+ *  @param out The text. @param n Its size.
+ *  @return true when it wrote one: the value is not known. */
+static bool board_unknown(char *out, size_t n)
+{
+    if (!s_node.have_info) {
+        snprintf(out, n, "%s", TR(PNODE_BAT_UNKNOWN));
+    } else if (s_node.front_old || !s_node.have_cfg) {
+        snprintf(out, n, "%s", TR(PNODE_FRONT_OLD));
+    } else if (!s_node.front_known) {
+        snprintf(out, n, "%s", TR(PNODE_FRONT_WAIT));
+    } else if (!s_front_ask.on && s_node.factor == RCNODE_FACTOR_NONE) {
+        snprintf(out, n, "%s", TR(PNODE_I228_UNREAD));
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/** @brief A tap on one of the three rows that takes no value: the band says
+ *         why. */
+static void board_tap_no(void)
+{
+    if (s_node.have_info && cfg_locked() == NULL
+        && (s_node.front_old || !s_node.have_cfg)) {
+        ui_router_set_alert(TR(PNODE_FRONT_NONE));
+    } else if (cfg_may() && !s_node.front_known) {
+        ui_router_set_alert(TR(PNODE_FRONT_ASKED));
+    }
+}
+
+/**
+ * @brief The factor and the direction to the node, in one write.
+ * @param f    The factor (1000 to 10000) and the direction to send.
+ * @param uohm The shunt that goes with them, 0 for none.
+ */
+static void board_send(const ina228_front_t *f, uint16_t uohm)
+{
+    if (!wln_push_num(&s_f, PNODE_CMD_FRONT, f->reversed ? 1u : 0u,
+                      f->factor_milli)) {
+        return;
+    }
+    if (uohm != 0u || !s_front_ask.on) {
+        s_front_ask.uohm = uohm;
+    }
+    s_front_ask.on = true;
+    s_front_ask.factor = f->factor_milli;
+    s_front_ask.reversed = f->reversed;
+    settings_screen_invalidate();
+}
+
+/** @brief A board's name. @param b A choice's number, 0 to 2.
+ *  @return The word, the OWN VALUES one for any other number. */
+static const char *board_name(int b)
+{
+    return b == (int)INA228_BOARD_MATEK  ? TR(I228_BOARD_MATEK)
+           : b == (int)INA228_BOARD_XT90 ? TR(I228_BOARD_XT90)
+                                         : TR(I228_BOARD_OWN);
+}
+
+/** @brief BOARD in force. @return ina228_board_t. */
+static int board_chosen(void)
+{
+    uint16_t uohm = 0u;
+    const ina228_front_t f = board_now(&uohm);
+    const bool none = f.factor_milli == RCNODE_FACTOR_NONE
+                      || (s_node.shunt_unread && !s_front_ask.on);
+    return none ? -1 : (int)ina228_board_of(uohm, &f);
+}
+
+/** @brief BOARD's value.  @param out The text. @param n Its size. */
+static void board_value(char *out, size_t n)
+{
+    if (board_unknown(out, n)) {
+        return;
+    }
+    if (s_node.shunt_unread && !s_front_ask.on) {
+        /* INFO names a default's shunt: no board can be told by it. */
+        snprintf(out, n, "%s", TR(PNODE_I228_NO_SHUNT));
+        return;
+    }
+    snprintf(out, n, "%s", board_name(board_chosen()));
+}
+
+/** @brief BOARD's choices. @return Their count; 0 sends a tap to
+ *  board_tap_no(). */
+static int board_choices(void)
+{
+    return board_may() ? (int)INA228_BOARD_COUNT : 0;
+}
+
+/** @brief A board picked: its three values, the shunt as NODE SHUNT with a
+ *         save asked, the others to the node.  OWN VALUES changes nothing and
+ *         the band names the rows to set.
+ *  @param i The choice's number, 0 to 2. */
+static void board_pick(int i)
+{
+    const ina228_board_values_t *v = ina228_board_values((ina228_board_t)i);
+    if (v == NULL) {
+        ui_router_set_notice(TR(I228_BOARD_OWN_HINT));
+        return;
+    }
+    if (settings_get_int(SET_PNODE_UOHM) != (int)v->shunt_uohm) {
+        settings_set(SET_PNODE_UOHM, (float)v->shunt_uohm);
+        /* Kept at once: the node keeps its half of the board, and NODE SHUNT
+         * from before the pick would go out to it after a restart. */
+        settings_request_save();
+    }
+    board_send(&v->front, v->shunt_uohm);
+}
+
+/** @brief BOARD: a pick writes shunt, voltage factor and direction. */
+const ui_setlist_custom_t wireless_pane_pnode_board_row = {
+    .label = TX_I228_BOARD,
+    .help = TX_I228_BOARD_HELP,
+    .value_text = board_value,
+    .tap = board_tap_no,
+    .choices = board_choices,
+    .choice = board_name,
+    .chosen = board_chosen,
+    .pick = board_pick,
+    .locked = cfg_locked,
+};
+
+/** @brief VOLTAGE FACTOR's value, "4.030".
+ *  @param out The text. @param n Its size. */
+static void factor_value(char *out, size_t n)
+{
+    if (!board_unknown(out, n)) {
+        uint16_t uohm = 0u;
+        const unsigned f = board_now(&uohm).factor_milli;
+        snprintf(out, n, "%u.%03u", f / 1000u, f % 1000u);
+    }
+}
+
+/** @brief The keypad's OK: the factor to the node, the direction as it is.
+ *  @param v 1.000 to 10.000. */
+static void factor_typed(float v)
+{
+    if (!board_may()) {
+        board_tap_no();
+        return;
+    }
+    uint16_t uohm = 0u;
+    ina228_front_t f = board_now(&uohm);
+    f.factor_milli = (uint16_t)(v * 1000.0f + 0.5f);
+    board_send(&f, 0u);
+}
+
+/** @brief VOLTAGE FACTOR tapped: the keypad, or why not. */
+static void factor_tap(void)
+{
+    if (!board_may()) {
+        board_tap_no();
+        return;
+    }
+    uint16_t uohm = 0u;
+    const unsigned f = board_now(&uohm).factor_milli;
+    settings_screen_type_number(TR(I228_FACTOR), (float)f / 1000.0f,
+                                (float)RCNODE_FACTOR_MIN / 1000.0f,
+                                (float)RCNODE_FACTOR_MAX / 1000.0f, 3,
+                                factor_typed);
+}
+
+/** @brief VOLTAGE FACTOR: typed on the keypad, kept on the node. */
+const ui_setlist_custom_t wireless_pane_pnode_factor_row = {
+    .label = TX_I228_FACTOR,
+    .help = TX_I228_FACTOR_HELP,
+    .value_text = factor_value,
+    .tap = factor_tap,
+    .locked = cfg_locked,
+};
+
+/** @brief CURRENT DIRECTION's choice @p i.
+ *  @param i 0 NORMAL, 1 REVERSED. @return Its text. */
+static const char *dir_name(int i)
+{
+    return i == 1 ? TR(I228_DIR_REV) : TR(I228_DIR_NORMAL);
+}
+
+/** @brief CURRENT DIRECTION in force. @return 0 NORMAL, 1 REVERSED. */
+static int dir_chosen(void)
+{
+    uint16_t uohm = 0u;
+    return board_now(&uohm).reversed ? 1 : 0;
+}
+
+/** @brief CURRENT DIRECTION's value.  @param out The text. @param n Its
+ *  size. */
+static void dir_value(char *out, size_t n)
+{
+    if (!board_unknown(out, n)) {
+        snprintf(out, n, "%s", dir_name(dir_chosen()));
+    }
+}
+
+/** @brief CURRENT DIRECTION's choices. @return 2; 0 sends a tap to
+ *  dir_tap(). */
+static int dir_choices(void)
+{
+    return board_may() && !front_unread() ? 2 : 0;
+}
+
+/** @brief CURRENT DIRECTION tapped without choices: the band says why; a
+ *         node without a readable factor takes a board or a factor first. */
+static void dir_tap(void)
+{
+    if (board_may() && front_unread()) {
+        ui_router_set_alert(TR(PNODE_FRONT_FIRST));
+    } else {
+        board_tap_no();
+    }
+}
+
+/** @brief A direction picked: to the node with the factor in force.
+ *  @param i 0 NORMAL, 1 REVERSED. */
+static void dir_pick(int i)
+{
+    uint16_t uohm = 0u;
+    ina228_front_t f = board_now(&uohm);
+    f.reversed = i == 1;
+    board_send(&f, 0u);
+}
+
+/** @brief CURRENT DIRECTION: NORMAL or REVERSED, kept on the node. */
+const ui_setlist_custom_t wireless_pane_pnode_dir_row = {
+    .label = TX_I228_DIR,
+    .help = TX_I228_DIR_HELP,
+    .value_text = dir_value,
+    .tap = dir_tap,
+    .choices = dir_choices,
+    .choice = dir_name,
+    .chosen = dir_chosen,
+    .pick = dir_pick,
     .locked = cfg_locked,
 };
 
