@@ -54,6 +54,16 @@
  * written back to 0.  Shunt temperature compensation stays off: the
  * shunts' coefficients are not known.
  *
+ * Front end (ina228_front_t).  A board with a voltage divider before VBUS
+ * shows the part a fraction of the voltage, and a board whose battery sits at
+ * IN- makes CURRENT negative under load.  The driver holds a factor and a
+ * direction and applies both to what it reads: VBUS, POWER and ENERGY times
+ * the factor; CURRENT, VSHUNT and CHARGE with their sign turned and the two
+ * clips swapped.  POWER and ENERGY carry no sign.  The calibration is not
+ * touched: neither the range nor CURRENT_LSB depends on the front end.  A
+ * caller that reads registers past the driver uses ina228_front_vbus_uv(),
+ * ina228_front_charge_raw() and ina228_front_energy_raw().
+ *
  * SPDX-License-Identifier: MIT
  */
 
@@ -209,6 +219,8 @@ typedef enum {
     INA228_SETUP_OVER_RANGE,   /**< the maximum drops more than 163.84mV
                                     across the shunt, or the range's full
                                     scale passes INA228_FS_MA_LIMIT        */
+    INA228_SETUP_BAD_FACTOR,   /**< a voltage factor ina228_factor_ok()
+                                    refuses                                */
 } ina228_setup_err_t;
 
 /**
@@ -312,12 +324,83 @@ uint64_t ina228_energy_mj(const ina228_cal_t *cal, uint64_t raw40);
  */
 int64_t ina228_charge_uc(const ina228_cal_t *cal, uint64_t raw40);
 
+/* ----------------------------------------------------------- front end */
+
+/** @brief A voltage factor of 1, in 0.001: VBUS sees the whole voltage. */
+#define INA228_FACTOR_ONE  1000u
+#define INA228_FACTOR_MAX 10000u   /**< the largest voltage factor, in 0.001 */
+
+/**
+ * @brief What a board puts between the circuit and the part: the voltage
+ *        divider before VBUS and the direction of its shunt.
+ *
+ * All zero is a board with neither: factor 1, direction as the part reads it.
+ */
+typedef struct {
+    uint16_t factor_milli; /**< voltage at the board over voltage at VBUS, in
+                                0.001: INA228_FACTOR_ONE to INA228_FACTOR_MAX;
+                                0 reads as INA228_FACTOR_ONE               */
+    bool     reversed;     /**< current into the load flows from IN- to IN+ */
+} ina228_front_t;
+
+/**
+ * @brief Whether a voltage factor is one the driver takes: 0, or
+ *        INA228_FACTOR_ONE to INA228_FACTOR_MAX.
+ *
+ * @param factor_milli The factor, in 0.001.
+ * @return true when it is taken.
+ */
+bool ina228_factor_ok(uint32_t factor_milli);
+
+/**
+ * @brief The voltage at the board from the voltage at VBUS.
+ *
+ * @param front The front end.
+ * @param uv The voltage at VBUS, in µV, as ina228_vbus_uv() gives it.
+ * @return The voltage in µV; at INA228_FACTOR_MAX the end of VBUS's range is
+ *         1024V, which fits.
+ */
+int32_t ina228_front_vbus_uv(const ina228_front_t *front, int32_t uv);
+
+/**
+ * @brief A current or shunt voltage in the board's direction.  REVERSED turns
+ *        the sign, and a clip at one end of the range is one at the other.
+ *
+ * @param front The front end.
+ * @param v The reading, in any unit.
+ * @return The reading in the board's direction.
+ */
+sense_value_t ina228_front_signed(const ina228_front_t *front, sense_value_t v);
+
+/**
+ * @brief CHARGE's 40 bits in the board's direction: the two's complement in 40
+ *        bits when REVERSED, so differences modulo 2^40 stay right.
+ *
+ * @param front The front end.
+ * @param raw40 The 40-bit CHARGE register value.
+ * @return The 40-bit value.
+ */
+uint64_t ina228_front_charge_raw(const ina228_front_t *front, uint64_t raw40);
+
+/**
+ * @brief ENERGY's 40 bits times the voltage factor, modulo 2^40.
+ *
+ * Differences modulo 2^40 stay right until the register itself wraps: after
+ * 6100kWh at the part on 200µΩ at ADCRANGE 1.
+ *
+ * @param front The front end.
+ * @param raw40 The 40-bit ENERGY register value.
+ * @return The 40-bit value.
+ */
+uint64_t ina228_front_energy_raw(const ina228_front_t *front, uint64_t raw40);
+
 /* -------------------------------------------------------------- driver */
 
-/** @brief A driver for one INA228: its part record, calibration and registers as written. */
+/** @brief A driver for one INA228: its part record, calibration, front end and registers as written. */
 typedef struct {
     sense_part_t part;  /**< the part on the bus */
     ina228_cal_t cal;  /**< the calibration the shunt and the maximum current give */
+    ina228_front_t front;      /**< what the readings are corrected for  */
     uint16_t     config;       /**< CONFIG as written, RSTACC clear      */
     uint16_t     adc_config;   /**< ADC_CONFIG as written                */
 } ina228_t;
@@ -335,11 +418,14 @@ typedef struct {
  * @param shunt_uohm Shunt resistance, in µΩ.
  * @param max_ma Maximum current, in mA.
  * @param adc_config The ADC_CONFIG register value.
+ * @param front The board's front end, copied; NULL for a board with neither a
+ *              divider nor a turned shunt.
  * @return INA228_SETUP_OK, or the reason the set-up was refused.
  */
 ina228_setup_err_t ina228_init(ina228_t *d, sense_bus_t *bus, uint8_t addr,
                                uint32_t shunt_uohm, uint32_t max_ma,
-                               uint16_t adc_config);
+                               uint16_t adc_config,
+                               const ina228_front_t *front);
 
 /**
  * @brief Every tick: probes the part when it is due -- at the first call, and
@@ -363,7 +449,7 @@ bool ina228_step(ina228_t *d, uint32_t now_ms);
 sense_state_t ina228_state(const ina228_t *d);
 
 /**
- * @brief Readings.
+ * @brief Readings, corrected for the front end.
  *
  * Each is one transaction; on anything but SENSE_OK the output is left as it
  * was.

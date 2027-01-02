@@ -261,7 +261,7 @@ void sense_sched_init(sense_sched_t *s, const sense_sched_io_t *io,
     if (cfg->ina228_en) {
         s->i228_setup = ina228_init(&s->i228, &s->bus, cfg->ina228_addr,
                                     cfg->ina228_shunt_uohm,
-                                    cfg->ina228_max_ma, INA228_ADC_BENCH);
+                                    cfg->ina228_max_ma, INA228_ADC_BENCH, NULL);
     }
     if (cfg->as5600_en) {
         as5600_init(&s->enc.dev, &s->bus);

@@ -449,7 +449,7 @@ TEST_CASE(both_parts_share_one_bus_and_one_stuck_line)
     ina228_t e;
     CHECK_EQ(ina3221_init(&d, &bus, 0x40u, DAOKAI_UOHM, INA3221_CONFIG_BENCH_CH1),
              INA3221_SETUP_OK);
-    CHECK_EQ(ina228_init(&e, &bus, 0x45u, 200u, 204800u, INA228_ADC_BENCH),
+    CHECK_EQ(ina228_init(&e, &bus, 0x45u, 200u, 204800u, INA228_ADC_BENCH, NULL),
              INA228_SETUP_OK);
     CHECK(ina3221_step(&d, 0));
     CHECK(ina228_step(&e, 0));

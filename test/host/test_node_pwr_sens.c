@@ -356,7 +356,7 @@ TEST_CASE(the_matek_on_the_default_shunt_gives_byte_identical_frames)
     old->volts[0] = 24.1;
     ina228_t ref;
     CHECK_EQ(ina228_init(&ref, &bus_old, 0x45u, 200u, 819200u,
-                         INA228_ADC_BENCH), INA228_SETUP_OK);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_OK);
     CHECK_EQ(ref.cal.adcrange, 0u);
     CHECK(ina228_step(&ref, 0u));
 
@@ -448,7 +448,7 @@ TEST_CASE(adcrange_1_on_125_uohm_clips_500_a_at_327_68_a)
     fake_bus_init(&f, &b);
     fake_part_t *p = fake_add(&f, FAKE_INA228, 0x40u, 125e-6);
     ina228_t d;
-    CHECK_EQ(ina228_init(&d, &b, 0x40u, 125u, 327680u, INA228_ADC_BENCH),
+    CHECK_EQ(ina228_init(&d, &b, 0x40u, 125u, 327680u, INA228_ADC_BENCH, NULL),
              INA228_SETUP_OK);
     CHECK_EQ(d.cal.adcrange, 1u);
     CHECK(ina228_step(&d, 0u));
@@ -540,7 +540,7 @@ TEST_CASE(fine_on_125_uohm_clips_500_a_and_keeps_the_matek_at_204_8_a)
     fake_part_t *old = fake_add(&fb_old, FAKE_INA228, 0x40u, 200e-6);
     ina228_t ref;
     CHECK_EQ(ina228_init(&ref, &bus_old, 0x40u, 200u, 204800u,
-                         INA228_ADC_BENCH), INA228_SETUP_OK);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_OK);
     CHECK(ina228_step(&ref, 0u));
     const fake_part_t *p = online_on(200u, 87.6, 24.1);
     old->amps[0] = 87.6;
