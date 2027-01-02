@@ -19,7 +19,7 @@ that on [SWEEP](FirstSweep.md). So do SWEEP first, then TEST.
 
 ![The voltage during TEST: 1 one minute back and forth at 4.8V, 2 one minute at 6.0V, 3 from 5.0V down in steps to 3.0V, until the servo stands still](img/first-test-stairs.png)
 
-![Flow: servo horn free, start TEST. After 3min, does it say PASS? No: read the reason in the report, free the servo horn and run TEST again. Again no PASS, and a servo of the same type passes? Yes: do not install it. No, or PASS at once: the servo is all right, write the values down](img/first-test-flow.png)
+![Flow: servo horn free, start TEST. After 3min, does it say PASS? No: read the reason in the result, free the servo horn and run TEST again. Again no PASS, and a servo of the same type passes? Yes: do not install it. No, or PASS at once: the servo is all right, write the values down](img/first-test-flow.png)
 
 ## Connect
 
@@ -86,19 +86,22 @@ The travel time is a little too long, because the RCbench reads it from the curr
 
 ### FAIL
 
-![TEST FAIL: 1 the result, 2 the report with the ending .TXT](img/first-test-fail.png)
+![TEST FAIL: 1 the result, 2 the reason, 3 the report with the ending .TXT](img/first-test-fail.png)
 
-The report names the reason. Go to the start page, tap LOGS, then USER at the top. Tap
-the file ATEST with the ending .TXT, then OPEN. From the factory there are two reasons:
+The reason stands right below it, with the reading and the limit. From the factory
+there are two:
 
-| The report says FAIL at | It means | What you do |
+| It says | It means | What you do |
 | --- | --- | --- |
-| Stall threshold | It drew more than 1.50A. | Did something hang on the servo horn? Take it off and start again. Otherwise it runs hard: look at the gears and grease them. A strong servo may draw that much and be healthy. Then compare it with a second one of the same type. |
-| Moves arrived | It had not arrived after 3 seconds. | Look at the gears and the motor. |
+| STALL | It drew more than 1.50A. | Did something hang on the servo horn? Take it off and start again. Otherwise it runs hard: look at the gears and grease them. A strong servo may draw that much and be healthy. Then compare it with a second one of the same type. |
+| MOVES NOT FINISHED | It had not arrived after 3 seconds. | Look at the gears and the motor. |
 
 Then run TEST again. If it does not pass again, and a servo of the same type does: do
 not install it. If the servo of the same type draws as much current, that is normal for
 this type, and your servo is all right.
+
+**Every reading** is in the report. On the start page tap LOGS, then USER at the top.
+Tap the file ATEST with the ending .TXT, then OPEN.
 
 ### Something else
 

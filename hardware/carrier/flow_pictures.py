@@ -53,7 +53,7 @@ FLOWS = {
         "de": ("Hat mein Servo bestanden?", (
             ("do", ("Servohorn frei,", "TEST starten")),
             ("ask", ("Steht nach 3min", "BESTANDEN da?"), (
-                ("Grund im Bericht", "lesen, Servohorn frei,",
+                ("Grund im Ergebnis", "lesen, Servohorn frei,",
                  "TEST noch einmal"),), None,
              (("Wieder nicht", "bestanden, und ein", "gleiches Servo",
                "besteht?"), ("Nicht einbauen",))),
@@ -62,7 +62,7 @@ FLOWS = {
         "en": ("Did my servo pass?", (
             ("do", ("Servo horn free,", "start TEST")),
             ("ask", ("After 3min, does", "it say PASS?"), (
-                ("Read the reason in", "the report, free the",
+                ("Read the reason in", "the result, free the",
                  "horn, run TEST again"),), None,
              (("Again no", "PASS, and a servo", "of the same type",
                "passes?"), ("Do not install it",))),

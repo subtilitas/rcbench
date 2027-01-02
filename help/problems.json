@@ -9201,8 +9201,8 @@
     },
     {
      "id": "ALERT_CARD_NO_FAT_RUN",
-     "en": "The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.",
-     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren."
+     "en": "The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.",
+     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD."
     },
     {
      "id": "ALERT_CARD_UNREADABLE",
@@ -9243,7 +9243,7 @@
       "Insert a card, then hold ARM again."
      ],
      [
-      "`The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.`",
+      "`The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.`",
       "the card holds no FAT volume, so nothing is mounted",
       "Format the card: SETUP > SD CARD > Format card. This erases it."
      ],
@@ -9282,7 +9282,7 @@
       "Lege eine Karte ein, dann schalte neu ein."
      ],
      [
-      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.`",
+      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.`",
       "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden",
       "Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie."
      ],

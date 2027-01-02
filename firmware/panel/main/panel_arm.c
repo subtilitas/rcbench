@@ -53,7 +53,6 @@
 #include "link_host.h"
 #include "link_msg.h"
 #include "link_pages_bind.h"
-#include "link_pages_control.h"
 #include "link_pages_outputs.h"
 #include "link_pages_status.h"
 #include "motor_screen.h"

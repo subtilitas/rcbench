@@ -15,8 +15,8 @@ das Ruder geklemmt und misst dessen Winkel.
 **Was du noch brauchst:**
 
 - ein Modell mit einem programmierbaren Servo von KST, Chaservo oder Hitec. Mit einem
-  anderen Servo geht es auch: [siehe Erweiterungen](#erweiterungen).
-- Das Scharnier des Ruders liegt waagrecht. Für ein Seitenruder legst du das Modell auf
+  anderen Servo funktioniert es auch: [siehe Erweiterungen](#erweiterungen).
+- Das Scharnier des Ruders liegt waagerecht. Für ein Seitenruder legst du das Modell auf
   die Seite.
 
 ## Anschließen
@@ -53,8 +53,8 @@ zeigt [Einmal mit dem Panel verbinden](Nodes-angle-de.md#einmal-mit-dem-panel-ve
    wähle dein Winkelmodul.
 7. Tippe auf `1000us` und gib 20 ein, dann auf `2000us` und gib 20 ein. So weit soll das
    Ruder nach jeder Seite ausschlagen.
-8. Das Ruder steht gerade: Tippe auf NULLPUNKT. Nach dem Einschalten läuft das
-   Winkelmodul mindestens 2 Minuten warm. So lange lehnt das Panel NULLPUNKT ab.
+8. Warte, bis das Winkelmodul 2 Minuten an ist. Solange es warm wird, verschiebt sich
+   sein Winkel um bis zu 0,5°. Steht das Ruder gerade, tippe auf NULLPUNKT.
 9. Halte `2s HALTEN: SERVO EIN + START` 2 Sekunden. Das Servo bewegt das Ruder mehrmals
    hin und her. Die RCbench schreibt die Endpunkte so ins Servo, dass das Ruder 20°
    erreicht. Am Ende schaltet sie alles aus, und links steht BESTANDEN.

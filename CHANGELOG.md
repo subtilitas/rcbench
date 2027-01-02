@@ -23,7 +23,6 @@ history is in git.
   before. A BASELINE run fails once its throttle moves by more than 1 point.
 - Panel: `BALANCE.CSV` has four more columns at its end, `run0_throttle` to `run3_throttle`, the throttle sent in each run in %.
   The log's `throttle` column and the Dial show the throttle sent too.
-
 - Panel, the page in the browser: the files on the card open with the Auto log folder on the left and the User log folder on the
   right, and the newest log of each is selected, on whichever page of 48 entries it stands. DOWNLOAD fetches it with one tap.
   With one folder for both settings the left column opens on the card's root. A tab keeps the
@@ -44,7 +43,6 @@ history is in git.
   the card and an open file keep it shut, and it erases only the card that was shown. A power cut in the middle leaves a card
   that reads as not formatted. The card's name, the panel's settings and the count of the servo labels stay.
 - Panel: the messages for a card without FAT32 or exFAT name `SETUP > SD CARD > Format card` instead of a computer.
-
 - Panel: RUDDER AUTO tells after a run how much of the servo's travel the control surface uses. The card TRAVEL USED reads GOOD
   from 80% to 100% and else gives two ways to get there: a factor for the servo arm and one for the rudder horn, each with the
   share used after it. FULL TRAVEL on the card is the KST end value of the whole travel, 150 from the start (setting `rud_full`).
@@ -53,6 +51,7 @@ history is in git.
   batch's page in the browser. `batch_NNN.csv` is format 5 with the columns `used_1000us_pct`, `used_2000us_pct`, `arm_x` and
   `horn_x`; formats 1 to 4 are read as before, and a panel before this release refuses format 5 as newer.
   On RUDDER the key TRAVEL USED gives the share for a servo that is not programmed, from ZERO and the MAX of both ends.
+  [Does my linkage fit?](docs/FirstLinkage.md) is the page for beginners.
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

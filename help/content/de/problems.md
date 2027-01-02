@@ -1958,7 +1958,7 @@ Problem 100
 | Meldung | Was geschah | Was du tust |
 |---|---|---|
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet | Lege eine Karte ein, dann schalte neu ein. |
-| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie. |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie. |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden | Lege die Karte neu ein. |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen | Prüfe den Riegel, oder lösche Dateien in FILES. |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf | Nimm eine andere Karte. |

@@ -22,7 +22,6 @@
 #include "greatest.h"
 
 #include "esp_timer.h"
-#include "link_pages_control.h"
 #include "outputs.h"
 #include "panel_bench.h"
 #include "panel_control_settings.h"

@@ -52,8 +52,8 @@ is shown in [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-pane
    node.
 7. Tap `1000us` and enter 20, then `2000us` and enter 20. That is how far the control
    surface is to move each way.
-8. The control surface stands straight: tap ZERO. After it is switched on the angle node
-   warms up for 2 minutes at least. Until then the panel refuses ZERO.
+8. Wait until the angle node has been on for 2 minutes. While it warms up its angle
+   drifts by up to 0.5°. Then tap ZERO with the control surface straight.
 9. Hold `HOLD 2s: ARM + START` for 2 seconds. The servo moves the control surface back
    and forth several times. The RCbench writes the end points into the servo so that the
    control surface reaches 20°. At the end it switches everything off and the left side

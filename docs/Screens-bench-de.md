@@ -4651,7 +4651,7 @@ niedrigeren Nummern. Das Band meldet
 `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` oder für
 einen Test `Keine Karte: Der Servotest wird nicht aufgezeichnet. Lege eine ein, dann starte neu.`
 Bei vorhandener, nicht einbindbarer Karte erscheint
-`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` oder
+`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` oder
 `Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.` Ist ein Ordnername
 bereits durch eine Datei belegt oder die Karte voll oder schreibgeschützt,
 erscheint `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.`
@@ -4879,7 +4879,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 | Meldung | Was passiert ist |
 |---|---|
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
-| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
@@ -5009,7 +5009,7 @@ Jede Seite, die eine Karte benötigt, zeigt den Zustand des Steckplatzes:
 | Steckplatz | [Splash](Screens-de.md#splash), Zeile SD-Karte | LOGS | Lauf im Band |
 |---|---|---|---|
 | leer | `keine Karte` | `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` |
-| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.` |
+| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` |
 | eine Karte, die sich aus anderem Grund nicht einbinden lässt oder trotz Antwort Lesefehler liefert, etwa bei einem Lesefehler oder unvollständigem Kartenstart | `nicht lesbar` | `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` |
 
 Die Panel-Konsole nennt das Ergebnis mit dem zugrunde liegenden

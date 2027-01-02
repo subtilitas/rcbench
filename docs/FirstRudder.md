@@ -99,6 +99,8 @@ You need none of this at the start:
 - **Write the throw into the servo:** RUDDER AUTO moves a programmable servo, measures
   and sets it so that the surface reaches your angle:
   [AUTO end points](Servo.md#auto-end-points).
+- **What is the button TRAVEL USED for?** It says whether the servo arm and the rudder
+  horn fit each other: [Does my linkage fit?](FirstLinkage.md)
 - **All surfaces of a model one after the other:** [Planes](Planes.md)
 - **More about the measuring:** [Rudder deflection](Servo.md#rudder-deflection)
 

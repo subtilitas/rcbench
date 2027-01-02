@@ -1958,7 +1958,7 @@ Problem 100
 | Message | What happened | What to do |
 |---|---|---|
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened | Insert a card, then hold ARM again. |
-| `The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.` | the card holds no FAT volume, so nothing is mounted | Format the card: SETUP > SD CARD > Format card. This erases it. |
+| `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` | the card holds no FAT volume, so nothing is mounted | Format the card: SETUP > SD CARD > Format card. This erases it. |
 | `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, or it does not mount | Insert the card again. |
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created | Check the lock slider, or delete files in FILES. |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |

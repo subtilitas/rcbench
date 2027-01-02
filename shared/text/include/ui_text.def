@@ -2422,8 +2422,8 @@ UI_TEXT(FMT_END_PROTECTED, 212,
     "Not formatted: the card takes no writes. Its files are still on it. Copy them, then use another card.",
     "Nicht formatiert: Die Karte nimmt nichts mehr an. Ihre Dateien sind noch da. Kopiere sie, dann nimm eine andere Karte.")
 UI_TEXT(FMT_END_WRITE, 0,
-    "Stopped: a write failed or the card was taken out. The card is erased and not formatted. Insert it, tap RESCAN, then format it again.",
-    "Abgebrochen: Ein Schreiben schlug fehl oder die Karte wurde entnommen. Sie ist gelöscht und nicht formatiert. Lege sie ein, tippe auf AKTUALISIEREN und formatiere sie noch einmal.")
+    "Stopped: a write failed or the card was taken out. It is erased: insert it, tap RESCAN, format it again.",
+    "Abgebrochen: Schreibfehler oder Karte entnommen. Sie ist gelöscht: Lege sie ein, tippe auf AKTUALISIEREN und formatiere sie noch einmal.")
 UI_TEXT(FMT_END_BAD, 212,
     "The card is formatted and still does not work. Use another card.",
     "Die Karte ist formatiert und funktioniert trotzdem nicht. Nimm eine andere Karte.")
@@ -10718,11 +10718,11 @@ UI_TEXT(ALERT_SERVO_FULL, 94,
     "Number 999 is taken for %s: run not recorded. Move or delete that file in FILES.",
     "999 ist für %s belegt: Lauf nicht aufgezeichnet. Lösche die Datei in FILES.")
 UI_TEXT(ALERT_CARD_NO_FAT_RUN, 94,
-    "The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.",
-    "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.")
+    "The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.",
+    "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.")
 UI_TEXT(ALERT_CARD_SERVO_NO_FAT, 94,
-    "The card is not FAT32 or exFAT: test not recorded. SETUP > SD CARD > Format card.",
-    "Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. SETUP > SD CARD > Karte formatieren.")
+    "The card is not FAT32 or exFAT: test not recorded. Format it on SETUP > SD CARD.",
+    "Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.")
 UI_TEXT(ALERT_CARD_SERVO_UNREADABLE, 94,
     "The card does not read: the servo test is not recorded. Insert it again.",
     "Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.")

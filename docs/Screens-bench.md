@@ -4244,7 +4244,7 @@ over; the third such number ends the attempt with `The card does not read: this 
 A folder containing number 999 accepts no further run, even with lower
 gaps. The band reports `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`
 or, for a test, `No card: the servo test is not recorded. Insert one, then start again.` A present
-but unmountable card gives `The card is not FAT32 or exFAT: test not recorded. SETUP > SD CARD > Format card.`
+but unmountable card gives `The card is not FAT32 or exFAT: test not recorded. Format it on SETUP > SD CARD.`
 or `The card does not read: the servo test is not recorded. Insert it again.` If a folder cannot
 be created because a file occupies its name or the card is full or
 write-protected, the message is
@@ -4448,7 +4448,7 @@ Nine messages say what a card did to a run. Each appears on the band:
 | Message | What happened |
 |---|---|
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened |
-| `The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
+| `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
 | `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, so a run number could not be chosen, or the card in the slot does not mount |
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run at all |
@@ -4569,7 +4569,7 @@ shows the slot's state:
 | Slot | [Splash](Screens.md#splash), SD card line | LOGS | Run on the band |
 |---|---|---|---|
 | empty | `no card` | `No card. Insert one and tap RESCAN.` | `No card: this run is not recorded. Insert one, then arm again.` |
-| a card with no FAT or exFAT volume: NTFS, GPT or not formatted | `not FAT32/exFAT` | `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.` | `The card is not FAT32 or exFAT: run not recorded. SETUP > SD CARD > Format card.` |
+| a card with no FAT or exFAT volume: NTFS, GPT or not formatted | `not FAT32/exFAT` | `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.` | `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` |
 | a card that does not mount for another reason, or answers and fails a read: a read error, a card that does not finish its start-up | `unreadable` | `Cannot read the card. Check it on a computer, then tap RESCAN.` | `The card does not read: this run is not recorded. Insert it again.` |
 
 The panel's console identifies the result and its underlying error code:
