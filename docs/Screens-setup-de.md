@@ -1227,7 +1227,7 @@ und in der
 | `GESTOPPT` | bernstein | ein Stopp wirkt; ist er aufgehoben, wird der Sensor wieder abgefragt |
 | `KEIN PLATZ NEBEN AUSG.` | bernstein | die Ausgänge belegen den PIO-Platz des IOmcu (PIO: programmierbare Ein- und Ausgabe); neuer Versuch alle 1s. Kein Ausgang wird weggenommen |
 | `PORTS BELEGT` | bernstein | ein Programmiergerät, RECEIVER oder ein Update hält einen Port |
-| `IOMCU ZU ALT: UPDATE` | bernstein | Link-Protokoll unter 4.63 |
+| `IOMCU ZU ALT: UPDATE` | bernstein | Link-Protokoll unter 4.62 |
 
 ![BUS-SENSOR, die Zeilen bis ans Ende verschoben](img/de/setup-bus-sensor-more.png)
 

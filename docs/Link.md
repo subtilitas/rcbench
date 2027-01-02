@@ -157,7 +157,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.63. The
+IOmcu transmits only in answer to a request. Protocol version 4.62. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -244,7 +244,7 @@ bits are described, SUPPLY, STATUS and BENCH; 4.53 is not described on this page
 | 4.59 | RX_CTL takes bit 8 of `BUS` with SUMD and CRSF; RX_FRAME (0x4E) and RX_FRAW (0x4F); `LINK_CAP_RX_FRAMES` (bit 13) on boards 1 and 2 | it refuses the bit with the refusal `BUS` and the pages with BAD_PAGE |
 | 4.60 | RX_PASS decodes CRSF, bus 3, and drives the mapped PWM outputs | it refuses `ENABLE` 1 on it with BAD_VALUE; the panel does not ask |
 | 4.61 | The rbmod carrier's IOmcu (board 2) serves BOARD (0x50), the carrier's version, which decides the GPIO of each programming port | an IOmcu before 4.61 and every other board refuse the page with BAD_PAGE; the panel takes a carrier of 4.48 to 4.60 as V2 |
-| 4.63 | BUSTEL_CTL (0x4C) and BUSTEL_DATA (0x4D): a telemetry sensor on a programming port; `LINK_CAP_BUSTEL` (bit 12) on boards 1 and 2 | an IOmcu before 4.63 and boards 3 and 4 refuse both with BAD_PAGE; the panel does not ask |
+| 4.62 | BUSTEL_CTL (0x4C) and BUSTEL_DATA (0x4D): a telemetry sensor on a programming port; `LINK_CAP_BUSTEL` (bit 12) on boards 1 and 2 | an IOmcu before 4.62 and boards 3 and 4 refuse both with BAD_PAGE; the panel does not ask |
 
 #### Details by minor
 
@@ -424,7 +424,7 @@ bits are described, SUPPLY, STATUS and BENCH; 4.53 is not described on this page
   version, which decides the GPIO of each programming port. An IOmcu before 4.61 and every
   other board refuse the page with BAD_PAGE; the panel does not ask them and takes a carrier
   of 4.48 to 4.60 as V2.
-- From 4.63 BUSTEL_CTL (0x4C) and BUSTEL_DATA (0x4D) poll a telemetry sensor of a model on a
+- From 4.62 BUSTEL_CTL (0x4C) and BUSTEL_DATA (0x4D) poll a telemetry sensor of a model on a
   programming port and hold its current and voltage ([Telemetry sensor on a programming
   port](LinkTelemetry.md)). The IOmcu of boards 1 and 2 reports `LINK_CAP_BUSTEL` (bit 12).
 
@@ -1557,8 +1557,8 @@ includes `link_pages.h` as well.
 | 0x49 | `RX_DATA` | read | the oldest block of received bytes not yet acknowledged, 62 bytes: register 0 its sequence number, 0 when none waits, registers 1 to 31 its bytes (since 4.51) |
 | 0x4A | `SBUS_CTL` | read, write | the S.BUS output (since 4.52; boards 1 and 2): register 0 `FLAGS` (bit 0 CH17, bit 1 CH18, bits 2 to 3 the scale since 4.56, written), 1 `FRAMES` and 2 `NOT_SENT` (read, modulo 65536), 3 `SERVO` (the channel the sweep and hold command, written) ([S.BUS output](#sbus-output)) |
 | 0x4B | `RX_PASS` | read, write | a bus receiver's channels on the PWM outputs, decoded on the IOmcu (since 4.55; boards 1 and 2): state, flags, bus, counts, `ENABLE` (bit 0 ON, bits 1 to 2 the S.BUS scale since 4.56), and the `MAP` of bank channels 1 to 16 ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)) |
-| 0x4C | `BUSTEL_CTL` | read, write | a telemetry sensor on a programming port (since 4.63; boards 1 and 2): state, port, bus, sensor ID, the IDs found, counts, and the commands OPEN, CLOSE, SEARCH, STOP and RESUME ([Telemetry sensor on a programming port](LinkTelemetry.md)) |
-| 0x4D | `BUSTEL_DATA` | read | its newest current and voltage with their ages and the interval between readings (since 4.63) |
+| 0x4C | `BUSTEL_CTL` | read, write | a telemetry sensor on a programming port (since 4.62; boards 1 and 2): state, port, bus, sensor ID, the IDs found, counts, and the commands OPEN, CLOSE, SEARCH, STOP and RESUME ([Telemetry sensor on a programming port](LinkTelemetry.md)) |
+| 0x4D | `BUSTEL_DATA` | read | its newest current and voltage with their ages and the interval between readings (since 4.62) |
 | 0x4E | `RX_FRAME` | read | the newest frame of a SUMD or CRSF line decoded on the IOmcu (since 4.59; boards 1 and 2): 32 registers, the frame count, flags, bus and channel count, length, age, error counts, the link report, channels 1 to 16 in us and bytes 64 to 71; a read from register 0 latches the frame for both pages ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)) |
 | 0x4F | `RX_FRAW` | read | bytes 0 to 63 of the frame `RX_FRAME` latched, low byte first: 32 registers (since 4.59) |
 | 0x50 | BOARD | read, write | board 2 only (since 4.61): register 0 `REV`, the rbmod carrier's version, 1 V1 or 2 V2. Kept in flash; 2 with nothing kept ([BOARD](#board)) |
@@ -1618,7 +1618,7 @@ Capabilities bitmap: bit 0 ESC drive, bit 1 ESC telemetry, bit 2 servo PWM, bit
 3 servo current sense, bit 4 pack sense, bit 5 receiver bus, bit 6 vibration
 sensor and index pulse, bit 7 cell monitor, bit 8 programming, bit 9
 programming for YGE ESCs (since 4.42), bit 11 the S.BUS output (since 4.52), bit
-12 a telemetry sensor on a programming port (since 4.63), bit
+12 a telemetry sensor on a programming port (since 4.62), bit
 13 receiver frames decoded on the IOmcu (since 4.59). The panel
 derives the menu marks from it. Bits 3 and 4 describe configured sensing:
 bit 3 the INA3221, bit 4 the INA228, whether or not the configured parts

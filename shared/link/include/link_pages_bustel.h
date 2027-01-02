@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The BUSTEL_CTL and BUSTEL_DATA pages (0x4C, 0x4D, since 4.63): a
+ * @brief The BUSTEL_CTL and BUSTEL_DATA pages (0x4C, 0x4D, since 4.62): a
  *        telemetry sensor of a model on a programming port, polled by the
  *        IOmcu, and its current and voltage.
  *
@@ -28,7 +28,7 @@
 /** @brief The first minor with BUSTEL_CTL and BUSTEL_DATA.  An older IOmcu
  *         refuses both with LINK_NACK_BAD_PAGE and does not report
  *         LINK_CAP_BUSTEL. */
-#define LINK_MINOR_BUSTEL 63u
+#define LINK_MINOR_BUSTEL 62u
 
 /** @brief Sensor IDs of S.Port: 0 to 27, one bit each in FOUND. */
 #define LINK_BT_SPORT_IDS 28u

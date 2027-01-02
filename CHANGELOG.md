@@ -26,7 +26,7 @@ history is in git.
   from its answer. `protocols/btline` sends and receives on one wire of the RP2350 with 12 PIO (programmable input/output)
   instruction words, 1 state machine and 2 DMA (direct memory access) channels. `tools/bus_capture.py` turns a logic
   analyser's recording of such a wire into a test file. `tools/pio_budget.py` reserves 20 words for the line.
-- IOmcu, boards 1 and 2, link protocol 4.63: `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll a model's telemetry sensor on
+- IOmcu, boards 1 and 2, link protocol 4.62: `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll a model's telemetry sensor on
   a programming port every 12ms and hold its current and voltage with their ages
   ([Telemetry sensor on a programming port](docs/LinkTelemetry.md)). Bus 0 is FrSky S.Port. A value older than 300ms is
   unknown, never 0. STOP, a lost heartbeat and a silent link end the polling in the same pass. ARM stays possible, no value

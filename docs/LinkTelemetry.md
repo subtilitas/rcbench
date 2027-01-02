@@ -7,10 +7,10 @@ a programming port. [The link](Link.md) covers the wiring, frame format, page
 map and other pages. GPIO means general-purpose input/output, PIO programmable
 input/output, DMA direct memory access and PWM pulse-width modulation.
 
-From protocol 4.63, `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll one
+From protocol 4.62, `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll one
 sensor and hold its current and voltage. An IOmcu that serves them reports
 `LINK_CAP_BUSTEL` (bit 12). Boards 1 and 2 serve them. Boards 3 and 4 and an
-IOmcu before 4.63 refuse both with `BAD_PAGE`, and the panel does not ask them.
+IOmcu before 4.62 refuse both with `BAD_PAGE`, and the panel does not ask them.
 
 | Part | Code |
 |---|---|

@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The panel's end of BUSTEL_CTL and BUSTEL_DATA (0x4C, 0x4D, since
- *        4.63): a model's telemetry sensor on a programming port.
+ *        4.62): a model's telemetry sensor on a programming port.
  *
  * SETUP > SENSORS > BUS SENSOR says what is wanted: the port, the sensor's ID
  * and whether the sensor is asked at all (bustel_link_want()).  The module

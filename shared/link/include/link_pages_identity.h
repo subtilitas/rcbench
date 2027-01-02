@@ -84,7 +84,7 @@ typedef enum {
      */
     LINK_CAP_LA_IMAGE    = 1u << 10,
     LINK_CAP_SBUS_OUT    = 1u << 11, /**< S.BUS out, SBUS_CTL (4.52)         */
-    LINK_CAP_BUSTEL      = 1u << 12, /**< BUSTEL_CTL, BUSTEL_DATA (4.63)     */
+    LINK_CAP_BUSTEL      = 1u << 12, /**< BUSTEL_CTL, BUSTEL_DATA (4.62)     */
     LINK_CAP_RX_FRAMES   = 1u << 13, /**< RX_FRAME, RX_FRAW (4.59)           */
 } link_cap_t;
 

@@ -1154,7 +1154,7 @@ the [run file](Screens-bench.md#bus-sensor-columns-in-a-run-file).
 | `STOPPED` | amber | a stop is in force; the sensor is asked again when it is lifted |
 | `NO ROOM BESIDE OUTPUTS` | amber | the outputs use the IOmcu's PIO (programmable input/output) room; tried again every 1s. No output is taken away |
 | `PORTS IN USE` | amber | a programmer, RECEIVER or an update holds a port |
-| `IOMCU TOO OLD: UPDATE` | amber | link protocol under 4.63 |
+| `IOMCU TOO OLD: UPDATE` | amber | link protocol under 4.62 |
 
 ![BUS SENSOR, the rows scrolled to the end](img/setup-bus-sensor-more.png)
 

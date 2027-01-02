@@ -8,10 +8,10 @@ Frame-Format, Page-Map und die anderen Pages. GPIO ist General-Purpose
 Input/Output, PIO Programmable Input/Output, DMA Direct Memory Access und PWM
 Pulsweitenmodulation.
 
-Ab Protokoll 4.63 fragen `BUSTEL_CTL` (0x4C) und `BUSTEL_DATA` (0x4D) einen
+Ab Protokoll 4.62 fragen `BUSTEL_CTL` (0x4C) und `BUSTEL_DATA` (0x4D) einen
 Sensor ab und halten seinen Strom und seine Spannung. Ein IOmcu, der sie
 bedient, meldet `LINK_CAP_BUSTEL` (Bit 12). Board 1 und 2 bedienen sie. Board 3
-und 4 und ein IOmcu vor 4.63 lehnen beide mit `BAD_PAGE` ab, und das Panel fragt
+und 4 und ein IOmcu vor 4.62 lehnen beide mit `BAD_PAGE` ab, und das Panel fragt
 sie nicht.
 
 | Teil | Code |

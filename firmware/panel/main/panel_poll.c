@@ -636,7 +636,7 @@ static void link_came_up(const link_msg_t *reply)
     /* And the receiver pages (4.51), the same. */
     rx_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                 reply->regs[LINK_ID_CAPABILITIES]);
-    /* And the telemetry sensor's pages (4.63). */
+    /* And the telemetry sensor's pages (4.62). */
     bustel_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                    reply->regs[LINK_ID_CAPABILITIES]);
     /* And the S.BUS output's (4.52): the flags written, the counts read. */
