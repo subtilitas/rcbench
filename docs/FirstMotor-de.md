@@ -32,8 +32,8 @@ bleibt ab**, bis er im Beispiel an der Reihe ist.
    schwarz) nach unten.
 
 Warum der zweite Platz? Der erste, J2-1, gehört schon [deinem
-Servo](FirstServo-de.md). So bleibt beides angemeldet. ARM auf der Seite MOTOR &
-ESC schaltet nur den Motor ein, das Servo bewegt sich nicht.
+Servo](FirstServo-de.md). So bleibt beides angemeldet. MOTOR EIN schaltet
+nur den Motor ein, das Servo bewegt sich nicht.
 
 ## Einstellen
 
@@ -64,22 +64,23 @@ Zum Beispiel nach dem Anlöten neuer Stecker.
 1. **Seite öffnen:** Tippe auf MOTOR & ESC. Rechts bei ZIEL steht J2-2.
 2. **Akku anstecken:** Hände und Kabel weg vom Motor, dann den Akku an den Regler
    stecken. Der Regler darf dabei piepen: Er hat noch kein Signal.
-3. ![LIVE vor dem Einschalten: 1 zeigt auf SAFE, 2 auf J2-2 bei ZIEL, 3 auf die grüne Taste ARM](img/de/first-motor-arm.png)
+3. ![LIVE vor dem Einschalten: 1 zeigt auf SICHER, 2 auf J2-2 bei ZIEL, 3 auf die grüne Taste MOTOR EIN](img/de/first-motor-arm.png)
 
-   **Einschalten:** Oben steht SAFE (Ruhezustand, kein Signal), das Gas steht auf
-   0. Halte unten ARM (einschalten) 2 Sekunden. Oben steht dann rot ARMED
-   (eingeschaltet). Der Regler bekommt Gas 0 und bestätigt das meist mit Tönen.
-   Warte sie ab.
-4. ![LIVE, eingeschaltet: 1 zeigt auf ARMED, 2 auf den Balken GAS, 3 auf DISARM, 4 auf STOP](img/de/first-motor-live.png)
+   **Einschalten:** Oben steht SICHER: An der RCbench ist alles aus. Der Akku am
+   Regler zählt nicht dazu. Steht dort SIGNAL AUS, tippe darauf: Der Kasten
+   nennt mögliche Gründe. Das Gas steht auf 0. Halte unten MOTOR EIN
+   2 Sekunden. Oben steht dann rot MOTOR EIN. Der Regler bekommt Gas 0 und
+   bestätigt das meist mit Tönen. Warte sie ab.
+4. ![LIVE, eingeschaltet: 1 zeigt auf MOTOR EIN, 2 auf den Balken GAS, 3 auf MOTOR AUS, 4 auf STOP](img/de/first-motor-live.png)
 
    **Gas geben:** Ziehe den Balken bei GAS langsam nach rechts, bis der Motor
    läuft. `-1` und `+1` ändern das Gas um 1%.
 5. **Hinschauen und hinhören:** Dreht er so herum, wie dein Propeller es braucht?
    Läuft er gleichmäßig, ohne Ruckeln?
-6. **Ausschalten:** Tippe auf DISARM (ausschalten). Das Signal ist sofort weg, der
+6. **Ausschalten:** Tippe auf MOTOR AUS. Das Signal ist sofort weg, der
    Motor läuft aus.
-7. **Akku abziehen,** und zwar als Erstes. DISARM schaltet nur das Signal aus:
-   Solange der Akku steckt, hat der Regler Spannung.
+7. **Akku abziehen,** und zwar als Erstes. MOTOR AUS schaltet nur das Signal
+   aus: Solange der Akku steckt, hat der Regler Spannung.
 8. **Falsche Richtung?** Tausche zwei der drei Motorkabel und fang wieder bei
    Schritt 1 an.
 9. **Regler abstecken,** wenn du fertig bist.
@@ -88,11 +89,11 @@ Zum Beispiel nach dem Anlöten neuer Stecker.
 Sekunden, dann geht es weiter.
 
 **Was sonst noch ausschaltet:** Verlässt du die Seite oder reißt die Verbindung
-zwischen Panel und Carrier ab, geht das Signal von selbst aus. Beim nächsten ARM
-beginnt das Gas immer bei 0.
+zwischen Panel und Carrier ab, geht das Signal von selbst aus. Beim nächsten
+Einschalten beginnt das Gas immer bei 0.
 
 **Im Browser** ist manches anders: J2-2 ist dort schon für ein Servo angemeldet,
-bei ZIEL steht J2-1, und ARM schaltet nicht ein.
+bei ZIEL steht J2-1, und MOTOR EIN funktioniert nicht.
 
 ## Erweiterungen
 
@@ -119,9 +120,9 @@ bei ZIEL steht J2-1, und ARM schaltet nicht ein.
   der Sekunde. Beide Enden stellst du unter OPTIONEN ein.
 - MOTOR & ESC schaltet keine Versorgung. Solange der PD mini aus ist, legt die
   RCbench keine Spannung an die mittlere Reihe von J2.
-- Bei SAFE bleibt die Signalleitung auf 0V, ohne Pulse. Bei DISARM und STOP enden
-  die Pulse ohne Rampe. Wie schnell ein Regler danach den Motor abschaltet,
-  bestimmt der Regler; gemessen ist es nicht.
+- Bei MOTOR AUS bleibt die Signalleitung auf 0V, ohne Pulse. Beim Ausschalten
+  und bei STOP enden die Pulse ohne Rampe. Wie schnell ein Regler danach den
+  Motor abschaltet, bestimmt der Regler; gemessen ist es nicht.
 - Hört der IOmcu, der Steuerchip auf dem Carrier, 200ms lang nichts vom Panel,
   schaltet er selbst alle Ausgänge aus.
 - Beim älteren Carrier V1 steckt der Stecker
@@ -132,8 +133,8 @@ bei ZIEL steht J2-1, und ARM schaltet nicht ein.
 
 **Etwas klappt nicht?**
 
-- Der Regler piept nach ARM weiter, der Motor bleibt stehen:
-  [Problem 69](Problems-de.md#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an).
+- Der Regler piept nach MOTOR EIN weiter, der Motor bleibt stehen:
+  [Problem 69](Problems-de.md#der-esc-piept-nach-motor-ein-und-der-motor-läuft-nicht-an).
 - Der Motor läuft, aber die Drehzahl fehlt:
   [Der ESC läuft und zeigt keine Telemetrie](Problems-de.md#der-esc-läuft-und-zeigt-keine-telemetrie).
 - Bei ZIEL steht KEIN MOTOR-PIN: [Melde den Platz noch einmal an](#einstellen).

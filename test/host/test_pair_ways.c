@@ -125,8 +125,12 @@ static const struct {
     { "halte ihn 2s", WAY_HOLD },   { "HALTE STOP 2s", WAY_HOLD },
     { "THEN ARM", WAY_ARM },        { "then ARM", WAY_ARM },
     { "HOLD ARM", WAY_ARM },        { "Hold ARM", WAY_ARM },
-    { "DANN ARM", WAY_ARM },        { "dann ARM", WAY_ARM },
-    { "HALTE ARM", WAY_ARM },       { "Halte ARM", WAY_ARM },
+    /* German: "SCHALTE NEU EIN" holds the first, "STOP, 2s HALTEN" the press
+     * and the hold. */
+    { "NEU EIN", WAY_ARM },         { "neu ein", WAY_ARM },
+    { "MODULSIGNAL EIN", WAY_ARM },
+    { "SCHALTE EIN", WAY_ARM },     { "NOCH EINMAL EIN", WAY_ARM },
+    { "STOP, 2s", WAY_PRESS },      { "2s HALTEN", WAY_HOLD },
 };
 
 /** @brief ARM as the screen's hold ends: on the node, or on this bench.
@@ -340,8 +344,10 @@ TEST_CASE(a_text_with_a_step_missing_or_out_of_order_does_not)
         "ALL OUTPUTS OFF. PRESS STOP, THEN ARM",
         "ALL OUTPUTS OFF. HOLD ARM AGAIN",
         "ALL OUTPUTS OFF. SWITCH ON AGAIN AND GO ON",
-        "ALLES AUS. HALTE IHN 2s, DANN ARM",
-        "ALLES AUS. DRÜCKE STOP, DANN ARM, DANN HALTE IHN 2s",
+        "ALLES AUS. HALTE IHN 2s, DANN NEU EIN",
+        "ALLES AUS. 2s HALTEN, DANN SCHALTE NEU EIN",
+        "ALLES AUS. DRÜCKE STOP, DANN NEU EIN, DANN HALTE IHN 2s",
+        "ALLES AUS. DRÜCKE STOP, DANN SCHALTE NEU EIN",
         "ALLES AUS. SCHALTE WIEDER EIN UND MACHE WEITER",
     };
     for (unsigned e = PAIR_ERR_NODE_STOP; e <= PAIR_ERR_THR_AGED; ++e) {
@@ -398,7 +404,9 @@ TEST_CASE(a_refusal_latches_nothing_and_its_text_asks_for_arm_again)
         CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + 500u, &A), PAIR_OK);
         const ui_text_id_t t = srv_pair_why_text_arm(PAIR_CARD_END,
                                                      k_again[i]);
-        CHECK(says(t, "HOLD ARM", "HALTE ARM"));
+        /* A refused ARM asks for another: the node asks again, or after 1s. */
+        CHECK(says(t, "HOLD ARM", "SCHALTE "));
+        CHECK(says(t, "HOLD ARM", " EIN"));
         CHECK(!says(t, "STOP", "STOP"));
     }
     /* The local arm refused after the node's ARMED. */
@@ -419,7 +427,7 @@ TEST_CASE(a_refusal_latches_nothing_and_its_text_asks_for_arm_again)
     CHECK_EQ(p.why, PAIR_LOCAL_REFUSED);
     node_well(4000u);
     CHECK_EQ(bench_pair_arm(&p, &k_both, &L, &N, T0 + 4100u, &A), PAIR_OK);
-    CHECK(says(TX_PAIR_LOCAL_REFUSED, "HOLD ARM", "HALTE ARM"));
+    CHECK(says(TX_PAIR_LOCAL_REFUSED, "HOLD ARM", "SCHALTE NOCH EINMAL EIN"));
 }
 
 /**

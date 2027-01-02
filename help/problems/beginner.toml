@@ -42,7 +42,7 @@ more = """\
 title = "Am Servo-Port (J2) bewegt sich nichts"
 see = """\
   Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du \
-  hältst ARM (einschalten), und es bleibt stehen."""
+  hältst SERVO EIN, und es bleibt stehen."""
 why = """\
   Der Servo-Port hat keine Spannung, sein Platz ist nicht angemeldet, oder \
   auf dem Panel ist ein anderer Anschluss gewählt."""
@@ -61,7 +61,7 @@ steps = [
     muss J2-1 stehen. Wenn nicht, tippe darauf und wähle \
     `J2 SERVOAUSGÄNGE`.""",
   """\
-    Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am \
+    Halte SERVO EIN 2s. Oben steht dann rot SERVO EIN. Ziehe am \
     gezeichneten Servohorn.""",
 ]
 more = """\

@@ -217,9 +217,9 @@ des Panels. Beide warten auf einen Prüfstand in SAFE ohne wartendes ARM, mit
 Netzteilausgang und 5V der PROG-Ports aus, ohne Holen oder Ablegen einer
 Platinenzeichnung und ohne Programmierung, die einen Port belegt. Solange sie
 warten, lautet der Alarm `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald
-SAFE und alle Ausgänge aus sind.`, alle 30s erneut, und das Halten der Zeile
+alle Ausgänge aus sind.`, alle 30s erneut, und das Halten der Zeile
 bleibt grau. Ein Tippen darauf zeigt `C6-Funk aktualisiert. Neustart, sobald
-SAFE und alle Ausgänge aus sind.`
+alle Ausgänge aus sind.`
 
 Vom Start des Updates bis zu diesem Neustart, und bis ein Schritt über seiner
 Grenze zurückkehrt, startet kein WLAN, Installation des Panels,
@@ -228,12 +228,12 @@ einem Alarm abgelehnt:
 
 | Anforderung | Alarm |
 | --- | --- |
-| ARM | `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
-| AUSGANG EIN von SUPPLY | `Netzteil bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
+| SERVO EIN, MOTOR EIN | `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
+| NETZTEIL EIN von SUPPLY | `Netzteil bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 | PROG 5V EIN | `PROG 5V bleibt aus: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 | Start einer Programmierung: KST CONNECT, Hitec öffnen, ESC über die Signalleitung öffnen und betreten | `Programmierung nicht gestartet: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` |
 
-AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+Jedes AUS, auch SERVO AUS und MOTOR AUS, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
 Kein Update startet, solange eine Programmierung einen Port belegt: Das
 Halten ist grau mit `C6-Update erst ohne Programmierung: Tippe dort auf VERLASSEN, bei ESC WIRE auf PIN ZURÜCK.`. Start einer Programmierung und
 Halten des Updates im selben 5-ms-Durchlauf der Control-Task starten nie
@@ -245,9 +245,9 @@ Port als belegt meldet. Die Dauer eines Updates ist nicht gemessen.
 Die anderen Updates lehnen dieselben drei Einschaltungen und Starts ab,
 solange sie laufen: das Update des IOmcu und das Update des Dial oder
 eines Moduls vom Halten bis zu seinem Ende. Der
-Alarm nennt das laufende Update, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`. ARM meldet
-`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder, für das Dial und jedes Modul,
-`ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.`. Auch während des Updates
+Alarm nennt das laufende Update, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`. SERVO EIN und MOTOR EIN melden
+`Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder, für das Dial und jedes Modul,
+`Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.`. Auch während des Updates
 des IOmcu startet das WLAN nicht.
 
 Konsolenzeilen, Tag `rcbench`:
@@ -357,7 +357,7 @@ ausfällt (`fw_c6_on_link_fail()` in `shared/fwupdate/fw_c6.c`, `c6_link.c`):
 
 | Ausfall | Was folgt |
 | --- | --- |
-| Bevor Wi-Fi zum ersten Mal lief, in einem Start mit Bluetooth LE: der C6 antwortet beim Start von Bluetooth LE nicht (dem ersten Nutzer der Verbindung nach dem Einschalten), oder die Verbindung fällt aus, während der Host startet | der C6 bleibt im Reset; der Alarm `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; das Panel startet einmal neu, frühestens 3s später, und nur, wenn keine Sperre von `fw_c6_bench_busy()` gilt: ARMED oder ein wartendes ARM, Netzteilausgang oder PROG 5V an, das Update des C6 oder des IOmcu, Download oder Installation des Panels, das Update oder der Image-Abruf eines Bluetooth-Geräts, ein Servo- oder ESC-Programmer an einem Port des IOmcu oder eines Moduls, ein offener Aufzeichnungslauf, ein Kartenauftrag (DATEIEN, ein Schreiben der WLAN-Seite, ein Screenshot oder eine Logikanalysator-Sicherung), der Abruf der Platinenzeichnung, eine Einstellungssicherung oder ein Etikettendruck. Solange der Neustart aussteht, werden ARM, EIN des Netzteils, PROG 5V EIN, der Start eines Programmers, das IOmcu-Update und die Installation des Panels wie bei einem C6-Update abgelehnt (sonst `C6-Funk beim Start ausgefallen. Schalte auf SAFE, Ausgänge aus: Neustart ohne Bluetooth.`, alle 30s erneut) |
+| Bevor Wi-Fi zum ersten Mal lief, in einem Start mit Bluetooth LE: der C6 antwortet beim Start von Bluetooth LE nicht (dem ersten Nutzer der Verbindung nach dem Einschalten), oder die Verbindung fällt aus, während der Host startet | der C6 bleibt im Reset; der Alarm `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; das Panel startet einmal neu, frühestens 3s später, und nur, wenn keine Sperre von `fw_c6_bench_busy()` gilt: ARMED oder ein wartendes ARM, Netzteilausgang oder PROG 5V an, das Update des C6 oder des IOmcu, Download oder Installation des Panels, das Update oder der Image-Abruf eines Bluetooth-Geräts, ein Servo- oder ESC-Programmer an einem Port des IOmcu oder eines Moduls, ein offener Aufzeichnungslauf, ein Kartenauftrag (DATEIEN, ein Schreiben der WLAN-Seite, ein Screenshot oder eine Logikanalysator-Sicherung), der Abruf der Platinenzeichnung, eine Einstellungssicherung oder ein Etikettendruck. Solange der Neustart aussteht, werden ARM, EIN des Netzteils, PROG 5V EIN, der Start eines Programmers, das IOmcu-Update und die Installation des Panels wie bei einem C6-Update abgelehnt (sonst `C6-Funk beim Start ausgefallen. Schalte alle Ausgänge aus: Neustart ohne Bluetooth.`, alle 30s erneut) |
 | Im Start nach diesem Neustart | Bluetooth LE startet nicht; der Wi-Fi-Start setzt den C6 zurück (GPIO54) und baut die Verbindung auf wie bei jedem Start; die Zeile C6-FUNK zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, jedes Bluetooth-Gerät `BLUETOOTH AUS: C6-FEHLER`; das Update C6-FUNK läuft wie in jedem Start |
 | Ein zweiter Ausfall in diesem Start | der C6 bleibt bis zum nächsten Neustart im Reset; kein weiterer Neustart |
 | Nachdem Wi-Fi im Start einmal lief | der C6 bleibt bis zum nächsten Neustart im Reset; kein Neustart |

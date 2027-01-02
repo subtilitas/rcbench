@@ -33,9 +33,8 @@ das Panel einbaust. Ist das Gehäuse schon zu:
 
 Du musst nichts einstellen und nichts speichern. Ab Werk ist beides an:
 
-- **Auto-Aufzeichnungen:** Die Aufzeichnung beginnt, wenn du auf SERVO oder MOTOR & ESC
-  ARM (einschalten) hältst oder auf SUPPLY den Ausgang einschaltest. Sie endet
-  beim Ausschalten. Ordner BENCH.
+- **Auto-Aufzeichnungen:** Die Aufzeichnung beginnt, wenn du Servo oder Motor
+  einschaltest oder auf SUPPLY das Netzteil. Sie endet beim Ausschalten. Ordner BENCH.
 - **Testaufzeichnungen:** Jeder TEST, LIMIT RUN und RUDER AUTO schreibt sein
   Ergebnis auf. Ordner USER.
 
@@ -53,7 +52,7 @@ danach den höchsten Strom ab. Wie das Servo an den Servo-Port (J2) kommt, zeigt
 [Servo anschließen und testen](FirstServo-de.md).
 
 1. **Messen:** Lass das Servo auf SWEEP ein paar Mal hin und her fahren. Tippe
-   auf DISARM (ausschalten). Damit ist die Messung gespeichert.
+   auf SERVO AUS. Damit ist die Messung gespeichert.
 2. Tippe links oben auf SWEEP, dann auf SERVO. Du bist auf der Startseite.
 3. ![Der Weg: LOGS auf der Startseite, dann die Messung und ÖFFNEN](img/de/first-logs-open.png)
 
@@ -106,8 +105,8 @@ Wert. CURSOR noch einmal antippen, und B ist weg.
 
 ![WI-FI mit 5 Nummern: Netzwerk, Passwort, IP-Adresse, Zugangscode, WLAN AUS](img/de/first-logs-wifi.png)
 
-Das geht ohne Kabel. Die RCbench macht dafür ein eigenes WLAN. Oben muss SAFE
-(Ruhezustand) stehen, und Netzteil und PROG 5V müssen aus sein.
+Das geht ohne Kabel. Die RCbench macht dafür ein eigenes WLAN. Servo, Motor,
+Netzteil und PROG 5V müssen dabei aus sein.
 
 1. Tippe auf LOGS unten auf WI-FI, dann auf WLAN-HOTSPOT.
 2. Verbinde den Computer mit dem WLAN, das bei Netzwerk steht. Das Passwort steht
@@ -136,8 +135,8 @@ Panel stecken.
 
 1. Halte den Finger 1 Sekunde auf die leere Stelle oben, zwischen dem Namen der
    Seite und den runden Feldern. Oben erscheint kurz `Screenshot aufgenommen.`
-2. Lass los. Das Bild erscheint klein, mit einem Namen wie SHOT0001. Steht oben
-   ARMED (eingeschaltet), kommt es erst nach dem Ausschalten.
+2. Lass los. Das Bild erscheint klein, mit einem Namen wie SHOT0001. Ist ein
+   Servo oder Motor eingeschaltet, kommt es erst nach dem Ausschalten.
 3. Tippe auf SPEICH. Das Bild liegt auf der Karte im Ordner `screenshots`.
 
 Auf den Computer holst du es wie eben: Tippe in der linken Spalte zweimal auf

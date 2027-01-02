@@ -40,22 +40,22 @@ Die Kopfzeile zeigt rechts neben den Reitern den gewählten Ordner, etwa `BENCH/
 |---|---|---|
 | STAMM | Stammverzeichnis | Läufe von Firmware 0.21.0 und älter |
 | USER | Ordner Testaufzeichnungen, Vorgabe `USER/LOGS` | Dateien des AUTOMATISCHEN TESTS, von LIMIT RUN und RUDER AUTO und die manuellen Aufzeichnungen des SERVO MODULS |
-| BENCH | Ordner Auto-Aufzeichnungen, Vorgabe `BENCH/LOGS` | automatische Aufzeichnungen bei ARMED und Netzteilläufen und jeder ARMED-Zeit des Servo Moduls |
-| MODELLE | `Planes` | je Modell ein Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein und zeigt seine Serien, die neueste oben; ÖFFNEN auf `batch_NNN.csv` zeigt die Übersicht dieser Serie, ÖFFNEN auf `plane.csv` das Modell, beides auf dem Bildschirm MODELL und nur, solange der Prüfstand SAFE ist. HOCH verlässt den Ordner |
+| BENCH | Ordner Auto-Aufzeichnungen, Vorgabe `BENCH/LOGS` | automatische Aufzeichnungen der Läufe von SERVO, MOTOR und Netzteil und des Servo Moduls, solange sein Signal EIN ist |
+| MODELLE | `Planes` | je Modell ein Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein und zeigt seine Serien, die neueste oben; ÖFFNEN auf `batch_NNN.csv` zeigt die Übersicht dieser Serie, ÖFFNEN auf `plane.csv` das Modell, beides auf dem Bildschirm MODELL und nur, solange SERVO und MOTOR AUS sind. HOCH verlässt den Ordner |
 
 LOGS öffnet den Reiter der zuletzt vom Panel geschriebenen Datei. Nach dem Start gilt BENCH, bis eine Datei geschrieben wurde. Ohne neue Datei seit dem letzten Besuch bleibt der zuvor gewählte Reiter erhalten. Ein Tipp auf einen Reiter liest seinen Ordner ab der ersten Seite.
 
 Die obere Leiste LOGS | FILES wechselt zwischen den beiden Seiten der Kachel. Das Home-Feld führt jeweils zum Menü. Die Leiste erscheint nur bei der Dateiliste, nicht über einer offenen Datei, Rückfrage oder einem Dialogfeld.
 
-GRAFIK auf LIMIT RUN, RUDER AUTO, TEST, MOTOR & ESC und SUPPLY öffnet den letzten Lauf dieser Karte seit dem Einschalten hier als Grafik. Beim Verlassen schaltet die Karte den Prüfstand auf SAFE. Das Home-Feld auf der Grafik führt zur Karte zurück, deren Ergebnis weiter dasteht. Die Taste ist grau, solange der Prüfstand ARMED ist oder die Datei des Laufs noch offen ist; ein Tipp sagt dann warum.
+GRAFIK auf LIMIT RUN, RUDER AUTO, TEST, MOTOR & ESC und SUPPLY öffnet den letzten Lauf dieser Karte seit dem Einschalten hier als Grafik. Beim Verlassen schaltet die Karte SERVO oder MOTOR aus. Das Home-Feld auf der Grafik führt zur Karte zurück, deren Ergebnis weiter dasteht. Die Taste ist grau, solange SERVO oder MOTOR EIN ist oder die Datei des Laufs noch offen ist; ein Tipp sagt dann warum.
 
-WI-FI in der Tastenzeile öffnet [WLAN](wifi.md) für Downloads im Browser. Das dortige Home-Feld führt hierher zurück. Über der Löschrückfrage oder einer offenen Datei fehlt die Taste. Auch bei ARMED lässt sich WI-FI öffnen; die Bedienelemente der WLAN-Seite prüfen ihre eigenen Sperrbedingungen.
+WI-FI in der Tastenzeile öffnet [WLAN](wifi.md) für Downloads im Browser. Das dortige Home-Feld führt hierher zurück. Über der Löschrückfrage oder einer offenen Datei fehlt die Taste. Auch bei SERVO oder MOTOR EIN lässt sich WI-FI öffnen; die Bedienelemente der WLAN-Seite prüfen ihre eigenen Sperrbedingungen.
 
 | Taste | Was sie tut |
 |---|---|
 | AKTUALISIEREN | liest die gezeigte Seite erneut und wählt ihren neuesten Lauf |
 | VORIGE, NÄCHSTE | die Seite davor und danach; sichtbar mit mehr als 48 Dateien auf der Karte |
-| LÖSCHEN | fragt nach und entfernt dann die gewählte Datei; grau, solange nichts gewählt ist, bei ARMED und während ein Lauf aufgezeichnet wird |
+| LÖSCHEN | fragt nach und entfernt dann die gewählte Datei; grau, solange nichts gewählt ist, bei SERVO oder MOTOR EIN und während ein Lauf aufgezeichnet wird |
 | ÖFFNEN | öffnet eine Laufdatei des Prüfstands in der Grafik, jede andere CSV-Datei in der Importansicht, einen Bericht im Textbetrachter; grau, solange nichts gewählt ist |
 
 Die Fußleiste unter der Liste nennt den Bildschirm, LOGS. OPTIONEN rechts öffnet die Liste SD CARD von [SETUP](setup.md#sd-card): die Aufzeichnungsschalter und die beiden Aufzeichnungsordner. Deren Home-Feld führt hierher zurück.
@@ -80,10 +80,10 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 
 | Ordner | Name | Lauf |
 |---|---|---|
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und die Serie eines Modells beginnen keine |
-| `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
-| `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
-| `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servo Moduls, eine Zeile je Fensterpaket ([SERVO MODUL](servo_node.md)) |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Einschalten mit SERVO EIN auf LIVE, SWEEP oder RUDER; LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und die Serie eines Modells beginnen keine |
+| `BENCH/LOGS` | `MOTORnnn.CSV` | ein Einschalten mit MOTOR EIN auf MOTOR & ESC oder durch einen Stick-Lauf auf dessen PROGRAMMIEREN |
+| `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange SERVO und MOTOR AUS sind |
+| `BENCH/LOGS` | `RSRVnnn.CSV` | die Zeit, in der das Modulsignal EIN ist, eine Zeile je Fensterpaket ([SERVO MODUL](servo_node.md)) |
 | `USER/LOGS` | `ATESTnnn.CSV` | ein AUTOMATISCHER TEST; sein Bericht ist `ATESTnnn.TXT` |
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung; sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung; sein Bericht ist `RUDDRnnn.TXT` |
@@ -94,7 +94,7 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 
 Die letzte Spalte jeder CSV des Prüfstands außer `RSRVnnn.CSV` und `NTESTnnn.CSV`, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.2-rc3`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
 
-Der Name richtet sich nach der Seite, deren ARM den Prüfstand aktiviert hat. Das gilt auch bei IOmcu-Versionen vor 0.18.0, die bei jedem Schalten auf ARMED die Gasausgänge mit aktivieren.
+Der Name richtet sich nach der Seite, auf der du eingeschaltet hast. Das gilt auch bei IOmcu-Versionen vor 0.18.0, die bei jedem Einschalten die Gasausgänge mit einschalten.
 
 Ein Laufname darf hinter seiner Nummer ein Label tragen, etwa `MOTOR042_kv1200.CSV`; LOG UMBENENNEN auf [Motor und ESC](motor.md#das-log-eines-laufs) schreibt eines. Das Label folgt auf ein `_`, hat hinter einem Präfix aus fünf Buchstaben höchstens 46 Bytes und darf Punkte und weitere `_` enthalten. Der Lauf behält Nummer, Art und Platz in der Liste, und der nächste Lauf erhält die Nummer darüber.
 
@@ -118,7 +118,7 @@ Das Band meldet Kartenfehler, die die Aufzeichnung betreffen:
 
 | Meldung | Bedeutung |
 |---|---|
-| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | nichts ist eingebunden |
+| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | nichts ist eingebunden |
 | `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.` | eine Ebene des Ordners lässt sich nicht anlegen: eine Datei trägt ihren Namen, oder die Karte nimmt keinen neuen Ordner an |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte lässt sich nicht auflisten |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | keine Laufdatei ließ sich anlegen |
@@ -347,7 +347,7 @@ Die Streuung dieser Kennzahlen über drei Läufe eines unberührten Servos ist n
 
 ![Die Rückfrage von LÖSCHEN](view:logs-delete)
 
-LÖSCHEN fragt nach und nennt Dateiname und Größe. Drücke und löse LÖSCHEN innerhalb dieses Dialogs, um die Datei zu entfernen. ABBRECHEN oder das Verlassen der Seite behält sie. Eine noch geöffnete Aufzeichnung lässt sich nicht löschen. Solange der Prüfstand ARMED ist oder ein Lauf aufgezeichnet wird, ist LÖSCHEN grau; ein Tipp darauf zeigt `Der Prüfstand ist ARMED, die Karte nur lesbar: erst DISARM.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.`
+LÖSCHEN fragt nach und nennt Dateiname und Größe. Drücke und löse LÖSCHEN innerhalb dieses Dialogs, um die Datei zu entfernen. ABBRECHEN oder das Verlassen der Seite behält sie. Eine noch geöffnete Aufzeichnung lässt sich nicht löschen. Solange SERVO oder MOTOR EIN ist oder ein Lauf aufgezeichnet wird, ist LÖSCHEN grau; ein Tipp darauf zeigt `SERVO oder MOTOR ist EIN, die Karte nur lesbar: erst ausschalten.` oder `Ein Lauf wird aufgezeichnet, die Karte ist nur lesbar: Warte auf sein Ende.`
 
 ## Kartenformate
 

@@ -16,13 +16,13 @@ RECEIVER zeigt die Daten eines S.BUS-, SUMD-, CRSF- oder JETI-EX-Bus-Empfängers
 |---|---|
 | einen Empfänger ansehen | anschließen, Port und Bus wählen, seine Versorgung einschalten ([Einen Empfänger anschließen](#einen-empfänger-anschließen)), das Zustandsfeld lesen ([Was ein gespeister Bildschirm zeigt](#was-ein-gespeister-bildschirm-zeigt)) |
 | einen Fehler an Leitung oder Bus finden | die Zeile unter dem Zustand ([Meldungen](#meldungen)), die Zähler, dann [ROHDATEN](#rohdaten) |
-| Servos dem Empfänger folgen lassen | Ausgänge zuordnen ([Ausgänge wählen](#ausgänge-wählen)), ihre Versorgung einschalten ([Servoversorgung](#servoversorgung)), DURCHLEITUNG EIN und ARM ([Servos am Empfänger](#servos-am-empfänger)) |
+| Servos dem Empfänger folgen lassen | Ausgänge zuordnen ([Ausgänge wählen](#ausgänge-wählen)), ihre Versorgung einschalten ([Servoversorgung](#servoversorgung)), DURCHLEITUNG EIN und SERVO EIN ([Servos am Empfänger](#servos-am-empfänger)) |
 
 ## Einen Empfänger anschließen
 
 ![Die Seite RECEIVER am rbmod-Carrier](view:analyser-rbmod)
 
-Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` (die Steckplätze von J1 von links nach rechts), und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im linken Feld unter den Spuren. Auf einem Board ohne PROG 5V speist das Feld der Servoversorgung auch den Empfänger ([Servoversorgung](#servoversorgung)). Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. Die Bench darf dabei auf ARMED schalten und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
+Schließe einen S.BUS-, SUMD-, CRSF- oder EX-Bus-Empfänger an eine Position von J1 an: Signal an den Signalpin, Masse an Masse, seine Versorgung an den Versorgungspin der Position. Wähle die Position im Port-Feld, `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` (die Steckplätze von J1 von links nach rechts), und schalte die Versorgung des Empfängers mit PROG 5V EIN ein, einem 2s-Halten im linken Feld unter den Spuren. Auf einem Board ohne PROG 5V speist das Feld der Servoversorgung auch den Empfänger ([Servoversorgung](#servoversorgung)). Die Seite fordert die Leitung beim IOmcu an, solange sie oben ist. SERVO und MOTOR dürfen dabei EIN sein und ihre anderen Ausgänge treiben; nur die PWM des gehaltenen Ports ist blockiert.
 
 ![Die Portliste](view:analyser-rbmod-ports)
 
@@ -64,15 +64,15 @@ DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem R
 ![Die Liste eines Ausgangs](view:analyser-map-list)
 ![Kein Ausgang auf SERVO PWM](view:analyser-map-none)
 
-Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
+Die Wahl bleibt nach einem Neustart erhalten. Bei SERVO oder MOTOR EIN lässt sie sich nicht ändern: Schalte erst aus. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
 
 DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AUTO gefunden hat; solange keiner gefunden ist, sagt die Fußzeile `AUTO FAND NICHTS: WÄHLE BUS`. CRSF braucht einen IOmcu ab Link 4.60; bei einem älteren sagt die Fußzeile `CRSF AB 4.60: AKTUALISIERE IHN`. Bei CRSF und PPM folgen die Ausgänge dem, was der Empfänger im Failsafe sendet. Stelle ihn so ein, dass er nichts sendet: der Puls endet dann bei CRSF 250ms und bei PPM 100ms nach dem letzten Frame.
 
 ## Servoversorgung
 
-![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
+![Die Servoversorgung an, SERVO EIN von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)
 
-DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. DISARM schaltet den PD mini und PROG 5V aus, egal welche Seite sie eingeschaltet hat: Die Servos an J2 und ein Empfänger an PROG 5V verlieren ihre Versorgung. Halte vor dem nächsten ARM jedes EIN wieder für 2s. Servos an einem eigenen BEC behalten ihre Versorgung. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
+DURCHLEITUNG und SERVO EIN schalten hier keine Versorgung ein. Die Servos an den zugeordneten Ausgängen laufen am PD mini oder an einem eigenen BEC (battery eliminator circuit). Das Feld rechts von PROG 5V schaltet den PD mini für die Servoausgänge an J2 ein: Halte `6.00V EIN` für 2s. Der Knopf nennt die Spannung, die Zeile daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`; geändert werden sie auf [SUPPLY](supply.md). Bei eingeschaltetem Ausgang zeigt die Zeile die gemessenen Volt, Ampere und Watt, und `6.00V AUS` wirkt beim Drücken. SERVO AUS schaltet den PD mini und PROG 5V aus, egal welche Seite sie eingeschaltet hat: Die Servos an J2 und ein Empfänger an PROG 5V verlieren ihre Versorgung. Halte vor dem nächsten SERVO EIN jedes EIN der Versorgung wieder für 2s. Servos an einem eigenen BEC behalten ihre Versorgung. Beim Verlassen von RECEIVER geht aus, was du hier eingeschaltet hast.
 
 | Zeile | Bedeutung |
 |---|---|
@@ -92,24 +92,24 @@ Auf einem Board, dessen Programmierports keine eigene Versorgung haben, speist e
 ![DURCHLEITUNG ein, LIVE](view:analyser-pass-rbmod)
 
 1. Ordne unter ZUORDNEN mindestens einen Ausgang zu und versorge sein Servo.
-2. Tippe in der Fußzeile auf `DURCHLEITUNG EIN`. Der Prüfstand muss SAFE sein. Noch bewegt sich kein Servo: Die Fußzeile nennt den Zustand, und `2s HALTEN: ARM` erscheint daneben.
-3. Halte `2s HALTEN: ARM` für 2s. Danach folgen die zugeordneten Servos dem Empfänger, im Pulsbereich des SERVO-Profils.
-4. `DISARM` und `DURCHLEITUNG AUS` wirken, sobald du sie berührst. DISARM schaltet auch PROG 5V und den Ausgang des PD mini aus.
+2. Tippe in der Fußzeile auf `DURCHLEITUNG EIN`. SERVO und MOTOR müssen AUS sein. Noch bewegt sich kein Servo: Die Fußzeile nennt den Zustand, und `2s HALTEN: SERVO EIN` erscheint daneben.
+3. Halte `2s HALTEN: SERVO EIN` für 2s. Danach folgen die zugeordneten Servos dem Empfänger, im Pulsbereich des SERVO-Profils.
+4. `SERVO AUS` und `DURCHLEITUNG AUS` wirken, sobald du sie berührst. SERVO AUS schaltet auch PROG 5V und den Ausgang des PD mini aus.
 
-![Der Prüfstand ARMED von RECEIVER aus](view:analyser-pass-disarm-rbmod)
+![SERVO EIN von RECEIVER aus](view:analyser-pass-disarm-rbmod)
 
-Das Verlassen von RECEIVER sendet ein DISARM für ein hier gegebenes ARM. Die Durchleitung selbst bleibt ein.
+Verlässt du RECEIVER, geht ein hier eingeschaltetes Servo aus. Die Durchleitung selbst bleibt ein.
 
 | Zustand | Die zugeordneten Ausgänge |
 |---|---|
 | AUS | werden nicht vom Empfänger gesteuert |
 | WARTEN | geben noch keinen Puls: 3 gute Frames in Folge sind nötig |
-| LIVE | folgen bei ARMED dem Empfänger |
+| LIVE | folgen bei SERVO EIN dem Empfänger |
 | HALTEN | behalten den letzten Puls: Ein Frame ging verloren |
 | FAILSAFE | geben keinen Puls: Der Empfänger meldet Failsafe |
 | SILENT | geben keinen Puls: seit 100ms kein guter Frame, bei CRSF seit 250ms |
 
-Nach WARTEN, FAILSAFE oder SILENT bewegen sich die Servos nach 3 guten Frames wieder, ohne neues ARM. STOP, ein Fehler und eine verlorene Verbindung schalten die DURCHLEITUNG aus; ein Tippen schaltet sie wieder ein. Nach jedem Neustart ist sie aus.
+Nach WARTEN, FAILSAFE oder SILENT bewegen sich die Servos nach 3 guten Frames wieder, ohne neues Einschalten. STOP, ein Fehler und eine verlorene Verbindung schalten die DURCHLEITUNG aus; ein Tippen schaltet sie wieder ein. Nach jedem Neustart ist sie aus.
 
 ## KEIN SIGNAL
 
@@ -141,7 +141,7 @@ Die Zeile in der Fußzeile nennt den Grund, warum die DURCHLEITUNG aus ist oder 
 
 | Zeile | Was zu tun ist |
 |---|---|
-| `PRÜFSTAND ARMED: ERST SAFE` | drücke DISARM auf der Seite, die auf ARMED geschaltet hat, dann tippe wieder auf EIN |
+| `SERVO/MOTOR EIN: ERST AUS` | tippe auf SERVO AUS oder MOTOR AUS auf der Seite, die eingeschaltet hat, dann wieder auf EIN |
 | `AUTO FAND NICHTS: WÄHLE BUS` | schalte den Empfänger ein oder wähle seinen Bus |
 | `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `NUR FUTABA: AKTUALISIERE IOMCU` | bringe den IOmcu auf das genannte Linkprotokoll oder ein späteres |
 | `ERST UNTER ZUORDNEN WÄHLEN` | gib einem Ausgang unter ZUORDNEN einen Kanal |
@@ -153,7 +153,7 @@ Die Zeile in der Fußzeile nennt den Grund, warum die DURCHLEITUNG aus ist oder 
 | `ABGELEHNT: PRÜFE ZUORDNEN`, `EIN AUSGANG FEHLT: ZUORDNEN`, `KANAL FEHLT: ORDNE IHN NEU ZU` | öffne ZUORDNEN: Ein Ausgang ist kein Servo-PWM mehr, oder der Bus sendet seinen Kanal nicht |
 | `SKALA GEÄNDERT: NEU TIPPEN`, `LEITUNG GEÄNDERT: NEU TIPPEN` | Skala, Bus oder Port änderte sich bei eingeschalteter Durchleitung: Tippe auf EIN |
 
-ARM antwortet im Band. Bei `Keine Antwort auf ARM in 3s, der Prüfstand bleibt SAFE. Halte ARM neu.` halte ARM noch einmal; `Kein ARM: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.` verlangt, die Zuordnung neu zu senden.
+SERVO EIN antwortet im Band. Bei `Keine Antwort in 3s, SERVO bleibt AUS. Halte SERVO EIN noch einmal.` halte die Taste noch einmal; `Geht nicht an: Der IOmcu hat einen anderen Kanal für GPIO 7. Schalte DURCHLEITUNG AUS und EIN.` verlangt, die Zuordnung neu zu senden.
 
 ## Was ein gespeister Bildschirm zeigt
 

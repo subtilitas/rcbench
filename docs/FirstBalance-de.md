@@ -67,14 +67,14 @@ demselben Streifen auf dem zweiten. Der Streifen ist das Testgewicht. An der
 
 **Die erste Messung**
 
-1. ![WUCHTEN vor dem Einschalten: 1 zeigt auf WUCHTEN, 2 auf 3 LÄUFE, 3 auf 2 BLÄTTER, 4 auf PROPELLER, 5 auf ARM](img/de/first-balance-set.png)
+1. ![WUCHTEN vor dem Einschalten: 1 zeigt auf WUCHTEN, 2 auf 3 LÄUFE, 3 auf 2 BLÄTTER, 4 auf PROPELLER, 5 auf MOTOR EIN](img/de/first-balance-set.png)
 
    **Messung wählen:** Tippe auf MOTOR & ESC, dann auf WUCHTEN, dann auf 3 LÄUFE.
    Es müssen 2 BLÄTTER und PROPELLER gewählt sein.
 2. **Akku anstecken,** dann hinter den Motor stellen.
-3. **Einschalten:** Halte ARM (einschalten) 2 Sekunden. Oben steht rot ARMED
-   (eingeschaltet). Das Gas beginnt bei 0. Warte die Töne des Reglers ab.
-4. ![WUCHTEN, eingeschaltet: 1 zeigt auf den Balken GAS, 2 auf die Zeile mit Vibration und Drehzahl, 3 auf OHNE, 4 auf DISARM, 5 auf STOP](img/de/first-balance-bare.png)
+3. **Einschalten:** Halte MOTOR EIN 2 Sekunden. Oben steht dann rot MOTOR EIN. Das
+   Gas beginnt bei 0. Warte die Töne des Reglers ab.
+4. ![WUCHTEN, eingeschaltet: 1 zeigt auf den Balken GAS, 2 auf die Zeile mit Vibration und Drehzahl, 3 auf OHNE, 4 auf MOTOR AUS, 5 auf STOP](img/de/first-balance-bare.png)
 
    **Gas geben:** Ziehe GAS langsam auf, bis der Motor gleichmäßig läuft. Merk dir
    die Drehzahl, zum Beispiel 6000rpm (Umdrehungen pro Minute). KEIN WINKEL
@@ -83,8 +83,8 @@ demselben Streifen auf dem zweiten. Der Streifen ist das Testgewicht. An der
    Zahl, zum Beispiel 0.42g. Je kleiner sie ist, desto ruhiger läuft der
    Propeller. Bei 0.03g oder weniger ist er rund genug: Dann bist du
    nach Schritt 6 fertig.
-6. **Ausschalten:** Tippe auf DISARM (ausschalten). Warte, bis der Propeller steht,
-   und zieh den Akku ab. Erst danach fasst du den Propeller an.
+6. **Ausschalten:** Tippe auf MOTOR AUS. Warte, bis der Propeller steht, und zieh
+   den Akku ab. Erst danach fasst du den Propeller an.
 
 **Die zweite und dritte Messung**
 
@@ -110,10 +110,10 @@ demselben Streifen auf dem zweiten. Der Streifen ist das Testgewicht. An der
 
 **STOP** schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es
 weiter. Das Wort STOP in der grünen Zeile heißt nur: Motor anhalten. Dafür reicht
-DISARM.
+MOTOR AUS.
 
-**Im Browser** gibt es kein Modul: Unter WUCHTEN steht KEIN AUSWUCHTMODUL, und ARM
-schaltet nicht ein.
+**Im Browser** gibt es kein Modul: Unter WUCHTEN steht KEIN AUSWUCHTMODUL, und
+MOTOR EIN funktioniert nicht.
 
 ## Erweiterungen
 
@@ -151,4 +151,4 @@ Schritt.
 - BALANCE zeigt SIMULIERT:
   [Eine Kachel im Menü zeigt SIMULIERT](Problems-de.md#eine-kachel-im-menü-zeigt-simuliert).
 - Der Motor läuft nicht an:
-  [Problem 69](Problems-de.md#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an).
+  [Problem 69](Problems-de.md#der-esc-piept-nach-motor-ein-und-der-motor-läuft-nicht-an).

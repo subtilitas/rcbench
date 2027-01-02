@@ -8,7 +8,7 @@ order: 25
 
 SERVO MODUL zeigt und steuert vom Panel aus die 9 Servoports des Servo Moduls, S1 bis S9. Jeder Port hat ein Servosignal, einen gemessenen Strom und eine gemessene Spannung und, wo die Platine einen hat, einen eigenen Schalter für die Versorgung. Das Panel erreicht das Modul über Bluetooth LE (Low Energy). SERVO MODUL öffnet sich über die letzte Kachel von [SERVO](servo.md); das Feld oben links führt dorthin zurück.
 
-![SERVO MODUL: KANÄLE, das Modul ARMED](view:snode)
+![SERVO MODUL: KANÄLE bei MODULSIGNAL EIN](view:snode)
 
 ## Was du hier tun kannst
 
@@ -27,23 +27,23 @@ Ein einzelnes Servo von Hand bewegen, ein Sweep und ein Endlagenlauf an einem Mo
 
 1. Binde das Modul einmal: SETUP > WIRELESS > SERVO MODUL, Servo Modul EIN, Modul suchen, dann das Modul in der Liste. Kopple beide auch dort ([Wireless](setup-wireless.md#das-servo-modul)). Bis dahin steht auf der Kachel von SERVO `KEIN SERVO MODUL GEBUNDEN`.
 2. Öffne SERVO MODUL und den Tab VERSORGUNG. Stelle mit `-0.1` und `+0.1` einen Sollwert ein, den jedes Servo am Modul verträgt: Eine Schiene versorgt alle Ports.
-3. Tippe unter KANÄLE auf die Quelle des Kanals: PASS-THROUGH für den Empfänger, BENCH für das Panel. Dafür muss das Modul SAFE sein.
-4. Halte `2s HALTEN: ARM MODUL` für 2s. Zeigt das Modul seine Karte, halte binnen 10s 2s auf dem Bildschirm des Moduls. Ist am Modul APP MODE ein, schaltet ein gekoppeltes Panel es ohne Karte auf ARMED. Ab hier folgt ein versorgtes Servo seiner Quelle.
+3. Tippe unter KANÄLE auf die Quelle des Kanals: PASS-THROUGH für den Empfänger, BENCH für das Panel. Das geht nur bei MODULSIGNAL AUS.
+4. Halte `2s HALTEN: MODULSIGNAL EIN` für 2s. Zeigt das Modul seine Karte, halte binnen 10s 2s auf dem Bildschirm des Moduls. Ist am Modul APP MODE ein, schaltet ein gekoppeltes Panel das Modulsignal ohne Karte ein. Ab hier folgt ein versorgtes Servo seiner Quelle.
 5. Halte `2s: SCHIENE EIN` für 2s, dann `2s HALT: EIN` auf der Kachel des Ports oder `2s HALTEN: AKTIVE PORTS EIN` für jeden genutzten Port.
-6. Zum Beenden: `DISARM`, `SCHIENE AUS` und `PORT AUS` wirken, sobald du sie berührst. STOP am Panel schaltet das Modul auf SAFE und jeden Ausgang aus.
+6. Zum Beenden: `MODULSIGNAL AUS`, `SCHIENE AUS` und `PORT AUS` wirken, sobald du sie berührst. STOP am Panel schaltet das Modulsignal und jeden Ausgang aus.
 
-Das Verlassen von SERVO MODUL schaltet das Modul auf SAFE. Schiene und Ports bleiben, wie sie sind; die Kachel auf SERVO nennt sie.
+Das Verlassen von SERVO MODUL schaltet das Modulsignal aus. Schiene und Ports bleiben, wie sie sind; die Kachel auf SERVO nennt sie.
 
 ## Der Streifen und die Fußzeile
 
 | Teil | Was es zeigt oder tut |
 |---|---|
-| `2s: SCHIENE EIN`, `SCHIENE AUS` | die Servospannung aller Ports. EIN braucht ein 2s-Halten und davor ein ARM MODUL auf dieser Verbindung; AUS wirkt beim Drücken und schaltet jeden Port mit aus |
+| `2s: SCHIENE EIN`, `SCHIENE AUS` | die Servospannung aller Ports. EIN braucht ein 2s-Halten und davor ein MODULSIGNAL EIN auf dieser Verbindung; AUS wirkt beim Drücken und schaltet jeden Port mit aus |
 | Zustand der Schiene | `SCHIENE AUS`, `SCHIENE STARTET`, `SCHIENE EIN 6.02V` in Rot, `SCHIENENFEHLER` mit dem Grund |
 | SOLL, GESAMT, PORTS, VIN | der Sollwert, der Strom aller Kanäle zusammen, die eingeschalteten Ports, die Spannung, die das Modul speist |
 | `20/s LÜCKEN 3` | die Pakete pro Sekunde vom Modul und die auf dieser Verbindung verlorenen |
 | Fußzeile | der Tab und was aktiv ist: `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, `SCHIENE EIN 6.02V, PORTS S1-S6` in Rot oder `MODUL: KEIN AUSGANG AKTIV` |
-| `2s HALTEN: ARM MODUL`, `2s AM MODUL HALTEN`, `DISARM` | schaltet das Modul auf ARMED; wartet auf das Halten am Modul; zurück auf SAFE beim Drücken |
+| `2s HALTEN: MODULSIGNAL EIN`, `2s AM MODUL HALTEN`, `MODULSIGNAL AUS` | schaltet das Modulsignal ein; wartet auf das Halten am Modul; schaltet es beim Drücken aus |
 
 Ein Wert, der älter als 300ms ist, zeigt `--`.
 
@@ -53,7 +53,7 @@ Eine Zeile je Port: seine Quelle, seine Versorgung, der Puls vom Empfänger und 
 
 | Tippen auf | Wirkung |
 |---|---|
-| eine Quelle | öffnet die Liste AUS, PASS-THROUGH, BENCH und ALLE 9: PASS-THROUGH; nur bei SAFE |
+| eine Quelle | öffnet die Liste AUS, PASS-THROUGH, BENCH und ALLE 9: PASS-THROUGH; nur bei MODULSIGNAL AUS |
 | den Rest einer Zeile | öffnet die Ansicht des Kanals |
 
 ![Die Quellenliste von S6](view:snode-source)
@@ -76,7 +76,7 @@ PASS stellt den Puls des Empfängers neben den des Servos. DIFF ist aus minus ei
 
 ![PASS](view:snode-pass)
 
-ALLE PASS-THROUGH gibt alle 9 Kanäle dem Empfänger, ALLE BENCH alle 9 dem Panel, beides nur bei SAFE. ZÄHLER NULLEN setzt VERPASST, FRAMES und GLITCHES auf 0.
+ALLE PASS-THROUGH gibt alle 9 Kanäle dem Empfänger, ALLE BENCH alle 9 dem Panel, beides nur bei MODULSIGNAL AUS. ZÄHLER NULLEN setzt VERPASST, FRAMES und GLITCHES auf 0.
 
 ## VERSORGUNG
 
@@ -87,7 +87,7 @@ Die Karte der Schiene steht neben je einer Kachel pro Port.
 - `-0.1` und `+0.1` stellen den Sollwert zwischen 0.80V und 8.40V und laufen weiter, solange du sie hältst. Ist die Schiene ein, wartet eine höhere Spannung: Das Feld zeigt `2s HALTEN: 6.30V` und will 2s gehalten werden. Eine niedrigere gilt sofort.
 - PORTPRÜFUNG nennt die gefundenen Ports, KRIT. GRENZE den Strom, bei dem ein Port die Schiene stoppt (ab Werk 4.00A), BEC GEFUNDEN die Ports mit anderer Quelle.
 - `2s HALT: EIN` auf einer Kachel schaltet diesen Port ein, `PORT AUS`, rot umrandet, beim Drücken aus.
-- ALLE PORTS AUS wirkt beim Drücken und lässt die Schiene, wie sie ist. Ist das Modul verbunden und sendet keinen Zustand, sind SCHIENE AUS, PORT AUS, ALLE PORTS AUS und DISARM alle da und gehen hinaus, gleich was vorher ein war. AKTIVE PORTS EIN schaltet jeden genutzten Port ein, der einen Schalter und keinen BEC hat.
+- ALLE PORTS AUS wirkt beim Drücken und lässt die Schiene, wie sie ist. Ist das Modul verbunden und sendet keinen Zustand, sind SCHIENE AUS, PORT AUS, ALLE PORTS AUS und MODULSIGNAL AUS alle da und gehen hinaus, gleich was vorher ein war. AKTIVE PORTS EIN schaltet jeden genutzten Port ein, der einen Schalter und keinen BEC hat.
 
 ![Eine höhere Spannung wartet auf ihr Halten](view:snode-raise)
 
@@ -95,7 +95,7 @@ Die Karte der Schiene steht neben je einer Kachel pro Port.
 
 ![GRAFIK](view:snode-graph)
 
-9 Kacheln, je Kanal eine Kurve: STROM, PULS (ein weiß, aus cyan) oder SPANNUNG über 10s oder 60s. `SKALA: EIGENE` gibt jeder Kachel ihren Bereich, `SKALA: GEMEINSAM` allen denselben. Pakete, die der Funk verlor, lassen eine Lücke. Tippen auf eine Kachel öffnet die Ansicht des Kanals.
+9 Kacheln, je Kanal eine Kurve: STROM, PULS (REIN weiß, RAUS cyan) oder SPANNUNG über 10s oder 60s. `SKALA: EIGENE` gibt jeder Kachel ihren Bereich, `SKALA: GEMEINSAM` allen denselben. Pakete, die der Funk verlor, lassen eine Lücke. Tippen auf eine Kachel öffnet die Ansicht des Kanals.
 
 ## LOG
 
@@ -103,8 +103,8 @@ Die Karte der Schiene steht neben je einer Kachel pro Port.
 
 LOG schreibt `RSRVnnn.CSV`, eine Zeile je Paket, 20 oder 10 pro Sekunde, mit Puls, Strom und Spannung aller 9 Kanäle.
 
-- Bei Auto-Aufzeichnungen EIN auf [SD CARD](setup.md#sd-card) wird jede ARMED-Zeit von selbst aufgezeichnet.
-- LOG STARTEN zeichnet bei SAFE oder ARMED auf, bis LOG STOPPEN. Dafür müssen Testaufzeichnungen EIN sein.
+- Bei Auto-Aufzeichnungen EIN auf [SD CARD](setup.md#sd-card) wird von selbst aufgezeichnet, solange das Modulsignal EIN ist.
+- LOG STARTEN zeichnet bei MODULSIGNAL EIN oder AUS auf, bis LOG STOPPEN. Dafür müssen Testaufzeichnungen EIN sein.
 - LÜCKEN zählt die Pakete, die nicht ankamen. GRAFIK öffnet die letzte Aufzeichnung auf [Logs](logs.md).
 
 Die rechte Karte listet die letzten 8 Pakete eines Kanals.
@@ -125,7 +125,7 @@ TEST fährt den automatischen Test an bis zu 9 Servos. Die Schiene versorgt sie,
 Die Spannungsstufen und die Stromgrenzen sind die von TEST auf [SERVO](servo.md).
 
 1. Ordne auf [Ausgänge](outputs.md) jedem Port einen SERVO-PWM-Slot zu.
-2. Halte `2s HALTEN: ARM + START`, und am Modul, wenn sich dort die Karte öffnet. Ports außerhalb des Laufs gehen aus, denn die Schiene ist gemeinsam.
+2. Halte `2s HALTEN: SIGNAL + START`, und am Modul, wenn sich dort die Karte öffnet. Ports außerhalb des Laufs gehen aus, denn die Schiene ist gemeinsam.
 3. Warte, oder beende den Lauf mit TEST BEENDEN, das beim Drücken wirkt.
 4. Lies die Tabelle: Ruhe-, Halte- und höchster Strom, die tiefste Portspannung und die erkannten Bewegungen. Tippen auf eine Zeile zeigt die Stufen dieses Servos. GRAFIK und BERICHT öffnen die Dateien des Laufs.
 
@@ -156,14 +156,14 @@ BUS zeigt, was jeder Port trägt. Tippen auf eine Zeile wählt den Port; KST, HI
 | `KEIN SERVO MODUL GEBUNDEN: SUCHE UND BINDE EINS IN SETUP UNTER WIRELESS` | binde das Modul auf [Wireless](setup-wireless.md#das-servo-modul) |
 | `KEIN LINK ZUM MODUL` | ein AUS kann nicht hinaus: Hole das Modul näher oder schalte es ein |
 | `NOCH NICHTS VOM MODUL: SCHALTE ES EIN` | versorge das Modul und warte auf seine Verbindung |
-| `ERST DAS MODUL AUF ARMED: HALTE ARM MODUL 2s, WENN ES FRAGT, AUCH DORT` | das Modul nimmt ein EIN erst nach einem ARM auf dieser Verbindung an |
-| `QUELLE ÄNDERN NUR BEI SAFE: TIPPE ERST AUF SAFE MODUL` | drücke DISARM, dann ändere die Quelle |
+| `ERST MODULSIGNAL EIN: HALTE DIE TASTE 2s, WENN DAS MODUL FRAGT, AUCH DORT` | das Modul nimmt ein EIN erst nach einem MODULSIGNAL EIN auf dieser Verbindung an |
+| `QUELLE ÄNDERN: TIPPE ERST AUF MODULSIGNAL AUS` | drücke MODULSIGNAL AUS, dann ändere die Quelle |
 | `GESTOPPT: DRÜCKE STOP, DANN HALTE IHN 2s` | am Panel ist STOP gesetzt: Löse ihn |
-| `ARM AM SERVO MODUL NICHT BESTÄTIGT: ES BLEIBT SAFE. HALTE ARM, DANN 2s AM MODUL` | die 10s für das Halten am Modul sind vorbei |
-| `KEIN ARM DES SERVO MODULS OHNE BOND: KOPPLE ZUERST DAS SERVO MODUL` | kopple Panel und Modul auf Wireless |
+| `MODULSIGNAL AM MODUL NICHT BESTÄTIGT: ES BLEIBT AUS. SCHALTE NEU EIN, DANN HALTE 2s AM MODUL` | die 10s für das Halten am Modul sind vorbei |
+| `MODULSIGNAL GEHT OHNE BOND NICHT AN: KOPPLE ZUERST DAS SERVO MODUL` | kopple Panel und Modul auf Wireless |
 | `5.12V AN S8: EINE ANDERE QUELLE (BEC) SPEIST DEN PORT. TRENNE ERST DEREN PLUSADER` | nimm die Plusader des BEC oder des ESC aus dem Stecker des Ports |
-| `SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS, SAFE. PRÜFE SERVOS UND KABEL` | S4 erreichte seine kritische Grenze. Ziehe das Servo ab, suche ein blockiertes Servohorn oder einen Kurzschluss, dann schalte neu ein |
-| `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` | die Funkverbindung riss ab, während ein Ausgang ein war. Folge dem Text |
+| `SCHIENE DES SERVO MODULS AUS: CRIT S4. ALLES AUS. PRÜFE SERVOS UND KABEL` | S4 erreichte seine kritische Grenze. Ziehe das Servo ab, suche ein blockiertes Servohorn oder einen Kurzschluss, dann schalte neu ein |
+| `SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN` | die Funkverbindung riss ab, während ein Ausgang ein war. Folge dem Text |
 | `S3: KEIN SERVO-PWM-SLOT ODER EIN GAS: ORDNE IN OUTPUTS EINEN ZU` | TEST braucht SERVO PWM an S3 |
 | `SERVO MODUL LEHNT ... AB: ...` | das Modul nahm die Anforderung nicht an; die zweite Hälfte nennt den Grund und was zu tun ist |
 
@@ -176,7 +176,7 @@ BUS zeigt, was jeder Port trägt. Tippen auf eine Zeile wählt den Port; KST, HI
 - Ein Einbruch, der kürzer als ein 50ms-Fenster ist, erscheint verkleinert.
 - TEST bewertet keine Stellzeit: 50ms-Fenster messen keine Bewegungszeit. Die Auswahl bleibt nach einem Neustart nicht erhalten.
 - Die 20 Zeilen pro Sekunde der Aufzeichnung sind nicht an Hardware gemessen.
-- Ein Modul mit Platine 3 hat diese Seite und ARM MODUL. Seine Ports stehen auf SERVO und OUTPUTS nicht zur Wahl.
+- Ein Modul mit Platine 3 hat diese Seite und MODULSIGNAL EIN. Seine Ports stehen auf SERVO und OUTPUTS nicht zur Wahl.
 
 ## Verwandte Seiten
 

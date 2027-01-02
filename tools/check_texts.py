@@ -58,6 +58,7 @@ import check_prose
 import device_names
 import rcbench_gender
 import refusal_texts
+import state_words
 import text_buffers
 import text_length
 import textdb
@@ -383,6 +384,7 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
                    text_buffers.check(textdb.read_all(root), root),
                    device_names.check(root),
                    rcbench_gender.check(root),
+                   state_words.check(textdb.read_all(root), root),
                    text_length.check(textdb.read_all(root)))
     if args.update is not None:
         named = [Path(p).as_posix() for p in args.update]

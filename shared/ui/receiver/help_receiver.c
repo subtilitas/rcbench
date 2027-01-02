@@ -146,7 +146,7 @@ static void page_signal(ui_help_page_t *p, const analyser_help_view_t *v)
                           analyser_supply_button());
     }
     if (f->enabled) {
-        (void)ui_help_add(p, "ARM", TX_HG_RX_ARM,
+        (void)ui_help_add(p, TR(HG_RX_ARM_NAME), TX_HG_RX_ARM,
                           ui_footer_rect(UI_FOOTER_HOLD));
     }
     (void)ui_help_add(p, on ? TR(RXP_SWITCH_OFF) : TR(RXP_SWITCH_ON),

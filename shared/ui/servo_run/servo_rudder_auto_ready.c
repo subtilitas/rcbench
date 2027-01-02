@@ -458,7 +458,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     }
     memset(r, 0, sizeof(*r));
     r->label = (i == RAR_SUPPLY) ? svs_row_supply_label()
-               : (i == RAR_ARM)    ? "ARM"
+               : (i == RAR_ARM)    ? TR(RDY_L_ARM)
                                    : ui_tr(k_label[i]);
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_RAUTO, i, &g);

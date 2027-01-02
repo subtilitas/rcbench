@@ -9,7 +9,8 @@
  * error or an OFF in it shown at once; the voltage in steps; one lost read
  * of the ports' 5V bridged; and in every row the band can show, in both
  * languages, the arm chip, FAULT or HWSTOP, LINK and the supply standing
- * right of the widest home tag, the run clock the first to go.
+ * right of the widest home tag, the run clock the first to go.  What the
+ * arm chip makes of it is test_band_all_off's.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -41,7 +42,7 @@ static band_supply_in_t read_of(bool on, uint16_t mv)
 {
     const band_supply_in_t in = {
         .fitted = true, .fresh = true, .due = true, .on = on,
-        .has_mv = true, .mv = mv,
+        .has_mv = true, .mv = mv, .off_known = !on,
     };
     return in;
 }
@@ -508,6 +509,51 @@ TEST_CASE(a_packed_output_reads_back)
         CHECK_EQ(r.nominal, s[i].nominal);
     }
     CHECK_EQ(band_supply_unpack(0u).state, BAND_SUPPLY_OFF);
+    CHECK(!band_supply_unpack(0u).off_read);
+    CHECK_EQ(band_supply_pack(NULL), 0u);
+    const band_supply_t off = { .off_read = true };
+    const band_supply_t r = band_supply_unpack(band_supply_pack(&off));
+    CHECK_EQ(r.state, BAND_SUPPLY_OFF);
+    CHECK(r.off_read && !r.has_mv && !r.nominal);
+    CHECK_EQ(r.mv, 0u);
+}
+
+/* Off as read is more than OFF: an output no read has shown off, one whose
+ * reads stopped and one that is on are not. */
+TEST_CASE(only_a_read_or_no_supply_makes_an_output_off_as_read)
+{
+    band_supply_track_t t = { 0 };
+    band_supply_in_t in = { .fitted = true };
+
+    CHECK(!t.out.off_read);
+    band_supply_step(&t, &in, 1000u);          /* fitted, never read */
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    CHECK(!t.out.off_read);
+    in = read_of(false, 0u);
+    in.grace_ms = 500u;
+    band_supply_step(&t, &in, 1100u);
+    CHECK(t.out.off_read);
+    in.fresh = false;
+    in.due = false;
+    band_supply_step(&t, &in, 1599u);          /* one lost read bridged */
+    CHECK(t.out.off_read);
+    band_supply_step(&t, &in, 1600u);          /* the reads stopped */
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    CHECK(!t.out.off_read);
+    in = read_of(false, 0u);
+    band_supply_step(&t, &in, 1700u);
+    CHECK(t.out.off_read);
+    in = read_of(true, 7400u);
+    band_supply_step(&t, &in, 1800u);
+    CHECK(!t.out.off_read);
+    in = (band_supply_in_t){ 0 };              /* unfitted, not known */
+    band_supply_step(&t, &in, 1850u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    CHECK(!t.out.off_read);
+    in.off_known = true;                       /* no such supply */
+    band_supply_step(&t, &in, 1900u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    CHECK(t.out.off_read);
 }
 
 /** @brief One output on at @p mv. */
@@ -1074,6 +1120,7 @@ int main(void)
     RUN(a_batch_by_grant_shows_the_rail_of_each_port);
     RUN(a_pd_mini_switched_off_in_setup_keeps_its_live_output);
     RUN(a_packed_output_reads_back);
+    RUN(only_a_read_or_no_supply_makes_an_output_off_as_read);
     RUN(the_text_names_every_voltage_and_the_unknown);
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
     RUN(the_run_clock_gives_way_first);

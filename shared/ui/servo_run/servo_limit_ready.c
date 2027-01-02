@@ -483,7 +483,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
         return true;
     }
     r->label = (i == LRR_SUPPLY) ? svs_row_supply_label()
-               : (i == LRR_ARM)    ? "ARM"
+               : (i == LRR_ARM)    ? TR(RDY_L_ARM)
                                    : ui_tr(k_label[i]);
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_LIMIT, i, &g);

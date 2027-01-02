@@ -82,7 +82,8 @@ TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
             ui_router_set_status(&b);
             CHECK(kst_panel_message_lines(&m, t) >= 1);
             CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE_NODE));
-            CHECK(strstr(t[0], "ARM") != NULL);
+            CHECK(strstr(t[0], l == 0 ? "hold ARM on LIVE"
+                                      : "Schalte auf LIVE ein") != NULL);
             CHECK(strstr(t[0], "STOP") == NULL);
         }
     }

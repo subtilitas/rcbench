@@ -34,6 +34,37 @@ def test_a_term_a_unit_a_log_line_and_a_comment_pass(code):
     assert cl.find_literals(SCREEN, code) == []
 
 
+@pytest.mark.parametrize("code", [
+    'text(c, "ARMED");', 'snprintf(b, n, "ARMED %s", t);', '"ARM + START"',
+    'armed ? "DISARM" : x', '"ARMING"', 'return "SAFE";', '"SAFE %u"',
+])
+def test_a_state_word_in_a_literal_fails(code):
+    """The bench's states and its switch words come from the table."""
+    assert [row for row, _ in cl.find_states(f"int a;\n{code}\n")] == [2]
+
+
+@pytest.mark.parametrize("code", [
+    '/* "SAFE" */', 'ESP_LOGI(TAG, "SAFE");', '"not SAFE"', '"FAILSAFE"',
+    '_Static_assert(1, "the row ends left of DISARM");', "TR(BAND_SAFE)",
+])
+def test_no_drawn_state_word_passes(code):
+    """A comment, a log line, an assertion, and a longer word."""
+    assert cl.find_states(code) == []
+
+
+def test_a_state_word_fails_in_any_screen_of_the_tree(tmp_path, monkeypatch):
+    """A screen no pattern of LITERAL_FILES names is read for them too."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    path = tmp_path / "shared" / "ui" / "motor" / "a.c"
+    path.parent.mkdir(parents=True)
+    path.write_text('const char *s = "DISARM";\n', encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    monkeypatch.setattr(cl, "ENGLISH", {})
+    monkeypatch.setattr(cl, "LITERAL_FILES", ())
+    assert ("shared/ui/motor/a.c:1: 'DISARM' is drawn without the table, its "
+            "German is another word") in cl.check(tmp_path)
+
+
 def test_a_word_of_one_file_fails_in_another():
     """OFF is the rail register's state in srvn_model.c alone."""
     assert cl.find_literals("shared/ui/servo_node/srvn_model.c", '"OFF"') == []

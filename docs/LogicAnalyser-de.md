@@ -463,7 +463,7 @@ Solange das LA-Image antwortet (`LINK_CAP_LA_IMAGE` in IDENTITY):
 - bleiben MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente zu, und
   der Modus-Chip im Band zeigt `LA`.
 
-ARM auf IOMCU startet einen Pin im Modus edge oder raw mit 1MHz, mit den
+AUFNEHMEN auf IOMCU startet einen Pin im Modus edge oder raw mit 1MHz, mit den
 übrigen Vorgaben von `la arm`. Jede andere Einstellung braucht die Konsole
 des LA-Images.
 
@@ -475,7 +475,7 @@ AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
 1. Der Control-Task holt ihn ins PSRAM (pseudo-static RAM), 15ms je
    Durchlauf (`shared/la_sr/la_get.c`). Fällt die Verbindung, wartet der
    Abruf; er setzt am letzten guten Block fort. Ein Warten über 15.000ms
-   oder ein 9. Verlust beendet ihn. ARM beendet ihn.
+   oder ein 9. Verlust beendet ihn. Ein Einschalten (ARM ungleich 0) beendet ihn.
 2. Der Task `lasave` schreibt `BENCH/LA/LAnnn.SR` und `BENCH/LA/LAnnn.TXT`
    (`shared/la_sr/la_save.c`), komprimiert mit `tdefl` aus dem miniz des
    ROM. nnn ist die höchste Nummer im Ordner plus 1, 001 bis 999. Jede
@@ -494,7 +494,7 @@ AUF KARTE SPEICHERN, oder `la get` auf der Konsole eines Panels mit
 | `IOMCU VERLOREN: PRÜFE DAS CAN-KABEL, SPEICHERE NEU` | das Warten oder der 9. Verlust oben |
 | `CAPTURE ÄNDERTE SICH UNTERWEGS: SPEICHERE NEU` | der Capture änderte sich während des Abrufs, oder seine CRC-32 weicht ab |
 | `KEIN SPEICHER IM PANEL: STARTE ES NEU` | PSRAM für den Capture, seine Flanken oder die 160KiB des Komprimierers |
-| `DURCH ARM BEENDET` | ARM während des Abrufs |
+| `DURCH EINSCHALTEN BEENDET` | ein Einschalten (ARM ungleich 0) während des Abrufs |
 
 Die Begleitdatei bleibt englisch; Beispiel und Zeilen:
 [The panel](LogicAnalyser.md#the-panel). Der Modus raw schreibt

@@ -25,11 +25,21 @@ Elektronik brauchst du dafür nicht. Bilder zu vielen Wörtern stehen
 
 | Wort | Was es bedeutet |
 | --- | --- |
-| **SAFE** (Ruhezustand) | Kein Servo und kein Motor bekommt ein Signal. |
-| **ARM** (einschalten) | Die Taste, die du 2 Sekunden hältst, damit sich Servo oder Motor bewegen können. |
-| **ARMED** (eingeschaltet) | Servo oder Motor bekommen ihr Signal und können sich jederzeit bewegen. |
-| **DISARM** (ausschalten) | Die Taste, die nach einem Tippen wieder SAFE herstellt. |
+| **SICHER** | An der RCbench ist alles aus: kein Signal für Servo und Motor, und das eingebaute Netzteil gibt keine Spannung aus. |
+| **SIGNAL AUS** | Servo und Motor bekommen kein Signal, aber etwas anderes ist vielleicht noch an, zum Beispiel das Netzteil. |
+| **SERVO EIN**, **MOTOR EIN** | Die grüne Taste, die du 2 Sekunden hältst, damit sich Servo oder Motor bewegen können. Dieselben Worte stehen danach rot oben auf dem Panel. |
+| **SIGNAL EIN** | Servo und Motor bekommen beide ihr Signal und können sich jederzeit bewegen. |
+| **SERVO AUS**, **MOTOR AUS** | Die Taste, die Servo oder Motor mit einem Tippen ausschaltet. |
 | **STOP** | Die rote Taste oben rechts, die alles sofort abschaltet; danach hältst du sie 2 Sekunden, um weiterzumachen. |
+
+Frühere deutsche Versionen und das englische Panel zeigen andere Wörter:
+
+| Ältere Version oder Englisch | Deutsches Panel |
+| --- | --- |
+| **ARM** | SERVO EIN oder MOTOR EIN |
+| **DISARM** | SERVO AUS oder MOTOR AUS |
+| **ARMED** | SERVO EIN, MOTOR EIN oder SIGNAL EIN |
+| **SAFE** | SICHER, wenn alles aus ist, sonst SIGNAL AUS |
 
 ## Strom, Spannung, Signal
 
@@ -232,20 +242,24 @@ fährt langsam nach außen und erkennt am Strom, wo das Servo blockiert.
 
 ## Sicher bedienen
 
-### SAFE
+### SICHER und SIGNAL AUS
 
-SAFE ist der Ruhezustand der RCbench: Kein Servo und kein Motor bekommt
-ein Signal. Das Panel zeigt das Wort oben an.
+SICHER heißt: An der RCbench ist alles aus. Kein Servo und kein Motor bekommt
+ein Signal, und das eingebaute Netzteil gibt keine Spannung aus. Ein Akku, den
+du direkt an den Motorregler steckst, zählt nicht dazu: Er bleibt an. Das Panel
+zeigt das Wort oben an. Ist nur das Signal aus und das Netzteil vielleicht noch
+an, steht dort SIGNAL AUS.
 
-![Das Panel bei SAFE, mit der Erklärung des Wortes](img/de/band-safe.png)
+![Das Panel bei SICHER, mit der Erklärung des Wortes](img/de/band-safe.png)
 
-### ARM und ARMED
+### SERVO EIN und MOTOR EIN
 
-ARM (einschalten) ist die Taste, mit der du Servo oder Motor einschaltest: Du
-hältst sie 2s. Danach ist die RCbench ARMED (eingeschaltet): Servo oder Motor
-können sich bewegen. DISARM (ausschalten) führt zurück zu SAFE.
+SERVO EIN und MOTOR EIN sind die Tasten, mit denen du Servo oder Motor
+einschaltest: Du hältst sie 2s. Danach steht SERVO EIN oder MOTOR EIN oben auf
+dem Panel: Servo oder Motor können sich bewegen. SERVO AUS und MOTOR AUS
+schalten mit einem Tippen wieder aus.
 
-![Das Panel bei ARMED, mit der roten Taste DISARM](img/de/band-armed.png)
+![Das Panel bei MOTOR EIN, mit der roten Taste MOTOR AUS](img/de/band-armed.png)
 
 ### STOP
 

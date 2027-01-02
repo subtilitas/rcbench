@@ -132,7 +132,7 @@ TEST_CASE(the_s_bus_scale_row_takes_no_change_while_armed_and_says_why)
         ui_text_set_language((ui_lang_t)l);
         CHECK_STR_EQ(sl->host->locked(SET_SBUS_OUT_SCALE),
                      l == 0 ? "Set on a SAFE bench only"
-                            : "Nur bei SAFE einstellbar");
+                            : "Nur bei SERVO und MOTOR AUS");
     }
     ui_text_set_language(UI_LANG_EN);
     CHECK(sl->host->locked(SET_SBUS_ID) == NULL);

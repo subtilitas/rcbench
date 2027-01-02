@@ -42,8 +42,8 @@
 /** @brief The pill: middle row, height, padding, SAFE's width. @{ */
 #define PILL_Y    99
 #define PILL_H    28  /**< height */
-#define PILL_PAD  18  /**< width beyond ARMED's text */
-#define PILL_SAFE 114 /**< SAFE's width */
+#define PILL_PAD  18  /**< width beyond the text */
+#define PILL_SAFE 114 /**< the least width while not ARMED */
 #define ICON_GAP  9   /**< from the pill to an icon */
 /** @} */
 /** @brief The link bars: 4 of 4px at a 6px pitch, bottom row 108. @{ */
@@ -149,9 +149,10 @@ static void draw_pill_row(dk518_render_t *r, gfx_canvas_t *c,
     int left = 0;
     int right = 0;
     for (int k = 0; k < 2; ++k) {
-        const int w = s->pill == DIAL_PILL_ARMED
-                          ? gfx_text_width(f, s->pill_text, 1) + PILL_PAD
-                          : PILL_SAFE;
+        int w = gfx_text_width(f, s->pill_text, 1) + PILL_PAD;
+        if (s->pill != DIAL_PILL_ARMED && w < PILL_SAFE) {
+            w = PILL_SAFE;
+        }
         left = MID - w / 2;
         right = left + w - 1;
         if (dk518_box_inside(gfx_rect_make(left - ICON_GAP - BARS_W,

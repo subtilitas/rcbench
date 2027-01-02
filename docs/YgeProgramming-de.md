@@ -71,7 +71,10 @@ Führe vor der ersten Sitzung die Mode-Einstellung aus (MOTOR & ESC > PROGRAMMIE
 
 ## Verbinden
 
-Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das Netzteil und SAFE oder ARMED. Mit `VON HAND` zeigt das Netzteil `VON HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
+Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel
+`ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das
+Netzteil und MOTOR AUS oder MOTOR EIN. Mit `VON HAND` zeigt das Netzteil
+`VON HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
@@ -103,7 +106,26 @@ Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. GESCHALTET nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM VON HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den
+Seitentunnel ([Servo
+Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile
+zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird.
+CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel
+`MODUL S3: DAS MODULSIGNAL IST EIN. SCHALTE ES ERST AUS`. Gründe: kein Tunnel
+zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als
+4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, SERVO oder MOTOR
+EIN, das Modulsignal EIN, ein anderer Programmierer an einem Modulport. An einem
+Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene,
+und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen
+von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte
+für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des
+Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen.
+GESCHALTET nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung
+als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an
+ist
+(`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM VON HAND`).
+Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden
+IOmcus aus.
 
 ## Die Tabs
 
@@ -181,7 +203,11 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 `ABBRECHEN` wirkt beim Drücken, auch mit einem anderen Finger auf dem Display. STOP, eine Stoppflanke, ein Fehler, ein verlorener Heartbeat oder ein 200ms stiller Link parken die Leitung und schalten den PD mini und PROG_SUPPLY sofort ab, auch während eines Schreibvorgangs; jeder Ausgang geht aus. Ein von der Seite gesetzter Stopp bietet `STOP LÖSEN` und `PIN ZURÜCK`; der eigene Stopp des Panels bietet nur `PIN ZURÜCK`. Nach `STOP LÖSEN` bleibt der Pin ohne Sitzung gehalten: `PIN ZURÜCK` gibt ihn zurück. Ein verlorener Link schließt jede Liste, jedes Tastenfeld und jede Seite.
 
-Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN` schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt `PIN NICHT AN AUSGANG ZURÜCKGEGEBEN`: Die Bank schaltet nicht auf ARMED, bis ein CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
+Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt
+seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN`
+schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt
+`PIN NICHT AN AUSGANG ZURÜCKGEGEBEN`: SERVO und MOTOR gehen nicht an, bis ein
+CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
 
 ![Gestoppt](img/de/motor-yge-stopped.png)
 

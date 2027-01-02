@@ -24,8 +24,8 @@ Die Fußleiste unten hat drei Felder:
 | Feld | Was es tut |
 |---|---|
 | MOTOR & ESC | der Name der Seite; darunter Protokoll und Pins des Gases, `KEIN MOTOR-PIN` in der Warnfarbe ohne Pin |
-| ARM / DISARM | 2s halten für ARMED, drücken für SAFE ([Ein Lauf](#ein-lauf)) |
-| OPTIONEN | öffnet die [Motor-Optionen](motor-settings.md): Akku, Motor und Gasausgang; grau, solange der Prüfstand nicht SAFE ist |
+| MOTOR EIN / MOTOR AUS | 2s halten schaltet ein, ein Druck schaltet aus ([Ein Lauf](#ein-lauf)) |
+| OPTIONEN | öffnet die [Motor-Optionen](motor-settings.md): Akku, Motor und Gasausgang; grau, solange SERVO oder MOTOR EIN ist |
 
 Das Home-Feld oben links führt jeweils eine Ebene zurück:
 
@@ -35,7 +35,7 @@ Das Home-Feld oben links führt jeweils eine Ebene zurück:
 | die Optionsliste | LIVE oder PROGRAMMIEREN; vorher die Frage nach einer ungespeicherten Änderung |
 | Sitzung auf PROGRAMMIEREN | eine Ebene höher in der Sitzung, dann zur Liste von PROGRAMMIEREN |
 | Tastatur von LOG UMBENENNEN | LIVE oder Liste von PROGRAMMIEREN; nichts wird umbenannt |
-| LIVE oder Liste von PROGRAMMIEREN | Menü; der Prüfstand schaltet auf SAFE |
+| LIVE oder Liste von PROGRAMMIEREN | Menü; der MOTOR geht aus |
 
 ## Programmieren
 
@@ -45,20 +45,20 @@ PROGRAMMIEREN bietet drei Wege zur ESC-Programmierung. `ESCs per Gasknüppel` ö
 
 ESC STICK verdeckt beide Spalten und die Fußleiste. Anstelle der Reiter erscheint ein einzeiliger Ausgangsstreifen:
 
-`ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   SAFE`
+`ZIEL GPIO 0 GPIO 1 DSHOT300   NETZTEIL 7.60V  1.00A   MOTOR AUS`
 
 - ZIEL: Protokoll und Pins des Laufs. Die Warnfarbe erscheint, wenn kein Pin zugeordnet ist oder die Zuordnung noch nicht ausgelesen wurde.
 - NETZTEIL: Ausgangsmesswerte des PD mini, `NETZTEIL EIN` ohne Messwerte, `NETZTEIL AUS` oder `NETZTEIL --`, wenn das Netzteil nicht antwortet.
-- SAFE oder ARMED: Zustand des Prüfstands.
+- MOTOR AUS oder MOTOR EIN: ob das Gas Pulse bekommt.
 
-Solange ESC STICK geöffnet ist, lassen sich ARM und die Reiter nicht drücken. Beim Öffnen schaltet der Prüfstand bei Bedarf auf SAFE. Das Verlassen von MOTOR & ESC beendet den Lauf, schaltet auf SAFE und schließt ESC STICK.
+Solange ESC STICK geöffnet ist, lassen sich MOTOR EIN und die Reiter nicht drücken. Beim Öffnen geht der MOTOR aus, falls er EIN ist. Das Verlassen von MOTOR & ESC beendet den Lauf, schaltet den MOTOR aus und schließt ESC STICK.
 
 ## Vor dem ersten Lauf
 
-![Verbindung steht, noch kein Lauf bei ARMED, kein Motor-Pin zugeordnet](view:motor-idle)
+![Verbindung steht, noch kein Lauf, kein Motor-Pin zugeordnet](view:motor-idle)
 
-- Bis zum ersten Schalten auf ARMED lautet die Beschriftung der Grafik `TELEMETRIE INAKTIV`; die Grafik zeigt `Noch kein Lauf aufgezeichnet.`.
-- Bei SAFE steht unter dem Balken `ZUERST ARM`. Der Balken und die Tasten `-1` und `+1` sind gedimmt und nehmen keine Eingabe an.
+- Bis zum ersten MOTOR EIN lautet die Beschriftung der Grafik `TELEMETRIE INAKTIV`; die Grafik zeigt `Noch kein Lauf aufgezeichnet.`.
+- Bei MOTOR AUS steht unter dem Balken `ZUERST EINSCHALTEN`. Der Balken und die Tasten `-1` und `+1` sind gedimmt und nehmen keine Eingabe an.
 - Die Anzeigen zeigen `---`, solange kein Wert gemeldet wurde.
 - ZIEL zeigt `KEIN MOTOR-PIN` in der Warnfarbe, wenn die Zuordnung ausgelesen wurde und kein Motor-Pin zugeordnet ist. Ordne unter [Ausgänge](outputs.md) einen Pin zu.
 
@@ -74,46 +74,46 @@ ZIEL oben auf der Karte STEUERUNG nennt die Gasausgänge nach Pin und Protokoll:
 | `KEIN MOTOR-PIN` | Zuordnung ausgelesen, kein Motor-Pin zugeordnet; Warnfarbe |
 | `PINS NICHT AUSGELESEN` | Verbindung unterbrochen, Pages nicht ausgelesen oder keine Pin-Karte für die Platine vorhanden; Warnfarbe |
 
-Tippe auf ZIEL, um [Ausgänge](outputs.md) beim zugeordneten Gas-Protokoll zu öffnen. Bei mehreren Protokollen oder unbekanntem Protokoll öffnet sich die Übersicht. Wie bei jedem Verlassen von MOTOR & ESC schaltet der Prüfstand auf SAFE. Das Home-Feld auf OUTPUTS führt zu der Aufgabe zurück, von der du gekommen bist.
+Tippe auf ZIEL, um [Ausgänge](outputs.md) beim zugeordneten Gas-Protokoll zu öffnen. Bei mehreren Protokollen oder unbekanntem Protokoll öffnet sich die Übersicht. Wie bei jedem Verlassen von MOTOR & ESC geht der MOTOR aus. Das Home-Feld auf OUTPUTS führt zu der Aufgabe zurück, von der du gekommen bist.
 
 ZIEL erscheint gesperrt und nimmt keinen Tipp an:
 
-- solange der Prüfstand nicht SAFE ist: Er ist ARMED, oder eine ARM- oder DISARM-Anfrage wartet auf Antwort;
-- solange ARM gehalten wird;
+- solange MOTOR oder SERVO EIN ist oder das Ein- oder Ausschalten auf Antwort wartet;
+- solange MOTOR EIN gehalten wird;
 - solange die [Servoprogrammierung](servo-programmer.md) einen Port belegt.
 
-ARM schaltet die gesamte Gruppe der Gasausgänge auf ARMED, auch Pins, die hier nicht genannt sind.
+MOTOR EIN schaltet die gesamte Gruppe der Gasausgänge ein, auch Pins, die hier nicht genannt sind.
 
 ## Ein Lauf
 
-![Ein Lauf bei ARMED ohne IOmcu: SIM und das Wasserzeichen SIMULATION](view:motor)
+![Ein Lauf bei MOTOR EIN ohne IOmcu: SIM und das Wasserzeichen SIMULATION](view:motor)
 
-1. Halte ARM 2s. Die Füllung geht von Grün nach Rot über. Am Ende des Übergangs schaltet der Prüfstand auf ARMED. Lässt du früher los, ändert sich der Zustand nicht, und das Alarmband zeigt `Halte 2s, um auf ARMED zu schalten.`.
+1. Halte MOTOR EIN 2s. Die Füllung geht von Grün nach Rot über. Am Ende des Übergangs geht der MOTOR an. Lässt du früher los, ändert sich der Zustand nicht, und das Alarmband zeigt `Halte 2s, um einzuschalten.`.
 2. Ziehe den Gasregler. Er folgt dem Weg des Fingers und springt nicht zur Stelle, an der du aufsetzt. `-1` und `+1` ändern den Wert um einen Prozentpunkt.
-3. Tippe auf DISARM oder drücke STOP, um den Lauf zu beenden. Beide stoppen den Ausgang sofort, ohne Rampe, und setzen Gas auf 0%.
+3. Tippe auf MOTOR AUS oder drücke STOP, um den Lauf zu beenden. Beide stoppen den Ausgang sofort, ohne Rampe, und setzen Gas auf 0%. Bei MOTOR AUS bleiben ESC-Akku und Netzteil an.
 
-Bei ARMED lautet die Beschriftung der Grafik `TELEMETRIE LIVE`; am rechten Rand steht `JETZT`. ARM erscheint gesperrt, solange die [Servoprogrammierung](servo-programmer.md) einen Port belegt.
+Bei MOTOR EIN lautet die Beschriftung der Grafik `TELEMETRIE LIVE`; am rechten Rand steht `JETZT`. MOTOR EIN erscheint gesperrt, solange die [Servoprogrammierung](servo-programmer.md) einen Port belegt.
 
-| Bedienelement | SAFE | ARMED |
+| Bedienelement | MOTOR AUS | MOTOR EIN |
 |---|---|---|
 | Balken | gesperrt und gedimmt | bewegt den Gasregler um den Weg des Fingers |
 | `-1`, `+1` | gesperrt und gedimmt | ändern den Wert um einen Prozentpunkt |
 | Drehknopf | gesperrt; Drehungen werden verworfen | ändert Gas ausgehend vom aktuellen Wert |
-| ARM | schaltet nach 2s Halten auf ARMED | DISARM: schaltet beim Aufsetzen auf SAFE |
+| MOTOR EIN, MOTOR AUS | MOTOR EIN: schaltet nach 2s Halten ein | MOTOR AUS: schaltet beim Aufsetzen aus |
 | SPITZENWERTE ZURÜCKSETZEN | löscht die Spitzenmarken | löscht die Spitzenmarken |
 | GRAFIK, TABELLE, WUCHTEN | wechseln die Ansicht von LIVE | wechseln die Ansicht von LIVE |
 
-Beim Verlassen der Seite, auch über ZIEL, schaltet der Prüfstand auf SAFE und setzt Gas auf 0%. Dasselbe geschieht bei Verbindungsverlust oder ausbleibender Antwort des Touch-Controllers.
+Beim Verlassen der Seite, auch über ZIEL, schaltet der Prüfstand den MOTOR aus und setzt Gas auf 0%. Dasselbe geschieht bei Verbindungsverlust oder ausbleibender Antwort des Touch-Controllers.
 
 Solange kein IOmcu antwortet, zeigt das Band SIM, und SIMULATION steht quer über der Seite. Alle Werte stammen dann aus dem Panelmodell. SETUP, PANEL, Demo-Modus EIN blendet das Wasserzeichen SIMULATION aus; SIM bleibt.
 
 ## Ein gehaltener Lauf
 
-![Die Grafik hält den Lauf nach dem Schalten auf SAFE](view:motor-held)
+![Die Grafik hält den Lauf nach MOTOR AUS](view:motor-held)
 
-Beim Schalten auf SAFE friert die Grafik ein. Ihre Beschriftung lautet `LETZTE TELEMETRIE`, am rechten Rand steht `ENDE`. Das nächste Schalten auf ARMED löscht sie. Mit 600 Spalten bei 20 Messungen pro Sekunde deckt sie 30,0s ab. Bei längeren Läufen zeigt sie die letzten 30,0s; die CSV-Datei (Comma-Separated Values) auf der Karte enthält den gesamten Lauf.
+Beim Ausschalten friert die Grafik ein. Ihre Beschriftung lautet `LETZTE TELEMETRIE`, am rechten Rand steht `ENDE`. Das nächste MOTOR EIN löscht sie. Mit 600 Spalten bei 20 Messungen pro Sekunde deckt sie 30,0s ab. Bei längeren Läufen zeigt sie die letzten 30,0s; die CSV-Datei (Comma-Separated Values) auf der Karte enthält den gesamten Lauf.
 
-Die Anzeigen, die Ansicht TABELLE, die Summen und der Temperaturstreifen bleiben immer live, ARMED oder nicht.
+Die Anzeigen, die Ansicht TABELLE, die Summen und der Temperaturstreifen bleiben immer live, bei MOTOR EIN und MOTOR AUS.
 
 ## Die Abfragerate und die Temperaturen
 
@@ -137,11 +137,11 @@ TABELLE zeigt Spannung, Strom, Leistung und Drehzahl mit ihren Spitzenwerten. Oh
 
 ![WUCHTEN mit beiden Läufen der Zwei-Lauf-Methode](view:motor-balance)
 
-WUCHTEN nimmt die Läufe einer Auswuchtung mit dem Auswuchtmodul auf ([Balance](balance.md#das-auswuchtmodul)). Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie auch bei ARMED.
+WUCHTEN nimmt die Läufe einer Auswuchtung mit dem Auswuchtmodul auf ([Balance](balance.md#das-auswuchtmodul)). Die Tasten wirken beim Drücken und steuern keinen Ausgang, daher gehen sie auch bei MOTOR EIN.
 
 - Die obere Zeile nennt die eine nächste Handlung, und die zu drückende Taste ist grün: `1 BLÄTTER, PROPELLER/EDF WÄHLEN, MOTOR SELBST MIT FESTEM GAS LAUFEN LASSEN`, `2 GAS RUHIG HALTEN, REFERENZ DRÜCKEN`, `3 STOP, 0.50g AUF BLATT 1 KLEBEN, GLEICHES GAS, TEST 0° DRÜCKEN` und am Ende `FERTIG: TESTMASSE AB, 0.35g HINZU ZWISCHEN 2 UND 1`. Ein abgebrochener Lauf nennt seinen Grund und die Taste, die erneut zu drücken ist.
-- Die Zeile darunter zeigt Vibration, Winkel, Drehzahl und Signal des Moduls, rechts die Testmasse. Ein Bericht, der älter als 1000ms ist, oder eine abgerissene Verbindung zeigt `--`. Bei Auswuchtmodul AUS oder ohne gebundenes Modul nimmt AUSWUCHTMODUL die Reihe der Lauftasten ein; bei SAFE öffnet es den Eintrag des Moduls in [SETUP](setup.md) > WIRELESS.
-- `-`, die Blattzahl und `+` (2 bis 12) sowie PROPELLER und EDF sind die der Kachel BALANCE: eine Änderung auf einem der beiden Bildschirme zeigt der andere. Ein Tipp auf die Zahl öffnet bei SAFE ihr Tastenfeld.
+- Die Zeile darunter zeigt Vibration, Winkel, Drehzahl und Signal des Moduls, rechts die Testmasse. Ein Bericht, der älter als 1000ms ist, oder eine abgerissene Verbindung zeigt `--`. Bei Auswuchtmodul AUS oder ohne gebundenes Modul nimmt AUSWUCHTMODUL die Reihe der Lauftasten ein; bei MOTOR AUS öffnet es den Eintrag des Moduls in [SETUP](setup.md) > WIRELESS.
+- `-`, die Blattzahl und `+` (2 bis 12) sowie PROPELLER und EDF sind die der Kachel BALANCE: eine Änderung auf einem der beiden Bildschirme zeigt der andere. Ein Tipp auf die Zahl öffnet bei MOTOR AUS ihr Tastenfeld.
 - 2 LÄUFE: REFERENZ ohne Testmasse, dann TEST 0° mit der Testmasse auf Linie mit Blatt 1. Braucht die Indexmarke. 4 LÄUFE: REFERENZ, dann die Testmasse bei 0°, 120° und 240° ab Blatt 1, gegen die Drehrichtung. 3 LÄUFE (2 Blätter, ohne Index): OHNE, dann ein Klebestreifen auf Blatt A (STREIFEN A), dann derselbe Streifen auf Blatt B (STREIFEN B); das Ergebnis nennt das Blatt und die Masse in g und in Streifen ([Auswuchten](balance.md)).
 - Jede Taste nimmt die nächsten 8 Berichte auf, 2s, bei gleichem Gas. Unter der Taste: `LÄUFT n/8`, das Ergebnis oder `KEIN BERICHT`, `SENSORFEHLER`, `ÜBERSTEUERT`, `DREHZAHLBEREICH`, `INDEXFEHLER`, `MODUS GEÄNDERT` (ein Bericht, den das Modul als unbrauchbar kennzeichnet, beendet den Lauf sofort), `DREHZAHL NÖTIG` (keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils anderen: Drehzahl eintippen), `KEINE UMDREHUNG`, `KEIN INDEX`, `DREHZAHL GEÄNDERT` (mehr als 5%) oder unter einem Testlauf `ANDERE DREHZAHL`: seine mittlere Drehzahl weicht mehr als 5% von der der Referenz ab, und nur Läufe einer Drehzahl ergeben ein Ergebnis. Erneut drücken nimmt den Lauf neu auf.
 - LÖSCHEN leert alle Läufe. Ebenso leeren sie die andere Methode, BLÄTTER, PROPELLER oder EDF, Auswuchtmodul AUS oder EIN, ein anderes gebundenes Modul und ein Neustart des Moduls. Eine abgerissene Verbindung und ein erneutes Verbinden desselben Moduls behalten die Läufe.
@@ -153,20 +153,20 @@ Der Kopf der Grafik zeigt Nenn-kV, gemessene Drehzahl je Volt und WIRK. (geschä
 
 ## Das Log eines Laufs
 
-Ist Auto-Aufzeichnungen unter [SETUP](setup.md#sd-card) > SD CARD EIN, beginnt jedes Schalten auf ARMED eine Datei `MOTORnnn.CSV` in `BENCH/LOGS` auf der SD-Karte (Secure Digital) des Panels. Bei bestehender Verbindung erzeugt jede beantwortete Abfrage eine Zeile. An einem Prüfstand wurden etwa 19 Zeilen pro Sekunde gemessen; für andere Prüfstände liegen keine Messungen vor. Beim Schalten auf SAFE schließt die Datei. Öffne sie unter [Logs](logs.md), um den Lauf als Grafik anzuzeigen.
+Ist Auto-Aufzeichnungen unter [SETUP](setup.md#sd-card) > SD CARD EIN, beginnt jedes MOTOR EIN eine Datei `MOTORnnn.CSV` in `BENCH/LOGS` auf der SD-Karte (Secure Digital) des Panels. Bei bestehender Verbindung erzeugt jede beantwortete Abfrage eine Zeile. An einem Prüfstand wurden etwa 19 Zeilen pro Sekunde gemessen; für andere Prüfstände liegen keine Messungen vor. Beim Ausschalten schließt die Datei. Öffne sie unter [Logs](logs.md), um den Lauf als Grafik anzuzeigen.
 
-Die Zeile jeder Abtastung hält neben `rpm` und `power` das Gas, das das Panel vorgibt: Spalte `throttle (%)`, 0 bis 100% auf 0,1%, für PWM- und DShot-Ausgänge gleich. Solange der Motor nicht ARMED ist, steht 0.0 darin. Eine Zeile, die nur ein INA3221-Fenster hält, hat die Zelle leer.
+Die Zeile jeder Abtastung hält neben `rpm` und `power` das Gas, das das Panel vorgibt: Spalte `throttle (%)`, 0 bis 100% auf 0,1%, für PWM- und DShot-Ausgänge gleich. Solange MOTOR AUS ist, steht 0.0 darin. Eine Zeile, die nur ein INA3221-Fenster hält, hat die Zelle leer.
 
 ![Die Tastatur von LOG UMBENENNEN](view:motor-logname)
 
 LOG UMBENENNEN gibt dem seit dem Start des Panels geschlossenen MOTOR-Log ein Label hinter seiner Nummer: Aus `MOTOR042.CSV` wird `MOTOR042_kv1200.CSV`. Der Lauf behält Nummer und Platz unter [Logs](logs.md).
 
-- LOG UMBENENNEN ist ein Tipp. Es wirkt, solange der Prüfstand SAFE ist, ARM nicht gehalten wird, keine Log-Datei offen ist und die Karte des Logs noch steckt. Sonst ist es gedimmt, und ein Tipp nennt den Grund im Alarmband, etwa `Seit dem Start kein MOTOR-Log.`
+- LOG UMBENENNEN ist ein Tipp. Es wirkt, solange MOTOR AUS ist, MOTOR EIN nicht gehalten wird, keine Log-Datei offen ist und die Karte des Logs noch steckt. Sonst ist es gedimmt, und ein Tipp nennt den Grund im Alarmband, etwa `Seit dem Start kein MOTOR-Log.`
 - Die Tastatur bearbeitet nur das Label, höchstens 46 Bytes. Sie öffnet mit dem Label der Datei, der Cursor an seinem Ende; `<-`, `->` und ein Tippen in den Text bewegen den Cursor. OK bei leerem Feld entfernt das Label.
-- Die Tastatur verdeckt ARM. ABBRECHEN oder das Home-Feld schließt sie ohne Änderung.
+- Die Tastatur verdeckt MOTOR EIN. ABBRECHEN oder das Home-Feld schließt sie ohne Änderung.
 - Das Alarmband meldet `Log umbenannt: MOTOR042_kv1200.CSV` 4s lang in Grün oder den Grund in Rot, etwa `MOTOR042_kv1200.CSV gibt es dort schon: Wähle einen anderen Namen.`
 - Nach einem Neustart bleibt der Knopf gedimmt, bis der nächste MOTOR-Lauf endet. Ältere Logs benennst du unter [Files](files.md) um.
-- GRAFIK links von LOG UMBENENNEN öffnet dieses Log als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück. Die Taste erscheint, sobald seit dem Start ein MOTOR-Log geschlossen wurde, grau bei ARMED oder solange ein Log offen ist; ein Tipp nennt dann den Grund im Alarmband.
+- GRAFIK links von LOG UMBENENNEN öffnet dieses Log als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück. Die Taste erscheint, sobald seit dem Start ein MOTOR-Log geschlossen wurde, grau bei MOTOR EIN oder solange ein Log offen ist; ein Tipp nennt dann den Grund im Alarmband.
 
 ## Verwandte Seiten
 

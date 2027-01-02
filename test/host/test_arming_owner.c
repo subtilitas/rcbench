@@ -21,6 +21,7 @@
 #include "greatest.h"
 
 #include "arming.h"
+#include "link_pages_status.h"
 #include "heartbeat.h"
 
 /** @brief What the panel passes: four good intervals, plus one. */
@@ -167,6 +168,26 @@ TEST_CASE(every_pending_disarm_is_one_predicate_of_the_owner)
     CHECK_EQ(arming_ask(NULL), 0u);
 }
 
+/* What the band's SICHER asks of the bench: a STATUS of this link that is not
+ * ARMED, and nothing under way at this end. */
+TEST_CASE(the_bench_reads_safe_only_with_nothing_under_way)
+{
+    const uint16_t idle = (uint16_t)LINK_STATE_IDLE;
+    arming_init(&a, 0u, 0u);
+    CHECK(arming_reads_safe(&a, false, false, true, idle));
+    CHECK(!arming_reads_safe(NULL, false, false, true, idle));
+    CHECK(!arming_reads_safe(&a, true, false, true, idle));
+    CHECK(!arming_reads_safe(&a, false, true, true, idle));
+    CHECK(!arming_reads_safe(&a, false, false, false, idle));
+    CHECK(!arming_reads_safe(&a, false, false, true,
+                             (uint16_t)LINK_STATE_ARMED));
+    a.arming = true;                        /* an ARM waits for the line */
+    CHECK(!arming_reads_safe(&a, false, false, true, idle));
+    a.arming = false;
+    a.armed = true;
+    CHECK(!arming_reads_safe(&a, false, false, true, idle));
+}
+
 int main(void)
 {
     RUN(the_owner_is_the_one_who_asked_and_none_after_the_arm_ends);
@@ -178,5 +199,6 @@ int main(void)
     RUN(a_disarm_while_the_roles_switch_refuses_no_stamp);
     RUN(a_receivers_disarm_inhibits_the_heartbeat_of_its_own_run_only);
     RUN(every_pending_disarm_is_one_predicate_of_the_owner);
+    RUN(the_bench_reads_safe_only_with_nothing_under_way);
     return test_summary("arming_owner");
 }

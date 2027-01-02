@@ -102,13 +102,13 @@ Bluetooth LE läuft. Ohne Sync mit dem C6 (`KEIN BLUETOOTH AM C6`) und bei
 ausgefallenem C6 zeigt das Band `KEINE SENSORSUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`, und keine Suche startet. IMU SUCHEN auf SERVO schaltet in
 SETUP IMU EIN (gespeichert), wenn sie aus ist, und wartet ebenso. Eine
 Suche, die auf Bluetooth LE wartet, endet ohne Scan, wenn der Start in
-`KEIN BLUETOOTH AM C6` endet und wenn die Bench auf ARMED schaltet.
+`KEIN BLUETOOTH AM C6` endet und wenn SERVO oder MOTOR eingeschaltet wird.
 
-Solange die Bench ARMED ist, starten Sensor suchen, AKTUALISIEREN von
+Solange SERVO oder MOTOR EIN ist, starten Sensor suchen, AKTUALISIEREN von
 SEARCH und IMU SUCHEN auf SERVO keinen Scan, und das Band zeigt `KEINE
-IMU-SUCHE BEI ARMED: ERST AUF SAFE SCHALTEN`. Dasselbe gilt, solange ein
-ARM wartet: vom Ende des ARM-Haltens bis zur ersten ARMED-Meldung des
-IOmcu öffnet SEARCH, kein Scan läuft, und das Band zeigt denselben Text. Ein Scan, der beim Schalten auf ARMED
+IMU-SUCHE BEI SERVO/MOTOR EIN: SCHALTE ERST AUS`. Dasselbe gilt, solange ein
+Einschalten wartet: Vom Ende des Haltens, bis der IOmcu zum ersten Mal EIN
+meldet, öffnet SEARCH, kein Scan läuft, und das Band zeigt denselben Text. Ein Scan, der beim Einschalten
 läuft, wird beendet; die Liste behält, was er bis dahin gehört hat. Die
 Scans des Dial und der Module folgen derselben Regel
 ([Dial](Dial-de.md)).
@@ -119,7 +119,7 @@ Kalibrierung läuft oder Bluetooth LE startet, `JETZT KEINE BINDUNG, KALIBRIERUN
 Adresse mit dem Adresstyp, `00:0C:BF:08:19:29 P` (öffentlich) oder `... R`
 (zufällig), als `imu_ble` und seinen Namen als `imu_name`, 23 Zeichen, und
 fordert das Speichern an. Gespeichert wird in nvs im nächsten Frame mit
-SAFE und ohne Versorgung an oder im Anlauf. IMU AUS behält die Bindung;
+SERVO und MOTOR AUS und ohne Versorgung an oder im Anlauf. IMU AUS behält die Bindung;
 bei IMU EIN nach einem Neustart verbindet sich das Panel ohne Suche mit
 ihr. Eine neue Bindung ersetzt sie, und `2s HALTEN: BINDUNG LÖSEN` auf
 SEARCH leert `imu_ble` und `imu_name` und fordert Speichern an, was die
@@ -219,7 +219,7 @@ bleiben in beiden Modi erlaubt. Montiere den Sensor so, dass das
 Scharnier seine Achse X oder Y ist: um 90° gedreht gegenüber einer
 Montage auf Gieren. Mit gespeicherter Achse Z zeigt die Zeile WINKEL der
 BEREIT-Karte `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y` in Rot, und
-ARM + START wird verweigert. Ein Tippen auf die Zeile öffnet die Liste
+SERVO EIN + START wird verweigert. Ein Tippen auf die Zeile öffnet die Liste
 IMU-GIEREN mit dem Titel `DREHE DIE IMU UM 90°, SCHARNIER AUF X ODER Y`
 und den zwei Achsen, die funktionieren, und keiner anderen: `IMU-ACHSE X
 NEHMEN (ROLLEN)`, `IMU-ACHSE Y NEHMEN (NICKEN)`. Eine Wahl schreibt

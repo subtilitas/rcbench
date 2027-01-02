@@ -55,7 +55,7 @@ verträgt.
    SERVO PWM und tippe auf S1. Warte auf GESCHRIEBEN.
 4. Geh zurück zu SERVO > SERVO MODUL und tippe auf TEST.
 5. Tippe auf KANÄLE und wähle nur S1.
-6. Halte `2s HALTEN: ARM + START`. Das Servo bewegt sich. Rechts steht danach, wie
+6. Halte `2s HALTEN: SIGNAL + START`. Das Servo bewegt sich. Rechts steht danach, wie
    viel Strom es zieht und ob es bestanden hat.
 
 STOP am Panel schaltet auch das Modul aus. Fragt das Modul auf seinem eigenen
@@ -75,7 +75,7 @@ Bildschirm nach, halte dort 2s.
 - **Der Bildschirm am Modul** zeigt Strom und Spannung jedes Platzes:
   [Der Bildschirm des Servo Moduls](Nodes-servo-de.md).
 - **Mit Empfänger:** Das Modul kann die Signale deines Empfängers an die Servos
-  weitergeben, solange es ARMED (eingeschaltet) ist. Auf dem Panel heißt diese
+  weitergeben, solange das Modulsignal EIN ist. Auf dem Panel heißt diese
   Quelle PASS-THROUGH.
 
 ## Genauer
@@ -93,7 +93,7 @@ Regeln:
 
 | Seite | Was sie enthält |
 | --- | --- |
-| [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) | der eigene Bildschirm des Moduls, seine ARM- und ANNEHMEN-Karte, seine Schiene, die Verbindung zum Panel, der Seitentunnel |
+| [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) | der eigene Bildschirm des Moduls, seine Einschalt- und ANNEHMEN-Karte, seine Schiene, die Verbindung zum Panel, der Seitentunnel |
 | [Bildschirme](Screens-de.md) | WIRELESS, OUTPUTS, die PORT-Liste von SERVO und das Statusband |
 | [Servo](Servo-de.md) | SERVO MODUL und seine Reiter, LIVE, SWEEP und RUDER an einem Modulport, die Programmierer an einem Modulport |
 | [Sicherheit](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul) | der eine Zustand des Prüfstands für beide IOmcus, was einen Lauf beendet, die Zeitgrenzen |
@@ -106,12 +106,12 @@ Das Panel sendet alle 50ms ein KEEPALIVE; das Modul rastet 300ms nach dem
 letzten PANEL LOST ein und schaltet jeden Ausgang aus. Panel und Modul
 koppeln einmal (KOPPELN am BOND-Bildschirm des Moduls, dann `Modul
 koppeln` am Panel, [Bonding](Nodes-servo-de.md#bonding)); bis der Link
-gebunden ist, lehnt das Panel ARM Modul und jeden Lauf auf den
+gebunden ist, lehnt das Panel Modulsignal EIN und jeden Lauf auf den
 Ausgängen des Moduls ab.
 
 Die Bildschirme des Prüfstands nehmen nur ein Modul mit Board 4. Ein
 Modul mit Board 3 behält den Bildschirm SERVO MODUL, SETUP > WIRELESS und
-ARM Modul; seine Ports sind in der PORT-Liste von SERVO grau und seine
+Modulsignal EIN; seine Ports sind in der PORT-Liste von SERVO grau und seine
 Ausgänge auf OUTPUTS grau.
 
 ## Namen der Ports
@@ -127,16 +127,16 @@ Kein Name eines lokalen Pins beginnt mit `MODUL`
 ## Halten am Bildschirm des Moduls
 
 Die Karten des Moduls verlangen 2s Halten auf seinem Bildschirm, bevor
-ein ARM oder der Tunnel eines Panels wirkt
-([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)). Eine Ausnahme: Ist am
-Modul APP MODE an, schaltet ein ARM eines gebundenen Panels oder der gebundenen App
-sofort ARMED, ohne die ARM-Karte.
+ein Einschalten oder der Tunnel eines Panels wirkt
+([Die Einschaltkarte](Nodes-servo-de.md#die-einschaltkarte)). Eine Ausnahme: Ist am
+Modul APP MODE an, schaltet das Einschalten eines gebundenen Panels oder der gebundenen App
+das Signal sofort ein, ohne die Einschaltkarte.
 
 | Karte | Geöffnet von | Ihr 2s Halten |
 | --- | --- | --- |
-| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
-| RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
-| ANNEHMEN-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
+| Einschaltkarte | jedem Einschalten des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: Modulsignal EIN, LIVE, SWEEP oder RUDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ein, binnen 10s nach dem Öffnen der Karte |
+| RUN-Karte, `LAUF EINSCHALTEN?` | dem ersten Einschalten eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet das Signal ein wie die Einschaltkarte und gibt den Lauf frei: Jedes spätere Einschalten des Laufs, nach jeder Sitzung des Programmierers, braucht keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
+| ANNEHMEN-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet kein Signal ein |
 
 Der Seitentunnel liest und schreibt die Seiten des IOmcu im Modul. Lesen
 beantwortet er auf einer angenommenen Verbindung, bis die Verbindung
@@ -165,48 +165,48 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | SERVO MODUL > BUS | was jede der 9 Leitungen trägt; öffnet die Programmierer an einem Port; `2s HALTEN: ALLE 9 LESEN` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
 | PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servo Modul eingeschaltet ist | [Bildschirme, Servo](Screens-bench-de.md#servo), [Servo](Servo-de.md#ports-des-servo-moduls-als-ziel) |
 | SERVO LIVE, SWEEP, RUDER | treiben einen Modulport; ein Sweep mit höchstens 1.00Hz | [Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport) |
-| SERVO LIMIT RUN, RUDER AUTO | laufen an einem Modulport: Die Fenster des Ports im Kanalstrom sind der Messer, die Blockierregel des Moduls 1.00A für 400ms, ein 2s-Halten am Panel für den ganzen Lauf, dazu eines auf der RUN-Karte, wo die Zeile ARM es sagt; die Stellzeit wird nicht bewertet | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
-| SERVO TEST | sein `2s HALTEN: ARM + START` an einem Modulziel startet SERVO MODUL > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
+| SERVO LIMIT RUN, RUDER AUTO | laufen an einem Modulport: Die Fenster des Ports im Kanalstrom sind der Messer, die Blockierregel des Moduls 1.00A für 400ms, ein 2s-Halten am Panel für den ganzen Lauf, dazu eines auf der RUN-Karte, wo die Zeile SIGNAL es sagt; die Stellzeit wird nicht bewertet | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
+| SERVO TEST | sein `2s HALTEN: SERVO EIN + START` an einem Modulziel startet SERVO MODUL > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
 | SERVO > MODELL | ein an S1 bis S9 eingerichtetes Modell und seine Serie: ein Test nach dem anderen an den Ports des Moduls | [Modelle, Ein Modell am Servo Modul](Planes-de.md#ein-modell-am-servo-modul) |
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAMMIEREN, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-setup-de.md#zwei-boards-das-servo-modul) |
-| Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
-| SETUP > WIRELESS > SERVO MODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
+| Statusband | `MODULSIGNAL EIN`, `MOTOR EIN + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
+| SETUP > WIRELESS > SERVO MODUL | Verbindung, Signal einschalten (jede Rolle, das Durchreichen des Moduls), Signal ausschalten | [Bildschirme](Screens-setup-de.md#wireless-das-servo-modul) |
 
 ## Was eine Aufgabe braucht
 
 | Aufgabe | Am Panel | Am Modul |
 | --- | --- | --- |
-| Einen Modulport binden | OUTPUTS, Segment `SERVO MODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
-| LIVE, SWEEP oder RUDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| LIMIT RUN oder RUDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO MODUL > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVO MODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO MODUL > VERSORGUNG); `2s HALTEN: ARM + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf, wo die Zeile ARM `2s HIER, 2s AM MODUL` zeigt |
-| TEST von bis zu 9 Servos | SERVO MODUL > TEST, `2s HALTEN: ARM + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
+| Einen Modulport binden | OUTPUTS, Segment `SERVO MODUL`, ein Tippen auf S1 bis S9, das Modulsignal AUS | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
+| LIVE, SWEEP oder RUDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von SERVO EIN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der Einschaltkarte binnen 10s |
+| LIMIT RUN oder RUDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO MODUL > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVO MODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO MODUL > VERSORGUNG); `2s HALTEN: SERVO EIN + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf, wo die Zeile SIGNAL `2s HIER, 2s AM MODUL` zeigt |
+| TEST von bis zu 9 Servos | SERVO MODUL > TEST, `2s HALTEN: SIGNAL + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der Einschaltkarte binnen 10s |
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAMMIEREN, PORT `MODUL S3`, 2s Halten von VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
 | Alle 9 Servos lesen | SERVO MODUL > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält |
-| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO MODUL, oder ARM Modul in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der ARM-Karte binnen 10s |
+| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: MODULSIGNAL EIN` auf SERVO MODUL, oder Signal einschalten in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der Einschaltkarte binnen 10s |
 
 Die EIN von SERVO MODUL (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls
-gehalten wurde. ARM auf einem Bildschirm von SERVO schaltet weder die
+gehalten wurde. SERVO EIN auf einem Bildschirm von SERVO schaltet weder die
 Schiene noch einen Port des Moduls ein, und auch LIMIT RUN und RUDER
 AUTO schalten keins davon. Ein TEST-Lauf schaltet Schiene und seine
-Ports ein, nachdem das Modul ARMED meldet.
+Ports ein, nachdem das Modul Signal EIN meldet.
 
 ## Sicherheit in Kürze
 
-- Erst wird das Modul ARMED, dann der lokale Prüfstand. Ein Lauf, der das
-  Modul braucht, während der lokale Prüfstand ARMED ist, wird abgelehnt:
-  `ERST DISARM: DAS SERVO MODUL WIRD VOR DEM PRÜFSTAND ARMED`.
-- STOP und jeder Fehler schalten beide IOmcus auf SAFE mit allen
-  Ausgängen aus, ebenso DISARM und das Ende eines Laufs, der das Modul
+- Erst geht das Modulsignal an, dann der lokale Prüfstand. Ein Lauf, der das
+  Modul braucht, während am Prüfstand SERVO oder MOTOR EIN ist, wird abgelehnt:
+  `SCHALTE ERST AUS: DAS MODULSIGNAL GEHT VOR DEM PRÜFSTAND AN`.
+- STOP und jeder Fehler schalten an beiden IOmcus das Signal und
+  alle Ausgänge aus, ebenso SERVO AUS, MOTOR AUS und das Ende eines Laufs, der das Modul
   hält.
 - Das Modul verloren bei aktivem Ausgang, seine Rahmen 500ms alt, sein
-  Kanalstrom 300ms alt bei ARMED und eine Sitzung im Seitentunnel ohne
+  Kanalstrom 300ms alt bei Signal EIN und eine Sitzung im Seitentunnel ohne
   Antwort für 1000ms sind Fehler des Panels.
 - Ein AUS, das das Modul 1000ms nicht annimmt, ist ebenfalls ein Fehler:
-  Trenne die Versorgung des Moduls. Kein ARM wird angenommen, bis das Modul
+  Trenne die Versorgung des Moduls. Kein Einschalten wird angenommen, bis das Modul
   das AUS annimmt oder seine Verbindung endet.
 
 [Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)
@@ -223,15 +223,15 @@ enthält die Regeln und die Tabelle beider IOmcus nebeneinander.
   ESC STICK) gibt es noch nicht.
 - An einem Modulport bewertet kein Lauf die Stellzeit: Die 50ms-Messfenster
   des Moduls messen keine Bewegung zeitlich.
-- Die Freigabe der RUN-Karte endet nach 30000ms SAFE; eine Sitzung des
+- Die Freigabe der RUN-Karte endet nach 30000ms Signal AUS; eine Sitzung des
   Programmierers, die länger dauert, braucht ein zweites Halten auf der
   RUN-Karte.
 - Klassische Hitec-Servos (HS-5xxx, HS-7xxx) werden an einem Modulport nur
   programmiert, wenn der IOmcu des Moduls Link-Protokoll 4.47 oder neuer
   spricht; ein älterer weist sie ab.
-- Kein Bildschirm schaltet beide IOmcus in einem Lauf ARMED: Ein lokaler
-  Lauf kommt zu einem Modul hinzu, das vorher mit ARM Modul ARMED
-  wurde.
+- Kein Bildschirm schaltet beide IOmcus in einem Lauf ein: Ein lokaler
+  Lauf kommt zu einem Modul hinzu, das vorher mit Modulsignal EIN
+  eingeschaltet wurde.
 - Nicht an Hardware gemessen: der Durchsatz des Funks bei 20
   Kanalpaketen pro Sekunde, die Dauer eines Auftrags im Seitentunnel, die
   Verzögerung eines Befehls an ein Servo am Modul (etwa 150ms nach einem

@@ -51,12 +51,10 @@ Leerzeichen oder ein Komma gruppiert dort keine Ziffern.
 ## Begriffe, die Englisch bleiben
 
 Das sind die Wörter, die ein Bediener am Sender, in einem ESC-Konfigurator,
-in einer Anleitung oder einem Datenblatt findet, und die
-Sicherheitsbedienelemente, die in jeder Sprache gleich lauten. Ein
-übersetztes ARM würde nicht zum Wort in der Anleitung neben dem Prüfstand
-passen.
+in einer Anleitung oder einem Datenblatt findet, und STOP, das in jeder
+Sprache gleich lautet.
 
-- Die Sicherheits- und Antriebsbedienung: ARM, DISARM, STOP, SWEEP, PAUSE.
+- Die Bedienung STOP, SWEEP und PAUSE.
   Die Zeilen auf SERVO sind Deutsch, wo das Wort eine deutsche Entsprechung
   hat: TRIMMUNG, UMKEHREN, PULS MITTE; die Taste, die das Servo zur Mitte
   fährt, heißt ZENTRIEREN. HOLD bleibt als Phasenname des Servotests Englisch. PAUSED,
@@ -77,9 +75,6 @@ passen.
   Network), BLHeli_S, AM32, ESCape32, VESC, KISS, PD mini, AUTO, CV
   (Constant Voltage), CC (Constant Current), STANDARD PWM, HELI CYCLIC,
   ESC STICK, BUS OFF, und BENCH und SIM im Statusband.
-- Die Zustandswörter des Prüfstands, kurz genug für ihren Platz: SAFE und
-  ARMED im Statusband. ARM und DISARM sind
-  die Tasten, SAFE und ARMED die Zustände.
 - Die Tabs PASS, LOG, TEST und BUS von SERVO MODUL, seine Quellen
   PASS-THROUGH und BENCH, die Spaltenköpfe CH, PORT, DIFF und FRAMES, VIN,
   GLITCHES, und die Zustände und Auslösegründe der Schiene, wie die Register
@@ -107,7 +102,7 @@ Ein Text, der sagt, dass etwas abgelehnt, fehlgeschlagen oder nicht möglich
 ist, nennt, was geschah, und dann, was zu tun ist: `WAS: AUSWEG`. Der
 Ausweg ist eine Handlung im Imperativ und nennt ein Bedienelement mit den
 Wörtern des Bildschirms:
-`Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` Hätte ein Text
+`Geht nicht an: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` Hätte ein Text
 Ursachen mit verschiedenen Auswegen, hat jede Ursache ihren eigenen Text. Ein
 Fehlercode oder ein Registername steht am Ende in Klammern oder im Log. Ein
 READY-Schild behält seine 20 Zellen; ein Tippen darauf zeigt die lange Zeile.
@@ -126,6 +121,36 @@ Wörter (`tools/text_length.py`), in beiden Sprachen: höchstens 20 für einen
 Alarm, eine Zeile des Bus-Fehler-Bildschirms und jeden Text, der etwas ablehnt,
 höchstens 40 für den Kasten eines Felds im Band und die Erklärung einer Seite.
 Eine Liste mit Ausnahmen gibt es nicht.
+
+## Die Zustände auf Deutsch
+
+Die vier englischen Wörter für Zustand und Taste sind auf den Bildschirmen
+deutsch: EIN und AUS hinter dem Namen dessen, was geschaltet wird, wie in
+NETZTEIL EIN. Das Englische behält die vier Wörter, ebenso das Protokoll, die
+Register, die Konsole, die Log-Spalten und die Dateinamen.
+
+| Englisch | Deutsch | Wo |
+|---|---|---|
+| HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | die Taste |
+| DISARM | SERVO AUS, MOTOR AUS | die Taste |
+| ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | das Statusband; SIGNAL EIN bei beiden Rollen zugleich |
+| SAFE | SICHER | das Statusband, solange die Verbindung steht, jede Versorgung als aus gelesen ist, kein Fehler ansteht, kein Programmierport belegt ist und am Servo Modul Schiene und Ports aus sind, die Schiene unter 500mV liegt, der PD mini eines Moduls mit Board 3 als aus gelesen ist und weder STOP noch Fehler ansteht (`ui_band_all_off()`) |
+| SAFE | SIGNAL AUS | das Statusband in jedem anderen Zustand ohne Pulse: eine Versorgung ist an, oder etwas wurde nicht gelesen |
+
+Ein Servo Modul mit Board 3 sagt in seinem Frame, dass sein PD mini als aus
+gelesen ist ([Module](Nodes-servo-de.md)); mit einem älteren Stand des Moduls
+bleibt das Statusband bei SIGNAL AUS. Board 4 hat keinen PD mini. Bei
+beiden Boards sagt der Frame auch, wenn STATUS oder POWER nicht gelesen ist;
+so lange bleibt das Statusband bei SIGNAL AUS. Der Bildschirm des Servo
+Moduls folgt derselben Regel für die eigene Schiene und die eigenen Ports
+(`nss_all_off()`). Das Dial kennt keine Versorgung und sagt SIGNAL AUS. Die
+Wörter ändern kein Halten, kein STOP und keinen Ausgang.
+
+`tools/check_literals.py` findet eines der englischen Wörter in einem
+C-Literal, das ein Bildschirm zeichnet, `tools/check_texts.py` eines in einem
+deutschen Text oder auf einer deutschen Seite. `tools/state_words.py`, Teil
+derselben Prüfung, lässt SICHER nur in 3 benannten Einträgen der Tabellen zu
+und findet "Halte EIN", denn das heißt "halte an".
 
 ## Glossar
 
@@ -161,16 +186,16 @@ nicht.
 <!-- glossary -->
 | Englisch | Deutsch | Bedeutung oder Gebrauch | Nicht |
 | --- | --- | --- | --- |
-| SAFE | SAFE | der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann | disarmed, entschärf…, Modul sicher |
-| ARMED | ARMED | der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen; die Handlung ist "schaltet auf ARMED" | scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
-| ARM, DISARM | ARM, DISARM | die beiden Tasten und die Befehle auf der Leitung; die des Servo Moduls sind ARM MODUL und SAFE MODUL | |
+| SAFE | SICHER, SIGNAL AUS | der Zustand ohne Pulse: SICHER nur, wenn auch jede Versorgung als aus gelesen ist, sonst SIGNAL AUS; nach dem Ausschalten "ist aus" | disarmed, SAFE, entschärf…, Modul sicher |
+| ARMED | SERVO EIN, MOTOR EIN, SIGNAL EIN | der Zustand, in dem die Ausgänge ihren Sollwerten folgen: die Rolle steht vor EIN, SIGNAL EIN ohne eine; die Handlung ist "schaltet ein" | ARMED, ARMING, scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
+| ARM, DISARM | SERVO EIN, SERVO AUS; MOTOR EIN, MOTOR AUS | die beiden Tasten, nach dem, was sie schalten; die Befehle auf der Leitung bleiben englisch; die des Servo Moduls sind MODULSIGNAL EIN und MODULSIGNAL AUS | ARM, ARM-…, DISARM |
 | STOP | STOP | die Taste und ihr Befehl | STOPP |
 | stop | Stopp | das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt | |
 | STOP latched | STOP GESETZT | STOP hat gewirkt und bleibt, bis er gelöst wird; eine Ablehnung lautet `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP, Stopp eingerastet, STOP rastet, Stopp rastet, verriegelte… STOP, STOP verriegelt, gehaltene… Stopp, eingerastete… Stopp |
 | reset a STOP | STOP LÖSEN | 2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | der Hardware-Taster in der Heartbeat-Leitung | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | der Druck über 2s; nie ein Zustand | gedrückt halten, gedrückt gehalten |
-| HOLD 2s TO … | 2s HALTEN ZUM … | die Beschriftung eines Haltens, das bestätigt, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN: ` steht vor dem, was ein Halten einschaltet, auf ARMED schaltet oder startet (`2s HALTEN: AUSGANG EIN`), und vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
+| HOLD 2s TO … | 2s HALTEN ZUM … | die Beschriftung eines Haltens, das bestätigt, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN: ` steht vor dem, was ein Halten einschaltet oder startet (`2s HALTEN: NETZTEIL EIN`), und vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
 | trip, current trip, voltage trip | Abschaltung, Überstrom, Überspannung | das Netzteil oder ein Port hat sich selbst abgeschaltet: als Zustand ABGESCHALTET | TRIPPED |
 | lost | VERLOREN | die Antworten einer Verbindung oder eines Geräts bleiben aus | LINK GONE, NODE GONE, IOMCU GONE, PANEL GONE, RX GONE, LINK WEG, MODUL WEG, IOMCU WEG, PANEL WEG, RX WEG |
 | bench | Prüfstand | das Panel, der IOmcu und was an ihnen angeschlossen ist | test stand, Bench, Teststand, Messplatz |

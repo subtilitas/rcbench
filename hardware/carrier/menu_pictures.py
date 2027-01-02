@@ -207,27 +207,28 @@ MARKS = {
 TEXTS = {
     "de": {
         "first-motor-arm": ("Den Motorregler einschalten", (
-            ("SAFE", "heißt Ruhezustand: Der Regler bekommt kein Signal."),
+            ("SICHER", "heißt: An der RCbench ist alles aus. Der Akku "
+                       "bleibt an."),
             ("J2-2", "muss hier stehen, denn da steckt dein Regler."),
-            ("ARM", "(einschalten) 2 Sekunden gedrückt halten."))),
+            ("MOTOR EIN", "2 Sekunden gedrückt halten."))),
         "first-motor-live": ("Gas geben", (
-            ("ARMED", "in Rot heißt: eingeschaltet."),
+            ("MOTOR EIN", "in Rot: Der Motor kann anlaufen."),
             ("Hier ziehen,", "langsam nach rechts. Der Motor läuft an."),
-            ("DISARM", "(ausschalten) antippen, wenn du fertig bist."),
+            ("MOTOR AUS", "antippen, wenn du fertig bist."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
         "menu-motor": ("MOTOR & ESC auf einen Blick", (
             ("LIVE", "lässt den Motor laufen, PROGRAMMIEREN stellt den "
                      "Regler ein."),
             ("Grafik", "der letzten 30 Sekunden."),
             ("Gas:", "am Balken ziehen."),
-            ("ARM", "(einschalten) und DISARM (ausschalten)."),
+            ("MOTOR EIN:", "2 Sekunden halten. Aus geht es mit einem Tipp."),
             ("Messwerte:", "Spannung, Strom, Leistung, Drehzahl."),
             ("ZIEL:", "der Platz, an dem dein Regler steckt."),
             ("OPTIONEN:", "Angaben zu Akku, Motor und Gasweg."))),
         "menu-supply": ("SUPPLY auf einen Blick", (
             ("SPANNUNG", "einstellen."),
             ("STROMBEGRENZUNG:", "mehr Strom lässt das Netzteil nicht zu."),
-            ("AUSGANG EIN", "2 Sekunden halten. Aus geht es mit einem Tipp."),
+            ("NETZTEIL EIN", "2 Sekunden halten. Aus geht es mit einem Tipp."),
             ("Messwerte:", "was gerade wirklich anliegt und fließt."),
             ("OPTIONEN:", "Grenzen, und das Netzteil einmal freigeben."))),
         "menu-receiver": ("RECEIVER auf einen Blick", (
@@ -237,7 +238,8 @@ TEXTS = {
             ("LIVE", "in Grün heißt: Das Signal vom Sender kommt an."),
             ("Kanäle:", "Knüppel bewegen, die Linie bewegt sich mit."))),
         "menu-logs": ("LOGS auf einen Blick", (
-            ("Ordner:", "BENCH für Läufe mit ARM, USER für Tests."),
+            ("Ordner:", "BENCH für Läufe mit SERVO oder MOTOR EIN, "
+                        "USER für Tests."),
             ("Aufzeichnung", "antippen. Der Name sagt, was lief."),
             ("ÖFFNEN", "zeigt sie als Grafik."),
             ("FILES:", "Dateien kopieren, umbenennen, löschen."),

@@ -538,6 +538,21 @@ bool arming_disarm_pending(bool disarm_request, arming_owner_t owner,
                            uint32_t ask, uint32_t cancel_upto);
 
 /**
+ * @brief Whether the bench is SAFE as read: the IOmcu's last STATUS of this
+ *        link says so, this end drives nothing, and no ARM and no DISARM
+ *        waits.  Says something to the operator and gates nothing.
+ *
+ * @param a              Policy state; NULL is not.
+ * @param bank_armed     outputs_armed() of this end's bank.
+ * @param disarm_pending arming_disarm_pending() now.
+ * @param state_read     A STATUS of this link was read.
+ * @param state          Its STATE, a link_dev_state_t.
+ * @return true when nothing is ARMED, asked or on its way.
+ */
+bool arming_reads_safe(const arming_t *a, bool bank_armed,
+                       bool disarm_pending, bool state_read, uint16_t state);
+
+/**
  * @brief An ask refused before it reached the policy: a pressed STOP
  *        standing, a programmer holding a port, an ask out of date or across
  *        a touch loss.  Nothing else changes: no latch, no arm.  An ask

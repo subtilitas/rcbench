@@ -52,16 +52,16 @@ Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Ger
 | `KEIN BLUETOOTH` | ein gebundenes Gerät ist EIN, und Bluetooth LE kann es nicht verbinden (keine Verbindung zum C6 oder kein Sync); sein Schritt wartet nie, und die letzte Karte nennt es |
 | `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `ZU WENIG RAM`, `NICHT GEMELDET` | hier nichts zu aktualisieren; die letzte Karte nennt diese Schritte |
 
-![Ein Schritt, gesperrt bei ARMED](view:updates-held)
+![Ein Schritt, gesperrt bei SERVO oder MOTOR EIN](view:updates-held)
 
-ARMED, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, oder eine Programmierung, die einen Port hält, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
+SERVO oder MOTOR EIN, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, oder eine Programmierung, die einen Port hält, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
 
 ![Das Dial fragt nach seinem Druck](view:updates-step-dial-ask)
 ![Das Dial nimmt das Image an: 42%](view:updates-wiz-dev-send)
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre Phase, zum Beispiel `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`, und UPDATE ABBRECHEN steht in der Fußleiste.
 
-Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, bei SAFE, Netzteilausgang und PROG 5V aus, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet bei SAFE, alle Versorgungen aus.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
+Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, wenn SERVO, MOTOR, Netzteilausgang und PROG 5V aus sind, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet, wenn SERVO, MOTOR und alle Versorgungen AUS sind.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
 
 Nach einem Neustart in einem Update-Lauf wartet ein Schritt, dessen IOmcu oder Gerät noch nicht verbunden ist, mit SCHRITT ÜBERSPRINGEN und geht weiter, sobald es sich verbindet.
 
@@ -96,7 +96,7 @@ Eine Änderung gilt sofort. SPEICHERN in der Leiste der Liste behält sie, wie u
 Die Karte zeigt laufende Version und gespeichertes Heimnetz. Suche und Download benötigen:
 
 - Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
-- Einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE, Netzteilausgang aus.`.
+- SERVO und MOTOR AUS, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.`.
 - Kein laufendes IOmcu-Update und keine laufende Panel-Installation.
 
 Während des Downloads darf außerdem keine Platinenzeichnung geladen oder gespeichert werden.
@@ -132,7 +132,7 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 | `GitHub-Anfragelimit erreicht: HTTP 403.` | TESTING: GitHub antwortete mit 403 oder 429; ohne Konto nimmt es 60 API-Anfragen pro Stunde und Adresse an |
 | `Diese Firmware ist kein Release, daher kein Update: Lade ein Release von Hand.` | die Version des laufenden Builds ist nicht lesbar; nichts wird angeboten |
 | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` | der `Location`-Header, oder mit TESTING die Antwort, fehlt oder ist ungültig; eine zweite Zeile sagt, was |
-| `WLAN ausgeschaltet: Prüfstand ARMED.` und ähnliche | ARMED, der Netzteilausgang, ein Log-Lauf oder STOP beendeten die Suche |
+| `WLAN ausgeschaltet: SERVO oder MOTOR ist EIN.` und ähnliche | SERVO EIN, MOTOR EIN, der Netzteilausgang, ein Log-Lauf oder STOP beendeten die Suche |
 | `Abgebrochen: ...` | WI-FI, das Update des IOmcu oder ABBRECHEN beendeten die Suche; `Abgebrochen, WI-FI nutzt das WLAN: Tippe dort auf WLAN AUS.` verschwindet, sobald die Sitzung von WI-FI geendet hat und das Funkteil aus ist |
 
 ![Eine Suche ohne Antwort](view:updates-failed)
@@ -175,7 +175,7 @@ Erst nach diesen Prüfungen schreibt das [Panel-Update](update.md) das Image wie
 
 ![Der Download](view:panel-download)
 
-ABBRECHEN beendet den Download. Auch STOP, ARMED, ein eingeschalteter Netzteilausgang, eine offene Aufzeichnung, das Laden einer Platinenzeichnung oder die Frist von 180s ab dem Halten brechen ihn ab. Der laufende Build bleibt erhalten. SCHLIESSEN führt zu UPDATES zurück oder zum Menü, wenn der Download über die Erinnerung begann.
+ABBRECHEN beendet den Download. Auch STOP, ein Einschalten von SERVO oder MOTOR, ein eingeschalteter Netzteilausgang, eine offene Aufzeichnung, das Laden einer Platinenzeichnung oder die Frist von 180s ab dem Halten brechen ihn ab. Der laufende Build bleibt erhalten. SCHLIESSEN führt zu UPDATES zurück oder zum Menü, wenn der Download über die Erinnerung begann.
 
 ![Ein abgebrochener Download](view:panel-download-failed)
 
@@ -201,7 +201,7 @@ Ein Finger zur Zeit: Ein zweiter Finger auf einem anderen Bedienelement startet 
 
 In der linken Spalte von EINZELNE UPDATES nennt die Seite die laufende IOmcu-Version (`Läuft: 0.24.0`) und das mitgelieferte Image (`Auf diesem Panel: 0.24.1`). 2s HALTEN ZUM IOMCU-UPDATE öffnet denselben Updateablauf mit Fortschrittsanzeige wie Schritt 2 auf UPDATES. Nach Updateende oder Ablauf der START-Anfrage kehrt die Seite zu UPDATES zurück.
 
-Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu mit abweichendem Build, SAFE, Netzteilausgang und PROG 5V aus, WLAN vollständig aus und keine laufende Panel-Installation. Andernfalls ist die Taste grau. Darüber steht der erste zutreffende Grund; ein Tippen oder Halten auf die graue Taste zeigt dieselbe Zeile auf dem Alarmband:
+Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu mit abweichendem Build, SERVO und MOTOR AUS, Netzteilausgang und PROG 5V aus, WLAN vollständig aus und keine laufende Panel-Installation. Andernfalls ist die Taste grau. Darüber steht der erste zutreffende Grund; ein Tippen oder Halten auf die graue Taste zeigt dieselbe Zeile auf dem Alarmband:
 
 | Zeile | Bedingung |
 |---|---|
@@ -214,11 +214,11 @@ Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu m
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | der IOmcu hat keine Update-Pages oder keine Partitionstabelle |
 | `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | der IOmcu meldet ein Board, für das dieser Panel-Build kein Image trägt; kein Update wird angeboten |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | es gibt nichts zu senden |
-| `Das Update benötigt SAFE, Netzteilausgang aus.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an |
+| `Das Update benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` | SERVO oder MOTOR ist EIN oder schaltet gerade ein, oder Netzteilausgang oder PROG 5V ist an |
 | `Wartet, bis das WLAN des Panels aus ist.` | eine Suche, ein Download oder [WLAN](wifi.md) hat den Funk an |
 | `Wartet: Die Installation der Panel-Firmware läuft.` | eine Panel-Installation ist im Gang |
 
-Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. ARMED ist bis zum Ende des Updates gesperrt.`. Bei einem älteren Image erscheint stattdessen `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe.
+Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. Einschalten ist bis zum Ende des Updates gesperrt.`. Bei einem älteren Image erscheint stattdessen `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe.
 
 ## Der C6-Funk
 
@@ -226,21 +226,21 @@ Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. ARMED ist bis zum Ende
 
 Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und Bluetooth trägt: `C6-Funk: nicht gemeldet. Release: 2.13.0b1.` Die erste Version ist die, die der C6 beim ersten Start seiner Verbindung seit dem Panel-Start genannt hat; der ausgelieferte C6 nennt keine. `b1` ist der rcbench-Build des C6-Images des Release: Der C6 zeigt ihn nur, wenn er dieses Image ausführt. Ein C6 mit derselben esp_hosted-Version aus einem früheren Release zeigt `C6-Funk: 2.13.0.` und bekommt das Update angeboten. 2s HALTEN ZUM C6-FUNK-UPDATE holt zuerst das Image des Release ([Geräte-Images](#geräte-images)) und sendet es über die SDIO-Verbindung (Secure Digital Input/Output) des Boards; die Taste zeigt dann `C6-UPDATE 37%`.
 
-Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, Netzteilausgang und PROG 5V aus sind, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis WLAN aus ist: Warte oder tippe auf WI-FI auf WLAN AUS.`
+Das Halten ist aktiv, wenn SERVO und MOTOR AUS sind, kein Einschalten wartet, Netzteilausgang und PROG 5V aus sind, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis WLAN aus ist: Warte oder tippe auf WI-FI auf WLAN AUS.`
 
-Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, und das WLAN bleibt aus. Es endet mit einem Alarm:
+Während das Update läuft, werden SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN und der Start einer Programmierung abgelehnt, und das WLAN bleibt aus. Es endet mit einem Alarm:
 
 | Alarm | Bedeutung |
 |---|---|
 | `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet neu.` | fertig; das Panel startet 3s später neu |
-| `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald SAFE und alle Ausgänge aus sind.` | fertig; der Neustart wartet, bis der Prüfstand SAFE ist, Netzteilausgang und PROG 5V aus sind und keine Programmierung einen Port belegt |
+| `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald alle Ausgänge aus sind.` | fertig; der Neustart wartet, bis SERVO und MOTOR AUS sind, Netzteilausgang und PROG 5V aus sind und keine Programmierung einen Port belegt |
 | `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` | die Firmware des C6 hat das Update abgelehnt; die alte Firmware läuft |
 | `Der C6-Funk antwortet nicht, WLAN ist aus. Starte das Panel neu.` | die Verbindung zum C6 ist ausgefallen |
 | `C6-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | ein Schritt blieb ohne Antwort; `Schreiben gescheitert, neu versuchen`, `kam beschädigt an, neu versuchen` und `startete nicht, neu versuchen` lauten ebenso |
 
 Nach jedem Ende außer dem ersten behält der C6 die Firmware, die er hatte, und das WLAN arbeitet wie zuvor (nach einer ausgefallenen Verbindung erst nach einem Neustart des Panels).
 
-Fällt die Verbindung zum C6 aus, bevor das WLAN zum ersten Mal lief, etwa beim Start von Bluetooth, startet das Panel einmal ohne Bluetooth neu. Der Alarm lautet `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; der Neustart wartet auf SAFE mit Netzteilausgang und PROG 5V aus und bis kein Update, keine Programmier-Sitzung, kein Aufzeichnungslauf, kein Schreiben auf die Karte, keine Einstellungssicherung und kein Druck mehr läuft. Danach arbeitet das WLAN, die Zeile zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, und 2s HALTEN ZUM C6-FUNK-UPDATE installiert das Image des Release. Ein zweiter Ausfall in diesem Start hält den C6 bis zum nächsten Neustart. Der nächste Neustart startet Bluetooth wieder.
+Fällt die Verbindung zum C6 aus, bevor das WLAN zum ersten Mal lief, etwa beim Start von Bluetooth, startet das Panel einmal ohne Bluetooth neu. Der Alarm lautet `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; der Neustart wartet, bis SERVO, MOTOR, Netzteilausgang und PROG 5V aus sind und kein Update, keine Programmier-Sitzung, kein Aufzeichnungslauf, kein Schreiben auf die Karte, keine Einstellungssicherung und kein Druck mehr läuft. Danach arbeitet das WLAN, die Zeile zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, und 2s HALTEN ZUM C6-FUNK-UPDATE installiert das Image des Release. Ein zweiter Ausfall in diesem Start hält den C6 bis zum nächsten Neustart. Der nächste Neustart startet Bluetooth wieder.
 
 `C6-Funk: ZU WENIG INTERNER RAM.` in der Zeile, `ZU WENIG RAM` bei Schritt 3 und `WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` auf WI-FI heißen: Das Panel hatte zu wenig internen RAM, um die Verbindung zum C6 zu starten, nicht dass der C6 ausgefallen ist. Starte das Panel neu; bleibt es, schicke das Konsolenlog ab dem Einschalten ([Der Funk über den ESP32-C6: Fehler](https://github.com/subtilitas/rcbench/wiki/C6-de#fehler)). Das Flashen über Header H4 mit einem USB-UART-Adapter steht in [Der Funk über den ESP32-C6](https://github.com/subtilitas/rcbench/wiki/C6-de#wiederherstellung-über-header-h4).
 
@@ -269,7 +269,7 @@ Es läuft ein Update zur Zeit; solange eines läuft, ist das Halten der anderen 
 
 ## Das Dial
 
-Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version des Release, das das Panel ausführt: `Dial: 0.24.0. Release: 0.24.1.` Das Halten braucht den Prüfstand in SAFE, ein verbundenes Dial und kein anderes laufendes Update. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Verbinde das Gerät zuerst auf WIRELESS.`
+Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version des Release, das das Panel ausführt: `Dial: 0.24.0. Release: 0.24.1.` Das Halten braucht SERVO und MOTOR AUS, ein verbundenes Dial und kein anderes laufendes Update. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Verbinde das Gerät zuerst auf WIRELESS.`
 
 1. Das Halten beendet den Knopf-Link des Dial; die Taste zeigt `DIAL-UPDATE: VERBINDET`.
 2. Das Dial zeigt die Versionen des Updates und fragt 30s lang nach einem Druck seiner Bildschirmtaste; die Taste zeigt `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`. Der Guition K518 hat keine Taste: Ein Tippen auf sein Glas nimmt an, und die Taste zeigt `AM DIAL TIPPEN ZUM ANNEHMEN: 27s`. Ein Druck nimmt an, ein Halten von 1s am Dial lehnt ab, kein Druck lehnt ab. Vor der Antwort wird nichts gelöscht.
@@ -280,7 +280,7 @@ Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware l
 
 Ein Guition K518 mit einem Release vor 0.24.1-rc8 liest kein Tippen und nimmt also kein Update an: Flashe es einmal über USB. Unter 0.24.1 sagt es seine Zeile, `K518: 0.24.0. Einmal über USB flashen.`, und nimmt kein Halten. Der K518 meldet 0.24.1-rc3 bis 0.24.1-rc7 als 0.24.1 wie einen späteren rc: Das Panel bietet das Update an, und nach 30s endet es mit `nicht in 30s angenommen, nochmal`.
 
-Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6-Funks wartet. AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
+Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird das Einschalten mit `Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6-Funks wartet. NETZTEIL EIN, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
 
 Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Gerät in der Nähe sendet, sobald seine Bildschirmtaste gedrückt oder auf sein Glas getippt wird. Das Image eines anderen Geräts lehnt es ab, bevor es etwas schreibt. Ein neues Image, das vor seiner ersten Verbindung neu startet, geht zum Image davor zurück; ein Dial, das zuletzt vor dieser Firmware über USB geflasht wurde, hat diesen Rollback erst nach einem USB-Flash.
 
@@ -288,7 +288,7 @@ Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Ger
 
 ![Das Leistungsmodul fragt nach seiner BOOT-Taste](view:updates-node)
 
-Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die Version des Moduls, aus seinem STATUS-Paket auf der laufenden Verbindung, und die Version des Release, das das Panel ausführt: `Modul: 0.23.18. Release: 0.24.2-rc3.` Ein Modul aus der Zeit vor 0.24.1-rc8 nennt kein `-rcN`: Auf einem Release Candidate liest es sich wie das finale Release, und ein Panel auf diesem finalen Release zählt sein Update nicht. Das Halten braucht den Prüfstand in SAFE, das Modul gebunden und verbunden mit gelesener Version und kein anderes laufendes Update.
+Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die Version des Moduls, aus seinem STATUS-Paket auf der laufenden Verbindung, und die Version des Release, das das Panel ausführt: `Modul: 0.23.18. Release: 0.24.2-rc3.` Ein Modul aus der Zeit vor 0.24.1-rc8 nennt kein `-rcN`: Auf einem Release Candidate liest es sich wie das finale Release, und ein Panel auf diesem finalen Release zählt sein Update nicht. Das Halten braucht SERVO und MOTOR AUS, das Modul gebunden und verbunden mit gelesener Version und kein anderes laufendes Update.
 
 1. Das Halten beendet den eigenen Link des Moduls; WIRELESS zeigt das Modul AUS, bis das Update endet. Die Taste zeigt `LEISTUNGSMODUL-UPDATE: VERBINDET`.
 2. Das Modul wartet 30s auf seine BOOT-Taste, 1s gehalten; die Taste zeigt `BOOT AM MODUL 1s HALTEN: 27s` und das Band `Halte innerhalb von 30s die BOOT-Taste am Modul 1s, um das Update anzunehmen.` Kein Halten lehnt ab. Vor dem Halten wird nichts gelöscht.
@@ -297,7 +297,7 @@ Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die Version
 
 Die Zeile des Leistungsmoduls sendet das Image des Boards, das das Modul in seinem INFO nennt: `rcbench-node-pwr-<Version>.bin` an einen ESP32-C6-Zero, `rcbench-node-display-<Version>.bin` an das Anzeigemodul ES3C28P, `rcbench-node-ws185-<Version>.bin` an das runde Modul auf dem Waveshare ESP32-S3-Touch-LCD-1.85 und `rcbench-node-ws169-<Version>.bin` an das 1.69-Modul auf dem Waveshare ESP32-S3-Touch-LCD-1.69. Für das Anzeigemodul zeigt die Zeile ANZEIGEMODUL-FIRMWARE, das Halten 2s HALTEN ZUM ANZEIGEMODUL-UPDATE, der Schritt ANZEIGEMODUL; seine BOOT-Taste ist IO0. Ein Image, das nicht zum Board des Moduls passt, endet vor dem ersten Byte mit `Anzeigemodul-Update abgebrochen: Image für eine andere Platine. Vorherige Firmware läuft.` Für das runde Modul zeigt die Zeile 1.85-MODUL-FIRMWARE, der Schritt 1.85-MODUL, für das 1.69-Modul 1.69-MODUL-FIRMWARE, der Schritt 1.69-MODUL. 1.69-Modul: Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards. Ein Board, für das das Release kein Image hat, wie das eingestellte C6-1.47-Modul, zeigt KEINE FIRMWARE.
 
-Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen vom Halten an, bis das Modul zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSMODUL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER`. Jedes andere Ende lautet `Auswuchtmodul-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und das Modul behält die Firmware, mit der es lief. Ein Modul lehnt das Image der anderen Rolle ab, bevor es etwas schreibt. Wie beim Update des Dial werden AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`
+Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen vom Halten an, bis das Modul zurück ist. Diese Lücke ist kein Verlust: Das Band zeigt kein `LEISTUNGSMODUL VERLOREN: SCHALTE ES EIN ODER HOLE ES NÄHER`. Jedes andere Ende lautet `Auswuchtmodul-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` mit den Gründen des Dial, und das Modul behält die Firmware, mit der es lief. Ein Modul lehnt das Image der anderen Rolle ab, bevor es etwas schreibt. Wie beim Update des Dial werden NETZTEIL EIN, PROG 5V EIN und der Start einer Programmierung abgelehnt, zum Beispiel mit `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`
 
 ## Geräte-Images
 
@@ -309,7 +309,7 @@ Das Panel-Image bringt nur die IOmcu-Images mit. Die Images des C6-Funks, des Di
 | `Das Halten liest BENCH/UPDATES/rcbench-dial-0.24.2-rc3.bin von der SD-Karte.` | `BENCH/UPDATES` der SD-Karte, nach einem fehlgeschlagenen Download oder ohne Heimnetz; das Bedienelement zeigt 2s HALTEN: UPDATE VON DER SD-KARTE. Eine `SHA256SUMS` neben der Datei wird geprüft, wenn sie sie nennt |
 | `rcbench-dial-0.24.2-rc3.bin ist geladen und geprüft.` | der Speicher, bis das Panel neu startet |
 
-Das Bedienelement zeigt `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT` oder `SD-KARTE WIRD GELESEN`. Das Image besteht die Prüfungen der Sender: Chip und Projekt des Geräts, sein eigener SHA-256, die Rolle bei Dial und Modul, die Version des Release. Danach startet das Update von selbst, sobald der Funk aus ist, innerhalb von 20s. ARMED, das Netzteil, ein Log-Lauf, STOP, WI-FI und UPDATE ABBRECHEN beenden einen Download; solange ARMED gilt, startet keiner. UPDATE ABBRECHEN verwirft auch das Update, das das Halten angefordert hat; ein Image, das noch besteht, bleibt für das nächste Halten. Kein Ausgang ändert sich dabei.
+Das Bedienelement zeigt `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT` oder `SD-KARTE WIRD GELESEN`. Das Image besteht die Prüfungen der Sender: Chip und Projekt des Geräts, sein eigener SHA-256, die Rolle bei Dial und Modul, die Version des Release. Danach startet das Update von selbst, sobald der Funk aus ist, innerhalb von 20s. Ein Einschalten von SERVO oder MOTOR, das Netzteil, ein Log-Lauf, STOP, WI-FI und UPDATE ABBRECHEN beenden einen Download; solange SERVO oder MOTOR EIN ist, startet keiner. UPDATE ABBRECHEN verwirft auch das Update, das das Halten angefordert hat; ein Image, das noch besteht, bleibt für das nächste Halten. Kein Ausgang ändert sich dabei.
 
 ![Der Schritt des Dial nach einem fehlgeschlagenen Download](view:updates-step-dial-card)
 

@@ -2,16 +2,15 @@
 
 <sub>[English](HitecMove.md) · **Deutsch**</sub>
 
-SERVO BEWEGEN fährt das Servohorn eines Servos der D-Serie auf die
-bearbeitete Position, in der gehaltenen Sitzung, während der Prüfstand
-SAFE bleibt, in der Sitzung der
-[Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md). Es schreibt
-nur Register 0x1E, das Ziel, ins RAM (Arbeitsspeicher) des Servos und
-speichert nie: ein Wert erreicht den Speicher des Servos nur über
-[n WERTE SCHREIBEN](HitecProgrammer-de.md#schreiben). Die Regel des Prüfstands für diese
-Bewegung steht unter
-[Ein Hitec-Servo bewegt sich bei SAFE](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-safe).
-Klassische Servos haben keine Zeile SERVO BEWEGEN.
+SERVO BEWEGEN fährt das Servohorn eines Servos der D-Serie auf die bearbeitete
+Position, in der gehaltenen Sitzung, obwohl SERVO AUS bleibt, in der Sitzung der
+[Servoprogrammierung für Hitec-Servos](HitecProgrammer-de.md). Es schreibt nur
+Register 0x1E, das Ziel, ins RAM (Arbeitsspeicher) des Servos und speichert nie:
+ein Wert erreicht den Speicher des Servos nur über [n WERTE
+SCHREIBEN](HitecProgrammer-de.md#schreiben). Die Regel des Prüfstands für diese
+Bewegung steht unter [Ein Hitec-Servo bewegt sich bei SERVO
+AUS](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-servo-aus). Klassische Servos haben
+keine Zeile SERVO BEWEGEN.
 
 Die Zeile steht unter DREHRICHTUNG auf WEG. Ein Tippen auf AUS öffnet die
 Seite SERVO BEWEGEN: die Risiken, die Blockierschwelle der Stromgrenze der
@@ -74,7 +73,7 @@ Solange es an ist:
 ![ENDE LINKS außerhalb der Reichweite](img/de/servo-hitec-move-reach.png)
 
 Ein Durchlauf wird beurteilt wie unter
-[Sicherheit](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-safe)
+[Sicherheit](Safety-de.md#ein-hitec-servo-bewegt-sich-bei-servo-aus)
 beschrieben. Eine Blockierung fährt das Servohorn auf die letzte freie
 Position, 75 Zählwerte (1.0°) zur Neutralstellung hin, und beendet die
 Schleife wie AUS. Eine Blockierung ist kein Fehler: die Versorgung bleibt
@@ -114,8 +113,8 @@ und mit ihr sein RAM eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
 | Ereignis | Zeile |
 | --- | --- |
 | STOP, gedrückt oder vom Prüfstand selbst | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` |
-| Ein Schalten auf SAFE am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` |
-| Die Verbindung verstummt | wie bei einer verlorenen Verbindung ([STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)) |
+| Ein Ausschalten am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` |
+| Die Verbindung verstummt | wie bei einer verlorenen Verbindung ([STOP, Ausschalten und eine verlorene Verbindung](HitecProgrammer-de.md#stop-ausschalten-und-eine-verlorene-verbindung)) |
 | Der Ausgang des PD mini liest aus oder liefert keinen Messwert | `Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.` |
 | Ein AS5600-Messwert vom Start fehlt | `Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.` |
 | Ein Positionslesen scheitert in 3 Versuchen | `Das Servo antwortete bei 0x0C nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` |
@@ -168,7 +167,7 @@ Eine Blockierung auf dem Weg zu NEUTRAL ist eine Blockierung von SERVO
 BEWEGEN: das Servohorn fährt zurück, und die Schleife endet. Ein Druck
 auf EIN, ein Reiterwechsel, das Home-Feld, ein
 Bildschirmwechsel und ein ABBRECHEN beenden die Suche mit dem Ende der
-Schleife. STOP, ein Schalten auf SAFE am Prüfstand, die Versorgung aus und
+Schleife. STOP, ein Ausschalten am Prüfstand, die Versorgung aus und
 die anderen harten Enden bleiben harte Enden. Eine Blockierung der Suche
 ist kein Fehler: die Versorgung bleibt an.
 

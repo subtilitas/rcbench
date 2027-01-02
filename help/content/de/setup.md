@@ -72,7 +72,7 @@ SPEICHERN schreibt geänderte Werte in den Flash. Werden alle Werte auf ihren ge
 | `BEI STILLSTAND` | Schreibvorgang wartet auf einen ruhenden Prüfstand. |
 | `NICHT GESPEICHERT` | Schreiben fehlgeschlagen; ein Druck versucht es erneut. |
 
-Geschrieben wird im ersten Frame bei SAFE, ausgeschaltetem Netzteilausgang und PROG 5V und ohne laufenden Lade- oder Speichervorgang einer Platinenzeichnung. Bei ARMED zeigt die Taste bis zum Wechsel auf SAFE `BEI STILLSTAND`. Ungespeicherte Werte gelten bis zum Ausschalten des Panels. Das Verlassen einer Liste oder der Kachelseite speichert sie nicht.
+Geschrieben wird im ersten Frame, in dem SERVO, MOTOR, Netzteilausgang und PROG 5V aus sind und keine Platinenzeichnung geladen oder gespeichert wird. Bei SERVO oder MOTOR EIN zeigt die Taste bis zum Ausschalten `BEI STILLSTAND`. Ungespeicherte Werte gelten bis zum Ausschalten des Panels. Das Verlassen einer Liste oder der Kachelseite speichert sie nicht.
 
 `NICHT GESPEICHERT` sagt nicht aus, wie viel bereits im Flash steht. Nach einem teilweise fehlgeschlagenen Schreibvorgang können einzelne Schlüssel aktualisiert sein. Der nächste Start kann daher alte und neue Werte mischen. Bis zum erfolgreichen Speichern bleibt die Taste bei `NICHT GESPEICHERT` oder `SPEICHERN`, auch wenn du alle Werte zurückstellst.
 
@@ -91,7 +91,7 @@ Die Warnung umfasst auch den Prüflingsnamen (DUT, device under test) und Einste
 | SPEICHERN | Fordert wie die Speichertaste das Schreiben an und öffnet das Menü. |
 
 - VERWERFEN sendet zurückgestellte Pin- oder Portwerte sofort an den IOmcu. Eine wiederhergestellte PD-mini-Verdrahtung schaltet wie eine manuelle Änderung den Netzteilausgang aus.
-- Bei ARMED ist VERWERFEN gedimmt und ohne Wirkung. Die Zeile `VERWERFEN wartet, bis der Prüfstand SAFE ist.` erklärt das. BLEIBEN und SPEICHERN bleiben verfügbar.
+- Bei SERVO oder MOTOR EIN ist VERWERFEN gedimmt und ohne Wirkung. Die Zeile `VERWERFEN wartet, bis SERVO und MOTOR AUS sind.` erklärt das. BLEIBEN und SPEICHERN bleiben verfügbar.
 - PWM-Ziel und Port-PWM werden nicht zurückgestellt, solange die Servoprogrammierung den Port belegt. Sie bleiben ungespeichert.
 - Bei mehr als 10 Änderungen erscheinen 9 einzelne Werte und eine Zusammenfassung: bei 12 Änderungen `und 3 weitere`.
 - Nach einem fehlgeschlagenen Speicherversuch erscheint `Speichern fehlgeschlagen. Tippe erneut auf SPEICHERN.` VERWERFEN fordert dann auch das Schreiben der zurückgestellten Werte an, da der Flash bereits teilweise geändert sein kann.
@@ -110,7 +110,7 @@ Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine 
 |---|---|---|---|
 | Design | DUNKEL, HELL | DUNKEL | das Farbschema, ab dem nächsten Frame |
 | Helligkeit | 20 bis 100%, Schritte von 5 | 100 | skaliert die Palette |
-| Bilddrehung | NORMAL, 180° | NORMAL | dreht Bild und Touch um 180°, ab dem nächsten Frame; gesperrt bei ARMED |
+| Bilddrehung | NORMAL, 180° | NORMAL | dreht Bild und Touch um 180°, ab dem nächsten Frame; gesperrt bei SERVO oder MOTOR EIN |
 | Sprache | ENGLISH, DEUTSCH | ENGLISH | die Sprache der Oberfläche, ab dem nächsten Frame, ohne Neustart |
 | Zeitzone | UTC, LONDON, BERLIN, HELSINKI, NEW YORK, CHICAGO, DENVER, LOS ANGELES, TOKYO, SYDNEY | BERLIN | die Zone, in der Dateidaten geschrieben und gezeigt werden, Sommerzeit eingeschlossen |
 | Dimmen nach | 0 bis 60min, Schritte von 5 | 0 | die Minuten ohne Touch bei ruhendem Prüfstand, bis die Beleuchtung auf 20% sinkt; 0 dimmt nie ([Dimmen nach](#dimmen-nach)) |
@@ -125,13 +125,13 @@ Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine 
 
 Kontrast, Ein Finger schiebt, Tastaturtransparenz und Demo-Modus stehen unter der Überschrift ERWEITERT am Ende der Liste, nach [Über rcbench](#über-rcbench).
 
-Bilddrehung dreht jeden ausgegebenen Frame über den PPA (Pixel-Processing Accelerator) des ESP32-P4 und passt die Touch-Koordinaten an. Ein Kontakt bei (x, y) unter NORMAL liegt bei 180° an (1023 - x, 599 - y). Kontakte des Touch-Injectors werden nicht gedreht. Bei ARMED hat die Einstellungszeile keine Tasten.
+Bilddrehung dreht jeden ausgegebenen Frame über den PPA (Pixel-Processing Accelerator) des ESP32-P4 und passt die Touch-Koordinaten an. Ein Kontakt bei (x, y) unter NORMAL liegt bei 180° an (1023 - x, 599 - y). Kontakte des Touch-Injectors werden nicht gedreht. Bei SERVO oder MOTOR EIN hat die Einstellungszeile keine Tasten.
 
 Dauert das Kopieren eines Frames länger als 50ms, kehren Bild und Touch gemeinsam zu NORMAL zurück. Das Band meldet den Vorgang. Die Einstellung bleibt 180°, sodass der nächste Start die Drehung erneut versucht.
 
-![Bilddrehung auf 180° bei ARMED](view:setup-rotation)
+![Bilddrehung auf 180° bei SERVO oder MOTOR EIN](view:setup-rotation)
 
-Das Panel hat keinen RTC-Chip (Real-Time Clock). Nach dem Einschalten ist die Uhr ungestellt. Sie erhält die Zeit über NTP (Network Time Protocol): Jede Verbindung zum Heimnetz fragt `pool.ntp.org` einmal für höchstens 30000ms ab. Endet die Verbindung vorher, bleibt das Funkmodul für die Antwort höchstens 30000ms eingeschaltet. ARM, STOP, Netzteilbetrieb, eine Aufzeichnung oder eine Installation schaltet es sofort aus. Ein nicht antwortender erster DNS-Server (Domain Name System) verzögert die Anfrage nach jeder Verbindung um etwa 7s.
+Das Panel hat keinen RTC-Chip (Real-Time Clock). Nach dem Einschalten ist die Uhr ungestellt. Sie erhält die Zeit über NTP (Network Time Protocol): Jede Verbindung zum Heimnetz fragt `pool.ntp.org` einmal für höchstens 30000ms ab. Endet die Verbindung vorher, bleibt das Funkmodul für die Antwort höchstens 30000ms eingeschaltet. Das Einschalten von SERVO oder MOTOR, STOP, Netzteilbetrieb, eine Aufzeichnung oder eine Installation schaltet es sofort aus. Ein nicht antwortender erster DNS-Server (Domain Name System) verzögert die Anfrage nach jeder Verbindung um etwa 7s.
 
 Ein Software-Neustart erhält die Uhrzeit. FAT speichert Zeitstempel als Ortszeit beim Schreiben. Ein späterer Wechsel der Zeitzone ändert vorhandene Dateizeitstempel nicht. Bis zur NTP-Antwort erhalten Dateien das Jahr 1980; FILES INFO zeigt dafür `nicht bekannt`. Im Access-Point-Modus wird kein Zeitserver abgefragt.
 
@@ -143,9 +143,9 @@ Ein Software-Neustart erhält die Uhrzeit. FAT speichert Zeitstempel als Ortszei
 
 Nach den eingestellten Minuten ohne Touch sinkt das Tastverhältnis der PWM (Pulsweitenmodulation) der Hintergrundbeleuchtung von 100% auf 20%. 0, die Vorgabe, dimmt nie. Wie viel Licht 20% Tastverhältnis geben, ist nicht gemessen.
 
-- Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: SAFE, nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. ARMED, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 5s am simulierten Prüfstand, solange kein IOmcu antwortet, zählt nicht.
+- Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. SERVO EIN, MOTOR EIN, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 5s am simulierten Prüfstand, solange kein IOmcu antwortet, zählt nicht.
 - AKKU LEER und KEIN 4S, die roten Chips des 4S-LiPo-Wächters, halten das Bild hell.
-- FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten ARM, zum 2s-Halten von EIN einer Versorgung oder zum Lösen von STOP. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
+- FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten Einschalten, zum 2s-Halten von EIN einer Versorgung oder zum Lösen von STOP. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
 - Ein Touch setzt 100% und startet die Minuten neu.
 - Der erste Druck auf ein gedimmtes Bild weckt es nur: Er öffnet, stellt und schaltet nichts. Ein zweiter Druck wirkt. Solange der Prüfstand nicht ruht, wirkt jeder Druck.
 - Ein Druck auf STOP stoppt den Prüfstand immer, gedimmt oder nicht, und weckt das Bild.
@@ -154,7 +154,7 @@ Nach den eingestellten Minuten ohne Touch sinkt das Tastverhältnis der PWM (Pul
 ### Der Drehknopf
 
 - Der Drehknopf ändert Werte um den Drehweg, nicht entsprechend seiner absoluten Stellung. Bei einem Bereich von 270° ändert eine Vierteldrehung Gas um 33,3 Prozentpunkte.
-- Er schaltet nie auf ARMED. Drehungen bei SAFE haben keine Wirkung und werden verworfen.
+- Er schaltet SERVO und MOTOR nie ein. Drehungen bei SERVO AUS oder MOTOR AUS haben keine Wirkung und werden verworfen.
 - Der erste Messwert nach Einschalten oder Sensorausfall setzt den Bezug, ohne den Ausgang zu bewegen.
 - Ein aufliegender Finger auf dem Gasregler oder dem SERVO-Zifferblatt hat Vorrang vor dem Drehknopf.
 - Der Sensor wird alle 10ms ausgelesen. Änderungen über 90° zwischen zwei Messwerten werden verworfen.
@@ -182,15 +182,15 @@ Dieselbe Tabelle steht auf der [Seite Lizenzen](https://github.com/subtilitas/rc
 
 | Einstellung | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|
-| Auto-Aufzeichnungen | EIN, AUS | EIN | eine Aufzeichnung je ARMED- und Netzteillauf in Ordner Auto-Aufzeichnungen: `SERVOnnn.CSV`, `MOTORnnn.CSV`, `SUPPLnnn.CSV`; das Log des Servo Moduls `RSRVnnn.CSV` je ARMED-Zeit des Moduls |
+| Auto-Aufzeichnungen | EIN, AUS | EIN | eine Aufzeichnung je Lauf von SERVO, MOTOR und Netzteil in Ordner Auto-Aufzeichnungen: `SERVOnnn.CSV`, `MOTORnnn.CSV`, `SUPPLnnn.CSV`; das Log des Servo Moduls `RSRVnnn.CSV`, solange das Modulsignal EIN ist |
 | Testaufzeichnungen | EIN, AUS | EIN | `ATESTnnn.CSV` und Bericht des AUTOMATISCHEN TESTS, `LIMITnnn.CSV` und Bericht von LIMIT RUN und `RUDDRnnn.CSV` und Bericht von RUDER AUTO in Ordner Testaufzeichnungen |
 | Schreiben per Browser | OFFEN, ZUGANGSCODE, HALTEN, AUS | OFFEN | was die Browserseite von WI-FI braucht, um die Karte zu ändern: [WLAN](wifi.md#schreiben-per-browser) |
 | Ordner Auto-Aufzeichnungen | ein Ordner | `BENCH/LOGS` | wohin Auto-Aufzeichnungen schreibt |
 | Ordner Testaufzeichnungen | ein Ordner | `USER/LOGS` | wohin Testaufzeichnungen schreibt |
 
 - AUS erzeugt keine Datei, vergibt keine Nummer und unterdrückt Kartenmeldungen für diese Aufzeichnungsart.
-- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Einschalten während ARMED oder eines Netzteillaufs beginnt dort eine Datei. Ein Lauf von SERVO oder die Serie eines Modells beginnt keine: er schreibt seine eigene Datei unter Testaufzeichnungen.
-- Testaufzeichnungen wird ausgewertet, wenn `2s HALTEN: ARM + START` auf TEST oder LIMIT RUN den Lauf startet. Diese Wahl gilt bis zum Laufende. Bei AUS zeigt SERVO statt des Dateinamens `TESTAUFZEICHNUNGEN AUS`.
+- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Wird es bei SERVO EIN, MOTOR EIN oder während eines Netzteillaufs eingeschaltet, beginnt dort eine Datei. Ein Lauf von SERVO oder die Serie eines Modells beginnt keine: er schreibt seine eigene Datei unter Testaufzeichnungen.
+- Testaufzeichnungen wird ausgewertet, wenn `2s HALTEN: SERVO EIN + START` auf TEST oder LIMIT RUN den Lauf startet. Diese Wahl gilt bis zum Laufende. Bei AUS zeigt SERVO statt des Dateinamens `TESTAUFZEICHNUNGEN AUS`.
 - Bei Testaufzeichnungen EIN entscheidet BERICHT unter PRÜFLING in den OPTIONEN des SERVO-Hubs, ob `ATESTnnn.TXT` geschrieben wird.
 - Das Fehlerprotokoll `BENCH/RCBENCH.LOG` wird unabhängig von Auto-Aufzeichnungen geschrieben.
 - [Logs](logs.md#was-ein-lauf-schreibt) beschreibt die Ordner.
@@ -226,19 +226,19 @@ WIRELESS listet die 7 Bluetooth-LE-Geräte des Panels: die IMU, das Dial, das Au
 
 IOMCU wechselt den IOmcu zwischen seinem normalen Image und seinem Logic-Analyser-Image und führt unter dem Logic-Analyser-Image einen Capture aus. Das Panel enthält beide Images für das Modul und für den rbmod-Carrier. Das Logic-Analyser-Image zeichnet einen Pin auf, während der Programmer eines Herstellers mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung: nur Signal und GND anschließen.
 
-- **2s HALTEN: LOGIC ANALYSER INSTALLIEREN** installiert über das IOmcu-Update das Logic-Analyser-Image für das Board, das der IOmcu meldet. Nach dem Neustart folgt der Hinweis `IOmcu läuft mit dem Logic-Analyser-Image.` Abgelehnt mit einem Hinweis, solange kein IOmcu antwortet, der Prüfstand ARMED ist, der Funk an ist oder das Panel installiert, und wenn das Panel kein Logic-Analyser-Image für das Board enthält.
+- **2s HALTEN: LOGIC ANALYSER INSTALLIEREN** installiert über das IOmcu-Update das Logic-Analyser-Image für das Board, das der IOmcu meldet. Nach dem Neustart folgt der Hinweis `IOmcu läuft mit dem Logic-Analyser-Image.` Abgelehnt mit einem Hinweis, solange kein IOmcu antwortet, SERVO oder MOTOR EIN ist, der Funk an ist oder das Panel installiert, und wenn das Panel kein Logic-Analyser-Image für das Board enthält.
 - Solange das Logic-Analyser-Image läuft, zeigt der Modus-Chip im Band `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu; ein Tippen darauf zeigt einen Hinweis. Ist eine dieser Seiten offen, wenn das Image startet, wechselt die Anzeige zu IOMCU.
 - Bei einem IOmcu mit dem generischen Image zeigt **RBMOD-CARRIER** die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. **ERNEUT FRAGEN** öffnet die Frage.
 
 ![Die Frage nach dem rbmod-Carrier](view:board-ask)
 
-Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange der Prüfstand SAFE ist und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert. **JA** und **NEIN** werden gespeichert. **ERNEUT FRAGEN** nimmt ein JA sofort zurück; ein NEIN bleibt bis zu einer anderen Antwort. **X** schließt die Frage bis zum nächsten Start.
+Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange SERVO und MOTOR AUS sind und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert. **JA** und **NEIN** werden gespeichert. **ERNEUT FRAGEN** nimmt ein JA sofort zurück; ein NEIN bleibt bis zu einer anderen Antwort. **X** schließt die Frage bis zum nächsten Start.
 
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](view:iomcu-la)
 
 - **`-` und `+`** gehen die freien Pins des Boards in GPIO-Reihenfolge durch.
 - **EDGE** oder **RAW 1MHz**: der Modus des Captures.
-- **ARM** (Tippen) startet einen Capture auf dem Pin: Trigger auf der ersten Flanke, 10% davor behalten, kein Pull, 10.000ms Timeout. Ein laufender Abruf endet zuerst. Weitere Einstellungen: `la arm` auf der Konsole.
+- **AUFNEHMEN** (Tippen) startet einen Capture auf dem Pin: Trigger auf der ersten Flanke, 10% davor behalten, kein Pull, 10.000ms Timeout. Ein laufender Abruf endet zuerst. Weitere Einstellungen: `la arm` auf der Konsole.
 - **STOP** wirkt beim Drücken und beendet den Capture; seine Daten bleiben.
 - **AUF KARTE SPEICHERN** holt den gehaltenen Capture ins Panel und schreibt `BENCH/LA/LAnnn.SR`, eine sigrok-Session-Datei, und `LAnnn.TXT`, die Begleitdatei. Die Zeile unter den Zählern folgt dem Abruf: `HOLE BLOCK k VON n`, `IOMCU VERLOREN: DER ABRUF GEHT WEITER, SOBALD ER DA IST`, `SCHREIBE AUF DIE KARTE`, dann `GESPEICHERT` oder `NICHT GESPEICHERT` mit dem Grund. Nach einer verlorenen Verbindung setzt der Abruf dort fort, wo er stand; ein Abruf, der über 15s wartet oder die Verbindung ein 9. Mal verliert, endet.
 - **2s HALTEN: ZURÜCK ZUM NORMALEN IMAGE** bringt das normale Image zurück. Der Hinweis `IOmcu läuft wieder mit dem normalen Image.` folgt.

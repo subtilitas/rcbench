@@ -5,9 +5,8 @@
  *        (shared/text/include/ui_text.def).
  *
  * The panel's language reaches the Dial in the SCREEN packet; the faces
- * draw their words in it.  What stays English in every language (SAFE,
- * ARMED, DISARM, the screen names, the units) is written where it is
- * drawn.
+ * draw their words in it.  What stays English in every language (STOP, the
+ * screen names, the units) is written where it is drawn.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -209,6 +209,9 @@ MARKS = {
         ((1092, 108), (1004, 108)), ((-68, 189), (15, 189)),
         ((315, -42), (309, 180)))),
 }
+# The first number where the arrow passes the German band at another place:
+# between LINK and BENCH, which SICHER moves to the left.
+FIRST_DE = {"first-logs-peak": ((550, -42), (550, 90))}
 
 TEXTS = {
     "de": {
@@ -262,6 +265,8 @@ def glance(what, lang):
     """A screen with its numbers and the line of each number below."""
     title, rows = TEXTS[lang][what]
     name, marks = MARKS[what]
+    if lang == "de" and what in FIRST_DE:
+        marks = (FIRST_DE[what], *marks[1:])
     k = 1.25
     top = 160 if any(disc[1] < 0 for disc, _ in marks) else 90
     low = 30 if any(disc[1] > 570 for disc, _ in marks) else 0

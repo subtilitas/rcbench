@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
+  buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
+  `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
+  refusal says "Geht nicht an" and "erst ausschalten". English, the protocol, the console, the log columns and the file names keep
+  ARM, DISARM, ARMED and SAFE.
+- Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off,
+  no programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or
+  with a servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its way or still at
+  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. A servo node with board 3 tells the panel
+  that its PD mini is read as off, bit 14 of the two bytes with PORT_ON; until the node has this release, the band stays at SIGNAL
+  AUS with it. Board 4 has no PD mini and needs no update for it. Bit 15 says on both boards that the node has not read STATUS or
+  POWER of its IOmcu: the band says SIGNAL AUS meanwhile. The servo node's screen follows the same rule, the Dial says SIGNAL AUS.
+  The English band says SAFE in both cases. No hold, STOP or output changes.
+- Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
+  [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
+  leaves the ESC's battery and the supply on, which the pages on motors say.
 - Documentation: two plans of the menus, in English and German. One shows the start page with its 7 tiles, what each is for
   and the pages in it. The other shows the pages of [SERVO](docs/FirstServo.md) in the order a beginner needs them, each
   with the port its servo goes into, and what the servo port (J2) needs once before: PD mini ON and SERVO PWM on OUTPUTS.

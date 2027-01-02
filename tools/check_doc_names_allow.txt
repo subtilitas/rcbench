@@ -94,6 +94,8 @@ hardware/docs/Research.md: path: hardware/research/round2/*
 # The glossary's English column.
 docs/Language-de.md: word: NO LINK
 docs/Language-de.md: word: NOT READ
+docs/Language-de.md: word: ARMED MOTOR
+docs/Language-de.md: word: ARMED SERVO
 docs/Language-de.md: word: MANUAL INTERVENTION REQUIRED
 docs/Language-de.md: word: UI_TEXT(ID, cells, "English", "Deutsch")
 
@@ -109,7 +111,6 @@ docs/Link-de.md: word: SUPPLY ON
 docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
 docs/Screens-de.md: word: MOTOR & ESC LIVE
 docs/Screens-setup-de.md: word: MOTOR & ESC LIVE
-docs/Screens-bench-de.md: word: MOTOR & ESC ARM
 
 # Names of parts, terminals and plugs, printed so on them.
 *: word: USB-C PD

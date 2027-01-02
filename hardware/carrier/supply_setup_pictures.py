@@ -108,12 +108,12 @@ STEPS = {
         "first-supply-off": ("Spannung einstellen und einschalten", (
             ("SPANNUNG:", "Tippe auf die Zahl und gib 5,0 ein."),
             ("STROMBEGRENZUNG:", "2,00A bleibt für ein Servo stehen."),
-            ("AUSGANG EIN:", "2 Sekunden gedrückt halten."))),
+            ("NETZTEIL EIN:", "2 Sekunden gedrückt halten."))),
         "first-supply-on": ("Spannung und Strom ablesen", (
             ("5.0V EIN", "in Rot heißt: Die Spannung liegt an."),
             ("SPANN.:", "die Spannung, die wirklich anliegt."),
             ("STROM:", "was das Servo gerade braucht."),
-            ("AUSGANG AUS:", "antippen, wenn du fertig bist."),
+            ("NETZTEIL AUS:", "antippen, wenn du fertig bist."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
     },
     "en": {
@@ -142,12 +142,17 @@ MARKS = {
         ((1092, 216), (1016, 216)), ((400, 584), (456, 552)),
         ((960, -42), (960, 8)))),
 }
+# The first number where the German band has its chip at another place:
+# SIGNAL AUS is 6 cells longer than SAFE and moves 5.0V EIN to the left.
+FIRST_DE = {"first-supply-on": ((533, -42), (533, 10))}
 
 
 def steps(what, lang):
     """A screen with its numbers and the line of each number below."""
     title, rows = STEPS[lang][what]
     name, marks = MARKS[what]
+    if lang == "de" and what in FIRST_DE:
+        marks = (FIRST_DE[what], *marks[1:])
     k = 1.25
     top = 160 if any(disc[1] < 0 for disc, _ in marks) else 90
     c = Canvas(1600, round(top + SH * k + 60 + 58 * len(rows)), title)

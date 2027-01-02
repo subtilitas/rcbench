@@ -24,8 +24,9 @@ Das Menü ist die Startseite der RCbench. Tippe auf eine Kachel, um ihre Seite z
 
 ## Was oben steht
 
-- **SAFE** (Ruhezustand): Kein Servo und kein Motor bekommt ein Signal.
-- **ARMED** (eingeschaltet): Servo oder Motor können sich bewegen.
+- **SICHER**: Alles ist aus, auch das Netzteil.
+- **SIGNAL AUS**: Kein Servo und kein Motor bekommt ein Signal. Das Netzteil kann noch an sein.
+- **SERVO EIN** oder **MOTOR EIN**: Servo oder Motor können sich bewegen.
 - **STOP**: Ein Druck schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es weiter.
 - **?**: erklärt die Seite, auf der du bist.
 
@@ -91,7 +92,7 @@ Ein Fehler, den die geöffnete Seite nicht zeigt, erscheint in einem roten Band 
 Beim Einschalten zeigt der Splash den Start der Teilsysteme: PLATINE, DISPLAY, TOUCH, SPEICHER, EINSTELLUNGEN, VERBINDUNG und IOMCU. Die Zeile PLATINE zeigt die Firmware-Version des Panels. Die Zeile IOMCU zeigt die vom IOmcu gemeldete Protokoll- und Firmware-Version.
 
 - Eine fehlende SD-Karte (Secure Digital) oder ein unbrauchbarer NVS (nichtflüchtiger Speicher) führt zu einer Warnung.
-- Ein Touch-Controller, der nicht antwortet, oder ein IOmcu mit einer anderen Hauptversion des Protokolls führt zu einem Fehler. Der Prüfstand schaltet dann nicht auf ARMED.
+- Ein Touch-Controller, der nicht antwortet, oder ein IOmcu mit einer anderen Hauptversion des Protokolls führt zu einem Fehler. SERVO und MOTOR gehen dann nicht an.
 - Sobald alle Schritte abgeschlossen sind, öffnet sich nach 1,6s das Menü. Tippe auf die Anzeige, um die Wartezeit zu überspringen.
 - Bei jedem Start führt das Panel 1200ms lang einen CAN-Selbsttest (Controller Area Network) aus. Besteht der Bus diesen Test nicht, öffnet sich statt des Menüs die [Busfehler-Seite](busfault.md).
 

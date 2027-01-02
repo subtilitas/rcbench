@@ -191,12 +191,12 @@ TEXTS = {
             ("3 LÄUFE", "antippen. Das heißt: 3 Messungen."),
             ("2 BLÄTTER", "muss hier stehen. Ändern mit - und +."),
             ("PROPELLER", "muss gewählt sein."),
-            ("ARM", "(einschalten) 2 Sekunden gedrückt halten."))),
+            ("MOTOR EIN", "2 Sekunden gedrückt halten."))),
         "first-balance-bare": ("Messen ohne Klebestreifen", (
             ("GAS", "langsam aufziehen, bis der Motor gleichmäßig läuft."),
             ("Diese Zeile", "zeigt Vibration (g) und Drehzahl (rpm)."),
             ("OHNE", "antippen und 2 Sekunden warten."),
-            ("DISARM", "(ausschalten) antippen."),
+            ("MOTOR AUS", "antippen."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
         "first-balance-done": ("Das Ergebnis", (
             ("Hier steht,", "was du tust: 2.0x heißt 2 Streifen, auf "

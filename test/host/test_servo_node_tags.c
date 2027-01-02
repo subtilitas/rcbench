@@ -284,7 +284,7 @@ TEST_CASE(one_cause_is_one_red_row_on_a_node_port)
 TEST_CASE(the_programmer_row_shows_node_not_safe)
 {
     static const char *const k_tag[UI_LANG_COUNT] = { "NODE NOT SAFE",
-                                                      "MODUL NICHT SAFE" };
+                                                      "MODULSIGNAL EIN" };
     screen_on(SERVO_FN_LIMRUN, 5000u);
     kst_in_pwm();
     prog_node_set((uint8_t)RIO_PROG_NODE_ARMED, false);
@@ -312,12 +312,12 @@ TEST_CASE(each_reason_shows_its_own_tag)
         { UI_LANG_DE, "MODUL S1: STOP GESETZT", "MODUL S1: STOP GESETZT" },
         { UI_LANG_EN, "NODE S1: THE BENCH IS ARMED, DISARM FIRST",
           "BENCH ARMED: DISARM" },
-        { UI_LANG_DE, "MODUL S1: DER PRÜFSTAND IST ARMED, ERST DISARM",
-          "PRÜFSTAND ARMED" },
+        { UI_LANG_DE, "MODUL S1: SERVO ODER MOTOR IST EIN, ERST AUSSCHALTEN",
+          "SERVO/MOTOR IST EIN" },
         { UI_LANG_EN, "NODE NOT SAFE",
           "NODE NOT SAFE" },
-        { UI_LANG_DE, "MODUL NICHT SAFE",
-          "MODUL NICHT SAFE" },
+        { UI_LANG_DE, "MODULSIGNAL EIN",
+          "MODULSIGNAL EIN" },
         { UI_LANG_EN, "NODE S1: A BEC FEEDS THIS PORT", "NODE S1: A BEC FEEDS THIS PORT" },
         { UI_LANG_DE, "MODUL S1: EIN BEC SPEIST DIESEN PORT",
           "MODUL S1: EIN BEC SPEIST DIESEN PORT" },

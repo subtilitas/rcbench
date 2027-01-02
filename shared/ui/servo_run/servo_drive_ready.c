@@ -552,9 +552,9 @@ static const char *other_red_why(void)
  */
 static void arm_row(rdy_row_t *r)
 {
-    r->label = "ARM";
+    r->label = TR(RDY_L_ARM);
     if (svs_armed()) {
-        ready_say_on(r, "ARMED", NULL);
+        ready_say_on(r, TR(RDY_V_ARMED), NULL);
         return;
     }
     if (svs_arm_locked()) {
@@ -985,7 +985,7 @@ void drive_draw_arm(gfx_canvas_t *c)
      * where the hold switches a part on first. */
     const bool armed = svs_arm_stops();
     ui_action_hold(c, svs_arm_rect(),
-                   armed ? "DISARM" : TR(SNODE_ARM_HOLD),
+                   armed ? TR(SV_DISARM) : TR(SV_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
                    !armed && drive_switches() ? UI_ACTION_WAITING
                                               : UI_ACTION_ACTIVE,

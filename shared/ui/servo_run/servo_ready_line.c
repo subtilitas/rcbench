@@ -158,7 +158,7 @@ const char *ready_head_text(const ready_head_t *h, char *buf, size_t n)
         snprintf(buf, n, "%s", TR(RDY_RUNNING));
         break;
     case READY_SAY_ARMED:
-        snprintf(buf, n, "ARMED");
+        snprintf(buf, n, "%s", TR(RDY_ARMED));
         break;
     default:
         snprintf(buf, n, "%s", TR(RDY_TITLE));

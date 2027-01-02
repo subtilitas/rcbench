@@ -1012,6 +1012,7 @@ static uint16_t s_caps;
 static const ui_bench_status_t k_status = {
     .link_up     = true,
     .armed       = false,
+    .iomcu_safe  = true,
     .faults      = 0,
     .run_seconds = 257,
     .mode        = NULL,    /* ui_band_mode() of the link, per view */
@@ -1088,6 +1089,14 @@ static void band_supplies(const char *view)
             .mv = 5000u, .has_mv = true };
     }
     const srv_view_t *node = srvn_screen_view();
+    /* The others are off as read, or not there; a bound node that does not
+     * answer is not. */
+    for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
+        st.supply[i].off_read =
+            st.supply[i].state == (uint8_t)BAND_SUPPLY_OFF
+            && (i != (int)BAND_SUPPLY_NODE || node->link == SRV_LINK_UP
+                || node->link == SRV_LINK_OFF || node->link == SRV_LINK_NONE);
+    }
     if (node->link == SRV_LINK_UP
         && (node->f.flags & RCNODE_SF_RAIL) != 0u) {
         st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
@@ -4107,7 +4116,9 @@ static void band_view(const char *view, ui_bench_status_t *st)
         chip = UI_BAND_CHIP_SERVO;
     } else if (strncmp(view, "band-node", 9) == 0) {
         /* The servo node's words on the arm chip: ARMED MOTOR + NODE,
-         * ARMED NODE alone, CONFIRM ON NODE, NODE LOST; and the box. */
+         * ARMED NODE alone, CONFIRM ON NODE, NODE LOST; and the box.  -wide
+         * is ARMED NODE on MOTOR & ESC, whose tag is the widest, with a
+         * supply on, a clock over 60min and a fault. */
         chip = UI_BAND_CHIP_ARMED;
         st->armed = strcmp(view, "band-node") == 0;
         st->armed_roles = st->armed ? UI_ARMED_MOTOR : 0u;
@@ -4117,7 +4128,15 @@ static void band_view(const char *view, ui_bench_status_t *st)
                    : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
                                                           : UI_NODE_ARMED;
         st->stop_latched = st->node == UI_NODE_LOST;
-        if (st->armed || st->node == UI_NODE_CONFIRM) {
+        const bool wide = strcmp(view, "band-node-wide") == 0;
+        if (wide) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .mv = 20000u,
+                .has_mv = true };
+            st->run_seconds = 3754u;
+            st->faults = 0x7Fu;
+        }
+        if (st->armed || wide || st->node == UI_NODE_CONFIRM) {
             /* On MOTOR & ESC, which leaving would disarm. */
             band_on_motor(st->armed);
         }
@@ -4128,10 +4147,18 @@ static void band_view(const char *view, ui_bench_status_t *st)
         st->stop_latched = true;
     } else if (strncmp(view, "band-safe-", 10) == 0) {
         /* SAFE with PROG PORT 2 held by a programmer (-prog), one whose
-         * number is not known (-any), or MOVE SERVO driving (-move). */
+         * number is not known (-any), or MOVE SERVO driving (-move); or
+         * none held and the supply on (-supply). */
         chip = UI_BAND_CHIP_ARMED;
+        const bool on = strcmp(view, "band-safe-supply") == 0;
         st->prog_port = (strcmp(view, "band-safe-any") == 0)
-                            ? (uint8_t)UI_PROG_PORT_SOME : 2u;
+                            ? (uint8_t)UI_PROG_PORT_SOME
+                        : on ? 0u : 2u;
+        if (on) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u,
+                .has_mv = true };
+        }
         st->prog_moving = strcmp(view, "band-safe-move") == 0;
     } else if (strncmp(view, "band-armed", 10) == 0
                || strcmp(view, "band-safe") == 0) {

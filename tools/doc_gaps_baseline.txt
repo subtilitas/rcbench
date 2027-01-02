@@ -830,7 +830,7 @@ shared/ui/include/prog_servo/kst_panel.h	long_brief	7
 shared/ui/include/prog_servo/sprog.h	long_brief	2
 shared/ui/include/receiver/analyser_pass.h	long_brief	6
 shared/ui/include/receiver/rx_auto.h	long_brief	1
-shared/ui/include/receiver/rx_pass_map.h	long_brief	4
+shared/ui/include/receiver/rx_pass_map.h	long_brief	3
 shared/ui/include/receiver/rx_pass_map.h	type_param	1
 shared/ui/include/servo/servo_screen.h	long_brief	30
 shared/ui/include/servo_node/prog_node.h	long_brief	2

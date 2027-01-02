@@ -116,9 +116,9 @@ bewegt das Servo an J2-1.
 2. Tippe auf RECEIVER auf ZUORDNEN, dann auf das Feld von J2-1. Wähle K 2.
 3. Halte unten PROG 5V EIN 2 Sekunden, dann die Taste mit deiner Spannung rechts
    daneben, zum Beispiel 6.00V EIN. Warte auf LIVE.
-4. Tippe auf DURCHLEITUNG EIN. Halte dann ARM (einschalten) 2 Sekunden. Das Servo
+4. Tippe auf DURCHLEITUNG EIN. Halte dann SERVO EIN 2 Sekunden. Das Servo
    folgt dem Knüppel.
-5. Tippe auf DISARM (ausschalten). Damit sind auch beide Spannungen aus.
+5. Tippe auf SERVO AUS. Damit sind auch beide Spannungen aus.
 
 Alles dazu: [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen)
 

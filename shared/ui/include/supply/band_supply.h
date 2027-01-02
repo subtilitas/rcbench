@@ -61,6 +61,9 @@ typedef struct {
     uint16_t mv;       /**< the voltage in steps of 100mV; meaningless unless
                             has_mv */
     bool     has_mv;   /**< mv is known */
+    bool     off_read; /**< nothing of this output can be on, as read
+                            (band_supply_in_t.off_known); the chip does not
+                            show it */
 } band_supply_t;
 
 /** @brief One pass's facts of an output. */
@@ -70,11 +73,16 @@ typedef struct {
     bool     due;       /**< reads should answer now: without one an output
                              last read off is not known either */
     bool     on;        /**< the read shows the output on, or possibly on */
+    bool     off_known; /**< the source knows that nothing of this output is
+                             on or about to come on, or that there is no such
+                             supply; false wherever it does not know */
     bool     port;      /**< the read shows a programming port holding it */
     bool     has_mv;    /**< mv is a reading within its limit, or nominal */
     bool     nominal;   /**< mv is the converter's fixed voltage */
     uint16_t mv;        /**< the output's voltage, mV */
     uint16_t grace_ms;  /**< how long the last state stands without a read */
+    uint16_t settle_ms; /**< how long off_known has to hold before the output
+                             is off as read */
     uint32_t offs;      /**< the panel's OFFs, errors and stops, counted
                              modulo 2^32 */
 } band_supply_in_t;
@@ -87,6 +95,9 @@ typedef struct {
     uint32_t      offs;      /**< `offs` as the port took the supply */
     bool          port;      /**< the last fresh read showed a port's hold */
     bool          seen;      /**< read_ms is set */
+    bool          fitted;    /**< the last facts had such a supply */
+    bool          settling;  /**< off_known holds since known_ms */
+    uint32_t      known_ms;  /**< when off_known began to hold */
 } band_supply_track_t;
 
 /**
@@ -101,7 +112,7 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
 /**
  * @brief An output in one word, for a store between two tasks.
  * @param s the output; NULL reads off
- * @return the word; 0 is off
+ * @return the word; 0 is off without a read of it
  */
 uint32_t band_supply_pack(const band_supply_t *s);
 
@@ -140,6 +151,14 @@ bool band_supply_on(const band_supply_t *s);
  * @return true while one is not known
  */
 bool band_supply_unknown(const band_supply_t *s);
+
+/**
+ * @brief Whether every output is off as read: none on, none silent, none
+ *        whose source does not know it off.
+ * @param s the outputs, BAND_SUPPLY_COUNT of them, or NULL
+ * @return true while all are; false for NULL
+ */
+bool band_supply_all_off(const band_supply_t *s);
 
 /**
  * @brief One output's voltage: `7.4V`, `5V` for a nominal one, `--V` with

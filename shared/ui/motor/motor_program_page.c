@@ -364,6 +364,16 @@ static bool strip_target(char *out, size_t size, uint8_t proto, uint64_t pins,
     return motor_throttle_target(out, size, proto, pins, known, STRIP_TARGET_CELLS);
 }
 
+/**
+ * @brief The strip's word for the throttle's outputs.
+ * @param armed Whether the bench is ARMED.
+ * @return The text, in the language showing.
+ */
+static const char *strip_state(bool armed)
+{
+    return armed ? TR(MO_STRIP_ARMED) : TR(MO_STRIP_SAFE);
+}
+
 size_t motor_output_strip(char *out, size_t size, uint8_t proto,
                           uint64_t pins, bool known, bool armed, bool *warn)
 {
@@ -378,7 +388,7 @@ size_t motor_output_strip(char *out, size_t size, uint8_t proto,
     char sup[40];
     supply_text(sup, sizeof(sup));
     const int n = snprintf(out, size, "%s %s   %s   %s", TR(SV_TARGET),
-                           target, sup, armed ? "ARMED" : TR(BAND_SAFE));
+                           target, sup, strip_state(armed));
     return (n < 0) ? 0u : ((size_t)n < size ? (size_t)n : size - 1u);
 }
 
@@ -421,7 +431,7 @@ void mpp_render_strip(gfx_canvas_t *c, uint8_t proto, uint64_t pins,
                        : ui_theme_color(UI_C_TEXT), 1) + 24;
     x += gfx_text(c, x, y, sup, PROG_FULL_STRIP_FONT,
                   ui_theme_color(UI_C_TEXT_DIM), 1) + 24;
-    (void)gfx_text(c, x, y, armed ? "ARMED" : TR(BAND_SAFE), PROG_FULL_STRIP_FONT,
+    (void)gfx_text(c, x, y, strip_state(armed), PROG_FULL_STRIP_FONT,
                    armed ? ui_theme_color(UI_C_DANGER)
                          : ui_theme_color(UI_C_OK), 1);
 }

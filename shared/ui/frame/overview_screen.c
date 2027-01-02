@@ -572,7 +572,8 @@ static bool help_page(int i, ui_help_page_t *out)
     gfx_rect_t chip;
     if (ui_band_chip_rect(st, UI_BAND_CHIP_ARMED, &chip)) {
         out->item[out->count++] = (ui_help_item_t){
-            st->armed ? ui_band_armed_label(st->armed_roles) : TR(BAND_SAFE),
+            st->armed ? ui_band_armed_label(st->armed_roles)
+                      : ui_band_safe_label(st),
             TX_HG_OV_ARM, band_item(chip), UI_HELP_AT_LEFT };
     }
     out->item[out->count++] = (ui_help_item_t){

@@ -331,7 +331,7 @@ TEST_CASE(port_pwm_off_says_how_to_switch_it_on_safe_and_armed)
     };
     static const char *const k_armed[UI_LANG_COUNT] = {
         "PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS",
-        "PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN",
+        "PORT-PWM AUS: SCHALTE ERST AUS, DANN PWM IN OUTPUTS EIN",
     };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);

@@ -862,9 +862,10 @@ TEST_CASE(the_sequence_names_its_steps_and_a_start_the_run_refuses)
         /* The pulse reads back: ARM is asked, once. */
         servo_screen_set_drive(1u, 13u, true);
         CHECK(!svs_seq_frame(NULL));
-        snprintf(want, sizeof(want), TR(SQ_LINE), 3u, 4u, "ARM");
+        snprintf(want, sizeof(want), TR(SQ_LINE), 3u, 4u, TR(SQ_ARM));
         CHECK_STR_EQ(svs_seq_line(b, sizeof(b)), want);
-        CHECK_STR_EQ(svs_seq_label(b, sizeof(b)), "ARM ...");
+        snprintf(want, sizeof(want), "%s ...", TR(SQ_ARM));
+        CHECK_STR_EQ(svs_seq_label(b, sizeof(b)), want);
         servo_cmd_t c;
         bool arm = false;
         while (servo_screen_take(&c)) {
@@ -917,7 +918,7 @@ TEST_CASE(a_refusal_names_its_part_and_switches_every_output_off)
             bool        pd;
         } k_case[] = {
             { TR(SV_LIM_PWM_OFF_ARMED), TR(RDY_PWM), false },
-            { ui_servo_str(SERVO_STR_START_BUSY), "ARM", false },
+            { ui_servo_str(SERVO_STR_START_BUSY), TR(SQ_ARM), false },
             { TR(RA_NO_ZERO), TR(RDY_PWM), false },
             { TR(SV_LIM_PROG_PD_OFF), "PD MINI", true },
         };

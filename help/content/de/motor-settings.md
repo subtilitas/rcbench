@@ -6,7 +6,7 @@ order: 11
 
 # Motor-Optionen
 
-OPTIONEN in der Fußleiste von [MOTOR & ESC](motor.md) öffnet die 8 ESC-Einstellungen (Electronic Speed Controller) des Prüfstands als Liste über der ganzen Seite, unter AKKU, MOTOR und GASAUSGANG. Sie öffnet nur bei SAFE; sonst zeigt das Band `OPTIONEN nur bei SAFE. Schalte zuerst auf SAFE.` Verlässt der Prüfstand SAFE, schließt die Liste.
+OPTIONEN in der Fußleiste von [MOTOR & ESC](motor.md) öffnet die 8 ESC-Einstellungen (Electronic Speed Controller) des Prüfstands als Liste über der ganzen Seite, unter AKKU, MOTOR und GASAUSGANG. Sie öffnet nur bei SERVO und MOTOR AUS; sonst zeigt das Band `OPTIONEN nur bei SERVO und MOTOR AUS. Schalte zuerst aus.` Geht SERVO oder MOTOR an, schließt die Liste.
 
 ![OPTIONEN](view:motor-settings)
 
@@ -33,16 +33,16 @@ Der Leerlaufpuls muss mindestens 100us unter dem Vollgaspuls liegen. Andernfalls
 
 Leerlaufpuls und Vollgaspuls werden beim Verbindungsaufbau und nach jeder Änderung an den IOmcu gesendet. Der IOmcu setzt Gasbefehle an zugeordneten Pins sofort um, ohne Rampe.
 
-Leerlaufpuls und Vollgaspuls lassen sich nur bei SAFE ändern. Die Liste öffnet nur bei SAFE und schließt, sobald der Prüfstand SAFE verlässt; ein offenes Tastenfeld schließt mit ihr, ohne die Eingabe zu übernehmen.
+Leerlaufpuls und Vollgaspuls lassen sich nur ändern, solange SERVO und MOTOR AUS sind. Die Liste schließt, sobald eines davon angeht; ein offenes Tastenfeld schließt mit ihr, ohne die Eingabe zu übernehmen.
 
-Eine Änderung von Leerlaufpuls oder Vollgaspuls erreicht den IOmcu bei der ersten Abfrage mindestens 300ms nach der letzten Eingabe. Bis dahin wird ARM bei angeschlossenem IOmcu mit `Pulsbereich noch nicht an den IOmcu gesendet. Halte ARM erneut.` abgelehnt; der Prüfstand bleibt SAFE. Halte ARM erneut: Die 2s geben der Übertragung genügend Zeit.
+Eine Änderung von Leerlaufpuls oder Vollgaspuls erreicht den IOmcu bei der ersten Abfrage mindestens 300ms nach der letzten Eingabe. Bis dahin wird MOTOR EIN bei angeschlossenem IOmcu mit `Pulsbereich noch nicht an den IOmcu gesendet. Schalte neu ein.` abgelehnt; der MOTOR bleibt aus. Halte MOTOR EIN erneut: Die 2s geben der Übertragung genügend Zeit.
 
-Übernimmt der IOmcu das Pulspaar nicht, bleibt ARM gesperrt, bis es angewendet ist. Das Band nennt die nötige Änderung:
+Übernimmt der IOmcu das Pulspaar nicht, bleibt das Einschalten gesperrt, bis es angewendet ist. Das Band nennt die nötige Änderung:
 
 | Band | Vorgehen |
 |---|---|
-| `Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann halte ARM erneut.` | Aktualisiere den IOmcu. Beim Verbinden bietet das Panel sein mitgeliefertes Image an. |
-| `Leerlaufpuls weniger als 100us unter Vollgaspuls. Ändere einen, dann halte ARM erneut.` | Senke den Leerlaufpuls oder erhöhe den Vollgaspuls. |
+| `Kein Pulsbereich vom IOmcu. Aktualisiere die IOmcu-Firmware, dann schalte neu ein.` | Aktualisiere den IOmcu. Beim Verbinden bietet das Panel sein mitgeliefertes Image an. |
+| `Leerlaufpuls weniger als 100us unter Vollgaspuls. Ändere einen, dann schalte neu ein.` | Senke den Leerlaufpuls oder erhöhe den Vollgaspuls. |
 | `IOmcu hat den Pulsbereich abgelehnt. Ändere Leerlaufpuls, Vollgaspuls oder ZIEL.` | Kürze den Puls oder ordne den Motor-Pin auf OUTPUTS einer langsameren Rate zu. Ein Puls, der länger als sein PWM-Frame ist, wird abgelehnt. |
 | `Der IOmcu hat einen anderen Pulsbereich. Ändere Leerlaufpuls oder Vollgaspuls.` | Ändere einen der beiden Werte; das Panel sendet das Paar erneut. |
 
@@ -50,7 +50,7 @@ Auch das Schreiben einer Zuordnung auf OUTPUTS oder ein erneuter Verbindungsaufb
 
 ## Die Werte behalten
 
-Ein geänderter Wert gilt sofort. SPEICHERN fordert das Schreiben an; das Panel schreibt die Einstellungen im ersten Frame, in dem der Prüfstand SAFE, der Netzteilausgang ausgeschaltet und keine Platinenzeichnung im Lade- oder Speichervorgang ist. Dabei werden alle ungespeicherten Einstellungen gespeichert, auch Änderungen aus SETUP.
+Ein geänderter Wert gilt sofort. SPEICHERN fordert das Schreiben an; das Panel schreibt die Einstellungen im ersten Frame, in dem SERVO und MOTOR AUS sind, der Netzteilausgang aus ist und keine Platinenzeichnung geladen oder gespeichert wird. Dabei werden alle ungespeicherten Einstellungen gespeichert, auch Änderungen aus SETUP.
 
 | SPEICHERN zeigt | Bedeutung |
 |---|---|

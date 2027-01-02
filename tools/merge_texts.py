@@ -143,14 +143,17 @@ HEADER = """\
  * holds every string the panel draws to that set.  Text is UTF-8.
  *
  * What stays English in every language is not in the table and is written
- * where it is drawn: ARM, DISARM, STOP, the screen titles, protocol and
- * mode names, units, and the field's own terms.
+ * where it is drawn: STOP, the screen titles, protocol and mode names,
+ * units, and the field's own terms.
  *
  * The German: a label is a noun where a noun will do.  An instruction
  * speaks to the operator in the du-imperative (Prüfe, Tippe, Halte); no
- * "Sie".  The terms the field uses in English stay English: ARM, DISARM,
- * STOP, the screen titles, protocol and mode names, units, Sweep, Hold,
- * Endpoint, CSV.  Throttle is Gas, Frame Rate is Pulsrate, the link is the
+ * "Sie".  The terms the field uses in English stay English: STOP, the
+ * screen titles, protocol and mode names, units, Sweep, Hold, Endpoint,
+ * CSV.  The bench's states are German: EIN and AUS behind the noun of what
+ * is switched (SERVO EIN, NETZTEIL AUS), SICHER for all of it off as read,
+ * SIGNAL AUS for no pulses alone.  Throttle is Gas, Frame Rate is Pulsrate,
+ * the link is the
  * Verbindung.  One German word per concept across every screen:
  * docs/Language.md holds the glossary.  An uppercase label writes the sharp
  * s as SS (SCHLIESSEN for schließen); mixed-case text writes ß.

@@ -163,8 +163,8 @@ TEST_CASE(the_link_decides_the_face_before_the_screen)
     dial_scene_build(&s, &m.face, &m.view, DK_LANG_DE);
     CHECK_STR_EQ(s.block[0].text, "VERBINDUNG VERLOREN");
     CHECK_STR_EQ(s.block[1].text, "KEINE DREHUNG GESENDET");
-    CHECK_STR_EQ(s.block[2].text, "PRÜFSTAND WIRD SAFE");
-    CHECK_STR_EQ(s.hint[0].text, "ARM AM PANEL");
+    CHECK_STR_EQ(s.block[2].text, "SERVO, MOTOR GEHEN AUS");
+    CHECK_STR_EQ(s.hint[0].text, "PANEL: EINSCHALTEN");
     /* 500ms later the Dial ended the link: the panel has seen LOST. */
     dial_model(&m, DM_LINK_ENDED, DK_LANG_EN);
     dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
@@ -175,7 +175,7 @@ TEST_CASE(the_link_decides_the_face_before_the_screen)
     CHECK_STR_EQ(s.hint[0].text, "ARM ON THE PANEL");
     dial_model(&m, DM_LINK_ENDED, DK_LANG_DE);
     dial_scene_build(&s, &m.face, &m.view, DK_LANG_DE);
-    CHECK_STR_EQ(s.block[1].text, "DER PRÜFSTAND IST SAFE");
+    CHECK_STR_EQ(s.block[1].text, "SERVO UND MOTOR AUS");
     CHECK_STR_EQ(s.block[2].text, "ALLE AUSGÄNGE AUS");
     m.view.ready = true;
     /* No packet since the connect: waiting, and the turn moves nothing. */

@@ -20,6 +20,7 @@
 #include "link_pages_power.h"
 #include "link_pages_prog.h"
 #include "link_pages_sense_map.h"
+#include "link_pages_status.h"
 #include "link_pages_supply.h"
 #include "link_version.h"
 #include "nui.h"
@@ -28,6 +29,7 @@
 #include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "node_srv_view.h"
+#include "power_page.h"
 #include "rcnode.h"
 
 static gfx_color_t s_fb[NSS_W * NSS_H];     /**< the screen */
@@ -472,9 +474,6 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
 {
     static const int k_state[] = { NSS_T_R_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
                                    NSS_T_R_FAULT };
-    static const int k_pill[] = { [NSS_PILL_SAFE] = NSS_T_SAFE,
-                                  [NSS_PILL_ARMED] = NSS_T_ARMED,
-                                  [NSS_PILL_FAILSAFE] = NSS_T_FAILSAFE };
     const gfx_rect_t g = nss_graph_rect(m->n);
     const gfx_rect_t strip = gfx_rect_make(NSS_STRIP_X, g.y + 1,
                                            g.x + g.w - 1 - NSS_STRIP_X, 26);
@@ -502,7 +501,7 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
     if (m->bond.app_mode && m->rail_why[0] == '\0') {
         CHECK(whole(nss_text(NSS_T_FREE, m->lang), strip, n));
     }
-    CHECK(whole(nss_text(k_pill[m->pill], m->lang), band, n));
+    CHECK(whole(nss_text(nss_pill_text(m), m->lang), band, n));
     CHECK(whole(named, band, n));
     const gfx_rect_t bolt = gfx_rect_make(NSS_STRIP_X, g.y + 3, 7, 11);
     for (int i = 0; i < n; ++i) {
@@ -513,6 +512,232 @@ static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
                        s_ink[k].x, s_ink[k].y);
             }
         }
+    }
+}
+
+/* The pill's word: SICHER promises that nothing on the node is on, so it
+ * stands only while all of it reads as off.  The word is in the band's hash:
+ * a rail that goes on with the pill unchanged draws the band again. */
+TEST_CASE(the_german_pill_says_sicher_only_with_rail_and_ports_off)
+{
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    gfx_canvas_t c;
+    nss_view_t d;
+
+    nss_trace_init(&t);
+    board3(&v, 2u);
+    v.power[LINK_PW_PORT_ON] = 0u;
+    v.supply[LINK_SP_V_MV] = 0u;
+    nss_build(&m, &v, &t, RCNODE_LANG_DE);
+    m.ui.page = NSS_PG_MAIN;
+    CHECK_EQ(m.pill, NSS_PILL_SAFE);
+    CHECK(nss_all_off(&m));
+    CHECK_STR_EQ(nss_text(nss_pill_text(&m), RCNODE_LANG_DE),
+                 nss_text(NSS_T_SAFE, RCNODE_LANG_DE));
+    CHECK_EQ(nss_pill_rect(&m).w, NSS_PILL_W);
+    gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+    nss_view_init(&d);
+    (void)nss_render(&d, &c, &m, &t);
+    CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
+
+    for (int i = 0; i < 15; ++i) {
+        nss_model_t w = m;
+        switch (i) {
+        case 0: w.rail = (uint8_t)NSR_ON;             break;
+        case 1: w.rail = (uint8_t)NSR_STARTING;       break;
+        case 2: w.rail = (uint8_t)NSR_FAULT;          break;
+        case 3: w.rail_asked = true;                  break;
+        case 4: w.ports_on = true;                    break;
+        case 5: w.data = NSS_DATA_WAIT;               break;
+        case 6: w.data = NSS_DATA_LOST;               break;
+        case 7: w.link = NSS_LINK_PANEL_LOST;         break;
+        case 8: w.port_held = true;                   break;
+        case 9: w.sup_off = false;                    break;
+        case 10: w.arm_idle = false;                  break;
+        case 11: w.no_fault = false;                  break;
+        case 13: w.unread = true;                     break;
+        case 12: w.rail_mv_ok = true; w.rail_mv = NSS_RAIL_OFF_MV; break;
+        default: w.link = NSS_LINK_STOP;              break;
+        }
+        CHECK(!nss_all_off(&w));
+        CHECK_EQ(nss_pill_text(&w), NSS_T_SIGNAL_OFF);
+        CHECK_STR_EQ(nss_text(nss_pill_text(&w), RCNODE_LANG_EN), "SAFE");
+        CHECK_STR_EQ(nss_text(nss_pill_text(&w), RCNODE_LANG_DE),
+                     "SIGNAL AUS");
+        /* 10 cells of 6px with 3px on each side, its right edge in place. */
+        CHECK_EQ(nss_pill_rect(&w).w, 66);
+        CHECK_EQ(nss_pill_rect(&w).x + nss_pill_rect(&w).w,
+                 NSS_PILL_X + NSS_PILL_W);
+    }
+    m.ports_on = true;
+    CHECK(nss_render(&d, &c, &m, &t) > 0);
+    m.lang = RCNODE_LANG_EN;
+    CHECK_EQ(nss_pill_rect(&m).w, NSS_PILL_W);
+    m.pill = NSS_PILL_ARMED;
+    CHECK_EQ(nss_pill_text(&m), NSS_T_ARMED);
+    m.pill = NSS_PILL_FAILSAFE;
+    CHECK_EQ(nss_pill_text(&m), NSS_T_FAILSAFE);
+}
+
+/** @brief Build the German model of @p v and read its pill.
+ *  @param v The view.  @return nss_pill_text(). */
+static int pill_built(const node_srv_view_t *v)
+{
+    nss_trace_t t;
+    nss_model_t m = { .view = -1 };
+    nss_trace_init(&t);
+    nss_build(&m, v, &t, RCNODE_LANG_DE);
+    return nss_pill_text(&m);
+}
+
+/* Board 3's own POWER page, with the port switches and without them: its
+ * ports read off as soon as the rail is off, so the pill says SICHER. */
+TEST_CASE(board_3_reads_its_ports_off_with_the_rail_off)
+{
+    static node_srv_view_t v;
+    static const uint16_t k_fitted[] = { 0u, LINK_PW_PORT_ALL };
+    for (size_t i = 0; i < sizeof k_fitted / sizeof k_fitted[0]; ++i) {
+        power_page_t p;
+        memset(&p, 0, sizeof p);
+        p.fitted = k_fitted[i];
+        p.want = 0x5u;                  /* PORT_WANT outlives RAIL 0 */
+        board3(&v, 2u);
+        v.supply[LINK_SP_V_MV] = 0u;
+        p.rail = true;
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK(v.power[LINK_PW_PORT_ON] != 0u);
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        p.rail = false;
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+        p.held_on = 0x1u;               /* a write holds the port on */
+        power_read(&p, 0u, LINK_PW_COUNT, v.power);
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+    }
+}
+
+/* A programmer holds a port with the rail off: SUPPLY says so on boards 3
+ * and 4, with no module on its wiring too. */
+TEST_CASE(a_programmer_on_a_port_is_not_sicher)
+{
+    static node_srv_view_t v;
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        board3(&v, 2u);
+        v.board = board;
+        v.identity[LINK_ID_HARDWARE] = board;
+        v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+        v.need_rows = node_srv_screen_rows(board, LINK_MINOR_RSN9_RAIL, 0u);
+        v.read_rows = v.need_rows;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+        v.supply[LINK_SP_FLAGS] = 0u;
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+        v.supply[LINK_SP_FLAGS] = LINK_SP_PORT;
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        v.supply[LINK_SP_FLAGS] = 0u;
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+    }
+}
+
+/* The PD mini with the rail off: on counts whoever switched it on, and an
+ * enabled module that is silent or may be on is not off. */
+TEST_CASE(the_pd_mini_on_or_not_known_is_not_sicher)
+{
+    static node_srv_view_t v;
+    static const struct { uint16_t en, out, flags; int word; } k[] = {
+        { 1u, 0u, LINK_SP_ONLINE, NSS_T_SAFE },
+        { 1u, 1u, LINK_SP_ONLINE | LINK_SP_ON | LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 1u, 0u, LINK_SP_ONLINE | LINK_SP_ON, NSS_T_SIGNAL_OFF },
+        { 1u, 1u, LINK_SP_ONLINE, NSS_T_SIGNAL_OFF },   /* asked, not on yet */
+        { 1u, 0u, LINK_SP_ONLINE | LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 1u, 0u, 0u, NSS_T_SIGNAL_OFF },               /* silent */
+        { 0u, 0u, 0u, NSS_T_SAFE },                     /* none enabled */
+        { 0u, 0u, LINK_SP_LIVE, NSS_T_SIGNAL_OFF },
+        { 0u, 0u, LINK_SP_WIRE_WAIT, NSS_T_SIGNAL_OFF },  /* being rewired */
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        for (int mine = 0; mine < 2; ++mine) {
+            board3(&v, 2u);
+            v.power[LINK_PW_PORT_ON] = 0u;
+            v.supply[LINK_SP_ENABLE] = k[i].en;
+            v.supply[LINK_SP_V_MV] = 0u;
+            v.supply[LINK_SP_OUTPUT] = k[i].out;
+            v.supply[LINK_SP_FLAGS] = k[i].flags;
+            v.pw_sup_mine = mine != 0;
+            CHECK_EQ(pill_built(&v), k[i].word);
+        }
+    }
+    v.supply[LINK_SP_FLAGS] = LINK_SP_ONLINE;
+    v.read_rows &= ~(1u << NODE_SRV_ROW_SUPPLY);        /* never read */
+    CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+    /* An IOmcu without the page: board 4 has no PD mini to ask for. */
+    v.read_rows = v.need_rows;
+    v.absent_rows = 1u << NODE_SRV_ROW_SUPPLY;
+    CHECK(!node_srv_sup_off(&v));
+    v.board = NODE_SRV_IOMCU_BOARD_RSN9;
+    CHECK(node_srv_sup_off(&v));
+}
+
+/* STATUS or POWER refused by the IOmcu: its row counts as read for the tiles
+ * and its zeros are no off. */
+TEST_CASE(a_refused_status_or_power_is_not_sicher)
+{
+    static node_srv_view_t v;
+    for (uint16_t board = 3u; board <= 4u; ++board) {
+        board3(&v, 2u);
+        v.board = board;
+        v.identity[LINK_ID_HARDWARE] = board;
+        v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+        v.need_rows = node_srv_screen_rows(board, LINK_MINOR_RSN9_RAIL, 0u);
+        v.read_rows = v.need_rows;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        v.supply[LINK_SP_V_MV] = 0u;
+        CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+        v.absent_rows = 1u << NODE_SRV_ROW_POWER;
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        v.absent_rows = 1u << NODE_SRV_ROW_STATUS;
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+        v.absent_rows = 0u;
+        v.read_rows &= ~(1u << NODE_SRV_ROW_POWER);
+        CHECK_EQ(pill_built(&v), NSS_T_SIGNAL_OFF);
+    }
+}
+
+/* An ARM under way, its card, a fault, a trip and a rail that still shows
+ * voltage: each takes SICHER from the pill. */
+TEST_CASE(an_arm_under_way_a_fault_and_a_live_rail_are_not_sicher)
+{
+    static node_srv_view_t v;
+    for (int i = 0; i < 9; ++i) {
+        int want = NSS_T_SIGNAL_OFF;
+        board3(&v, 2u);
+        v.power[LINK_PW_PORT_ON] = 0u;
+        v.supply[LINK_SP_V_MV] = 0u;
+        switch (i) {
+        case 0: want = NSS_T_SAFE;                                 break;
+        case 1: v.pol.arm = NODE_SRV_ARM_WAIT;                     break;
+        case 2: v.pol.arm = NODE_SRV_ARM_WRITE;                    break;
+        case 3: v.ask.open = true;                                 break;
+        case 4: v.status[LINK_ST_FAULTS] = LINK_FAULT_STORE_OFF;   break;
+        case 5: v.power[LINK_PW_TRIPPED] = 1u;                     break;
+        case 6: v.supply[LINK_SP_V_MV] = NSS_RAIL_OFF_MV;          break;
+        case 7:                 /* board 4, its controller OFF again */
+            v.board = 4u;
+            v.identity[LINK_ID_HARDWARE] = 4u;
+            v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+            v.need_rows = node_srv_screen_rows(4u, LINK_MINOR_RSN9_RAIL, 0u);
+            v.read_rows = v.need_rows;
+            v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+            CHECK_EQ(pill_built(&v), NSS_T_SAFE);
+            v.power[LINK_PW_TRIPPED] = 1u;
+            break;
+        default: v.supply[LINK_SP_V_MV] = NSS_RAIL_OFF_MV - 1u;
+                 want = NSS_T_SAFE;                                break;
+        }
+        CHECK_EQ(pill_built(&v), want);
     }
 }
 
@@ -562,6 +787,12 @@ TEST_CASE(every_sign_of_the_overview_stands_whole_in_both_languages)
 
 int main(void)
 {
+    RUN(the_german_pill_says_sicher_only_with_rail_and_ports_off);
+    RUN(board_3_reads_its_ports_off_with_the_rail_off);
+    RUN(a_programmer_on_a_port_is_not_sicher);
+    RUN(the_pd_mini_on_or_not_known_is_not_sicher);
+    RUN(a_refused_status_or_power_is_not_sicher);
+    RUN(an_arm_under_way_a_fault_and_a_live_rail_are_not_sicher);
     RUN(every_sign_of_the_overview_stands_whole_in_both_languages);
     RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);

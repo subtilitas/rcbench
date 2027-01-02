@@ -12,13 +12,13 @@ Jedes Firmware-Image des Panels enthält ein IOmcu-Image. Das Panel bietet es an
 
 ![UPDATES, von einem Angebot geöffnet](view:updates-offer)
 
-Ein Angebot öffnet [Updates](updates.md) mit Schritt 2, IOMCU, als aktuellem Schritt, einmal je Angebot. Es öffnet sich im [Menü](overview.md), wenn der Prüfstand SAFE ist, Netzteilausgang und WLAN-Funkmodul ausgeschaltet sind und kein Panel-Update läuft. Das Band meldet `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.`. Hält eine dieser Bedingungen das Öffnen zurück, nennt das Band sie stattdessen, etwa `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.`, und erneut, wenn das Öffnen auf etwas anderes wartet. Wartet nach einem Neustart ein Update-Lauf darauf, UPDATES zu öffnen, zeigt das Band nur die Zeile des Laufs, und UPDATES öffnet für beide einmal.
+Ein Angebot öffnet [Updates](updates.md) mit Schritt 2, IOMCU, als aktuellem Schritt, einmal je Angebot. Es öffnet sich im [Menü](overview.md), wenn SERVO und MOTOR AUS sind, Netzteilausgang und WLAN-Funkmodul ausgeschaltet sind und kein Panel-Update läuft. Das Band meldet `IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.`. Hält eine dieser Bedingungen das Öffnen zurück, nennt das Band sie stattdessen, etwa `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.`, und erneut, wenn das Öffnen auf etwas anderes wartet. Wartet nach einem Neustart ein Update-Lauf darauf, UPDATES zu öffnen, zeigt das Band nur die Zeile des Laufs, und UPDATES öffnet für beide einmal.
 
 Die Karte des Schritts zeigt die laufende Version des IOmcu und die im Panel enthaltene Version. Ein älteres Image wird ebenfalls angeboten. Die Karte zeigt dann `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe.
 
 | Bedienelement | Funktion |
 |---|---|
-| 2s HALTEN ZUM IOMCU-UPDATE | startet das Update nach 2s Halten, mit derselben Geste und demselben Übergang wie ARM |
+| 2s HALTEN ZUM IOMCU-UPDATE | startet das Update nach 2s Halten, mit derselben Geste und demselben Übergang wie SERVO EIN und MOTOR EIN |
 | SCHRITT ÜBERSPRINGEN | lehnt das Angebot ab; bis zum Neustart bietet das Panel diese Version nicht erneut an. Du kannst das Update weiterhin unter [Einzelne Updates](updates.md#der-iomcu) starten. |
 
 Das Home-Feld, das UPDATES verlässt, lehnt das Angebot ebenso wie SCHRITT ÜBERSPRINGEN ab. Über OPTIONEN, EINZELNE UPDATES oder der Geräteseite schließt es zuerst diese Seite und lehnt nichts ab. Öffnet das Panel eine andere Seite über UPDATES, gilt das nicht als Ablehnung. Das betrifft die [Fehlerseite](busfault.md) bei einer verlorenen Verbindung und den Download eines Panel-Updates. Beim nächsten Verbindungsaufbau wird das Update erneut angeboten, und UPDATES öffnet sich im Menü, sobald dieselben Bedingungen erfüllt sind. Ein neues Angebot holt einen übersprungenen Schritt 2 zurück und beendet ein laufendes Halten darauf.
@@ -27,7 +27,7 @@ Das Home-Feld, das UPDATES verlässt, lehnt das Angebot ebenso wie SCHRITT ÜBER
 
 ![Firmware wird gesendet.](view:coproc-update-progress)
 
-Nach vollständigem Halten übernimmt das Update das Panel. Die Verbindung wird unterbrochen, und die Ausgänge sind ausgeschaltet. Der IOmcu lehnt ARM bis zum Ende des Updates ab. Die Fortschrittsanzeige belegt den ganzen Bildschirm, ohne Statusband und ohne STOP.
+Nach vollständigem Halten übernimmt das Update das Panel. Die Verbindung wird unterbrochen, und die Ausgänge sind ausgeschaltet. Der IOmcu lehnt das Einschalten bis zum Ende des Updates ab. Die Fortschrittsanzeige belegt den ganzen Bildschirm, ohne Statusband und ohne STOP.
 
 | Schritt | Vorgang |
 |---|---|

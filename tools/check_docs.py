@@ -556,6 +556,9 @@ UI_DIR = REPO / "shared" / "ui"
 # language, values of an ESC profile's fields, the register names of a
 # link page, and the words of the IOmcu's console.
 ENGLISH_QUOTES = {
+    # SAFE as a value of the CSV column `event`, English in every language.
+    ("help/content/de/logs.md", "SAFE"),
+    ("Screens-bench-de.md", "SAFE"),
     # The servo node's own screen, whose buttons the page names in English.
     ("Nodes-servo-de.md", "RAIL OFF"),
     ("Nodes-servo-de.md", "PORT OFF"),
@@ -566,10 +569,21 @@ ENGLISH_QUOTES = {
     ("Nodes-servo-de.md", "PANEL LOST"),
     ("Nodes-servo-de.md", "ARM WAIT"),
     ("Nodes-servo-de.md", "ARM WRITE"),
+    ("Nodes-servo-de.md", "SAFE"),
+    ("Nodes-servo-de.md", "ARMED"),
     ("Nodes-de.md", "LINKED"),
     ("Nodes-de.md", "PANEL LOST"),
     ("Nodes-de.md", "ARM WAIT"),
     ("Nodes-de.md", "ARM WRITE"),
+    ("Nodes-de.md", "SAFE"),
+    ("Nodes-de.md", "ARMED"),
+    # A code of the web pages' answer, named as it stands in the JSON.
+    ("Screens-setup-de.md", "ARMED"),
+    # The refusal ARMED of a page's RESULT register.
+    ("Link-de.md", "ARMED"),
+    ("LinkEsc-de.md", "ARMED"),
+    ("LinkHitec-de.md", "ARMED"),
+    ("LinkYge-de.md", "ARMED"),
     # Registers of the link pages, which SERVO NODE shows in German.
     ("Link-de.md", "SOURCE"),
     ("Link-de.md", "MISSED"),

@@ -160,10 +160,10 @@ der erst nach einem Handshake sendet oder seltener als alle 600ms, kann
 verlassen werden, bevor er gefunden ist; ein von Hand gewählter Bus hat keine
 Zeit.
 
-Solange die Leitung offen ist, darf die Bench auf ARMED schalten und ihre anderen Ausgänge
-treiben. Nur die PWM des gehaltenen Ports ist blockiert. Ein STOP, eine
-Stopp-Flanke, ein verlorener Heartbeat und ein 200ms stiller Link parken die
-Leitung; das Zustandsfeld zeigt dann KEIN SIGNAL mit
+Solange die Leitung offen ist, darf die RCbench SERVO und MOTOR einschalten und
+ihre anderen Ausgänge treiben. Nur die PWM des gehaltenen Ports ist blockiert.
+Ein STOP, eine Stopp-Flanke, ein verlorener Heartbeat und ein 200ms stiller Link
+parken die Leitung; das Zustandsfeld zeigt dann KEIN SIGNAL mit
 `Gestoppt: Tippe zum Weiterhören.`, und ein Tipp auf das Zustandsfeld öffnet die
 Leitung neu.
 
@@ -509,23 +509,24 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
    bleibt nach einem Neustart. Wird unter OUTPUTS ein anderer Ausgang belegt oder
    freigegeben, behält dieser seinen Kanal; ein neu belegter Ausgang hat keinen.
-3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein Ausgang
-   zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile sagt es.
-   Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
-   warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
-   Änderung an: erst auf SAFE schalten.
-4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
-   der mittlere Platz der Fußleiste 2s HALTEN: ARM. Es setzt die
-   Oberflächen-Rolle über denselben Arming-Dienst wie das ARM von SERVO, so
-   dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem ARM wirken;
-   die zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der
-   Platz zeigt dann DISARM, das beim Drücken wirkt. Verlässt man RECEIVER,
-   während ein von dort gesendetes ARM steht, geht ein DISARM, wie bei SERVO
-   und SERVO MODUL; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
+3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein
+   Ausgang zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile
+   sagt es. Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand
+   und, wenn es einen gibt, warum sie nicht läuft. Bei SERVO oder MOTOR EIN
+   nehmen Zuordnung und Schalter keine Änderung an: erst ausschalten.
+4. Solange die Durchleitung freigegeben ist und SERVO und MOTOR AUS sind, trägt
+   der mittlere Platz der Fußleiste 2s HALTEN: SERVO EIN. Es schaltet die
+   Oberflächen-Rolle über denselben Dienst ein wie SERVO EIN auf SERVO, so dass
+   das Band, STOP und jeder Stopp-Weg wie bei jedem Einschalten wirken; die
+   zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der Platz
+   zeigt dann SERVO AUS, das beim Drücken wirkt. Verlässt man RECEIVER, während
+   ein von dort gesendetes Einschalten steht, geht ein Ausschalten, wie bei
+   SERVO und SERVO MODUL; die Durchleitung bleibt freigegeben, ungesetzt pulst
+   nichts.
 
 ### Die Servoversorgung
 
-Der Schalter DURCHLEITUNG und ARM schalten keine Versorgung. Die Servos an den
+Der Schalter DURCHLEITUNG und SERVO EIN schalten keine Versorgung. Die Servos an den
 zugeordneten Ausgängen laufen am PD mini, geschaltet im Feld der
 Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator circuit).
 
@@ -538,17 +539,17 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 - Der Knopf nennt die Spannung, die er einschaltet, `6.00V EIN`, und die Zeile
   daneben beide Sollwerte, `SOLL 6.00V  GRENZE 2.00A`. Es sind die von SUPPLY,
   und nur dort werden sie geändert.
-- EIN ist ein Halten von 2s, bei SAFE oder ARMED. Ein STOP, eine verlorene
+- EIN ist ein Halten von 2s, bei SERVO EIN oder AUS. Ein STOP, eine verlorene
   Berührung, ein Programmierport, der die Versorgung übernimmt, ein PD mini,
   dessen Antwort ausbleibt, und ein geänderter Sollwert beenden das Halten.
 - Bei eingeschaltetem Ausgang zeigt die Zeile Volt, Ampere und Watt, die der PD mini
   liest, und der Knopf `6.00V AUS`: er wirkt beim Drücken, für jeden Finger,
   wer immer den Ausgang eingeschaltet hat.
-- DISARM auf RECEIVER schaltet beim Drücken den Ausgang des PD mini und PROG 5V
-  aus, egal welche Seite sie eingeschaltet hat, wie auf LIVE. An PROG 5V, und auf
-  Board 1, verliert auch der Empfänger seine Versorgung. Ein BEC speist seine
-  Servos weiter. Schalte vor dem nächsten ARM die Versorgungen wieder ein, jede
-  mit ihrem Halten von 2s.
+- SERVO AUS auf RECEIVER schaltet beim Drücken den Ausgang des PD mini und PROG
+  5V aus, egal welche Seite sie eingeschaltet hat, wie auf LIVE. An PROG 5V, und
+  auf Board 1, verliert auch der Empfänger seine Versorgung. Ein BEC speist
+  seine Servos weiter. Schalte vor dem nächsten SERVO EIN die Versorgungen
+  wieder ein, jede mit ihrem Halten von 2s.
 - Beim Verlassen von RECEIVER geht ein Ausgang aus, den RECEIVER eingeschaltet
   hat, auch wenn das EIN noch unterwegs ist. Einer, den eine andere Seite
   eingeschaltet hat, bleibt an; einer, den keine Seite eingeschaltet hat, geht
@@ -562,7 +563,7 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
   Bernstein (Board 1: `SERVOS: EINSCHALTEN ODER BEC`; ohne PD mini: `SERVOS NUR
   MIT EIGENEM BEC`). Abgelehnt wird deswegen nichts.
 
-![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](img/de/analyser-sup-on-armed-raw-rbmod.png)
+![Die Servoversorgung an, SERVO EIN, eingeschaltet auf RECEIVER](img/de/analyser-sup-on-armed-raw-rbmod.png)
 
 ### Zustände und Pulse
 
@@ -581,9 +582,9 @@ ein Wort an der Stelle der Breite:
 | --- | --- |
 | aus, oder durch einen STOP oder Fehler ausgeschaltet | AUS |
 | WARTEN, HALTEN, FAILSAFE oder SILENT | das Wort des Zustands |
-| LIVE, der Prüfstand SAFE | SAFE |
-| LIVE, der Prüfstand ARMED von RECEIVER aus | die Breite |
-| LIVE, der Prüfstand ARMED von einem anderen Bildschirm aus | `--` |
+| LIVE, SERVO AUS | AUS |
+| LIVE, SERVO EIN, eingeschaltet auf RECEIVER | die Breite |
+| LIVE, SERVO EIN, eingeschaltet auf einem anderen Bildschirm | `--` |
 | LIVE, der Kanal des Ausgangs fehlt im Frame | `--` |
 | LIVE, ein AUS unterwegs | `--` |
 | kein Link, keine Page oder noch kein Zustand gelesen | `--` |
@@ -630,17 +631,30 @@ er muss SILENT sein. Die Linkqualität schaltet nichts ab. Ein Empfänger mit 4H
 der langsamsten Rate der Spezifikation, gibt keinen Puls, denn seine Frames
 liegen 250ms auseinander.
 
-Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
-Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
+Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in Folge
+zurück, ohne neues SERVO EIN. STOP, ein Fehler, ein verlorener Link, ein
 verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
-Durchleitung aus; die Taste zeigt DURCHLEITUNG EIN, und ein Tipp schaltet sie wieder
-ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
-Arming gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
+Durchleitung aus; die Taste zeigt DURCHLEITUNG EIN, und ein Tipp schaltet sie
+wieder ein. Nach einem Neustart des Panels oder des IOmcu ist sie immer AUS. Das
+Einschalten gilt je Rolle und für die ganze Bank: solange irgendein Ausgang
 gespeist wird (Durchleitung freigegeben mit einem zugeordneten Ausgang), nimmt
-SERVO kein ARM für irgendein Ziel an. Dasselbe gilt, solange das Panel nicht weiß, dass die Durchleitung aus ist: vor dem ersten Statuslesen nach dem Link-Aufbau, nach 3 unbeantworteten Statuslesungen in Folge, solange ein AUS aussteht und solange EIN nicht zurückgelesen ist. Ein gesendetes ENABLE 1, beantwortet oder nicht, und ein gesendeter Map-Frame, während der IOmcu eingeschaltet sein kann, zählen die zugeordneten Ausgänge ab dann als gespeist; nur ein Statuslesen danach, das ENABLE 0 oder die Ausgänge als nicht gespeist liest, löscht sie: eine Bestätigung allein nie, ein Lesen von davor ebenso wenig, und ein verlorener Link behält sie, bis nach seiner Rückkehr gelesen wurde. Der Bildschirm sagt `Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.`, und die Steuerung prüft es dort noch einmal, wo das ARM angewendet wird. Ein Lesen mit ENABLE 0 oder ein IOmcu ohne die Page beendet das Warten; die Oberflächen-Rolle wird auf RECEIVER
-gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
-hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
-Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
+SERVO kein Einschalten für irgendein Ziel an. Dasselbe gilt, solange das Panel
+nicht weiß, dass die Durchleitung aus ist: vor dem ersten Statuslesen nach dem
+Link-Aufbau, nach 3 unbeantworteten Statuslesungen in Folge, solange ein AUS
+aussteht und solange EIN nicht zurückgelesen ist. Ein gesendetes ENABLE 1,
+beantwortet oder nicht, und ein gesendeter Map-Frame, während der IOmcu
+eingeschaltet sein kann, zählen die zugeordneten Ausgänge ab dann als gespeist;
+nur ein Statuslesen danach, das ENABLE 0 oder die Ausgänge als nicht gespeist
+liest, löscht sie: eine Bestätigung allein nie, ein Lesen von davor ebenso
+wenig, und ein verlorener Link behält sie, bis nach seiner Rückkehr gelesen
+wurde. Der Bildschirm sagt
+`Der Zustand der Durchleitung wird bestätigt. Gleich noch einmal.`, und die
+Steuerung prüft es dort noch einmal, wo das Einschalten angewendet wird. Ein
+Lesen mit ENABLE 0 oder ein IOmcu ohne die Page beendet das Warten; die
+Oberflächen-Rolle wird auf RECEIVER gesetzt. Das Einschalten von RECEIVER wird
+abgelehnt, solange ein SERVO-Lauf die Rolle hält. AUS wird bei SERVO EIN immer
+angenommen: die zugeordneten Ausgänge gehen in Ruhe an den Prüfstand zurück. Die
+Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
 Grenzen: EX Bus wird auf dem IOmcu nicht decodiert; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
@@ -673,7 +687,8 @@ Am selben Tag mit einem Image aus main ee4484c49 erneut abgelesen:
 Die SUMD-Frames bestehen den CRC mit dem Startwert 0 ([SUMD](#sumd)). Mit RX>PWM
 an SUMD, das ein Servo steuert, zeigte RECEIVER beim Ausschalten des Senders
 FAILSAFE, und der Puls endete; mit dem Sender wieder an folgte das Servo wieder
-ohne neues ARM, nach 3 guten Frames ([Zustände und Pulse](#zustände-und-pulse)).
+ohne neues SERVO EIN, nach 3 guten Frames ([Zustände und
+Pulse](#zustände-und-pulse)).
 
 Der Schalter der Servoversorgung auf RECEIVER, mit PROG 5V und dem PD mini auf
 5V: die beiden Ausgänge schalten unabhängig voneinander, und das Verlassen von

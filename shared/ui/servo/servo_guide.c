@@ -228,7 +228,7 @@ static void page_ready(ui_help_page_t *p)
                       gfx_rect_union(ready_row_rect(0),
                                      ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_RDY_RAIL, ready_rail_rect());
-    (void)ui_help_add(p, "ARM + START",
+    (void)ui_help_add(p, TR(HG_SV_START_NAME),
                       (s.fn == SERVO_FN_TEST) ? TX_HG_SV_TEST_START
                                               : TX_HG_SV_RA_START,
                       ready_hold_rect());
@@ -628,7 +628,7 @@ static void page_drive_ready(ui_help_page_t *p)
                                      ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_DRV_RAIL,
                       ready_rail_rect());
-    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, svs_arm_rect());
+    (void)ui_help_add(p, TR(SV_ARM_HOLD), TX_HG_SV_DRV_ARM, svs_arm_rect());
     if (svs_list_offered()) {
         (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                           ui_footer_rect(UI_FOOTER_SETTINGS));

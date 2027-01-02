@@ -80,9 +80,9 @@ const char *ui_band_mode_inject(void)
 const char *ui_band_armed_label(uint8_t roles)
 {
     switch (roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {
-    case UI_ARMED_MOTOR: return "ARMED MOTOR";
-    case UI_ARMED_SERVO: return "ARMED SERVO";
-    default:             return "ARMED";
+    case UI_ARMED_MOTOR: return TR(BAND_ARMED_MOTOR);
+    case UI_ARMED_SERVO: return TR(BAND_ARMED_SERVO);
+    default:             return TR(BAND_ARMED_ALL);
     }
 }
 
@@ -180,6 +180,19 @@ bool ui_band_at_rest(const ui_bench_status_t *st)
            && !band_supply_on(st->supply);
 }
 
+bool ui_band_all_off(const ui_bench_status_t *st)
+{
+    return st != NULL && st->link_up && !st->armed && st->iomcu_safe
+           && !st->stop_latched
+           && st->faults == 0u && st->node == UI_NODE_NONE
+           && safe_word(st) == SAFE_PLAIN && band_supply_all_off(st->supply);
+}
+
+const char *ui_band_safe_label(const ui_bench_status_t *st)
+{
+    return ui_band_all_off(st) ? TR(BAND_SAFE) : TR(BAND_SIGNAL_OFF);
+}
+
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
  * @param st the bench status
@@ -209,8 +222,10 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
         }
-        /* What a SAFE bench still drives.  SAFE MOVE and SAFE J1-4 are 9
-         * cells, SAFE GPIO 15 has 12, one more than ARMED MOTOR. */
+        /* What a SAFE bench still drives.  SAFE GPIO 15, in German PROG
+         * GPIO 15, has 12 cells, one more than ARMED MOTOR; the German
+         * SIGNAL EIN and SIGNAL AUS have 10.  A word with a bolt, as the
+         * German BEWEGUNG, stands 16px wider. */
         switch (safe_word(st)) {
         case SAFE_NODE:    return TR(BAND_ARMED_NODE);
         case SAFE_RAIL:    return TR(BAND_NODE_RAIL);
@@ -235,7 +250,7 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->prog_port == UI_PROG_PORT_SOME) {
             return TR(BAND_SAFE_PROG_ANY);
         }
-        return TR(BAND_SAFE);
+        return ui_band_safe_label(st);
     case UI_BAND_CHIP_FAULT:
         snprintf(buf, n, TR(BAND_FAULT), (unsigned)st->faults);
         return buf;
@@ -330,7 +345,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * meet without overlapping.  A label, with LINK's dot or a bolt before it,
  * stands in the middle of its chip.  A chip is CHIP_INSET + CHIP_PAD_R (26) px
  * wider than its label, LINK's 38px and the supply's 30px.  The widest row, a clock of 10
- * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px
+ * hours or more, PROG BELEGT, FEHLER 7F, BENCH and LINK in German, is 528px
  * and starts at x 270, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
  * row longer than that; chips_layout() has what gives way to it.
@@ -896,7 +911,8 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
             case SAFE_PROG:    ids[n++] = TX_BH_SAFE_PROG;    break;
             default:           break;
             }
-            ids[n++] = w == SAFE_NODE ? TX_BH_NODE_SAFE : TX_BH_SAFE;
+            ids[n++] = w == SAFE_NODE  ? TX_BH_NODE_SAFE
+                       : ui_band_all_off(st) ? TX_BH_SAFE : TX_BH_SIGNAL_OFF;
             break;
         }
         switch (st->armed_roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {

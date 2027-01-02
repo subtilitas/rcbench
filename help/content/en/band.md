@@ -31,6 +31,7 @@ The home tag goes to the [menu](overview.md).
 | Chip | Outputs that get pulses |
 |---|---|
 | SAFE | none |
+| SIGNAL AUS (German panel only) | none, but something else may be on: a supply or the servo node is on or does not answer, the link is down, a port is held, or a fault or STOP stands. With everything read as off the German panel says SICHER |
 | SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC session holds, on the rbmod carrier by its plug, `SAFE J1-3`, or by its GPIO, `SAFE GPIO 13`, while the carrier's version is not read; it stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on its page. `SAFE PROG` while the session holds an output's pin, a servo node port or a port whose number is not known |
 | SAFE MOVE (red outline, bolt) | the servo [MOVE SERVO](servo-programmer.md) moves on the held port while the bench is SAFE |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM |
@@ -38,6 +39,15 @@ The home tag goes to the [menu](overview.md).
 | ARMED | every bound output, on an IOmcu older than 0.18.0 |
 
 A channel with no command for 500ms sits at rest while ARMED: a throttle at 0%, a servo at the middle of its travel.
+
+The German panel shows other words for the same buttons and states:
+
+| English panel | German panel | Meaning |
+|---|---|---|
+| ARM | SERVO EIN or MOTOR EIN | a 2s hold switches the pulses on |
+| DISARM | SERVO AUS or MOTOR AUS | one press switches them off |
+| ARMED | SERVO EIN or MOTOR EIN | pulses are on: servo or motor can move |
+| SAFE | SICHER or SIGNAL AUS | SICHER: everything is off. SIGNAL AUS: no pulses, but something else may be on |
 
 ## STOP
 

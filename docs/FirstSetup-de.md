@@ -13,7 +13,8 @@ Die Kachel LAYOUT gibt es nur mit dem Carrier, der Grundplatine aus der Bauanlei
 ## Anschließen
 
 Hier steckst du nichts an. Es genügt die eingeschaltete RCbench mit ihrem
-Steckernetzteil. Oben auf dem Panel steht SAFE (Ruhezustand, kein Signal).
+Steckernetzteil. Oben auf dem Panel steht SICHER oder SIGNAL AUS: Servo und
+Motor bekommen kein Signal.
 
 ## Einstellen
 

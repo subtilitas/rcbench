@@ -144,7 +144,7 @@ PROGRAMMIEREN.
 | Die STOP-Taste oder jeder Stopp des Panels | die Operation `STOP`, sobald die Page bekannt ist und einen Pin hält; ein Stopp in einer Link-Lücke geht danach. Ein `BAD_VALUE`, eine SEQ eines anderen Schreibers: lesen und erneut, höchstens 6 Mal. |
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der den Port nennt |
-| Ein Pin gehalten, von wem auch immer | ARM abgelehnt, mit dem Alarm der ESC-Programmierung; der SAFE-Chip des Bands nennt den Port; die PROG-Page wird nicht geschrieben |
+| Ein Pin gehalten, von wem auch immer | Einschalten abgelehnt, mit dem Alarm der ESC-Programmierung; der Zustandschip des Bands nennt den Port; die PROG-Page wird nicht geschrieben |
 | Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Anfrage läuft 90000ms, nachdem die Page sie nahm | ABORT |

@@ -329,7 +329,8 @@ TEST_CASE(the_band_names_the_wait_once_and_again_when_it_changes)
     }
     CHECK_EQ(upd_run_wait_text(UPD_RUN_WAIT_NONE), TX_ALERT_RUN_WAIT_SAFE);
     ui_text_set_language(UI_LANG_DE);
-    CHECK(strstr(ui_tr(TX_ALERT_RUN_WAIT_SAFE), "SAFE") != NULL);
+    CHECK(strstr(ui_tr(TX_ALERT_RUN_WAIT_SAFE),
+                 "SERVO, MOTOR und alle Versorgungen AUS") != NULL);
     CHECK(strcmp(ui_tr(TX_ALERT_RUN_WAIT_SAFE),
                  "Update run: UPDATES opens once SAFE with the supply off.")
           != 0);

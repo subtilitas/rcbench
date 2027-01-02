@@ -265,8 +265,17 @@ TEST_CASE(the_check_names_each_fault_and_its_row)
 TEST_CASE(a_list_over_its_maximum_fails_the_check)
 {
     static prog_reg_row_t r[PROG_LIST_MAX + 1];
-    for (int i = 0; i < PROG_LIST_MAX + 1; ++i) {
-        r[i] = row_of((ui_text_id_t)i, TX_PL_GRP_PROG_PORT,
+    int id = 0;
+    for (int i = 0; i < PROG_LIST_MAX + 1; ++i, ++id) {
+        /* The table's texts in turn, one that reads as an earlier one left
+         * out: two rows of one name fail the check. */
+        for (int k = 0; k < i; ++k) {
+            if (strcmp(ui_tr(r[k].name), ui_tr((ui_text_id_t)id)) == 0) {
+                ++id;
+                k = -1;
+            }
+        }
+        r[i] = row_of((ui_text_id_t)id, TX_PL_GRP_PROG_PORT,
                       PROG_REG_NO_PORT, &k_set_a);
     }
     size_t at = 99u;

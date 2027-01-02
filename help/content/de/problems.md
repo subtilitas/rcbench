@@ -18,7 +18,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 Problem 106
 
-**Was du siehst:** Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du hältst ARM (einschalten), und es bleibt stehen.
+**Was du siehst:** Das Servo steckt am Servo-Port, dem linken der beiden Anschlüsse. Du hältst SERVO EIN, und es bleibt stehen.
 
 **Warum:** Der Servo-Port hat keine Spannung, sein Platz ist nicht angemeldet, oder auf dem Panel ist ein anderer Anschluss gewählt.
 
@@ -28,7 +28,7 @@ Problem 106
 2. Gib das Netzteil frei: Tippe auf der Startseite auf SUPPLY, dann auf OPTIONEN. Stelle PD mini auf EIN und tippe auf SPEICHERN.
 3. Melde den Platz an: Tippe auf der Startseite auf SETUP, dann auf OUTPUTS. Wähle SERVO PWM und tippe auf J2-1.
 4. Tippe auf der Startseite auf SERVO, dann auf LIVE. Rechts oben bei PORT muss J2-1 stehen. Wenn nicht, tippe darauf und wähle `J2 SERVOAUSGÄNGE`.
-5. Halte ARM 2s. Oben steht dann rot ARMED (eingeschaltet). Ziehe am gezeichneten Servohorn.
+5. Halte SERVO EIN 2s. Oben steht dann rot SERVO EIN. Ziehe am gezeichneten Servohorn.
 
 **Mehr:** Mit Bildern: [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de#einstellen). Genauer: [Ein Servo an J2](#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht)
 
@@ -299,7 +299,7 @@ Problem 15
 
 **Was du tust:** Antworte mit JA, ohne das Gehäuse zu öffnen:
 
-1. Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der Prüfstand SAFE ist und nichts läuft.
+1. Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange SERVO und MOTOR AUS sind und nichts läuft.
 2. JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt 1 PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.
 3. Nach dem Neustart hat SETUP die Kachel LAYOUT.
 
@@ -481,7 +481,7 @@ Problem 25
 
 Problem 26
 
-**Was du siehst:** der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.
+**Was du siehst:** der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei SERVO oder MOTOR EIN bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.
 
 **Warum:** zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des Panels das Senden eingestellt. Er wartet vor dem Neuverbinden auf Busruhe. Eine fehlende Bestätigung hat mehrere Ursachen, darunter ein IOmcu ohne Strom und ein abgezogenes Kabel.
 
@@ -523,11 +523,11 @@ Problem 28
 
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
-### `ARM abgelehnt: IOmcu ohne Heartbeat.`
+### `Geht nicht an: IOmcu ohne Heartbeat.`
 
 Problem 29
 
-**Was du siehst:** Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`
+**Was du siehst:** Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `Geht nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`
 
 **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist offen, oder ein STOP-Taster darin ist gedrückt.
 
@@ -535,7 +535,7 @@ Problem 29
 
 1. Löse den STOP-Taster.
 2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu. Auf dem rbmod-Carrier liegt GPIO 3 an J3.
-3. Halte ARM erneut.
+3. Halte SERVO EIN oder MOTOR EIN erneut.
 
 **Mehr:** [Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)
 
@@ -545,13 +545,13 @@ Problem 30
 
 **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports beginnt die Zeile mit `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt.`
 
-**Warum:** Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.
+**Warum:** Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SERVO und MOTOR AUS, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.
 
 **Was du tust:**
 
-1. Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.
+1. Drücke STOP. Alles bleibt aus, und kein Ausgang schaltet ein.
 2. Halte STOP 2s. Das Lösen löscht den Failsafe.
-3. Halte EIN erneut 2s. Ein Neustart ist nicht nötig.
+3. Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s. Ein Neustart ist nicht nötig.
 
 **Mehr:** [Verhalten bei Linkausfall](https://github.com/subtilitas/rcbench/wiki/Link-de#verhalten-bei-linkausfall)
 
@@ -567,11 +567,11 @@ Problem 31
 
 1. Löse den STOP-Taster.
 2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.
-3. Halte EIN erneut 2s.
+3. Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s.
 
 **Mehr:** [Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)
 
-### `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`
+### `Firmware von Panel und IOmcu passt nicht: Einschalten gesperrt. Aktualisiere über UPDATES.`
 
 Problem 32
 
@@ -586,17 +586,17 @@ Problem 32
 
 **Mehr:** [Protokoll](https://github.com/subtilitas/rcbench/wiki/Link-de#protokoll)
 
-### `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`
+### `DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES WIEDER, MELDE ES`
 
 Problem 33
 
 **Was du siehst:** diese Zeile im Alarmband, mit `FEHLER 80` im Band.
 
-**Warum:** der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.
+**Warum:** der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. SERVO und MOTOR bekommen keine Pulse mehr, der Ausgang des Netzteils geht erst danach aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.
 
-**Was du tust:** Halte ARM, um weiterzumachen.
+**Was du tust:** Schalte neu ein, um weiterzumachen.
 
-1. Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP.
+1. Halte SERVO EIN oder MOTOR EIN 2s. Der Fehler geht mit dem nächsten Einschalten, mit dem FAILSAFE LÖSEN von SERVO EIN + START oder mit dem Lösen von STOP.
 2. Kommt es wieder, melde es mit der Version des IOmcu.
 
 **Mehr:** [Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)
@@ -607,14 +607,14 @@ Problem 33
 
 Problem 34
 
-**Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
+**Was du siehst:** SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Zustandschip im Band zeigt STOP.
 
-**Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.
+**Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Das Halten von SERVO EIN oder MOTOR EIN löst ihn nicht.
 
 **Was du tust:** Löse den STOP.
 
 1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot zur Farbe des Rahmens.
-2. Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE.
+2. Halte SERVO EIN, MOTOR EIN, NETZTEIL EIN oder PROG 5V EIN erneut 2s. Nach dem Lösen bleibt alles aus.
 
 **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](#stop-nicht-gelöst-nach-dem-halten)).
 
@@ -635,28 +635,28 @@ Problem 35
 
 **Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
-### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
+### `Das Bild stand 1s still, alles ist aus. Schalte neu ein; kommt es wieder, melde es.`
 
 Problem 36
 
 **Was du siehst:** diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet.
 
-**Warum:** die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.
+**Warum:** die Render-Schleife bewegte sich 1000ms nicht, während SERVO oder MOTOR EIN war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.
 
-**Was du tust:** Halte ARM, um weiterzumachen.
+**Was du tust:** Schalte neu ein, um weiterzumachen.
 
-1. Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.
+1. Halte SERVO EIN oder MOTOR EIN 2s. Eine Schleife, die sich erholt, schaltet nichts ein.
 2. Kommt es wieder, melde es.
 
 **Mehr:** [Watchdog der Render-Schleife](https://github.com/subtilitas/rcbench/wiki/Safety-de#watchdog-der-render-schleife)
 
-### `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.`
+### `Der Touchscreen antwortet nicht: Einschalten gesperrt. Schalte das Panel aus und ein.`
 
 Problem 37
 
 **Was du siehst:** diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x.
 
-**Warum:** der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. Der Prüfstand startet SAFE und kann nicht auf ARMED schalten.
+**Warum:** der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. SERVO und MOTOR sind nach dem Start AUS und gehen nicht an.
 
 **Was du tust:** Starte das Panel neu.
 
@@ -670,7 +670,7 @@ Problem 38
 
 **Was du siehst:** nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil.`
 
-**Warum:** der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT\_WATCHDOG, TASK\_WATCHDOG, WATCHDOG oder CPU\_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER\_GLITCH). Der Prüfstand startet SAFE wie bei jedem Start.
+**Warum:** der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT\_WATCHDOG, TASK\_WATCHDOG, WATCHDOG oder CPU\_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER\_GLITCH). Wie nach jedem Start sind SERVO und MOTOR AUS.
 
 **Was du tust:** Richte dich nach dem Wort in der Klammer.
 
@@ -679,36 +679,36 @@ Problem 38
 
 **Mehr:** [Ein Start im Fehlerprotokoll](https://github.com/subtilitas/rcbench/wiki/Screens-de#ein-start-im-fehlerprotokoll)
 
-### `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`
+### `Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`
 
 Problem 39
 
-**Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Bluetooth-Geräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
+**Was du siehst:** SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `Einschalten gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `Einschalten gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Bluetooth-Geräts `Einschalten gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
 
-**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
 
 **Was du tust:** Warte das Ende des Updates ab.
 
 1. Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.
-2. Halte ARM, das EIN oder den Start der Programmierung erneut.
+2. Halte das EIN oder den Start der Programmierung erneut.
 
 **Grenze:** wie lange ein Update dauert, ist nicht gemessen.
 
 **Mehr:** [Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)
 
-### `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+### `Einschalten gesperrt: Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
 
 Problem 40
 
-**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `SAFE J1-3`.
+**Was du siehst:** diese Zeile, wenn SERVO EIN oder MOTOR EIN gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Zustandschip im Band zeigt in Bernstein `PROG 2`, mit der Nummer des Ports, am rbmod-Carrier `PROG J1-3`.
 
-**Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.
+**Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. SERVO und MOTOR gehen auf keiner Seite an, solange das gilt. Das Verlassen von SERVO behält den belegten Port.
 
 **Was du tust:** Verlasse die Programmierung.
 
 1. Öffne die Programmierung auf SERVO.
 2. Tippe auf VERLASSEN.
-3. Halte ARM oder PROG 5V EIN erneut.
+3. Halte SERVO EIN, MOTOR EIN oder PROG 5V EIN erneut.
 
 **Mehr:** [Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)
 
@@ -756,7 +756,7 @@ Problem 42
 
 Problem 43
 
-**Was du siehst:** Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.
+**Was du siehst:** Das Servo an J2 steht still, obwohl SERVO EIN ist.
 
 **Warum:** PORT steht auf einem Programmierport von J1, die Position an J2 ist nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`.
 
@@ -765,7 +765,7 @@ Problem 43
 1. Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position, J2-1 bis J2-4.
 2. Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.
 3. J2 bekommt seine Versorgungsspannung vom PD mini. Richte ihn ein ([`ANTWORTET NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).
-4. Halte ARM 2s.
+4. Halte SERVO EIN 2s.
 
 **Mehr:** [Carrier: Am Panel](https://github.com/subtilitas/rcbench/wiki/Carrier-de#am-panel)
 
@@ -823,7 +823,7 @@ Problem 47
 
 **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.
 
-**Was du tust:** Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos erneut.
+**Was du tust:** Schalte SERVO, MOTOR und alle Versorgungen aus. Öffne SETUP > LAYOUT und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos erneut.
 
 **Mehr:** [V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)
 
@@ -839,8 +839,8 @@ Problem 48
 
 | Aufgabe | Taste |
 |---|---|
-| das Servo auf LIVE, SWEEP oder RUDER bewegen | ARM |
-| ein Servo auf KST oder HITEC auslesen oder programmieren | VERBINDEN, bei SAFE |
+| das Servo auf LIVE, SWEEP oder RUDER bewegen | SERVO EIN |
+| ein Servo auf KST oder HITEC auslesen oder programmieren | VERBINDEN, bei SERVO und MOTOR AUS |
 | jeder andere Zweck | PROG 5V EIN auf SUPPLY |
 
 **Mehr:** [Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)
@@ -909,7 +909,7 @@ Problem 52
 
 **Was du siehst:** eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.
 
-**Warum:** die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.
+**Warum:** die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, SERVO und MOTOR sind AUS, und kein STOP ist gesetzt. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.
 
@@ -918,7 +918,7 @@ Problem 52
 | `Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.` | Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.` |
 | `Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.` | Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN. |
-| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE. |
 | `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis. |
 | `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Für den Port wurde keine freie Leitung gefunden. |
@@ -928,10 +928,10 @@ Problem 52
 | `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers. |
 | `Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.` | Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte. |
 | `ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.` | ABBRECHEN beendete den Schritt. |
-| `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` | Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort. |
+| `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` | Der Prüfstand wurde ausgeschaltet. Der Pin ist frei. LÖSEN setzt fort. |
 | `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP. |
 
-**Mehr:** [Hitec-Programmer: Meldungen](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#meldungen); [Hitec-Programmer: STOP, SAFE und eine verlorene Verbindung](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#stop-safe-und-eine-verlorene-verbindung)
+**Mehr:** [Hitec-Programmer: Meldungen](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#meldungen); [Hitec-Programmer: STOP, Ausschalten und eine verlorene Verbindung](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#stop-ausschalten-und-eine-verlorene-verbindung)
 
 ### Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an
 
@@ -1033,7 +1033,7 @@ Problem 57
 
 **Was du siehst:** die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung.
 
-**Warum:** der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.
+**Warum:** der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, SERVO oder MOTOR ist EIN, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.
 
@@ -1042,7 +1042,7 @@ Problem 57
 | `Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der IOmcu hat für diesen Port keinen Pin, oder ein Slot von OUTPUTS belegt ihn. Gib dem Port auf OUTPUTS einen Pin. |
 | `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | Der IOmcu hat weniger Ports als der verlangte. Tippe auf PORT und wähle einen anderen. |
 | `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` | Ein anderer Ausgang, eine Programmierung oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. Tu, was die Zeile sagt. |
-| `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | Der Prüfstand ist ARMED oder soll es werden. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf DISARM, dann auf VERBINDEN. |
+| `SERVO oder MOTOR ist EIN. Schalte zuerst aus, dann kann der Port übernommen werden.` | SERVO oder MOTOR ist EIN oder schaltet gerade ein. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf SERVO AUS oder MOTOR AUS, dann auf VERBINDEN. |
 | `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze der Seite SUPPLY, oder STROMBEGRENZUNG über deren Stromgrenze. Es wird nichts gesendet. Die zweite Zeile lautet `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` |
 | `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | Die Spannung liegt über 8,4V, die Strombegrenzung außerhalb von 50mA bis 3000mA, oder die Spannung der Sitzung liegt weniger als 0,7V unter der Eingangsspannung des PD mini. Die Versorgung bleibt, wie sie ist. Senke den Wert unter WEITERES. |
 | `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | Die Programmierspannung oder die Spannung eines eingeschalteten Ausgangs liegt unter 4,8V. Die Versorgung bleibt, wie sie ist. Stelle mindestens 4,8V ein. |
@@ -1065,8 +1065,8 @@ Problem 58
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
 | `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn. |
-| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
-| `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.` | Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN. |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Nur das Einschalten löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.` | Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt das Einschalten ab. Tippe zuerst auf VERLASSEN. |
 | `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.` | Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt. |
@@ -1296,14 +1296,14 @@ Problem 67
 
 **Was du siehst:** eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte.
 
-**Warum:** eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht ARMED und nicht beschäftigt ist. Alles geht nach jedem Servo auf die Karte.
+**Warum:** eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht beschäftigt ist, und SERVO und MOTOR müssen AUS sein. Alles geht nach jedem Servo auf die Karte.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
 | `KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES` | NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht. |
-| `DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE` | Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist. |
+| `DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE SERVO UND MOTOR AUS` | Die Werte des Laufs wurden abgelehnt, weil SERVO oder MOTOR EIN oder der Prüfstand beschäftigt ist. |
 | `SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH` | Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus. |
 | `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Die Firmware des Moduls ist älter, als die Serie braucht. |
 | `SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN` | Die Verbindung des Moduls ist nicht frisch. |
@@ -1318,26 +1318,26 @@ Problem 67
 
 ## Motor und ESC
 
-### Der ESC piept, während der Prüfstand auf SAFE steht
+### Der ESC piept, solange MOTOR AUS ist
 
 Problem 68
 
-**Was du siehst:** Der ESC wiederholt seine Töne bis ARM.
+**Was du siehst:** Der ESC wiederholt seine Töne, bis du MOTOR EIN hältst.
 
-**Warum:** Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.
+**Warum:** Der Prüfstand sendet bei MOTOR AUS kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.
 
 **Was du tust:**
 
-1. Halte ARM 2s. Der Prüfstand sendet dann das Signal.
+1. Halte MOTOR EIN 2s. Der Prüfstand sendet dann das Signal.
 2. Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei AM32 die Pieptonlautstärke, bei BLHeli\_S und Bluejay die Pieptonstärke und die Beacon-Stärke.
 
 **Mehr:** [Ein gestoppter Pin wird low getrieben](https://github.com/subtilitas/rcbench/wiki/DShot-de#ein-gestoppter-pin-wird-low-getrieben)
 
-### Der ESC piept nach ARM, und der Motor läuft nicht an
+### Der ESC piept nach MOTOR EIN, und der Motor läuft nicht an
 
 Problem 69
 
-**Was du siehst:** Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 nicht an.
+**Was du siehst:** MOTOR ist EIN, der Ausgang steht auf MOTOR PWM, und der ESC nimmt das Gas 0 nicht an.
 
 **Warum:** Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter den 1000us des Prüfstands liegt.
 
@@ -1346,7 +1346,7 @@ Problem 69
 1. Öffne MOTOR & ESC > OPTIONEN.
 2. Stelle Leerlaufpuls auf den kürzesten Puls des Senders oder darunter.
 3. Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein Sender mit 985us bis 2012us braucht 980us und 2020us.
-4. Tippe auf SPEICHERN und halte ARM erneut.
+4. Tippe auf SPEICHERN und halte MOTOR EIN erneut.
 
 **Mehr:** [Hilfe: Motoreinstellungen](https://subtilitas.github.io/rcbench/help/de/motor-settings.html)
 
@@ -1360,7 +1360,7 @@ Problem 70
 
 **Was du tust:**
 
-1. Schalte den Prüfstand auf SAFE und öffne SETUP > OUTPUTS.
+1. Schalte SERVO und MOTOR aus und öffne SETUP > OUTPUTS.
 2. Ordne den Pin DSHOT300 BIDIR oder DSHOT600 BIDIR zu.
 3. Die Drehzahl kommt von jedem ESC, der antwortet. Spannung, Strom und Temperatur kommen nur von Firmware mit Extended Telemetry.
 
@@ -1408,7 +1408,7 @@ Problem 73
 | `Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS. |
 | `Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.` | Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG. |
 | `Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut. |
-| `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul. |
+| `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, schalte auf LIVE ein und wieder aus.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Nur das Einschalten löst es am Modul. |
 | `Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu lehnte die Anfrage ab. |
 | `Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.` | Der IOmcu antwortet nicht. |
 | `Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.` | Der IOmcu hat keine Seite für die ESC-Programmierung. |
@@ -1463,13 +1463,13 @@ Problem 75
 
 **Mehr:** [ESC-Signalleitung: Schreiben](https://github.com/subtilitas/rcbench/wiki/EscWire-de#schreiben)
 
-### Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt
+### Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder das Einschalten wird wegen eines Pins abgelehnt
 
 Problem 76
 
-**Was du siehst:** die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.
+**Was du siehst:** die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband lehnt das Einschalten wegen eines ESC-Pins ab. Eine Zeile nennt den nächsten Schritt.
 
-**Warum:** die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.
+**Warum:** die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. SERVO und MOTOR gehen nicht an, solange ein Pin belegt ist.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
@@ -1481,13 +1481,13 @@ Problem 76
 | `ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.` | ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt. |
 | `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
 | `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
-| `Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen. |
+| `Der Ausgang nahm den Pin nicht zurück, kein Einschalten: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen. |
 | `Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.` | Ein zweiter Schritt braucht zuerst den Pin zurück. |
-| `Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK. |
-| `ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS. |
-| `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe für einen Port eines Servo Moduls. |
-| `YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS. |
-| `YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls. |
+| `Geht nicht an: ESC-Programmierung belegt einen Pin. Öffne sie, tippe ZURÜCK oder PIN ZURÜCK.` | SERVO und MOTOR gehen nicht an, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK. |
+| `ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.` | Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. Das Einschalten bleibt gesperrt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS. |
+| `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.` | Dasselbe für einen Port eines Servo Moduls. |
+| `YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS. |
+| `YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein Einschalten. Tippe dort PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls. |
 
 **Mehr:** [ESC-Signalleitung: Stops und andere Schreiber](https://github.com/subtilitas/rcbench/wiki/EscWire-de#stops-und-andere-schreiber)
 
@@ -1562,7 +1562,7 @@ Problem 79
 
 Problem 80
 
-**Was du siehst:** die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und der Prüfstand SAFE. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.
+**Was du siehst:** die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und MOTOR AUS. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.
 
 **Warum:** der Lauf zählt die Pieptöne des ESC am Phasenabgriff oder am Strom eines INA3221-Kanals und überwacht das Netzteil. Jeder Grund der Tabelle beendet den Lauf.
 
@@ -1570,13 +1570,13 @@ Problem 80
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.` | Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Wechsel auf ARMED, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche. |
+| `Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.` | Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Einschalten, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche. |
 | `Das Netzteil ging aus, von selbst oder per Abschaltung. Prüfe SUPPLY, dann starte neu.` | Der Ausgang ging aus: eine Abschaltung oder ein EIN, das das Netzteil verfallen ließ. |
 | `1000ms kein Messwert vom Netzteil. Prüfe die Kabel des PD mini, dann starte neu.` | Der Zähler der Messwerte des Netzteils bewegte sich 1000ms nicht. |
 | `Messwerte kamen zu langsam für PIEPTON MIN oder PAUSE MIN. Erhöhe sie in OPTIONEN.` | Drei späte INA3221-Fenster kamen hintereinander. |
 | `Das Netzteil ging in 3000ms nicht an. Prüfe seinen Eingang auf SUPPLY, dann starte neu.` | Der Ausgang wurde nicht innerhalb von 3000ms als ein gemeldet. |
 | `Das Netzteil bestätigte AUS nicht in 3000ms. Trenne seinen Eingang, wenn es noch an ist.` | Das Netzteil meldete seinen Ausgang nicht aus, bei gesunkenem Strom, innerhalb von 3000ms nach der Aufforderung des Laufs. Das rote Licht leuchtet. |
-| `Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu.` | Touch-Ereignisse gingen verloren, solange das ARM des Laufs noch nicht angenommen oder der Prüfstand noch nicht ARMED war. |
+| `Eine Berührung ging verloren, bevor MOTOR EIN war. Starte neu.` | Touch-Ereignisse gingen verloren, bevor MOTOR EIN war. |
 | `Ein Piepton ging auf dem Weg zum Panel verloren. Starte neu.` | Der Phasenabgriff verlor einen Piepton, oder ein Piepton erreichte den Lauf nicht. |
 | `Der Phasenabgriff hielt während des Laufs an. Prüfe ihn auf SENSORS, dann starte neu.` | Die Aufnahme des Phasenabgriffs hielt an, oder kein Statuslesen sagt, dass sie läuft. |
 | `Die erwarteten Pieptöne kamen nicht. Prüfe das Profil oder erhöhe ZEITLIMIT in OPTIONEN.` | Keine gewünschte Gruppe von Pieptönen wirkte innerhalb von ZEITLIMIT. |
@@ -1651,7 +1651,7 @@ Problem 84
 
 **Was du siehst:** das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.
 
-**Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest.
+**Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf NETZTEIL EIN wieder einschaltest.
 
 **Was du tust:** suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein.
 
@@ -1672,13 +1672,13 @@ Problem 85
 
 **Was du siehst:** eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.
 
-**Warum:** das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. AUSGANG EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.
+**Warum:** das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. NETZTEIL EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` | Ein Tippen auf AUSGANG EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel. |
+| `PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` | Ein Tippen auf NETZTEIL EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel. |
 | `Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.` | Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu. |
 | `Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.` | Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel. |
 | `Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.` | Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein. |
@@ -1707,8 +1707,8 @@ Problem 86
 | `Der Ausgang bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.` | Nach dem Halten kam ein AUS. |
 | `PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.` | Nach dem Halten von PROG 5V EIN kam ein AUS. |
 | `Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.` | Die Anschlüsse des PD mini änderten sich nach dem Halten. |
-| `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` | Beim Einschalten ging eine Berührung verloren. Der Prüfstand geht auf SAFE. |
-| `Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.` | Das Flash-Schreiben der Schlüssel eines Koppelns blockiert AUSGANG AUS und die Abschaltungen. Schließe zuerst das Koppeln ab. |
+| `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` | Beim Einschalten ging eine Berührung verloren. Der Prüfstand schaltet SERVO und MOTOR aus. |
+| `Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.` | Das Flash-Schreiben der Schlüssel eines Koppelns blockiert NETZTEIL AUS und die Abschaltungen. Schließe zuerst das Koppeln ab. |
 | `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.` | Der Servoprogrammierer belegt das Netzteil. Öffne ihn auf SERVO und tippe auf VERLASSEN. |
 | `ESC-Programmierung belegt das Netzteil. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | Die ESC-Programmierung belegt das Netzteil. |
 | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` | Ein Programmierport belegt das PROG 5V. Solange er es tut, schaltet ein Tippen auf das PROG-5V-Feld nichts. |
@@ -1719,7 +1719,7 @@ Problem 86
 
 Problem 87
 
-**Was du siehst:** das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.
+**Was du siehst:** das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus, auch SERVO und MOTOR.
 
 **Warum:** INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu.
 
@@ -1753,7 +1753,7 @@ Problem 88
 | `INA3221-Einstellungen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt. |
 | `INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.` | Ein bestückter Baustein hat alle drei Shunts auf AUS. Es wird keine Zuordnung geschrieben, bis einer wieder an ist. |
 | `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert. |
-| `IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.` | Der IOmcu ist ARMED und behält die Einstellung, die er hält. |
+| `SERVO oder MOTOR ist EIN. Sensorwerte bleiben. Schalte aus, dann ändere SENSORS erneut.` | SERVO oder MOTOR ist EIN, und der IOmcu behält die Einstellung, die er hält. |
 
 **Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
@@ -1789,7 +1789,7 @@ Problem 90
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228-Höchststrom auf SENSORS. |
+| `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Einschalten. Erhöhe INA228-Höchststrom auf SENSORS. |
 | `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last. |
 | `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
 
@@ -1836,11 +1836,11 @@ Problem 92
 
 **Mehr:** [Die Sensormodule](https://github.com/subtilitas/rcbench/wiki/Nodes-de)
 
-### `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
+### `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
 
 Problem 93
 
-**Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst.
+**Was du siehst:** Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK einschaltest.
 
 **Warum:** INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert des Leistungsmoduls.
 
@@ -1852,11 +1852,11 @@ Problem 93
 
 **Mehr:** [Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#wireless-das-leistungsmodul)
 
-### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
+### `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`
 
 Problem 94
 
-**Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
+**Was du siehst:** Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK einschaltest, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
 
 **Warum:** Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.
 
@@ -1872,14 +1872,14 @@ Problem 94
 
 Problem 95
 
-**Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`
+**Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes Einschalten wird abgelehnt mit `GEHT NICHT AN: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE SEINE VERSORGUNG`.
 
 **Warum:** Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands ausgeschaltet und wiederholt das AUS.
 
 **Was du tust:**
 
 1. Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.
-2. Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die verlorene Verbindung.
+2. Danach kann das Band `SERVO MODUL VERLOREN, AUSGANG WAR EIN: HOLE ES NÄHER. STOP, 2s HALTEN, DANN NEU EIN` zeigen. Das ist die verlorene Verbindung.
 3. Löse den STOP: Halte ihn 2s.
 4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP > WIRELESS seine Verbindung zeigt.
 
@@ -1956,7 +1956,7 @@ Problem 100
 
 | Meldung | Was geschah | Was du tust |
 |---|---|---|
-| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet | Lege eine Karte ein, dann halte ARM erneut. |
+| `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet | Lege eine Karte ein, dann schalte neu ein. |
 | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte trägt kein FAT-Volume, darum ist nichts eingebunden | Formatiere die Karte am Computer. |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden | Lege die Karte neu ein. |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen | Prüfe den Riegel, oder lösche Dateien in FILES. |
@@ -1970,7 +1970,7 @@ Problem 101
 
 **Was du siehst:** das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf aufgezeichnet wird oder wenn er endet.
 
-**Warum:** es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet auf SAFE und das Netzteil aus.
+**Warum:** es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet SERVO, MOTOR und das Netzteil aus.
 
 | Meldung | Was geschah |
 |---|---|
@@ -1993,7 +1993,7 @@ Problem 102
 
 **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst.
 
-**Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des Netzteils liegen in `BENCH/LOGS`.
+**Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR und Netzteil liegen in `BENCH/LOGS`.
 
 **Was du tust:**
 
@@ -2018,13 +2018,13 @@ Problem 103
 
 Problem 104
 
-**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`
+**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt: SERVO AUS, MOTOR AUS, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`
 
 **Warum:** Das WLAN startet nur in diesem Zustand.
 
 **Was du tust:**
 
-1. Tippe auf DISARM.
+1. Tippe auf SERVO AUS oder MOTOR AUS.
 2. Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.
 3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
 4. Starte das WLAN erneut.

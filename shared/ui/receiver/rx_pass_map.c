@@ -666,7 +666,7 @@ static void row_value(rxp_row_t *r)
         return;
     }
     if (!s_feed.armed) {
-        r->word = "SAFE";
+        r->word = TR(RXP_ROW_SAFE);
     } else if (s_feed.armed_own) {
         r->us = driven_us(r->out, r->rx);
     }

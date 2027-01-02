@@ -57,6 +57,31 @@ const char *nss_text(int id, uint8_t lang)
     return de != NULL ? de : k_text[id][0];
 }
 
+/* -------------------------------------------------------- the state pill */
+
+bool nss_all_off(const nss_model_t *m)
+{
+    return m->pill == NSS_PILL_SAFE && m->data == NSS_DATA_OK && !m->unread
+           && (m->link == NSS_LINK_LINKED || m->link == NSS_LINK_STANDALONE)
+           && m->rail == NSR_OFF && !m->rail_asked && !m->ports_on && !m->port_held
+           && m->sup_off && m->arm_idle && m->no_fault
+           && !(m->rail_mv_ok && m->rail_mv >= NSS_RAIL_OFF_MV);
+}
+
+int nss_pill_text(const nss_model_t *m)
+{
+    return m->pill == NSS_PILL_ARMED      ? NSS_T_ARMED
+           : m->pill == NSS_PILL_FAILSAFE ? NSS_T_FAILSAFE
+           : nss_all_off(m)               ? NSS_T_SAFE : NSS_T_SIGNAL_OFF;
+}
+
+gfx_rect_t nss_pill_rect(const nss_model_t *m)
+{
+    const int w = gfx_text_width(&gfx_font_6x12, nss_text(nss_pill_text(m), m->lang), 1) + 6;
+    const int more = w > NSS_PILL_W ? w - NSS_PILL_W : 0;
+    return gfx_rect_make(NSS_PILL_X - more, NSS_PILL_Y, NSS_PILL_W + more, NSS_PILL_H);
+}
+
 /* ------------------------------------------------------------ the traces */
 
 void nss_trace_init(nss_trace_t *t)
@@ -409,6 +434,11 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
         memcpy(m->who, v->who, sizeof m->who);
     }
     m->ports_on = ports_on_of(v);
+    m->port_held = (v->supply[LINK_SP_FLAGS] & LINK_SP_PORT) != 0u;
+    m->sup_off = node_srv_sup_off(v);
+    m->unread = node_srv_unread(v);
+    m->arm_idle = v->pol.arm == NODE_SRV_SAFE && !v->ask.open;
+    m->no_fault = v->status[LINK_ST_FAULTS] == 0u && v->power[LINK_PW_TRIPPED] == 0u;
     m->data = data_of(v);
     m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
                     && (rail_asked_of(v) || m->ports_on);

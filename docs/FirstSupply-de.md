@@ -47,26 +47,26 @@ RCbench ausschaltest. Danach stehen dort wieder 6,0V und 2,0A.
 
 Das Servo steckt am Servo-Port, und SUPPLY ist offen.
 
-![SUPPLY vor dem Einschalten: 1 zeigt auf die Zahl bei SPANNUNG, 2 auf die Zahl bei STROMBEGRENZUNG, 3 auf die grüne Taste AUSGANG EIN](img/de/first-supply-off.png)
+![SUPPLY vor dem Einschalten: 1 zeigt auf die Zahl bei SPANNUNG, 2 auf die Zahl bei STROMBEGRENZUNG, 3 auf die grüne Taste NETZTEIL EIN](img/de/first-supply-off.png)
 
 1. **Spannung einstellen:** Tippe bei SPANNUNG auf die Zahl, gib 5,0 ein und tippe
    auf OK. Stelle nie mehr ein, als dein Gerät verträgt.
 2. **Höchsten Strom prüfen:** Bei STROMBEGRENZUNG steht 2,00A. Das passt für ein
    Servo. Will ein Gerät mehr, lässt das Netzteil nur diesen Strom zu und senkt
    dafür die Spannung. Das schützt bei einem Kurzschluss.
-3. **Einschalten:** Halte unten die grüne Taste AUSGANG EIN 2 Sekunden. Sie wird
-   rot und heißt dann AUSGANG AUS.
-4. ![SUPPLY, eingeschaltet: 1 zeigt auf 5.0V EIN in der oberen Leiste, 2 auf die Spannung, 3 auf den Strom, 4 auf AUSGANG AUS, 5 auf STOP](img/de/first-supply-on.png)
+3. **Einschalten:** Halte unten die grüne Taste NETZTEIL EIN 2 Sekunden. Sie wird
+   rot und heißt dann NETZTEIL AUS.
+4. ![SUPPLY, eingeschaltet: 1 zeigt auf 5.0V EIN in der oberen Leiste, 2 auf die Spannung, 3 auf den Strom, 4 auf NETZTEIL AUS, 5 auf STOP](img/de/first-supply-on.png)
 
    **Ablesen:** Oben steht rot 5.0V EIN: Die Spannung liegt an. Rechts steht bei
    SPANN. die gemessene Spannung, fast genau 5V. Bei STROM steht, was das Servo
    braucht.
-5. **Ausschalten:** Tippe auf AUSGANG AUS. Dann liegt keine Spannung an, und du
+5. **Ausschalten:** Tippe auf NETZTEIL AUS. Dann liegt keine Spannung an, und du
    kannst das Servo abziehen.
 
 Das Servo bewegt sich hier nicht: SUPPLY gibt ihm nur Spannung, kein Signal. Darum
-steht oben weiter SAFE (Ruhezustand, kein Signal). Es braucht so nur wenig Strom, im
-Bild 0,12A. Wie viel normal ist, ist bei jedem Servo anders. Zum Bewegen nimmst du
+steht oben SIGNAL AUS. Es braucht so nur wenig Strom, im Bild 0,12A. Wie viel normal
+ist, ist bei jedem Servo anders. Zum Bewegen nimmst du
 [SERVO](FirstServo-de.md#beispiel-ein-servo-bewegen). Dort gilt dieselbe
 eingestellte Spannung.
 
@@ -92,9 +92,9 @@ Zum Beispiel: Wie viel Strom braucht die LED-Beleuchtung deines Modells?
    passen.
 3. Stelle bei SPANNUNG ein, was auf der Beleuchtung steht, zum Beispiel 12,0V, und
    bei STROMBEGRENZUNG 1,0A.
-4. Stecke das Kabel an und halte AUSGANG EIN 2 Sekunden. Die LEDs leuchten, und bei
+4. Stecke das Kabel an und halte NETZTEIL EIN 2 Sekunden. Die LEDs leuchten, und bei
    STROM steht ihr Verbrauch.
-5. Tippe auf AUSGANG AUS und ziehe das Kabel ab. Stelle SPANNUNG wieder auf 5,0V und
+5. Tippe auf NETZTEIL AUS und ziehe das Kabel ab. Stelle SPANNUNG wieder auf 5,0V und
    STROMBEGRENZUNG auf 2,0A, denn beides gilt auch für dein nächstes Servo.
 
 Steht bei MODUS **CC**, will das Gerät mehr Strom, als du erlaubst. Bei **CV** bekommt
@@ -123,7 +123,7 @@ Er kommt an den Eingang USB-C, mit eigenem Kabel und Sicherung. Lies vorher:
 - Oben steht ANTWORTET NICHT oder SIMULIERT:
   [Das Netzteil antwortet nicht](Problems-de.md#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)
 - Der Ausgang bleibt nach dem Halten aus:
-  [AUSGANG EIN wirkt nicht](Problems-de.md#der-ausgang-bleibt-nach-dem-2s-halten-auf-ein-aus)
+  [NETZTEIL EIN wirkt nicht](Problems-de.md#der-ausgang-bleibt-nach-dem-2s-halten-auf-ein-aus)
 - Der Ausgang geht von allein aus:
   [Das Netzteil hat ausgeschaltet](Problems-de.md#das-alarmband-meldet-dass-der-pd-mini-oder-das-netzteil-seinen-ausgang-ausgeschaltet-hat)
 

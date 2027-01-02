@@ -21,13 +21,13 @@ steps = [
 more = "[A stopped pin is driven low](DShot.md#a-stopped-pin-is-driven-low)"
 
 [problem.de]
-title = "Der ESC piept, während der Prüfstand auf SAFE steht"
-see = "Der ESC wiederholt seine Töne bis ARM."
+title = "Der ESC piept, solange MOTOR AUS ist"
+see = "Der ESC wiederholt seine Töne, bis du MOTOR EIN hältst."
 why = """\
-  Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das \
+  Der Prüfstand sendet bei MOTOR AUS kein Signal, und der ESC meldet das \
   fehlende Signal. Das ist kein Fehler."""
 steps = [
-  "Halte ARM 2s. Der Prüfstand sendet dann das Signal.",
+  "Halte MOTOR EIN 2s. Der Prüfstand sendet dann das Signal.",
   """\
     Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei \
     AM32 die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke \
@@ -63,9 +63,9 @@ more = """\
   settings](https://subtilitas.github.io/rcbench/help/motor-settings.html)"""
 
 [problem.de]
-title = "Der ESC piept nach ARM, und der Motor läuft nicht an"
+title = "Der ESC piept nach MOTOR EIN, und der Motor läuft nicht an"
 see = """\
-  Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 \
+  MOTOR ist EIN, der Ausgang steht auf MOTOR PWM, und der ESC nimmt das Gas 0 \
   nicht an."""
 why = """\
   Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter den \
@@ -77,7 +77,7 @@ steps = [
   """\
     Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein \
     Sender mit 985us bis 2012us braucht 980us und 2020us.""",
-  "Tippe auf SPEICHERN und halte ARM erneut.",
+  "Tippe auf SPEICHERN und halte MOTOR EIN erneut.",
 ]
 more = """\
   [Hilfe: \
@@ -111,7 +111,7 @@ why = """\
   Der Pin ist DSHOT300 oder DSHOT600 zugeordnet. Diese Protokolle haben \
   keinen Rückweg."""
 steps = [
-  "Schalte den Prüfstand auf SAFE und öffne SETUP > OUTPUTS.",
+  "Schalte SERVO und MOTOR aus und öffne SETUP > OUTPUTS.",
   "Ordne den Pin DSHOT300 BIDIR oder DSHOT600 BIDIR zu.",
   """\
     Die Drehzahl kommt von jedem ESC, der antwortet. Spannung, Strom und \

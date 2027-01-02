@@ -131,11 +131,12 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 ## Sicherheit
 
 Dieser Prüfstand steuert Motoren und Servos an. Bleibe außerhalb der
-Propellerebene, solange der Prüfstand ARMED ist.
+Propellerebene, solange SERVO oder MOTOR EIN ist.
 
-Halte ARM zwei Sekunden lang, um auf ARMED zu schalten. Der Befehl wird
-nach Ablauf der Haltezeit gesendet. DISARM und STOP wirken bei einem
-einzelnen Druck sofort beim Aufsetzen des Fingers, nicht erst beim Abheben.
+Halte SERVO EIN oder MOTOR EIN zwei Sekunden lang, um einzuschalten. Der Befehl
+wird nach Ablauf der Haltezeit gesendet. SERVO AUS, MOTOR AUS und STOP wirken
+bei einem einzelnen Druck sofort beim Aufsetzen des Fingers, nicht erst beim
+Abheben.
 
 Drei Stoppmechanismen sind vorgesehen: ein Heartbeat, dessen Ausbleiben die
 Ausgänge abschaltet, der Verbindungs-Watchdog des IOmcu und ein STOP-Befehl
@@ -163,8 +164,8 @@ warranty of any kind“ der MIT-Lizenz gilt.
 | RECEIVER | bis zu sechzehn Empfängerkanäle mit Verlauf, die Digitalkanäle, LIVE / FRAME LOST / FAILSAFE / KEIN SIGNAL; Servo-PWM-Ausgänge, die dem Empfänger folgen (PASS-THROUGH) | S.BUS, SUMD, CRSF, EX Bus und PPM an einem Programmierport empfangen und dekodiert; S.BUS, SUMD und PPM von Empfängern an einem Prüfstand gelesen ([Empfängerbusse](docs/Receivers-de.md)) |
 | MOTOR & ESC > PROGRAMMIEREN | [ESC-Programmierprofile](docs/EscProfiles-de.md) für Gasknüppel-Menüs: 74 Familien, 462 Modelle; [die ESC-Signalleitung](docs/EscWire-de.md): AM32, Bluejay, BLHeli_S und ESCape32, aus einer Verhaltensspezifikation geschrieben, ohne Zugriff auf die Firmware-Quellen; [YGE-ESCs](docs/YgeProgramming-de.md) über das Telemetriekabel. SimonK wird nicht unterstützt | Funktion umgesetzt. Profile sind eingebaut und werden aus `/BENCH/ESC/CONF/` auf der Karte gelesen. Die [Stick-Programmierung](docs/StickProgramming-de.md) führt 26 davon unter ESC STICK an einem ESC aus, den der PD mini versorgt. Sie fordert bei Bedarf zum Betätigen des Jumpers oder Tasters eines Kontronik-ESC auf. Ein ESC, ein Flycolor FlyDragon Lite 40A, hat sein Menü an einem Prüfstand durchlaufen. Die Parametertabellen enthalten Daten; sie implementieren kein Leitungsprotokoll und erscheinen nicht als Zeilen in einer Liste unter PROGRAMMIEREN |
 | BALANCE | Blattzahl, Korrekturmasse und -winkel, Anleitungen zur Sensorplatzierung | Bildschirm gebaut; die Messwerte kommen vom kabellosen [Auswuchtmodul](docs/Nodes-de.md#das-auswuchtmodul), und ohne verbundenes Modul zeigt die Seite feste Werte mit der Marke SIMULIERT |
-| LOGS | CSV-Dateien auf der Karte durchsehen, importieren und als Grafik anzeigen; Läufe werden in ARMED oder bei eingeschaltetem Netzteilausgang unter `BENCH/LOGS` aufgezeichnet, Tests unter `USER/LOGS` (vorgegebene Ordner); beide Arten lassen sich unter SETUP > SD CARD ein- und ausschalten sowie konfigurieren | gebaut |
-| FILES | SD-Karte (Secure Digital) in zwei Bereichen: Dateien kopieren, verschieben, umbenennen und löschen, Ordner und leere Textdateien anlegen, Dateiinformationen anzeigen; Schreibzugriffe nur bei SAFE und ohne geöffnete Aufzeichnungsdatei; die eigenen Ordner des Prüfstands und die vom Logger geschriebenen Dateien sind geschützt | Bildschirm gebaut und auf dem Host getestet; öffnet aus Logs und aus Setup |
+| LOGS | CSV-Dateien auf der Karte durchsehen, importieren und als Grafik anzeigen; Läufe werden bei SERVO oder MOTOR EIN oder bei eingeschaltetem Netzteilausgang unter `BENCH/LOGS` aufgezeichnet, Tests unter `USER/LOGS` (vorgegebene Ordner); beide Arten lassen sich unter SETUP > SD CARD ein- und ausschalten sowie konfigurieren | gebaut |
+| FILES | SD-Karte (Secure Digital) in zwei Bereichen: Dateien kopieren, verschieben, umbenennen und löschen, Ordner und leere Textdateien anlegen, Dateiinformationen anzeigen; Schreibzugriffe nur bei SERVO und MOTOR AUS und ohne geöffnete Aufzeichnungsdatei; die eigenen Ordner des Prüfstands und die vom Logger geschriebenen Dateien sind geschützt | Bildschirm gebaut und auf dem Host getestet; öffnet aus Logs und aus Setup |
 | WI-FI | Funkmodul des Panels, nur bei geöffneter Seite und für Update-Prüfungen eingeschaltet: eigener WLAN-Hotspot (WPA2 (Wi-Fi Protected Access 2), 2,4GHz Kanal 6, 1 Client) oder gespeichertes Heimnetz (WPA2 oder WPA3 personal); die Browserseite lädt einzelne Dateien oder die gesamte Karte als ZIP-Datei herunter und lädt eine Panel-Firmware hoch; zur Installation die Taste am Panel 2s halten | gebaut und auf dem Host getestet; ein Download von 16MiB lief in einem Heimnetz mit 688-757kB/s; Reichweite nicht gemessen |
 | UPDATES | führt in sechs Schritten durch Panel, IOmcu, C6-Funk, Dial, Leistungsmodul und Auswuchtmodul, mit einem 2s-Halten auf der Karte des laufenden Schritts; sucht auf GitHub das neueste Panel-Release (STABLE oder TESTING), erinnert einmal je Start, lädt es über HTTPS herunter und installiert es; sendet das IOmcu-Image, das das Panel enthält, und die Images des C6 und der Geräte aus dem Release, das es ausführt, bei Bedarf in den PSRAM geladen und gegen die SHA256SUMS des Release geprüft oder aus `BENCH/UPDATES` der SD-Karte gelesen | gebaut und auf dem Host getestet; die Dauer einer Prüfung und eines Downloads in einem echten Netz ist nicht gemessen |
 | OUTPUTS | zeigt die den IOmcu-Pins zugeordneten Protokolle und die jeweils angesteuerten Pins; die maßstäbliche Platinenzeichnung unter OUTPUTS zeigt, wo die Leitungen anzuschließen sind | gebaut und auf dem Host getestet |

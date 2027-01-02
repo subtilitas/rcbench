@@ -13,20 +13,20 @@ Stoppmechanismen, die Heartbeat-Leitung und die eigene Sperre des IOmcu. Der Cod
 und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
 `test_stop_latch_confirm` und `test_stop_hold`.
 
-- **Berührung.** Ein Druck auf STOP auf einer beliebigen Seite schaltet den
-  Prüfstand auf SAFE. Er schaltet alle Ausgänge, den Ausgang des PD mini
+- **Berührung.** Ein Druck auf STOP auf einer beliebigen Seite schaltet SERVO
+  und MOTOR aus. Er schaltet alle Ausgänge, den Ausgang des PD mini
   und die 5V der Programmierports aus und hält den Heartbeat an, wie unter
   [Sicherheit](Safety-de.md#stoppmechanismen) beschrieben. STOP bleibt
   gesetzt, wenn der Finger abhebt, die Seite wechselt oder die
   Verbindung wiederhergestellt wird.
 - **Gesetzt.** STOP bleibt rot in einem hellen Rahmen von 3px (dunkel im
   hellen Thema) und zeigt
-  `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Das Feld für den ARM-Zustand im Band zeigt STOP
-  statt SAFE oder ARMED. ARM, AUSGANG EIN, PROG 5V EIN, der Start eines Tests oder Endlagenlaufs werden
+  `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Der Zustandschip im Band zeigt STOP
+  statt SICHER, SIGNAL AUS, SERVO EIN oder MOTOR EIN. SERVO EIN, MOTOR EIN, NETZTEIL EIN, PROG 5V EIN, der Start eines Tests oder Endlagenlaufs werden
   mit der Meldung `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Die
   Meldung verschwindet im Frame nach dem abgeschlossenen Lösen aus dem Band. Die
   Programmierungen für KST, Hitec und die ESC-Leitung lehnen VERBINDEN mit
-  ihrer Stopp-Zeile ab. Ein ARM löst diesen Stopp nicht.
+  ihrer Stopp-Zeile ab. SERVO EIN und MOTOR EIN lösen diesen Stopp nicht.
 - **Halten zum Lösen.** Ein Druck auf ein gesetztes STOP ist ebenfalls
   ein STOP und beginnt das Halten zum Lösen: die Füllung geht in 2s von Rot
   zur Farbe des Rahmens über. Die 2s zählen ab dem zweiten Frame nach dem
@@ -68,9 +68,9 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   LATCHED. Wird STOP während einer Leseanforderung der Zustandsmaschine
   gedrückt, wird der Stopp vor dem Leseergebnis berücksichtigt. "Alles aus" wird in ASKING alle 50ms gelesen: STATUS nicht
   ARMED, der SUPPLY-Ausgang aus, wo der IOmcu diese Seite bedient, der
-  PROG_SUPPLY-Ausgang aus, wo er diese bedient, und die eigene Bank SAFE
-  ohne eingeschaltete Versorgung oder 5V. Der Prüfstand bleibt nach dem
-  Lösen SAFE: ARM, AUSGANG EIN und PROG 5V EIN brauchen jeweils ihr eigenes
+  PROG_SUPPLY-Ausgang aus, wo er diese bedient, und die eigene Bank ohne
+  Pulse und ohne eingeschaltete Versorgung oder 5V. Nach dem Lösen bleibt alles
+  aus: SERVO EIN, MOTOR EIN, NETZTEIL EIN und PROG 5V EIN brauchen jeweils ihr eigenes
   Halten. Ein Programmierport mit aktiver Sitzung bleibt auch nach dem Lösen
   belegt. LÖSEN oder VERLASSEN auf seiner Seite setzt den Ablauf fort.
 - **Keine Bestätigung.** STOP bleibt gesetzt, der Heartbeat bleibt
@@ -79,7 +79,7 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   eigene Ausgangsbank und sein eigenes Modell. Es sendet kein CLEAR. Ein
   angeschlossener IOmcu, der nicht antwortet, ist wegen der ausbleibenden
   Verbindung in den Failsafe gewechselt. Er braucht ein CLEAR, wie nach
-  jedem Verbindungs-Failsafe: das von ARM, das vor dem ON einer Versorgung oder
+  jedem Verbindungs-Failsafe: das vom Einschalten von SERVO oder MOTOR, das vor dem ON einer Versorgung oder
   ein erneutes Lösen von STOP bei stehendem Link.
 - **FEHLER 10.** Solange STOP gesetzt ist, solange sein Lösen läuft,
   und 1000ms danach (`STOP_LATCH_GRACE_MS`), lässt das Band
@@ -91,10 +91,10 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   ([STOP-Taster am Prüfstand](Safety-de.md#stop-taster-am-prüfstand)).
   Die Frist lässt HWSTOP genauso weg: Beides ist dasselbe Bit.
 - **Neustart.** Ein gesetzter STOP wird nicht gespeichert. Nach einem Neustart
-  ist STOP gelöst und das Panel SAFE; alle Ausgänge sind ausgeschaltet.
-- Ein Stopp, den der Prüfstand selbst auslöst, ein bei ARMED verlorener
-  Link, ein vom IOmcu abgelehntes Schreiben bei ARMED oder der Watchdog der
-  Render-Schleife, ist nicht diese Sperre: Das Band behält SAFE und jedes
+  ist STOP gelöst, SERVO und MOTOR sind AUS; alle Ausgänge sind ausgeschaltet.
+- Ein Stopp, den der Prüfstand selbst auslöst, ein bei SERVO EIN oder
+  MOTOR EIN verlorener Link, ein dabei vom IOmcu abgelehntes Schreiben oder der Watchdog der
+  Render-Schleife, ist nicht diese Sperre: Das Band zeigt SIGNAL AUS oder SICHER und jedes
   FEHLER-Bit, auch FEHLER 10, denn die Ursache kann der Not-Aus oder eine
-  offene Leitung sein, und das nächste Schalten auf ARMED löst ihn. Ein
+  offene Leitung sein, und das nächste Einschalten von SERVO oder MOTOR löst ihn. Ein
   Druck auf STOP darüber setzt STOP wie oben.

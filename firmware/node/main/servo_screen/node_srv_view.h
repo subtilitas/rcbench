@@ -201,7 +201,7 @@ typedef enum {
 
 /** @brief The state pill. */
 typedef enum {
-    NSS_PILL_SAFE = 0, /**< SAFE */
+    NSS_PILL_SAFE = 0, /**< SAFE; its word is nss_pill_text()'s */
     NSS_PILL_ARMED,    /**< ARMED, in red: an output drives */
     NSS_PILL_FAILSAFE, /**< FAILSAFE: the IOmcu acted on its own */
 } nss_pill_t;
@@ -298,6 +298,13 @@ typedef struct {
     uint8_t    run_out;    /**< nss_run_out_t: what the RUN page says is on */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
+    bool       port_held;  /**< SUPPLY's LINK_SP_PORT: a programming session holds a port,
+                                from its start to its end, rail on or off */
+    bool       sup_off;    /**< node_srv_sup_off(): SUPPLY reads the PD mini's output as off,
+                                or no PD mini is enabled */
+    bool       unread;     /**< node_srv_unread(): STATUS or POWER is not read */
+    bool       arm_idle;   /**< the policy's switch is SAFE and no card waits: no ARM under way */
+    bool       no_fault;   /**< STATUS FAULTS and POWER TRIPPED read 0 */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL
                                 ON is under way, whatever the other pages hold: the splash
                                 ends (node_srv_spl.h) */
@@ -553,6 +560,44 @@ typedef enum {
  * @return The word; "" for an id out of range.
  */
 const char *nss_text(int id, uint8_t lang);
+
+/** @brief Below this a measured rail is no supply, mV: the panel's
+ *         BAND_SUPPLY_NODE_OFF_MV. */
+#define NSS_RAIL_OFF_MV 500u
+
+/**
+ * @brief Whether everything on the node is off as read.
+ *
+ * SAFE, the IOmcu's pages read, no STOP and no lost panel latched, the rail
+ * off with no RAIL ON under way, no port on, none held by a programming
+ * session and the PD mini's output off, whoever switched it on; no ARM under
+ * way, no fault, no trip, and the rail below NSS_RAIL_OFF_MV.  The pill's
+ * word alone follows it: no hold, no STOP and no output reads it.
+ *
+ * PORT_ON reads 0 on board 3 too once the rail is off, with the port
+ * switches and without them (power_port_on() of power_page.h): a port that
+ * idles on a rail that is off does not count as on.  While a write to a
+ * servo's memory holds the port on after an OFF, 10000ms at most, it does.
+ * @param m The model.
+ * @return true while all of it is off; what is not read is not off.
+ */
+bool nss_all_off(const nss_model_t *m);
+
+/**
+ * @brief The state pill's word: SAFE in English for a node that is not
+ *        ARMED; in German SICHER while nss_all_off(), else SIGNAL AUS.
+ * @param m The model.
+ * @return nss_text_t.
+ */
+int nss_pill_text(const nss_model_t *m);
+
+/**
+ * @brief The state pill: NSS_PILL_W wide, and for a word of more than 9 cells
+ *        as much wider to the left as 3px beside the word need.
+ * @param m The model.
+ * @return Its place on the screen.
+ */
+gfx_rect_t nss_pill_rect(const nss_model_t *m);
 
 /**
  * @brief The suffix of an IOmcu firmware version: "" for a final release,

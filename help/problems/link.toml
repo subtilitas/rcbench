@@ -336,7 +336,7 @@ see = """\
   Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` \
   WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der \
   Controller sendet nicht mehr.` oder `Der Controller wartet vor dem \
-  Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm \
+  Neuverbinden auf Busruhe. Warte 3s.` Bei SERVO oder MOTOR EIN bleibt der Bildschirm \
   geschlossen; das Alarmband meldet dann die verlorene Verbindung."""
 why = """\
   zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des \
@@ -466,11 +466,11 @@ steps = [
 more = "[The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)"
 
 [problem.de]
-title = "`ARM abgelehnt: IOmcu ohne Heartbeat.`"
+title = "`Geht nicht an: IOmcu ohne Heartbeat.`"
 see = """\
   Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER \
-  10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM \
-  abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 \
+  10).` Mit der Einstellung für einen STOP-Taster lautet sie `Geht \
+  nicht an: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 \
   zu GPIO 3.`"""
 why = """\
   Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist \
@@ -480,7 +480,7 @@ steps = [
   """\
     Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des \
     IOmcu. Auf dem rbmod-Carrier liegt GPIO 3 an J3.""",
-  "Halte ARM erneut.",
+  "Halte SERVO EIN oder MOTOR EIN erneut.",
 ]
 more = "[Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)"
 
@@ -521,13 +521,13 @@ see = """\
 why = """\
   Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. \
   Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von \
-  EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und \
+  EIN löscht ihn, aber nur bei SERVO und MOTOR AUS, mit FEHLER 01 als einzigem Fehler und \
   ohne gehaltenen Programmierport."""
 steps = [
   """\
-    Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.""",
+    Drücke STOP. Alles bleibt aus, und kein Ausgang schaltet ein.""",
   "Halte STOP 2s. Das Lösen löscht den Failsafe.",
-  "Halte EIN erneut 2s. Ein Neustart ist nicht nötig.",
+  "Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s. Ein Neustart ist nicht nötig.",
 ]
 more = "[Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)"
 
@@ -574,7 +574,7 @@ steps = [
   """\
     Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des \
     IOmcu.""",
-  "Halte EIN erneut 2s.",
+  "Halte NETZTEIL EIN oder PROG 5V EIN erneut 2s.",
 ]
 more = "[Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)"
 
@@ -607,7 +607,7 @@ more = "[Protocol](Link.md#protocol)"
 
 [problem.de]
 title = """\
-  `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. \
+  `Firmware von Panel und IOmcu passt nicht: Einschalten gesperrt. \
   Aktualisiere über UPDATES.`"""
 see = """\
   diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als \
@@ -654,19 +654,20 @@ more = "[IOmcu loop watchdog](Safety.md#iomcu-loop-watchdog)"
 
 [problem.de]
 title = """\
-  `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES \
+  `DER IOMCU HING UND STARTETE NEU: PULSE AUS. SCHALTE NEU EIN; KOMMT ES \
   WIEDER, MELDE ES`"""
 see = "diese Zeile im Alarmband, mit `FEHLER 80` im Band."
 why = """\
   der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine \
-  Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand \
-  ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu \
-  schreibt `reset LOOP_WATCHDOG`."""
-do = "Halte ARM, um weiterzumachen."
+  Hauptschleife 500ms stillstand. SERVO und MOTOR bekommen keine Pulse \
+  mehr, der Ausgang des Netzteils geht erst danach aus. Die Konsole des \
+  IOmcu schreibt `reset LOOP_WATCHDOG`."""
+do = "Schalte neu ein, um weiterzumachen."
 steps = [
   """\
-    Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE \
-    LÖSEN von ARM + START oder mit dem Lösen von STOP.""",
+    Halte SERVO EIN oder MOTOR EIN 2s. Der Fehler geht mit dem nächsten \
+    Einschalten, mit dem FAILSAFE LÖSEN von SERVO EIN + START oder mit dem \
+    Lösen von STOP.""",
   "Kommt es wieder, melde es mit der Version des IOmcu.",
 ]
 more = """\

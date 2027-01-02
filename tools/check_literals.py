@@ -8,6 +8,9 @@ node_text.def beside it, but for those of ENGLISH, which are the same in
 German.  A word of ENGLISH that no file draws fails, so an exception does
 not outlive its text.
 
+The bench's states and the words that switch it (STATE_WORDS) fail as a
+literal in every C file that draws (STATE_FILES): their German differs.
+
 A text in English and German outside the tables fails in every C file of
 firmware/ and shared/: a private array of pairs, or `de ? "..." : "..."`
 (tools/textdb.py finds them).
@@ -57,7 +60,7 @@ LITERAL_FILES = (
 #: The words those files draw without the table: the same in German.
 ENGLISH = {
     "the bench's states, controls and sources":
-        ("SAFE", "ARMED", "STOP", "DISARM", "BENCH", "PASS", "PASS-THROUGH"),
+        ("STOP", "BENCH", "PASS", "PASS-THROUGH"),
     "a screen's title": ("SERVO NODE",),
     "protocols, makers and boards":
         ("KST", "HITEC", "HITEC D", "YGE", "ESC WIRE", "SERVO PWM",
@@ -93,6 +96,19 @@ ONLY_IN = {"OFF": ("shared/ui/servo_node/srvn_model.c",
                "QWERTYUIOPASDFGHJKLZXCVBNM", "PT", "BN", "PG", "GP", "FW",
                "RPN")}}
 
+#: The files that draw: the panel's screens, the Dial's, the nodes'.
+STATE_FILES = (
+    ":(glob)shared/ui/**/*.c", ":(glob)shared/ui/**/*.h",
+    ":(glob)shared/dial/**/*.c", ":(glob)shared/dial/**/*.h",
+    ":(glob)firmware/node/main/screen/*.c",
+    ":(glob)firmware/node/main/servo_screen/*.c",
+)
+#: Generated from the licences of other projects, which name ARM Ltd.
+NOT_STATES = ("shared/ui/setup/about_gen.c",)
+#: The words whose German is another: SAFE is SICHER or SIGNAL AUS.
+STATE_WORDS = re.compile(r"(?<![A-Za-z])(?:SAFE|ARM|DISARM|ARMED|ARMING)"
+                         r"(?![A-Za-z])")
+
 #: A comment, or a string literal.
 C_TOKEN = re.compile(r'/\*.*?\*/|//[^\n]*|"((?:[^"\\\n]|\\.)*)"', re.S)
 #: A line whose literals no screen draws.
@@ -113,6 +129,29 @@ def drawn_files(patterns: tuple[str, ...], root: pathlib.Path) -> list[str]:
         The paths relative to root, sorted.
     """
     return [p for p in tracked(*patterns, root=root) if (root / p).is_file()]
+
+
+def find_states(text: str) -> list[tuple[int, str]]:
+    """Finds the state words a C file draws without the table.
+
+    Args:
+        text: The file's text.
+
+    Returns:
+        (line number, literal) a hit; a literal with a word in small
+        letters is a log line or an assertion and is skipped.
+    """
+    lines = text.split("\n")
+    hits = []
+    for m in C_TOKEN.finditer(text):
+        if m[1] is None:
+            continue
+        bare = CONVERSION.sub(" ", m[1])
+        row = text.count("\n", 0, m.start())
+        if (STATE_WORDS.search(bare) and not re.search(r"[a-z]{3}", bare)
+                and not NOT_DRAWN.search(lines[row])):
+            hits.append((row + 1, m[1]))
+    return hits
 
 
 def find_literals(path: str, text: str) -> list[tuple[int, str]]:
@@ -164,6 +203,12 @@ def check(root: pathlib.Path = ROOT) -> list[str]:
                  "its words are not read: correct the pattern"
                  for pattern in LITERAL_FILES
                  if not drawn_files((pattern,), root)]
+    problems += [f"{path}:{row}: {lit!r} is drawn without the table, its "
+                 "German is another word"
+                 for path in drawn_files(STATE_FILES, root)
+                 if path not in NOT_STATES
+                 for row, lit in find_states(
+                     (root / path).read_text(encoding="utf-8"))]
     for path in drawn_files(LITERAL_FILES, root):
         text = (root / path).read_text(encoding="utf-8")
         drawn += " ".join(m[1] for m in C_TOKEN.finditer(text) if m[1])
