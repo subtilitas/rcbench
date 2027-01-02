@@ -257,7 +257,7 @@ log_take_t log_take(log_series_set_t *set, const log_take_io_t *io,
  *        test_dir, and the servo node's RSRVnnn.CSV in @p srv_dir.
  *
  * A number of 0 is no file open.  In a servo's folder (servo_name.h) a
- * mark is servo_run_mark(): 1,000 to 4,999, so that folder's run 000 is
+ * mark is servo_run_mark(): 1,000 to 5,999, so that folder's run 000 is
  * marked too.
  */
 typedef struct {

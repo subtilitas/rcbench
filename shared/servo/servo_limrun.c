@@ -137,11 +137,11 @@ static bool searching(const servo_limrun_t *r)
 /**
  * @brief True while the run drives the servo: a search, the return to PULSE
  *        CENTER after the last one, the first move with its ask, the center
- *        run, FINE CENTER's hold.
+ *        run, FINE CENTER's hold, LOAD RUN's sweep.
  *
  * @param r Run state.
- * @return true in the SEARCH, PROBE, CHECK, RETURN, FIRST, ASK_MOVE, CENTER
- *         and HOLD phases.
+ * @return true in the SEARCH, PROBE, CHECK, RETURN, FIRST, ASK_MOVE, CENTER,
+ *         HOLD and SWEEP phases.
  */
 static bool driving(const servo_limrun_t *r)
 {
@@ -149,7 +149,8 @@ static bool driving(const servo_limrun_t *r)
         || r->phase == SERVO_LIMRUN_PH_FIRST
         || r->phase == SERVO_LIMRUN_PH_ASK_MOVE
         || r->phase == SERVO_LIMRUN_PH_CENTER
-        || r->phase == SERVO_LIMRUN_PH_HOLD;
+        || r->phase == SERVO_LIMRUN_PH_HOLD
+        || r->phase == SERVO_LIMRUN_PH_SWEEP;
 }
 
 /**
@@ -237,8 +238,11 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     if (r->cfg.fine) {
         limrun_fine_over(r);
     }
-    if (r->cfg.center_only || r->cfg.fine) {
-        /* CENTER and FINE CENTER leave nothing on, however they end. */
+    if (r->cfg.center_only || r->cfg.fine
+        || (r->cfg.load != 0u && !in_session)) {
+        /* CENTER, FINE CENTER and LOAD RUN leave nothing on, however they
+         * end.  A LOAD RUN that FAILs in its read session is SAFE already,
+         * and its LEAVE comes before the supply's OFF, as every FAIL's. */
         r->pend.off    = true;
         r->pend.disarm = true;
     }
@@ -254,7 +258,7 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
  * @param v      The verdict: FOUND, FREE or PASS.
  * @param now_ms Time, ms.
  */
-static void finish_well(servo_limrun_t *r, servo_limrun_verdict_t v,
+void limrun_finish_well(servo_limrun_t *r, servo_limrun_verdict_t v,
                         uint32_t now_ms)
 {
     r->end_verdict = v;
@@ -667,13 +671,19 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
         if (r->unread && r->seen_ma < SERVO_CENTER_SEEN_MA) {
             /* Nobody answered and nothing drew: no servo, not a free one. */
             limrun_fail(r, SERVO_LIMRUN_WHY_NOT_SEEN, now_ms);
+        } else if (r->cfg.load != 0u) {
+            limrun_load_begin(r, now_ms);
         } else {
-            finish_well(r, SERVO_LIMRUN_FREE, now_ms);
+            limrun_finish_well(r, SERVO_LIMRUN_FREE, now_ms);
         }
         return;
     }
+    if (r->cfg.load != 0u) {
+        limrun_load_begin(r, now_ms);
+        return;
+    }
     if (!r->cfg.program) {
-        finish_well(r, SERVO_LIMRUN_FOUND, now_ms);
+        limrun_finish_well(r, SERVO_LIMRUN_FOUND, now_ms);
         return;
     }
     for (uint8_t s = 0; s < 2u; ++s) {
@@ -723,7 +733,7 @@ static void after_check(servo_limrun_t *r, uint32_t now_ms)
         if (left[0] || left[1]) {
             limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
         } else {
-            finish_well(r, SERVO_LIMRUN_PASS, now_ms);
+            limrun_finish_well(r, SERVO_LIMRUN_PASS, now_ms);
         }
         return;
     }
@@ -802,13 +812,29 @@ static bool more_ok(const servo_ask_cfg_t *c)
     return true;
 }
 
+/**
+ * @brief The run's first move of its own: the sweep of a LOAD RUN without the
+ *        load, else the first search.
+ *
+ * @param r      Run state, its span known, the bench ARMED.
+ * @param now_ms Time, ms.
+ */
+static void begin_moves(servo_limrun_t *r, uint32_t now_ms)
+{
+    if (r->cfg.load == (uint8_t)SERVO_LOAD_FREE) {
+        limrun_load_begin(r, now_ms);
+    } else {
+        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+    }
+}
+
 void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms)
 {
     if (r->cfg.read) {
         /* The servo read first: its pulses are the search's ends. */
         go_safe(r, now_ms);
     } else {
-        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+        begin_moves(r, now_ms);
     }
 }
 
@@ -823,7 +849,7 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
             && (cfg->read || cfg->ask.move))
         || (cfg->fine && (cfg->center_only
                           || cfg->fine_sign == SERVO_FINE_SIGN_NONE))
-        || !more_ok(&cfg->ask) || (cfg->set_pulses && cfg->ask.more_n > 0u)) {
+        || !limrun_load_ok(cfg) || !more_ok(&cfg->ask) || (cfg->set_pulses && cfg->ask.more_n > 0u)) {
         return false;
     }
     memset(r, 0, sizeof(*r));
@@ -987,6 +1013,10 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         center_window(r, mag(w->mean_ma), at);
         return;
     }
+    if (r->phase == SERVO_LIMRUN_PH_SWEEP) {
+        limrun_load_window(r, w);
+        return;
+    }
     /* The free current is not to see the servo travel: no window of the
      * ramp to the center goes into the search. */
     if (!searching(r) || r->lf.state != SERVO_LIMIT_RUNNING
@@ -1015,133 +1045,6 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     }
     if (r->lf.state != SERVO_LIMIT_RUNNING) {
         search_done(r, before, at);
-    }
-}
-
-/**
- * @brief End the run on a supply that is lost, tripped or off.
- * @param r      Run state.
- * @param s      The reading.
- * @param now_ms Time, ms.
- * @return whether it ended
- */
-static bool supply_gone(servo_limrun_t *r, const servo_test_reading_t *s,
-                        uint32_t now_ms)
-{
-    if (!s->online) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_LOST, now_ms);
-    } else if (r->sup_out && s->trip != 0u) {
-        servo_limrun_abort(r, SERVO_TEST_AB_TRIPPED, now_ms);
-    } else if (r->sup_out && !s->output) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
-    }
-    return !servo_limrun_running(r);
-}
-
-void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
-                         uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || s == NULL) {
-        return;
-    }
-    if (r->phase == SERVO_LIMRUN_PH_ASK_SERVO) {
-        /* The session is idle and switches nothing: a supply lost, tripped
-         * or off since is an error.  A reading from before the ask may be
-         * of the session's own off and on. */
-        if (r->sup_watch && r->sup_online
-            && (int32_t)(s->taken_ms - r->phase_ms) > 0) {
-            (void)supply_gone(r, s, now_ms);
-        }
-        return;
-    }
-    if (limrun_ask_supply(r, s, now_ms)) {
-        return;
-    }
-    if (servo_limrun_programming(r)) {
-        /* The programmer's session, CONNECT to LEAVE: the supply is its
-         * (servo_limrun.h).  Before and after it, in SAFE and on the way
-         * back to ARMED, the supply is the run's again. */
-        return;
-    }
-    if (!r->sup_watch) {
-        /* The supply is watched from its first reading on: answering or
-         * not, its set points, and its output on or off.  An output off
-         * stays off: a rail fed from elsewhere gets no second supply
-         * switched on beside it. */
-        r->sup_watch  = true;
-        r->sup_online = s->online;
-        r->sup_out    = s->online && s->output;
-        r->sup_v      = s->set_v;
-        r->sup_i      = s->set_i;
-        return;
-    }
-    if (!r->sup_online) {
-        if (s->online) {
-            /* A supply that did not answer at the start answers now, its
-             * output on or off: a later CONNECT would hand it the rail
-             * beside the feed the run started on. */
-            limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
-        }
-        return;
-    }
-    if (supply_gone(r, s, now_ms)) {
-        return;
-    }
-    if (s->output != r->sup_out
-               || s->set_v > r->sup_v + 0.005f || s->set_v < r->sup_v - 0.005f
-               || s->set_i > r->sup_i + 0.0005f
-               || s->set_i < r->sup_i - 0.0005f) {
-        /* Switched on from off, or its set points moved. */
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
-    }
-}
-
-void servo_limrun_supply_refused(servo_limrun_t *r, bool output_on,
-                                 uint32_t now_ms)
-{
-    if (!servo_limrun_running(r)) {
-        return;
-    }
-    if (r->sup_online && !output_on) {
-        /* The supply the run started with, its output gone off: as a
-         * reading outside a session reports it. */
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
-    } else {
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
-    }
-}
-
-/**
- * @brief The reason a gap of the run's angle source ends it with, named
- *        after the source.
- * @param r     The run.
- * @param twice The gap began less than SERVO_GAP_EVERY_MS after the one
- *              before.
- * @return The reason (servo_test_source_abort()).
- */
-static servo_test_abort_t src_abort(const servo_limrun_t *r, bool twice)
-{
-    return servo_test_source_abort(r->cfg.enc_imu, r->cfg.enc_node, twice);
-}
-
-void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e)
-{
-    if (!servo_limrun_running(r) || e == NULL || !r->cfg.enc_on
-        || r->phase == SERVO_LIMRUN_PH_ASK_END) {
-        return;                     /* nothing is measured at an ask */
-    }
-    /* On the way back nothing is measured any more: the gap is counted and
-     * ends nothing. */
-    const bool returning = r->phase == SERVO_LIMRUN_PH_RETURN;
-    if (!e->valid && !e->no_magnet) {
-        if (servo_gap_lost(&r->enc_gap, e->taken_ms) == SERVO_GAP_TOO_SOON
-            && !returning) {
-            servo_limrun_abort(r, src_abort(r, true), e->taken_ms);
-        }
-    } else if (servo_gap_back(&r->enc_gap, e->taken_ms)
-                   == SERVO_GAP_TOO_LONG
-               && !returning) {
-        servo_limrun_abort(r, src_abort(r, false), e->taken_ms);
     }
 }
 
@@ -1257,7 +1160,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                    && servo_gap_check(&r->enc_gap, now_ms)
                           == SERVO_GAP_TOO_LONG) {
             /* The encoder's silence: 1ms past SERVO_GAP_MAX_MS. */
-            servo_limrun_abort(r, src_abort(r, false), now_ms);
+            servo_limrun_abort(r, limrun_src_abort(r, false), now_ms);
         }
     }
     if (servo_limrun_running(r) && in != NULL && r->cfg.fine) {
@@ -1314,6 +1217,13 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
         case SERVO_LIMRUN_PH_CENTER:
             ask_step(r, now_ms, in);
             break;
+        case SERVO_LIMRUN_PH_SWEEP:
+            if (!in->live) {
+                servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+            } else {
+                limrun_load_step(r, now_ms);
+            }
+            break;
         case SERVO_LIMRUN_PH_RETURN:
             if (!in->live) {
                 servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
@@ -1328,9 +1238,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 /* An ARM puts the pulse at PULSE CENTER. */
                 servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
                 if (!r->searched) {
-                    /* The read session is over: the first search. */
-                    begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH,
-                                 now_ms);
+                    /* The read session is over. */
+                    begin_moves(r, now_ms);
                 } else if (r->probe_side < 0) {
                     begin_check(r, now_ms);
                 } else {

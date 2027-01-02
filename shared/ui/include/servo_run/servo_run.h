@@ -42,6 +42,12 @@
  * search (servo_limrun_cfg_t's center_only): the same gate, the same hold and
  * the same guards.
  *
+ * LOAD RUN is a LIMIT RUN that sweeps slowly and writes nothing to the servo
+ * (servo_limrun_cfg_t's load): the same gate, the same hold and the same
+ * guards, every output off at its end.  It reads no angle.  Its file is
+ * `load run_NNN.csv` in the servo's folder, LOADRnnn.CSV without an id, and
+ * servo_run_load() has its curve.
+ *
  * RUDDER AUTO and LIMIT RUN ask before they write when the configuration
  * says so (servo_ask.h): ask_move stops after a first move of at most 100us
  * toward 2000us and gives the change of the angle, for the person's UP or
@@ -86,6 +92,7 @@
 #include "servo_fine.h"
 #include "servo_id.h"
 #include "servo_linkage.h"
+#include "servo_load.h"
 #include "servo_name.h"
 #include "settings.h"
 #include "srv_node.h"
@@ -118,6 +125,8 @@ typedef enum {
     SERVO_RUN_FINE,      /**< FINE CENTER (servo_fine.h): PULSE CENTER held
                               while a person sets the linkage, the rest
                               written as the servo's NEUTRAL             */
+    SERVO_RUN_LOAD,      /**< LOAD RUN (servo_load.h): the current of a slow
+                              sweep, with or without the load            */
     SERVO_RUN_KINDS      /**< the count; no run                          */
 } servo_run_kind_t;
 
@@ -200,6 +209,9 @@ typedef struct {
     servo_run_node_test_t node_test; /**< TEST on a servo node port      */
     uint8_t  fine_sign;         /**< FINE: which way NEUTRAL turns the servo,
                                      a servo_fine_sign_t; NONE refuses   */
+    uint8_t  load;              /**< LOAD: a servo_load_kind_t but NO    */
+    uint16_t load_us[2];        /**< LOAD with SERVO_LOAD_FREE: the sweep's
+                                     ends, us; 0 and 0 the whole range   */
 } servo_run_cfg_t;
 
 /** @brief Why servo_run_configure() refuses.  The numbers are stable. */
@@ -236,8 +248,12 @@ typedef enum {
     SERVO_RUN_CFG_NODE_TEST = 20, /**< MOVE or SAG LIMIT with another run,
                                     or one there is not                  */
     SERVO_RUN_CFG_PREP = 21,   /**< node_prep without a node             */
-    SERVO_RUN_CFG_FINE = 22    /**< fine_sign with another run, or FINE
+    SERVO_RUN_CFG_FINE = 22,   /**< fine_sign with another run, or FINE
                                     without one or on OUTPUTS            */
+    SERVO_RUN_CFG_LOAD = 23    /**< load or load_us with another run, LOAD
+                                    without one, ends that are not in order
+                                    or not SERVO_LOAD_FREE's, or a range
+                                    over SERVO_LOAD_SPAN_MAX_US          */
 } servo_run_cfg_err_t;
 
 /** @brief One reason that keeps a start back, or a warning before it. */
@@ -428,6 +444,8 @@ typedef enum {
     SERVO_RUN_C_NEW_CENTER = 325, /**< FINE CENTER: the new NEUTRAL is one the
                                        servo does not take: past 1360us or
                                        1640us; nothing written            */
+    SERVO_RUN_C_NARROW = 326,     /**< LOAD RUN: under 200us between the ends
+                                       (SERVO_LOAD_SPAN_MIN_US)           */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -806,6 +824,16 @@ typedef enum {
  */
 bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
                          char *buf, size_t n);
+
+/* ------------------------------------------------------------ LOAD RUN */
+
+/**
+ * @brief The curve of the LOAD RUN in force, whole once its sweep ended.  A
+ *        caller copies what it compares later (servo_load_compare()).
+ * @return valid until the next start and until the configuration is released;
+ *         NULL for another run
+ */
+const servo_load_curve_t *servo_run_load(void);
 
 /* --------------------------------------------------------- FINE CENTER */
 

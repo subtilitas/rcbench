@@ -117,7 +117,7 @@ set(SRCS
     servo_run/servo_run_lend.c
     servo_run/servo_run_result.c
     servo_run/servo_run_watch.c
-    servo_run/servo_run_fine.c
+    servo_run/servo_run_fine.c servo_run/servo_run_load.c
     servo_run/servo_orig_keep.c
     servo_run/servo_ready.c
     servo_run/servo_ready_line.c

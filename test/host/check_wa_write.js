@@ -431,6 +431,7 @@ function theReportOfARunIsItsPlainNumber() {
     ['LIMIT003_left.CSV', 'LIMIT003.TXT'],
     ['SUPPL041_12V.CSV', 'SUPPL041.TXT'],
     ['RUDDR010_trim.CSV', 'RUDDR010.TXT'],
+    ['LOADR011_flap.CSV', 'LOADR011.TXT'],
     // Not a run log: no report.
     ['MOTOR042_.CSV', ''], ['MOTOR042kv.CSV', ''], ['MOTOR0420_x.CSV', ''],
     ['MOTOR000.CSV', ''], ['MOTOR042_x.TXT', ''], ['SWEEP.CSV', ''],

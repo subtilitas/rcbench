@@ -4204,6 +4204,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 40% of its side's travel, left as it was by the person |
 | 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
 | 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: the new NEUTRAL is outside 1360 to 1640us; nothing written. FINE CENTER is closed in every image (`SERVO_FINE_KST_SIGN`, [Planes](Planes.md)), so no run ends with it |
+| 326 | `SERVO_RUN_C_NARROW` | LOAD RUN: under 200us between the two ends. No screen starts a LOAD RUN, so no run ends with it |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

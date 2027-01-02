@@ -50,12 +50,12 @@ var RcbWr = (function () {
   // A run log's name (log_name.h): a writer's prefix, a number from 001 to
   // 999, an optional label behind "_", and ".CSV", in any case.
   var RUN_NAME =
-    /^(ATEST|LIMIT|SERVO|MOTOR|SUPPL|RUDDR|BENCH|ESC)(\d{3})(_[\s\S]+)?\.CSV$/i;
+    /^(ATEST|LIMIT|SERVO|MOTOR|SUPPL|RUDDR|LOADR|BENCH|ESC)(\d{3})(_[\s\S]+)?\.CSV$/i;
 
   // A servo's run (servo_name.h): its stem, "_", 3 digits and ".csv", in
   // any case.  The list calls it a RUN only in a servo's id folder.
   var SERVO_RUN =
-    /^(limit run|rudder auto|automatic test|servo run)_(\d{3})\.csv$/i;
+    /^(limit run|rudder auto|automatic test|servo run|load run)_(\d{3})\.csv$/i;
 
   // The report a run log takes along, as fm_report_of() names it: the
   // prefix and the number in upper case and ".TXT", a label left out, so

@@ -76,7 +76,8 @@ const char *svs_run_warn_family(void)
 {
     static char text[176];
     const servo_run_cfg_t *c = svs_run_cfg();
-    if (c == NULL || c->kind != SERVO_RUN_LIMIT
+    if (c == NULL
+        || (c->kind != SERVO_RUN_LIMIT && c->kind != SERVO_RUN_LOAD)
         || c->family != SERVO_RUN_FAMILY_READ) {
         return NULL;
     }

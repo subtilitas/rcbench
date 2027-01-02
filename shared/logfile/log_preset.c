@@ -116,6 +116,7 @@ log_preset_id_t log_preset_by_name(const char *name)
             [SERVO_KIND_RAUTO] = LOG_PRESET_RUDDR_SEARCH,
             [SERVO_KIND_ATEST] = LOG_PRESET_ATEST,
             [SERVO_KIND_RUN]   = LOG_PRESET_SERVO,
+            [SERVO_KIND_LOAD]  = LOG_PRESET_NONE,
         };
         return report ? LOG_PRESET_NONE : k_by_kind[kind];
     }
@@ -134,6 +135,7 @@ log_preset_id_t log_preset_by_name(const char *name)
         [LOG_PREFIX_RUDDR] = LOG_PRESET_RUDDR_SEARCH,
         [LOG_PREFIX_RSRV]  = LOG_PRESET_RSRV,
         [LOG_PREFIX_NTEST] = LOG_PRESET_NONE,
+        [LOG_PREFIX_LOADR] = LOG_PRESET_NONE,
         [LOG_PREFIX_BENCH] = LOG_PRESET_SERVO,
         [LOG_PREFIX_ESC]   = LOG_PRESET_MOTOR,
     };

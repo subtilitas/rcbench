@@ -886,7 +886,8 @@ plane_err_t plane_set_learned(plane_t *p, plane_key_t key,
  * @brief The name of a batch's run as the bench spells it.
  * @param run The name, any case; "" for none.
  * @param out Receives it, "" for "".
- * @return false for a report, a run from SERVO and any other name.
+ * @return false for a report, a run from SERVO, a LOAD RUN and any other
+ *         name.
  */
 static bool run_name(const char *run, char out[SERVO_NAME_SIZE])
 {
@@ -897,7 +898,8 @@ static bool run_name(const char *run, char out[SERVO_NAME_SIZE])
         return true;
     }
     const int number = servo_run_parse(run, &kind, &report);
-    if (number < 0 || report || kind == SERVO_KIND_RUN) {
+    if (number < 0 || report || kind == SERVO_KIND_RUN
+        || kind == SERVO_KIND_LOAD) {
         return false;
     }
     servo_run_name(out, SERVO_NAME_SIZE, kind, number, false);

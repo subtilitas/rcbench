@@ -15,22 +15,35 @@
 
 /* ------------------------------------------------------------ the outbox */
 
+/**
+ * @brief Whether an ended run writes no file: CENTER, FINE CENTER, and a LOAD
+ *        RUN that measured nothing.
+ * @param r Run state.
+ * @return true when it writes none
+ */
+static bool no_files(const servo_limrun_t *r)
+{
+    return r->cfg.center_only || r->cfg.fine
+           || (r->cfg.load != 0u && r->load.rows_n == 0u);
+}
+
 servo_test_out_t servo_limrun_peek(servo_limrun_t *r, const char **text)
 {
     if (text != NULL) {
         *text = "";
     }
     if (r == NULL || r->state != SERVO_LIMRUN_DONE || r->out_done
-        || r->cfg.center_only || r->cfg.fine) {
+        || no_files(r)) {
         return SERVO_TEST_OUT_NONE;
     }
+    const bool rows = r->cfg.load != 0u || r->rows_n > 0u;
     if (!r->out_open) {
-        return r->rows_n > 0u ? SERVO_TEST_OUT_OPEN : SERVO_TEST_OUT_OPEN_TXT;
+        return rows ? SERVO_TEST_OUT_OPEN : SERVO_TEST_OUT_OPEN_TXT;
     }
     /* LIMITnnn.CSV first, then the report: the order the logger writes an
      * automatic test's two files in, one open at a time. */
     if (!r->out_csv) {
-        if (r->rows_n > 0u
+        if (rows
             && servo_limrun_csv_line(r, r->out_line, r->scratch,
                                      sizeof(r->scratch))) {
             if (text != NULL) {
@@ -40,6 +53,7 @@ servo_test_out_t servo_limrun_peek(servo_limrun_t *r, const char **text)
         }
         r->out_csv  = true;
         r->out_line = 0u;
+        r->out_end  = r->cfg.load != 0u;     /* a LOAD RUN has no report */
     }
     if (!r->out_end) {
         if (servo_limrun_report_line(r, r->out_line, r->scratch,
@@ -72,7 +86,7 @@ bool servo_limrun_drained(const servo_limrun_t *r)
 {
     return r == NULL || r->state == SERVO_LIMRUN_IDLE
         || (r->state == SERVO_LIMRUN_DONE
-            && (r->out_done || r->cfg.center_only || r->cfg.fine));
+            && (r->out_done || no_files(r)));
 }
 
 /* ------------------------------------------------------------ the report */
@@ -753,6 +767,7 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_CENTER:         return SERVO_STR_L_WHY_CENTER;
     case SERVO_LIMRUN_WHY_NEAR:           return SERVO_STR_L_WHY_NEAR;
     case SERVO_LIMRUN_WHY_NEW_CENTER:     return SERVO_STR_RA_WHY_NEUTRAL;
+    case SERVO_LIMRUN_WHY_NARROW:         return SERVO_STR_L_WHY_NARROW;
     default:                              return SERVO_STR_AB_NONE;
     }
 }
@@ -775,6 +790,7 @@ servo_str_t servo_limrun_phase_str(servo_limrun_phase_t ph)
     case SERVO_LIMRUN_PH_ASK_END: return SERVO_STR_PH_ASK;
     case SERVO_LIMRUN_PH_CENTER:
     case SERVO_LIMRUN_PH_HOLD:    return SERVO_STR_PH_CENTER;
+    case SERVO_LIMRUN_PH_SWEEP:   return SERVO_STR_L_PH_SWEEP;
     default:                      return SERVO_STR_PHASE_NONE;
     }
 }

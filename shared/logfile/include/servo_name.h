@@ -3,7 +3,7 @@
  * @brief The names of a labelled servo's files: `Servos/<id>/<kind>_NNN.csv`
  *        and its report `<kind>_NNN.txt`.
  *
- * A servo's folder holds the runs of 4 kinds, each numbered from 000 to 999
+ * A servo's folder holds the runs of 5 kinds, each numbered from 000 to 999
  * on its own:
  *
  * | Kind           | servo_kind_t     | Stem             | Name on main  |
@@ -12,6 +12,7 @@
  * | RUDDER AUTO    | SERVO_KIND_RAUTO | `rudder auto`    | RUDDRnnn      |
  * | AUTOMATIC TEST | SERVO_KIND_ATEST | `automatic test` | ATESTnnn      |
  * | an ARMED run from SERVO | SERVO_KIND_RUN | `servo run` | SERVOnnn    |
+ * | LOAD RUN       | SERVO_KIND_LOAD  | `load run`       | LOADRnnn      |
  *
  * The names are FAT (File Allocation Table) long names, written in lower
  * case with `.csv` and `.txt`; a reader takes any case.  The longest is
@@ -47,13 +48,14 @@ typedef enum {
     SERVO_KIND_RAUTO,      /**< RUDDER AUTO                              */
     SERVO_KIND_ATEST,      /**< AUTOMATIC TEST                           */
     SERVO_KIND_RUN,        /**< an ARMED run from LIVE, SWEEP or RUDDER  */
+    SERVO_KIND_LOAD,       /**< LOAD RUN                                 */
     SERVO_KIND_COUNT
 } servo_kind_t;
 
 /**
  * @brief The kind a writer of main files as.
  * @param p The writer's prefix.
- * @return LIMIT, RUDDR, ATEST and SERVO's kind; SERVO_KIND_COUNT for the
+ * @return LIMIT, RUDDR, ATEST, SERVO and LOADR's kind; SERVO_KIND_COUNT for the
  *         others, which never file under a servo.
  */
 servo_kind_t servo_kind_of_prefix(log_prefix_t p);

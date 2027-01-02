@@ -103,6 +103,20 @@ static inline int32_t span_now(const servo_limrun_t *r, uint8_t side)
 }
 
 /**
+ * @brief The reason a gap of the run's angle source ends it with, named
+ *        after the source.
+ * @param r     The run.
+ * @param twice The gap began less than SERVO_GAP_EVERY_MS after the one
+ *              before.
+ * @return The reason (servo_test_source_abort()).
+ */
+static inline servo_test_abort_t limrun_src_abort(const servo_limrun_t *r,
+                                                   bool twice)
+{
+    return servo_test_source_abort(r->cfg.enc_imu, r->cfg.enc_node, twice);
+}
+
+/**
  * @brief End the run as FAIL.
  *
  * @param r      Run state.
@@ -185,6 +199,45 @@ void limrun_fine_left(servo_limrun_t *r, uint32_t now_ms);
 /** @brief The run ends: what the servo holds is settled.
  *  @param r Run state. */
 void limrun_fine_over(servo_limrun_t *r);
+
+/** @brief The pair of `info` for a servo that no programmer read. */
+#define LIMRUN_INFO_UNREAD "values=not read"
+
+/**
+ * @brief A pair of its own after what an `info` cell holds
+ *        (servo_limrun_rows.c).  Left out where the cell then passes
+ *        SERVO_RUN_INFO_MAX, which no reader takes.
+ * @param cell The cell so far, terminated.
+ * @param n    Its size, bytes.
+ * @param pair The pair, `key=value`.
+ */
+void limrun_info_pair(char *cell, size_t n, const char *pair);
+
+/* --- LOAD RUN, servo_limrun_load.c ---------------------------------------- */
+
+/* The way back to PULSE CENTER, then the end; described at its body,
+ * servo_limrun.c. */
+void limrun_finish_well(servo_limrun_t *r, servo_limrun_verdict_t v,
+                        uint32_t now_ms);
+/** @brief Whether a configuration's LOAD RUN is one a run takes.
+ *  @param cfg The configuration.  @return true without one too */
+bool limrun_load_ok(const servo_limrun_cfg_t *cfg);
+/** @brief The sweep begins: its range, then the way to the lower end.
+ *  @param r Run state, its span known; with the load its two ends searched.
+ *  @param now_ms Time, ms. */
+void limrun_load_begin(servo_limrun_t *r, uint32_t now_ms);
+/** @brief A step of the sweep.  @param r Run state, in PH_SWEEP.
+ *  @param now_ms Time, ms. */
+void limrun_load_step(servo_limrun_t *r, uint32_t now_ms);
+/** @brief A meter window the shell let through.
+ *  @param r Run state, in PH_SWEEP.  @param w It. */
+void limrun_load_window(servo_limrun_t *r, const servo_test_win_t *w);
+/** @brief A line of the run's CSV.
+ *  @param r   Run state, DONE.  @param idx The line, 0 the header.
+ *  @param buf Receives it.  @param n Its size, bytes.
+ *  @return false past the last line */
+bool limrun_load_line(const servo_limrun_t *r, unsigned idx, char *buf,
+                      size_t n);
 
 /* --- an end near the center, servo_limrun_near.c ------------------------- */
 

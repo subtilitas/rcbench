@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- Panel: the run LOAD RUN is in the code; no screen uses it yet. It moves a servo up and down three times at 125us in 1.0s, once
+  without and once with its control surface, and compares the current of each way. A way that costs less than free shows a load
+  that pulls there; both ways dearer show friction. Where both act it says so and splits nothing. The noise comes from the
+  scatter between the passes of the two runs. A servo that stands still or jerks gives no figure. Measured on one MG90S at 5.0V
+  with 0 to 200g on a 40mm arm. The run has LIMIT RUN's limits, writes nothing to the servo and ends with every output off. Its
+  file is `load run_NNN.csv` in the servo's folder.
 - Power node: BOARD sets the measuring board in the node with one pick, MATEK, XT90 or OWN VALUES, on the panel
   (SETUP > WIRELESS > POWER NODE) and in SETUP on every node with a screen. It writes the shunt, the new VOLTAGE FACTOR (1.000 to
   10.000) and the new CURRENT DIRECTION. With XT90 (print BIFRC V1.1: 500µΩ, 4.030, REVERSED) the node sends the real voltage

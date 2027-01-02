@@ -1058,6 +1058,7 @@ foreach(suite
     servo_limrun_error
     servo_limrun_gaps
     servo_limrun_hitec
+    servo_limrun_load
     servo_limrun_near
     servo_limrun_ramp
     servo_limrun_ready
@@ -3002,6 +3003,10 @@ target_include_directories(test_servo_run_center PRIVATE
 rcbench_suite(servo_run_fine)
 target_sources(test_servo_run_fine PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_fine PRIVATE
+    ${RCBENCH_UI_PRIVATE})
+rcbench_suite(servo_run_load)
+target_sources(test_servo_run_load PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_load PRIVATE
     ${RCBENCH_UI_PRIVATE})
 rcbench_suite(servo_run_code)
 target_sources(test_servo_run_code PRIVATE servo_run_probe.c)

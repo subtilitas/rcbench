@@ -424,6 +424,9 @@ typedef enum {
     SERVO_STR_LK_R_HORN,
     SERVO_STR_LK_R_SHORTER,
     SERVO_STR_LK_R_LONGER,
+    /* LOAD RUN (servo_load.h). */
+    SERVO_STR_L_PH_SWEEP,
+    SERVO_STR_L_WHY_NARROW,
     SERVO_STR_COUNT
 } servo_str_t;
 

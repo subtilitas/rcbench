@@ -24,6 +24,7 @@ TEST_CASE(every_kind_is_named_and_read_back_at_000_and_999)
         { "rudder auto_000.csv", "rudder auto_999.txt" },
         { "automatic test_000.csv", "automatic test_999.txt" },
         { "servo run_000.csv", "servo run_999.txt" },
+        { "load run_000.csv", "load run_999.txt" },
     };
     for (int k = 0; k < (int)SERVO_KIND_COUNT; ++k) {
         char name[SERVO_NAME_SIZE] = "x";
@@ -123,6 +124,7 @@ TEST_CASE(the_kind_of_each_writer)
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_RUDDR), SERVO_KIND_RAUTO);
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_ATEST), SERVO_KIND_ATEST);
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_SERVO), SERVO_KIND_RUN);
+    CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_LOADR), SERVO_KIND_LOAD);
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_MOTOR), SERVO_KIND_COUNT);
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_SUPPL), SERVO_KIND_COUNT);
     CHECK_EQ(servo_kind_of_prefix(LOG_PREFIX_BENCH), SERVO_KIND_COUNT);

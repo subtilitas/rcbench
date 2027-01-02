@@ -956,7 +956,8 @@ servo_test_out_t servo_screen_test_peek(const char **text);
 /**
  * @brief The writer of the outbox servo_screen_test_peek() last handed out:
  *        the AUTOMATIC TEST's, the LIMIT RUN's or AUTO's on RUDDER.
- * @return LOG_PREFIX_ATEST, LOG_PREFIX_LIMIT or LOG_PREFIX_RUDDR
+ * @return LOG_PREFIX_ATEST, LOG_PREFIX_LIMIT, LOG_PREFIX_RUDDR or
+ *         LOG_PREFIX_LOADR
  *         (log_name.h), as an int
  */
 int servo_screen_test_prefix(void);
