@@ -16,6 +16,7 @@
  * - a_press_elsewhere_is_named
  * - every_line_fits_the_card_in_both_languages
  * - a_run_that_measured_one_side_has_no_card
+ * - the_guide_marks_the_card_in_both_languages
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +25,7 @@
 #include "servo_linkage_int.h"
 #include "servo_rudder_int.h"
 #include "ui_help.h"
+#include "help_check.h"
 
 /** @brief A tap in a rectangle's middle.  @param r it */
 static void tap_on(gfx_rect_t r)
@@ -250,6 +252,57 @@ TEST_CASE(a_run_that_measured_one_side_has_no_card)
     CHECK(strstr(ra.report, "LINKAGE") == NULL);
 }
 
+/* The guide's last page while the card shows: TRAVEL USED, FULL TRAVEL,
+ * READY and METER, each on its control, in place of the READY card's page. */
+TEST_CASE(the_guide_marks_the_card_in_both_languages)
+{
+    ran();
+    const gfx_rect_t full = lk_full_rect(), ready = lk_ready_rect();
+    const gfx_rect_t rail = ready_rail_rect(), row = ready_row_rect(0);
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        scr->render(&cv, 0);
+        const struct { const char *label; ui_text_id_t text; gfx_rect_t r; }
+            k[] = {
+            { TR(LK_TITLE), TX_HG_LK_CARD,
+              gfx_rect_make(row.x, row.y, row.w, READY_ROW_H + 8) },
+            { TR(LK_FULL), TX_HG_LK_FULL, full },
+            { TR(RDY_TITLE), TX_HG_LK_READY, ready },
+            { TR(RDY_METER), TX_HG_SV_RDY_RAIL, rail },
+        };
+        const int last = ui_help_count(scr, false) - 1;
+        ui_help_page_t p;
+        if (!(ui_help_page(scr, false, last, &p))) {
+            T_FAIL("the page is missing");
+            return;
+        }
+        CHECK_EQ(p.title, TX_HG_LK_TITLE);
+        CHECK_EQ(p.side, UI_HELP_DOCK_LEFT);
+        CHECK(!p.armed_ok);
+        if (p.count != 4) {
+            T_FAIL("%d items, not 4", p.count);
+            return;
+        }
+        for (int i = 0; i < 4; ++i) {
+            CHECK_STR_EQ(p.item[i].label, k[i].label);
+            CHECK_EQ(p.item[i].text, k[i].text);
+            CHECK(same(p.item[i].rect, k[i].r));
+            for (int n = 0; n < i; ++n) {
+                CHECK(!near(p.item[i].rect, p.item[n].rect, 0));
+            }
+        }
+        check_pages(scr, lang == 0 ? "the card, EN" : "the card, DE");
+    }
+    ui_text_set_language(UI_LANG_EN);
+    tap_on(lk_ready_rect());
+    ui_help_page_t p;
+    if (!(ui_help_page(scr, false, ui_help_count(scr, false) - 1, &p))) {
+        T_FAIL("the page is missing");
+        return;
+    }
+    CHECK(p.title != TX_HG_LK_TITLE);
+}
+
 int main(void)
 {
     RUN(a_run_opens_the_card_and_ready_brings_the_rows_back);
@@ -261,5 +314,6 @@ int main(void)
     RUN(a_press_elsewhere_is_named);
     RUN(every_line_fits_the_card_in_both_languages);
     RUN(a_run_that_measured_one_side_has_no_card);
+    RUN(the_guide_marks_the_card_in_both_languages);
     return test_summary("servo_linkage_card");
 }
