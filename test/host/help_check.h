@@ -147,6 +147,7 @@ static const small_item_t __attribute__((unused)) k_small_items[] = {
     { TX_HG_LOG_GRAPH_LEGEND, 44, "a reading" },
     { TX_HG_SV_ANGLE, 40, "a reading" },
     { TX_HG_SV_RDY_RAIL, 28, "a reading" },
+    { TX_HG_LK_CARD, 38, "a reading" },
     { TX_HG_SV_DRV_RAIL, 24, "a reading" },
     { TX_HG_SV_PRG_RAIL, 28, "a reading" },
     { TX_HG_PRG_NOTES, 20, "the session's lines, a tap on paged ones turns them" },

@@ -13,6 +13,7 @@ set(SRCS
     log_writer.c
     log_cols.c
     log_node.c
+    log_bus.c
     log_cadence.c
     perf_watch.c
     pass_stats.c
@@ -40,6 +41,7 @@ set(SRCS
     esc_prog_file.c
     yge_link.c
     rx_link.c
+    bustel_link.c
     rx_pass_link.c
     rx_frame_link.c
     rxbus_auto.c
@@ -61,6 +63,7 @@ set(SRCS
     kst_prog_file.c
     prog_link.c
     start_clear.c
+    rpm_limit.c
     knob.c
     panel_i2c.c
 )

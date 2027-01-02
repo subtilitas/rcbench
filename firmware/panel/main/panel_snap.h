@@ -20,6 +20,8 @@
 #include "fw_cu.h"
 #include "hitec_prog.h"
 #include "kst_prog.h"
+#include "bustel_link.h"
+#include "rpm_limit.h"
 #include "rx_link.h"
 #include "rx_pass_link.h"
 #include "servo_source.h"
@@ -74,6 +76,7 @@ typedef struct {
     bool          armed;  /**< Whether the bench is armed. */
     /** @brief The roles the bank is armed for, OUT_ROLE_BIT()s; 0 disarmed. */
     uint8_t       armed_roles;
+    rpm_limit_out_t throttle;  /**< the throttle sent and its limit */
     bool          arm_wanted;  /**< armed, or an arm waiting: arming_link_needed() */
     bool          iomcu_safe;  /**< arming_reads_safe(), for the band's word */
     uint32_t      arm_gen;     /**< which arm, for the render side's ack */
@@ -136,6 +139,7 @@ typedef struct {
     /** @brief What the RECEIVER screen is fed; see rx_publish(). */
     rx_link_feed_t rx;
     rx_pass_feed_t rxp;   /**< the pass-through of a bus receiver to the PWM outputs */
+    bustel_feed_t bustel; /**< the telemetry sensor; see bustel_publish() */
     /** @brief The IOmcu's update; see cu_service(). */
     cu_snap_t     cu;
 } panel_snap_t;

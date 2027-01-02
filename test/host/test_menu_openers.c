@@ -901,6 +901,9 @@ TEST_CASE(no_text_names_a_path_but_the_listed_ones)
         TX_SUP_ASK_OFF,       /* a tab and a row of the screen it is on */
         TX_HP_SUM_HINT,       /* a button and its row of the same session */
         TX_SNT_WHY_NO_STEPS,  /* the options of another screen */
+        TX_LOG_CARD_NO_FAT,   /* the row that makes the card readable, two */
+        TX_ALERT_CARD_NO_FAT_RUN,   /* levels down: a band or a list line */
+        TX_ALERT_CARD_SERVO_NO_FAT, /* without room for an opener */
     };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
         for (int id = 0; id < (int)TX_COUNT; ++id) {

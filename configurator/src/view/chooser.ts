@@ -1,16 +1,17 @@
-// The chooser: functions grouped by the bench parts they need, variants, owned
-// parts, the warning before a part leaves, and the static list of what is in
-// no release. Returns markup; main.ts owns the document.
+// The chooser: what needs no extra part, the extras grouped by the bench parts
+// they need, what is always included, variants, owned parts, the warning before
+// a part leaves, and the static list of what the page does not plan. Returns markup; main.ts owns the document.
 
 import type {
   Catalogue, FunctionId, Lang, OptionKey, Options, Part, PartId, PowerSource, ResolvedFunction, ResolvedPart, Selection,
   Setup, SimSettings, Text,
 } from '../../contract.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
+import { FUNCTION_PLAIN, alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
 import type { Deselect, Group } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import type { Key } from '../i18n.ts';
-import { bubble, functionHelp, partHelp } from './help.ts';
+import { dataLine } from './data.ts';
+import { bubble, dataRow, functionHelp, needLine, partHelp, plainName } from './help.ts';
 import type { Help } from './help.ts';
 
 /** The part whose removal waits for an answer, and the list that shows the question. */
@@ -161,29 +162,45 @@ export function groupId(group: Group): string {
 }
 
 /**
- * The heading of a group and the lines under it: the parts the functions
- * need, a part that is one of several boards, and the parts the rules add.
- * The group without a part has no such line: its rows state what a tick adds.
+ * The order of the page, the simple functions first. A function of a group that is not named here
+ * stands after the named ones, in the order of the catalogue.
  */
+export const ORDER: readonly FunctionId[] = [
+  'servo', 'esc', 'servoprog', 'supply', 'servotest',
+  'interlock', 'stop', 'bind', 'sweep', 'profiles', 'signals', 'ppm', 'settings', 'language', 'wifi', 'canupdate', 'link',
+];
+
+/** The functions of a group in the order of the page. */
+function rowsOf(view: View, group: Group): ResolvedFunction[] {
+  const rank = (f: ResolvedFunction): number => (ORDER.includes(f.fn.id) ? ORDER.indexOf(f.fn.id) : ORDER.length);
+  return view.setup.functions.filter((f) => group.functions.includes(f.fn.id)).sort((a, b) => rank(a) - rank(b));
+}
+
+/** The heading of a group: the parts its functions need, in everyday words. */
 function groupHead(view: View, group: Group): string {
-  const { lang, catalogue, setup } = view;
-  const plus = (ids: PartId[]): string => ids.map((id) => shortName(view, id)).join(' + ');
-  const title = group.parts.length === 0 ? t(lang, 'gBase') : t(lang, 'gNeeds') + plus(group.parts);
-  const present = group.parts.length > 0 && group.parts.every((id) => setup.parts.some((r) => r.part.id === id));
+  const { lang, setup } = view;
+  const present = group.parts.every((id) => setup.parts.some((r) => r.part.id === id));
+  return `<legend>${esc(t(lang, 'gNeeds') + group.parts.map((id) => plainName(view, id)).join(' + '))}${present ? tag(lang, 'gIn') : ''}</legend>`;
+}
+
+/**
+ * What a variant changes in a group, as lines of the bubbles of its functions: a part that is one of
+ * several boards, and the parts the rules add by variant. The line "You need" of a row names the parts
+ * of the variants the page shows.
+ */
+function variantLines(view: View, group: Group): string[] {
+  const { lang, catalogue } = view;
   const lines: string[] = [];
   for (const v of group.variants) {
     const names = catalogue.parts.find((p) => p.id === v.part)?.variantName?.names as Record<string, Text> | undefined;
     const boards = v.values.map((value) => (names?.[value] ? tx(lang, names[value]) : value));
-    lines.push(t(lang, 'gVariant', { p: shortName(view, v.part), x: boards.join(t(lang, 'or')) }));
+    lines.push(t(lang, 'gVariant', { p: plainName(view, v.part), x: boards.join(t(lang, 'or')) }));
   }
-  const named = group.parts.length > 0;
-  if (named && group.also.length > 0) lines.push(t(lang, 'gAlso', { x: partList(view, group.also) }));
-  if (named && group.oneOf.length > 0) {
-    const alternatives = group.oneOf.map((ids) => (ids.length > 0 ? plus(ids) : t(lang, 'noPart')));
+  if (group.parts.length > 0 && group.oneOf.length > 0) {
+    const alternatives = group.oneOf.map((ids) => (ids.length > 0 ? ids.map((id) => shortName(view, id)).join(' + ') : t(lang, 'noPart')));
     lines.push(t(lang, 'gOneOf', { x: alternatives.join(t(lang, 'or')) }));
   }
-  return `<legend>${esc(title)}${present ? tag(lang, 'gIn') : ''}</legend>`
-    + lines.map((line) => `<p class="hint">${esc(line)}</p>`).join('');
+  return lines;
 }
 
 /** "own": in the visitor's selection. "inc": active by the parts of the setup. "off": not active. */
@@ -197,24 +214,19 @@ export function runsOnBase(catalogue: Catalogue, f: ResolvedFunction): boolean {
 }
 
 /**
- * The state of a function in words. A function the base setup runs is never
- * "selected by you", whatever the selection names. A function that is off
- * states the parts a tick adds, else the variant it needs, else the test
- * object a tick connects.
+ * The state of a function with a tick, in words. Empty for a function that is off: its row names
+ * what it needs. Only when the setup holds its parts and its test object does it name the variant it needs.
  */
 export function statusText(view: View, f: ResolvedFunction): string {
-  const { lang, catalogue, options, setup } = view;
-  if (f.enabled && runsOnBase(catalogue, f)) return t(lang, 'stBase');
+  const { lang, options, setup } = view;
   if (f.chosen) return t(lang, 'stOwn');
   const object = f.fn.drives;
   if (f.enabled) return object !== undefined && f.fn.needs.length === 0 ? t(lang, 'stConn', { x: shortName(view, object) }) : t(lang, 'stInc');
-  if (f.missing.length > 0) return t(lang, 'adds') + partList(view, f.missing);
+  if (f.missing.length > 0 || (object !== undefined && !setup.parts.some((r) => r.part.id === object))) return '';
   const forced = (Object.entries(f.fn.forces ?? {}) as Array<[OptionKey, string]>)
     .filter(([key, value]) => options[key] !== value)
     .map(([key, value]) => variantShort(lang, key, value));
-  if (forced.length > 0) return t(lang, 'stVar', { v: forced.join(', ') });
-  const absent = object !== undefined && !setup.parts.some((r) => r.part.id === object);
-  return absent ? t(lang, 'stObj', { x: shortName(view, object) }) : '';
+  return forced.length > 0 ? t(lang, 'stVar', { v: forced.join(', ') }) : '';
 }
 
 /** What taking a function out of the selection did, in sentences. */
@@ -234,62 +246,80 @@ export function deselectText(view: View, effect: Deselect): string {
   return out.join(' ');
 }
 
+/** The purpose of a function and its line "You need", for its row. */
+const purpose = (lang: Lang, id: FunctionId, need: string): string => {
+  const plain = FUNCTION_PLAIN[id];
+  return `${plain ? `<span>${esc(tx(lang, plain.purpose))}</span>` : ''}<span class="need">${esc(need)}</span>`;
+};
+
 /**
- * What the base setup is, what is in it and what is not, then the functions
- * every setup runs. A row has no tick and no state to change; it states its
- * state in words like the other rows. Its name opens the plain text of the
- * function and the technical data below it.
+ * The functions every setup runs. A row has no tick: it opens to the rest of the plain text and the
+ * technical data below it.
  */
 function baseRows(view: View, fixed: ResolvedFunction[]): string {
   const { lang } = view;
-  const items = fixed.map((f) => {
-    const status = statusText(view, f);
-    const plain = FUNCTION_PLAIN[f.fn.id];
-    const data = FUNCTION_HELP[f.fn.id];
-    return `<li id="b-${esc(f.fn.id)}"><details data-b="${esc(f.fn.id)}"><summary id="s-${esc(f.fn.id)}"><b>${esc(tx(lang, f.fn.name))}</b></summary>`
-      + `${plain ? `<p>${esc(tx(lang, plain))}</p>` : ''}`
-      + `${data ? `<p class="data">${esc(t(lang, 'hData') + tx(lang, data))}</p>` : ''}</details>`
-      + `${status ? `<small>${esc(status)}</small>` : ''}</li>`;
+  const items = fixed.map(({ fn: { id, name } }) => {
+    const plain = FUNCTION_PLAIN[id];
+    return `<li id="b-${esc(id)}"><details data-b="${esc(id)}"><summary id="s-${esc(id)}"><span class="say"><b>${esc(tx(lang, name))}</b>`
+      + `${purpose(lang, id, needLine(lang, plain?.needs ? tx(lang, plain.needs) : ''))}</span></summary>`
+      + `${plain ? `<p>${esc(tx(lang, plain.more))}</p>` : ''}`
+      + `${dataRow(id, dataLine(lang, id))}</details></li>`;
   });
-  return (['baseWhat', 'baseIn', 'baseOut', 'baseMore', 'baseHint'] as const)
-    .map((key) => `<p class="hint">${esc(t(lang, key))}</p>`).join('')
-    + `<ul class="base">${items.join('')}</ul>`;
+  return `<ul class="base">${items.join('')}</ul>`;
 }
 
 /**
  * A tick row with its help bubble: the label, the mark that opens the bubble
  * by pointer or tap, and the bubble. The mark stands outside the label, so a
  * tap on it never changes the tick; it takes no focus, so the Tab order stays.
- * The tick names the bubble as its description.
+ * The tick names the bubble as its description, after the ids of `said`.
  */
-function tickRow(label: string, help: Help | null): string {
+function tickRow(label: string, help: Help | null, said = ''): string {
   if (!help) return label;
-  const described = label.replace(/<input /, `<input aria-describedby="${esc(help.id)}" `);
+  const described = label.replace(/<input /, `<input aria-describedby="${said}${esc(help.id)}" `);
   return `<div class="row">${described}<span class="info" aria-hidden="true"></span>${bubble(help)}</div>`;
 }
 
-/**
- * The rows of a group: the functions every setup runs as a list, then one
- * tick row per other function. In the group without a part a tick connects
- * a test object.
- */
-function functionRows(view: View, group: Group): string {
-  const { lang, catalogue, setup, note } = view;
-  const rows = setup.functions.filter((f) => group.functions.includes(f.fn.id));
-  const fixed = rows.filter((f) => runsOnBase(catalogue, f));
-  let h = fixed.length > 0 ? baseRows(view, fixed) : '';
-  if (fixed.length > 0 && fixed.length < rows.length) h += `<p class="hint" id="basetick">${esc(t(lang, 'baseTick'))}</p>`;
+/** One tick row per function: its name, its purpose, what it needs and its state. */
+function tickRows(view: View, rows: ResolvedFunction[], lines: string[]): string {
+  const { lang, note } = view;
+  let h = '';
   for (const f of rows) {
-    if (fixed.includes(f)) continue;
+    const id = esc(f.fn.id);
     const status = statusText(view, f);
-    h += tickRow(`<label class="opt" data-state="${functionState(f)}"><input type="checkbox" id="f-${esc(f.fn.id)}" data-f="${esc(f.fn.id)}"${f.chosen ? ' checked' : ''}>`
-      + `<span><b>${esc(tx(lang, f.fn.name))}</b></span>`
-      + `${status ? `<small>${esc(status)}</small>` : ''}</label>`, functionHelp(view, f.fn.id));
+    const help = functionHelp(view, f.fn.id);
+    h += tickRow(`<label class="opt" data-state="${functionState(f)}"><input type="checkbox" id="f-${id}" data-f="${id}" aria-labelledby="n-${id}${status ? ` t-${id}` : ''}"${f.chosen ? ' checked' : ''}>`
+      + `<span class="say"><b id="n-${id}">${esc(tx(lang, f.fn.name))}</b><span id="w-${id}">${purpose(lang, f.fn.id, help?.need ?? '')}`
+      + `${status ? `<small id="t-${id}">${esc(status)}</small>` : ''}</span></span></label>`, help && { ...help, needs: [...help.needs, ...lines] }, `w-${id} `);
     if (note && note.changed && note.fn === f.fn.id && !f.chosen) {
       h += `<p class="msg" id="note" role="status">${esc(deselectText(view, note))}</p>`;
     }
   }
   return h;
+}
+
+/**
+ * The functions under 3 headings: the ticks that need no part beyond the base setup, one group per
+ * set of parts, and the functions every setup runs, with what the base setup holds.
+ */
+function sections(view: View): string {
+  const { lang, catalogue } = view;
+  const head = (id: string, title: Key, hints: Key[]): string => `<h3 id="${id}">${esc(t(lang, title))}</h3>`
+    + hints.map((key) => `<p class="hint">${esc(t(lang, key))}</p>`).join('');
+  let start = '';
+  let extras = '';
+  const fixed: ResolvedFunction[] = [];
+  for (const group of groupsOf(catalogue)) {
+    const rows = rowsOf(view, group);
+    fixed.push(...rows.filter((f) => runsOnBase(catalogue, f)));
+    const ticks = tickRows(view, rows.filter((f) => !runsOnBase(catalogue, f)), variantLines(view, group));
+    if (ticks === '') continue;
+    if (group.parts.length === 0) start = `<fieldset class="grp" id="${groupId(group)}" aria-labelledby="h-start">${ticks}</fieldset>`;
+    else extras += `<fieldset class="grp" id="${esc(groupId(group))}">${groupHead(view, group)}${ticks}</fieldset>`;
+  }
+  return (start && head('h-start', 'secStart', ['secStartHint']) + start)
+    + (extras && head('h-extras', 'secExtra', ['secExtraHint']) + extras)
+    + (fixed.length > 0 ? head('h-always', 'secAlways', ['secAlwaysHint', 'baseIn', 'baseOut']) + baseRows(view, fixed) : '');
 }
 
 function variantGroups(view: View): string {
@@ -391,16 +421,14 @@ function ownedRows(view: View): string {
 export function chooser(view: View, ownOpen: boolean): string {
   const { lang, catalogue, setup } = view;
   let h = `<h2 id="h-choose">${esc(t(lang, 'choose'))}</h2><p class="hint">${esc(t(lang, 'chooseHint'))}</p>`;
-  for (const group of groupsOf(catalogue)) {
-    h += `<fieldset class="grp" id="${esc(groupId(group))}">${groupHead(view, group)}${functionRows(view, group)}</fieldset>`;
-  }
+  h += sections(view);
   h += `<fieldset><legend>${esc(t(lang, 'variants'))}</legend>${variantGroups(view)}</fieldset>`;
   const ticked = setup.parts.filter((p) => p.part.selectable).length;
   h += `<details class="own" id="own"${ownOpen ? ' open' : ''}><summary id="own-summary">${esc(t(lang, 'own'))} `
     + `<span class="tag">${esc(t(lang, 'ownN', { n: ticked }))}</span></summary>`
     + `<p class="hint">${esc(t(lang, 'ownHint'))}</p>${ownedRows(view)}</details>`;
-  h += `<div class="nir"><h3>${esc(t(lang, 'nir'))}</h3><ul>`
-    + catalogue.notInRelease.map((n) => `<li>${esc(tx(lang, n.text))}</li>`).join('')
+  h += `<div class="other"><h3>${esc(t(lang, 'other'))}</h3><ul>`
+    + catalogue.notOnPage.map((n) => `<li>${esc(tx(lang, n.text))}</li>`).join('')
     + '</ul></div>';
   return h;
 }

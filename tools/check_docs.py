@@ -235,18 +235,20 @@ def help_images() -> set[pathlib.Path]:
 def drawn_images() -> set[pathlib.Path]:
     """The screenshots that other pictures of docs/img are drawn on.
 
-    hardware/carrier/first_servo_pictures.py, menu_pictures.py and
-    supply_setup_pictures.py, first_balance_pictures.py,
-    menu_first_pictures.py and servo_pages_pictures.py name each without
-    its suffix, and draw numbers and arrows over it; a page shows the result,
-    which counts as shown by the page alone.
+    hardware/carrier/first_servo_pictures.py, bus_sensor_pictures.py,
+    menu_pictures.py, supply_setup_pictures.py, first_balance_pictures.py,
+    first_linkage_pictures.py, menu_first_pictures.py and
+    servo_pages_pictures.py name each without its suffix, and draw numbers
+    and arrows over it; a page shows the result, which counts as shown by the
+    page alone.
 
     Returns:
         The paths of the screenshots, both languages; empty without the files.
     """
     scripts = [HARDWARE / "carrier" / f"{name}_pictures.py"
-               for name in ("first_servo", "menu", "supply_setup",
-                            "first_balance", "menu_first", "servo_pages")]
+               for name in ("first_servo", "bus_sensor", "menu",
+                            "supply_setup", "first_balance", "first_linkage",
+                            "menu_first", "servo_pages")]
     names = [name for script in scripts if script.is_file()
              for name in re.findall(r'"([a-z][a-z0-9-]*)"', read(script))]
     return {(folder / f"{name}.png").resolve()
@@ -705,6 +707,14 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "RUN"),
     ("LinkRx-de.md", "STOPPED"),
     ("LinkRx-de.md", "TARGET"),
+    ("LinkTelemetry-de.md", "CURR"),
+    ("LinkTelemetry-de.md", "FOUND"),
+    ("LinkTelemetry-de.md", "IDLE"),
+    ("LinkTelemetry-de.md", "RESULT"),
+    ("LinkTelemetry-de.md", "STATE"),
+    ("LinkTelemetry-de.md", "STOPPED"),
+    ("LinkTelemetry-de.md", "TARGET"),
+    ("LinkTelemetry-de.md", "VOLT"),
     ("OpenYGE-de.md", "READY"),
     ("LinkSensors-de.md", "WATCH"),
     ("BenchConsole-de.md", "none"),

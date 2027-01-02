@@ -30,11 +30,13 @@
 #include "panel_log_run.h"
 #include "panel_outputs.h"
 #include "panel_poll.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_services.h"
 #include "panel_settings.h"
 #include "panel_stop.h"
 #include "panel_supply.h"
+#include "panel_throttle.h"
 #include "panel_touch.h"
 #include "panel_yge.h"
 #include "prog_hold.h"
@@ -52,7 +54,6 @@
 #include "link_host.h"
 #include "link_msg.h"
 #include "link_pages_bind.h"
-#include "link_pages_control.h"
 #include "link_pages_outputs.h"
 #include "link_pages_status.h"
 #include "motor_screen.h"
@@ -80,23 +81,6 @@
 #include "touch_loss.h"
 #include "ui_band.h"
 #include "ui_text.h"
-
-/**
- * @brief A percentage, 0 to 100, as a position in OUT_SPAN units; values
- *        outside the range clamp.
- * @param pct the percentage; NaN counts as 0
- * @return 0 to OUT_SPAN (1000), rounded
- */
-static uint16_t pct_to_span(float pct)
-{
-    if (!(pct > 0.0f)) {
-        return 0u;
-    }
-    if (pct >= 100.0f) {
-        return (uint16_t)OUT_SPAN;
-    }
-    return (uint16_t)((pct * (float)OUT_SPAN / 100.0f) + 0.5f);
-}
 
 /**
  * @brief Whether a servo programmer holds a port: a local one
@@ -130,23 +114,6 @@ static uint32_t    s_stops_served;
  *         it may for ARMING_DISARM_INHIBIT_MS (disarm_hold_ends()). */
 static disarm_hold_t s_disarm_hold;
 
-/**
- * @brief A percentage, 0 to 100, as hundredths of throttle travel, 0 to
- *        LINK_THROTTLE_MAX; values outside the range clamp.
- * @param pct the percentage; NaN counts as 0
- * @return 0 to LINK_THROTTLE_MAX (10000), in steps of 0.01%, rounded
- */
-static uint16_t pct_to_hundredths(float pct)
-{
-    if (!(pct > 0.0f)) {
-        return 0u;
-    }
-    if (pct >= 100.0f) {
-        return (uint16_t)LINK_THROTTLE_MAX;
-    }
-    return (uint16_t)((pct * 100.0f) + 0.5f);
-}
-
 /*
  * The bench's own state, before the loop that maintains it.
  *
@@ -171,6 +138,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
     (void)outputs_set_role(&s_out, PANEL_CH_THROTTLE, OUT_ROLE_THROTTLE);
     (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE,
                            control_settings()->ramp);
+    throttle_limit_init();
     arming_init(&s_arm, now_ms(), HEARTBEAT_SETTLE_MS);
     /* And past the settle an arm waits for the far end's own word on the
      * line; see far_line_trusted(). */
@@ -192,6 +160,7 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
 #undef PROG_INIT
 /// @endcond
     rx_init();
+    bustel_init();
     prog_link_init(&s_prog_link);
     s_supply_ms      = now_ms();
     s_supply_step_ms = now_ms();
@@ -761,9 +730,7 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
         (void)disarm_here(link_up);
         break;
     case MOTOR_CMD_THROTTLE:
-        s_throttle_hundredths = pct_to_hundredths(mc->value);
-        (void)outputs_set(&s_out, PANEL_CH_THROTTLE,
-                          pct_to_span(mc->value), now_ms());
+        throttle_ask(mc->value, mc->whole);
         break;
     case MOTOR_CMD_RESET_PEAKS: bench_state_reset_peaks(bench); break;
     default: break;

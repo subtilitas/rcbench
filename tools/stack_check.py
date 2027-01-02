@@ -378,7 +378,7 @@ PROG_CALLS = {
 # title_now and card check in shared/ and the panel.
 UI_HOOK_CALLS = {
     "watch_text": ("note_text",),
-    "ui_router_title": ("rudder_title", "rauto_title",
+    "ui_router_title": ("rudder_title", "rauto_title", "fmt_title",
                         "plane_screen_name", "srvn_screen_name"),
     "kpn_card_now": ("card_mounted_now",),
     "hpn_card_now": ("card_mounted_now",),
@@ -417,7 +417,8 @@ SERVO_LOOK_CALLS = {
 # card_make_fn (card_tree.c): every function a caller hands
 # card_make_dirs().
 CARD_CALLS = {
-    "card_make_dirs": ("take_level", "fault_level", "panel_card_make_dir"),
+    "card_make_dirs": ("take_level", "fault_level", "panel_card_make_dir",
+                       "fmt_level", "make_level"),
 }
 
 # fault_log_io_t (fault_log.c), the fault log of panel_log.c.

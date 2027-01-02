@@ -37,6 +37,13 @@ The boards:
   chained DMA channels) or raw mode (la_raw4 or la_raw8, 1 DMA channel).
   Each mix in the table names the document or code that promises or
   refuses it.
+- boards 1 and 2: the rpm input (protocols/pulse_in, 10 words, 1 state
+  machine, 1 DMA channel), which no firmware binds yet, and the bus
+  telemetry line (protocols/btline, 1 state machine, 2 DMA channels), each
+  alone and both in the order given beside the outputs.  The telemetry
+  line's program has 12 words; the table reserves 20, the most that fit
+  beside the PD mini and 4 bidirectional DShot outputs.  Rows of boards 3
+  and 4 say what the chip has room for.
 - board 3, the servo node: its uses are a table here, its
   programs the tree's.  PIO0 holds a fixed load from boot: MIRROR
   (copies input k to output k, 1 word) and CAPTURE (pushes every edge of
@@ -613,7 +620,8 @@ class Board:
         gpio: The lowest and highest GPIO a PIO program of it touches.
         boot: Uses loaded before any mix, in order.
         mixes: The table.
-        planned: Programs not in a .pio file yet: name to (words, ref).
+        planned: Programs with reserved words: name, words, ref.  A program
+            not in a .pio file yet, or one that may grow up to them.
         sweep: True to run every slot order with every session.
     """
 
@@ -665,8 +673,8 @@ def board_programs(board: Board,
                    progs: dict[str, Program]) -> dict[str, Program]:
     """The programs a board can load: the files' and its planned ones.
 
-    A planned program that a .pio file defines by the same name is taken
-    from the file.
+    A planned program that a .pio file defines by the same name keeps the
+    larger of the two lengths: the plan reserves the room.
 
     Args:
         board: The board.
@@ -677,7 +685,7 @@ def board_programs(board: Board,
     """
     out = dict(progs)
     for name, words, ref in board.planned:
-        if name not in out:
+        if name not in out or out[name].length < words:
             out[name] = Program(name, words, -1, 0, words - 1,
                                 "planned, " + ref)
     return out
@@ -744,6 +752,16 @@ HITEC_PRE = Use("Hitec D session with precharge",
 #: The telemetry wire of programming for YGE ESCs: transmit and receive DMA.
 YGE = Use("YGE session", (("sm", "oy_line"),), 2,
           "protocols/openyge/rp2350/oy_line.c")
+#: The rpm input's capture: one state machine, one DMA channel.
+PULSE = Use("rpm input", (("sm", "pulse_cap"),), 1,
+            "protocols/pulse_in/rp2350/pulse_cap.c")
+#: The bus telemetry line: one half-duplex program with transmit and receive
+#: DMA.  Its 20 words are a reservation (BTLINE_PLANNED).
+BTLINE = Use("telemetry line", (("sm", "btline"),), 2,
+             "protocols/btline/rp2350/btl_line.c")
+#: The most words the telemetry line may take: with 21 the PD mini UART and 4
+#: bidirectional DShot outputs leave it no block.
+BTLINE_PLANNED = (("btline", 20, "the bus telemetry line's most words"),)
 #: Every programming session.
 SESSIONS = (KST, ESCWIRE, HITEC, HITEC_PRE, YGE)
 #: The receiver line (the RX_CTL page): the 8E2 program, the longest of its
@@ -808,6 +826,53 @@ _SBUS = ("docs/Link.md, S.BUS output: one slot, one state machine, one DMA "
 LA_IMAGE_MIXES = tuple(Mix(f"LA image, {la.label}", (la,), True, _LA)
                        for la in LA_MODES)
 
+_RPM = "the rpm input and the telemetry line beside the outputs"
+
+
+def _rpm_mixes() -> tuple[Mix, ...]:
+    """The rpm input and the telemetry line on boards 1 and 2.
+
+    Returns:
+        The mixes.
+    """
+    both, turned = (PULSE, BTLINE), (BTLINE, PULSE)
+    rows = []
+    for outputs, label, tap, fits in (
+            (_x(BIDIR, 4), "4 bidirectional DShot slots", (),
+             (True, True, False, False)),
+            (_x(BIDIR, 3) + (DSHOT,), "3 bidirectional and 1 plain DShot "
+             "slots", (), (True, True, False, False)),
+            (_x(BIDIR, 3), "3 bidirectional DShot slots", (),
+             (True, True, True, True)),
+            (_x(BIDIR, 3), "3 bidirectional DShot slots", (TAP,),
+             (True, False, False, False)),
+            (_x(BIDIR, 2), "2 bidirectional DShot slots", (TAP,),
+             (True, True, False, True)),
+            (_x(DSHOT, 4), "4 plain DShot slots", (TAP,),
+             (True, True, False, True)),
+            (_x(SERVO, 4), "4 servo PWM slots", (TAP,),
+             (True, True, True, True))):
+        for more, ok in zip(((PULSE,), (BTLINE,), both, turned), fits,
+                            strict=True):
+            uses = outputs + (PD_UART,) + tap + more
+            rows.append(Mix(", ".join([label] + [
+                u.label for u in (PD_UART,) + tap + more]), uses, ok, _RPM))
+    rows += [
+        Mix(f"4 servo PWM slots, PD mini UART, phase tap, rpm input, "
+            f"{s.label}", _x(SERVO, 4) + (PD_UART, TAP, PULSE, s),
+            s is not HITEC_PRE, _RPM) for s in BENCH_SESSIONS]
+    rows += [
+        Mix("S.BUS slot, PD mini UART, phase tap, telemetry line",
+            (SBUS, PD_UART, TAP, BTLINE), True, _RPM),
+        Mix("4 bidirectional DShot slots, PD mini UART, receiver line",
+            _x(BIDIR, 4) + (PD_UART, RX), True, _RPM),
+        Mix("4 bidirectional DShot slots, PD mini UART, rpm input, "
+            "receiver line", _x(BIDIR, 4) + (PD_UART, PULSE, RX), False,
+            _RPM + ": 10 words left, the receiver line has 11"),
+    ]
+    return tuple(rows)
+
+
 BOARD_RP2350_CAN = Board(
     1, "RP2350-CAN module wired by hand", (0, 29),
     mixes=tuple(
@@ -831,7 +896,15 @@ BOARD_RP2350_CAN = Board(
     ) + tuple(
         Mix(f"S.BUS slot, PD mini UART, phase tap, {s.label}",
             (SBUS, PD_UART, TAP, s), True, _SBUS) for s in BENCH_SESSIONS
-    ) + LA_IMAGE_MIXES)
+    ) + _rpm_mixes() + (
+        Mix("6 bidirectional DShot slots, rpm input",
+            _x(BIDIR, 6) + (PULSE,), False,
+            _RPM + ": no state machine left"),
+        Mix("6 bidirectional DShot slots, telemetry line",
+            _x(BIDIR, 6) + (BTLINE,), False,
+            _RPM + ": no state machine left"),
+    ) + LA_IMAGE_MIXES,
+    planned=BTLINE_PLANNED)
 
 BOARD_RBMOD = Board(
     2, "rbmod carrier", (0, 29),
@@ -854,7 +927,8 @@ BOARD_RBMOD = Board(
             f"{s.label}",
             (SBUS,) + _x(SERVO, 3) + (PD_UART, TAP, s), True, _SBUS)
         for s in BENCH_SESSIONS
-    ) + LA_IMAGE_MIXES)
+    ) + _rpm_mixes() + LA_IMAGE_MIXES,
+    planned=BTLINE_PLANNED)
 
 # Board 3.
 RSN_MIRROR = Use("MIRROR", (("fixed", "pass_mirror", 0),), 0,
@@ -1056,6 +1130,21 @@ def _rsn_mixes() -> tuple[Mix, ...]:
         Mix("6 PPM", _x(PPM, 6), True, "RSN_PPM_MAX: 15 of 16 DMA channels"),
         Mix("7 PPM", _x(PPM, 7), False, "RSN_PPM_MAX: 17 of 16 DMA channels"),
     ]
+    for outputs, label, more, fits in (
+            (_x(DSHOT, 7), "7 plain DShot", (PULSE,), True),
+            (_x(DSHOT, 7), "7 plain DShot", (BTLINE,), True),
+            (_x(DSHOT, 8), "8 plain DShot", (PULSE,), False),
+            (_x(DSHOT, 4), "4 plain DShot", (PULSE, BTLINE), True),
+            (_x(DSHOT, 5), "5 plain DShot", (PULSE, BTLINE), False),
+            (_x(BIDIR, 3), "3 bidirectional DShot", (PULSE,), True),
+            (_x(BIDIR, 3), "3 bidirectional DShot", (BTLINE,), False),
+            (_x(BIDIR, 2), "2 bidirectional DShot", (PULSE, BTLINE), True),
+            (_x(BIDIR, 3), "3 bidirectional DShot", (PULSE, BTLINE), False),
+            (_x(BIDIR, 4), "4 bidirectional DShot", (PULSE,), False),
+            (_x(DSHOT, 3), "3 plain DShot", (KST, PULSE), True),
+            (_x(DSHOT, 4), "4 plain DShot", (KST, PULSE), False)):
+        rows.append(Mix(", ".join([label] + [u.label for u in more]),
+                        outputs + more, fits, _RPM))
     return tuple(rows)
 
 
@@ -1063,6 +1152,7 @@ BOARD_RSN = Board(
     3, "servo node", (16, 35),
     boot=(RSN_MIRROR, RSN_CAPTURE, RSN_PD_UART, RSN_LINK_RX),
     mixes=_rsn_mixes(),
+    planned=BTLINE_PLANNED,
     sweep=True)
 
 
@@ -1084,6 +1174,7 @@ BOARD_RSN9 = Board(
     4, "servo node(9x)", (16, 33),
     boot=(RSN_MIRROR, RSN_CAPTURE, RSN_LINK_RX, RSN9_FENCE),
     mixes=_rsn9_mixes(),
+    planned=BTLINE_PLANNED,
     sweep=True)
 
 BOARDS = (BOARD_RP2350_CAN, BOARD_RBMOD, BOARD_RSN, BOARD_RSN9)

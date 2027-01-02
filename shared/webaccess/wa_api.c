@@ -317,6 +317,9 @@ void wa_api_status_json(wa_out_t *o, const wa_api_status_t *st)
     wa_api_json_key(o, "user_logs", false);
     wa_api_json_str(o, (st->user_logs != NULL && st->user_logs[0] != '\0')
                     ? st->user_logs : CARD_USER_LOGS);
+    wa_api_json_key(o, "auto_logs", false);
+    wa_api_json_str(o, (st->auto_logs != NULL && st->auto_logs[0] != '\0')
+                    ? st->auto_logs : CARD_AUTO_LOGS);
     wa_out_str(o, "}");
 }
 
@@ -414,7 +417,7 @@ static bool q_go(const char *query, fm_go_t *out)
     } k_go[] = {
         { "first", FM_GO_FIRST }, { "next", FM_GO_NEXT },
         { "prev", FM_GO_PREV },   { "last", FM_GO_LAST },
-        { "same", FM_GO_SAME },
+        { "same", FM_GO_SAME },   { "newest", FM_GO_NEWEST },
     };
     size_t n = 0u;
     const char *v = wa_api_q_raw(query, "go", &n);
@@ -553,6 +556,12 @@ void wa_api_list_json(const wa_api_t *api, wa_out_t *o)
     wa_api_json_bool(o, fm_tree_has_prev(t));
     wa_api_json_key(o, "next", false);
     wa_api_json_bool(o, fm_tree_has_next(t));
+    if (api->req->go == FM_GO_NEWEST) {
+        /* The row selected, so the name is on the page sent with it. */
+        const fm_entry_t *e = fm_tree_selected(t);
+        wa_api_json_key(o, "newest", false);
+        wa_api_json_str(o, (e != NULL) ? e->name : "");
+    }
     wa_api_json_key(o, "entries", false);
     wa_out_str(o, "[");
     for (int i = 0; i < t->held; ++i) {

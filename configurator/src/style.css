@@ -47,6 +47,9 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .opt { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 0 6px; padding: 9px 4px; min-height: 44px; border-top: 1px solid var(--hair); cursor: pointer; }
 .opt input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
 .opt b { font-weight: 600; }
+.say span, .say small { display: block; font-size: 14px; }
+.say .need { color: var(--muted); font-size: 13.5px; }
+#choose > h3 { margin: 18px 0 2px; }
 .opt small { grid-column: 2; color: var(--muted); font-size: 13.5px; display: block; }
 .opt[data-state="own"] { border-left: 4px solid var(--accent); padding-left: 6px; }
 .opt[data-state="inc"] { border-left: 4px double var(--accent); padding-left: 6px; }
@@ -63,11 +66,12 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .row > .info { flex: none; width: 44px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; border-top: 1px solid var(--hair); cursor: pointer; }
 .row > .info::before { content: "i"; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1.5px solid var(--border); border-radius: 50%; color: var(--muted); font: italic 600 14px/1 Georgia, "Times New Roman", serif; }
 .row[data-open] > .info::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: -1px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
+.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: calc(-1px - var(--lift, 0px)); padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
 .row[data-up] > .bubble { top: auto; bottom: 100%; margin-top: 0; margin-bottom: -1px; }
 .bubble p { margin: 0; }
 .bubble p + p { margin-top: 4px; color: var(--muted); }
 .bubble .data, ul.base .data { font-size: 13px; }
+.data:empty { display: none; }
 .bubble .data { border-top: 1px solid var(--hair); padding-top: 4px; }
 .row:has(input:focus-visible) > .bubble, .row[data-open] > .bubble { display: block; }
 @media (hover: hover) {
@@ -84,9 +88,9 @@ details.own { border-top: 2px solid var(--hair); margin-top: 6px; padding-top: 4
 details.own > summary { font-weight: 600; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; cursor: pointer; gap: 6px; }
 details.own > summary::before { content: "+"; display: inline-block; width: 16px; text-align: center; color: var(--muted); }
 details.own[open] > summary::before { content: "\2212"; }
-.nir { margin: 10px 0 0; padding: 8px 10px; background: var(--key); border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; }
-.nir h3 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
-.nir ul { margin: 0; padding-left: 18px; }
+.other { margin: 10px 0 0; padding: 8px 10px; background: var(--key); border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; }
+.other h3 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
+.other ul { margin: 0; padding-left: 18px; }
 
 .sum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
 .sum p { flex: 1 1 200px; margin: 0; }
@@ -131,14 +135,12 @@ noscript .msg { margin: 12px 16px; }
 h4 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 12px 0 2px; }
 ul.base { list-style: none; margin: 0; padding: 0; }
 ul.base li { padding: 0 4px 7px; border-top: 1px solid var(--hair); }
-ul.base summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; }
+ul.base summary { display: flex; align-items: baseline; gap: 6px; min-height: 44px; padding-top: 9px; cursor: pointer; list-style: none; }
 ul.base summary::-webkit-details-marker { display: none; }
 ul.base summary::before { content: "+"; flex: none; width: 22px; text-align: center; color: var(--muted); }
 ul.base details[open] > summary::before { content: "\2212"; }
-ul.base p { margin: 0 0 6px 28px; font-size: 14px; }
+ul.base p { margin: 4px 0 6px 28px; font-size: 14px; }
 ul.base .data { color: var(--muted); }
-ul.base small { margin-left: 28px; }
-ul.base small { color: var(--muted); font-size: 13.5px; display: block; }
 ul.plain { margin: 0; padding-left: 20px; }
 ul.plain li { margin: 4px 0; }
 ul.plain small { color: var(--muted); font-size: 14px; }

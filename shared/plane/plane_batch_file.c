@@ -31,8 +31,10 @@
 /** @brief And in format 3. */
 #define COLUMNS_3 COLUMNS_2 \
     ",left_1000us_pct,left_2000us_pct,center,neutral_was_dus"
+/** @brief And in format 4. */
+#define COLUMNS_4 COLUMNS_3 ",angles"
 /** @brief The rows' head. */
-#define COLUMNS COLUMNS_3 ",angles"
+#define COLUMNS COLUMNS_4 ",used_1000us_pct,used_2000us_pct,arm_x,horn_x"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -89,7 +91,12 @@ enum {
     C_CENTER_WAS,       /**< neutral_was_dus                           */
     CELLS_3,            /**< the cells of format 3                     */
     C_ANGLES = CELLS_3, /**< angles                                    */
-    CELLS               /**< the cells of format 4                     */
+    CELLS_4,            /**< the cells of format 4                     */
+    C_USED_1 = CELLS_4, /**< used_1000us_pct                           */
+    C_USED_2,           /**< used_2000us_pct                           */
+    C_ARM,              /**< arm_x                                     */
+    C_HORN,             /**< horn_x                                    */
+    CELLS               /**< the cells of format 5                     */
 };
 
 /** @brief The results' words, by plane_state_t. */
@@ -309,7 +316,15 @@ static void put_more(writer_t *w, const plane_row_t *r)
     put_num(w, r->left_pct[1] != 0u, r->left_pct[1] - 1u);
     put(w, "%s,", k_center[r->center]);
     put_num(w, r->center_was_dus != 0u, r->center_was_dus);
-    put(w, "%s\n", k_angles[r->no_angles ? 1 : 0]);
+    put(w, "%s,", k_angles[r->no_angles ? 1 : 0]);
+    put_num(w, r->used_pct[0] != 0u, r->used_pct[0]);
+    put_num(w, r->used_pct[1] != 0u, r->used_pct[1]);
+    put_deg(w, r->arm_x10 != 0u, r->arm_x10);
+    if (r->horn_x10 != 0u) {
+        put(w, "%u.%u", (unsigned)r->horn_x10 / 10u,
+            (unsigned)r->horn_x10 % 10u);
+    }
+    put(w, "\n");
 }
 
 /**
@@ -801,7 +816,37 @@ static bool read_left(span_t c, uint8_t *pct)
     return true;
 }
 
-/** @brief The cells since format 2, and those of format 3 and 4.  @param c The row's
+/** @brief A lever's factor, 0.1 to 9.9.  @param c The cell.
+ *  @param x10 Receives it, 0.1; 0 for an empty one.
+ *  @return false for anything else. */
+static bool read_lever(span_t c, uint8_t *x10)
+{
+    int16_t v = 0;
+    if (c.n > 0u && (!deg(c, &v) || v < 1 || v > (int)SERVO_LINKAGE_X_MAX)) {
+        return false;
+    }
+    *x10 = (uint8_t)v;
+    return true;
+}
+
+/** @brief The linkage check's cells.  @param c The row's cells.
+ *  @param w Receives them.  @return false for one out of its range, or for
+ *          one of the two shares alone. */
+static bool read_linkage(const span_t *c, plane_row_t *w)
+{
+    bool have = false;
+    return together(&c[C_USED_1], 2u, &have)
+           && (!have || (num(c[C_USED_1], &w->used_pct[0])
+                         && num(c[C_USED_2], &w->used_pct[1])
+                         && w->used_pct[0] != 0u && w->used_pct[1] != 0u))
+           && w->used_pct[0] <= SERVO_LINKAGE_PCT_MAX
+           && w->used_pct[1] <= SERVO_LINKAGE_PCT_MAX
+           && read_lever(c[C_ARM], &w->arm_x10)
+           && read_lever(c[C_HORN], &w->horn_x10)
+           && (have || w->arm_x10 + w->horn_x10 == 0u);
+}
+
+/** @brief The cells since format 2, and those of format 3 to 5.  @param c The row's
  *         cells, empty for those its format has not.
  *  @param w Receives them.  @return false for one out of its range. */
 static bool read_more(const span_t *c, plane_row_t *w)
@@ -825,7 +870,8 @@ static bool read_more(const span_t *c, plane_row_t *w)
         || !read_left(c[C_LEFT_2], &w->left_pct[1])
         || !word(c[C_CENTER], k_center, WORDS(k_center), &w->center)
         || !num_or_none(c[C_CENTER_WAS], &w->center_was_dus, &have)
-        || !word(c[C_ANGLES], k_angles, WORDS(k_angles), &none)) {
+        || !word(c[C_ANGLES], k_angles, WORDS(k_angles), &none)
+        || !read_linkage(c, w)) {
         return false;
     }
     w->own = of != 0u;
@@ -838,7 +884,8 @@ static bool read_more(const span_t *c, plane_row_t *w)
  *  @return How many the file's format has. */
 static size_t cells_in(const reader_t *r)
 {
-    return r->format >= 4u   ? CELLS
+    return r->format >= 5u   ? CELLS
+           : r->format == 4u ? CELLS_4
            : r->format == 3u ? CELLS_3
            : r->format == 2u ? CELLS_2 : CELLS_1;
 }
@@ -847,7 +894,8 @@ static size_t cells_in(const reader_t *r)
  *  @return The one of the file's format. */
 static const char *head_of(const reader_t *r)
 {
-    return r->format >= 4u   ? COLUMNS
+    return r->format >= 5u   ? COLUMNS
+           : r->format == 4u ? COLUMNS_4
            : r->format == 3u ? COLUMNS_3
            : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
 }
@@ -1099,161 +1147,4 @@ plane_file_res_t plane_batch_parse(const char *text, size_t len,
     }
     r.res.line = 0u;
     return r.res;
-}
-
-/* ================================================ from one to the other */
-
-bool plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
-                           const char *id)
-{
-    (void)snprintf(to->servo, sizeof(to->servo), "%s", id);
-    for (unsigned f = 0u; f < PLANE_KEYS && id[0] != '\0'; ++f) {
-        const plane_row_t *r = &from->row[f];
-        if (strcmp(r->servo, id) == 0) {
-            to->maker = r->maker;
-            to->ident = r->ident;
-            memcpy(to->restore, r->restore, sizeof(to->restore));
-            return true;
-        }
-    }
-    return false;
-}
-
-void plane_batch_then(const plane_batch_data_t *d, const plane_t *now,
-                      plane_t *then)
-{
-    if (d == NULL || now == NULL || then == NULL) {
-        return;
-    }
-    const plane_shape_t *s = &d->shape;
-    (void)plane_init(then, (plane_type_t)(s->known ? s->type : now->type));
-    memcpy(then->count, s->known ? s->count : now->count,
-           sizeof(then->count));
-    then->target = s->target;
-    then->run = d->run;
-    then->batch = d->number;
-    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
-        const plane_row_t *r = &d->row[k];
-        plane_pos_t *pos = &then->pos[k];
-        memcpy(pos->servo, r->servo, sizeof(pos->servo));
-        memcpy(pos->run, r->run, sizeof(pos->run));
-        pos->port = r->port;
-        pos->state = r->state;
-        if (r->servo[0] != '\0'
-            && strcmp(r->servo, now->pos[k].servo) == 0) {
-            memcpy(pos->name, now->pos[k].name, sizeof(pos->name));
-        }
-    }
-}
-
-bool plane_batch_goals_stand(const plane_t *p, plane_key_t key,
-                             const plane_row_t *r)
-{
-    plane_goals_t g;
-    return p != NULL && r != NULL && r->goals_known
-           && plane_goals(p, plane_group(key), &g)
-           && g.throw_ddeg[0] == r->goals.throw_ddeg[0]
-           && g.throw_ddeg[1] == r->goals.throw_ddeg[1]
-           && g.reserve_pct == r->goals.reserve_pct
-           && g.tol_ddeg == r->goals.tol_ddeg;
-}
-
-unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
-{
-    unsigned n = 0u;
-    if (p == NULL || d == NULL || d->run != p->run || d->number != p->batch) {
-        return 0u;
-    }
-    plane_key_t keys[PLANE_SHOWN_MAX];
-    const size_t k = plane_list(p, keys);
-    for (size_t i = 0u; i < k; ++i) {
-        const plane_row_t *r = &d->row[keys[i]];
-        const plane_pos_t *pos = &p->pos[keys[i]];
-        if (pos->servo[0] == '\0' || strcmp(r->servo, pos->servo) != 0
-            || (pos->state == (uint8_t)PLANE_OPEN)
-                   == (r->state == (uint8_t)PLANE_OPEN)) {
-            continue;
-        }
-        if (r->state == (uint8_t)PLANE_OPEN) {
-            if (p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
-                && pos->state == (uint8_t)PLANE_PASSED) {
-                (void)plane_set_learned(p, keys[i], NULL);
-            }
-            n += (plane_set_result(p, keys[i], PLANE_OPEN, NULL) == PLANE_OK)
-                     ? 1u : 0u;
-            continue;
-        }
-        const bool ended = r->state != (uint8_t)PLANE_SKIPPED;
-        if (ended && p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
-            && !plane_batch_goals_stand(p, keys[i], r)) {
-            continue;               /* new goals opened it since */
-        }
-        n += (plane_set_result(p, keys[i], (plane_state_t)r->state,
-                               ended ? r->run : NULL) == PLANE_OK)
-                 ? 1u : 0u;
-    }
-    return n;
-}
-
-void plane_batch_plug_at(plane_batch_data_t *d, const plane_t *p,
-                         plane_key_t key, unsigned port)
-{
-    if (d == NULL || p == NULL || key >= PLANE_KEYS || port == 0u
-        || port > PLANE_NODE_PORTS) {
-        return;
-    }
-    const uint16_t bit = (uint16_t)(1u << (port - 1u));
-    const unsigned own = p->pos[key].port;
-    d->row[key].port = (uint8_t)port;
-    d->check = (uint16_t)((own == port) ? d->check & ~(unsigned)bit
-                                        : d->check | bit);
-    if (own != PLANE_PORT_NONE && own != port) {
-        d->check = (uint16_t)(d->check | (1u << (own - 1u)));
-    }
-}
-
-bool plane_batch_plug_opens(plane_batch_data_t *d, const plane_t *p,
-                            plane_key_t key, unsigned port)
-{
-    if (d == NULL || p == NULL || key >= PLANE_KEYS || port == 0u
-        || port > PLANE_NODE_PORTS) {
-        return false;
-    }
-    const uint16_t was = d->check;
-    const unsigned own = p->pos[key].port;
-    d->check = (uint16_t)(was | (1u << (port - 1u))
-                          | (own != PLANE_PORT_NONE ? 1u << (own - 1u) : 0u));
-    return d->check != was;
-}
-
-void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p,
-                          uint16_t ports)
-{
-    if (d == NULL || p == NULL) {
-        return;
-    }
-    d->check = (uint16_t)(d->check & ~(unsigned)ports);
-    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
-        plane_row_t *r = &d->row[k];
-        if (r->port != 0u && (ports & (1u << (r->port - 1u))) != 0u) {
-            r->port = strcmp(r->servo, p->pos[k].servo) == 0
-                          ? p->pos[k].port : 0u;
-        }
-    }
-}
-
-uint16_t plane_batch_replugged(const plane_t *p, const plane_batch_data_t *d)
-{
-    uint16_t at = (d != NULL) ? d->check : 0u;
-    plane_key_t keys[PLANE_SHOWN_MAX];
-    const size_t n = (p != NULL && d != NULL) ? plane_list(p, keys) : 0u;
-    for (size_t i = 0u; i < n; ++i) {
-        /* Its port had another servo than the plane has now.  Where the
-         * plane's own ones were plugged in, `check` holds. */
-        const plane_row_t *r = &d->row[keys[i]];
-        if (r->port != 0u && strcmp(r->servo, p->pos[keys[i]].servo) != 0) {
-            at = (uint16_t)(at | (1u << (r->port - 1u)));
-        }
-    }
-    return at;
 }

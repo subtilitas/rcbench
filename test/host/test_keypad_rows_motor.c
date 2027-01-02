@@ -5,7 +5,8 @@
  *        keypad with the row's label, unit, range and its step's digits; a
  *        value past the range is refused and the row keeps its value;
  *        CANCEL keeps it; OK sets the value typed.  The rows are every
- *        number of the schema's ESC / BENCH category.
+ *        number of the schema's ESC / BENCH category; Limit in BALANCE, its
+ *        one switch, opens no keypad.
  *
  * Driven through the router, in panel coordinates, as the panel drives it.
  *
@@ -128,11 +129,16 @@ TEST_CASE(every_settings_row_takes_ok_and_refuses_and_cancels)
         }
         CHECK_EQ(seen, 1);
     }
-    CHECK_EQ(numbers, rows);
-    CHECK_EQ(rows, 8);
+    CHECK_EQ(numbers, rows - 1);        /* and Limit in BALANCE */
+    CHECK_EQ(rows, 9);
 
     for (int r = 0; r < rows; ++r) {
         fresh();
+        if (s_ids[r] == SET_BAL_LIMIT) {
+            open_row(r);
+            CHECK(!motor_screen_keypad()->open);
+            continue;
+        }
         const kpr_row_t e = kpr_setting(s_ids[r], NULL);
         kpr_row(&k_settings, r, &e);
         CHECK_NEAR(settings_get(s_ids[r]), e.ok, 1e-4f);

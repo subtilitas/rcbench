@@ -54,6 +54,27 @@ unsigned   g_lock_misuse;
 bool       g_lock_taken;
 FRESULT    g_probe_answer;
 int        g_pull_after;
+sdmmc_cid_t g_cid;
+int        g_sectors;
+int        g_sector_size;
+uint8_t    g_sector0[512];
+unsigned   g_writes;
+unsigned   g_written;
+int        g_write_fail_at;
+bool       g_write_pull;
+bool       g_write_lost;
+bool       g_write_torn;
+bool       g_read_sector_fail;
+FRESULT    g_mkfs;
+unsigned   g_mkfs_n;
+bool       g_mkfs_past_end;
+MKFS_PARM  g_mkfs_opt;
+FRESULT    g_fs_made;
+bool       g_pull_at_mount;
+FRESULT    g_setlabel;
+FRESULT    g_setlabel_new;
+static const ff_diskio_impl_t *g_impl;      /* the drive's functions */
+static char g_label_made[34];
 
 const vol_entry_t k_vol[4] = {
     { "EDGE1.CSV", 0xFFFFFFFFull,  false },  /* FAT32's largest file */
@@ -184,6 +205,9 @@ esp_err_t esp_vfs_fat_sdmmc_mount(const char *base, const sdmmc_host_t *host,
         (void)(*host->deinit_p)(host->slot);
         return err;
     }
+    if (g_pull_at_mount && g_writes > 0u) {
+        g_card = false;
+    }
     const esp_err_t start = card_start(host);
     if (start != ESP_OK) {
         ESP_LOGE("vfs_fat_sdmmc", "sdmmc_card_init failed (0x%x).", start);
@@ -196,7 +220,9 @@ esp_err_t esp_vfs_fat_sdmmc_mount(const char *base, const sdmmc_host_t *host,
         (void)(*host->deinit_p)(host->slot);
         return ESP_FAIL;
     }
-    snprintf(g_sd.cid.name, sizeof(g_sd.cid.name), "SC16G");
+    g_sd.cid = g_cid;
+    g_sd.csd.capacity = g_sectors;
+    g_sd.csd.sector_size = g_sector_size;
     *out = &g_sd;
     g_live = true;
     ++g_mounts;
@@ -274,7 +300,9 @@ esp_err_t sdmmc_host_deinit_slot(int slot)
 
 esp_err_t sdmmc_card_init(const sdmmc_host_t *host, sdmmc_card_t *card)
 {
-    (void)card;
+    card->cid = g_cid;
+    card->csd.capacity = g_sectors;
+    card->csd.sector_size = g_sector_size;
     g_slot_in_probe = g_dev_live > 0;
     if (g_probe_card_gone) {
         g_card = false;
@@ -298,9 +326,17 @@ void ff_diskio_register_sdmmc(unsigned char pdrv, sdmmc_card_t *card)
     ++g_drive_live;
 }
 
+void ff_diskio_register(BYTE pdrv, const ff_diskio_impl_t *impl)
+{
+    (void)pdrv;
+    g_impl = impl;
+    ++g_drive_live;
+}
+
 void fake_diskio_unregister(BYTE pdrv)
 {
     (void)pdrv;
+    g_impl = NULL;
     --g_drive_live;
 }
 
@@ -349,6 +385,93 @@ static FRESULT card_read(void)
         return FR_DISK_ERR;
     }
     return g_read_fail;
+}
+
+esp_err_t sdmmc_read_sectors(sdmmc_card_t *card, void *dst, size_t at,
+                             size_t n)
+{
+    (void)card;
+    if (!g_card || g_read_sector_fail) {
+        return ESP_ERR_TIMEOUT;
+    }
+    memset(dst, 0, n * 512u);
+    if (at == 0u) {
+        memcpy(dst, g_sector0, sizeof(g_sector0));
+    }
+    return ESP_OK;
+}
+
+esp_err_t sdmmc_write_sectors(sdmmc_card_t *card, const void *src, size_t at,
+                              size_t n)
+{
+    (void)card;
+    const bool fails = g_write_fail_at >= 0
+                       && g_writes == (unsigned)g_write_fail_at;
+    ++g_writes;
+    if (fails && g_write_pull) {
+        g_card = false;
+    }
+    if (fails && g_write_torn) {
+        g_sector0[0] ^= 0xFFu;
+        g_card_fs = FR_NO_FILESYSTEM;
+    }
+    if (!g_card || fails) {
+        return ESP_ERR_TIMEOUT;
+    }
+    g_written += (unsigned)n;
+    if (at == 0u && !g_write_lost) {
+        memcpy(g_sector0, src, sizeof(g_sector0));
+        g_card_fs = (g_sector0[510] == 0x55u) ? g_fs_made : FR_NO_FILESYSTEM;
+        g_label = (g_card_fs == FR_OK) ? "" : g_label;
+    }
+    return ESP_OK;
+}
+
+/* f_mkfs() as ff.c writes: the volume's own sectors first, one of them with
+ * its answer passed over, as ff.c passes over a backup sector's, and the
+ * partition table in sector 0 last. */
+FRESULT f_mkfs(const char *path, const MKFS_PARM *opt, void *work, UINT len)
+{
+    ++g_mkfs_n;
+    g_mkfs_opt = *opt;
+    BYTE *buf = work;
+    LBA_t sectors = 0u;
+    WORD size = 0u;
+    DWORD block = 0u;
+    if (strcmp(path, "0:") != 0 || g_impl == NULL || len < 4096u
+        || g_impl->init(0u) != 0u || g_impl->status(0u) != 0u) {
+        return FR_NOT_READY;
+    }
+    if (g_impl->ioctl(0u, GET_SECTOR_COUNT, &sectors) != RES_OK
+        || g_impl->ioctl(0u, GET_SECTOR_SIZE, &size) != RES_OK || size != 512u
+        || g_impl->ioctl(0u, GET_BLOCK_SIZE, &block) == RES_OK
+        || g_impl->ioctl(0u, CTRL_TRIM, &block) == RES_OK
+        || g_impl->read(0u, buf, 0u, 1u) == RES_OK) {
+        return FR_DISK_ERR;
+    }
+    if (g_mkfs != FR_OK) {
+        return g_mkfs;
+    }
+    memset(buf, 0, 4096u);
+    (void)g_impl->write(0u, buf, 69u, 1u);
+    if (g_impl->write(0u, buf, g_mkfs_past_end ? sectors - 1u : 8192u, 8u)
+        != RES_OK) {
+        return FR_DISK_ERR;
+    }
+    buf[510] = 0x55u;
+    buf[511] = 0xAAu;
+    return (g_impl->write(0u, buf, 0u, 1u) == RES_OK) ? FR_OK : FR_DISK_ERR;
+}
+
+FRESULT f_setlabel(const char *label)
+{
+    const FRESULT fr = (strcmp(label, "0:RCBENCH") == 0) ? g_setlabel_new
+                                                         : g_setlabel;
+    if (fr == FR_OK) {
+        snprintf(g_label_made, sizeof(g_label_made), "%s", label + 2);
+        g_label = g_label_made;
+    }
+    return fr;
 }
 
 SemaphoreHandle_t xSemaphoreCreateMutex(void)
@@ -407,6 +530,7 @@ FRESULT f_getfree(const char *path, DWORD *nclst, FATFS **fatfs)
     (void)path;
     *nclst = 0u;
     fs.fs_type = g_fs_type;
+    fs.csize = 64u;
     *fatfs = &fs;
     if (g_status_check) {
         ++g_status_asks;
@@ -544,6 +668,25 @@ void slot_empty(void)
     g_lock_misuse = 0u;
     g_probe_answer = FR_OK;
     g_pull_after = -1;
+    g_cid = (sdmmc_cid_t){ .mfg_id = 3, .oem_id = 0x5344, .name = "SC16G",
+                           .revision = 128, .serial = 4711, .date = 0x18A };
+    g_sectors = 31116288;                   /* a 16GB card */
+    g_sector_size = 512;
+    memset(g_sector0, 0xA5, sizeof(g_sector0));
+    g_writes = 0u;
+    g_written = 0u;
+    g_write_fail_at = -1;
+    g_write_pull = false;
+    g_write_lost = false;
+    g_write_torn = false;
+    g_read_sector_fail = false;
+    g_mkfs = FR_OK;
+    g_mkfs_n = 0u;
+    g_mkfs_past_end = false;
+    g_fs_made = FR_OK;
+    g_pull_at_mount = false;
+    g_setlabel = FR_OK;
+    g_setlabel_new = FR_OK;
 }
 
 /* The second look let go of all it took, and the host still counts the

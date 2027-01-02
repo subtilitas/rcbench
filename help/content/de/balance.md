@@ -49,7 +49,7 @@ Mit eingeschaltetem und gebundenem Auswuchtmodul ([Wireless](setup-wireless.md#d
 | SIGNAL | `GUT`, `MITTEL` oder `SCHLECHT` mit der Güte in %, oder warum keine vorliegt: `SENSORPEGEL`, `ÜBERSTEUERT`, `DREHZAHLBEREICH`, `INDEX VERLOREN`, `DREHZAHL NÖTIG`, `KEIN INDEX`, `KEINE UMDREHUNG`, `EINSCHWINGEN`, `KEIN WINKEL` |
 | HINZUFÜGEN, WO | die Korrektur der Läufe auf [MOTOR & ESC](motor.md#wuchten), vorher `--` |
 
-Ein Bericht, der älter als 1000ms ist, zeigt in jeder Zeile `--`, nie einen alten Wert. Eine abgerissene Verbindung zeigt ebenfalls `--` und behält HINZUFÜGEN und WO. Das Panel sendet die Blattzahl an das Modul. Ohne Index sendet es die Drehzahl des Prüfstands, aus der ESC-Telemetrie oder vom Phasenabgriff.
+Ein Bericht, der älter als 1000ms ist, zeigt in jeder Zeile `--`, nie einen alten Wert. Eine abgerissene Verbindung zeigt ebenfalls `--` und behält HINZUFÜGEN und WO. Das Panel sendet die Blattzahl an das Modul. Ohne Index sendet es die Drehzahl des Prüfstands, aus der bidirektionalen DShot-Telemetrie des ESC.
 
 ## Der Reiter PRÜFGESTELL
 

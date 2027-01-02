@@ -66,7 +66,8 @@ static bool page_has(const char *s)
 TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
 {
     static const uint16_t k_faults[] = {
-        0u, LINK_FAULT_LINK_SILENT, LINK_FAULT_HEARTBEAT };
+        0u, LINK_FAULT_LINK_SILENT, LINK_FAULT_HEARTBEAT,
+        LINK_FAULT_HEARTBEAT };
 
     open_en();
     on_node(0u, 5000u, RIO_PROG_OK);
@@ -78,16 +79,20 @@ TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
 
             b.faults = k_faults[i];
             ui_router_set_status(&b);
+            /* HWSTOP is this bench's button: the line stays the node's. */
+            settings_set(SET_HW_STOP, i == 3u ? 1.0f : 0.0f);
             hitec_panel_model()->msg.id = (uint8_t)HITEC_PROG_MSG_UNSAFE;
             for (int n = 0; hitec_panel_note(n) != NULL; ++n) {
                 const char *t = hitec_panel_note(n);
                 node |= strcmp(t, TR(HP_UNSAFE_2_NODE)) == 0;
                 other |= strcmp(t, TR(HP_UNSAFE_2)) == 0
-                         || strcmp(t, TR(KP_R_NO_BEAT)) == 0;
+                         || strcmp(t, TR(KP_R_NO_BEAT)) == 0
+                         || strcmp(t, TR(KP_R_HWSTOP)) == 0;
             }
             CHECK(node && !other);
         }
     }
+    settings_set(SET_HW_STOP, 0.0f);
     ui_text_set_language(UI_LANG_EN);
     b.faults = 0u;
     ui_router_set_status(&b);

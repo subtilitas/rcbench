@@ -23,6 +23,7 @@
 #include "bal_ctl.h"
 #include "nb_core.h"
 #include "rcnode.h"
+#include "rpm_limit.h"
 #include "vibe_solve.h"
 
 #ifdef __cplusplus
@@ -101,6 +102,20 @@ void node_balance_context(const nb_context_t *c);
  */
 void node_balance_feed(bool present, const rcnode_bal_report_t *r,
                        uint32_t age_ms);
+
+/**
+ * @brief The throttle the bench sends now, each frame before the touch and
+ *        before node_balance_feed() (nb_output()).
+ * @param out 0.01%; 0 while the bench drives no motor.
+ */
+void node_balance_output(uint16_t out);
+
+/**
+ * @brief The BASELINE run that stands, for the limit of the runs after it
+ *        (rpm_limit.h), each frame after node_balance_feed().
+ * @param out Receives it; seq 0 with none.
+ */
+void node_balance_reference(rpm_limit_ref_t *out);
 
 /** @brief The reading the screens show. @return Never NULL. */
 const nb_reading_t *node_balance_live(void);

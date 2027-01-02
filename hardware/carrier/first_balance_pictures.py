@@ -179,6 +179,9 @@ MARKS = {
     "first-balance-bare": ("motor-first-bal-bare-rbmod", (
         ((330, 384), (240, 416)), ((-68, 212), (12, 216)),
         ((-68, 272), (18, 256)), ARM, ((980, -42), (960, 14)))),
+    "first-balance-limit": ("motor-first-bal-limit-rbmod", (
+        ((140, 432), (220, 432)), ((395, 380), (468, 380)),
+        ((331, 374), (331, 274)), ARM)),
     "first-balance-done": ("motor-first-bal-done-rbmod", (
         ((-68, 186), (12, 194)), ((-68, 252), (18, 252)),
         ((245, 384), (245, 336)))),
@@ -198,6 +201,12 @@ TEXTS = {
             ("OHNE", "antippen und 2 Sekunden warten."),
             ("MOTOR AUS", "antippen."),
             ("STOP", "drücken, wenn etwas nicht stimmt."))),
+        "first-balance-limit": ("Messen mit Streifen: Gas bis zur Marke", (
+            ("Die orange Marke", "ist die Grenze: das Gas der ersten "
+                                "Messung."),
+            ("Die große Zahl", "ist das Gas, das der Motor bekommt."),
+            ("STREIFEN A", "antippen und 2 Sekunden warten."),
+            ("MOTOR AUS", "antippen."))),
         "first-balance-done": ("Das Ergebnis", (
             ("Hier steht,", "was du tust: 2.0x heißt 2 Streifen, auf "
                             "Blatt B."),
@@ -217,6 +226,12 @@ TEXTS = {
             ("BARE:", "tap it and wait 2 seconds."),
             ("DISARM", "(switch off): tap it."),
             ("STOP:", "press it when something is wrong."))),
+        "first-balance-limit": ("Measure with the strip: up to the mark", (
+            ("The orange mark", "is the limit: the throttle of the first "
+                               "measurement."),
+            ("The large figure", "is the throttle the motor gets."),
+            ("STRIP ON A:", "tap it and wait 2 seconds."),
+            ("DISARM", "(switch off): tap it."))),
         "first-balance-done": ("The result", (
             ("This line says", "what to do: 2.0x means 2 strips, on "
                                "blade B."),

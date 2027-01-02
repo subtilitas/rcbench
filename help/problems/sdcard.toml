@@ -8,22 +8,20 @@ where = ["sdcard"]
 texts = ["LOG_CARD_NO_FAT", "SPLASH_CARD_NO_FAT"]
 
 [problem.en]
-title = "`Card is not FAT32 or exFAT. Format it on a computer.`"
+title = "`Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`"
 see = "this line on LOGS, or `not FAT32/exFAT` at the start."
 why = """\
   the card is formatted with NTFS or another file system, or it has a GPT \
   partition table."""
 steps = [
   "Copy the files you need from the card. Formatting erases it.",
-  """\
-    Format the card on a computer with FAT32 or exFAT and an MBR partition \
-    table. The panel formats no card.""",
-  "Put the card in and tap RESCAN.",
+  "Open SETUP > SD CARD and tap Format card, the last row.",
+  "Hold HOLD 2s TO FORMAT for 2s and wait for `Formatted:`.",
 ]
-more = "[The SD card's format](Screens-bench.md#the-sd-cards-format)"
+more = "[Format card](Screens-setup.md#sd-card-format-card)"
 
 [problem.de]
-title = "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`"
+title = "`Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.`"
 see = "diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start."
 why = """\
   Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert, oder \
@@ -33,11 +31,11 @@ steps = [
     Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren \
     löscht sie.""",
   """\
-    Formatiere die Karte am Computer mit FAT32 oder exFAT und einer \
-    MBR-Partitionstabelle. Das Panel formatiert keine Karte.""",
-  "Stecke die Karte ein und tippe auf AKTUALISIEREN.",
+    Öffne SETUP > SD CARD und tippe auf Karte formatieren, die letzte \
+    Zeile.""",
+  "Halte 2s HALTEN ZUM FORMATIEREN 2s lang und warte auf `Formatiert:`.",
 ]
-more = "[Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)"
+more = "[Karte formatieren](Screens-setup-de.md#sd-card-karte-formatieren)"
 
 [[problem]]
 id = "run-not-recorded"
@@ -55,7 +53,7 @@ do = "find the message in the table and do what its last column says."
 do_table = [
   ["Message", "What happened", "What to do"],
   ["`No card: this run is not recorded. Insert one, then arm again.`", "nothing is mounted, so the run was never opened", "Insert a card, then hold ARM again."],
-  ["`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`", "the card holds no FAT volume, so nothing is mounted", "Format the card on a computer."],
+  ["`The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.`", "the card holds no FAT volume, so nothing is mounted", "Format the card: SETUP > SD CARD > Format card. This erases it."],
   ["`The card does not read: this run is not recorded. Insert it again.`", "the card would not list or look up a name, or it does not mount", "Insert the card again."],
   ["`The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`", "no run number could be created", "Check the lock slider, or delete files in FILES."],
   ["`The card is too slow: run not recorded. Use another card.`", "every row was dropped, so there is no file for this run", "Use another card."],
@@ -74,7 +72,7 @@ do = """\
 do_table = [
   ["Meldung", "Was geschah", "Was du tust"],
   ["`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.`", "keine Karte ist eingebunden, der Lauf wurde nie geöffnet", "Lege eine Karte ein, dann schalte neu ein."],
-  ["`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`", "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden", "Formatiere die Karte am Computer."],
+  ["`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.`", "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden", "Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie."],
   ["`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`", "die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden", "Lege die Karte neu ein."],
   ["`Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.`", "es ließ sich keine Laufnummer anlegen", "Prüfe den Riegel, oder lösche Dateien in FILES."],
   ["`Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.`", "jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf", "Nimm eine andere Karte."],
@@ -149,37 +147,49 @@ number = 102
 where = ["sdcard"]
 
 [problem.en]
-title = "The browser page does not show the latest logs"
-see = "the right pane shows `USER/LOGS`, without the run you look for."
+title = "The browser page does not show the run you look for"
+see = """\
+  neither column of the page lists the run, or a folder you opened earlier \
+  is shown."""
 why = """\
-  `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and \
-  RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`."""
+  The left column opens on the Auto log folder (`BENCH/LOGS`), the right one \
+  on the User log folder (`USER/LOGS`), each with its newest log selected. \
+  The runs of a servo with a label are in neither: they are in the servo's \
+  folder in `Servos`. A browser tab keeps the folders opened in it."""
 steps = [
+  "Tap RESCAN.",
   """\
-    In the left pane open `BENCH`, then `LOGS`. The first tap selects a \
-    folder, the second opens it.""",
+    For a servo with a label, tap the button with the folder's name until it \
+    shows the name of the card. Open `Servos`, then the folder with the \
+    servo's label. The first tap selects a folder, the second opens it.""",
   """\
-    To keep all logs in one folder, set Auto log folder on SETUP > SD CARD \
-    to `USER/LOGS`.""",
+    To see both log folders again, type the panel's address in a new tab.""",
 ]
 more = """\
   [Which logs are written, and \
   where](Screens-setup.md#sd-card-which-logs-are-written-and-where)"""
 
 [problem.de]
-title = "Die Browserseite zeigt die neuesten Aufzeichnungen nicht"
-see = "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst."
+title = "Die Browserseite zeigt den gesuchten Lauf nicht"
+see = """\
+  Der Lauf steht in keiner der beiden Spalten, oder die Seite zeigt einen \
+  Ordner, den du vorher geöffnet hast."""
 why = """\
-  `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN \
-  und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR und \
-  Netzteil liegen in `BENCH/LOGS`."""
+  Die linke Spalte öffnet im Ordner Auto-Aufzeichnungen (`BENCH/LOGS`), die \
+  rechte im Ordner Testaufzeichnungen (`USER/LOGS`). In jeder ist die \
+  neueste Aufzeichnung gewählt. Die Läufe eines Servos mit Etikett liegen in \
+  keinem von beiden, sondern im Ordner des Servos in `Servos`. Ein Tab im \
+  Browser behält die Ordner, die du darin geöffnet hast."""
 steps = [
+  "Tippe auf AKTUALISIEREN.",
   """\
-    Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen \
-    wählt einen Ordner, das zweite öffnet ihn.""",
+    Bei einem Servo mit Etikett tippe auf die Taste mit dem Ordnernamen, bis \
+    sie den Namen der Karte zeigt. Öffne `Servos`, dann den Ordner mit der \
+    Nummer vom Etikett. Das erste Tippen wählt einen Ordner, das zweite \
+    öffnet ihn.""",
   """\
-    Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner \
-    Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.""",
+    Willst du wieder beide Log-Ordner sehen, gib die Adresse des Panels in \
+    einem neuen Tab ein.""",
 ]
 more = """\
   [Welche Logs geschrieben werden, und \

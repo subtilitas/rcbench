@@ -168,6 +168,13 @@ TEST_CASE(the_texts_name_a_control_every_screen_has)
         CHECK(strstr(TR(KP_R_NO_BEAT), "10") != NULL);
         CHECK(strstr(TR(ALERT_SUPPLY_REFUSED_BEAT), "2s") == NULL);
         CHECK(strstr(TR(ALERT_SUPPLY_REFUSED_BEAT), "10") != NULL);
+        const char *const hw[] = { TR(ALERT_SUPPLY_REFUSED_HWSTOP),
+                                   TR(KP_R_HWSTOP) };
+        for (size_t k = 0; k < sizeof(hw) / sizeof(hw[0]); ++k) {
+            CHECK(strstr(hw[k], "HWSTOP") != NULL);
+            CHECK(strstr(hw[k], "10") == NULL);
+            CHECK(strstr(hw[k], "2s") == NULL);
+        }
     }
     ui_text_set_language(UI_LANG_EN);
 }

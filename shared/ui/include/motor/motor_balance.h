@@ -72,6 +72,13 @@ void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t area, gfx_color_t fill,
                  bool safe);
 
 /**
+ * @brief Whether the limit while balancing is in force (rpm_limit.h): the
+ *        step line of a run after the first then names the limit.
+ * @param on It is.
+ */
+void mbal_set_limit(bool on);
+
+/**
  * @brief One touch event on the pane: a press on a key acts; a tap on the
  *        blade count opens its keypad while @p safe, else the band says
  *        why.  A change of the blade count or the rotor clears the runs

@@ -1,11 +1,13 @@
 # Words of the panel's table that stand as they are in the texts of the web
 # pages (tools/gen_panel_words.py).  A row: the page or *, the word, an ID of
 # the table or -, the reason, with a tab between.  With an ID the release the
-# page describes has to show the word in English and in German.
-*	SAFE	BAND_SAFE	the bench's state, the same in both languages in the release the pages describe
-*	ARMED	-	the bench's state, the same in both languages in that release; its band builds it
-*	ARM	SERVO_STR_L_PH_ARM	the command, the same in both languages in that release
-*	DISARM	-	the command, the same in both languages in that release; it draws the word without the table
+# page describes has to show the word in English and in German.  With /EN behind
+# the ID or the - the word stands in English texts alone: the release has to show
+# it in English, and a German text must not write it.
+*	SAFE	BAND_SAFE/EN	the bench's state; the German panel shows SICHER with everything off as read, else SIGNAL AUS
+*	ARMED	-/EN	the bench's state, which the band builds; the German panel shows MOTOR EIN, SERVO EIN or SIGNAL EIN
+*	ARM	SERVO_STR_L_PH_ARM/EN	the command; the German panel shows MOTOR EIN or SERVO EIN
+*	DISARM	-/EN	the command, drawn without the table; the German panel shows MOTOR AUS or SERVO AUS
 *	STOP	SP_R_STOP	the command, the same in both languages
 *	SETUP	NS_TX_SETUP	the screen, the same in both languages
 *	OUTPUTS	servo_target[0]	the screen, the same in both languages

@@ -42,7 +42,9 @@ reason, or it is the label of a control of the page itself.  An entry with
 an ID holds the word to the release: it fails when the panel shows another
 word in one of the languages.  An ID with `+` before it is one the release
 does not have yet; the row fails with the first release that has it, and
-the page quotes the ID from there on.
+the page quotes the ID from there on.  An ID or `-` with `/EN` behind it
+is a word of the English texts alone: the release is held to its English,
+and a German text that writes the word fails.
 
 SPDX-License-Identifier: MIT
 """
@@ -74,6 +76,7 @@ PAGES = {
 }
 NAMED = re.compile(r"at the tag (v[\w.-]+)")
 # A label in capitals: at least 2 letters, no conversion.
+ENGLISH = "/EN"
 LABEL = re.compile(r"[A-ZÄÖÜ0-9][A-ZÄÖÜ0-9.&/+ -]*[A-ZÄÖÜ0-9]")
 FIELD = re.compile(r"\$?\{[^{}]*\}")
 
@@ -334,6 +337,8 @@ def literal_hits(root: Path, page: str, files: dict[str, str],
     """
     texts = [t for path, src in files.items()
              for t in textdb.ts_pairs(path, src)]
+    english = {w for p, w, key, _ in literals(root)
+               if p in ("*", page) and key.endswith(ENGLISH)}
     # The page's own controls: a text that is a label and nothing else.
     own = {w for t in texts for w in (t.en, t.german) if LABEL.fullmatch(w)}
     listed = {w for p, w, _, _ in literals(root) if p in ("*", page)}
@@ -349,7 +354,10 @@ def literal_hits(root: Path, page: str, files: dict[str, str],
             if text in own:
                 continue
             for m in rule.finditer(FIELD.sub("\0", text)):
-                if m[0] in listed:
+                if m[0] in english and lang == "DE":
+                    out.append(f"{t.path}:{t.line}: DE {m[0]!r} is a word "
+                               f"of the English texts alone ({LITERALS})")
+                elif m[0] in listed:
                     seen.add(m[0])
                 elif m[0] not in own:
                     out.append(f"{t.path}:{t.line}: {lang} {m[0]!r} is a "
@@ -480,9 +488,15 @@ def run_page(root: Path, page: str, check: bool,
             if word_of(key[1:], texts, now) is not None:
                 bad.append(f"{LITERALS}: {word!r}: {tag} has {key[1:]}: "
                            "quote it")
-        elif word_of(key, texts, now) != (word, word):
-            bad.append(f"{LITERALS}: {word!r}: {tag} shows "
-                       f"{word_of(key, texts, now)} for {key}")
+            continue
+        name = key.removesuffix(ENGLISH)
+        if name == "-":
+            continue
+        shown = word_of(name, texts, now)
+        held = shown[:1] if shown and name != key else shown
+        if held != (word, word)[:1 if name != key else 2]:
+            bad.append(f"{LITERALS}: {word!r}: {tag} shows {shown} for "
+                       f"{name}")
     want = rendered(page, tag, words)
     if not check and not missing:
         path.write_text(want, encoding="utf-8", newline="\n")

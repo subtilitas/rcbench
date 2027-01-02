@@ -8,7 +8,7 @@ import type { Options, Selection, Setup } from '../../contract.ts';
 import { buyRows } from '../buy.ts';
 import { CATALOGUE, DEFAULT_OPTIONS, resolve } from '../index.ts';
 import { groups, removalEffect } from '../groups.ts';
-import { FUNCTION_HELP } from '../help.ts';
+import { FUNCTION_HELP } from '../help_data.ts';
 
 const BOARDS = ['c6zero', 'es3c28p', 'ws185', 'ws169'] as const;
 

@@ -33,6 +33,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 #include "../../shared/ui/supply/prog5v_box_test.h"
 
 enum { ST_UNKNOWN = 1, ST_OFF = 2, ST_ON = 3 };
@@ -352,6 +353,39 @@ TEST_CASE(the_lines_name_the_pin_and_the_reading)
     ui_text_set_language(UI_LANG_EN);
     CHECK_STR_EQ(TR(P5_ON), "PROG 5V ON");
     CHECK_STR_EQ(TR(P5_OFF), "PROG 5V OFF");
+}
+
+/* The narrowest box, RECEIVER's: in every state and both languages the line
+ * and the bolt of ON end 4px or more before the button, without the pin
+ * where it has no room.  A wide box names the pin in every state. */
+TEST_CASE(the_first_line_ends_before_the_button)
+{
+    static const unsigned k_states[] = { ST_UNKNOWN, ST_OFF, ST_ON };
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t i = 0; i < sizeof(k_states) / sizeof(k_states[0]); ++i) {
+            char buf[48];
+            prog5v_box_t n;
+            fresh((uint8_t)k_states[i]);
+            ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+            prog5v_box_init(&n, (gfx_rect_t){ 15, 380, PROG5V_BOX_MIN_W,
+                                              PROG5V_BOX_H },
+                            PROG5V_BY_NONE);
+            const int w = (k_states[i] == ST_ON ? UI_BOLT_W : 0)
+                          + gfx_text_width(UI_FONT_FINE,
+                                           prog5v_box_head(&n, buf,
+                                                           sizeof(buf)), 1);
+            CHECK(n.r.x + w + 4 <= prog5v_box_button(&n).x);
+            CHECK_EQ(strstr(buf, "GPIO") != NULL, k_states[i] == ST_OFF);
+            n.r.w = 500;
+            CHECK(strstr(prog5v_box_head(&n, buf, sizeof(buf)), "GPIO 21")
+                  != NULL);
+        }
+        char buf[48];
+        prog5v_box_publish(0u, 0u, (uint8_t)PROG5V_HELD_NONE);
+        CHECK_STR_EQ(prog5v_box_head(&b, buf, sizeof(buf)), "");
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 TEST_CASE(the_box_is_drawn_inside_its_rect)
@@ -809,6 +843,7 @@ int main(void)
     RUN(the_button_is_locked_while_not_read_or_held);
     RUN(leaving_the_screen_that_switched_it_on_switches_it_off);
     RUN(the_lines_name_the_pin_and_the_reading);
+    RUN(the_first_line_ends_before_the_button);
     RUN(the_box_is_drawn_inside_its_rect);
     RUN(the_plot_takes_a_point_a_window);
     RUN(an_on_carries_the_cuts_published_as_its_hold_began);

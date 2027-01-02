@@ -470,6 +470,7 @@ void svs_reset(void)
     lim_reset();
     rauto_reset();
     rauto_box_reset();
+    lk_reset();
     svs_sweep_reset();
     svs_drawn_reset();
     drive_reset();

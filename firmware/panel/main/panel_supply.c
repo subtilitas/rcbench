@@ -1137,7 +1137,8 @@ static void supply_link_alerts(void)
      * every screen has: STOP and its 2s hold, whose reset writes the CLEAR.
      * One refused for the heartbeat names the stop button and the wire: no
      * CLEAR lifts that (supply_link_on_ended()). */
-    const char *say = supply_refusal_pd_now(ev, faults_read_now);
+    const char *say = supply_refusal_pd_now(
+        ev, faults_read_now, control_settings()->hw_stop);
     if (say != NULL) {
         control_alert(say);
     }

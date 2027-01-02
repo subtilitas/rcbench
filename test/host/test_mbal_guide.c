@@ -19,6 +19,7 @@
  * - every_solver_status_ends_the_line
  * - an_edf_puts_the_trial_on_the_hub
  * - each_kind_reads_in_german
+ * - with_the_limit_in_force_a_trial_goes_up_to_it
  *
  * SPDX-License-Identifier: MIT
  */
@@ -27,6 +28,7 @@
 #include "greatest.h"
 
 #include "balance_screen.h"
+#include "gfx.h"
 #include "mbal_guide.h"
 #include "motor_balance.h"
 #include "ui_text.h"
@@ -422,7 +424,7 @@ TEST_CASE(an_edf_puts_the_trial_on_the_hub)
     done(&s, 0);
     mbg_step_t st = step(&r, &s);
     CHECK_STR_EQ(text(&st, NB_FOUR_RUNS, ROTOR_EDF),
-                 "3 STOP, TAPE 0.50g ON THE HUB AT BLADE 1, SAME THROTTLE, "
+                 "3 STOP, TAPE 0.50g ON HUB AT BLADE 1, SAME THROTTLE, "
                  "PRESS TRIAL 0°");
     done(&s, 1);
     st = step(&r, &s);
@@ -476,8 +478,111 @@ TEST_CASE(each_kind_reads_in_german)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The limit of the first run's throttle: each run after it names it in both
+ * languages, in the 75 cells of the pane, and a trial refused for its rpm
+ * says whether the throttle or the pack is short. */
+TEST_CASE(with_the_limit_in_force_a_trial_goes_up_to_it)
+{
+    static const struct {
+        uint8_t     method;
+        int         rotor;
+        int         slot;
+        const char *en;
+        const char *de;
+    } k[] = {
+        { NB_TWO_RUNS, ROTOR_PROP, 1,
+          "3 STOP, TAPE 20.00g ON BLADE 1, THROTTLE TO LIMIT, PRESS TRIAL 0°",
+          "3 STOP, 20.00g AUF BLATT 1 KLEBEN, GAS BIS GRENZE, TEST 0° "
+          "DRÜCKEN" },
+        { NB_TWO_RUNS, ROTOR_EDF, 1,
+          "3 STOP, TAPE 20.00g ON HUB AT BLADE 1, THROTTLE TO LIMIT, PRESS "
+          "TRIAL 0°",
+          "3 STOP, 20.00g AUF DIE NABE BEI BLATT 1, GAS BIS GRENZE, TEST 0° "
+          "DRÜCKEN" },
+        { NB_FOUR_RUNS, ROTOR_PROP, 3,
+          "5 STOP, MASS TO 240° FROM BLADE 1, THROTTLE TO LIMIT, PRESS "
+          "TRIAL 240°",
+          "5 STOP, MASSE AUF 240° AB BLATT 1, GAS BIS GRENZE, TEST 240° "
+          "DRÜCKEN" },
+        { NB_FOUR_RUNS, ROTOR_EDF, 3,
+          "5 STOP, HUB MASS TO 240° FROM BLADE 1, THROTTLE TO LIMIT, PRESS "
+          "TRIAL 240°",
+          "5 STOP, NABENMASSE AUF 240° AB BLATT 1, GAS BIS GRENZE, TEST "
+          "240° DRÜCKEN" },
+        { NB_THREE_RUNS, ROTOR_PROP, 1,
+          "3 STOP, STRIP ON EITHER BLADE (= A), THROTTLE TO LIMIT, PRESS "
+          "STRIP ON A",
+          "3 STOP, STREIFEN AUF EIN BLATT (= A), GAS BIS GRENZE, STREIFEN A "
+          "DRÜCKEN" },
+        { NB_THREE_RUNS, ROTOR_PROP, 2,
+          "4 STOP, SAME STRIP TO BLADE B, THROTTLE TO LIMIT, PRESS STRIP ON "
+          "B",
+          "4 STOP, STREIFEN AUF BLATT B, GAS BIS GRENZE, STREIFEN B "
+          "DRÜCKEN" },
+    };
+    const nb_reading_t r = turning();
+    char out[128];
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        nb_session_t s = runs(k[i].method);
+        for (int j = 0; j < k[i].slot; ++j) {
+            done(&s, j);
+        }
+        const mbg_step_t st = step(&r, &s);
+        const mbg_fmt_t f = { .method = k[i].method, .rotor = k[i].rotor,
+                              .blades = 2, .trial_g = 20.0f, .limit = true };
+        ui_text_set_language(UI_LANG_EN);
+        CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out), k[i].en);
+        CHECK(gfx_text_width(&gfx_font_8x16, out, 1) <= 600);
+        ui_text_set_language(UI_LANG_DE);
+        CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out), k[i].de);
+        CHECK(gfx_text_width(&gfx_font_8x16, out, 1) <= 600);
+    }
+    /* The first run is the one that sets it. */
+    nb_session_t s = runs(NB_FOUR_RUNS);
+    mbg_step_t st = step(&r, &s);
+    mbg_fmt_t f = { .method = NB_FOUR_RUNS, .blades = 2, .trial_g = 0.5f,
+                    .limit = true };
+    ui_text_set_language(UI_LANG_EN);
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "2 HOLD THE THROTTLE STEADY, PRESS BASELINE");
+    done(&s, 0);
+    s.cap[1].state = NB_CAP_DONE;
+    s.cap[2].state = NB_CAP_DONE;
+    s.cap[3].state = NB_CAP_FAILED;
+    s.cap[3].fail = NB_FAIL_RPM_BASE;
+    st = step(&r, &s);
+    f.rpm = MBG_RPM_OVER;
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "RPM OVER BASELINE: LESS THROTTLE, PRESS TRIAL 240° AGAIN");
+    f.rpm = MBG_RPM_SHORT;
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "NOT THE RPM OF BASELINE: THROTTLE TO LIMIT, PRESS TRIAL "
+                 "240° AGAIN");
+    f.rpm = MBG_RPM_PACK;
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "RPM UNDER BASELINE: FULL PACK OR LIMIT OFF IN OPTIONS, "
+                 "PRESS TRIAL 240°");
+    CHECK(gfx_text_width(&gfx_font_8x16, out, 1) <= 600);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "WENIGER RPM ALS BEI REFERENZ: AKKU LADEN ODER GRENZE AUS, "
+                 "TEST 240° DRÜCKEN");
+    CHECK(gfx_text_width(&gfx_font_8x16, out, 1) <= 600);
+    f.rpm = MBG_RPM_SHORT;
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "ANDERE DREHZAHL ALS BEI REFERENZ: GAS BIS GRENZE, TEST "
+                 "240° DRÜCKEN");
+    f.rpm = MBG_RPM_OVER;
+    CHECK_STR_EQ(mbg_text(&st, &f, out, sizeof out),
+                 "MEHR RPM ALS BEI REFERENZ: WENIGER GAS, TEST 240° NOCHMAL "
+                 "DRÜCKEN");
+    CHECK(gfx_text_width(&gfx_font_8x16, out, 1) <= 600);
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
+    RUN(with_the_limit_in_force_a_trial_goes_up_to_it);
     RUN(no_node_names_how_to_bind);
     RUN(nothing_taken_and_no_revolution_is_step_1);
     RUN(a_turning_rotor_asks_for_the_baseline);

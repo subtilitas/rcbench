@@ -25,8 +25,10 @@
  *     -10us and +10us, x 358 to 433 and 443 to 518, while SETUP > PANEL's
  *     Rotary knob is OFF or the knob does not answer
  *     (servo_screen_set_knob());
- *   - the state lines, x 18 to 418, y 300 to 396: the angle source, the
+ *   - the state lines, x 18 to 418, y 300 to 380: the angle source, the
  *     pulse, the zero and ARM FIRST;
+ *   - TRAVEL USED under them, y 384 to 432: the linkage check's view
+ *     (servo_linkage_int.h);
  *   - beside them the side view of the surface (servo_rudder_flap.h),
  *     x 428 to 618, y 292 to 436: no control, and no touch on it.
  *
@@ -138,12 +140,20 @@ rudder_src_t rudder_source(void);
 bool rudder_defl(float *deg);
 
 /**
+ * @brief The MAX of the side shown as @p k, in the commanded direction.
+ * @param k 0 the negative side as shown, 1 the positive
+ * @param mag its magnitude, degrees
+ * @return false while that side has none
+ */
+bool rudder_max(int k, float *mag);
+
+/**
  * @brief A control's place.
  * @param k the control
  * @return its rectangle in the screen's coordinates; empty for
  *         RUD_C_NONE and RUD_C_COUNT, for -10us and +10us while
  *         rudder_steps_shown() is false, and for LENGTH and the drive
- *         buttons in AUTO's view
+ *         buttons in AUTO's view, and for LENGTH in the linkage check's
  */
 gfx_rect_t rudder_rect(rudder_ctl_t k);
 

@@ -350,6 +350,22 @@ The throttle changes only while the bench is ARMED. What each control does:
 | RESET PEAKS | resets the peaks | resets the peaks |
 | PLOT, TABLE | switch LIVE's view | switch LIVE's view |
 
+**The limit while balancing.** A finished BASELINE run (BARE with 3 RUNS) sets
+the limit of the runs after it: the throttle that was sent as the run ended.
+What is sent is the smaller of the bar and the limit. The card shows it while
+the limit is in force:
+
+![The bar at 76%, the limit at 64%: the figure is the output](img/motor-balance-limit.png)
+
+- an orange mark on the track at the limit;
+- the line below the track: `LIMIT 64.0% (BASELINE, 11706rpm)  SLIDER 76.0%
+  OUTPUT 64.0%`;
+- with the bar over the mark the large figure is the output and orange. The bar
+  stays where it was set.
+
+The option `Limit in BALANCE` switches it, ON by default
+([Balancing](Balance.md#the-limit-of-the-trial-runs)).
+
 While SAFE, the line below the track reads `ARM FIRST`. Throttle controls
 remain locked until the bench reports ARMED, including the interval after
 the ARM hold completes. They also lock as soon as DISARM is requested
@@ -514,7 +530,8 @@ written to 0.1%. It is the same figure for PWM and DShot outputs:
 
 - On a `measured` row it is the THROTTLE in force at the IOmcu when the
   panel read the sample, in 0.01% steps: the last one the IOmcu
-  acknowledged. The IOmcu drives it without Ramp limit. A throttle the
+  acknowledged. While the limit of a balance holds the bar, it is the limit, not
+  the bar. The IOmcu drives it without Ramp limit. A throttle the
   panel writes after that read, in the same poll, is on the next row. A
   write the IOmcu refuses or does not answer changes nothing. A write of
   ARM = 0, such as after STOP, puts 0 in force. The delay from the write
@@ -586,6 +603,14 @@ After it, `event` says what happened to the run at a row
 on the first row: DUT name on a SERVO file, the run note, the date and the
 firmware ([Logs](#logs)).
 
+While Bus sensor is ON ([SENSORS: the bus
+sensor](Screens-setup.md#sensors-the-bus-sensor)), TABLE shows that sensor's
+voltage and current as a second reading, `BUS SENSOR 23.28V`, right of the
+ESC's rows. An unknown value reads `--`. The channels, the totals and the
+limits keep their own source.
+
+![TABLE with the reading of a bus sensor](img/motor-table-bus-sensor.png)
+
 #### Servo node columns in a run file
 
 A SERVO or MOTOR file whose run has a servo node target carries the
@@ -630,9 +655,27 @@ above.
 - `voltage`, `current`, `power`, `charge`, `energy`, `pulse` and `angle` of
   a SERVO file keep their meaning above: the panel's own meters and command.
 - The fullest file, a SERVO run with 3 INA3221 groups and all 9 node ports,
-  has 55 columns and a header of at most 983 bytes. LOGS reads up to 64
+  has 55 columns and a header of at most 983 bytes, with the bus sensor's
+  four 59 and 1074. LOGS reads up to 64
   columns. Firmware 0.24.0 reads 32 at most and refuses a file with the
   node columns of 2 or more ports: 33 columns and more.
+
+#### Bus sensor columns in a run file
+
+A SERVO or MOTOR file has four columns of the telemetry sensor before
+`source`, after the servo node's, when Bus sensor was ON at the run's first row
+([SENSORS: the bus sensor](Screens-setup.md#sensors-the-bus-sensor)).
+
+| Column | Unit | Content |
+| --- | --- | --- |
+| `bus sensor voltage (V)` | V, to 0.01 | as the sensor says it |
+| `bus sensor current (A)` | A, to 0.01 | as the sensor says it |
+| `bus sensor age (ms)` | ms | the age of the older of the two at the sample |
+| `bus sensor interval (ms)` | ms | the mean time between two readings over the last 5s |
+
+A cell is empty while its value is unknown: no answer for 300ms, or a stop. It
+is never a 0 in place of an unknown value. A sensor slower than the row, one
+every 50ms, repeats its reading on the rows between.
 
 #### Events in a run file
 
@@ -785,7 +828,8 @@ action that comes next. The pane under the tabs is 600 x 150px, top down:
   [Balancing](Balance.md#measuring-with-the-balance-node)), `RPM NEEDED`
   (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
-  (more than 5% from the run's first report) or, under a trial,
+  (more than 5% from the run's first report, or in the baseline the throttle
+  moved by more than 1 point) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).
   While Balance node is OFF or no node is bound, BALANCE NODE takes this
   row, 600 x 48px: on a SAFE bench it opens SETUP > WIRELESS on the
@@ -826,8 +870,18 @@ The step line, first that holds, with the trial mass at 0.50g:
 | 2 RUNS on reports without the index | `NO INDEX IN THE REPORTS: 2 RUNS NEED THE MARK, PICK 4 RUNS` | 4 RUNS |
 | nothing taken, no revolution counted | `1 SET BLADES AND PROPELLER OR EDF, RUN THE MOTOR AT ONE THROTTLE` | none |
 | the baseline (step 2) | `2 HOLD THE THROTTLE STEADY, PRESS BASELINE` (`BARE` with 3 RUNS) | BASELINE |
-| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON THE HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
+| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
 | the trials at 120° and 240° (steps 4 and 5) | `4 STOP, MASS TO 120° FROM BLADE 1, SAME THROTTLE, PRESS TRIAL 120°`; EDF: `4 STOP, HUB MASS TO 120° ...`; 3 RUNS: `4 STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS STRIP ON B` | that trial |
+
+With the limit in force (`Limit in BALANCE` ON and the first run taken with the
+bench's throttle) steps 3 to 5 read `THROTTLE TO LIMIT` in place of `SAME
+THROTTLE`, and a trial refused for its rpm says what helps:
+
+| The trial's rpm | Step line |
+| --- | --- |
+| under the first run's, its throttle more than 1 point under the limit | `NOT THE RPM OF BASELINE: THROTTLE TO LIMIT, PRESS TRIAL 0° AGAIN` |
+| under it, the throttle at the limit | `RPM UNDER BASELINE: FULL PACK OR LIMIT OFF IN OPTIONS, PRESS TRIAL 0°` |
+| over it | `RPM OVER BASELINE: LESS THROTTLE, PRESS TRIAL 0° AGAIN` |
 
 Runs an unbind kept keep their correction on the step line. The other
 abort reasons read `NO REPORT: KEEP THE NODE IN REACH`,
@@ -925,14 +979,14 @@ Tap RENAME LOG again to change or remove the label.
 
 ![OPTIONS](img/motor-settings.png)
 
-The footer's OPTIONS opens the 8 motor, pack and throttle-output settings
+The footer's OPTIONS opens the 9 motor, pack and throttle-output settings
 (`SET_CAT_ESC`) as a settings list, in schema order under three headings
 ([The footer and the settings list](Screens.md#the-footer-and-the-settings-list)):
 
 | Heading | Settings |
 | --- | --- |
 | PACK | Cells, Capacity, Internal R |
-| MOTOR | Motor poles, Rated kV |
+| MOTOR | Motor poles, Rated kV, Limit in BALANCE |
 | THROTTLE OUTPUT | Idle pulse, Full pulse, Ramp limit |
 
 The list opens on a SAFE bench with ARM not held, and closes when the bench
@@ -1536,6 +1590,8 @@ lifts. FAULT 10, a pressed STOP and a programmer that holds a port stay.
 With a FAULT 01 read after the supply's ON the steps end at once with
 `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` and wait for no read-back. With FAULT 10 they end at once with
 `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+While the band shows HWSTOP in its place, the line is
+`The supply stays off: HWSTOP. Release the stop button or check its wire.`
 
 OUTPUT ON and PROG 5V ON on SUPPLY, and the servo supply and PROG 5V ON on
 RECEIVER, begin with the same FAILSAFE CLEAR. At the end of the 2s hold, with
@@ -1967,8 +2023,8 @@ left unchanged.
 ![A run](img/servo-run.png)
 
 The result remains in the run's box until CLOSE and on the card's LAST line
-until the next run. It shows PASS, FAIL or ABORTED with a reason, the
-longest travel time, highest holding current and files saved in `USER/LOGS`:
+until the next run. It shows PASS with the longest travel time and the highest
+holding current, or FAIL or ABORTED with a reason, and the files saved in `USER/LOGS`:
 `ATESTnnn.CSV`, followed by `+ .TXT` once the complete report reaches the
 card. With User logs OFF under [Setup](Screens-setup.md#setup) > SD CARD, it shows
 `USER LOGS OFF` and writes no files. GRAPH at the file's line in the box
@@ -1981,6 +2037,21 @@ A run that read the INA3221's windows names it there, as the line over the
 plot does:
 
 ![A result on the INA3221](img/servo-result-ina.png)
+
+FAIL names the first limit passed on one line, the run's reading and the limit
+behind it. The order is the Stall threshold, the holding current, the idle
+current and the travel time, then moves that started and did not end. The
+report lists every limit ([Automatic test](Servo.md#automatic-test)).
+
+| Line | What passed |
+| --- | --- |
+| `STALL: 1.240A OVER 1.00A` | the Stall threshold |
+| `HOLD 0.122A OVER 0.100A` | Holding current max |
+| `IDLE 0.122A OVER 0.100A` | Idle current max |
+| `TRAVEL 700ms OVER 500ms` | Travel time max |
+| `MOVES NOT FINISHED: 2` | moves that started and did not reach their end |
+
+![A result over the holding current's limit](img/servo-result-fail.png)
 
 **HOLD 2s: ARM + START begins the limit search** on LIMIT RUN.
 The servo moves outward in 10us steps until current indicates binding.
@@ -4199,7 +4270,7 @@ over; the third such number ends the attempt with `The card does not read: this 
 A folder containing number 999 accepts no further run, even with lower
 gaps. The band reports `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`
 or, for a test, `No card: the servo test is not recorded. Insert one, then start again.` A present
-but unmountable card gives `The card is not FAT32 or exFAT: test not recorded. Format it on a computer.`
+but unmountable card gives `The card is not FAT32 or exFAT: test not recorded. Format it on SETUP > SD CARD.`
 or `The card does not read: the servo test is not recorded. Insert it again.` If a folder cannot
 be created because a file occupies its name or the card is full or
 write-protected, the message is
@@ -4234,7 +4305,7 @@ User log folder (default `USER/LOGS`), BENCH for Auto log folder
 without a card: the selection changes, the box shows
 `No card. Insert one and tap RESCAN.` with the tab's explanation, and the
 panel checks for a card again as RESCAN does. A present card that cannot
-mount instead shows `Card is not FAT32 or exFAT. Format it on a computer.`
+mount instead shows `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`
 or `Cannot read the card. Check it on a computer, then tap RESCAN.`
 ([The SD card's format](#the-sd-cards-format)).
 
@@ -4403,7 +4474,7 @@ Nine messages say what a card did to a run. Each appears on the band:
 | Message | What happened |
 |---|---|
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened |
-| `The card is not FAT32 or exFAT: run not recorded. Format it on a computer.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
+| `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
 | `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, so a run number could not be chosen, or the card in the slot does not mount |
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run at all |
@@ -4490,9 +4561,10 @@ Not supported:
 - NTFS (New Technology File System), ext4, HFS+ and APFS.
 
 A card with an unsupported partition scheme, volume size or file system
-does not mount. The panel never formats a card.
+does not mount. [SETUP > SD CARD > Format
+card](Screens-setup.md#sd-card-format-card) gives it a format the panel reads.
 
-To format a card for the bench, use the SD Association's SD Memory Card
+To format a card on a computer, use the SD Association's SD Memory Card
 Formatter. It uses an MBR partition table, with FAT32 up to 32GB and exFAT
 from 64GB. Alternatively:
 
@@ -4523,7 +4595,7 @@ shows the slot's state:
 | Slot | [Splash](Screens.md#splash), SD card line | LOGS | Run on the band |
 |---|---|---|---|
 | empty | `no card` | `No card. Insert one and tap RESCAN.` | `No card: this run is not recorded. Insert one, then arm again.` |
-| a card with no FAT or exFAT volume: NTFS, GPT or not formatted | `not FAT32/exFAT` | `Card is not FAT32 or exFAT. Format it on a computer.` | `The card is not FAT32 or exFAT: run not recorded. Format it on a computer.` |
+| a card with no FAT or exFAT volume: NTFS, GPT or not formatted | `not FAT32/exFAT` | `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.` | `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` |
 | a card that does not mount for another reason, or answers and fails a read: a read error, a card that does not finish its start-up | `unreadable` | `Cannot read the card. Check it on a computer, then tap RESCAN.` | `The card does not read: this run is not recorded. Insert it again.` |
 
 The panel's console identifies the result and its underlying error code:

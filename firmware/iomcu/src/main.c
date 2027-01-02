@@ -54,6 +54,7 @@
 #include "link_pages_bench.h"
 #include "link_pages_bind.h"
 #include "link_pages_board.h"
+#include "link_pages_bustel.h"
 #include "link_pages_control.h"
 #include "link_pages_esc.h"
 #include "link_pages_hitec.h"
@@ -133,6 +134,7 @@ ew_pin_line_t   s_esc_line; /**< the wire driver of s_esc */
 yge_port_t      s_yge;
 oy_pin_line_t   s_yge_line; /**< the wire driver of s_yge */
 rx_port_t       s_rx_port;
+bustel_port_t   s_bustel;
 sbus_page_t     s_sbus_page;
 link_dev_t      s_dev; /**< the link's device end */
 outputs_t       s_outputs;
@@ -240,6 +242,11 @@ static const link_page_t k_pages[] = {
      * read only. */
     { LINK_PAGE_RX_CTL,    LINK_RC_COUNT,  rx_read,        rx_write },
     { LINK_PAGE_RX_DATA,   LINK_RD_COUNT,  rx_data_read,   NULL },
+#endif
+#if IOMCU_BUSTEL
+    /* A telemetry sensor on a programming port (iomcu_bustel.c). */
+    { LINK_PAGE_BUSTEL_CTL,  LINK_BTC_COUNT, bustel_read,  bustel_write },
+    { LINK_PAGE_BUSTEL_DATA, LINK_BTD_COUNT, bustel_data_read, NULL },
 #endif
 #if IOMCU_RXP
     /* A bus receiver's channels on the PWM outputs, decoded here. */
@@ -770,6 +777,7 @@ int main(void)
     esc_init();
     yge_init();
     rx_init();
+    bustel_init();
     hw_apply();
     /*
      * The PD mini's wiring, as last written, driven with the output off: a
@@ -1104,6 +1112,9 @@ int main(void)
         /* The receiver line: parked by a stop edge, a lost heartbeat or a
          * silent link, and by nothing else: a disarm does not touch it. */
         rx_port_step(&s_rx_port, port_safe, gate.off || update_hw_holds_arm(), now);
+        /* The telemetry sensor, on the same terms. */
+        bustel_port_step(&s_bustel, port_safe,
+                         gate.off || update_hw_holds_arm(), now);
         /* The bus receiver's channels onto the PWM outputs: the frames the
          * step just took are on the bank before outputs_step() below. */
         rxp_pass(now);

@@ -196,6 +196,8 @@ typedef struct {
      * 800 x 90px rather than the readout's 396 x 30. */
     uint32_t      ctrl_rev;             /**< revision of the buttons and the tab row */
     uint32_t      drawn_ctrl[2];        /**< ctrl_rev last painted into each frame buffer */
+    uint16_t      limit;                /**< the limit in force, 0.01%; 0 none */
+    uint16_t      limit_rpm;            /**< the rpm of the run it is of */
     uint32_t      thr_rev;              /**< revision of the throttle's readout and track */
     uint32_t      drawn_thr[2];         /**< thr_rev last painted into each frame buffer */
     /* ARM animates, so it gets a third counter and repaints its own rect. */
@@ -294,6 +296,11 @@ void mo_end_drag(void);
  * @param value the throttle for MOTOR_CMD_THROTTLE, percent
  */
 void mo_post(motor_cmd_kind_t kind, float value);
+/**
+ * @brief Whether the limit while balancing lowers the slider's value.
+ * @return true while the output is under the bar
+ */
+bool mo_limited(void);
 bool mo_arm_locked(void);
 /**
  * @brief Whether the rail's button is DISARM: the bench is ARMED, or an ARM

@@ -1561,6 +1561,7 @@ void log_task(void *arg)
             (void)log_event_format(&row.event, ev, sizeof(ev));
             log_writer_set_event(&s_log, ev);
             log_writer_set_node(&s_log, &row.node);
+            log_writer_set_bus(&s_log, &row.bus);
             if (row.end) {
                 (void)log_writer_event_row(&s_log, row.t_s);
             } else if (row.kind == LOG_RUN_SUPPLY) {

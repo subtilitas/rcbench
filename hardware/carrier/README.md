@@ -38,9 +38,11 @@ connectors and supplies.
 | `gen_build_pictures.py`, `build_canvas.py` | draw the pictures of [Build the RCbench](../../docs/BuildBench.md) in `docs/img/` and `docs/img/de/` from `images/pads-top.png`, the board file and the renders |
 | `supply_setup_pictures.py` | the pictures of [Set a voltage and feed a device](../../docs/FirstSupply.md) and [Set up the RCbench](../../docs/FirstSetup.md), drawn the same way |
 | `menu_pictures.py` | the pictures of [Connect and test a motor](../../docs/FirstMotor.md) and at the start of the menu pages, drawn the same way |
+| `first_linkage_pictures.py` | the pictures of [Does my linkage fit?](../../docs/FirstLinkage.md), drawn the same way |
 | `first_balance_pictures.py` | the pictures of [Balance a propeller](../../docs/FirstBalance.md), drawn the same way |
 | `menu_first_pictures.py` | the pictures of [Connect and check a receiver](../../docs/FirstReceiver.md) and [Look at saved measurements](../../docs/FirstLogs.md), drawn the same way |
 | `menu_plan_pictures.py` | the plans of the start page and of SERVO on [The first start](../../docs/FirstRun.md), [Connect and test a servo](../../docs/FirstServo.md), Home and Servo, drawn by `gen_build_pictures.py` without screens |
+| `bus_sensor_pictures.py` | the pictures of [Measure with a sensor from a model](../../docs/FirstBusSensor.md), drawn by `gen_build_pictures.py` |
 | `first_servo_pictures.py` | the pictures of [Connect and test a servo](../../docs/FirstServo.md), drawn by `gen_build_pictures.py` on the screens of `docs/img/` that `tools/render_ui.py` writes |
 
 ![The four copper layers](images/copper-layers.png)

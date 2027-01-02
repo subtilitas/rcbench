@@ -509,7 +509,7 @@ uint8_t prog_write(void *ctx, uint8_t off, uint8_t n,
     if (nack != 0u) {
         return nack;
     }
-    /* The port the receiver line holds keeps its pin and its function until
+    /* The port the receiver line or the telemetry line holds keeps its pin and its function until
      * CLOSE: another output could take the pin and drive the receiver's
      * signal, or the line would listen on a pin the port no longer owns.
      * This holds no ARM and blocks no other port's change. */
@@ -518,7 +518,12 @@ uint8_t prog_write(void *ctx, uint8_t off, uint8_t n,
             if (rx_port_rebind_refused(&s_rx_port, i, prog_port_pin(&was, i),
                                        prog_port_pin(&s_prog, i),
                                        prog_port_func(&was, i),
-                                       prog_port_func(&s_prog, i))) {
+                                       prog_port_func(&s_prog, i))
+                || bustel_port_rebind_refused(&s_bustel, i,
+                                              prog_port_pin(&was, i),
+                                              prog_port_pin(&s_prog, i),
+                                              prog_port_func(&was, i),
+                                              prog_port_func(&s_prog, i))) {
                 prog_port_revert(&s_prog, &was, &s_outputs);
                 reserve_held();
                 ports_apply();

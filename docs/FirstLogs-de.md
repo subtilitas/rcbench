@@ -13,7 +13,9 @@ kannst du, was aufgezeichnet wird und in welchen Ordner.
 
 Hier wird nichts angesteckt. Du brauchst nur eine **microSD-Karte** im Panel. Eine
 neue Karte passt so, wie sie aus der Packung kommt, von 4GB bis 2TB. Eine kleine
-reicht: Eine Minute Messung braucht weniger als 0,2MB.
+reicht: Eine Minute Messung braucht weniger als 0,2MB. Liest das Panel eine
+Karte nicht, kann es sie formatieren:
+[Die Karte lesbar machen](FirstSetup-de.md#die-sd-karte-leeren-oder-lesbar-machen-sd-card).
 
 ![Die Rückseite des Panels, der Schlitz TF Card ist vergrößert](img/de/first-logs-card.png)
 
@@ -113,15 +115,19 @@ Netzteil und PROG 5V müssen dabei aus sein.
    darunter. Solange hat der Computer über dieses WLAN kein Internet.
 3. Öffne den Browser und gib oben die IP-Adresse ein: `http://192.168.4.1/`
 4. Gib den Zugangscode ein, der auf dem Panel steht.
-5. In der linken Spalte siehst du die Karte. Tippe zweimal auf BENCH, dann zweimal
-   auf LOGS.
-6. Tippe einmal auf deine Datei, dann auf HERUNTERLADEN.
-7. Tippe auf dem Panel auf WLAN AUS.
+5. ![Die Seite im Browser: 1 links deine Messung, 2 rechts die Ergebnisse, 3 HERUNTERLADEN](img/de/first-logs-download.png)
+
+   **Herunterladen:** In der linken Spalte ist die neueste Messung schon markiert.
+   Tippe auf HERUNTERLADEN. Willst du eine andere, tippe vorher einmal auf ihren Namen.
+6. Tippe auf dem Panel auf WLAN AUS.
 
 Bleib so lange auf der Seite WI-FI: Verlässt du sie, geht das WLAN aus. Die Datei ist
 eine CSV-Datei, eine Tabelle als Text. Der
 [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) zeigt sie im Browser als
 Kurve. Dafür brauchst du wieder Internet.
+
+In der rechten Spalte stehen die Ergebnisse von TEST, LIMIT RUN und RUDER AUTO.
+Tippe einmal auf eines, dann auf HERUNTERLADEN.
 
 Du kannst auch die Karte in den Computer stecken. Bei geschlossenem Gehäuse ist das
 WLAN einfacher.
@@ -139,8 +145,9 @@ Panel stecken.
    Servo oder Motor eingeschaltet, kommt es erst nach dem Ausschalten.
 3. Tippe auf SPEICH. Das Bild liegt auf der Karte im Ordner `screenshots`.
 
-Auf den Computer holst du es wie eben: Tippe in der linken Spalte zweimal auf
-`screenshots`.
+Auf den Computer holst du es wie eben. Tippe in der linken Spalte auf die Taste mit
+BENCH/LOGS, dann auf die mit BENCH. Dann siehst du die ganze Karte. Tippe zweimal
+auf `screenshots`, einmal auf dein Bild, dann auf HERUNTERLADEN.
 
 ### Kurz genannt
 
@@ -160,6 +167,6 @@ Auf den Computer holst du es wie eben: Tippe in der linken Spalte zweimal auf
 
 - Die Liste ist leer: [Ein Lauf wird nicht aufgezeichnet](Problems-de.md#ein-lauf-wird-nicht-aufgezeichnet).
 - Das Panel nimmt die Karte nicht:
-  [Karte ohne FAT32 oder exFAT](Problems-de.md#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer).
+  [Karte ohne FAT32 oder exFAT](Problems-de.md#karte-ohne-fat32exfat-setup--sd-card--karte-formatieren).
 - Das WLAN lässt sich nicht einschalten:
   [Die Tasten auf WI-FI sind grau](Problems-de.md#die-tasten-auf-wi-fi-sind-grau).

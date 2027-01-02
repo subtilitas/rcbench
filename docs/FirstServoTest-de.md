@@ -22,7 +22,7 @@ deshalb zuerst SWEEP, dann TEST.
 
 ![Die Spannung während TEST: 1 eine Minute hin und her bei 4,8V, 2 eine Minute bei 6,0V, 3 von 5,0V in Stufen abwärts bis 3,0V, bis das Servo stehen bleibt](img/de/first-test-stairs.png)
 
-![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein, dort steht NICHT BESTANDEN: den Grund im Bericht lesen, das Servohorn frei machen und TEST noch einmal starten. Wieder nicht bestanden? Ja: mit einem gleichen Servo vergleichen, besteht nur das andere, nicht einbauen. Nein, oder gleich bestanden: Das Servo ist in Ordnung, schreibe die Werte auf](img/de/first-test-flow.png)
+![Ablauf: Servohorn frei, TEST starten. Steht nach 3min BESTANDEN da? Nein, dort steht NICHT BESTANDEN: den Grund im Ergebnis lesen, das Servohorn frei machen und TEST noch einmal starten. Wieder nicht bestanden? Ja: mit einem gleichen Servo vergleichen, besteht nur das andere, nicht einbauen. Nein, oder gleich bestanden: Das Servo ist in Ordnung, schreibe die Werte auf](img/de/first-test-flow.png)
 
 ## Anschließen
 
@@ -89,20 +89,23 @@ Stellzeit ist etwas zu lang, denn die RCbench liest sie am Strom ab.
 
 ### NICHT BESTANDEN
 
-![TEST NICHT BESTANDEN: 1 das Ergebnis, 2 der Bericht mit der Endung .TXT](img/de/first-test-fail.png)
+![TEST NICHT BESTANDEN: 1 das Ergebnis, 2 der Grund, 3 der Bericht mit der Endung .TXT](img/de/first-test-fail.png)
 
-Den Grund nennt der Bericht. Gehe zur Startseite, tippe auf LOGS und oben auf
-USER. Tippe auf die Datei ATEST mit der Endung .TXT, dann auf ÖFFNEN. Ab Werk gibt es zwei Gründe:
+Der Grund steht gleich darunter, mit dem Messwert und der Grenze. Ab Werk gibt es
+zwei:
 
-| Im Bericht steht NICHT BESTANDEN bei | Das heißt | Das machst du |
+| Dort steht | Das heißt | Das machst du |
 | --- | --- | --- |
-| Blockierschwelle | Es hat mehr als 1,50A gezogen. | Hing etwas am Servohorn? Nimm es ab und starte noch einmal. Sonst läuft es schwer: Getriebe ansehen und fetten. Ein starkes Servo kann auch gesund so viel ziehen. Dann vergleiche es mit einem zweiten vom gleichen Typ. |
-| Verspätet | Es war nach 3 Sekunden noch nicht am Ende. | Getriebe und Motor ansehen. |
+| BLOCKIERT | Es hat mehr als 1,50A gezogen. | Hing etwas am Servohorn? Nimm es ab und starte noch einmal. Sonst läuft es schwer: Getriebe ansehen und fetten. Ein starkes Servo kann auch gesund so viel ziehen. Dann vergleiche es mit einem zweiten vom gleichen Typ. |
+| BEWEGUNGEN NICHT BEENDET | Es war nach 3 Sekunden noch nicht am Ende. | Getriebe und Motor ansehen. |
 
 Starte TEST danach noch einmal. Besteht es wieder nicht, und ein gleiches Servo
 besteht: Baue es nicht ein. Zieht das gleiche Servo auch so viel Strom, ist das bei
 diesem Typ normal, und dein Servo ist in Ordnung. Kommen beide zu spät an, sagt TEST
 nicht, ob deins in Ordnung ist: Schau es dir auf [SWEEP](FirstSweep-de.md) an.
+
+**Alle Messwerte** stehen im Bericht. Auf der Startseite tippst du auf LOGS und oben
+auf USER. Tippe auf die Datei ATEST mit der Endung .TXT, dann auf ÖFFNEN.
 
 ### Etwas anderes
 

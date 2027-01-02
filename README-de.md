@@ -30,7 +30,7 @@ und unter welcher Bedingung.
 
 | Du willst | Weiter mit |
 | --- | --- |
-| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zur RCbench gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) |
 | einen Prüfstand bauen | [Aufbauen](#aufbauen) |
 | den Prüfstand benutzen | [Benutzen](#benutzen) |
 | am Code arbeiten | [Entwickeln](#entwickeln) |
@@ -76,10 +76,12 @@ verdrahten ist der Weg für Bastler; ihn zeichnet der Konfigurator.
 | Ein gebrauchtes Servo durchmessen lassen, Schritt für Schritt mit Bildern | [Servo automatisch prüfen](docs/FirstServoTest-de.md) |
 | Den Servoweg für den Sender finden, Schritt für Schritt mit Bildern | [Finden, wo das Servo anstößt](docs/FirstLimitRun-de.md) |
 | Den Ausschlag eines Ruders in Grad und Millimetern messen, Schritt für Schritt mit Bildern | [Messen, wie weit ein Ruder ausschlägt](docs/FirstRudder-de.md) |
+| Sehen, ob das Servo seinen Weg nutzt und welcher Hebel zu ändern ist, Schritt für Schritt mit Bildern | [Passt mein Gestänge?](docs/FirstLinkage-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](docs/FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](docs/FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](docs/FirstMotor-de.md) |
 | Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](docs/FirstBalance-de.md) |
+| Den Stromsensor eines RC-Modells auslesen, Schritt für Schritt mit Bildern | [Mit einem Sensor aus dem Modell messen](docs/FirstBusSensor-de.md) |
 | Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](docs/FirstReceiver-de.md) |
 | Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](docs/FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html): Webseite mit jeder Seite des Panels |

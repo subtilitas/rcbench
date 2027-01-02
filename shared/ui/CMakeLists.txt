@@ -16,6 +16,7 @@ set(SRCS
     controls/ui_cache.c
     setup/scan_flow.c
     setup/scanner_pane.c
+    setup/bus_sensor_pane.c
     setup/scanner_code.c
     update/iomcu_screen.c
     update/board_ask.c
@@ -105,6 +106,8 @@ set(SRCS
     servo_run/servo_rudder_auto_panel.c
     servo_run/servo_rudder_auto_run.c
     servo_run/servo_rudder_auto_ready.c
+    servo_run/servo_linkage_card.c
+    servo_run/servo_linkage_rudder.c
     servo_run/servo_run.c
     servo_run/servo_run_gate.c
     servo_run/servo_run_ask.c
@@ -236,6 +239,8 @@ set(SRCS
     setup/sbk_screen.c
     setup/sbk_draw.c
     setup/sbk_rows.c
+    setup/fmt_screen.c
+    setup/fmt_draw.c
     setup/settings_panes.c
     setup/sensors_rows.c
     setup/sensors_watch.c
@@ -343,6 +348,7 @@ set(SRCS
     plane/plane_batch_ready.c
     plane/plane_batch_fine.c
     plane/plane_batch_why.c
+    plane/plane_linkage.c
     plane/plane_batch_parts.c
     plane/plane_batch_run.c
     plane/plane_ctl.c

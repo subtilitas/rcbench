@@ -160,17 +160,18 @@ static void take_text(const mbg_step_t *st, const mbg_fmt_t *f,
     const bool edf = f->rotor == ROTOR_EDF;
     unsigned g, cg;
     grams(f->trial_g, &g, &cg);
+    const char *thr = f->limit ? TR(MBG_THR_LIMIT) : TR(MBG_THR_SAME);
     if (st->slot == 0) {
         snprintf(out, n, TR(MBG_TAKE_BASE), no, key);
     } else if (f->method == NB_THREE_RUNS) {
         snprintf(out, n, st->slot == 1 ? TR(MBG_TAKE_STRIP_A)
-                                       : TR(MBG_TAKE_STRIP_B), no, key);
+                                       : TR(MBG_TAKE_STRIP_B), no, thr, key);
     } else if (st->slot == 1) {
         snprintf(out, n, edf ? TR(MBG_TAKE_TRIAL0_EDF) : TR(MBG_TAKE_TRIAL0),
-                 no, g, cg, key);
+                 no, g, cg, thr, key);
     } else {
         snprintf(out, n, edf ? TR(MBG_TAKE_TRIALN_EDF) : TR(MBG_TAKE_TRIALN),
-                 no, (unsigned)((st->slot - 1) * 120), key);
+                 no, (unsigned)((st->slot - 1) * 120), thr, key);
     }
 }
 
@@ -219,10 +220,10 @@ static void end_text(const mbg_step_t *st, const mbg_fmt_t *f, char *out,
 /**
  * @brief A failed run's line: its reason and its key again.  Each format
  *        in its own call, so tools/check_formats.py sees every one.
- * @param why nb_fail_t.  @param method nb_method_t.  @param key The key's
+ * @param why nb_fail_t.  @param f The rest.  @param key The key's
  *        label.  @param out The text.  @param n Its size.
  */
-static void retry_text(uint8_t why, uint8_t method, const char *key,
+static void retry_text(uint8_t why, const mbg_fmt_t *f, const char *key,
                        char *out, size_t n)
 {
     char base[24];
@@ -237,8 +238,16 @@ static void retry_text(uint8_t why, uint8_t method, const char *key,
         snprintf(out, n, "%s", TR(MBG_RE_NO_PHASE));
         break;
     case NB_FAIL_RPM_BASE:
-        (void)mbg_slot_label(method, 0, base, sizeof(base));
-        snprintf(out, n, TR(MBG_RE_RPM_BASE), base, key);
+        (void)mbg_slot_label(f->method, 0, base, sizeof(base));
+        if (f->rpm == MBG_RPM_PACK) {
+            snprintf(out, n, TR(MBG_RE_RPM_PACK), base, key);
+        } else if (f->rpm == MBG_RPM_SHORT) {
+            snprintf(out, n, TR(MBG_RE_RPM_LIMIT), base, key);
+        } else if (f->rpm == MBG_RPM_OVER) {
+            snprintf(out, n, TR(MBG_RE_RPM_OVER), base, key);
+        } else {
+            snprintf(out, n, TR(MBG_RE_RPM_BASE), base, key);
+        }
         break;
     case NB_FAIL_SENSOR:
         snprintf(out, n, TR(MBG_RE_SENSOR), key);
@@ -299,7 +308,7 @@ const char *mbg_text(const mbg_step_t *st, const mbg_fmt_t *f, char *out,
                  (unsigned)NB_CAP_REPORTS);
         break;
     case MBG_RETRY:
-        retry_text(st->why, f->method, key, out, n);
+        retry_text(st->why, f, key, out, n);
         break;
     case MBG_DONE:
     case MBG_NOTHING:

@@ -3,7 +3,7 @@
 // from the catalogue and the setup; chrome strings come from the string tables.
 //
 // Section order: title, safety, parts, tested, buy, power, functions, wiring,
-// order, nir.
+// order, other.
 
 import type { Check, Lang, OptionKey, SignalClass } from '../../contract.ts';
 import { formatHash } from '../hash.ts';
@@ -19,7 +19,7 @@ import { orderStages } from '../view/order.ts';
 import { buyNote, lineName, partsList, qtyText, searchQuery } from '../view/buy.ts';
 import type { BuyLine } from '../view/buy.ts';
 import { simPdfLines } from '../view/sim.ts';
-import { SIM_PART } from '../core.ts';
+import { FUNCTION_PLAIN, SIM_PART } from '../core.ts';
 import { wiringDiagram } from './diagram.ts';
 import type { Diagram } from './diagram.ts';
 import { lineWords, p } from './text.ts';
@@ -62,7 +62,7 @@ export type Block =
   | { kind: 'table'; caption: string; head: string[]; noteLabel: string; rows: Row[] };
 
 /** The id of a section of the document. */
-export type SectionId = 'title' | 'safety' | 'parts' | 'tested' | 'buy' | 'power' | 'functions' | 'wiring' | 'order' | 'nir';
+export type SectionId = 'title' | 'safety' | 'parts' | 'tested' | 'buy' | 'power' | 'functions' | 'wiring' | 'order' | 'other';
 /** A section of the document: its id and its blocks. */
 export type Section = { id: SectionId; blocks: Block[] };
 /**
@@ -81,7 +81,7 @@ export type Doc = {
 
 /** The sections in the order they stand in the document. */
 export const SECTION_ORDER: readonly SectionId[] = [
-  'title', 'safety', 'parts', 'tested', 'buy', 'power', 'functions', 'wiring', 'order', 'nir',
+  'title', 'safety', 'parts', 'tested', 'buy', 'power', 'functions', 'wiring', 'order', 'other',
 ];
 
 const KIND: Record<Check['kind'], Key> = { measure: 'kM', unknown: 'kU', note: 'kN' };
@@ -236,9 +236,11 @@ function powerSection(view: View): Section {
 function functionsSection(view: View): Section {
   const { lang, catalogue, setup, options } = view;
   // As on the page: the functions every setup runs under the heading of the
-  // catalogue, then the functions the parts and test objects of the setup enable.
-  const entry = (f: (typeof setup.functions)[number]): Item =>
-    ({ runs: [{ text: tx(lang, f.fn.name) }], tags: [], lines: [] });
+  // catalogue, then the functions the parts and test objects of the setup enable. Under each its purpose.
+  const entry = (f: (typeof setup.functions)[number]): Item => {
+    const plain = FUNCTION_PLAIN[f.fn.id];
+    return { runs: [{ text: tx(lang, f.fn.name) }], tags: [], lines: plain ? [{ text: tx(lang, plain.purpose), muted: true }] : [] };
+  };
   const on = setup.functions.filter((f) => f.enabled);
   const base: Item[] = on.filter((f) => runsOnBase(catalogue, f)).map(entry);
   const withParts: Item[] = on.filter((f) => !runsOnBase(catalogue, f)).map(entry);
@@ -350,12 +352,12 @@ export function documentModel(view: View, url: string, now: Date, diagram: Diagr
     wiringSection(view, diagram),
     orderSection(view),
   ];
-  if (catalogue.notInRelease.length > 0) {
+  if (catalogue.notOnPage.length > 0) {
     sections.push({
-      id: 'nir',
+      id: 'other',
       blocks: [
-        heading(t(lang, 'nir')),
-        { kind: 'list', items: catalogue.notInRelease.map((n) => ({ runs: [{ text: tx(lang, n.text) }], tags: [], lines: [] })), bullet: true },
+        heading(t(lang, 'other')),
+        { kind: 'list', items: catalogue.notOnPage.map((n) => ({ runs: [{ text: tx(lang, n.text) }], tags: [], lines: [] })), bullet: true },
       ],
     });
   }

@@ -198,14 +198,18 @@ def test_no_word_of_the_glossary_is_forbidden_by_it():
 
 
 @pytest.mark.parametrize("text, found", [
-    ("Das Ruderhorn fährt auf NEUTRAL.", ["Ruderhorn"]),
+    ("Ändere das Ruderhorn am Ruder.", []),
     ("Prüfe den Ruderhornweg.", ["Ruderhornweg"]),
     ("Halte die Ruderhörner frei.", ["Ruderhörner"]),
     ("Das Servohorn fährt auf NEUTRAL.", []),
     ("Prüfe Horn und Gestänge.", []),
 ])
 def test_the_servos_lever_is_a_servohorn_not_a_ruderhorn(text, found):
-    """Ruderhorn is the horn of a control surface, not the servo's."""
+    """Ruderhorn names the horn of a control surface alone.
+
+    The linkage check names both levers, so the word itself is allowed; its
+    travel and its plural are the servo's and stay forbidden.
+    """
     terms = tuple(db.glossary())
     assert [w for _, _, w in ct.hits(text, terms, "de")] == found
 

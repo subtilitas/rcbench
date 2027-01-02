@@ -38,6 +38,7 @@
 #include "link_pages_hitec.h"
 #include "link_pages_kst.h"
 #include "link_pages_prog.h"
+#include "link_pages_bustel.h"
 #include "link_pages_rx.h"
 #include "link_pages_sense_map.h"
 #include "link_pages_supply.h"
@@ -58,6 +59,7 @@
 #include "prog_port.h"
 #include "prog_supply.h"
 #include "rbmod_order.h"
+#include "bustel_port.h"
 #include "rx_port.h"
 #include "sense_map.h"
 #include "sense_page.h"
@@ -163,6 +165,7 @@ static sense_page_t  s_sense;
 static supply_page_t s_supply;
 static prog_supply_t s_psup;
 static rx_port_t     s_rx_port;
+static bustel_port_t s_bustel;
 static kst_port_t    s_kst;
 static hitec_port_t  s_hitec;
 static bool          g_update;
@@ -278,6 +281,7 @@ static void iomcu_start(const out_store_t *kept)
     memset(&s_kst, 0, sizeof(s_kst));
     memset(&s_hitec, 0, sizeof(s_hitec));
     memset(&s_rx_port, 0, sizeof(s_rx_port));
+    memset(&s_bustel, 0, sizeof(s_bustel));
     g_update = false;
     g_prog_refuses = false;
     outputs_init(&s_outputs, 0u);
@@ -738,6 +742,9 @@ TEST_CASE(a_change_is_refused_with_busy_unless_the_bench_is_at_rest)
     s_rx_port.state = (uint8_t)LINK_RX_RUN;
     CHECK_EQ(set_rev(LINK_BR_V1), LINK_NACK_BUSY);
     memset(&s_rx_port, 0, sizeof(s_rx_port));
+    s_bustel.state = (uint8_t)LINK_BT_RUN;
+    CHECK_EQ(set_rev(LINK_BR_V1), LINK_NACK_BUSY);
+    memset(&s_bustel, 0, sizeof(s_bustel));
     s_supply.regs[LINK_SP_OUTPUT] = 1u;
     CHECK_EQ(set_rev(LINK_BR_V1), LINK_NACK_BUSY);
     s_supply.regs[LINK_SP_OUTPUT] = 0u;

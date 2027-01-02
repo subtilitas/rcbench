@@ -6,16 +6,10 @@
 README-de.md	bench.de	1
 README-de.md	link.de	4
 README-de.md	node.de	1
-configurator/core/catalogue.ts	arm.de	2	quotes the panel of the release the page describes
-configurator/core/catalogue.ts	armed.de	3	quotes the panel of the release the page describes
 configurator/core/catalogue.ts	node.de	4
-configurator/core/catalogue.ts	safe.de	6	quotes the panel of the release the page describes
 configurator/core/catalogue.ts	supply.de	1
 configurator/core/catalogue.ts	supply.en	4
-configurator/core/help.ts	arm.de	2	quotes the panel of the release the page describes
-configurator/core/help.ts	armed.de	1	quotes the panel of the release the page describes
-configurator/core/help.ts	node.de	1
-configurator/core/help.ts	safe.de	2	quotes the panel of the release the page describes
+configurator/core/help_data.ts	node.de	1
 configurator/src/export/text.ts	link.de	1
 configurator/src/i18n.ts	link.de	7
 docs/BenchConsole-de.md	arm.de	10
@@ -94,6 +88,7 @@ docs/LinkSensors-de.md	armed.de	1
 docs/LinkSensors-de.md	link.de	5
 docs/LinkSensors-de.md	rail.de	6
 docs/LinkSensors-de.md	safe.de	2
+docs/LinkTelemetry-de.md	link.de	1
 docs/LinkYge-de.md	arm.de	8
 docs/LinkYge-de.md	armed.de	4
 docs/LinkYge-de.md	bench.de	1
@@ -155,7 +150,6 @@ docs/StickProgramming.md	stop-reset.en	1
 docs/Stop-de.md	armed.de	1
 docs/Stop-de.md	link.de	4
 docs/YgeProgramming-de.md	link.de	2
-flasher/src/i18n.ts	arm.de	1	the command on the wire
 flasher/src/i18n.ts	servo-node-9x.de	1
 flasher/src/i18n.ts	servo-node-9x.en	1
 hardware/docs/IOBoard.md	supply.en	1

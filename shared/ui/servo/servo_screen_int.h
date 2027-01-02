@@ -61,6 +61,7 @@
 #include "servo_screen_enums_int.h"
 #include "servo_screen_layout_int.h"
 #include "servo_rudder_auto_panel_int.h"
+#include "servo_linkage_int.h"
 #include "servo_ready_int.h"
 #include "servo_sweep.h"
 #include "settings.h"

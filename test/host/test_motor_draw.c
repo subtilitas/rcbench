@@ -23,10 +23,12 @@
  * - a_cancel_keeps_a_disarm_already_posted
  * - the_rated_kv_follows_the_setting
  * - the_open_list_follows_what_the_throttle_drives
+ * - the_table_shows_the_bus_sensor_and_marks_an_unknown_value
  *
  * SPDX-License-Identifier: MIT
  */
 
+#include "bus_sensor_pane.h"
 #include "esc_wire_panel.h"
 #include "link_pages_bench.h"
 #include "motor_rig.h"
@@ -744,6 +746,84 @@ TEST_CASE(the_open_list_follows_what_the_throttle_drives)
     free(px);
 }
 
+/** @brief TABLE drawn afresh with the bus sensor's feed @p f.
+ *  @param f the feed */
+static void table_with(const bustel_feed_t *f)
+{
+    bus_sensor_pane_set_view(f);
+    fresh();
+    tap(MO_TABLE_TAB_X, MO_PANE_Y);
+    scr->render(&cv, 0);
+}
+
+/** @brief The row whose 20px show @p text ending at the table's right edge,
+ *         with nothing left of it in the table's width.
+ *  @param text the text  @return its top, px; -1 for none */
+static int table_row_of(const char *text)
+{
+    enum { X = MO_BAL_X, TW = MO_BAL_W, TH = 20 };
+    static gfx_color_t want[TW * TH];
+    gfx_canvas_t w;
+    gfx_canvas_init(&w, want, TW, TH, TW);
+    gfx_fill_rect(&w, 0, 0, TW, TH, ui_theme_color(UI_C_PANEL));
+    gfx_text(&w, TW - gfx_text_width(&gfx_font_10x20, text, 1), 0, text,
+             &gfx_font_10x20, ui_theme_color(UI_C_TEXT), 1);
+    for (int top = MO_PANE_Y; top + TH <= H; ++top) {
+        int y = 0;
+        while (y < TH && memcmp(&want[y * TW], &fb[(top + y) * W + X],
+                                TW * sizeof(want[0])) == 0) {
+            ++y;
+        }
+        if (y == TH) {
+            return top;
+        }
+    }
+    return -1;
+}
+
+/* The sensor of SETUP > SENSORS > BUS SENSOR under TABLE's rows: nothing
+ * while it is OFF, whatever values the feed still holds, and `--` in the
+ * place of each value that is unknown, in both languages. */
+TEST_CASE(the_table_shows_the_bus_sensor_and_marks_an_unknown_value)
+{
+    static const struct { bool volt, curr; const char *v[2], *a; } k[] = {
+        { true,  true,  { "BUS SENSOR 23.28V", "BUS-SENSOR 23.28V" },
+          "36.00A" },
+        { false, true,  { "BUS SENSOR --V", "BUS-SENSOR --V" }, "36.00A" },
+        { true,  false, { "BUS SENSOR 23.28V", "BUS-SENSOR 23.28V" }, "--A" },
+        { false, false, { "BUS SENSOR --V", "BUS-SENSOR --V" }, "--A" },
+    };
+    const size_t px = (size_t)W * H;
+    gfx_color_t *off = malloc(px * sizeof(off[0]));
+    REQUIRE_ALLOC(off);
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        bustel_feed_t f;
+        memset(&f, 0, sizeof(f));
+        table_with(&f);
+        memcpy(off, fb, px * sizeof(off[0]));
+        f.volt_ok = f.curr_ok = true;
+        f.volts = 23.28f;
+        f.amps = 36.0f;
+        f.state = (uint8_t)BUSTEL_OFF;
+        table_with(&f);
+        CHECK_EQ(memcmp(off, fb, px * sizeof(off[0])), 0);
+        CHECK_EQ(table_row_of(k[0].v[lang]), -1);
+        f.state = (uint8_t)BUSTEL_LIVE;
+        for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            f.volt_ok = k[i].volt;
+            f.curr_ok = k[i].curr;
+            table_with(&f);
+            const int y = table_row_of(k[i].v[lang]);
+            CHECK(y > 0);
+            CHECK_EQ(table_row_of(k[i].a), y + 21);
+        }
+    }
+    free(off);
+    bus_sensor_pane_set_view(NULL);
+    ui_text_set_language(UI_LANG_EN);
+}
+
 int main(void)
 {
     RUN(the_tabs_switch_panes_and_both_render);
@@ -766,5 +846,6 @@ int main(void)
     RUN(a_cancel_keeps_a_disarm_already_posted);
     RUN(the_rated_kv_follows_the_setting);
     RUN(the_open_list_follows_what_the_throttle_drives);
+    RUN(the_table_shows_the_bus_sensor_and_marks_an_unknown_value);
     return test_summary("motor_draw");
 }

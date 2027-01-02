@@ -29,6 +29,8 @@
  * servo-rudder-angle on the carrier's PROG PORT 1, for the storyboard videos.
  * servo-rudder-angle-none with the AS5600 off in SETUP and a scan that
  * found none.
+ * servo-rudder-travel is RUDDER with TRAVEL USED open, the surface 45.0° both
+ * ways; servo-rudder-auto-travel-rbmod is the same check after RUDDER AUTO.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -52,6 +54,7 @@
 #include "../../shared/ui/servo/servo_screen_core_int.h"
 #include "../../shared/ui/servo/servo_screen_test.h"
 #include "../../shared/ui/servo/servo_state_test.h"
+#include "../../shared/ui/servo_run/servo_linkage_int.h"
 
 /**
  * @brief A tap of contact 1 at (@p x, @p y) of the body, through the
@@ -181,6 +184,25 @@ static void graph_pose(void)
     ++s.ctrl_rev;
 }
 
+/**
+ * @brief servo-rudder-auto-travel-rbmod: graph_pose()'s run with the surface
+ *        at 45.0° at both ends before the first write: TRAVEL USED in the
+ *        READY card's place, 44%.
+ */
+static void travel_pose(void)
+{
+    servo_rauto_t *r = servo_state_rauto();
+    graph_pose();
+    for (unsigned k = 0u; k < 2u; ++k) {
+        r->cfg.target_deg[k] = 20.0f;
+        r->have_first[k] = true;
+        r->first_deg[k] = 45.0f;
+        r->sign[k] = k == 0u ? -1 : 1;
+    }
+    r->cfg.margin_pct = 10u;
+    lk_run_ended();
+}
+
 bool render_rudder_view(const char *view)
 {
     return strncmp(view, "servo-rudder", 12) == 0
@@ -212,6 +234,13 @@ void render_rudder_pose(const char *view)
     if (strcmp(view, "servo-rudder-85") == 0) {
         reading(2048u - 967u, 1160u);       /* -85.0deg */
     }
+    if (strcmp(view, "servo-rudder-travel") == 0) {
+        reading(2048u - 512u, 1160u);       /* -45.0deg */
+        reading(2048u + 512u, 1200u);       /* +45.0deg */
+        reading(2048u + 140u, 1240u);
+        const gfx_rect_t k = lkr_rect(1);   /* TRAVEL USED */
+        tap_body(k.x + k.w / 2, k.y + k.h / 2);
+    }
     if (strcmp(view, "servo-rudder-armed") == 0) {
         servo_screen_set_armed(true);
         tap_body(438, 204);                 /* 2000us */
@@ -228,6 +257,9 @@ void render_rudder_pose(const char *view)
     }
     if (strcmp(view, "servo-rudder-auto-graph-rbmod") == 0) {
         graph_pose();
+    }
+    if (strcmp(view, "servo-rudder-auto-travel-rbmod") == 0) {
+        travel_pose();
     }
     if (strstr(view, "servo-rudder-angle") == view) {
         angle_list(view);

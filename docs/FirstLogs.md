@@ -13,7 +13,8 @@ and into which folder.
 
 Nothing is plugged in here. You only need a **microSD card** in the panel. A new
 card works as it comes from the pack, from 4GB to 2TB. A small one is enough: one
-minute of measurement takes less than 0.2MB.
+minute of measurement takes less than 0.2MB. If the panel does not read a card, it can
+format it: [Make the card readable](FirstSetup.md#empty-the-sd-card-or-make-it-readable-sd-card).
 
 ![The back of the panel, the slot TF Card is enlarged](img/first-logs-card.png)
 
@@ -112,14 +113,19 @@ must stand at the top, and the supply unit and PROG 5V must be off.
    it. Meanwhile the computer has no internet over this Wi-Fi.
 3. Open the browser and type the IP address at the top: `http://192.168.4.1/`
 4. Enter the access code that stands on the panel.
-5. The left column shows the card. Tap BENCH twice, then LOGS twice.
-6. Tap your file once, then DOWNLOAD.
-7. Tap WI-FI OFF on the panel.
+5. ![The page in the browser: 1 your measurement on the left, 2 the results on the right, 3 DOWNLOAD](img/first-logs-download.png)
+
+   **Download:** The newest measurement is marked on the left already. Tap DOWNLOAD.
+   For another one tap its name once first.
+6. Tap WI-FI OFF on the panel.
 
 Stay on the WI-FI page until then: when you leave it, the Wi-Fi goes off. The file is
 a CSV file, a table as text. The
 [log viewer](https://subtilitas.github.io/rcbench/logs/) shows it as a curve in the
 browser. You need the internet again for that.
+
+The results of TEST, LIMIT RUN and RUDDER AUTO are in the right column. Tap one
+once, then DOWNLOAD.
 
 You can also put the card into the computer. With the case closed the Wi-Fi is less
 work.
@@ -137,7 +143,9 @@ too.
    (switched on) stands at the top, it comes only after you switch off.
 3. Tap SAVE. The picture is on the card in the folder `screenshots`.
 
-You get it onto the computer as above: tap `screenshots` twice in the left column.
+You get it onto the computer as above. In the left column tap the button with
+BENCH/LOGS, then the one with BENCH. You see the whole card then. Tap `screenshots`
+twice, your picture once, then DOWNLOAD.
 
 ### In short
 
@@ -155,6 +163,6 @@ You get it onto the computer as above: tap `screenshots` twice in the left colum
 
 - The list is empty: [A run is not recorded](Problems.md#a-run-is-not-recorded).
 - The panel does not take the card:
-  [Card without FAT32 or exFAT](Problems.md#card-is-not-fat32-or-exfat-format-it-on-a-computer).
+  [Card without FAT32 or exFAT](Problems.md#card-is-not-fat32-or-exfat-setup--sd-card--format-card).
 - The Wi-Fi does not switch on:
   [The buttons on WI-FI are grey](Problems.md#the-buttons-on-wi-fi-are-grey).

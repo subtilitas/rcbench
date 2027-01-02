@@ -1932,6 +1932,11 @@
      "de": "Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung."
     },
     {
+     "id": "ALERT_SUPPLY_REFUSED_HWSTOP",
+     "en": "The supply stays off: HWSTOP. Release the stop button or check its wire.",
+     "de": "Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung."
+    },
+    {
      "id": "ALERT_P5_NO_BEAT",
      "en": "PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.",
      "de": "PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung."
@@ -1945,7 +1950,7 @@
    "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-netzteil-bleibt-aus-kein-heartbeat-fehler-10-prüfe-stop-taster-und-heartbeat-leitung",
    "en": {
     "title": "`The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`",
-    "see": "the band shows `FAULT 10`, and the supply does not switch on. For the 5V of the programming ports the line reads `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`",
+    "see": "the band shows `FAULT 10`, and the supply does not switch on. For the 5V of the programming ports the line reads `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.` With Hardware stop ON the band shows HWSTOP, and the line reads `The supply stays off: HWSTOP. Release the stop button or check its wire.`",
     "why": "the IOmcu sees no edges on the heartbeat wire. The wire is open, or a stop button in it is pressed. STOP on the panel does not clear this.",
     "steps": [
      "Release the stop button.",
@@ -1956,7 +1961,7 @@
    },
    "de": {
     "title": "`Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`",
-    "see": "Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`",
+    "see": "Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.` Mit Hardware-STOP auf EIN zeigt das Band HWSTOP, und die Zeile lautet `Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`",
     "why": "Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das nicht auf.",
     "steps": [
      "Löse den STOP-Taster.",
@@ -4084,6 +4089,11 @@
      "de": "Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung."
     },
     {
+     "id": "KP_R_HWSTOP",
+     "en": "The IOmcu is stopped (HWSTOP): release the stop button or check its wire.",
+     "de": "Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung."
+    },
+    {
      "id": "KP_M_STOPPED",
      "en": "Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.",
      "de": "Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN."
@@ -4127,6 +4137,10 @@
       "The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP."
      ],
      [
+      "`The IOmcu is stopped (HWSTOP): release the stop button or check its wire.`",
+      "The same with Hardware stop ON on SETUP > PANEL: the band shows HWSTOP."
+     ],
+     [
       "`Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`",
       "A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off."
      ],
@@ -4162,6 +4176,10 @@
      [
       "`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`",
       "Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP."
+     ],
+     [
+      "`Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung.`",
+      "Dasselbe mit Hardware-STOP auf EIN unter SETUP > PANEL: Das Band zeigt HWSTOP."
      ],
      [
       "`Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`",
@@ -4775,7 +4793,7 @@
      ],
      [
       "`The card is not FAT32 or exFAT, nothing written to the servo. Use another card.`",
-      "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer."
+      "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on SETUP > SD CARD. That erases it."
      ],
      [
       "`The card does not read, nothing written to the servo. Insert it again.`",
@@ -4844,7 +4862,7 @@
      ],
      [
       "`Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.`",
-      "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer."
+      "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie auf SETUP > SD CARD. Das löscht sie."
      ],
      [
       "`Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.`",
@@ -9129,8 +9147,8 @@
    "texts": [
     {
      "id": "LOG_CARD_NO_FAT",
-     "en": "Card is not FAT32 or exFAT. Format it on a computer.",
-     "de": "Karte ohne FAT32 oder exFAT. Formatiere sie am Computer."
+     "en": "Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.",
+     "de": "Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren."
     },
     {
      "id": "SPLASH_CARD_NO_FAT",
@@ -9140,31 +9158,31 @@
    ],
    "from": null,
    "to": null,
-   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#card-is-not-fat32-or-exfat-format-it-on-a-computer",
-   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#card-is-not-fat32-or-exfat-format-it-on-a-computer",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#card-is-not-fat32-or-exfat-setup--sd-card--format-card",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#card-is-not-fat32-or-exfat-setup-sd-card-format-card",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#karte-ohne-fat32exfat-setup--sd-card--karte-formatieren",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#karte-ohne-fat32-exfat-setup-sd-card-karte-formatieren",
    "en": {
-    "title": "`Card is not FAT32 or exFAT. Format it on a computer.`",
+    "title": "`Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`",
     "see": "this line on LOGS, or `not FAT32/exFAT` at the start.",
     "why": "the card is formatted with NTFS or another file system, or it has a GPT partition table.",
     "steps": [
      "Copy the files you need from the card. Formatting erases it.",
-     "Format the card on a computer with FAT32 or exFAT and an MBR partition table. The panel formats no card.",
-     "Put the card in and tap RESCAN."
+     "Open SETUP > SD CARD and tap Format card, the last row.",
+     "Hold HOLD 2s TO FORMAT for 2s and wait for `Formatted:`."
     ],
-    "more": "[The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-sd-cards-format)"
+    "more": "[Format card](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-format-card)"
    },
    "de": {
-    "title": "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`",
+    "title": "`Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.`",
     "see": "diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start.",
     "why": "Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert, oder sie hat eine GPT-Partitionstabelle.",
     "steps": [
      "Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren löscht sie.",
-     "Formatiere die Karte am Computer mit FAT32 oder exFAT und einer MBR-Partitionstabelle. Das Panel formatiert keine Karte.",
-     "Stecke die Karte ein und tippe auf AKTUALISIEREN."
+     "Öffne SETUP > SD CARD und tippe auf Karte formatieren, die letzte Zeile.",
+     "Halte 2s HALTEN ZUM FORMATIEREN 2s lang und warte auf `Formatiert:`."
     ],
-    "more": "[Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#das-format-der-sd-karte)"
+    "more": "[Karte formatieren](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-karte-formatieren)"
    }
   },
   {
@@ -9183,8 +9201,8 @@
     },
     {
      "id": "ALERT_CARD_NO_FAT_RUN",
-     "en": "The card is not FAT32 or exFAT: run not recorded. Format it on a computer.",
-     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer."
+     "en": "The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.",
+     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD."
     },
     {
      "id": "ALERT_CARD_UNREADABLE",
@@ -9225,9 +9243,9 @@
       "Insert a card, then hold ARM again."
      ],
      [
-      "`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`",
+      "`The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.`",
       "the card holds no FAT volume, so nothing is mounted",
-      "Format the card on a computer."
+      "Format the card: SETUP > SD CARD > Format card. This erases it."
      ],
      [
       "`The card does not read: this run is not recorded. Insert it again.`",
@@ -9264,9 +9282,9 @@
       "Lege eine Karte ein, dann schalte neu ein."
      ],
      [
-      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`",
+      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.`",
       "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden",
-      "Formatiere die Karte am Computer."
+      "Formatiere die Karte: SETUP > SD CARD > Karte formatieren. Das löscht sie."
      ],
      [
       "`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`",
@@ -9402,27 +9420,29 @@
    "texts": [],
    "from": null,
    "to": null,
-   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-browser-page-does-not-show-the-latest-logs",
-   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-browser-page-does-not-show-the-latest-logs",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-browserseite-zeigt-die-neuesten-aufzeichnungen-nicht",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-browserseite-zeigt-die-neuesten-aufzeichnungen-nicht",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-browser-page-does-not-show-the-run-you-look-for",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-browser-page-does-not-show-the-run-you-look-for",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-browserseite-zeigt-den-gesuchten-lauf-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-browserseite-zeigt-den-gesuchten-lauf-nicht",
    "en": {
-    "title": "The browser page does not show the latest logs",
-    "see": "the right pane shows `USER/LOGS`, without the run you look for.",
-    "why": "`USER/LOGS` holds the reports of the automatic test, LIMIT RUN and RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.",
+    "title": "The browser page does not show the run you look for",
+    "see": "neither column of the page lists the run, or a folder you opened earlier is shown.",
+    "why": "The left column opens on the Auto log folder (`BENCH/LOGS`), the right one on the User log folder (`USER/LOGS`), each with its newest log selected. The runs of a servo with a label are in neither: they are in the servo's folder in `Servos`. A browser tab keeps the folders opened in it.",
     "steps": [
-     "In the left pane open `BENCH`, then `LOGS`. The first tap selects a folder, the second opens it.",
-     "To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to `USER/LOGS`."
+     "Tap RESCAN.",
+     "For a servo with a label, tap the button with the folder's name until it shows the name of the card. Open `Servos`, then the folder with the servo's label. The first tap selects a folder, the second opens it.",
+     "To see both log folders again, type the panel's address in a new tab."
     ],
     "more": "[Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sd-card-which-logs-are-written-and-where)"
    },
    "de": {
-    "title": "Die Browserseite zeigt die neuesten Aufzeichnungen nicht",
-    "see": "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst.",
-    "why": "`USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR und Netzteil liegen in `BENCH/LOGS`.",
+    "title": "Die Browserseite zeigt den gesuchten Lauf nicht",
+    "see": "Der Lauf steht in keiner der beiden Spalten, oder die Seite zeigt einen Ordner, den du vorher geöffnet hast.",
+    "why": "Die linke Spalte öffnet im Ordner Auto-Aufzeichnungen (`BENCH/LOGS`), die rechte im Ordner Testaufzeichnungen (`USER/LOGS`). In jeder ist die neueste Aufzeichnung gewählt. Die Läufe eines Servos mit Etikett liegen in keinem von beiden, sondern im Ordner des Servos in `Servos`. Ein Tab im Browser behält die Ordner, die du darin geöffnet hast.",
     "steps": [
-     "Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.",
-     "Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`."
+     "Tippe auf AKTUALISIEREN.",
+     "Bei einem Servo mit Etikett tippe auf die Taste mit dem Ordnernamen, bis sie den Namen der Karte zeigt. Öffne `Servos`, dann den Ordner mit der Nummer vom Etikett. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.",
+     "Willst du wieder beide Log-Ordner sehen, gib die Adresse des Panels in einem neuen Tab ein."
     ],
     "more": "[Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-welche-logs-geschrieben-werden-und-wohin)"
    }

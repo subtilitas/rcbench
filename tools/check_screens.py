@@ -82,10 +82,11 @@ OPEN = {
         ("logs", "servo", "servo_run", "setup"),
         "the batch that runs, a scanned id, and PLANE's name on its tile"),
     "log_viewer_screen.h": Open(
-        ("files", "plane", "servo", "servo_node"),
-        "GRAPH: LOGS opened on one run's file"),
+        ("files", "plane", "servo", "servo_node", "setup"),
+        "GRAPH: LOGS opened on one run's file; FORMAT CARD makes the two log "
+        "folders again"),
     "files_screen.h": Open(
-        ("logs", "motor"),
+        ("logs", "motor", "setup"),
         "a text file opened, and the words for an error, a size and a time"),
     "balance_screen.h": Open(
         ("motor",), "the rotor and its blades, one for both BALANCE pages"),

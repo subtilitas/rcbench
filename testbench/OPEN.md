@@ -24,6 +24,24 @@ the stall level of the session's current limit; the refusal row of
 `docs/HitecMove.md` and `move_servo_is_refused_on_the_carriers_fixed_5v`
 change with it; then `hitec-rbmod` is drawn without `g_fixed_reads`.
 
+## A telemetry sensor on a programming port
+
+[BUSTEL_CTL and BUSTEL_DATA](../docs/LinkTelemetry.md) poll an FrSky S.Port
+sensor. The host suite feeds them built frames and a line model; no capture of
+a sensor is in the tree.
+
+**Next step:** with a FAS40 ADV and a UniSens-E set to FrSky:
+
+- the idle level of the wire before the bench drives it;
+- the delay from a poll to the answer, and whether values come in turn
+  (`tools/bus_capture.py` turns the analyser's recording into a fixture);
+- the sensor's minus against the pack's minus, so that no motor current returns
+  through J1;
+- current and voltage against the INA228 at 0A, 10A and 30A;
+- the interval between new values over 60s;
+- 4 bidirectional DShot outputs with the sensor open;
+- STOP on the wire, and the current PROG 5V gives the sensor.
+
 ## The control page under measurement
 
 The paths a session has to provoke rather than pass through are the failsafe clear, a STOP
@@ -238,7 +256,7 @@ stop, a pulled cable, the input lowered under a live set point in 0.5V steps.
 `stack_check.py --iomcu` measures 1748 bytes for the deepest chain and 528 for one interrupt
 on the 4096-byte stack, 1564 bytes above the 256-byte margin. The figures are those of the
 image CI builds with arm-none-eabi-gcc 14.2.1, and `stack_check.py --iomcu --check-doc`
-holds them. The depth is a lower bound: 338 calls through a register are not followed. The
+holds them. The depth is a lower bound: 349 calls through a register are not followed. The
 stack has no guard (`PICO_USE_STACK_GUARDS` is off). Not measured on hardware. An image
 built with another option set is measured only when CI builds it.
 
@@ -420,6 +438,7 @@ ESC's supply line.
 | [Angle node](../docs/Nodes-angle.md) | a servo run with ANGLE SOURCE NODE |
 | Update over Bluetooth LE | the rate and a rollback |
 | [Phase tap](../protocols/phase_tap/README.md) | the PIO program's timing against the system timer, the 2-cycle input delay the model assumes, the DMA ring at 96,000 edges/s, the load on core 1 |
+| [Pulse input](../protocols/pulse_in/README.md) | a known frequency from 4Hz to 20kHz against the value; the sensor's pulses in one electrical turn, its output type and level, its chatter and shortest low against the 5us hold-off |
 | [Pass-through](../protocols/passthru/README.md) | the delay from input to output on the Core2350B, the 2-cycle input delay the model assumes, the stamp's lag behind the push, the load of the decode on core 0 |
 | Rail of the servo node(9x) | the list in [its README](../shared/rsn9/README.md) |
 | rpbb converter | the list in [its README](../firmware/rpbb/README.md#current-limitations) |

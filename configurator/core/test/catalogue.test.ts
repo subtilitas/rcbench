@@ -778,7 +778,7 @@ test('text: the walk reaches every kind of string', () => {
     'parts.panel.pins.CANH.label', 'parts.ina228.variantName.names.xt90', 'pads.11.reserved',
     'wires.1.signal', 'wires.1.note', 'wires.13.to', 'functions.servo.name',
     'rules.esc-pd.because', 'checks.can-60.text', 'stages.1.title', 'safety.0.text',
-    'notInRelease.knob.text', 'baseFunction', 'powerSources.usb.label', 'powerSources.usb.text',
+    'notOnPage.knob.text', 'baseFunction', 'powerSources.usb.label', 'powerSources.usb.text',
     'powerSources.copro-5v.pros.0', 'powerSources.copro-5v.cons.0', 'powerSources.copro-5v.unknowns.0',
     'powerSources.pd-servo.basis',
   ]) {
@@ -805,7 +805,7 @@ test('src: every item carries one', () => {
     anchors.length,
     CATALOGUE.parts.length + pins + CATALOGUE.pads.length + CATALOGUE.wires.length
       + CATALOGUE.functions.length + CATALOGUE.rules.length + CATALOGUE.checks.length
-      + CATALOGUE.stages.length + CATALOGUE.safety.length + CATALOGUE.notInRelease.length
+      + CATALOGUE.stages.length + CATALOGUE.safety.length + CATALOGUE.notOnPage.length
       + CATALOGUE.pinDefaults.length + CATALOGUE.powerSources.length,
   );
 
@@ -978,7 +978,7 @@ test('src: guide, photo and page rules', () => {
     ['function.servo', (c: Catalogue) => { c.functions[SERVO]!.src = { kind: 'page' }; }],
     ['stage.1', (c: Catalogue) => { c.stages[0]!.src = { kind: 'page' }; }],
     ['safety.0', (c: Catalogue) => { c.safety[0]!.src = { kind: 'page' }; }],
-    ['notInRelease.knob', (c: Catalogue) => { c.notInRelease[0]!.src = { kind: 'page' }; }],
+    ['notOnPage.knob', (c: Catalogue) => { c.notOnPage[0]!.src = { kind: 'page' }; }],
     ['pin.sda', (c: Catalogue) => { c.pinDefaults[1]!.src = { kind: 'page' }; }],
   ] as Array<[string, (c: Catalogue) => void]>) {
     const c = copy();

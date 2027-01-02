@@ -42,6 +42,7 @@
 #include "panel_log_run.h"
 #include "panel_pair.h"
 #include "panel_poll.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_sbus.h"
 #include "panel_services.h"
@@ -54,6 +55,7 @@
 #include "panel_stop.h"
 #include "panel_supply.h"
 #include "panel_supply_ask.h"
+#include "panel_throttle.h"
 #include "panel_touch.h"
 #include "panel_trial.h"
 #include "panel_update.h"
@@ -517,6 +519,9 @@ void control_task(void *arg)
          * can be served first without an older arm undoing it.
          */
         kst_port_look();
+        /* The limit while balancing, before anything sends a throttle: it
+         * lowers, so nothing below waits for it or depends on it. */
+        throttle_limit_service();
         service_arming(link_up);
         /* An OFF of the receiver pass-through is the next exchange. */
         rx_urgent(link_up && !panel_la_image());
@@ -538,6 +543,7 @@ void control_task(void *arg)
 #undef PROG_PASS
 /// @endcond
         rx_pass(out_link);
+        bustel_pass(out_link);
         (void)outputs_keepalive(&s_out, PANEL_CH_THROTTLE, now_ms());
         servo_link_service(out_link);
 

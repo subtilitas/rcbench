@@ -22,6 +22,7 @@ from first_servo_pictures import (
     number,
     pair,
 )
+from flow_pictures import flow
 
 # --- where the voltage goes in and comes out ---------------------------------
 
@@ -197,7 +198,52 @@ def panel(lang):
     return c
 
 
+# --- FORMAT CARD -------------------------------------------------------------
+
+FORMAT = {
+    "de": ("Die SD-Karte formatieren", "Startseite: SETUP antippen",
+           "SETUP: SD CARD antippen", "Liste nach oben schieben, antippen",
+           "2 Sekunden gedrückt halten"),
+    "en": ("Format the SD card", "Start page: tap SETUP",
+           "SETUP: tap SD CARD", "Push the list up, tap the last row",
+           "Hold it for 2 seconds"),
+}
+
+
+def format_card(lang):
+    """The way to FORMAT CARD and its hold, four small screens."""
+    title, home, setup, row, hold = FORMAT[lang]
+    c = Canvas(1600, 1180, title)
+    pair(c, lang, ((HOME, SETUP, home),
+                   ("setup-rbmod", (10, 210, 328, 129), setup)))
+    pair(c, lang, (("setup-card-backup", (10, 432, 984, 64), row),
+                   ("setup-format", (680, 397, 328, 63), hold)), 540, 3)
+    return c
+
+
+FORMAT_WAY = {
+    "de": ("Erst sichern, dann formatieren", (
+        ("do", ("Karte formatieren", "antippen")),
+        ("ask", ("Ist alles gesichert,", "was du brauchst?"), (
+            ("WI-FI: ERST", "HERUNTERLADEN. Die", "ZIP-Datei ansehen"),), 0),
+        ("do", ("2s HALTEN ZUM", "FORMATIEREN")),
+        ("ask", ("Steht dort", "Formatiert?"), (
+            ("Den Grund lesen,", "AKTUALISIEREN", "antippen"),), 0),
+        ("do", ("Die Karte ist leer", "und bereit")))),
+    "en": ("Save first, then format", (
+        ("do", ("Tap", "Format card")),
+        ("ask", ("Is everything saved", "that you need?"), (
+            ("WI-FI: DOWNLOAD", "FIRST. Look into", "the ZIP file"),), 0),
+        ("do", ("HOLD 2s", "TO FORMAT")),
+        ("ask", ("Does it say", "Formatted?"), (
+            ("Read the reason,", "then tap", "RESCAN"),), 0),
+        ("do", ("The card is empty", "and ready")))),
+}
+
+
 PICTURES = {
+    "first-setup-format": format_card,
+    "first-setup-format-way": lambda lang: flow(FORMAT_WAY, lang),
     "first-supply-ports": ports,
     "first-setup-tiles": tiles,
     "first-setup-panel": panel,

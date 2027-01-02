@@ -627,6 +627,10 @@ void ready_render_rail(gfx_canvas_t *c)
 
 void ready_render(gfx_canvas_t *c)
 {
+    if (lk_shown()) {
+        lk_render(c);
+        return;
+    }
     /* Its part of the output card, the card's cut corners left alone. */
     const gfx_rect_t a = ready_card_rect();
     const gfx_rect_t old = gfx_clip_get(c);
@@ -657,7 +661,7 @@ void ready_render(gfx_canvas_t *c)
 
 uint32_t ready_sig(void)
 {
-    uint32_t h = GFX_KEY_SEED;
+    uint32_t h = s.fn == SERVO_FN_RAUTO ? lk_sig() : GFX_KEY_SEED;
     rdy_row_t row[READY_ROWS_MAX];
     const int n = ready_rows(row);
     for (int i = 0; i < n; ++i) {
@@ -682,6 +686,9 @@ bool ready_down(const touch_event_t *evt)
         || !gfx_rect_contains(ready_card_rect(), evt->point.x,
                               evt->point.y)) {
         return false;
+    }
+    if (lk_down(evt)) {
+        return true;        /* TRAVEL USED in the card's place */
     }
     /* A stop counts on the press, whatever other fingers hold: KST's and
      * HITEC's supply row while it reads ON asks OFF at once. */
@@ -947,7 +954,8 @@ static void name_failure(const char *refused)
         snprintf(s_rdy.fail_buf, sizeof(s_rdy.fail_buf), "%s",
                  supply_refusal_pd(far_line_out()
                                        ? SUPPLY_LINK_SAY_HEARTBEAT
-                                       : SUPPLY_LINK_SAY_FAILSAFE));
+                                       : SUPPLY_LINK_SAY_FAILSAFE,
+                                   settings_get_bool(SET_HW_STOP)));
         s_rdy.fail = s_rdy.fail_buf;
         ui_router_set_alert(s_rdy.fail);
         s_rdy.fail_alert = ui_router_alert_number();

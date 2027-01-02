@@ -60,6 +60,20 @@ test('the cases hold each mark, each kind of current and each reason for no diff
   NEXT.forEach((n, k) => assert.ok(text.includes(`"next":${k + 1}`), `next ${n}`));
 });
 
+test('the linkage check of a row is read, and is none in an older file', () => {
+  const rows = DATA.cases.flatMap((c) => {
+    const b = readBatch(c.batch);
+    return b.ok && b.value.run === 'rudder_auto' ? [...b.value.rows.values()] : [];
+  });
+  assert.ok(rows.some((r) => r.used !== null && r.used[0] === 27 && r.used[1] === 13 && r.arm === 5 && r.horn === 20));
+  assert.ok(rows.some((r) => r.used !== null && r.used[0] > 100 && r.arm === 0 && r.horn === 9));
+  const old = DATA.base.batch.replace('format 5', 'format 4').replace(',used_1000us_pct,used_2000us_pct,arm_x,horn_x', '')
+    .replace(/,,,,$/gm, '');
+  const b = readBatch(old);
+  assert.ok(b.ok);
+  assert.ok([...b.value.rows.values()].every((r) => r.used === null && r.arm === 0 && r.horn === 0));
+});
+
 test('a file the panel refuses is refused with its reason and its line', () => {
   for (const e of DATA.edits) {
     const text = DATA.base[e.of].replace(e.from, () => e.to);

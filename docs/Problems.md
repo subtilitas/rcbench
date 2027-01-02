@@ -619,7 +619,9 @@ Problem 31
 
 - **What you see:** the band shows `FAULT 10`, and the supply does not switch
   on. For the 5V of the programming ports the line reads `PROG 5V stays off:
-  the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
+  the IOmcu gets no heartbeat. Check stop button and heartbeat wire.` With
+  Hardware stop ON the band shows HWSTOP, and the line reads `The supply stays
+  off: HWSTOP. Release the stop button or check its wire.`
 - **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or
   a stop button in it is pressed. STOP on the panel does not clear this.
 - **What to do:**
@@ -1162,6 +1164,7 @@ Problem 58
 | `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's. |
 | `The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.` | The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first. |
 | `The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.` | The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP. |
+| `The IOmcu is stopped (HWSTOP): release the stop button or check its wire.` | The same with Hardware stop ON on SETUP > PANEL: the band shows HWSTOP. |
 | `Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.` | A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off. |
 | `Stopped: press STOP, then hold it 2s.` | The same line when only the reset of STOP is missing. |
 
@@ -1281,7 +1284,7 @@ Problem 62
 | Panel text | Meaning and what to do |
 | --- | --- |
 | `No card, nothing written to the servo. Insert a card.` | No card is in the slot. Insert a card. |
-| `The card is not FAT32 or exFAT, nothing written to the servo. Use another card.` | The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer. |
+| `The card is not FAT32 or exFAT, nothing written to the servo. Use another card.` | The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on SETUP > SD CARD. That erases it. |
 | `The card does not read, nothing written to the servo. Insert it again.` | The card cannot be read. Insert it again. |
 | `The card is full, nothing written to the servo. Delete files on it.` | The card is full, or `KST001` to `KST999` are all taken at the backup before a write. Delete files on the card. |
 | `The card did not take the file, nothing written to the servo. Insert it again.` | The card failed the write of the file, or did not answer within 5s. Insert it again. |
@@ -2143,7 +2146,7 @@ Problem 98
 
 ## SD card, files and Wi-Fi
 
-### `Card is not FAT32 or exFAT. Format it on a computer.`
+### `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.`
 
 Problem 99
 
@@ -2152,10 +2155,9 @@ Problem 99
   GPT partition table.
 - **What to do:**
   1. Copy the files you need from the card. Formatting erases it.
-  2. Format the card on a computer with FAT32 or exFAT and an MBR partition
-     table. The panel formats no card.
-  3. Put the card in and tap RESCAN.
-- **More:** [The SD card's format](Screens-bench.md#the-sd-cards-format)
+  2. Open SETUP > SD CARD and tap Format card, the last row.
+  3. Hold HOLD 2s TO FORMAT for 2s and wait for `Formatted:`.
+- **More:** [Format card](Screens-setup.md#sd-card-format-card)
 
 ### A run is not recorded
 
@@ -2170,7 +2172,7 @@ Problem 100
 | Message | What happened | What to do |
 | --- | --- | --- |
 | `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened | Insert a card, then hold ARM again. |
-| `The card is not FAT32 or exFAT: run not recorded. Format it on a computer.` | the card holds no FAT volume, so nothing is mounted | Format the card on a computer. |
+| `The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.` | the card holds no FAT volume, so nothing is mounted | Format the card: SETUP > SD CARD > Format card. This erases it. |
 | `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, or it does not mount | Insert the card again. |
 | `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created | Check the lock slider, or delete files in FILES. |
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |
@@ -2203,19 +2205,22 @@ Problem 101
 - **More:** [The card's messages in a
   run](Screens-bench.md#the-cards-messages-in-a-run)
 
-### The browser page does not show the latest logs
+### The browser page does not show the run you look for
 
 Problem 102
 
-- **What you see:** the right pane shows `USER/LOGS`, without the run you look
-  for.
-- **Why:** `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and
-  RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.
+- **What you see:** neither column of the page lists the run, or a folder you
+  opened earlier is shown.
+- **Why:** The left column opens on the Auto log folder (`BENCH/LOGS`), the
+  right one on the User log folder (`USER/LOGS`), each with its newest log
+  selected. The runs of a servo with a label are in neither: they are in the
+  servo's folder in `Servos`. A browser tab keeps the folders opened in it.
 - **What to do:**
-  1. In the left pane open `BENCH`, then `LOGS`. The first tap selects a
-     folder, the second opens it.
-  2. To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to
-     `USER/LOGS`.
+  1. Tap RESCAN.
+  2. For a servo with a label, tap the button with the folder's name until it
+     shows the name of the card. Open `Servos`, then the folder with the
+     servo's label. The first tap selects a folder, the second opens it.
+  3. To see both log folders again, type the panel's address in a new tab.
 - **More:** [Which logs are written, and
   where](Screens-setup.md#sd-card-which-logs-are-written-and-where)
 

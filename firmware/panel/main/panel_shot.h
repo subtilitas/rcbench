@@ -36,6 +36,13 @@ void panel_shot_init(void);
 bool panel_shot_busy(void);
 
 /**
+ * @brief Whether a servo or ESC programmer's file request is out: a
+ *        screenshot and the card's format wait for it.  Any task.
+ * @return true while one is
+ */
+bool panel_prog_card_busy(void);
+
+/**
  * @brief The gate's facts for this frame, to the router.
  * @param in     what the frame loop read
  * @param facts  takes the facts, for Dim after (backlight_service()); may

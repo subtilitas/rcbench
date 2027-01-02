@@ -90,11 +90,17 @@ demselben Streifen auf dem zweiten. Der Streifen ist das Testgewicht. An der
 
 7. **Streifen auf Blatt A:** Klebe einen Streifen auf ein Blatt und drück ihn gut
    fest. Dieses Blatt heißt Blatt A. Merk dir, wie weit er von der Mitte weg ist.
-8. Mach die Schritte 2 bis 6 noch einmal, mit derselben Drehzahl. Tippe diesmal auf
-   STREIFEN A.
+8. ![WUCHTEN mit dem Streifen auf A: 1 zeigt auf die orange Marke im Balken GAS, 2 auf die große Zahl, 3 auf STREIFEN A, 4 auf MOTOR AUS](img/de/first-balance-limit.png)
+
+   Mach die Schritte 2 bis 6 noch einmal, mit zwei Unterschieden: **Zieh das Gas
+   bis zur orangen Marke** und tippe diesmal auf STREIFEN A. Die Marke ist die
+   Grenze: so viel Gas wie bei der ersten Messung. Mehr bekommt der Motor nicht,
+   auch wenn du weiter ziehst. Warum: Das Panel kann nur Messungen bei gleicher
+   Drehzahl vergleichen.
 9. **Streifen auf Blatt B:** Zieh den Streifen ab und klebe ihn auf das andere
    Blatt, gleich weit von der Mitte.
-10. Mach die Schritte 2 bis 6 noch einmal und tippe auf STREIFEN B.
+10. Mach die Schritte 2 bis 6 noch einmal, wieder bis zur Marke, und tippe auf
+    STREIFEN B.
 
 **Das Ergebnis**
 
@@ -129,6 +135,9 @@ MOTOR EIN funktioniert nicht.
   Schrauben, nicht an die Motorhaube. Binde das Heck fest. Ein Bild zeigt die
   Kachel BALANCE unter FLUGMODELL.
   [Genauer](Balance-de.md#sensorplatzierung-am-fertigen-modell)
+- **Ohne die Grenze:** Tippe auf MOTOR & ESC auf OPTIONEN und stelle Grenze beim
+  WUCHTEN auf AUS. Dann suchst du dieselbe Drehzahl selbst.
+  [Genauer](Balance-de.md#die-grenze-der-testläufe)
 - **Ergebnis in Gramm:** Wiege einen Streifen und stelle sein Gewicht unter SETUP >
   WIRELESS > AUSWUCHTMODUL bei Testmasse ein, ab Werk 0.50g. Dann stimmt auch die
   Angabe in Gramm. Die Zahl der Streifen stimmt immer.
@@ -144,8 +153,9 @@ MOTOR EIN funktioniert nicht.
 Schritt.
 
 - ANDERE DREHZAHL: Die Drehzahl darf höchstens 2% von der ersten Messung abweichen,
-  bei 6000rpm sind das 120rpm. Stell das Gas mit `-1` und `+1` nach und tippe noch
-  einmal.
+  bei 6000rpm sind das 120rpm. Die Zeile oben sagt, was hilft. Zu langsam an der
+  Marke: Der Akku ist leerer als bei der ersten Messung, lade ihn. Zu schnell: Nimm
+  mit `-1` etwas Gas weg. Dann tippe noch einmal.
 - STREIFEN ZU LEICHT: Nimm einen längeren Streifen, tippe auf LÖSCHEN und fang neu
   an.
 - BALANCE zeigt SIMULIERT:

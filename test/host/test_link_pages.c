@@ -36,6 +36,7 @@
 #include "link_pages_pins.h"
 #include "link_pages_power.h"
 #include "link_pages_prog.h"
+#include "link_pages_bustel.h"
 #include "link_pages_rx.h"
 #include "link_pages_sbus.h"
 #include "link_pages_sense.h"
@@ -1793,7 +1794,14 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
  */
 TEST_CASE(the_frozen_registers_keep_their_numbers)
 {
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 61u);
+    CHECK_EQ(LINK_PROTOCOL_MINOR, 62u);
+    CHECK_EQ(LINK_MINOR_BUSTEL, 62u);
+    CHECK_EQ(LINK_PAGE_BUSTEL_CTL, 0x4Cu);
+    CHECK_EQ(LINK_PAGE_BUSTEL_DATA, 0x4Du);
+    CHECK_EQ(LINK_CAP_BUSTEL, 1u << 12);
+    CHECK_EQ(LINK_BTC_COUNT, 16u);
+    CHECK_EQ(LINK_BTC_W_COUNT, 4u);
+    CHECK_EQ(LINK_BTD_COUNT, 16u);
     CHECK_EQ(LINK_MINOR_BOARD_REV, 61u);
     CHECK_EQ(LINK_PAGE_BOARD, 0x50u);
     CHECK_EQ(LINK_BR_V1, 1u);

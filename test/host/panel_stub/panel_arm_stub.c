@@ -35,6 +35,7 @@
 #include "panel_pnode.h"
 #include "panel_poll.h"
 #include "panel_rio_prog.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_services.h"
 #include "panel_settings.h"
@@ -79,6 +80,7 @@ void post_no_reading(void) { }
 void prog5v_off_service(void) { }
 void read_outputs_binding(void) { }
 void rx_init(void) { }
+void bustel_init(void) { }
 bool rx_pass_arm_ok(void) { return true; }
 uint32_t stub_rebounds;
 uint32_t rx_pass_rebound(void) { return ++stub_rebounds; }
@@ -121,6 +123,7 @@ supply_sim_t s_supply_sim;
 uint32_t s_supply_step_ms;
 uint32_t s_supply_stops_served;
 uint16_t s_throttle_hundredths;
+throttle_ask_t s_throttle_ask;
 tone_link_t s_tone_link;
 touch_seq_tx_t s_tq_tx;
 uint32_t s_unanswered;

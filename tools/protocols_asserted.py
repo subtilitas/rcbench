@@ -126,6 +126,12 @@ ASSERTED = {
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
         ),
     },
+    "btline": {
+        "shared/outputs/bustel_port.c": (
+            "SPORT_POLL_BYTES <= BTL_TX_MAX"
+            " && SPORT_ANSWER_MAX < BTL_RX_MAX",
+        ),
+    },
     "crsf": {
         "shared/outputs/rx_frames.c": (
             "RX_FRAMES_TIMES >= CRSF_FRAME_MAX",
@@ -235,6 +241,14 @@ ASSERTED = {
     "passthru": {
         "shared/outputs/pass_page.c": (
             "LINK_PA_CHANNELS == PASS_CHANNELS",
+        ),
+    },
+    "sport": {
+        "shared/outputs/bustel_port.c": (
+            "LINK_BT_SPORT_IDS == SPORT_IDS",
+            "SPORT_IDS <= 32u",
+            "SPORT_POLL_BYTES <= BTL_TX_MAX"
+            " && SPORT_ANSWER_MAX < BTL_RX_MAX",
         ),
     },
     "sumd": {

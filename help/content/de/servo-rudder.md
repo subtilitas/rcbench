@@ -49,6 +49,14 @@ LÄNGE ist der Abstand von der Scharnierlinie zur Hinterkante: 0 oder 10 bis 500
 
 -10us und +10us stehen rechts von MAX LÖSCHEN, solange `Drehknopf` unter SETUP > PANEL AUS ist oder EIN mit einem Knopf, der nicht antwortet; ein antwortender Knopf blendet sie aus. Ein Knopfsensor, der ohne Magnet darüber antwortet, gilt als antwortend, da er keinen Magnetstatus meldet: stelle `Drehknopf` auf AUS, um die Tasten zu bekommen. 1000us, ZENTRIEREN, 2000us, -10us und +10us wirken beim Drücken, und der Puls bleibt beim Loslassen stehen. LÄNGE, NULLPUNKT und MAX LÖSCHEN wirken, wenn du einen Tipp darauf loslässt. PULS unter den Tasten zeigt den Sollpuls. SERVO AUS, STOP oder das Verlassen der Seite schaltet das Servo aus. [RUDER AUTO](#ruder-auto) programmiert die Endpunkte auf einer eigenen Seite.
 
+## WEG GENUTZT
+
+WEG GENUTZT unter den Zustandszeilen sagt, wie viel vom Servoweg der gewünschte Ausschlag nutzt, für ein Servo, das nicht programmiert wird. Tippe auf NULLPUNKT, halte SERVO EIN und tippe auf 1000us, dann auf 2000us: MAX nimmt beide Enden auf. Tippe danach auf WEG GENUTZT.
+
+![WEG GENUTZT auf RUDER: 44% des Wegs](view:servo-rudder-travel)
+
+SOLL - und SOLL + sind der gewünschte Ausschlag je Seite; RUDER AUTO nimmt sie für 1000us und 2000us. Von 80% bis 100% steht dort GUT. Sonst nennt die Ansicht einen Faktor für das Servohorn und einen für das Ruderhorn: Ändere einen davon, tippe auf MAX LÖSCHEN und fahre beide Enden noch einmal an. ZURÜCK schließt die Ansicht. Dieselbe Karte für ein Servo, das RUDER AUTO programmiert: [WEG GENUTZT nach einem Lauf](#weg-genutzt-nach-einem-lauf).
+
 ## Die Winkelquelle
 
 Ein Tippen auf die Zeile WINKEL von BEREIT, mit Messwert oder ohne, öffnet bei SERVO AUS die Liste WINKELQUELLE über der linken Karte. Bei SERVO EIN oder während eines Laufs wird das Tippen verweigert, der Grund steht im Band. Die Liste fasst bis zu 10 Einträge:
@@ -138,6 +146,16 @@ Mit WINKELQUELLE NODE zeigt die Zeile WINKEL den Zustand des [Winkelmoduls](setu
 ![Die OPTIONEN von RUDER AUTO](view:servo-rudder-auto-settings)
 
 Die OPTIONEN von RUDER AUTO führen die Ziele, RESERVE, TOLERANZ, SERVO, SERVOPULSE und WINKELQUELLE, dann STROM und Warten vor PWM wie die [Liste des Endlagenlaufs](servo-settings.md#die-optionen-des-endlagenlaufs): STROM ist SET A von SUPPLY, Warten vor PWM die Wartezeit des KST-Programmierers, die VERLASSEN des Laufs sendet. Dann der Name des Prüflings, die Notiz zum Lauf und die Testaufzeichnungen: der Name des Hubs, der über dem Bericht steht, die Notiz des Hubs, die die Spalte `info` der CSV trägt, und der Schalter von SETUP > SD CARD. Mit Testaufzeichnungen AUS schreibt der Lauf weder RUDDRnnn.TXT noch RUDDRnnn.CSV. Die Karte BEREIT hat zehn Zeilen, so viele, wie sie fasst; die Testaufzeichnungen sind hier eine Zeile der Liste.
+
+### WEG GENUTZT nach einem Lauf
+
+Nach einem Lauf steht WEG GENUTZT an der Stelle der Karte BEREIT. Die Karte sagt, wie viel vom ganzen Weg des Servos das Ruder nutzt. Von 80% bis 100% steht dort GUT. Darunter dreht das Servo für den Ausschlag zu wenig: Es verschenkt Drehmoment, und das Spiel seines Getriebes ist am Ruder stärker zu sehen. Über 100% erreicht das Gestänge das Soll nicht.
+
+![WEG GENUTZT: 44% sind zu wenig, zwei Wege zu 98%](view:servo-rudder-auto-travel-rbmod)
+
+Ändere einen Hebel, nicht beide: das Servohorn um den Faktor auf der Karte, 0,5x für die halbe Länge, oder das Ruderhorn, 2,0x für die doppelte Länge. Die Zahl rechts ist der Anteil danach. Lass RUDER AUTO dann noch einmal laufen; es misst das neue Gestänge und schreibt die Endpoints dafür.
+
+VOLLER WEG ist der Endwert eines KST- oder Chaservo-Servos, der für den ganzen Weg des Servos steht, zu Beginn 150; ein Tippen gibt ihn ein, 50 bis 255. Der Weg eines Hitec-Servos gilt wie gelesen. BEREIT bringt die Karte BEREIT zurück, WEG über GRAFIK zeigt WEG GENUTZT wieder. Solange der Prüfstand eingeschaltet ist, ist die Karte verborgen. Der Bericht führt dieselben Zahlen unter GESTÄNGE.
 
 ## Was der Winkel ist
 

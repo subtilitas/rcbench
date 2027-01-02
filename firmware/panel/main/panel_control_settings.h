@@ -37,6 +37,9 @@ typedef struct {
     uint8_t  sbus_in;      /**< SET_SBUS_IN_SCALE, an option             */
     uint8_t  sbus_out;     /**< SET_SBUS_OUT_SCALE, an option            */
     uint8_t  sbus_id;      /**< SET_SBUS_ID, an option                   */
+    bool     btel_on;      /**< SET_BTEL_EN: a telemetry sensor is polled */
+    uint8_t  btel_port;    /**< SET_BTEL_PORT, 0 to 3; 4 none chosen     */
+    uint8_t  btel_id;      /**< SET_BTEL_ID, 1 to 28; 0 none chosen      */
     int16_t  servo_target; /**< SET_SERVO_TARGET                         */
     uint16_t ramp;         /**< SET_OUT_RAMP, 5 to 300%/s, in OUT_SPAN per
                                 second: the slew of the modelled bench's
@@ -44,6 +47,8 @@ typedef struct {
                                 IOmcu that answers renders the raw command:
                                 outbind_to_chan_cfg() writes no
                                 LINK_CC_SLEW (docs/Safety.md)            */
+    bool     bal_limit;    /**< SET_BAL_LIMIT: BASELINE's throttle is the
+                                trial runs' limit (rpm_limit.h)          */
 } control_settings_t;
 
 /**

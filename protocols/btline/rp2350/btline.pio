@@ -1,0 +1,57 @@
+;
+; One wire, half duplex: the bits of a poll out, the pad let go, characters
+; in until the processor ends it.  16 cycles a bit.
+;
+; The pad is the state machine's OUT, SET, IN and JMP pin.  The wire's
+; inversion is outside the state machine (GPIO input and output override), so
+; the program reads and drives an idle high line.
+;
+; Send.  The driver restarts the machine at `send` for each poll, which
+; leaves the output shift register empty; autopull at 32 bits fills it.  The
+; first word is the number of bits less one, the bits follow, least
+; significant first.  The stream starts with an idle bit, so the pad is
+; driven at the idle level for a bit time before the first start bit.  A bit
+; is `out pins` and `jmp y--`.  `set pindirs, 0` comes 16 cycles after the
+; last stop bit's start.
+;
+; Receive.  A machine that only listens starts at `listen`.  It waits for the
+; idle level, then for a low.  8 cycles on the line has to be low still, or
+; the wait starts again.  The data bits and the parity bit are sampled from 24
+; cycles after the edge on, 16 cycles apart, and the first stop bit 16 cycles
+; after them.  Autopush puts a character into the receive FIFO (first in,
+; first out) as one word, its stop bit in bit 31.  The driver sets the push
+; threshold and the operand of `set x` (the public label `count`) to the
+; format's number of bits; the 7 below is the one of 8 data bits.
+;
+; The next start bit is looked for 2 cycles after the stop bit's sample, in
+; the middle of the stop bit.  After a low stop bit the wait for the idle
+; level holds: a line held low is one character.  A receive FIFO that is full
+; stalls the program, which the driver reads in FDEBUG.RXSTALL.
+;
+; test/host/test_btl_pio.c assembles this file, runs the words in a model of
+; the state machine and holds them to fixtures/btline_words.txt, which a
+; firmware build holds pioasm's output to.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.program btline
+public send:
+    out y, 32               ; bits to send, less one
+    set pindirs, 1
+bit:
+    out pins, 1 [14]
+    jmp y--, bit
+    set pindirs, 0
+.wrap_target
+public listen:
+    wait 1 pin 0
+    wait 0 pin 0
+public count:
+    set x, 7 [6]
+    jmp pin, listen [15]    ; high again in the middle: no start bit
+rbit:
+    in pins, 1
+    jmp x--, rbit [14]
+    in pins, 1              ; the stop bit
+.wrap

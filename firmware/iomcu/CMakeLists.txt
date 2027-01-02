@@ -67,6 +67,12 @@ add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/openyge" openyge)
 # pin driver (src/iomcu_rx.c); its PIO programs are assembled and checked
 # below.
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/rxuart" rxuart)
+# The telemetry sensor on a programming port: S.Port's frames and the line's
+# formats (the pages' rules are in shared/outputs/bustel_port.c), and on
+# boards 1 and 2 the pin driver (src/iomcu_bustel.c); its PIO program is
+# assembled and checked below.
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/sport" sport)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../protocols/btline" btline)
 # S.BUS out: the core (the frame's bytes and the bits of each character, used
 # by the renderer in shared/outputs) and, on boards 1 and 2, the pin driver
 # that sends the frames (src/outputs_hw.c); its PIO program is assembled and
@@ -115,6 +121,7 @@ add_executable(rcbench-iomcu
     src/iomcu_esc.c
     src/iomcu_yge.c
     src/iomcu_rx.c
+    src/iomcu_bustel.c
     src/iomcu_sbus.c
     # The rbmod carrier's version; empty on the other boards.
     src/iomcu_board.c
@@ -427,6 +434,17 @@ endif()
 
 if(IOMCU_BOARD STREQUAL "rp2350_can" OR IOMCU_BOARD STREQUAL "rbmod")
     target_link_libraries(rcbench-iomcu rcbench_rxuart_rp2350)
+    # And the telemetry line's (test/host/test_btl_pio.c,
+    # fixtures/btline_words.txt).
+    target_link_libraries(rcbench-iomcu rcbench_btline_rp2350)
+    add_custom_command(TARGET rcbench-iomcu PRE_LINK
+        COMMAND ${CMAKE_COMMAND}
+                -DHEADER=${CMAKE_CURRENT_BINARY_DIR}/btline/rp2350/btline.pio.h
+                -DWORDS=${CMAKE_CURRENT_LIST_DIR}/../../test/host/fixtures/btline_words.txt
+                -DNAME=btline
+                -DTEST=test_btl_pio
+                -P "${CMAKE_CURRENT_LIST_DIR}/cmake/pio_words.cmake"
+        VERBATIM)
     foreach(prog rxu_rx8 rxu_rx9 rxu_ppm)
         set(rxu_test test_rxu_pio)
         if(prog STREQUAL "rxu_ppm")
@@ -482,6 +500,7 @@ target_link_libraries(rcbench-iomcu
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
     rcbench_rxuart
+    rcbench_btline
     rcbench_sbus
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350

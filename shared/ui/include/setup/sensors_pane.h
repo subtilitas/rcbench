@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief SETUP > SENSORS' split pane: the 8 entries of the left list (SENSOR
- *        BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP), the rows each
+ * @brief SETUP > SENSORS' split pane: the 10 entries of the left list (SENSOR
+ *        BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP, SCANNER,
+ *        BUS SENSOR), the rows each
  *        one shows, its state word, and its reset.  SETUP's own list renderer
  *        draws the rows (settings_rows.c, settings_draw.c).  The IMU's rows
  *        are SETUP > WIRELESS' (wireless_pane.h).
@@ -34,6 +35,8 @@ enum {
     SENS_ENTRY_TAP,          /**< enable, pin, 2 tones, split, gap, periods */
     SENS_ENTRY_SCANNER,      /**< the QR scanner: enable, read mode and the
                                   rows of scanner_pane.h                     */
+    SENS_ENTRY_BUSTEL,       /**< a telemetry sensor on a programming port:
+                                  enable and the rows of bus_sensor_pane.h   */
     SENS_ENTRY_COUNT
 };
 

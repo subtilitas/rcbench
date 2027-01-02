@@ -4,7 +4,8 @@
 
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { CATALOGUE, FUNCTION_HELP } from '../src/core.ts';
+import { CATALOGUE } from '../src/core.ts';
+import { FUNCTION_HELP } from '../core/help_data.ts';
 import { expectLoaded, watchErrors as watch } from './lib/watch.ts';
 
 const SIZES = [{ width: 360, height: 800 }, { width: 1280, height: 800 }];

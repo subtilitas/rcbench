@@ -86,6 +86,8 @@ SOURCES = [
     "test/host/render_imu.c",
     # The QR scanner: SETUP > SENSORS > SCANNER handed a view, SETUP CODE.
     "test/host/render_scanner.c",
+    # A telemetry sensor: SETUP > SENSORS > BUS SENSOR and MOTOR & ESC.
+    "test/host/render_bustel.c",
     # IOMCU: the panel's view of the IOmcu handed in.
     "test/host/render_iomcu.c",
     # SERVO NODE: the node's view handed in, a tab or a level tapped.
@@ -99,6 +101,8 @@ SOURCES = [
     # The settings backup: its files on a folder in memory, the driver's
     # requests run between frames.
     "test/host/render_sbk.c",
+    # FORMAT CARD: a card in memory behind its host card task.
+    "test/host/render_fmt.c",
     # PLANE: its card in memory, every pose taps.
     "test/host/render_plane.c",
     "test/host/render_plane_batch.c",
@@ -223,6 +227,9 @@ SCREENS = {
     "motor-balance-ref": ("motor-balance-ref.png", "motor", "dark"),
     "motor-balance-abort": ("motor-balance-abort.png", "motor", "dark"),
     "motor-balance-edf": ("motor-balance-edf.png", "motor", "dark"),
+    # The trial under the limit of the baseline: the bar 12 points over the
+    # mark, the figure the throttle sent.
+    "motor-balance-limit": ("motor-balance-limit.png", "motor", "dark"),
     "motor-balance-keypad": ("motor-balance-keypad.png", "motor", "dark"),
     # An IOmcu that has refused link frames: the count after the
     # error count in the header strip, with the link up.
@@ -287,6 +294,8 @@ SCREENS = {
     "servo-hv":       ("servo-hv.png",       "servo", "dark"),
     "servo-run":      ("servo-run.png",      "servo", "dark"),
     "servo-result":   ("servo-result.png",   "servo", "dark"),
+    # A run over its holding current's limit: what it failed on.
+    "servo-result-fail": ("servo-result-fail.png", "servo", "dark"),
     # A run that read the INA3221's CH1 windows: the meter named in the
     # result box, the line and the plot.
     "servo-result-ina": ("servo-result-ina.png", "servo", "dark"),
@@ -964,6 +973,9 @@ SCREENS = {
     # switched on.
     "analyser-first-off-rbmod": ("analyser-first-off-rbmod.png", "analyser",
                                  "dark"),
+    # The same with PROG 5V on and the channels moving.
+    "analyser-first-on-rbmod": ("analyser-first-on-rbmod.png", "analyser",
+                                "dark"),
     # The page "Look at saved measurements": a SERVO run that lifts a
     # weight, with the cursor on its highest current and with both
     # cursors, and the hotspot before a browser asks for anything.
@@ -986,6 +998,8 @@ SCREENS = {
                                   "dark"),
     "motor-first-bal-bare-rbmod": ("motor-first-bal-bare-rbmod.png", "motor",
                                    "dark"),
+    "motor-first-bal-limit-rbmod": ("motor-first-bal-limit-rbmod.png",
+                                    "motor", "dark"),
     "motor-first-bal-done-rbmod": ("motor-first-bal-done-rbmod.png", "motor",
                                    "dark"),
     "motor-program-rbmod": ("motor-program-rbmod.png", "motor", "dark"),
@@ -1009,6 +1023,19 @@ SCREENS = {
     "printer-printing": ("printer-printing.png", "setup", "dark"),
     "printer-done": ("printer-done.png", "setup", "dark"),
     "printer-error": ("printer-error.png", "setup", "dark"),
+    # SENSORS > BUS SENSOR: a reading, its rows scrolled on, two sensors
+    # found, and no answer with the port's 5V off.
+    "setup-bus-sensor": ("setup-bus-sensor.png", "setup", "dark"),
+    "setup-bus-sensor-more": ("setup-bus-sensor-more.png", "setup", "dark"),
+    "setup-bus-sensor-choose": ("setup-bus-sensor-choose.png", "setup",
+                                "dark"),
+    "setup-bus-sensor-5v": ("setup-bus-sensor-5v.png", "setup", "dark"),
+    # The same on the carrier, for the beginner page.
+    "setup-bus-sensor-5v-rbmod": ("setup-bus-sensor-5v-rbmod.png", "setup",
+                                  "dark"),
+    # MOTOR & ESC's TABLE with the sensor's second reading.
+    "motor-table-bus-sensor": ("motor-table-bus-sensor.png", "motor",
+                               "dark"),
     "setup-scanner-ready": ("setup-scanner-ready.png", "setup", "dark"),
     "setup-scanner-not-connected": ("setup-scanner-not-connected.png",
                                     "setup", "dark"),
@@ -1328,6 +1355,7 @@ SCREENS = {
     "servo-rudder-armed": ("servo-rudder-armed.png", "servo", "dark"),
     "servo-rudder-nolength": ("servo-rudder-nolength.png", "servo", "dark"),
     "servo-rudder-85": ("servo-rudder-85.png", "servo", "dark"),
+    "servo-rudder-travel": ("servo-rudder-travel.png", "servo", "dark"),
     # RUDDER's ANGLE row tapped: the ANGLE SOURCE list with the AS5600 in
     # force and two IMUs found; with six found, two columns of entries on
     # two lines; the same with a scan under way; and with the AS5600 off in
@@ -1407,6 +1435,15 @@ SCREENS = {
     "setup-backup": ("setup-backup.png", "set-load", "dark"),
     "setup-backup-offer": ("setup-backup-offer.png", "set-load", "dark"),
     "setup-backup-loaded": ("setup-backup-loaded.png", "set-load", "dark"),
+    # FORMAT CARD: what is on the card; a browser's download that keeps the
+    # hold shut; a card the panel cannot read; the bar; the new card; a write
+    # that failed.
+    "setup-format": ("setup-format.png", "set-fmt", "dark"),
+    "setup-format-held": ("setup-format-held.png", "set-fmt", "dark"),
+    "setup-format-unknown": ("setup-format-unknown.png", "set-fmt", "dark"),
+    "setup-format-running": ("setup-format-running.png", "set-fmt", "dark"),
+    "setup-format-done": ("setup-format-done.png", "set-fmt", "dark"),
+    "setup-format-failed": ("setup-format-failed.png", "set-fmt", "dark"),
     # RUDDER AUTO: SAFE on the bench's outputs, READY's PORT row red; its
     # SETTINGS list; on the rbmod carrier SAFE with the hold offered, the
     # ARM + START sequence waiting for the PROG 5V, and its read-back
@@ -1425,6 +1462,9 @@ SCREENS = {
     # bench.
     "servo-rudder-auto-graph-rbmod": ("servo-rudder-auto-graph-rbmod.png",
                                       "servo", "dark"),
+    # The same run with TRAVEL USED in the READY card's place.
+    "servo-rudder-auto-travel-rbmod": ("servo-rudder-auto-travel-rbmod.png",
+                                       "servo", "dark"),
     # The panel's supply model, the PD mini disabled, and the plot of a run
     # with an IOmcu answering.
     "supply-model": ("supply-model.png", "supply", "dark"),
@@ -1831,6 +1871,7 @@ FIT_ONLY = {
     "help-setup-list-2": (None, "setup", "dark"),
     "help-setup-sensors": (None, "setup", "dark"),
     "help-setup-scanner": (None, "setup", "dark"),
+    "help-setup-bus-sensor": (None, "setup", "dark"),
     "help-setup-sensors-2": (None, "setup", "dark"),
     "help-setup-wireless-imu": (None, "setup", "dark"),
     "help-setup-wireless-dial": (None, "setup", "dark"),
@@ -2306,6 +2347,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
+                 "setup-bus-sensor-choose",
                  "plane-new-target", "plane-edit-port", "plane-rbmod-port",
                  "plane-rbmod-port-wide",
                  "plane-edit-saved",

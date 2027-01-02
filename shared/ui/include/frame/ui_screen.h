@@ -122,6 +122,11 @@ typedef enum {
      */
     SCREEN_SET_LOAD,
     /**
+     * @brief FORMAT CARD, from SETUP > SD CARD's last row (fmt_screen.h): what
+     *        is on the card, and the hold that erases it.
+     */
+    SCREEN_SET_FMT,
+    /**
      * @brief SETUP CODE, from SETUP > SENSORS > SCANNER's Show setup code and
      *        Factory reset (scanner_code.h): the scanner's setup code and the
      *        factory reset's hold.

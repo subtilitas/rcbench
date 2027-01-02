@@ -220,6 +220,18 @@ void node_balance_feed(bool present, const rcnode_bal_report_t *r,
     refresh();
 }
 
+void node_balance_output(uint16_t out)
+{
+    nb_once();
+    nb_output(&s_nb.ses, out);
+}
+
+void node_balance_reference(rpm_limit_ref_t *out)
+{
+    nb_once();
+    out->seq = nb_reference(&s_nb.ses, &out->throttle, &out->rpm);
+}
+
 const nb_reading_t *node_balance_live(void)
 {
     return &s_nb.live;

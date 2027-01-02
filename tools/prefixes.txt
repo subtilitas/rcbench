@@ -40,6 +40,8 @@ firmware/rpbb/core: rpbb
 firmware/rpbb/src: main rpbb
 protocols/bleota: bleota
 protocols/bleuart: bleuart
+protocols/btline: btl
+protocols/btline/rp2350: btl
 protocols/crsf: crsf
 protocols/dialknob: dialknob dk
 protocols/dshot: dshot
@@ -69,6 +71,8 @@ protocols/phase_tap/rp2350: tone
 protocols/ppm: ppm
 protocols/ppm/rp2350: out
 protocols/ppmin: ppmin
+protocols/pulse_in: pulse
+protocols/pulse_in/rp2350: pulse
 protocols/prnengine: prn
 protocols/rcnode: rcnode
 protocols/rxuart: rxu
@@ -76,19 +80,20 @@ protocols/rxuart/rp2350: rxu
 protocols/sbus: sbus
 protocols/sbus/rp2350: out
 protocols/sumd: sumd
+protocols/sport: sport
 protocols/supvan: lzlit supvan
 protocols/tps55285: tps55285
 protocols/tps55285/rp2350: tps55285
 protocols/witmotion: witmotion
 shared/artwork: art
 shared/base: base order
-shared/bench: acc bench endpoints esc far hinge hitec imu knob kst log page panel pass perf prog report rx rxbus sense servo start status supply telemetry tone yge
+shared/bench: acc bench bustel endpoints esc far hinge hitec imu knob kst log page panel pass perf prog report rpm rx rxbus sense servo start status supply telemetry tone yge
 shared/can: can mcp2515
 shared/clock: wall
 shared/devupd: devimg devupd
 shared/dial: dial dk518 nui
 shared/esc: esc
-shared/files: fm png shot text
+shared/files: card fm png shot text
 shared/fwupdate: fw
 shared/gfx: gfx
 shared/la_sr: la
@@ -99,7 +104,7 @@ shared/logfile: card fault log servo
 shared/mstime: mstime
 shared/ncore: ncore
 shared/node_link: node port rio rnode servo srv
-shared/outputs: bind board chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
+shared/outputs: bind board bustel chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
 shared/plane: plane
 shared/prnfiles: prn
 shared/rsn9: rsn9
@@ -124,7 +129,7 @@ shared/ui/receiver: analyser help rx
 shared/ui/servo: servo
 shared/ui/servo_node: help prog servo srv srvn
 shared/ui/servo_run: ready servo
-shared/ui/setup: about help sbk scan scanner sensors settings wifi
+shared/ui/setup: about bus fmt help sbk scan scanner sensors settings wifi
 shared/ui/supply: band nobodys off on pack prog prog5v supply
 shared/ui/update: board carrier coproc help iomcu upd update
 shared/ui/wireless: ang bal balance dial imu nb node pnode wireless wl
@@ -159,7 +164,6 @@ hpm: hitec_prog
 hpn: hitec_panel
 hpw: hitec_prog
 hv: servo_screen
-in: servo_screen
 is: log_csv
 kpn: kst_panel
 kx: servo_screen
@@ -167,6 +171,8 @@ lap: iomcu_la
 lc: log_compare
 lg: log_graph
 lim: servo_limit servo_ready servo_run servo_screen
+lk: servo_linkage
+lkr: servo_linkage
 ls: ledstrip
 lt: log_table
 lv: log_graph log_viewer

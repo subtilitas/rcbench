@@ -85,6 +85,8 @@ typedef enum {
     LINK_PAGE_RX_DATA     = 0x49, /**< those bytes, as blocks (4.51)        */
     LINK_PAGE_SBUS_CTL    = 0x4A, /**< S.BUS out: CH17, CH18, frame counts (4.52) */
     LINK_PAGE_RX_PASS     = 0x4B, /**< a bus receiver's channels on the PWM outputs (4.55) */
+    LINK_PAGE_BUSTEL_CTL  = 0x4C, /**< a telemetry sensor on a programming port (4.62) */
+    LINK_PAGE_BUSTEL_DATA = 0x4D, /**< its current and voltage (4.62)       */
     LINK_PAGE_RX_FRAME    = 0x4E, /**< the newest frame decoded on the IOmcu (4.59) */
     LINK_PAGE_RX_FRAW     = 0x4F, /**< that frame's bytes (4.59)            */
     LINK_PAGE_BOARD       = 0x50, /**< which version of its board it is on, board 2; kept (4.61) */

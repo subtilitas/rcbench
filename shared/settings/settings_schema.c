@@ -11,6 +11,7 @@
 
 #include "settings_int.h"
 
+#include "servo_linkage.h"
 #include "servo_range.h"
 #include "settings_opts.h"
 
@@ -41,6 +42,9 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_MOTOR_KV] = {
         "motor_kv", "rpm/V",
         SET_CAT_ESC, SET_TYPE_INT, 0, 10000, 10, 0, NULL, 0 },
+    [SET_BAL_LIMIT] = {
+        "bal_limit", "",
+        SET_CAT_ESC, SET_TYPE_BOOL, 0, 1, 1, 1, NULL, 0 },
     [SET_OUT_MIN_US] = {
         "out_min_us", "us",
         SET_CAT_ESC, SET_TYPE_INT, 800, 1600, 10, 1000, NULL, 0 },
@@ -603,6 +607,15 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rud_tol", "°",
         SET_CAT_SERVO, SET_TYPE_FLOAT, 0.1f, 5.0f, 0.1f, 0.5f, NULL, 0 },
     /*
+     * FULL TRAVEL of the linkage check (servo_linkage.h): the end value a
+     * KST or Chaservo servo's two registers hold at its whole travel.  A
+     * larger value read wins.
+     */
+    [SET_RUDDER_FULL] = {
+        "rud_full", "",
+        SET_CAT_SERVO, SET_TYPE_INT, 50, 255, 1,
+        SERVO_LINKAGE_FULL_KST, NULL, 0 },
+    /*
      * RUDDER's zero on the AS5600, kept across a restart: the angle ZERO
      * took, and 1 for a zero saved, 0 for none (servo_rudder_panel.c).
      * ZERO on the AS5600 writes both; another source sets the key to 0,
@@ -679,6 +692,20 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_SCANNER_MODE] = {
         "scan_mode", "",
         SET_CAT_SENSORS, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(scan_mode) },
+    /*
+     * A model's telemetry sensor on a programming port (bustel_link.h,
+     * docs/LinkTelemetry.md).  ON polls it.  The port and the ID are chosen
+     * from the lists of SETUP > SENSORS > BUS SENSOR.
+     */
+    [SET_BTEL_EN] = {
+        "btel_en", "",
+        SET_CAT_SENSORS, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    [SET_BTEL_PORT] = {
+        "btel_port", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 4, 1, 4, NULL, 0 },
+    [SET_BTEL_ID] = {
+        "btel_id", "",
+        SET_CAT_COUNT, SET_TYPE_INT, 0, 28, 1, 0, NULL, 0 },
     /*
      * The angle node (ang_node.h, docs/Nodes.md): ON starts Bluetooth LE
      * and connects the bound node, SET_TEXT_ANODE_ADDR.

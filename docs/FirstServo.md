@@ -116,6 +116,7 @@ You need none of this at the start:
 | know whether a used servo is all right | TEST measures it in 3 minutes: [Check a servo automatically](FirstServoTest.md) |
 | know how far it may move in the model | LIMIT RUN: [Find where a servo hits a stop](FirstLimitRun.md) |
 | measure how far a control surface moves | with the angle node, a small extra device: [Measure how far a control surface moves](FirstRudder.md) |
+| see whether the servo uses its travel in the model | with the angle node too: [Does my linkage fit?](FirstLinkage.md) |
 | change the settings in the servo | at the programming port (J1), with a programmable servo: [KST and Chaservo](ServoProgrammer.md), [Hitec](HitecProgrammer.md) |
 | print a label for your servo | with a label printer: [Printer files for label printers](Printers.md) |
 | connect 9 more servos | with the servo node, without a cable to the RCbench: [The servo node](RemoteServo.md) |

@@ -223,7 +223,7 @@ test('4 and 5: every prefix and every suffix of the longest hash the page writes
 test('4 and 5: 20 000 random inputs from the generator parse to a well-formed selection', () => {
   const random = generator(SEED + 7);
   const pick = <T>(list: ReadonlyArray<T>): T => list[Math.floor(random() * list.length)] as T;
-  const ids = [...SPACE.functions, ...SPACE.selectable, ...CATALOGUE.notInRelease.map((n) => n.id), 'panel', 'ssup', 'x', 'a'.repeat(32), 'a'.repeat(33)];
+  const ids = [...SPACE.functions, ...SPACE.selectable, ...CATALOGUE.notOnPage.map((n) => n.id), 'panel', 'ssup', 'x', 'a'.repeat(32), 'a'.repeat(33)];
   const tokens = [
     'v', 'f', 'p', 'o', 'l', '=', '&', ',', '#', '1', '2', '0', 'en', 'de', 'fr', 'osoyoo', 'xt90', 'pd', 'pads', 'matek', 'battery',
     'inanode', 'pndisplay', 'pnround', 'pnws169', 'anws169', 'node', 'wired', 'c6zero',

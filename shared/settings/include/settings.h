@@ -82,6 +82,8 @@ typedef enum {
     SET_PACK_MOHM,            /**< the whole pack's resistance, milliohm */
     SET_MOTOR_POLES,          /**< magnets: eRPM / (poles / 2) is RPM */
     SET_MOTOR_KV,             /**< rated rpm/V; 0 not known */
+    SET_BAL_LIMIT,            /**< BASELINE's throttle is the limit of the
+                                   trial runs (rpm_limit.h) */
     SET_OUT_MIN_US,           /**< the pulse at 0% throttle, us */
     SET_OUT_MAX_US,           /**< the pulse at 100% throttle, us */
     SET_OUT_RAMP,             /**< slew of the modelled bench, %/s */
@@ -258,6 +260,8 @@ typedef enum {
     SET_RUDDER_MARGIN,        /**< KST: pulse range past 1000us and 2000us,
                                    % */
     SET_RUDDER_TOL,           /**< measured against wanted, degrees */
+    SET_RUDDER_FULL,          /**< KST: the end value of the whole travel
+                                   (servo_linkage.h) */
     /* --- RUDDER's saved zero --------------------------------------------- */
     SET_RUDDER_ZERO_DEG,      /**< the angle ZERO took, degrees */
     SET_RUDDER_ZERO_KEY,      /**< 1 a zero saved on the AS5600, 0 none */
@@ -277,6 +281,10 @@ typedef enum {
     /* --- the QR scanner (SETUP > SENSORS > SCANNER, panel_scan.h) ------- */
     SET_SCANNER_ENABLE,       /**< a scanner is on header P3 */
     SET_SCANNER_MODE,         /**< when it reads */
+    /* --- the telemetry sensor (SETUP > SENSORS > BUS SENSOR) ------------ */
+    SET_BTEL_EN,              /**< a programming port polls one */
+    SET_BTEL_PORT,            /**< the port, 0 to 3; 4 none chosen */
+    SET_BTEL_ID,              /**< the sensor's ID, 1 to 28; 0 none chosen */
     /* --- the angle node (SETUP > WIRELESS > ANGLE NODE, ang_node.h) ---- */
     SET_ANODE_EN,             /**< the panel connects to the bound angle
                                    node */

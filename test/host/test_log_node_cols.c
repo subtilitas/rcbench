@@ -342,8 +342,8 @@ TEST_CASE(an_event_row_has_every_node_cell)
 
 TEST_CASE(nine_ports_at_their_widest_fit_and_read_back)
 {
-    /* The fullest SERVO file: three INA3221 groups and all nine ports,
-     * every figure at its widest. */
+    /* The fullest SERVO file: three INA3221 groups, all nine ports and the
+     * telemetry sensor, every figure at its widest. */
     log_cols_t cols;
     memset(&cols, 0, sizeof(cols));
     cols.n = LOG_COLS_GROUPS;
@@ -359,6 +359,9 @@ TEST_CASE(nine_ports_at_their_widest_fit_and_read_back)
     info[sizeof(info) - 1u] = '\0';
     log_writer_set_info(&w, info);
     bench_state_t b = bench_empty();
+    const log_bus_t bus = { .cols = true, .at = {
+        .volt_ok = true, .curr_ok = true, .volts = 655.35f, .amps = -327.67f,
+        .age_ms = 65535u, .iv_mean = 65535u, .iv_n = 65535u } };
     log_node_t n = node_win(65535u);
     for (unsigned k = 0u; k < LOG_NODE_PORTS; ++k) {
         n.mean_ma[k] = -32768;
@@ -367,6 +370,7 @@ TEST_CASE(nine_ports_at_their_widest_fit_and_read_back)
     }
     for (int r = 0; r < 10; ++r) {
         log_writer_set_node(&w, &n);
+        log_writer_set_bus(&w, &bus);
         log_writer_set_event(&w, "ERROR NODE LINK");
         CHECK(log_writer_servo_row(&w, 0.05f * (float)r, &b, NULL, NULL));
     }
@@ -378,11 +382,12 @@ TEST_CASE(nine_ports_at_their_widest_fit_and_read_back)
     log_csv_opts_default(&opts);
     log_analysis_t a;
     CHECK_EQ(log_csv_analyse(&src, &opts, &a), LOG_OK);
-    CHECK_EQ(a.n_columns, 55);
+    CHECK_EQ(a.n_columns, 59);
     CHECK(a.n_columns <= LOG_MAX_COLUMNS);
     CHECK_EQ(a.ragged_rows, 0);
     CHECK_STR_EQ(a.columns[24].name, "node window");
     CHECK_STR_EQ(a.columns[51].name, "node s9 voltage");
+    CHECK_STR_EQ(a.columns[55].name, "bus sensor interval");
     CHECK(a.columns[24].numeric && a.columns[51].numeric);
     /* The header, the longest line, within the reader's row. */
     const char *e = strchr(g_mem.buf, '\n');

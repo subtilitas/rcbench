@@ -414,13 +414,13 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,656 | 496 |
-| `control` | `control_task` | 6,144 | 4,256 | 848 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,672 | 480 |
+| `control` | `control_task` | 6,144 | 4,288 | 816 |
 | `runlog` | `log_task` | 6,656 | 4,400 | 1,216 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
 | `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and the nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,048 | 1,008 |
-| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/node_link/rio.c`, `panel_rio_prog.c`, `shared/node_link/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,392 | 688 |
+| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/node_link/rio.c`, `panel_rio_prog.c`, `shared/node_link/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,424 | 656 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,712 | 1,344 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,032 | 2,048 |
 | `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,408 | 1,648 |
@@ -430,8 +430,8 @@ its stack less 1024 bytes.
 | `cardjob` | `files_task`, FILES' card operations (`panel_files.c`) | 6,656 | 2,432 | 3,184 |
 | `c6upd` | `c6_task`, the C6 radio's update, one step at a time (`panel_c6.c`) | 4,096 | 1,280 | 1,776 |
 | `devimg` | `devimg_task`, a device image's read from the SD card, its checks and its release signature, then gone (`panel_devimg.c`) | 8,192 | 3,936 | 3,216 |
-| `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,656 | 4,496 |
-| `shot` | `shot_task`, one screenshot job, then gone (`panel_shot.c`) | 7,168 | 2,432 | 3,696 |
+| `prnfetch` | `prnfetch_task`, the printer files bundle's checks and its card writes, then gone (`panel_prnfetch.c`) | 8,192 | 2,624 | 4,528 |
+| `shot` | `shot_task`, one screenshot job, then gone (`panel_shot.c`) | 7,168 | 2,400 | 3,728 |
 | `lasave` | `la_save_task`, one logic analyser capture to the card, then gone (`panel_la.c`) | 8,192 | 4,640 | 2,512 |
 
 The page's HTTP (hypertext transfer protocol) server runs on a task of
@@ -517,7 +517,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  527 such
+  535 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -674,7 +674,7 @@ ones are counted as `tx_drop`.
 Each depth is a lower bound:
 
 - calls through a register are not followed, except a page's read and write
-  handler, which the tool reads out of the link's page table: 338 such calls
+  handler, which the tool reads out of the link's page table: 349 such calls
   are reachable from `main` in the image CI builds (arm-none-eabi-gcc
   14.2.1);
 - 17 hand-written arithmetic routines of the pico-sdk carry no size in the

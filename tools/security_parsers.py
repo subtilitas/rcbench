@@ -53,7 +53,10 @@ NOT_UNTRUSTED: dict[str, str] = {}
 
 # Modules with outside input whose public functions the name rule does not
 # match.  Each reason names the input.
-FORCED: dict[str, str] = {}
+FORCED: dict[str, str] = {
+    "protocols/pulse_in": "the edges of an rpm sensor, counted by the DMA "
+                          "ring that pulse_in_step() reads",
+}
 
 
 def candidates(root: pathlib.Path = REPO) -> set[str]:

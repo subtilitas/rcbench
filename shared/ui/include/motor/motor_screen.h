@@ -19,6 +19,7 @@
 #include "endpoints_link.h"
 #include "gfx.h"
 #include "prog_registry.h"
+#include "rpm_limit.h"
 #include "settings.h"
 #include "ui_keypad.h"
 #include "ui_screen.h"
@@ -66,6 +67,10 @@ typedef struct {
     /** @brief MOTOR_CMD_ARM: the run's first throttle is a wanted one, ESC
      *        STICK's entry position (srv_thr_entry()). */
     bool             entry;
+    /** @brief MOTOR_CMD_THROTTLE: ESC STICK's stick position, which takes
+     *        the whole travel: the limit while balancing (rpm_limit.h) does
+     *        not hold it. */
+    bool             whole;
 } motor_cmd_t;
 
 /**
@@ -252,6 +257,25 @@ const char *motor_endpoints_alert(endpoints_block_t why);
  * @return the value, percent
  */
 float motor_screen_throttle(void);
+/**
+ * @brief The throttle sent, as the THROTTLE card's figure shows it: the
+ *        slider's value, or the limit while balancing where that is lower.
+ *
+ * @return the value, percent
+ */
+float motor_screen_output(void);
+/**
+ * @brief The limit while balancing (rpm_limit.h), every frame before the
+ *        touch events.
+ *
+ * While one is in force the bar carries its mark and the line under it names
+ * the limit, the bar and the output; with the bar over it the card's figure
+ * is the output, in the warning colour.  The slider's value stays what the
+ * operator set.
+ *
+ * @param l what the control task sends and its limit; NULL for none
+ */
+void motor_screen_set_limit(const rpm_limit_out_t *l);
 /**
  * @brief The application's hook: sets the slider on an armed or a disarmed bench
  *  and posts nothing.  Not a control, and not held to the armed state.

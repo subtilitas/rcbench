@@ -112,12 +112,15 @@ add_subdirectory("${PROTOCOLS}/sbus"     sbus)
 add_subdirectory("${PROTOCOLS}/sumd"     sumd)
 add_subdirectory("${PROTOCOLS}/crsf"     crsf)
 add_subdirectory("${PROTOCOLS}/exbus"    exbus)
+add_subdirectory("${PROTOCOLS}/sport"    sport)
+add_subdirectory("${PROTOCOLS}/btline"   btline)
 add_subdirectory("${PROTOCOLS}/rxuart"   rxuart)
 add_subdirectory("${PROTOCOLS}/dshot"    dshot)
 add_subdirectory("${PROTOCOLS}/ppm"      ppm)
 add_subdirectory("${PROTOCOLS}/ppmin"    ppmin)
 add_subdirectory("${PROTOCOLS}/pdmini"   pdmini)
 add_subdirectory("${PROTOCOLS}/phase_tap" phase_tap)
+add_subdirectory("${PROTOCOLS}/pulse_in" pulse_in)
 add_subdirectory("${PROTOCOLS}/passthru" passthru)
 add_subdirectory("${PROTOCOLS}/la"       la)
 add_subdirectory("${PROTOCOLS}/kst"      kst)
@@ -201,12 +204,15 @@ set(UNDER_TEST
     rcbench_sumd
     rcbench_crsf
     rcbench_exbus
+    rcbench_sport
+    rcbench_btline
     rcbench_rxuart
     rcbench_dshot
     rcbench_ppm
     rcbench_ppmin
     rcbench_pdmini
     rcbench_phase_tap
+    rcbench_pulse_in
     rcbench_passthru
     rcbench_la
     rcbench_esc
@@ -356,12 +362,20 @@ foreach(suite
     board_fix_rsn
     board_fix_rsn9
     boot_diag
+    btl_form
+    btl_line
+    btl_pio
+    bus_sensor_pane
     busfault_reconnect
     busfault_screen
+    bustel_link
+    bustel_port
+    bustel_read
     can_selftest
     can_timing
     can_txq
     can_watch
+    card_fmt
     card_tree
     carrier_rev
     carrier_rev_pins
@@ -482,6 +496,7 @@ foreach(suite
     fm_req
     fm_servo
     fm_tree
+    fmt_screen
     footer
     frame_watch
     frame_work
@@ -676,6 +691,7 @@ foreach(suite
     link_uart_retry
     link_update
     link_watchdog
+    log_bus
     log_cadence
     log_cols
     log_csv
@@ -730,6 +746,7 @@ foreach(suite
     motor_balance_keys
     motor_draw
     motor_layout
+    motor_limit
     motor_logname
     motor_program
     motor_throttle
@@ -869,6 +886,9 @@ foreach(suite
     prog_star
     prog_supply
     prog_supply_link
+    pulse_cap
+    pulse_in
+    pulse_pio
     qmi8658
     rail_bind
     rbmod_order
@@ -896,6 +916,7 @@ foreach(suite
     rpbb_scale
     rpbb_setpoint
     rpbb_sup
+    rpm_limit
     rsn9_crit
     rsn9_glue
     rsn9_kv
@@ -1046,6 +1067,9 @@ foreach(suite
     servo_link_moved
     servo_link_restart
     servo_link_sbus
+    servo_linkage
+    servo_linkage_card
+    servo_linkage_rudder
     servo_list_guards
     servo_lists_rows
     servo_live_zero
@@ -1147,6 +1171,7 @@ foreach(suite
     shot_file
     shot_popup
     slider_fingers
+    sport
     sprog
     sprog_draw
     sprog_page
@@ -1156,6 +1181,7 @@ foreach(suite
     stop_latch
     stop_latch_confirm
     storage
+    storage_format
     storage_swap
     sumd
     supply
@@ -1358,8 +1384,27 @@ if(FATFS_R016)
     target_compile_options(fatfs_host PRIVATE -w)
     rcbench_suite(plane_store_fat)
     target_link_libraries(test_plane_store_fat PRIVATE fatfs_host)
+    # And the panel's own build of it, exFAT on and sectors of up to 4096
+    # bytes, under the card's format (storage_mkfs.c), cut at every write.
+    include("${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/fatfs_exfat.cmake")
+    add_library(fatfs_exfat_host STATIC "${_rcbench_fatfs}/src/ff.c"
+                "${_rcbench_fatfs}/src/ffunicode.c")
+    target_include_directories(fatfs_exfat_host SYSTEM PUBLIC
+        "${_rcbench_fatfs}/src" "${CMAKE_CURRENT_SOURCE_DIR}/fatfs")
+    target_compile_definitions(fatfs_exfat_host PUBLIC
+                               CONFIG_WL_SECTOR_SIZE=4096)
+    target_compile_options(fatfs_exfat_host PRIVATE -w)
+    rcbench_suite(storage_mkfs_fat)
+    target_link_libraries(test_storage_mkfs_fat PRIVATE fatfs_exfat_host)
+    target_sources(test_storage_mkfs_fat PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/storage_mkfs.c")
+    target_include_directories(test_storage_mkfs_fat PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
+        "${SHARED}/logfile/include")
 else()
-    message(STATUS "No ESP-IDF v6.1 in IDF_PATH: plane_store_fat is not built")
+    message(STATUS "No ESP-IDF v6.1 in IDF_PATH: plane_store_fat and "
+                   "storage_mkfs_fat are not built")
 endif()
 rcbench_suite(plane_art)
 rcbench_suite(plane_parts)
@@ -1738,6 +1783,12 @@ target_link_libraries(render_sbk_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_sbk_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
+# FORMAT CARD's views (render_fmt.c), compiled here for the same reason.
+add_library(render_fmt_views OBJECT render_fmt.c)
+target_link_libraries(render_fmt_views PRIVATE ${UNDER_TEST} rcbench_mstime)
+target_include_directories(render_fmt_views PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}" ${RCBENCH_UI_PRIVATE})
+target_compile_options(render_fmt_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
             render_plane_batch.c render_plane_file.c render_plane_sum.c
@@ -2143,7 +2194,7 @@ foreach(suite i2c_txq i2c_txq_calls i2c_txq_wire sense_txq sense_txq_svc)
 endforeach()
 # The file manager's suites, and the Wi-Fi page's file API's, run the
 # core over a card in memory.
-foreach(suite fm_tree fm_ops fm_servo fm_logname fm_recheck fm_match fm_req wa_api wa_api_file
+foreach(suite card_fmt fm_tree fm_ops fm_servo fm_logname fm_recheck fm_match fm_req wa_api wa_api_file
               wa_api_write shot_file la_fetch)
     target_sources(test_${suite} PRIVATE
                    "${CMAKE_CURRENT_SOURCE_DIR}/fm_fake.c")
@@ -2151,7 +2202,7 @@ endforeach()
 # FILES' suites run the screen over that card behind a card task on the
 # test's own thread (files_host_io.c), and reach its layout through
 # files_int.h.
-foreach(suite files_screen files_ops files_open files_layout files_view
+foreach(suite fmt_screen files_screen files_ops files_open files_layout files_view
               files_edit files_save files_changed files_rescan logs_strip
               help_files)
     target_sources(test_${suite} PRIVATE
@@ -2167,7 +2218,7 @@ endforeach()
 # GRAPH key's suite poses the three servo runs' results in the screen's
 # state (servo_screen_int.h), LIMIT RUN's card suite ends too near.
 foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_layout keypad_rows_servo
-        servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
+        servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap servo_linkage_card servo_linkage_rudder
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
         servo_ready_line servo_ready_tags servo_order_at servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
@@ -2356,9 +2407,13 @@ set(PANEL_STORAGE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage")
 # test_storage_swap holds the card taken out, swapped or put in while the
 # panel runs over the same slot (storage_stub/storage_fake.c).
-foreach(suite storage storage_swap)
+# test_storage_format holds the format's checks, in their order and before
+# the first write, over the same slot.
+foreach(suite storage storage_format storage_swap)
     target_sources(test_${suite} PRIVATE "${PANEL_STORAGE}/storage.c"
                    "${PANEL_STORAGE}/storage_list.c"
+                   "${PANEL_STORAGE}/storage_format.c"
+                   "${PANEL_STORAGE}/storage_mkfs.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/storage_stub/storage_fake.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/storage_stub"
@@ -2374,7 +2429,7 @@ target_include_directories(test_fm_name PRIVATE
 # settings suite finds it.
 foreach(suite settings settings_sbus settings_stall settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
               keypad_rows_setup
-              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states settings_sensors settings_rows settings_grid
+              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states fmt_screen settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
               wireless_printer_drv wireless_ang wireless_srv wireless_role iomcu_pins_gen iomcu_pins_rbmod iomcu_pins_rsn iomcu_pins_rsn9)
@@ -2387,6 +2442,9 @@ endforeach()
 target_compile_definitions(test_servo_test_replay PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 target_compile_definitions(test_servo_test_win PRIVATE
+    "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
+# And the made telemetry wire test_sport reads.
+target_compile_definitions(test_sport PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 # test_logview_time draws two of those recordings in LOGS' graph.
 target_compile_definitions(test_logview_time PRIVATE
@@ -2452,6 +2510,28 @@ target_compile_definitions(test_sbus_pio PRIVATE
 # The pass-through's frames from the wire: the same program in the same model.
 target_compile_definitions(test_rx_pass_pio PRIVATE
     "RXU_LINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/rxuart/rp2350/rxu_line.pio\"")
+
+# The pulse input's PIO program, the same way, and its RP2350 driver on a
+# fake of the pico-sdk calls it makes.
+target_compile_definitions(test_pulse_pio PRIVATE
+    "PULSE_CAP_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350/pulse_cap.pio\""
+    "PULSE_CAP_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/pulse_cap_words.txt\"")
+target_sources(test_pulse_cap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350/pulse_cap.c")
+target_include_directories(test_pulse_cap PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_pulse"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/pulse_in/rp2350")
+
+# The telemetry line's PIO program, the same way, and its RP2350 driver on a
+# fake of the pico-sdk calls it makes.
+target_compile_definitions(test_btl_pio PRIVATE
+    "BTLINE_PIO=\"${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350/btline.pio\""
+    "BTLINE_WORDS=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/btline_words.txt\"")
+target_sources(test_btl_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350/btl_line.c")
+target_include_directories(test_btl_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_btl"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/btline/rp2350")
 
 # The edge program of the PPM bus, the same way.
 target_compile_definitions(test_rxu_ppm_pio PRIVATE
@@ -3015,12 +3095,12 @@ target_include_directories(test_servo_run_node_test PRIVATE
 # the scripted node, the control task's drain (panel_arm.c), and its KST,
 # HITEC, ESC wire and YGE commands (panel_kst.c, panel_hitec.c, panel_esc.c,
 # panel_yge.c); and the settings the control task goes by
-# (panel_control_settings.c), the Bluetooth LE clients' task
+# (panel_control_settings.c), the throttle sent (panel_throttle.c), the Bluetooth LE clients' task
 # (panel_blec.c), and a programmer's request to the card (panel_card_job.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
 # linker's --wrap takes the call each suite counts.
 set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
 foreach(suite panel_arm_order panel_blec panel_card_job
-        panel_control_settings panel_prog_order panel_snode)
+        panel_control_settings panel_prog_order panel_snode panel_throttle)
     rcbench_suite(${suite})
     target_sources(test_${suite} PRIVATE
         "${PANEL_MAIN}/panel_control_settings.c")
@@ -3035,10 +3115,12 @@ foreach(suite panel_arm_order panel_blec panel_card_job
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
 endforeach()
 target_sources(test_panel_arm_order PRIVATE
-    "${PANEL_MAIN}/panel_arm.c" panel_stub/panel_arm_stub.c)
+    "${PANEL_MAIN}/panel_arm.c" "${PANEL_MAIN}/panel_throttle.c"
+    panel_stub/panel_arm_stub.c)
 target_link_options(test_panel_arm_order PRIVATE
     -Wl,--wrap=servo_link_apply,--wrap=servo_link_hold_sweep
     -Wl,--wrap=bind_link_write)
+target_sources(test_panel_throttle PRIVATE "${PANEL_MAIN}/panel_throttle.c")
 target_sources(test_panel_prog_order PRIVATE
     "${PANEL_MAIN}/panel_kst.c" "${PANEL_MAIN}/panel_hitec.c"
     "${PANEL_MAIN}/panel_esc.c" "${PANEL_MAIN}/panel_yge.c"
@@ -3080,6 +3162,7 @@ foreach(file arm supply)
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/storage/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/wifi_access/include")
 endforeach()
+target_sources(test_panel_arm_say PRIVATE "${PANEL_MAIN}/panel_throttle.c")
 # The settings in NVS, on the keys of nvs_stub/.
 rcbench_suite(settings_nvs)
 target_sources(test_settings_nvs PRIVATE

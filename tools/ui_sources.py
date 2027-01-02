@@ -233,6 +233,7 @@ SOURCES = [
     "shared/bench/status_poll.c",
     # LOGS' SERVO run, written by the logger itself.
     "shared/bench/log_writer.c",
+    "shared/bench/log_bus.c",
     "shared/bench/log_node.c",
     *_module("shared/servo"),
     "protocols/sbus/sbus.c",

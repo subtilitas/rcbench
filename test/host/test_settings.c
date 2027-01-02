@@ -41,12 +41,14 @@ TEST_CASE(every_schema_row_is_internally_consistent)
             continue;
         }
         /* In no category: the four INA3221 keys of 0.21, the rbmod
-         * carrier's port order and stored NO, and the RECEIVER screen's bus and port, kept. */
+         * carrier's port order and stored NO, and the RECEIVER screen's bus and port, kept,
+         * and BUS SENSOR's port and ID, chosen from its lists. */
         const bool kept = (i >= SET_INA3221_EN && i <= SET_INA3221_CH)
                           || i == SET_RBMOD_PORTS
                           || i == SET_RBMOD_SAID || i == SET_RBMOD_REV
                           || i == SET_RBMOD_LEFT || i == SET_RX_BUS
-                          || i == SET_RX_PORT || i == SET_SBUS_IN_SCALE
+                          || i == SET_RX_PORT
+                          || i == SET_BTEL_PORT || i == SET_BTEL_ID || i == SET_SBUS_IN_SCALE
                           || (i >= SET_RXP_SUM && i <= SET_RXP_SUM_END);
         if (d->cat < 0 || d->cat > SET_CAT_COUNT
             || (d->cat == SET_CAT_COUNT) != kept) {
@@ -315,8 +317,8 @@ TEST_CASE(categories_partition_every_setting)
     }
     /* And the four INA3221 keys of 0.21 (settings_sensors.h), the
      * rbmod carrier's port order, version, count from the left and stored NO, the
-     * receiver's bus, port and S.BUS scale and the 34 keys of the pass-through's map, in none. */
-    CHECK_EQ(total + 45, SETTING_COUNT);
+     * receiver's bus, port and S.BUS scale, BUS SENSOR's port and ID and the 34 keys of the pass-through's map, in none. */
+    CHECK_EQ(total + 47, SETTING_COUNT);
 
     setting_id_t ids[96];
     int n = settings_in_category(SET_CAT_APP, ids, 96);

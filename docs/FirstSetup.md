@@ -78,6 +78,28 @@ nothing for them. If you tap Save settings at the bottom of the list, the RCbenc
 copy of your settings on the card. More:
 [SD CARD](Screens-setup.md#sd-card-the-settings-backup).
 
+### Empty the SD card or make it readable: SD CARD
+
+![The way in 4 steps: SETUP on the start page, SD CARD, the row Format card, the button HOLD 2s TO FORMAT](img/first-setup-format.png)
+
+The panel does not read your card, or you want it empty? Then format it here. This
+erases **everything** on it: your measurements, planes and servo backups. Your settings
+stay in the RCbench.
+
+1. Tap SETUP on the start page, then SD CARD.
+2. Push the list up and tap Format card, the last row. You see what is on the card.
+3. Do you need something from it? Then download it first:
+
+   ![Tap Format card. Is everything saved that you need? No: WI-FI: DOWNLOAD FIRST and look into the ZIP file. Yes: HOLD 2s TO FORMAT. Does it say Formatted? No: read the reason and tap RESCAN. Yes: the card is empty and ready](img/first-setup-format-way.png)
+
+   A card the panel cannot read it cannot download either. Try that one on a computer.
+4. Hold HOLD 2s TO FORMAT for 2 seconds. The button turns red meanwhile. A short tap
+   does nothing.
+5. Leave the card in until `Formatted` shows. Then it is ready.
+
+If the button is grey, the line above it says what you have to switch off or close.
+More: [FORMAT CARD](Screens-setup.md#sd-card-format-card).
+
 ### Connect an add-on device: WIRELESS
 
 An add-on device without a cable, for example the angle node for control surfaces, is
@@ -87,8 +109,9 @@ connected once. After that the RCbench finds it by itself:
 ### Sensors with a cable: SENSORS
 
 With the carrier the current measurement of the servos is set already. You need this
-tile only when you solder a sensor on yourself:
-[SENSORS](Screens-setup.md#sensors-the-split-pane).
+tile when you plug in the current sensor of a model:
+[Measure with a sensor from a model](FirstBusSensor.md). Or when you solder a sensor on
+yourself: [SENSORS](Screens-setup.md#sensors-the-split-pane).
 
 ### Which way round the plug goes: LAYOUT
 

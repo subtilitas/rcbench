@@ -335,7 +335,8 @@ TEST_CASE(the_report_lists_every_step_and_the_csv_one_row_a_step)
                                "goal (deg);measured (mm);goal (mm);within;"
                                "kind;pulse (us);current (A);info\n";
     CHECK(strncmp(g.csv, head, sizeof(head) - 1u) == 0);
-    CHECK(strstr(g.csv, "\n1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;\n") != NULL);
+    CHECK(strstr(g.csv, "\n1;1000;0;;30.00;27.50;50.00;46.17;0;STEP;1000;;"
+                        "linkage=92% full as read\n") != NULL);
     CHECK(strstr(g.csv, "\n3;1000;1;138;27.60;27.50;46.33;46.17;1;STEP;1000;;\n") != NULL);
     CHECK(strstr(g.csv, "\n6;1000;1;138;27.60;27.50;") != NULL);
     CHECK(strstr(g.csv, "\n7;1000;V;;27.60;27.50;46.33;46.17;1;VERIFY;1000;;\n") != NULL);
@@ -374,7 +375,8 @@ TEST_CASE(the_report_lists_every_step_and_the_csv_one_row_a_step)
     run_for(RAUTO_MS);
     CHECK(in_report("RCBENCH RUDER-AUTO-BERICHT"));
     CHECK(in_report("Backup:         KST00007.KST"));
-    CHECK(strstr(g.csv, "\n1;1000;0;;30.00;27.50;;;0;STEP;1000;;\n") != NULL);
+    CHECK(strstr(g.csv, "\n1;1000;0;;30.00;27.50;;;0;STEP;1000;;"
+                        "linkage=92% full as read\n") != NULL);
 
     char buf[64];
     CHECK(!servo_rauto_report_line(NULL, 0u, buf, sizeof(buf)));

@@ -164,7 +164,8 @@ TEST_CASE(the_file_is_text_a_person_reads_and_it_fits_its_bounds)
 {
     every_value_moved();
     const size_t n = write_file();
-    CHECK(n < SF_FILE_MAX / 2u);
+    /* A quarter of the room stays free for settings to come. */
+    CHECK(n < SF_FILE_MAX / 4u * 3u);
     /* Every line printable ASCII or UTF-8, under SF_LINE_MAX, LF ended. */
     size_t start = 0u;
     unsigned lines = 0u;

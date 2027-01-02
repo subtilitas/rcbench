@@ -13,6 +13,7 @@ Step by step
 - [Check a servo automatically](FirstServoTest.md)
 - [Find where a servo hits a stop](FirstLimitRun.md)
 - [Measure how far a control surface moves](FirstRudder.md)
+- [Does my linkage fit?](FirstLinkage.md)
 - [Set a voltage and feed a device](FirstSupply.md)
 - [Set up the RCbench](FirstSetup.md)
 - [Connect and check a receiver](FirstReceiver.md)
@@ -20,6 +21,7 @@ Step by step
 - [Servo: every page](Servo.md)
 - [Connect and test a motor](FirstMotor.md)
 - [Balance a propeller](FirstBalance.md)
+- [Measure with a sensor from a model](FirstBusSensor.md)
 - [Problems and solutions](Problems.md)
 - [The words of RCbench](Glossary.md)
 - [STOP: stop and reset](Stop.md)
@@ -54,7 +56,7 @@ Build
 
 Use
 
-- [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
+- [What belongs to RCbench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
 - [Safety](Safety.md)
 - [Screens](Screens.md)
@@ -88,6 +90,7 @@ Develop
 - [The ESC settings pages](LinkEsc.md)
 - [Programming for YGE ESCs](LinkYge.md)
 - [Receiver bus on a programming port](LinkRx.md)
+- [Telemetry sensor on a programming port](LinkTelemetry.md)
 - [The INA3221 map and windows](LinkSensors.md)
 - [The bench console](BenchConsole.md)
 - [The bench logic analyser](LogicAnalyser.md)
@@ -108,6 +111,7 @@ Schritt für Schritt
 - [Servo automatisch prüfen](FirstServoTest-de.md)
 - [Finden, wo das Servo anstößt](FirstLimitRun-de.md)
 - [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md)
+- [Passt mein Gestänge?](FirstLinkage-de.md)
 - [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md)
 - [Die RCbench einstellen](FirstSetup-de.md)
 - [Empfänger anschließen und prüfen](FirstReceiver-de.md)
@@ -115,6 +119,7 @@ Schritt für Schritt
 - [Servo: alle Seiten](Servo-de.md)
 - [Motor anschließen und testen](FirstMotor-de.md)
 - [Propeller auswuchten](FirstBalance-de.md)
+- [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md)
 - [Probleme und Lösungen](Problems-de.md)
 - [Die Begriffe der RCbench](Glossary-de.md)
 - [STOP: anhalten und lösen](Stop-de.md)
@@ -149,7 +154,7 @@ Aufbauen
 
 Benutzen
 
-- [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
+- [Was zur RCbench gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
 - [Sicherheit](Safety-de.md)
 - [Bildschirme](Screens-de.md)
@@ -183,6 +188,7 @@ Entwickeln
 - [Die Pages für ESC-Einstellungen](LinkEsc-de.md)
 - [Programmierung für YGE-ESCs](LinkYge-de.md)
 - [Empfängerbus an einem Programmierport](LinkRx-de.md)
+- [Telemetriesensor an einem Programmierport](LinkTelemetry-de.md)
 - [Die INA3221-Map und ihre Fenster](LinkSensors-de.md)
 - [Die Prüfstandskonsole](BenchConsole-de.md)
 - [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md)

@@ -74,6 +74,7 @@ docs/Safety.md | none | one page: every stop mechanism with its limit, read toge
 docs/Safety-de.md | none | one page, as docs/Safety.md
 docs/Performance-de.md | none | one page, as docs/Performance.md: the panel's and the IOmcu's measured limits read together; the German text runs longer than the English
 docs/Building-de.md | none | one page, as docs/Building.md, with a table row for each tool; the German text runs longer than the English
+docs/Building.md | none | one page with a row for each tool, as docs/Building-de.md
 docs/HitecProgrammer-de.md | none | one page, as docs/HitecProgrammer.md: the German text runs longer than the English
 docs/FirstRun-de.md | none | one page, as docs/FirstRun.md: the first start and the bring-up protocol below it, whose anchors other pages link; the German text runs longer than the English
 docs/Dial-de.md | none | one page, as docs/Dial.md: both Dials' parts, bind, faces and limits read together; the German text runs longer than the English; the switch-off without a panel and the mark of the bond took it over 1,000

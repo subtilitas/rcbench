@@ -15,6 +15,7 @@
  * iomcu_hitec.c  the HITEC page and the port's hardware
  * iomcu_esc.c    the ESC_WIRE and ESC_DATA pages and the pin's way there and back
  * iomcu_yge.c    the YGE_PROG and YGE_DATA pages and the port's way there and back
+ * iomcu_bustel.c the BUSTEL_CTL and BUSTEL_DATA pages, the same way
  * iomcu_rx.c     the RX_CTL and RX_DATA pages and the port's way there and back
  * iomcu_sbus.c   the SBUS_CTL page
  * iomcu_board.c  the BOARD page, the rbmod carrier's version
@@ -76,6 +77,7 @@
 #include "oy_line.h"
 #include "rx_frame_page.h"
 #include "rx_pass.h"
+#include "bustel_port.h"
 #include "rx_port.h"
 #include "sbus_page.h"
 #include "update_hw.h"
@@ -146,6 +148,11 @@ extern iomcu_state_t s_state;
 #define IOMCU_RX 1
 #endif
 /**
+ * @brief The BUSTEL_CTL and BUSTEL_DATA pages are in this image: boards 1
+ *        and 2.
+ */
+#define IOMCU_BUSTEL IOMCU_RX
+/**
  * @brief The line's decoder and its pages RX_PASS, RX_FRAME and RX_FRAW are
  *        in this image: where the receiver pages are, and not in the
  *        SENSE_TRACE debug image, whose RAM holds the trace ring.  There the
@@ -160,6 +167,7 @@ extern iomcu_state_t s_state;
     ((uint16_t)(LINK_CAP_SERVO_PWM | LINK_CAP_ESC_DRIVE | LINK_CAP_ESC_TELEM \
                 | LINK_CAP_PROGRAM | LINK_CAP_YGE \
                 | (IOMCU_RX ? LINK_CAP_RECEIVER : 0u)                  \
+                | (IOMCU_BUSTEL ? LINK_CAP_BUSTEL : 0u)                \
                 | (IOMCU_RXP ? LINK_CAP_RX_FRAMES : 0u)                \
                 | (IOMCU_SBUS ? LINK_CAP_SBUS_OUT : 0u)))
 /**
@@ -381,6 +389,14 @@ extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
  * programming port is written.
  */
 extern rx_port_t      s_rx_port;
+/**
+ * @brief The BUSTEL_CTL and BUSTEL_DATA pages
+ * (shared/outputs/include/bustel_port.h).  Not kept: a restart finds the port
+ * free.  The page holds no ARM and no supply.
+ *
+ * Core 0 only.  iomcu_bustel.c owns it; main() steps it once a pass.
+ */
+extern bustel_port_t  s_bustel;
 /**
  * @brief The SBUS_CTL page (shared/outputs/include/sbus_page.h): the two
  * digital channels of the S.BUS frames.  Not kept: a restart clears both.
@@ -864,6 +880,37 @@ void yge_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
  * @return 0, or a link_nack_t.
  */
 uint8_t yge_data_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+
+/* iomcu_bustel.c */
+/**
+ * @brief Prepares the BUSTEL_CTL page and, where IOMCU_BUSTEL, its line.
+ */
+void bustel_init(void);
+/**
+ * @brief Reads BUSTEL_CTL.
+ * @param ctx Not used.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void bustel_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
+/**
+ * @brief Writes BUSTEL_CTL: a command.
+ * @param ctx Not used.
+ * @param off First register.
+ * @param n   Registers.
+ * @param in  Their values.
+ * @return 0, or a link_nack_t.
+ */
+uint8_t bustel_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
+/**
+ * @brief Reads BUSTEL_DATA.
+ * @param ctx Not used.
+ * @param off First register.
+ * @param n   Registers.
+ * @param out Receives them.
+ */
+void bustel_data_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out);
 
 /* iomcu_rx.c */
 /**
@@ -2069,14 +2116,15 @@ void ports_tell_supply(void);
 /**
  * @brief The ports that render their pulse while the bank drives: bound,
  * switched on, and not out of PWM for a wire protocol or a supply cycle, nor
- * held by the receiver line.
+ * held by the receiver line or the telemetry line.
  *
  * @return One bit per programming port.
  */
 static inline uint8_t ports_pulsing(void)
 {
     return (uint8_t)(prog_port_pwm(&s_prog) & outputs_hw_ports_bound()
-                     & ~ports_quiet() & ~rx_port_pin_mask(&s_rx_port));
+                     & ~ports_quiet() & ~rx_port_pin_mask(&s_rx_port)
+                     & ~bustel_port_pin_mask(&s_bustel));
 }
 
 /**

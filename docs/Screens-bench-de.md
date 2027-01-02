@@ -380,6 +380,22 @@ Das Gas lässt sich nur bei MOTOR EIN ändern:
 | SPITZENWERTE ZURÜCKSETZEN | setzt die Spitzen zurück | setzt die Spitzen zurück |
 | GRAFIK, TABELLE | wechseln die Ansicht von LIVE | wechseln die Ansicht von LIVE |
 
+**Die Grenze beim Wuchten.** Ein fertiger REFERENZ-Lauf (OHNE bei 3 LÄUFE) setzt
+die Grenze der Läufe danach: das Gas, das am Ende des Laufs gesendet wurde.
+Gesendet wird der kleinere Wert aus Balken und Grenze. Solange die Grenze gilt,
+zeigt das die Karte:
+
+![Der Balken bei 76%, die Grenze bei 64%: die Zahl ist der Ausgang](img/de/motor-balance-limit.png)
+
+- eine orange Marke auf der Bahn an der Grenze;
+- die Zeile unter der Bahn: `GRENZE 64.0% (REFERENZ, 11706rpm)  BALKEN 76.0%
+  AUSGANG 64.0%`;
+- steht der Balken über der Marke, ist die große Zahl der Ausgang und
+  orange. Der Balken bleibt, wo er eingestellt ist.
+
+Die Option `Grenze beim WUCHTEN` schaltet sie, ab Werk EIN
+([Auswuchten](Balance-de.md#die-grenze-der-testläufe)).
+
 Bei MOTOR AUS steht unter der Reglerbahn `ZUERST EINSCHALTEN`. Die Gasbedienung
 bleibt gesperrt, bis der Prüfstand MOTOR EIN meldet, auch zwischen dem Ende der
 Haltegeste und dieser Meldung. Die Sperre beginnt ebenfalls sofort, wenn die
@@ -558,7 +574,8 @@ es derselbe Wert:
 
 - In einer `measured`-Zeile ist es das THROTTLE, das beim IOmcu gilt,
   als das Panel die Abtastung liest, in Schritten von 0,01%: das letzte,
-  das der IOmcu bestätigt hat. Der IOmcu gibt es ohne Rampengrenze aus.
+  das der IOmcu bestätigt hat. Hält die Grenze beim Wuchten den Balken, ist es
+  die Grenze, nicht der Balken. Der IOmcu gibt es ohne Rampengrenze aus.
   Ein Gas, das das Panel nach diesem Lesen in derselben Abfrage schreibt,
   steht in der nächsten Zeile. Ein Schreiben, das der IOmcu ablehnt oder
   nicht beantwortet, ändert nichts. Ein Schreiben von `ARM = 0`, etwa nach
@@ -637,6 +654,14 @@ Beschreibung des Laufs in der ersten Zeile: den Namen des Prüflings in
 einer SERVO-Datei, die Notiz zum Lauf, das Datum und die Firmware
 ([Logs](#logs)).
 
+Steht Bus-Sensor auf EIN ([SENSORS: der
+Bus-Sensor](Screens-setup-de.md#sensors-der-bus-sensor)), zeigt TABELLE rechts
+neben den Zeilen des ESC Spannung und Strom dieses Sensors als zweiten Messwert,
+`BUS-SENSOR 23.28V`. Ein unbekannter Wert steht als `--`. Die Kanäle, die Summen
+und die Grenzwerte behalten ihre eigene Quelle.
+
+![TABELLE mit dem Messwert eines Bus-Sensors](img/de/motor-table-bus-sensor.png)
+
 #### Spalten des Servo Moduls in einer Laufdatei
 
 Eine SERVO- oder MOTOR-Datei, deren Lauf ein Ziel am Servo Modul hat, trägt
@@ -685,10 +710,30 @@ oben.
   einer SERVO-Datei behalten ihre Bedeutung von oben: die eigenen
   Messgeräte und der eigene Befehl des Panels.
 - Die vollste Datei, ein SERVO-Lauf mit 3 INA3221-Gruppen und allen 9 Ports
-  des Moduls, hat 55 Spalten und eine Kopfzeile von höchstens 983 Bytes.
+  des Moduls, hat 55 Spalten und eine Kopfzeile von höchstens 983 Bytes, mit den
+  vier des Bus-Sensors 59 und 1074.
   LOGS liest bis zu 64 Spalten. Firmware 0.24.0 liest höchstens 32 und
   weist eine Datei mit den Spalten von 2 oder mehr Ports ab: 33 Spalten und
   mehr.
+
+#### Spalten des Bus-Sensors in einer Laufdatei
+
+Eine SERVO- oder MOTOR-Datei hat vor `source`, nach den Spalten des Servo
+Moduls, vier Spalten des Telemetriesensors, wenn Bus-Sensor bei der ersten Zeile
+des Laufs auf EIN stand
+([SENSORS: der Bus-Sensor](Screens-setup-de.md#sensors-der-bus-sensor)).
+
+| Spalte | Einheit | Inhalt |
+| --- | --- | --- |
+| `bus sensor voltage (V)` | V, auf 0,01 | wie der Sensor sie nennt |
+| `bus sensor current (A)` | A, auf 0,01 | wie der Sensor ihn nennt |
+| `bus sensor age (ms)` | ms | das Alter des älteren der beiden bei der Abtastung |
+| `bus sensor interval (ms)` | ms | der mittlere Abstand zweier Messwerte über die letzten 5s |
+
+Eine Zelle ist leer, solange ihr Wert unbekannt ist: 300ms ohne Antwort oder ein
+Stopp. Nie steht eine 0 für einen unbekannten Wert. Ein Sensor, der langsamer
+ist als die Zeilen, eine alle 50ms, wiederholt seinen Messwert in den Zeilen
+dazwischen.
 
 #### Ereignisse in einer Laufdatei
 
@@ -854,7 +899,8 @@ misst 600 x 150px, von oben nach unten:
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)), `DREHZAHL NÖTIG`
   (keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils
   anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe brauchen den Index),
-  `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten Bericht des Laufs) oder, unter
+  `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten Bericht des Laufs, oder im
+  Referenzlauf das Gas um mehr als 1 Punkt bewegt) oder, unter
   einem Testlauf, `ANDERE DREHZAHL` (seine mittlere Drehzahl mehr als 5% von der
   der Referenz). Bei Auswuchtmodul AUS oder ohne gebundenes Modul nimmt
   AUSWUCHTMODUL diese Reihe ein, 600 x 48px: bei MOTOR AUS öffnet es SETUP >
@@ -897,6 +943,16 @@ Die Schrittzeile, das Erste, was zutrifft, bei einer Testmasse von 0.50g:
 | die Referenz (Schritt 2) | `2 GAS RUHIG HALTEN, REFERENZ DRÜCKEN` (`OHNE` bei 3 LÄUFE) | REFERENZ |
 | der Test bei 0° (Schritt 3) | `3 STOP, 0.50g AUF BLATT 1 KLEBEN, GLEICHES GAS, TEST 0° DRÜCKEN`; EDF: `... AUF DIE NABE BEI BLATT 1 ...`; 3 LÄUFE: `3 STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, STREIFEN A DRÜCKEN` | TEST 0° |
 | die Tests bei 120° und 240° (Schritte 4 und 5) | `4 STOP, MASSE AUF 120° AB BLATT 1, GLEICHES GAS, TEST 120° DRÜCKEN`; EDF: `4 STOP, NABENMASSE AUF 120° ...`; 3 LÄUFE: `4 STOP, STREIFEN AUF BLATT B, GLEICHES GAS, STREIFEN B DRÜCKEN` | dieser Test |
+
+Gilt die Grenze (`Grenze beim WUCHTEN` EIN und der erste Lauf mit dem Gas des
+Prüfstands gefahren), steht in den Schritten 3 bis 5 `GAS BIS GRENZE` statt
+`GLEICHES GAS`, und ein wegen seiner Drehzahl abgelehnter Test sagt, was hilft:
+
+| Drehzahl des Tests | Schrittzeile |
+| --- | --- |
+| unter der des ersten Laufs, das Gas mehr als 1 Punkt unter der Grenze | `ANDERE DREHZAHL ALS BEI REFERENZ: GAS BIS GRENZE, TEST 0° DRÜCKEN` |
+| darunter, das Gas an der Grenze | `WENIGER RPM ALS BEI REFERENZ: AKKU LADEN ODER GRENZE AUS, TEST 0° DRÜCKEN` |
+| darüber | `MEHR RPM ALS BEI REFERENZ: WENIGER GAS, TEST 0° NOCHMAL DRÜCKEN` |
 
 Läufe, die ein Entbinden behielt, behalten ihre Korrektur in der
 Schrittzeile. Die übrigen Abbruchgründe lauten
@@ -997,7 +1053,7 @@ Ein weiterer Tipp auf LOG UMBENENNEN ändert oder entfernt das Label.
 
 ![OPTIONEN](img/de/motor-settings.png)
 
-OPTIONEN in der Fußleiste öffnet die 8 Einstellungen für Akku, Motor und
+OPTIONEN in der Fußleiste öffnet die 9 Einstellungen für Akku, Motor und
 Gasausgang (`SET_CAT_ESC`) als Optionsliste, in Schemareihenfolge unter
 drei Überschriften
 ([Die Fußleiste und die Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste)):
@@ -1005,7 +1061,7 @@ drei Überschriften
 | Überschrift | Einstellungen |
 | --- | --- |
 | AKKU | Zellen, Kapazität, Innenwiderstand |
-| MOTOR | Motorpole, Nenn-kV |
+| MOTOR | Motorpole, Nenn-kV, Grenze beim WUCHTEN |
 | GASAUSGANG | Leerlaufpuls, Vollgaspuls, Rampengrenze |
 
 Die Liste öffnet bei MOTOR AUS ohne gehaltenes MOTOR EIN und schließt, sobald
@@ -1661,6 +1717,8 @@ der erst nach dem ON der Versorgung gelesen wird, enden die Schritte sofort mit
 `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 und warten auf keine Rückmeldung. Bei FEHLER 10 enden sie sofort mit
 `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+Zeigt das Band stattdessen HWSTOP, lautet die Zeile
+`Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`
 
 NETZTEIL EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
 EIN auf RECEIVER beginnen mit demselben FAILSAFE LÖSEN. Am Ende des 2s-Haltens
@@ -2127,8 +2185,8 @@ bleiben unverändert.
 ![Ein Lauf](img/de/servo-run.png)
 
 Das Ergebnis bleibt bis SCHLIESSEN im Feld des Laufs und bis zum nächsten Lauf
-unter ZULETZT. Es zeigt BESTANDEN, NICHT BESTANDEN oder ABGEBROCHEN mit
-Grund, die längste Stellzeit, den höchsten Haltestrom und die in
+unter ZULETZT. Es zeigt BESTANDEN mit der längsten Stellzeit und dem höchsten
+Haltestrom oder NICHT BESTANDEN oder ABGEBROCHEN mit Grund, dazu die in
 `USER/LOGS` gespeicherten Dateien: `ATESTnnn.CSV` und `+ .TXT`, sobald der
 vollständige Bericht die Karte erreicht hat. Bei Testaufzeichnungen AUS
 unter [Setup](Screens-setup-de.md#setup) > SD CARD steht `TESTAUFZEICHNUNGEN AUS`; es werden
@@ -2142,6 +2200,22 @@ Ein Lauf mit INA3221-Fenstern nennt das Messgerät auch im Ergebnis, wie
 in der Zeile über der Grafik:
 
 ![Ein Ergebnis am INA3221](img/de/servo-result-ina.png)
+
+NICHT BESTANDEN nennt in einer Zeile die erste überschrittene Grenze, den
+Messwert des Laufs und dahinter die Grenze. Die Reihenfolge ist
+Blockierschwelle, Haltestrom, Ruhestrom und Stellzeit, dann Bewegungen, die
+begannen und nicht endeten. Der Bericht listet jede Grenze
+([Automatischer Test](Servo-de.md#automatischer-test)).
+
+| Zeile | Was überschritten ist |
+| --- | --- |
+| `BLOCKIERT: 1.240A ÜBER 1.00A` | die Blockierschwelle |
+| `HALTESTROM 0.122A ÜBER 0.100A` | Haltestrom max |
+| `RUHESTROM 0.122A ÜBER 0.100A` | Ruhestrom max |
+| `STELLZEIT 700ms ÜBER 500ms` | Stellzeit max |
+| `BEWEGUNGEN NICHT BEENDET: 2` | Bewegungen, die begannen und ihr Ende nicht erreichten |
+
+![Ein Ergebnis über der Grenze des Haltestroms](img/de/servo-result-fail.png)
 
 **2s HALTEN: SERVO EIN + START beginnt die Endlagensuche** auf LIMIT RUN.
 Das Servo fährt in 10us-Schritten nach außen, bis der Strom ein
@@ -4605,7 +4679,7 @@ niedrigeren Nummern. Das Band meldet
 `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` oder für
 einen Test `Keine Karte: Der Servotest wird nicht aufgezeichnet. Lege eine ein, dann starte neu.`
 Bei vorhandener, nicht einbindbarer Karte erscheint
-`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie am Computer.` oder
+`Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` oder
 `Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.` Ist ein Ordnername
 bereits durch eine Datei belegt oder die Karte voll oder schreibgeschützt,
 erscheint `Kein Ordner BENCH/LOGS auf der Karte: Lauf nicht aufgezeichnet. Prüfe die Karte.`
@@ -4644,7 +4718,7 @@ Seite. Ohne Karte wechselt die Auswahl ebenso. Das Feld zeigt
 `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` samt
 Erklärung der Registerkarte. Der Tipp sucht wie AKTUALISIEREN erneut nach
 einer Karte. Bei nicht einbindbarer Karte erscheint stattdessen
-`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` oder
+`Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` oder
 `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.`
 ([Das Format der SD-Karte](#das-format-der-sd-karte)).
 
@@ -4833,7 +4907,7 @@ Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 | Meldung | Was passiert ist |
 |---|---|
 | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` | keine Karte ist eingebunden, der Lauf wurde nie geöffnet |
-| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
+| `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` | die Karte im Steckplatz trägt kein FAT-Volume, keine Karte ist eingebunden ([Das Format der SD-Karte](#das-format-der-sd-karte)) |
 | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` | die Karte ließ sich nicht auflisten oder schlug einen Namen nicht nach, es war keine Laufnummer wählbar, oder die Karte im Steckplatz lässt sich nicht einbinden |
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, es gibt für diesen Lauf gar keine Datei |
@@ -4925,9 +4999,12 @@ Nicht unterstützt:
 - NTFS (New Technology File System), ext4, HFS+ und APFS.
 
 Eine Karte mit nicht unterstützter Partitionierung, Volumegröße oder
-Dateisystem wird nicht eingebunden. Das Panel formatiert keine Karten.
+Dateisystem wird nicht eingebunden. [SETUP > SD CARD > Karte
+formatieren](Screens-setup-de.md#sd-card-karte-formatieren) gibt ihr ein
+Format, das das Panel liest.
 
-Verwende zum Formatieren den SD Memory Card Formatter der SD Association.
+Verwende zum Formatieren am Computer den SD Memory Card Formatter der SD
+Association.
 Er verwendet eine MBR-Partitionstabelle, bis 32GB mit FAT32 und ab 64GB
 mit exFAT. Alternativ:
 
@@ -4960,7 +5037,7 @@ Jede Seite, die eine Karte benötigt, zeigt den Zustand des Steckplatzes:
 | Steckplatz | [Splash](Screens-de.md#splash), Zeile SD-Karte | LOGS | Lauf im Band |
 |---|---|---|---|
 | leer | `keine Karte` | `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` | `Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann schalte neu ein.` |
-| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.` |
+| eine Karte ohne FAT- oder exFAT-Volume: NTFS, GPT oder nicht formatiert | `nicht FAT32/exFAT` | `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` | `Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.` |
 | eine Karte, die sich aus anderem Grund nicht einbinden lässt oder trotz Antwort Lesefehler liefert, etwa bei einem Lesefehler oder unvollständigem Kartenstart | `nicht lesbar` | `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` | `Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.` |
 
 Die Panel-Konsole nennt das Ergebnis mit dem zugrunde liegenden

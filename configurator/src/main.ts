@@ -22,6 +22,7 @@ import { benchParts, optionsOf } from './names.ts';
 import { browserStore, readStore, writeStore } from './store.ts';
 import { chooser, deselectText } from './view/chooser.ts';
 import type { Pending, View } from './view/chooser.ts';
+import { fillData, loadData } from './view/data.ts';
 import { haveTicks, listCsv, listText } from './view/buy.ts';
 import { result, resultError, summary } from './view/result.ts';
 import { haveAfterSim, simSaid } from './view/sim.ts';
@@ -361,10 +362,15 @@ function helpRoom(row: HTMLElement): { top: number; bottom: number } {
   return { top, bottom };
 }
 
+/** The px at the top of a row its round mark takes: a bubble over the row leaves them free. */
+const MARK_ROOM = 36;
+
 /**
  * Opens the bubble of `row` over the row (data-up) when the room under the row is less than the bubble's height
- * and the room over it holds the whole bubble, else under it. A bubble that fits neither way opens under the row:
- * #choose and the page scroll down to what reaches past their lower edge, never up to what reaches past the top.
+ * and the room over it holds the whole bubble, else under it. A row and a bubble that are higher together than the
+ * room cannot both show whole: the bubble then opens higher by what is missing (--lift), over the lower lines of
+ * its row, as long as the name of the row stays free. One that is higher still opens under the row: #choose and the
+ * page scroll down to what reaches past their lower edge, never up to what reaches past the top.
  * A hidden bubble is measured without being shown.
  */
 function placeHelp(row: HTMLElement): void {
@@ -384,7 +390,15 @@ function placeHelp(row: HTMLElement): void {
   const room = helpRoom(row);
   const below = room.bottom - r.bottom;
   const above = r.top - room.top;
-  row.toggleAttribute('data-up', height > below && above >= height);
+  const up = height > below && above >= height;
+  row.toggleAttribute('data-up', up);
+  // 1px more than is missing: a scroll position is a whole number of pixels, the height of a text is not.
+  const missing = Math.ceil(r.height + height - (room.bottom - room.top)) + 1;
+  const name = row.querySelector('b');
+  const free = name ? r.bottom - Math.max(name.getBoundingClientRect().bottom, r.top + MARK_ROOM) : 0;
+  const lift = !up && missing > 1 && missing <= free ? missing : 0;
+  if (lift > 0) row.style.setProperty('--lift', `${lift}px`);
+  else row.style.removeProperty('--lift');
 }
 
 // The rows move under a shown bubble when the page or the chooser scrolls, the focus of a tick scrolls it into
@@ -412,6 +426,11 @@ function triggerHelp(row: HTMLElement): void {
   }
 }
 
+/** Scrolls the bubble of `row` into view at once. */
+function showOpenBubble(row: HTMLElement): void {
+  row.querySelector<HTMLElement>(':scope > .bubble')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+
 /** Closes every bubble a tap or a click opened, but that of `keep`. */
 function closeOpenHelp(keep: Element | null): void {
   for (const open of document.querySelectorAll<HTMLElement>('#choose .row[data-open]')) {
@@ -437,7 +456,7 @@ document.addEventListener('click', (event) => {
     row.removeAttribute('data-shut');
     row.removeAttribute('data-nohover');
     // A bubble that fits neither under nor over its row is scrolled into view, whole.
-    row.querySelector<HTMLElement>(':scope > .bubble')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    showOpenBubble(row);
   }
 });
 
@@ -476,8 +495,13 @@ document.addEventListener('focusin', (event) => {
  */
 function showFocusedRow(row: HTMLElement): void {
   window.scrollTo({ left: window.scrollX, top: window.scrollY, behavior: 'instant' });
-  row.querySelector<HTMLElement>(':scope > .bubble')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  // The scroll moves the row, so a bubble that had room over it may have none there: it is placed again where the
+  // row comes to rest, and both are brought in once more.
+  for (let pass = 0; pass < 2; pass++) {
+    showOpenBubble(row);
+    row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    placeHelp(row);
+  }
 }
 document.addEventListener('pointerover', (event) => {
   const target = event.target instanceof Element ? event.target : null;
@@ -630,6 +654,21 @@ if (bottomBar && typeof ResizeObserver === 'function') {
   }).observe(bottomBar);
 }
 
+/** Loads the technical data and writes it into the page. A failed load is tried again when the browser is online again. */
+async function showData(): Promise<void> {
+  const loaded = await loadData();
+  fillData(document, lang);
+  // The bubble that shows now is higher than when it came into view.
+  for (const row of shownHelp()) {
+    placeHelp(row);
+    if (row.querySelector('input:focus-visible')) showFocusedRow(row);
+    else if (row.hasAttribute('data-open')) showOpenBubble(row);
+  }
+  if (!loaded) window.addEventListener('online', () => void showData(), { once: true });
+}
+
 install();
 readHash();
 render();
+// After the first paint: a frame passes, then the task behind it runs.
+requestAnimationFrame(() => setTimeout(() => void showData()));

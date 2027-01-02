@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "arming.h"
@@ -33,11 +34,24 @@ extern outputs_t s_out;
 extern arming_t s_arm;
 
 /**
- * @brief The throttle command, 0 to LINK_THROTTLE_MAX.
+ * @brief The throttle sent, 0 to LINK_THROTTLE_MAX: what is asked, under the
+ *        limit while balancing (panel_throttle.h).
  *
  * Control task; bring-up before the task starts.
  */
 extern uint16_t s_throttle_hundredths;
+
+/** @brief The throttle as the screen asked it. */
+typedef struct {
+    uint16_t hundredths; /**< 0 to LINK_THROTTLE_MAX */
+    bool     whole;      /**< the limit while balancing does not hold it */
+} throttle_ask_t;
+
+/** @brief The last throttle asked.
+ *
+ * Control task; bring-up before the task starts.
+ */
+extern throttle_ask_t s_throttle_ask;
 
 /**
  * @brief A disarm returns the command to zero, here and in the output bank.
@@ -49,6 +63,7 @@ extern uint16_t s_throttle_hundredths;
  */
 static inline void throttle_to_zero(void)
 {
+    s_throttle_ask = (throttle_ask_t){ 0 };
     s_throttle_hundredths = 0u;
     (void)outputs_set(&s_out, PANEL_CH_THROTTLE, 0u, now_ms());
 }

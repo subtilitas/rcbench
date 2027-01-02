@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Lang, ResolvedPart, Selection } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, alwaysOn, deselectEffect, groups, removalEffect, resolve } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_PLAIN, alwaysOn, deselectEffect, groups, removalEffect, resolve } from '../src/core.ts';
 import { STRINGS, t, tx, esc } from '../src/i18n.ts';
 import { benchParts, optionsOf, testObjectsOf } from '../src/names.ts';
 import { describe, sweep } from './geometry.ts';
 import { chooser, deselectText, groupId, reasonText, removalWarning, removeControl, statusText } from '../src/view/chooser.ts';
 import type { Pending, View } from '../src/view/chooser.ts';
+import { functionHelp, plainName } from '../src/view/help.ts';
 import { FLASH_URL, HELP_URL, MODELS_URL, NOTICE_URL, result, resultError } from '../src/view/result.ts';
 
 function view(part: Partial<Selection>, lang: Lang = 'en'): View {
@@ -36,7 +37,7 @@ const status = (v: View, id: string): string => statusText(v, v.setup.functions.
 
 /** The markup of one group of the chooser. */
 function fieldset(html: string, id: string): string {
-  const start = html.indexOf(`<fieldset class="grp" id="${id}">`);
+  const start = html.indexOf(`<fieldset class="grp" id="${id}"`);
   assert.ok(start >= 0, `no group ${id}`);
   return html.slice(start, html.indexOf('</fieldset>', start));
 }
@@ -101,8 +102,9 @@ test('every drawn part of the full selection is in the build order by a wire or 
   }
 });
 
-test('the chooser holds one group per set of parts, each function in one group, in both languages', () => {
+test('the chooser holds one group per set of parts, each function in one place, in both languages', () => {
   const list = groups(CATALOGUE);
+  const always = CATALOGUE.functions.filter((f) => alwaysOn(CATALOGUE, f)).map((f) => f.id);
   for (const lang of LANGS) {
     const html = chooser(view({}, lang), false);
     assert.equal(count(html, '<fieldset class="grp"'), list.length);
@@ -112,64 +114,61 @@ test('the chooser holds one group per set of parts, each function in one group, 
       const position = html.indexOf(body);
       assert.ok(position > last, `${group.key} is out of order`);
       last = position;
+      const ticks = [...body.matchAll(/ data-f="([^"]+)"/g)].map((m) => m[1]);
+      assert.deepEqual([...ticks].sort(), group.functions.filter((id) => !always.includes(id)).sort(), group.key);
+      assert.ok(!body.includes('<li id="b-'), group.key);
+      if (group.parts.length === 0) {
+        // The group without a part has its heading above it, and no legend.
+        assert.ok(body.includes('aria-labelledby="h-start"') && !body.includes('<legend>'), body.slice(0, 200));
+        assert.deepEqual(ticks, ['servo', 'esc', 'servoprog']);
+        continue;
+      }
       const legend = text(body.slice(0, body.indexOf('</legend>')));
-      if (group.parts.length === 0) assert.equal(legend, STRINGS.gBase[col(lang)]);
-      else assert.equal(legend, STRINGS.gNeeds[col(lang)] + group.parts.map((id) => short(id, lang)).join(' + '));
+      assert.equal(legend, STRINGS.gNeeds[col(lang)] + group.parts.map((id) => plainName(view({}, lang), id)).join(' + '));
       // No heading names a test object as a part the bench needs.
       for (const part of CATALOGUE.parts.filter((x) => x.testObject === true)) assert.ok(!legend.includes(short(part.id, lang)), `${group.key}: ${legend}`);
-      // A function every setup runs is a row without a control; every other function has one tick.
-      const always = group.functions.filter((id) => alwaysOn(CATALOGUE, CATALOGUE.functions.find((f) => f.id === id)!));
-      const ticks = [...body.matchAll(/ data-f="([^"]+)"/g)].map((m) => m[1]);
-      const rows = [...body.matchAll(/<li id="b-([^"]+)"/g)].map((m) => m[1]);
-      assert.deepEqual([rows, ticks], [always, group.functions.filter((id) => !always.includes(id))], group.key);
-      if (group.parts.length > 0) {
-        assert.deepEqual(always, [], group.key);
-        for (const id of [...group.also, ...group.oneOf.flat()]) assert.ok(text(body).includes(short(id, lang)), `${group.key}: ${id}`);
-      } else {
-        // The 3 functions that drive a test object on the base setup: a tick each, under their own sentence.
-        assert.deepEqual(ticks, ['servo', 'servoprog', 'esc']);
-        assert.ok(body.indexOf('id="basetick"') > body.indexOf('</ul>') && body.indexOf('id="basetick"') < body.indexOf('id="f-servo"'));
-        assert.ok(body.includes(STRINGS.baseTick[col(lang)]));
-        assert.ok(!body.slice(0, body.indexOf('</ul>')).includes('<input') && !body.includes('<button'), 'the list of the base setup holds a control');
-      }
     }
     assert.deepEqual(list.map(groupId), ['g-base', 'g-pdmini', 'g-ina3221', 'g-as5600', 'g-anode', 'g-ina228', 'g-sd', 'g-estop', 'g-sim-tap']);
+    // A function every setup runs is a row without a control, after the groups; every other function has one tick.
+    const rows = html.slice(html.indexOf('<ul class="base">'), html.indexOf('</ul>', html.indexOf('<ul class="base">')));
+    assert.ok(html.indexOf('<ul class="base">') > html.lastIndexOf('<fieldset class="grp"'));
+    assert.deepEqual([...rows.matchAll(/<li id="b-([^"]+)"/g)].map((m) => m[1]).sort(), [...always].sort());
+    assert.ok(!rows.includes('<input') && !rows.includes('<button'), 'the list of the base setup holds a control');
     for (const f of CATALOGUE.functions) {
       assert.equal(count(html, `id="f-${f.id}"`) + count(html, `id="b-${f.id}"`), 1, f.id);
       assert.equal(count(html, `id="f-${f.id}"`), !alwaysOn(CATALOGUE, f) ? 1 : 0, f.id);
     }
-    assert.ok(html.includes(STRINGS.chooseHint[col(lang)]));
+    for (const key of ['chooseHint', 'secStartHint', 'secExtraHint', 'secAlwaysHint', 'baseIn', 'baseOut'] as const) assert.ok(html.includes(esc(STRINGS[key][col(lang)])), key);
   }
 });
 
-test('a group names a part that is one of several boards and the parts the rules add', () => {
-  const en = chooser(view({}), false);
-  const escpow = text(fieldset(en, 'g-ina228'));
-  assert.ok(escpow.startsWith(`Needs: ${short('ina228', 'en')}`), escpow);
-  assert.ok(!escpow.slice(0, escpow.indexOf(':', 7)).includes(short('esc', 'en')), escpow);
-  assert.ok(new RegExp(`${short('ina228', 'en')}: one of [^.]*MATEK[^.]*, or [^.]*XT90`).test(escpow), escpow);
+test('the bubbles of a group name a part that is one of several boards and what the variants add', () => {
+  const bubbleOf = (lang: Lang, id: string): string => {
+    const html = chooser(view({}, lang), false);
+    const at = html.indexOf(`<div class="bubble" id="hb-f-${id}"`);
+    return text(html.slice(at, html.indexOf('</div>', at)));
+  };
+  const escpow = bubbleOf('en', 'escpow');
+  assert.ok(/INA228 add-on board: one of [^.]*MATEK[^.]*, or [^.]*XT90/.test(escpow), escpow);
   // The pull-ups sit on the IOmcu bus while the INA228 is read there; a power node replaces them.
-  assert.ok(!escpow.includes('Also needs:'), escpow);
   const pull = short('pull', 'en');
   const node = short('pnode', 'en');
   const pd = (last: string): string => ['pdmini', 'charger', last, 'usbtap'].map((id) => (id === last ? last : short(id, 'en'))).join(' + ');
-  assert.ok(escpow.includes(`Also needs, by variant: ${short('batt', 'en')} + ${pull}, or ${short('batt', 'en')} + ${node}, or ${pd(pull)}, or ${pd(node)}.`), escpow);
+  assert.ok(escpow.includes(`Also needed, by variant: ${short('batt', 'en')} + ${pull}, or ${short('batt', 'en')} + ${node}, or ${pd(pull)}, or ${pd(node)}.`), escpow);
   // The angle node is 1 of 2 boards.
-  const angle = text(fieldset(en, 'g-anode'));
-  assert.ok(angle.startsWith(`Needs: ${short('anode', 'en')}`), angle);
-  assert.ok(angle.includes(`${short('anode', 'en')}: one of Round node: Waveshare ESP32-S3-Touch-LCD-1.85, or 1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69.`), angle);
+  const angle = bubbleOf('en', 'anglenode');
+  assert.ok(angle.includes('angle node: one of Round node: Waveshare ESP32-S3-Touch-LCD-1.85, or 1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69.'), angle);
   // A servo takes its power from the servo supply or from a pin of the bench: the 5V pin adds no part,
   // the V pin of the Osoyoo breakout board adds its DC supply.
-  const servocur = text(fieldset(en, 'g-ina3221'));
-  assert.ok(servocur.startsWith(`Needs: ${short('ina3221', 'en')}`), servocur);
-  assert.ok(servocur.includes(`Also needs, by variant: ${short('ssup', 'en')}, or no further part, or ${short('dcsup', 'en')}.`), servocur);
-  assert.ok(text(fieldset(en, 'g-pdmini')).startsWith(`Needs: ${short('pdmini', 'en')} Also needs: ${short('charger', 'en')}, ${short('usbtap', 'en')}.`));
-  const de = text(fieldset(chooser(view({}, 'de'), false), 'g-ina228'));
-  assert.ok(de.startsWith('Braucht: '), de);
-  assert.ok(/: wahlweise [^.]*MATEK[^.]* oder [^.]*XT90/.test(de), de);
+  const servocur = bubbleOf('en', 'servocur');
+  assert.ok(servocur.includes(`Also needed, by variant: ${short('ssup', 'en')}, or no further part, or ${short('dcsup', 'en')}.`), servocur);
+  const de = bubbleOf('de', 'escpow');
+  assert.ok(/Erweiterungsplatine INA228: wahlweise [^.]*MATEK[^.]* oder [^.]*XT90/.test(de), de);
+  // A group without a part and a group whose parts no variant changes have no such line.
+  for (const id of ['servo', 'supply', 'logs']) assert.doesNotMatch(bubbleOf('en', id), /by variant|one of/, id);
 });
 
-test('a function reads "selected by you", "included with these parts" or what it adds', () => {
+test('a function reads "selected by you" or "included with these parts", and states nothing while it is off', () => {
   for (const lang of LANGS) {
     const v = view({ functions: ['servotest'] }, lang);
     const html = chooser(v, false);
@@ -184,13 +183,15 @@ test('a function reads "selected by you", "included with these parts" or what it
     }
     assert.ok(row(html, 'f-supply').includes(STRINGS.stInc[col(lang)]));
     assert.ok(row(html, 'f-servo').includes(t(lang, 'stConn', { x: short('servo', lang) })));
-    // Not connected: the row of the function that drives the other test object names what a tick connects.
-    assert.ok(row(html, 'f-esc').includes('data-state="off"'));
-    assert.equal(status(v, 'esc'), status(view({}, lang), 'esc'));
-    assert.ok(status(v, 'esc').includes(short('esc', lang)));
-    // Off: the row names the part that is missing.
-    assert.ok(row(html, 'f-angle').includes('data-state="off"'));
-    assert.equal(status(v, 'angle'), STRINGS.adds[col(lang)] + short('as5600', lang));
+    // Off: the row states no state, its line "You need" names the parts.
+    for (const id of ['esc', 'angle', 'servoprog']) {
+      assert.equal(status(view({}, lang), id), '', id);
+      assert.ok(row(html, `f-${id}`).includes('data-state="off"'), id);
+    }
+    for (const id of ['esc', 'angle']) {
+      assert.equal(status(v, id), '', id);
+      assert.ok(!row(html, `f-${id}`).includes('<small>'), id);
+    }
     // The heading of a group whose parts the setup holds says so.
     assert.ok(fieldset(html, 'g-pdmini').includes(STRINGS.gIn[col(lang)]));
     for (const id of ['g-base', 'g-ina228', 'g-ina3221']) assert.ok(!fieldset(html, id).includes(STRINGS.gIn[col(lang)]), id);
@@ -213,11 +214,15 @@ test('a function whose parts are there under the other variant names the variant
 
 test('ESC STICK programming adds the phase tap parts under the default beep source and the INA3221 under the other', () => {
   const pd = { ...DEFAULT_OPTIONS, escPower: 'pd' as const };
-  // The PD mini alone is no beep source: the function names the parts it adds.
-  assert.equal(status(view({ functions: ['esc'], owned: ['pdmini'], options: pd }), 'stick'), 'Adds: Motor simulator, Phase tap');
+  // The PD mini alone is no beep source: the function is off, and its row names the parts of the source.
+  const need = (v: View): string => functionHelp(v, 'stick')!.need!;
+  assert.equal(status(view({ functions: ['esc'], owned: ['pdmini'], options: pd }), 'stick'), '');
+  assert.match(need(view({ functions: ['esc'], owned: ['pdmini'], options: pd })), /motor simulator .*phase tap /);
   assert.equal(status(view({ functions: ['esc'], owned: ['pdmini', 'sim', 'tap'], options: pd }), 'stick'), 'Included with these parts.');
   const ina = { ...pd, stickBeep: 'ina3221' as const };
-  assert.equal(status(view({ functions: ['esc'], owned: ['pdmini'], options: ina }), 'stick'), `Adds: ${short('ina3221', 'en')}`);
+  assert.equal(status(view({ functions: ['esc'], owned: ['pdmini'], options: ina }), 'stick'), '');
+  assert.match(need(view({ functions: ['esc'], owned: ['pdmini'], options: ina })), /INA3221 add-on board/);
+  assert.doesNotMatch(need(view({ functions: ['esc'], owned: ['pdmini'], options: ina })), /phase tap/);
   assert.equal(status(view({ functions: ['esc'], owned: ['pdmini', 'ina3221'], options: ina }), 'stick'), 'Included with these parts.');
   // The choice shows while the PD mini feeds an ESC, and the radio group names both sources.
   const html = chooser(view({ functions: ['stick'] }), false);
@@ -413,11 +418,8 @@ test('the base setup lists the functions that need no part, without a tick', () 
   for (const lang of ['en', 'de'] as Lang[]) {
     const v = view({}, lang);
     const picker = chooser(v, false);
-    assert.equal(picker.indexOf('<fieldset'), picker.indexOf('<fieldset class="grp" id="g-base">'), 'the base group is not the first group');
-    const group = fieldset(picker, 'g-base');
-    assert.ok(group.includes(`<legend>${STRINGS.gBase[col(lang)]}</legend>`), group);
-    const list = group.slice(0, group.indexOf('</ul>'));
-    assert.ok(list.includes(STRINGS.baseHint[col(lang)]));
+    const at0 = picker.indexOf('<ul class="base">');
+    const list = picker.slice(at0, picker.indexOf('</ul>', at0));
     assert.ok(!list.includes('<input') && !list.includes('<button') && !list.includes('tabindex'));
     const html = result(v, 'https://example.invalid/', []);
     assert.deepEqual(benchParts(v.setup), v.setup.parts);
@@ -425,14 +427,15 @@ test('the base setup lists the functions that need no part, without a tick', () 
     assert.ok(html.includes(`<h4>${CATALOGUE.baseFunction[lang]}</h4>`));
     assert.ok(!html.includes(STRINGS.withParts[col(lang)]));
     for (const fn of base) {
-      // Each row: the name and its state in words. No row carries a mark.
+      // Each row: the name, the purpose and what it needs. No row carries a mark or a state.
       const at = list.indexOf(`<li id="b-${fn.id}">`);
       assert.ok(at >= 0, fn.id);
       const item = list.slice(at, list.indexOf('</li>', at));
       assert.ok(item.includes(`<b>${fn.name[lang]}</b>`), fn.id);
       assert.ok(!item.includes('class="tag"'), fn.id);
-      assert.ok(item.includes(`<small>${STRINGS.stBase[col(lang)]}</small>`), fn.id);
-      assert.equal(status(v, fn.id), STRINGS.stBase[col(lang)]);
+      assert.ok(item.includes(esc(FUNCTION_PLAIN[fn.id]!.purpose[lang])), fn.id);
+      assert.ok(item.includes(`<span class="need">${STRINGS.need[col(lang)]}`), fn.id);
+      assert.ok(!item.includes('<small>'), fn.id);
       assert.ok(html.includes(`<li>${fn.name[lang]}`), fn.id);
       assert.ok(!picker.includes(`id="f-${fn.id}"`), fn.id);
     }
@@ -444,9 +447,8 @@ test('a selection that names a function of the base setup shows it as included, 
   for (const lang of LANGS) {
     const v = view({ functions: [...base, 'servotest'] }, lang);
     const picker = chooser(v, false);
-    const list = fieldset(picker, 'g-base');
+    const list = picker.slice(picker.indexOf('<ul class="base">'), picker.indexOf('</ul>', picker.indexOf('<ul class="base">')));
     assert.ok(!list.includes(STRINGS.stOwn[col(lang)]) && !list.includes(' checked'), list);
-    for (const id of base) assert.equal(status(v, id), STRINGS.stBase[col(lang)], id);
     assert.equal(status(v, 'servotest'), STRINGS.stOwn[col(lang)]);
     assert.equal(count(picker, ' checked'), count(chooser(view({ functions: ['servotest'] }, lang), false), ' checked'));
     // The result lists them under the heading of the base setup, without a state of their own.

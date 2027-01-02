@@ -36,6 +36,7 @@
 #include "link_pages_bench.h"
 #include "log_writer.h"
 #include "motor_screen.h"
+#include "node_balance.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"
@@ -65,6 +66,7 @@
 #include "panel_poll.h"
 #include "panel_ports.h"
 #include "panel_render.h"
+#include "panel_bustel.h"
 #include "panel_rx.h"
 #include "panel_samples.h"
 #include "panel_sbus.h"
@@ -255,6 +257,7 @@ void panel_frame_loop(void)
         const uint32_t servo_dropped_at_now = s_snap.servo_source_dropped_at;
         armed_now      = s_snap.armed;
         const uint8_t armed_roles_now = armed_now ? s_snap.armed_roles : 0u;
+        const rpm_limit_out_t throttle_now = s_snap.throttle;
         arm_wanted_now = s_snap.arm_wanted;
         supply_now     = s_snap.supply.output;
         supply_gen_now = s_snap.supply_gen;
@@ -275,6 +278,10 @@ void panel_frame_loop(void)
         const uint32_t resets_now = atomic_load(&s_stop_resets);
         s_render_resets = resets_now;
         s_render_pressed = pressed_now;
+        /* The throttle sent, before a press on BASELINE in this frame: the
+         * run begins at it. */
+        node_balance_output(throttle_now.out);
+        motor_screen_set_limit(&throttle_now);
         /* Whether this frame found the touch stream broken; an arm is
          * acknowledged only by a frame that did not.  See the end of the
          * frame. */
@@ -359,6 +366,7 @@ void panel_frame_loop(void)
 #undef PROG_UI
 /// @endcond
         rx_ui_service();
+        bustel_ui_service();
         motor_log_ui_service();
 
         /* The slider follows the bench: a disarm returns the command to

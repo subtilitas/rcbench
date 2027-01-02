@@ -46,6 +46,32 @@ TEST_CASE(rudder_auto_goes_over_the_whole_plane)
         CHECK_EQ(g_d.row[now].state, PLANE_PASSED);
         CHECK(g_d.row[now].throws && g_d.row[now].idle);
         CHECK_EQ(g_d.row[now].port, i + 1);
+        /* The run's linkage check, on the card and on the page. */
+        CHECK(pb.res.values.linkage.known);
+        for (int k = 0; k < 2; ++k) {
+            CHECK(g_d.row[now].used_pct[k] > 0u);
+            CHECK_EQ(g_d.row[now].used_pct[k],
+                     pb.res.values.linkage.side_pct[k]);
+        }
+        CHECK_EQ(g_d.row[now].arm_x10, pb.res.values.linkage.arm.x10);
+        CHECK_EQ(g_d.row[now].horn_x10, pb.res.values.linkage.horn.x10);
+        /* The card at its fullest: every line and warning it can have, in
+         * both languages; no text reaches the button under it. */
+        plane_row_t *row = pb_row_now();
+        const plane_row_t was = *row;
+        row->used_pct[0] = 999u;
+        row->arm_x10 = row->horn_x10 = 99u;
+        row->idle_ma = 9999u;
+        row->no_angles = true;
+        for (int lang = 1; lang >= 0; --lang) {
+            ui_text_set_language((ui_lang_t)lang);
+            bp_page();
+            const int y = pl_rect(PLANE_C_FORGET, 0).y - 1;
+            for (int x = PL_RX + 10; x < PL_RX + PL_RW - 10; ++x) {
+                CHECK_EQ(fb[(size_t)y * UI_PANEL_W + (size_t)x], UI_PANEL);
+            }
+        }
+        *row = was;
         bp_tap(PLANE_C_GO_ON, 0);
     }
     /* 1000us is up on one aileron and down on the other: 20° up, 18° down

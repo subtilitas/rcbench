@@ -30,7 +30,7 @@ what works, what is limited and under which condition.
 
 | You want to | Go to |
 | --- | --- |
-| see the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) |
+| see the parts, the nodes and the web pages at a glance | [What belongs to RCbench](https://subtilitas.github.io/rcbench/help/parts.html) |
 | build a bench | [Build](#build) |
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |
@@ -76,10 +76,12 @@ option for tinkerers; the bench configurator draws that way.
 | Have a used servo measured, step by step with pictures | [Check a servo automatically](docs/FirstServoTest.md) |
 | Find the servo travel for the transmitter, step by step with pictures | [Find where a servo hits a stop](docs/FirstLimitRun.md) |
 | Measure the throw of a control surface in degrees and millimeters, step by step with pictures | [Measure how far a control surface moves](docs/FirstRudder.md) |
+| See whether the servo uses its travel and which lever to change, step by step with pictures | [Does my linkage fit?](docs/FirstLinkage.md) |
 | Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](docs/FirstSupply.md) |
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](docs/FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](docs/FirstMotor.md) |
 | Balance a propeller, step by step with pictures | [Balance a propeller](docs/FirstBalance.md) |
+| Read the current sensor of a model, step by step with pictures | [Measure with a sensor from a model](docs/FirstBusSensor.md) |
 | Plug in a receiver and see its channels, step by step with pictures | [Connect and check a receiver](docs/FirstReceiver.md) |
 | Look at a saved measurement and get it onto the computer, step by step with pictures | [Look at saved measurements](docs/FirstLogs.md) |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/): web page with every screen of the panel |

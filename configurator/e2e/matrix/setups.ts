@@ -28,17 +28,17 @@ function largest(): Selection {
 }
 
 /**
- * A link that names every id of the list "not in a release" as a function and
- * as a part, next to the first function of a release and the first function
+ * A link that names every id of the list "not on this page" as a function and
+ * as a part, next to the first function of the catalogue and the first function
  * that needs a part. No id of the list is a function or a part of the
  * catalogue: the page ignores each and reports it.
  */
-function notInRelease(): Case {
-  const listed = CATALOGUE.notInRelease.map((n) => n.id);
+function notOnPage(): Case {
+  const listed = CATALOGUE.notOnPage.map((n) => n.id);
   const withPart = CATALOGUE.functions.find((f) => f.needs.length > 0 && f.id !== FUNCTIONS[0])?.id;
   const functions = [FUNCTIONS[0] as string, ...(withPart ? [withPart] : [])];
   return {
-    name: 'not in a release',
+    name: 'not on this page',
     selection: selectionOf({ functions }),
     hash: `#v=1&f=${[...functions, ...listed].join(',')}&p=${listed.join(',')}`,
     ignored: listed,
@@ -49,7 +49,7 @@ export const SETUPS: Case[] = [
   { name: 'empty', selection: selectionOf(), ignored: [] },
   ...FUNCTIONS.map((id) => ({ name: `function ${id}`, selection: selectionOf({ functions: [id] }), ignored: [] })),
   { name: 'largest', selection: largest(), ignored: [] },
-  notInRelease(),
+  notOnPage(),
   // A link that names the functions that need no part: the page shows the setup of the other ids and writes a hash without them.
   {
     name: 'functions without a part in the link',

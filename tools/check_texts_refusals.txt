@@ -38,6 +38,9 @@ ED_Q_LEAVE	a question with its two buttons
 EW_BACK_FIRST	"First: %s" holds the step to do
 EW_DELETE_2	what the deletion does, over its hold
 EW_NO_BACKUP_2	what a write without a backup does, over its hold
+FMT_HEAD_UNKNOWN	the heading over the hold that formats the card
+FMT_NOTE_UNKNOWN	what a format erases, over its hold
+FMT_PARTIAL	a note under the counts of what is on the card
 HP_LEAVE_RAW	a count in the question to leave
 HP_LOAD_SKIPPED*	a count beside the loaded file
 KP_FILE_UNTYPED*	how the loaded file's values are checked

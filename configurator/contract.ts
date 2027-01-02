@@ -316,7 +316,8 @@ export type Catalogue = {
   checks: Check[];
   stages: Stage[];
   safety: Array<{ text: Text; src: Src }>;
-  notInRelease: Array<{ id: string; text: Text; release: 'main' | 'planned'; src: Src }>;
+  /** What the release can do and this page does not plan. */
+  notOnPage: Array<{ id: string; text: Text; src: Src }>;
   baseFunction: Text;
   pinDefaults: PinDefault[];
   powerSources: PowerSource[];

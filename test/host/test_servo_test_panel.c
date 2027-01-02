@@ -28,6 +28,9 @@
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
 
+/* servo_screen_int.h's, whose layout names are the rig's too. */
+const servo_test_t *svs_test(void);
+
 /* ------------------------------------------------ the automatic test */
 
 /* TEST's ARM + START, the footer's middle slot, runs only from a
@@ -1364,6 +1367,65 @@ TEST_CASE(user_logs_off_sends_no_file_and_the_box_says_so)
     CHECK_EQ(bench.ends, 0u);
 }
 
+/* A failed run's box names the first limit passed under TEST FAIL, with its
+ * reading and the limit, on one line in both languages. */
+TEST_CASE(a_failed_test_names_the_limit_in_the_box)
+{
+    bench_fresh();
+    short_runs();
+    hold_start(2.3f);
+    for (int i = 0; i < 120 && servo_screen_testing(); ++i) {
+        bench_frames(500u);
+    }
+    CHECK(!servo_screen_testing());
+    bench_frames(1000u);
+    /* The finished run with its limits moved under its readings. */
+    servo_test_t *t = (servo_test_t *)svs_test();
+    CHECK_EQ(servo_test_verdict(t), SERVO_TEST_PASS);
+    servo_screen_test_files(12, true);
+    t->cfg.meter.upper_bound = false;
+    for (int l = 0; l < 2; ++l) {
+        const bool de = l == 1;
+        char want[64];
+        float a = 0.0f;
+        uint32_t ms = 0u;
+
+        ui_text_set_language(de ? UI_LANG_DE : UI_LANG_EN);
+        t->stalled = false;
+        t->cfg.idle_max_a = t->cfg.hold_max_a = 0.0f;
+        t->cfg.travel_max_ms = 0u;
+        t->steps[0].timeouts = 3u;
+        CHECK(test_box_reads(1, de ? "BEWEGUNGEN NICHT BEENDET: 3"
+                                   : "MOVES NOT FINISHED: 3", UI_C_TEXT));
+        CHECK(servo_test_max_travel(t, &ms));
+        t->cfg.travel_max_ms = 1u;
+        snprintf(want, sizeof(want), de ? "STELLZEIT %lums \xc3\x9c" "BER 1ms"
+                                        : "TRAVEL %lums OVER 1ms",
+                 (unsigned long)ms);
+        CHECK(test_box_reads(1, want, UI_C_TEXT));
+        CHECK(servo_test_max_idle(t, &a));
+        t->cfg.idle_max_a = 0.001f;
+        snprintf(want, sizeof(want), de ? "RUHESTROM %.3fA \xc3\x9c" "BER 0.001A"
+                                        : "IDLE %.3fA OVER 0.001A", (double)a);
+        CHECK(test_box_reads(1, want, UI_C_TEXT));
+        CHECK(servo_test_max_hold(t, &a));
+        t->cfg.hold_max_a = 0.001f;
+        snprintf(want, sizeof(want), de ? "HALTESTROM %.3fA \xc3\x9c" "BER 0.001A"
+                                        : "HOLD %.3fA OVER 0.001A", (double)a);
+        CHECK(test_box_reads(1, want, UI_C_TEXT));
+        t->stalled = true;
+        t->stall_peak_a = 12.345f;
+        t->cfg.stall_a = 10.0f;
+        snprintf(want, sizeof(want), "%s",
+                 de ? "BLOCKIERT: 12.345A \xc3\x9c" "BER 10.00A"
+                    : "STALL: 12.345A OVER 10.00A");
+        CHECK(test_box_reads(1, want, UI_C_TEXT));
+        /* The files stand on the line under it, not two below. */
+        CHECK(test_box_reads(2, "ATEST012.CSV + .TXT", UI_C_TEXT_DIM));
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* The steps of TEST's summary: each voltage with its unit, a comma
  * between every two parts, BROWN-OUT last; with 1 to 4 steps, the HV
  * ones among them, with and without the brown-out walk. */
@@ -1422,6 +1484,7 @@ TEST_CASE(the_summary_names_every_step_with_its_unit)
 
 int main(void)
 {
+    RUN(a_failed_test_names_the_limit_in_the_box);
     RUN(the_summary_names_every_step_with_its_unit);
     RUN(start_test_is_a_two_second_hold_on_an_armed_bench);
     RUN(a_run_stops_on_a_release_the_tracker_makes_for_a_jump);

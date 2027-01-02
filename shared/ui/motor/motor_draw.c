@@ -14,8 +14,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "bus_sensor_pane.h"
 #include "esc_stick_panel.h"
+#include "mbal_guide.h"
 #include "motor_screen.h"
+#include "node_balance.h"
 #include "ui_band.h"
 #include "ui_hero.h"
 #include "ui_plot.h"
@@ -304,6 +307,32 @@ static void draw_esc_says(gfx_canvas_t *c)
 }
 
 /**
+ * @brief The telemetry sensor of SETUP > SENSORS > BUS SENSOR, right of the
+ *        ESC's rows: its voltage and current, `--` for an unknown one.  A
+ *        second reading, never the pack's.  Nothing while the sensor is OFF.
+ * @param c the canvas
+ */
+static void draw_bus_sensor(gfx_canvas_t *c)
+{
+    const bustel_feed_t *f = bus_sensor_pane_view();
+
+    if (f->state == (uint8_t)BUSTEL_OFF) {
+        return;
+    }
+    char v[16], a[16], line[40];
+    ui_fmt(v, sizeof(v), f->volt_ok ? f->volts : NAN, 2);
+    ui_fmt(a, sizeof(a), f->curr_ok ? f->amps : NAN, 2);
+    ui_rule(c, PLOT_X, ESC_RULE_Y, PLOT_W, ui_theme_color(UI_C_EDGE));
+    for (int i = 0; i < 2; ++i) {
+        snprintf(line, sizeof(line), i == 0 ? "%s %sV" : "%s%sA",
+                 i == 0 ? TR(BTEL_ENTRY) : "", i == 0 ? v : a);
+        gfx_text_in(c, gfx_rect_make(PLOT_X, ESC_ROW_Y(i), PLOT_W, 20),
+                    line, MO_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
+                    GFX_ALIGN_RIGHT);
+    }
+}
+
+/**
  * @brief Draws the readings table: a row per channel with its present value
  *        and its extreme.
  * @param c the canvas
@@ -367,6 +396,7 @@ static void draw_table(gfx_canvas_t *c)
     if (sensed) {
         draw_esc_says(c);
     }
+    draw_bus_sensor(c);
 }
 
 /**
@@ -550,6 +580,62 @@ static uint8_t telemetry_tag(void)
     return (uint8_t)((s.plot.filled > 0) ? TAG_HELD : TAG_IDLE);
 }
 
+/** @brief The mark of the limit on the track: its width, px. */
+#define LIMIT_MARK_W 4
+/** @brief The line under the track: its width, px, short of the card's cut
+ *         corner. */
+#define HINT_W (LEFT_W - 2 * INNER - UI_CHAMFER)
+
+/**
+ * @brief The limit while balancing on the track: a bar in the warning
+ *        colour over the track's height, where the output ends.
+ * @param c the canvas
+ */
+static void draw_limit_mark(gfx_canvas_t *c)
+{
+    if (s.limit == 0u) {
+        return;
+    }
+    int x = TRACK_X + (int)((float)s.limit * (float)TRACK_W / 10000.0f + 0.5f)
+            - LIMIT_MARK_W / 2;
+    x = x < TRACK_X ? TRACK_X : x;
+    x = x > TRACK_X + TRACK_W - LIMIT_MARK_W ? TRACK_X + TRACK_W - LIMIT_MARK_W
+                                             : x;
+    gfx_fill_rect(c, x, TRACK_Y, LIMIT_MARK_W, TRACK_H,
+                  ui_theme_color(UI_C_WARN));
+}
+
+/**
+ * @brief The line under the track: why the throttle takes no press, the
+ *        limit while balancing with the bar and the output, or how the
+ *        throttle is moved.
+ * @param c the canvas
+ */
+static void draw_hint(gfx_canvas_t *c)
+{
+    if (!mo_value_live()) {
+        /* In the words SERVO's dial uses. */
+        gfx_text(c, HINT_X, HINT_Y,
+                 ui_servo_str(SERVO_STR_START_NOT_ARMED), MO_FONT_LABEL,
+                 ui_theme_color(UI_C_WARN), 1);
+        return;
+    }
+    if (s.limit == 0u) {
+        gfx_text(c, HINT_X, HINT_Y + 2, TR(MO_HINT), MO_FONT_FINE,
+                 ui_theme_color(UI_C_TEXT_FAINT), 1);
+        return;
+    }
+    char run[24], limit[8], bar[8], sent[8], line[96];
+    (void)mbg_slot_label(node_balance_session()->method, 0, run, sizeof(run));
+    snprintf(limit, sizeof(limit), "%.1f", (double)s.limit / 100.0);
+    snprintf(bar, sizeof(bar), "%.1f", (double)s.slider.value);
+    snprintf(sent, sizeof(sent), "%.1f", (double)motor_screen_output());
+    snprintf(line, sizeof(line), TR(MO_LIMIT), limit, run,
+             (unsigned)s.limit_rpm, bar, sent);
+    gfx_text(c, HINT_X, HINT_Y + 2, line, MO_FONT_FINE,
+             ui_theme_color(mo_limited() ? UI_C_WARN : UI_C_TEXT_DIM), 1);
+}
+
 /**
  * @brief LIVE's throttle card: the readout on the title line, the step keys
  *        and the track.  A throttle that moved on its own clears the
@@ -581,18 +667,24 @@ static void draw_throttle(gfx_canvas_t *c, bool ctrl_moved)
     } else {
         const gfx_rect_t sl = ui_slider_painted_rect(&s.slider);
         gfx_fill_rect(c, sl.x, sl.y, sl.w, sl.h, ui_theme_color(UI_C_PANEL));
+        if (s.limit != 0u) {
+            /* The line names the bar: it follows a drag. */
+            gfx_fill_rect(c, HINT_X, HINT_Y, HINT_W, 20,
+                          ui_theme_color(UI_C_PANEL));
+        }
     }
 
     /* The throttle in the numerals the readings use: it is a reading too,
      * and the one the operator's hand is on.  The per cent sign in the
-     * label face beside it, as the readings' units are. */
+     * label face beside it, as the readings' units are.  It is what is
+     * sent: under the bar while the limit of a balance holds it. */
     char pct[16];
-    snprintf(pct, sizeof(pct), "%.1f", (double)s.slider.value);
+    snprintf(pct, sizeof(pct), "%.1f", (double)motor_screen_output());
     const int ux = READOUT_X + READOUT_W - 12;
     gfx_text(c, ux, ROW_Y + 24, "%", MO_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     (void)num_text(c, ux - 4, ROW_Y, READOUT_W - 20, pct,
-                   ui_theme_color(UI_C_ACCENT));
+                   ui_theme_color(mo_limited() ? UI_C_WARN : UI_C_ACCENT));
 
     /* Dimmed while the value is not live, as a button that takes no press
      * is: the track and its step keys take none. */
@@ -600,8 +692,12 @@ static void draw_throttle(gfx_canvas_t *c, bool ctrl_moved)
                    s.pressed == 3, mo_value_live(), MO_FONT_LABEL);
     s.slider.dim = !mo_value_live();
     ui_slider_render(&s.slider, c);
+    draw_limit_mark(c);
     ui_button_font(c, s.up_rect, "+1", ui_theme_color(UI_C_PANEL_HI),
                    s.pressed == 4, mo_value_live(), MO_FONT_LABEL);
+    if (ctrl_moved || s.limit != 0u) {
+        draw_hint(c);
+    }
 }
 
 /**
@@ -932,16 +1028,6 @@ static void render_body(gfx_canvas_t *c, unsigned bit, int buf)
         return;
     }
     draw_footer(c);
-    /* How the throttle is moved; disarmed, why it is not, in the words
-     * SERVO's dial uses. */
-    if (on_live && mo_value_live()) {
-        gfx_text(c, HINT_X, HINT_Y + 2, TR(MO_HINT), MO_FONT_FINE,
-                 ui_theme_color(UI_C_TEXT_FAINT), 1);
-    } else if (on_live) {
-        gfx_text(c, HINT_X, HINT_Y,
-                 ui_servo_str(SERVO_STR_START_NOT_ARMED), MO_FONT_LABEL,
-                 ui_theme_color(UI_C_WARN), 1);
-    }
     draw_totals(c);
     ui_button_font(c, s.reset_rect, TR(MO_RESET_PEAKS),
                    ui_theme_color(UI_C_PANEL_SUNK), s.pressed == 2, true,

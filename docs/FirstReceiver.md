@@ -59,8 +59,7 @@ right: the receiver has no voltage yet.
 3. ![RECEIVER with a signal: 1 LIVE, 2 the line of a channel, 3 the bar](img/first-receiver-live.png)
 
    **Wait:** the top right soon reads LIVE in green. The signal of the transmitter
-   arrives. The button at the bottom then reads PROG 5V OFF, in the picture it still
-   reads ON.
+   arrives. The button at the bottom then reads PROG 5V OFF.
 4. **Move a stick:** move one stick only, slowly back and forth. On one channel, for
    example CH02, the line and the small bar move along. CH02 means channel 2. This
    way you find every stick and every switch.

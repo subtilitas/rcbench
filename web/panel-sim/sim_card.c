@@ -7,7 +7,8 @@
  *
  * FILES reaches the card through the host card task (files_host_io.c over
  * fm_fake.c), LOGS through its hooks (log_viewer_io_t), SETUP > SD CARD's
- * settings backup through its folder in memory (sbk_card_rig.h).  The
+ * settings backup through its folder in memory (sbk_card_rig.h) and its
+ * FORMAT CARD through FILES' card (fmt_host_io.h).  The
  * other files hold the fake card's byte pattern.
  *
  * SPDX-License-Identifier: MIT
@@ -21,6 +22,7 @@
 #include "card_tree.h"
 #include "files_host_io.h"
 #include "files_screen.h"
+#include "fmt_host_io.h"
 #include "log_csv.h"
 #include "log_select.h"
 #include "log_viewer_screen.h"
@@ -39,6 +41,8 @@
 
 /** @brief The card task and its card in memory. */
 static fh_t s_fh;
+/** @brief FORMAT CARD's card task; its card is s_fh's. */
+static fmth_t s_fmt;
 /** @brief The run, as the logger writes it. */
 static char s_csv[32768];
 /** @brief Its reader's state while LOGS has it open. */
@@ -89,7 +93,8 @@ static int card_list(log_viewer_file_t *out, int max_entries,
     log_select_page_t sel;
     log_select_page_begin(&sel, out, max_entries, page);
     int n = 0;
-    if (strcmp(s_dir, CARD_AUTO_LOGS) == 0) {
+    if (strcmp(s_dir, CARD_AUTO_LOGS) == 0
+        && fk_get(&s_fh.card, SIM_RUN_PATH) != NULL) {
         log_viewer_file_t f;
         memset(&f, 0, sizeof(f));
         snprintf(f.name, sizeof(f.name), "%s", SIM_RUN_NAME);
@@ -127,11 +132,11 @@ static void card_folder(const char *dir, void *ctx)
     snprintf(s_dir, sizeof(s_dir), "%s", dir);
 }
 
-/** @brief log_viewer_io_t.mounts: one card, mounted once. */
+/** @brief log_viewer_io_t.mounts: one card, mounted again by a format. */
 static unsigned card_mounts(void *ctx)
 {
     (void)ctx;
-    return 1u;
+    return s_fh.card.mount;
 }
 
 /** @brief LOGS' hooks: read only, nothing is deleted. */
@@ -163,6 +168,10 @@ void sim_card_init(void)
     s_fh.link_up = true;
     const files_io_t io = fh_files_io(&s_fh);
     files_screen_set_io(&io);
+    /* FORMAT CARD's requests run between frames (sim_card_frame()). */
+    const fmt_io_t fmt = fmth_init(&s_fmt, "RCBENCH", c);
+    s_fmt.defer = true;
+    fmt_screen_set_io(&fmt);
     log_viewer_set_io(&k_logs_io);
 }
 
@@ -173,9 +182,35 @@ void sim_card_backup_init(bool mounted)
     sbk_init();
 }
 
+/** @brief Sectors the example's format writes a frame, of SIM_FMT_TOTAL. */
+#define SIM_FMT_STEP 32u
+/** @brief Sectors it writes in all: a 64GB card's 2.2MB. */
+#define SIM_FMT_TOTAL 4218u
+
+/**
+ * @brief FORMAT CARD's request: a count at once, a format after its bar, in
+ *        about 2s.
+ * @param armed the bench is ARMED
+ */
+static void fmt_frame(bool armed)
+{
+    s_fmt.now.busy.armed = armed;
+    if (s_fmt.held == NULL) {
+        s_fmt.done = 0u;
+        s_fmt.total = 0u;
+    } else if (s_fmt.held->ask == CARD_FMT_COUNT
+               || s_fmt.done >= SIM_FMT_TOTAL) {
+        (void)fmth_run(&s_fmt);
+    } else {
+        s_fmt.total = SIM_FMT_TOTAL;
+        s_fmt.done += SIM_FMT_STEP;
+    }
+}
+
 void sim_card_frame(bool armed)
 {
     s_fh.armed = armed;
+    fmt_frame(armed);
     /* The settings backup's driver and its request, as panel_sbk.c runs
      * them on the logger task.  No clock is set: a write waits for one. */
     const sbk_feed_t f = { .mounted = g_fake.mounted, .armed = armed,

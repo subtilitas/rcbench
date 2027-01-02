@@ -209,6 +209,7 @@ static void everything_on(void)
 {
     static const setting_id_t k_on[] = {
         SET_INA228_EN, SET_ENC_EN, SET_TONE_EN, SET_SCANNER_ENABLE,
+        SET_BTEL_EN,
         SET_INA_FIT_0, SET_INA_FIT_1, SET_INA_FIT_2, SET_INA_FIT_3,
         SET_IMU_EN, SET_DIAL_EN, SET_PNODE_EN, SET_BNODE_EN, SET_ANODE_EN,
         SET_SNODE_EN,

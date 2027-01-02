@@ -15,6 +15,76 @@ history is in git.
   `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
 - Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
   that the angle drifts by up to 0.5° until then.
+- Panel: a limit while balancing. Once BASELINE (BARE with 3 RUNS) is taken on MOTOR & ESC > BALANCE, the runs after it get no
+  more throttle than it had, wherever the bar stands. An orange mark on the bar shows the limit, the large figure is the throttle
+  sent, and the line under the bar names limit, slider and output. The step line says `THROTTLE TO LIMIT`, and a trial refused
+  for its rpm says whether the throttle, the pack or the limit is the cause. CLEAR while ARMED leaves the limit until the bench is
+  SAFE, so the motor does not jump. `Limit in BALANCE` in OPTIONS switches it, ON by default. STOP, DISARM and every error act as
+  before. A BASELINE run fails once its throttle moves by more than 1 point.
+- Panel: `BALANCE.CSV` has four more columns at its end, `run0_throttle` to `run3_throttle`, the throttle sent in each run in %.
+  The log's `throttle` column and the Dial show the throttle sent too.
+- Panel, the page in the browser: the files on the card open with the Auto log folder on the left and the User log folder on the
+  right, and the newest log of each is selected, on whichever page of 48 entries it stands. DOWNLOAD fetches it with one tap.
+  With one folder for both settings the left column opens on the card's root. A tab keeps the
+  folders opened in it. The file API (application programming interface) names both folders in `/api/status` (`auto_logs`) and
+  takes `go=newest` in `/api/list`. [Problem 102](docs/Problems.md#the-browser-page-does-not-show-the-run-you-look-for) says
+  where the runs of a servo with a label are. The page [Look at saved measurements](docs/FirstLogs.md) has a picture of it.
+- Panel: with SETUP > PANEL > Hardware stop ON, a supply that stays off and a servo programmer that is refused for the missing
+  heartbeat name HWSTOP, as the band does. With OFF they name FAULT 10. On a port of the servo node the line stays the node's.
+  No stop changes.
+- Panel: RECEIVER shows `PROG PORTS 5V: ON` and `UNKNOWN` whole, without the pin. The line with the pin ended under the button
+  PROG 5V OFF.
+- Panel: TEST's result box names why a run failed: the first limit passed, with the reading and the limit, such as
+  `HOLD 0.122A OVER 0.100A`, or the count of moves that did not finish. The report lists every limit.
+- Panel, in German: LIMIT RUN says `MANUELL PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT`.
+- Panel: SETUP > SD CARD > Format card erases the SD card and formats it: FAT16 up to 2GB, FAT32 from 4GB to 32GB, exFAT from
+  64GB to 2TB. It takes a card the panel does not read, too. The screen counts what is on the card and leads to the download of
+  the whole card first. The format is a 2s hold. ARMED, a supply on, a run being logged, an open programmer, an update, a job on
+  the card and an open file keep it shut, and it erases only the card that was shown. A power cut in the middle leaves a card
+  that reads as not formatted. The card's name, the panel's settings and the count of the servo labels stay.
+- Panel: the messages for a card without FAT32 or exFAT name `SETUP > SD CARD > Format card` instead of a computer.
+- Panel: RUDDER AUTO tells after a run how much of the servo's travel the control surface uses. The card TRAVEL USED reads GOOD
+  from 80% to 100% and else gives two ways to get there: a factor for the servo arm and one for the rudder horn, each with the
+  share used after it. FULL TRAVEL on the card is the KST end value of the whole travel, 150 from the start (setting `rud_full`).
+  The report holds the figures under LINKAGE, the CSV's `info` cell the key `linkage`. No drive, hold or STOP changes.
+  In PLANE the card after RUDDER AUTO and the page of a pair in SUMMARY show the same share and the two factors, and so does the
+  batch's page in the browser. `batch_NNN.csv` is format 5 with the columns `used_1000us_pct`, `used_2000us_pct`, `arm_x` and
+  `horn_x`; formats 1 to 4 are read as before, and a panel before this release refuses format 5 as newer.
+  On RUDDER the key TRAVEL USED gives the share for a servo that is not programmed, from ZERO and the MAX of both ends.
+  [Does my linkage fit?](docs/FirstLinkage.md) is the page for beginners.
+- `protocols/pulse_in`: a module that reads an rpm sensor on one pin of the RP2350, the base of an rpm sensor input. It stamps
+  rising edges to 26.7ns with 10 PIO (programmable input/output) instruction words, 1 state machine and 1 DMA (direct memory
+  access) channel, and gives the rpm over whole turns of the motor: a window of 20ms to 250ms, 4Hz to 20kHz, 1 to 84 pulses a
+  turn. No firmware uses it yet. `tools/pio_budget.py` holds it on every board, with 20 words reserved for a bus telemetry
+  line: beside the PD mini and 4 bidirectional DShot outputs one of the two fits, not both.
+- Documentation and panel help: [Balancing](docs/Balance.md#measuring-with-the-balance-node) says that the bench's rpm comes from the ESC's
+  bidirectional DShot telemetry. It is not taken from the phase tap.
+- Telemetry sensors, the base: `protocols/sport` builds the poll of a FrSky S.Port sensor and reads current and pack voltage
+  from its answer. `protocols/btline` sends and receives on one wire of the RP2350 with 12 PIO (programmable input/output)
+  instruction words, 1 state machine and 2 DMA (direct memory access) channels. `tools/bus_capture.py` turns a logic
+  analyser's recording of such a wire into a test file. `tools/pio_budget.py` reserves 20 words for the line.
+- IOmcu, boards 1 and 2, link protocol 4.62: `BUSTEL_CTL` (0x4C) and `BUSTEL_DATA` (0x4D) poll a model's telemetry sensor on
+  a programming port every 12ms and hold its current and voltage with their ages
+  ([Telemetry sensor on a programming port](docs/LinkTelemetry.md)). Bus 0 is FrSky S.Port. A value older than 300ms is
+  unknown, never 0. STOP, a lost heartbeat and a silent link end the polling in the same pass. ARM stays possible, no value
+  feeds a limit, and the other programmers and RECEIVER keep the port to themselves as before.
+- SETUP > SENSORS > BUS SENSOR reads the current and voltage of such a sensor: port, the port's 5V by a 2s hold, a search of
+  the 28 IDs, the reading with its age and how often a new one comes. MOTOR & ESC's TABLE shows it as a second reading, and
+  SERVO and MOTOR files carry it in four columns. The list on the left of SENSORS scrolls
+  ([First time](docs/FirstBusSensor.md)).
+- Configurator: every function shows its purpose and what you need for it without a tap, in English and German. The functions
+  stand under "To get started", "Extras with an add-on part" and "Always included", the simple ones first. Each part has one
+  name in everyday words with what it is in brackets. The German page says Steckernetzteil and RCbench throughout. The supply
+  text states about 19.3V as the highest voltage with a 20V charger, 0.7V below its input, not 20V. The PDF states the purpose
+  under each function of the setup. Links and ticks stay as they are.
+- Configurator: the help of a tick shows whole with the name of its row when both are higher than the window. It then covers the
+  lower lines of its row.
+- Configurator: the box "Not in a release" is gone. A new box lists what RCbench can do and the page does not plan: the rotary
+  knob and the receiver, whose page reads S.BUS, SUMD, CRSF, EX Bus and PPM. The technical data of the functions loads after
+  the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
+- Configurator: it describes release 0.24.2-rc4. Its German texts use the words of the German panel: SERVO EIN and MOTOR EIN
+  for the 2s hold, SERVO AUS and MOTOR AUS for the press. The English texts keep ARM, DISARM, SAFE and ARMED.
+
 ## 0.24.2-rc4 - 2027-01-02
 
 0.24.2-rc4 is a release candidate of 0.24.2, a testing release: GitHub

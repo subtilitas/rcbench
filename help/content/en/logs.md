@@ -28,7 +28,7 @@ RESCAN reads the card again. Tabs remain usable without a card; each tab press a
 
 ![LOGS with a card that holds no FAT volume](view:logs-nofat)
 
-A card containing NTFS (New Technology File System), a GPT (GUID partition table) or no filesystem shows `Card is not FAT32 or exFAT. Format it on a computer.` Other mount failures show `Cannot read the card. Check it on a computer, then tap RESCAN.` See [Card formats](#card-formats) for supported formats and formatting instructions. Formatting erases the card. After reinserting it, tap RESCAN to mount it.
+A card containing NTFS (New Technology File System), a GPT (GUID partition table) or no filesystem shows `Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.` Other mount failures show `Cannot read the card. Check it on a computer, then tap RESCAN.` See [Card formats](#card-formats) for supported formats and formatting instructions. Formatting erases the card. After reinserting it, tap RESCAN to mount it.
 
 ## The file list
 
@@ -353,8 +353,8 @@ DELETE asks for confirmation and shows the filename and size. To remove the file
 
 The panel reads cards formatted FAT12, FAT16, FAT32 or exFAT (extended File Allocation Table): the whole card, or the first of the 4 partitions of an MBR (master boot record) that holds one of them. SDHC cards (4GB to 32GB) come as FAT32, SDXC cards (64GB to 2TB) as exFAT; both mount as they come.
 
-- Not supported: GPT (GUID Partition Table; GUID: globally unique identifier) partitioning, volumes over 2TiB, NTFS, ext4, HFS+ and APFS. Such a card does not mount. The panel never formats a card.
-- To format a card, use the SD Association's SD Memory Card Formatter, or on a computer FAT32 or exFAT on an MBR (on macOS: Scheme `Master Boot Record`).
+- Not supported: GPT (GUID Partition Table; GUID: globally unique identifier) partitioning, volumes over 2TiB, NTFS, ext4, HFS+ and APFS. Such a card does not mount. [SETUP > SD CARD > Format card](setup-backup.md#format-card) gives it a format the panel reads.
+- To format a card on a computer, use the SD Association's SD Memory Card Formatter, or choose FAT32 or exFAT on an MBR (on macOS: Scheme `Master Boot Record`).
 - A file of 4GiB and more on an exFAT card is listed with its size, for example `8.00GB`. OPEN reads files up to 2GiB less 1 byte; a larger one stays on the list and OPEN says `BENCH001.CSV is 2GB or more: open it on a computer.` The panel writes kB, MB and GB for multiples of 1,024: `2GB` is 2GiB. [Wi-Fi](wifi.md) downloads it.
 
 ## Related pages

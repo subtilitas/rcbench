@@ -570,8 +570,10 @@ Dial](#wireless-the-imu-and-the-dial)), in a split view of the same kind.
 ![SENSORS, two parts fitted](img/setup-sensors.png)
 
 The left list has room from body y 8 to 440, 4px above the strip, for 9
-entries of 220 x 48px at a 48px pitch. SENSORS fills all 9, top to bottom
-SENSOR BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP and SCANNER. An entry takes touches over its 48px and
+entries of 220 x 48px at a 48px pitch. SENSORS has 10, top to bottom
+SENSOR BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP, SCANNER and
+BUS SENSOR. A drag on the list scrolls it, and a bar right of it shows the
+position. An entry takes touches over its 48px and
 draws its card 1px in from its top and bottom, 2px between two cards. An
 entry shows its name in the 12 x 24px face and its state under it in the
 8 x 16px face. The selected entry has the lit fill and the accent
@@ -588,12 +590,14 @@ of the 10 x 20px face.
 | AS5600 | `ON`, `NOT ACCEPTED BY THE IOMCU` | 2 |
 | PHASE TAP | `ON`, `NOT ACCEPTED BY THE IOMCU` | 7 |
 | SCANNER | a state of the table in [SENSORS: the QR scanner](#sensors-the-qr-scanner) | 12; 2 while off |
+| BUS SENSOR | the reading, or a state of the table in [SENSORS: the bus sensor](#sensors-the-bus-sensor) | 10; 11 on a board that switches the 5V of its programming ports |
 
 - An entry with an enable row shows that row alone and reads `OFF` while it is
   off. ON adds the entry's other rows under it.
 - A press arms an entry and its release selects it, within 8px of the press,
-  on the entry. A contact that slides further selects nothing and scrolls
-  nothing. Nothing presses under the keypad.
+  on the entry. A contact that slides further selects nothing. Up or down it
+  scrolls the left list, where that has more entries than room, and never the
+  rows. Nothing presses under the keypad.
 - Each entry retains its scroll position across visits to other entries,
   tiles and categories. On reopening, the position is limited to the range
   of its displayed rows.
@@ -1113,6 +1117,53 @@ BACK returns to SENSORS on SCANNER.
 
 An id is typed without a scanner with TYPE ID in the SERVO ID row on SERVO;
 Active servo's list offers NONE alone.
+
+### SENSORS: the bus sensor
+
+![BUS SENSOR with a reading of 23.28V and 36.00A](img/setup-bus-sensor.png)
+
+BUS SENSOR reads the current and voltage sensor of a model over its FrSky
+S.Port wire on a programming port. First time:
+[Measure with a sensor from a model](FirstBusSensor.md). The values are for the
+eye and the log. None of them feeds a limit, an ARM or an error. They show here,
+on MOTOR & ESC's [TABLE](Screens-bench.md#table-and-what-the-esc-says) and in
+the [run file](Screens-bench.md#bus-sensor-columns-in-a-run-file).
+
+| Row | Kind | Content |
+| --- | --- | --- |
+| Bus sensor | setting, ON or OFF, default OFF | OFF: the port is given back, nothing is sent |
+| Port | choice list of 4 | the programming port. Another port clears the sensor chosen |
+| Port 5V | 2s hold for on, press for off | the 5V of all programming ports, for a sensor without a supply of its own. Only on a board that switches it. Leaving SETUP does not switch it off while Bus sensor is ON; the band shows it on every screen. Bus sensor OFF switches it off if this row switched it on |
+| Search | key | asks all 28 IDs once, 336ms. Without a sensor chosen it runs by itself; the only sensor found is taken |
+| Sensor | choice list of those found, 8 at most | the number of the sensor, 1 to 28 |
+| Reading | text | voltage and current; `--` for a value that is unknown |
+| Power | text | their product |
+| New value every | text | mean and longest time between two readings of the last 5s |
+| Speed | text | `FAST ENOUGH`: no interval over 70ms in 50 or more. `MEASURE ONLY`: one was longer. `COUNTING`: fewer than 50 yet |
+| Age | text | of the older of the two values. Over 300ms the value is unknown |
+| Bus | text | `S.PORT` |
+
+| State | Ink | Meaning |
+| --- | --- | --- |
+| a reading | green | at least one value is 300ms old or younger |
+| `ASKING`, `SEARCHING` | dim | the sensor or every ID is asked |
+| `CHOOSE THE PORT` | amber | no port is chosen |
+| `2 FOUND: CHOOSE ONE` | amber | tap Sensor |
+| `NO SENSOR FOUND` | amber | no ID answered: check the plug, the supply and the bus the sensor is set to |
+| `NO ANSWER` | amber | the sensor chosen gave no value for 300ms |
+| `STOPPED` | amber | a stop is in force; the sensor is asked again when it is lifted |
+| `NO ROOM BESIDE OUTPUTS` | amber | the outputs use the IOmcu's PIO (programmable input/output) room; tried again every 1s. No output is taken away |
+| `PORTS IN USE` | amber | a programmer, RECEIVER or an update holds a port |
+| `IOMCU TOO OLD: UPDATE` | amber | link protocol under 4.62 |
+
+![BUS SENSOR, the rows scrolled to the end](img/setup-bus-sensor-more.png)
+
+![BUS SENSOR, two sensors found and none chosen](img/setup-bus-sensor-choose.png)
+
+![BUS SENSOR without an answer, Port 5V off](img/setup-bus-sensor-5v.png)
+
+The pages and the timing on the wire: [Telemetry sensor on a programming
+port](LinkTelemetry.md).
 
 ### The Bluetooth IMU
 
@@ -1813,7 +1864,7 @@ end
   and a UTF-8 byte order mark are taken.
 - The last line that is not blank and not a comment is `end`. A file cut
   short has none and is refused whole.
-- A file is 32,768 bytes at most; one the panel writes is about 15,000.
+- A file is 32,768 bytes at most; one the panel writes is about 16,000.
 
 | File code | Refused whole |
 | --- | --- |
@@ -1844,6 +1895,105 @@ end
 | 6 | the file is gone |
 | 7 | the file is over 32,768 bytes |
 | 8 | a request the folder does not take |
+
+### SD CARD: FORMAT CARD
+
+Format card, the last row of SETUP > SD CARD, erases the card and gives it a
+new file system. It is for a card the panel does not read and for a card to
+be emptied.
+
+![FORMAT CARD: what is on the card, and the hold](img/setup-format.png)
+
+On opening, the panel looks at the slot and counts what is on the card:
+
+| Line | Counts |
+| --- | --- |
+| Labelled servos | folders in `Servos` with a servo id |
+| Saved planes | folders in `Planes` |
+| Logs | `.CSV` files outside `Planes` |
+| Backups of servos and ESCs | files in the folders of the servo and ESC programmers |
+| Printer files | files in `BENCH/PRINTER/CONF` |
+| All files | every file, and their size |
+
+A folder that does not read adds a line: there is more on the card than the
+numbers say. A card the panel does not mount has no counts:
+
+![FORMAT CARD on a card the panel does not read](img/setup-format-unknown.png)
+
+- WI-FI: DOWNLOAD FIRST opens WI-FI, whose page downloads the whole card as
+  one ZIP file. The time named is counted at 700kB/s. WI-FI's home tag
+  returns here, and the card is counted again.
+- HOLD 2s TO FORMAT starts the format. A release before 2s shows
+  `Hold 2s to erase and format the card.` and writes nothing.
+- BACK or the home tag returns to SD CARD.
+
+**What keeps the hold shut.** The reason stands over the buttons. One that
+comes up during the hold ends the hold:
+
+![FORMAT CARD while a browser downloads a file](img/setup-format-held.png)
+
+- ARMED, or an ARM that waits or is queued; a servo node that is on or does
+  not answer;
+- a supply that is on or switching;
+- a run whose log is open;
+- an open servo or ESC programmer;
+- an update of any device;
+- a job that writes to the card: FILES, a screenshot, a settings backup, a
+  plane, a label;
+- any open file of the card, as a download in the browser.
+
+After the hold the panel checks all of it again. It also checks that the card
+is the one that was shown, by its serial number and its size. Nothing is
+written before every check has passed.
+
+**While it formats**, a bar counts the sectors written:
+
+![FORMAT CARD running](img/setup-format-running.png)
+
+Nothing leaves the screen then, and no file of the card opens. STOP and the
+control of the outputs go on. A format cannot be cancelled. The first write
+clears the card's first sector, so a card taken out or a power cut in the
+middle leaves a card that reads as not formatted, never as half a file
+system. Insert it and format it again. The time it takes is not measured.
+
+| Card | New format | Written |
+| --- | --- | --- |
+| 32MB to 2GB | FAT16 | under 0.3MB |
+| 4GB to 32GB | FAT32 | 7.8MB on a 32GB card |
+| 64GB to 2TB | exFAT | 2.2MB on a 64GB card, 8.2MB on a 256GB card |
+
+The card has an MBR partition table with one partition, which starts at 4MiB
+on a card of 4GB or more and at 64KiB on a smaller one. The panel does not
+overwrite the rest of the card: a recovery program may still find old files
+until new ones take their place.
+
+**After it**, the card is mounted and holds the two log folders and the
+panel's settings (`BENCH/SETUP/AUTO1.TXT`), and has the name it had:
+
+![FORMAT CARD done](img/setup-format-done.png)
+
+The servo labels go on counting: the panel makes the folder of the highest
+servo id again, empty. On a card the panel does not read it knows that id only
+if it read the card before and was not switched off since. The printer files
+come back through SETUP > UPDATES.
+
+A format that did not end well names the reason and a code. RESCAN counts the
+card again:
+
+![FORMAT CARD after a write failed](img/setup-format-failed.png)
+
+| Code | What happened | Card |
+| --- | --- | --- |
+| 1 | a file of the card was open | unchanged |
+| 2 | the bench was in use | unchanged |
+| 3 | no card answers | unchanged |
+| 4 | another card than the one shown | unchanged |
+| 5 | smaller than 32MB or larger than 2TB | unchanged |
+| 6 | no memory | unchanged |
+| 7 | the card takes no writes | unchanged |
+| 8 | a write failed, or the card was taken out | erased, not formatted |
+| 9 | the new file system does not mount | erased |
+| 10 | the new file system takes no folder | formatted |
 
 ### Keeping the values
 
@@ -2355,9 +2505,13 @@ erases is not measured.
 using [the file API](#the-file-api). It changes the card only
 as [Browser writes](#browser-writes) allows. Each pane shows one folder with up to 48 entries per page, sorted with
 folders first and then by name, ignoring case. The
-left pane opens on the card's root, the right one on the User log folder
-(`USER/LOGS` by default). The browser tab retains both locations while the same card remains in the
-slot. Inserting another card returns the panes to these starting folders.
+left pane opens on the Auto log folder (`BENCH/LOGS` by default), the right one on the User log folder
+(`USER/LOGS` by default). In each the newest log is selected, on whichever page it stands, and the
+left pane is the active one, so DOWNLOAD fetches the newest log of ARMED and supply runs. The newest is the run log or report
+with the highest number, as in LOGS. With both settings on one folder the left pane opens on the
+card's root. A folder that is not on the card yet reads `This folder is not on the card: tap RESCAN.` until RESCAN finds it. The browser tab retains both locations while the same card remains in the
+slot; a pane in which no row, page or folder was tapped selects its newest log again when the page is loaded
+again. Inserting another card returns the panes to these starting folders.
 
 - A pane's top row is its folder's path on a button that goes up one
   folder; the root shows the card's volume label, or `SD CARD`. PREV and
@@ -2369,13 +2523,14 @@ slot. Inserting another card returns the panes to these starting folders.
   `FIXED`).
 - A click or a tap selects a row and makes its pane the active one, drawn
   with the accent border. A second tap, a double click or Enter is OPEN.
+  The first tap on the row the page selected by itself selects it too.
 - RESCAN, INFO, DOWNLOAD and OPEN, at the window's foot, act on the
   active pane's selected entry. A button that would be refused is drawn dimmed, and a tap on it
   says why under the buttons.
 
 | Button | What it does |
 |---|---|
-| RESCAN | asks the panel's state again, then reads each pane again at the page it shows, each selection kept on its entry; FILES' [RESCAN](Screens-bench.md#rescan) reads its pages the same way and also selects the newest run. A card swapped since starts both panes again in the root and the User log folder |
+| RESCAN | asks the panel's state again, then reads each pane again at the page it shows, each selection kept on its entry; FILES' [RESCAN](Screens-bench.md#rescan) reads its pages the same way and also selects the newest run. A card swapped since starts both panes again in the two log folders |
 | INFO | the entry's name, folder, kind, size or entries, time and rule, as FILES' INFO box; the time is the stamp the card holds in the zone of SETUP > PANEL's Time zone, `not known` for a stamp in 1980 |
 | DOWNLOAD | the selected file through `/card/<path>`; dimmed on a folder |
 | OPEN | enters a folder, or shows a file in the viewer over the page. Dimmed on a file over 1,048,576 bytes, on a file the logger writes and on the servo programmers' records, which DOWNLOAD still sends |
@@ -2564,8 +2719,8 @@ is missing, the response is 403 and `CODE`.
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/status` | JSON (JavaScript Object Notation): the panel's name, version and language, `"writes"` `open` or `closed` with the first reason a write is refused at the time of the request and its text (`WRITES_OFF`; `ARMED` or `LOGGING` while the write gate is shut; `WRITES_HOLD`; empty while open) and `"mode"`, the setting (`OPEN`, `CODE`, `HOLD`, `OFF`; with `CODE` each write's code decides), the card's mount number, name, size and free bytes, the limits: 48 entries a page, 1,048,576 bytes and 65,536 line ends a file, and the User log folder SETUP > SD CARD names (`USER/LOGS` by default) |
-| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: up to 48 entries of folder `P`, folders first, then names with case folded, as FILES lists them. Each entry has its name, whether it is a folder, its bytes, its kind (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), its place (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` for `Servos` and a servo's id folder) and whether the logger writes it. Then the mount number, the entries ahead of the page, the folder's total, the entries not listed, and whether a page stands before and after. `G` is `first` (the default), `last`, `next`, `prev` or `same`; the last three name the page by the entry `N` at its edge, `D` 1 for a folder. |
+| `GET /api/status` | JSON (JavaScript Object Notation): the panel's name, version and language, `"writes"` `open` or `closed` with the first reason a write is refused at the time of the request and its text (`WRITES_OFF`; `ARMED` or `LOGGING` while the write gate is shut; `WRITES_HOLD`; empty while open) and `"mode"`, the setting (`OPEN`, `CODE`, `HOLD`, `OFF`; with `CODE` each write's code decides), the card's mount number, name, size and free bytes, the limits: 48 entries a page, 1,048,576 bytes and 65,536 line ends a file, and the log folders SETUP > SD CARD names: `"user_logs"` (`USER/LOGS` by default) and `"auto_logs"` (`BENCH/LOGS` by default) |
+| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: up to 48 entries of folder `P`, folders first, then names with case folded, as FILES lists them. Each entry has its name, whether it is a folder, its bytes, its kind (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), its place (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` for `Servos` and a servo's id folder) and whether the logger writes it. Then the mount number, the entries ahead of the page, the folder's total, the entries not listed, and whether a page stands before and after. `G` is `first` (the default), `last`, `newest`, `next`, `prev` or `same`; the last three name the page by the entry `N` at its edge, `D` 1 for a folder. `newest` reads the page that holds the run log or report with the highest number and names it in `"newest"`; without one it is the first page and `""`. |
 | `GET /api/info?path=P&dir=D&mount=M&etag=1` | JSON: the size and the time FAT stamped of `P`, -1 for none, and that time as INFO shows it, `2027-01-01 00:00` in the zone of SETUP > PANEL's Time zone, empty for a stamp in 1980 or none; for a folder (`D` 1) its entries, their bytes and the entries not listed. With `etag=1` a file also has `"etag"`, the CRC-32 `/api/file` gives as its ETag, of any bytes: the panel reads the card for it and the file does not cross the network. `""` for a file over 1,048,576 bytes, which is not read |
 | `GET /api/file?path=P&mount=M` | the bytes of text file `P` as the card holds them, BOM (byte order mark) included, with `ETag` (their CRC-32, cyclic redundancy check), `X-Rcbench-Eol` (`lf`, `crlf`, `cr` or `mixed`), `X-Rcbench-Lines` (the lines as FILES' viewer counts them: a line end at the file's end starts no line, so `a\nb\n` and `a\nb` have 2 and an empty file 0) and `X-Rcbench-Bom` (1 or 0) |
 

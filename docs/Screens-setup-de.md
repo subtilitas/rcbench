@@ -612,9 +612,10 @@ geteilten Ansicht derselben Art.
 ![SENSORS, zwei Bausteine bestückt](img/de/setup-sensors.png)
 
 Die linke Liste hat von Body-y 8 bis 440, 4px über dem Streifen, Platz für 9
-Einträge von 220 x 48px im Abstand von 48px. SENSORS belegt alle 9, von oben
-nach unten SENSORBUS, INA228, INA3221 0x40 bis 0x43, AS5600, PHASENABGRIFF
-und SCANNER. Ein Eintrag nimmt
+Einträge von 220 x 48px im Abstand von 48px. SENSORS hat 10, von oben
+nach unten SENSORBUS, INA228, INA3221 0x40 bis 0x43, AS5600, PHASENABGRIFF,
+SCANNER und BUS-SENSOR. Ziehen auf der Liste verschiebt sie, und ein Balken
+rechts daneben zeigt die Lage. Ein Eintrag nimmt
 Berührungen über seine 48px an und zeichnet seine Karte 1px innerhalb seiner
 Ober- und Unterkante, 2px zwischen zwei Karten. Jeder Eintrag zeigt seinen Namen in der Schrift 12 x 24px und darunter
 seinen Zustand in 8 x 16px. Der gewählte Eintrag hat die helle Füllung und
@@ -631,12 +632,14 @@ Schrift 10 x 20px.
 | AS5600 | `EIN`, `VOM IOMCU ABGELEHNT` | 2 |
 | PHASENABGRIFF | `EIN`, `VOM IOMCU ABGELEHNT` | 7 |
 | SCANNER | ein Zustand der Tabelle unter [SENSORS: der QR-Scanner](#sensors-der-qr-scanner) | 12; 2 im ausgeschalteten Zustand |
+| BUS-SENSOR | der Messwert, oder ein Zustand der Tabelle unter [SENSORS: der Bus-Sensor](#sensors-der-bus-sensor) | 10; 11 auf einem Board, das die 5V seiner Programmierports schaltet |
 
 - Bei einem ausgeschalteten Eintrag mit Einschaltzeile erscheint nur diese
   Zeile; sein Zustand lautet `AUS`. EIN blendet die übrigen Zeilen ein.
 - Ein Eintrag wird beim Loslassen gewählt, wenn der Finger auf ihm bleibt
   und höchstens 8px vom Aufsetzpunkt entfernt ist. Eine weitere Bewegung
-  wählt und verschiebt nichts. Ein geöffnetes Tastenfeld sperrt die
+  wählt nichts. Nach oben oder unten verschiebt sie die linke Liste, wenn diese
+  mehr Einträge als Platz hat, und nie die Zeilen. Ein geöffnetes Tastenfeld sperrt die
   Bedienelemente darunter.
 - Jeder Eintrag behält seine Scrollposition beim Wechsel zu anderen
   Einträgen, Kacheln oder Kategorien. Beim erneuten Öffnen wird sie auf den
@@ -1185,6 +1188,55 @@ zurück.
 
 Eine ID ohne Scanner gibst du mit ID TIPPEN in der Zeile SERVO-ID auf SERVO ein;
 die Liste von Aktives Servo bietet nur KEINES.
+
+### SENSORS: der Bus-Sensor
+
+![BUS-SENSOR mit einem Messwert von 23,28V und 36,00A](img/de/setup-bus-sensor.png)
+
+BUS-SENSOR liest den Strom- und Spannungssensor eines Modells über seine
+FrSky-S.Port-Leitung an einem Programmierport. Zum ersten Mal hier:
+[Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md). Die Werte sind
+zum Ansehen und für den Log. Keiner davon geht in einen Grenzwert, das
+Einschalten oder einen Fehler ein. Sie stehen hier, in
+[TABELLE](Screens-bench-de.md#tabelle-und-was-der-esc-meldet) auf MOTOR & ESC
+und in der
+[Laufdatei](Screens-bench-de.md#spalten-des-bus-sensors-in-einer-laufdatei).
+
+| Zeile | Art | Inhalt |
+| --- | --- | --- |
+| Bus-Sensor | Einstellung, EIN oder AUS, Vorgabe AUS | AUS: der Port ist wieder frei, gesendet wird nichts |
+| Port | Auswahlliste mit 4 Einträgen | der Programmierport. Ein anderer Port löscht den gewählten Sensor |
+| Port-5V | 2s halten für ein, drücken für aus | die 5V aller Programmierports, für einen Sensor ohne eigene Versorgung. Nur auf einem Board, das sie schaltet. Das Verlassen von SETUP schaltet sie nicht aus, solange Bus-Sensor auf EIN steht; die Kopfzeile zeigt sie auf jeder Seite. Bus-Sensor auf AUS schaltet sie aus, wenn diese Zeile sie eingeschaltet hat |
+| Suchen | Taste | fragt alle 28 IDs einmal ab, 336ms. Ohne gewählten Sensor läuft die Suche von selbst; der einzige gefundene Sensor wird übernommen |
+| Sensor | Auswahlliste der gefundenen, höchstens 8 | die Nummer des Sensors, 1 bis 28 |
+| Messwert | Text | Spannung und Strom; `--` für einen unbekannten Wert |
+| Leistung | Text | ihr Produkt |
+| Neuer Wert alle | Text | mittlerer und längster Abstand zweier Messwerte der letzten 5s |
+| Tempo | Text | `SCHNELL GENUG`: kein Abstand über 70ms bei 50 oder mehr. `NUR ANZEIGE`: einer war länger. `ZÄHLT`: noch unter 50 |
+| Alter | Text | des älteren der beiden Werte. Über 300ms ist der Wert unbekannt |
+| Bus | Text | `S.PORT` |
+
+| Zustand | Farbe | Bedeutung |
+| --- | --- | --- |
+| ein Messwert | grün | mindestens ein Wert ist höchstens 300ms alt |
+| `FRAGT AB`, `SUCHT` | gedimmt | der Sensor oder jede ID wird abgefragt |
+| `PORT WÄHLEN` | bernstein | kein Port ist gewählt |
+| `2 GEFUNDEN: WÄHLE` | bernstein | tippe auf Sensor |
+| `KEIN SENSOR GEFUNDEN` | bernstein | keine ID hat geantwortet: prüfe den Stecker, die Versorgung und den am Sensor eingestellten Bus |
+| `KEINE ANTWORT` | bernstein | der gewählte Sensor gab 300ms lang keinen Wert |
+| `GESTOPPT` | bernstein | ein Stopp wirkt; ist er aufgehoben, wird der Sensor wieder abgefragt |
+| `KEIN PLATZ NEBEN AUSG.` | bernstein | die Ausgänge belegen den PIO-Platz des IOmcu (PIO: programmierbare Ein- und Ausgabe); neuer Versuch alle 1s. Kein Ausgang wird weggenommen |
+| `PORTS BELEGT` | bernstein | ein Programmiergerät, RECEIVER oder ein Update hält einen Port |
+| `IOMCU ZU ALT: UPDATE` | bernstein | Link-Protokoll unter 4.62 |
+
+![BUS-SENSOR, die Zeilen bis ans Ende verschoben](img/de/setup-bus-sensor-more.png)
+
+![BUS-SENSOR, zwei Sensoren gefunden und keiner gewählt](img/de/setup-bus-sensor-choose.png)
+
+![BUS-SENSOR ohne Antwort, Port-5V aus](img/de/setup-bus-sensor-5v.png)
+
+Die Link-Seiten und die Zeiten auf der Leitung: [Telemetriesensor an einem
+Programmierport](LinkTelemetry-de.md).
 
 ### Die Bluetooth-IMU
 
@@ -1957,7 +2009,7 @@ end
 - Die letzte Zeile, die nicht leer und kein Kommentar ist, lautet `end`.
   Einer abgeschnittenen Datei fehlt sie, und sie wird ganz abgelehnt.
 - Eine Datei hat höchstens 32.768 Bytes; eine vom Panel geschriebene etwa
-  15.000.
+  16.000.
 
 | Datei-Code | Ganz abgelehnt |
 | --- | --- |
@@ -1988,6 +2040,110 @@ end
 | 6 | die Datei ist weg |
 | 7 | die Datei hat mehr als 32.768 Bytes |
 | 8 | eine Anfrage, die der Ordner nicht nimmt |
+
+### SD CARD: Karte formatieren
+
+Karte formatieren, die letzte Zeile von SETUP > SD CARD, löscht die Karte und
+gibt ihr ein neues Dateisystem. Sie ist für eine Karte, die das Panel nicht
+liest, und für eine Karte, die leer werden soll.
+
+![FORMATIEREN: was auf der Karte ist, und die Taste zum Halten](img/de/setup-format.png)
+
+Beim Öffnen prüft das Panel den Steckplatz und zählt, was auf der Karte ist:
+
+| Zeile | Zählt |
+| --- | --- |
+| Servos mit Etikett | Ordner in `Servos` mit einer Servo-ID |
+| Gespeicherte Modelle | Ordner in `Planes` |
+| Logs | `.CSV`-Dateien außerhalb von `Planes` |
+| Backups von Servos und ESCs | Dateien in den Ordnern der Servo- und ESC-Programmierung |
+| Druckerdateien | Dateien in `BENCH/PRINTER/CONF` |
+| Alle Dateien | jede Datei und ihre Größe |
+
+Ein Ordner, der sich nicht lesen lässt, ergänzt eine Zeile: Auf der Karte ist
+mehr, als die Zahlen sagen. Eine Karte, die das Panel nicht einbindet, hat
+keine Zahlen:
+
+![FORMATIEREN bei einer Karte, die das Panel nicht liest](img/de/setup-format-unknown.png)
+
+- WI-FI: ERST HERUNTERLADEN öffnet WI-FI, dessen Seite die ganze Karte als
+  eine ZIP-Datei herunterlädt. Die genannte Zeit ist mit 700kB/s gerechnet.
+  Das Home-Tag von WI-FI führt hierher zurück, und die Karte wird neu
+  gezählt.
+- 2s HALTEN ZUM FORMATIEREN startet das Formatieren. Loslassen vor 2s zeigt
+  `Halte 2s, um die Karte zu löschen und zu formatieren.` und schreibt
+  nichts.
+- ZURÜCK oder das Home-Tag führt zurück zu SD CARD.
+
+**Was die Taste sperrt.** Der Grund steht über den Tasten. Einer, der während
+des Haltens dazukommt, beendet das Halten:
+
+![FORMATIEREN, während ein Browser eine Datei lädt](img/de/setup-format-held.png)
+
+- SERVO oder MOTOR EIN, oder ein Einschalten, das wartet oder eingereiht
+  ist; ein Servo Modul, das eingeschaltet ist oder nicht antwortet;
+- ein Netzteil, das eingeschaltet ist oder gerade schaltet;
+- ein Lauf, dessen Aufzeichnung offen ist;
+- eine offene Servo- oder ESC-Programmierung;
+- ein Update eines Geräts;
+- ein Auftrag, der auf die Karte schreibt: FILES, ein Bildschirmfoto, eine
+  Sicherung der Einstellungen, ein Modell, ein Etikett;
+- jede offene Datei der Karte, etwa ein Download im Browser.
+
+Nach dem Halten prüft das Panel alles noch einmal. Es prüft auch, ob die Karte
+die gezeigte ist, an Seriennummer und Größe. Bevor alle Prüfungen bestanden
+sind, wird nichts geschrieben.
+
+**Beim Formatieren** zählt ein Balken die geschriebenen Sektoren:
+
+![FORMATIEREN läuft](img/de/setup-format-running.png)
+
+Solange lässt sich die Seite nicht verlassen, und keine Datei der Karte wird
+geöffnet. STOP und die Steuerung der Ausgänge laufen weiter. Ein Formatieren
+lässt sich nicht abbrechen. Der erste Schreibzugriff löscht den ersten Sektor
+der Karte. Wird sie mittendrin gezogen oder fällt die Spannung aus, gilt sie
+deshalb als nicht formatiert, nie als halbes Dateisystem. Stecke sie ein und
+formatiere sie noch einmal. Die Dauer ist nicht gemessen.
+
+| Karte | Neues Format | Geschrieben |
+| --- | --- | --- |
+| 32MB bis 2GB | FAT16 | unter 0,3MB |
+| 4GB bis 32GB | FAT32 | 7,8MB auf einer Karte mit 32GB |
+| 64GB bis 2TB | exFAT | 2,2MB auf einer Karte mit 64GB, 8,2MB auf einer mit 256GB |
+
+Die Karte hat eine MBR-Partitionstabelle mit einer Partition. Sie beginnt bei
+4MiB, auf einer Karte bis 2GB bei 64KiB. Den Rest der Karte überschreibt das
+Panel nicht: Ein Programm zur Wiederherstellung findet alte Dateien
+vielleicht noch, bis neue ihren Platz einnehmen.
+
+**Danach** ist die Karte eingebunden. Darauf sind die beiden
+Aufzeichnungsordner und die Einstellungen des Panels
+(`BENCH/SETUP/AUTO1.TXT`), und sie heißt wie vorher:
+
+![FORMATIEREN fertig](img/de/setup-format-done.png)
+
+Die Servo-Etiketten zählen weiter: Das Panel legt den Ordner der höchsten
+Servo-ID leer wieder an. Bei einer Karte, die das Panel nicht liest, kennt es
+diese ID nur, wenn es die Karte vorher gelesen hat und seitdem nicht
+ausgeschaltet war. Die Druckerdateien holt SETUP > UPDATES wieder.
+
+Ein Formatieren, das nicht gelang, nennt den Grund und einen Code.
+AKTUALISIEREN zählt die Karte neu:
+
+![FORMATIEREN nach einem Schreibfehler](img/de/setup-format-failed.png)
+
+| Code | Was geschah | Karte |
+| --- | --- | --- |
+| 1 | eine Datei der Karte war offen | unverändert |
+| 2 | der Prüfstand war in Betrieb | unverändert |
+| 3 | keine Karte antwortet | unverändert |
+| 4 | eine andere Karte als die gezeigte | unverändert |
+| 5 | kleiner als 32MB oder größer als 2TB | unverändert |
+| 6 | kein Speicher | unverändert |
+| 7 | die Karte nimmt nichts mehr an | unverändert |
+| 8 | ein Schreibzugriff schlug fehl, oder die Karte wurde gezogen | gelöscht, nicht formatiert |
+| 9 | das neue Dateisystem lässt sich nicht einbinden | gelöscht |
+| 10 | das neue Dateisystem nimmt keinen Ordner an | formatiert |
 
 ### Werte behalten
 
@@ -2551,9 +2707,14 @@ Karte nur, so weit [Schreiben per Browser](#schreiben-per-browser) es
 erlaubt. Jede
 Spalte ist ein Ordner, bis zu 48 Einträge je Seite, Ordner zuerst, dann
 Namen ohne Rücksicht auf Groß- und Kleinschreibung. Die linke Spalte öffnet
-im Stammverzeichnis der Karte, die rechte im Ordner Testaufzeichnungen (vorgegeben
-`USER/LOGS`). Der Browser merkt sich beide Ordner für seinen Tab, solange dieselbe Karte
-im Slot steckt. Nach einem Kartenwechsel öffnen beide Spalten wieder an
+im Ordner Auto-Aufzeichnungen (vorgegeben `BENCH/LOGS`), die rechte im Ordner Testaufzeichnungen (vorgegeben
+`USER/LOGS`). In jeder ist die neueste Aufzeichnung gewählt, auf welcher Seite sie auch steht, und die linke Spalte ist
+die aktive: HERUNTERLADEN holt so die neueste Aufzeichnung der Läufe von SERVO, MOTOR und Netzteil. Die neueste ist
+das Lauf-Log oder der Bericht mit der höchsten Nummer, wie in LOGS. Nennen beide Einstellungen denselben Ordner,
+öffnet die linke Spalte im Stammverzeichnis. Ein Ordner, den es auf der Karte noch nicht gibt, zeigt
+`Dieser Ordner ist nicht auf der Karte: Tippe auf AKTUALISIEREN.`, bis AKTUALISIEREN ihn findet. Der Browser merkt sich beide Ordner für seinen Tab, solange dieselbe Karte
+im Slot steckt; eine Spalte, in der keine Zeile, keine Seite und kein Ordner angetippt wurde, wählt beim
+erneuten Laden der Seite wieder ihre neueste Aufzeichnung. Nach einem Kartenwechsel öffnen beide Spalten wieder an
 diesen Ausgangsorten.
 
 - Die oberste Zeile einer Spalte ist der Pfad ihres Ordners auf einer
@@ -2567,14 +2728,15 @@ diesen Ausgangsorten.
   (`WIRD GESCHRIEBEN`, `GESPERRT`, `FEST`).
 - Ein Klick oder ein Tipp wählt eine Zeile und macht ihre Spalte zur
   aktiven, mit dem Akzentrahmen. Ein zweiter Tipp, ein Doppelklick oder
-  Enter ist ÖFFNEN.
+  Enter ist ÖFFNEN. Der erste Tipp auf die Zeile, die die Seite selbst
+  gewählt hat, wählt auch sie nur aus.
 - AKTUALISIEREN, INFO, HERUNTERLADEN und ÖFFNEN, am Fuß des Fensters,
   wirken auf den gewählten Eintrag der aktiven Spalte. Eine Taste, die abgelehnt würde, ist
   gedimmt, und ein Tipp darauf sagt unter den Tasten, warum.
 
 | Taste | Was sie tut |
 |---|---|
-| AKTUALISIEREN | fragt den Zustand des Panels neu und liest dann jede Spalte auf der Seite neu, die sie zeigt; jede Auswahl bleibt auf ihrem Eintrag. [AKTUALISIEREN](Screens-bench-de.md#aktualisieren) in FILES liest seine Seiten ebenso und wählt zusätzlich den neuesten Lauf. Eine seitdem getauschte Karte beginnt beide Spalten wieder im Stammverzeichnis und im Ordner Testaufzeichnungen |
+| AKTUALISIEREN | fragt den Zustand des Panels neu und liest dann jede Spalte auf der Seite neu, die sie zeigt; jede Auswahl bleibt auf ihrem Eintrag. [AKTUALISIEREN](Screens-bench-de.md#aktualisieren) in FILES liest seine Seiten ebenso und wählt zusätzlich den neuesten Lauf. Eine seitdem getauschte Karte beginnt beide Spalten wieder in den beiden Log-Ordnern |
 | INFO | Name, Ordner, Art, Größe oder Einträge, Zeit und Regel des Eintrags wie der INFO-Kasten von FILES; die Zeit ist der Zeitstempel der Karte in der Zone von SETUP > PANEL, `Zeitzone`, `nicht bekannt` für einen Zeitstempel in 1980 |
 | HERUNTERLADEN | die gewählte Datei über `/card/<Pfad>`; auf einem Ordner gedimmt |
 | ÖFFNEN | geht in einen Ordner oder zeigt eine Datei im Betrachter über der Seite. Gedimmt auf einer Datei über 1.048.576 Bytes, einer Datei, die der Logger schreibt, und den Vermerken der Servoprogrammierung, die HERUNTERLADEN trotzdem sendet |
@@ -2786,8 +2948,8 @@ Code nötig; fehlt er, lautet die Antwort 403 mit `CODE`.
 
 | Anfrage | Antwort |
 | --- | --- |
-| `GET /api/status` | JSON (JavaScript Object Notation): Name, Version und Sprache des Panels, `"writes"` `open` oder `closed` mit dem ersten Grund, aus dem ein Schreibzugriff zum Zeitpunkt der Anfrage abgelehnt wird, und seinem Text (`WRITES_OFF`; `ARMED` oder `LOGGING`, solange die Schreibsperre greift; `WRITES_HOLD`; leer, wenn offen) und `"mode"`, die Einstellung (`OPEN`, `CODE`, `HOLD`, `OFF`; bei `CODE` entscheidet der Code jedes Schreibzugriffs), Mount-Nummer, Name, Größe und freie Bytes der Karte, die Grenzen: 48 Einträge je Seite, 1.048.576 Bytes und 65.536 Zeilenenden je Datei, und der Ordner Testaufzeichnungen, den SETUP > SD CARD nennt (vorgegeben `USER/LOGS`) |
-| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: bis zu 48 Einträge des Ordners `P`, Ordner zuerst, dann Namen ohne Rücksicht auf Groß- und Kleinschreibung, wie FILES sie listet. Jeder Eintrag hat Namen, ob er ein Ordner ist, Bytes, Art (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), Platz (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` für `Servos` und den ID-Ordner eines Servos) und ob der Logger ihn schreibt. Dazu die Mount-Nummer, die Einträge vor der Seite, die Summe des Ordners, die nicht gelisteten Einträge und ob davor und danach eine Seite steht. `G` ist `first` (voreingestellt), `last`, `next`, `prev` oder `same`; die letzten drei nennen die Seite über den Eintrag `N` an ihrem Rand, `D` 1 für einen Ordner. |
+| `GET /api/status` | JSON (JavaScript Object Notation): Name, Version und Sprache des Panels, `"writes"` `open` oder `closed` mit dem ersten Grund, aus dem ein Schreibzugriff zum Zeitpunkt der Anfrage abgelehnt wird, und seinem Text (`WRITES_OFF`; `ARMED` oder `LOGGING`, solange die Schreibsperre greift; `WRITES_HOLD`; leer, wenn offen) und `"mode"`, die Einstellung (`OPEN`, `CODE`, `HOLD`, `OFF`; bei `CODE` entscheidet der Code jedes Schreibzugriffs), Mount-Nummer, Name, Größe und freie Bytes der Karte, die Grenzen: 48 Einträge je Seite, 1.048.576 Bytes und 65.536 Zeilenenden je Datei, und die Log-Ordner, die SETUP > SD CARD nennt: `"user_logs"` (vorgegeben `USER/LOGS`) und `"auto_logs"` (vorgegeben `BENCH/LOGS`) |
+| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: bis zu 48 Einträge des Ordners `P`, Ordner zuerst, dann Namen ohne Rücksicht auf Groß- und Kleinschreibung, wie FILES sie listet. Jeder Eintrag hat Namen, ob er ein Ordner ist, Bytes, Art (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), Platz (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` für `Servos` und den ID-Ordner eines Servos) und ob der Logger ihn schreibt. Dazu die Mount-Nummer, die Einträge vor der Seite, die Summe des Ordners, die nicht gelisteten Einträge und ob davor und danach eine Seite steht. `G` ist `first` (voreingestellt), `last`, `newest`, `next`, `prev` oder `same`; die letzten drei nennen die Seite über den Eintrag `N` an ihrem Rand, `D` 1 für einen Ordner. `newest` liest die Seite mit dem Lauf-Log oder Bericht der höchsten Nummer und nennt ihn in `"newest"`; ohne einen ist es die erste Seite und `""`. |
 | `GET /api/info?path=P&dir=D&mount=M&etag=1` | JSON: Größe und FAT-Zeitstempel von `P`, -1 für keinen, und diese Zeit, wie INFO sie zeigt, `2027-01-01 00:00` in der Zone von SETUP > PANEL, `Zeitzone`, leer für einen Zeitstempel in 1980 oder keinen; für einen Ordner (`D` 1) seine Einträge, deren Bytes und die nicht gelisteten Einträge. Mit `etag=1` hat eine Datei auch `"etag"`, die CRC-32, die `/api/file` als ETag gibt, beliebiger Bytes: Das Panel liest dafür die Karte, und die Datei geht nicht über das Netz. `""` für eine Datei über 1.048.576 Bytes, die nicht gelesen wird |
 | `GET /api/file?path=P&mount=M` | die Bytes der Textdatei `P`, wie die Karte sie hält, BOM (Byte Order Mark) eingeschlossen, mit `ETag` (ihre CRC-32, Cyclic Redundancy Check), `X-Rcbench-Eol` (`lf`, `crlf`, `cr` oder `mixed`), `X-Rcbench-Lines` (die Zeilen, wie der Betrachter von FILES sie zählt: ein Zeilenende am Dateiende beginnt keine Zeile, also haben `a\nb\n` und `a\nb` 2 und eine leere Datei 0) und `X-Rcbench-Bom` (1 oder 0) |
 

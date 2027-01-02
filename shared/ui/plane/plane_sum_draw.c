@@ -488,6 +488,20 @@ static void put_throws(card_t *k, const plane_sum_side_t *e,
     }
 }
 
+/** @brief The share of the servo's travel the goals use, and the levers.
+ *  @param k The card.  @param r Its row. */
+static void put_linkage(card_t *k, const plane_row_t *r)
+{
+    char buf[64];
+    int ink = (int)UI_C_TEXT;
+    if (pb_used_text(r, buf, sizeof(buf), &ink)) {
+        put(k, TR(LK_TITLE), buf, ui_theme_color((ui_color_id_t)ink));
+    }
+    for (int i = 0; i < pb_lever_text(r, i, buf, sizeof(buf)); ++i) {
+        put(k, i == 0 ? TR(PB_LK_CHANGE) : "", buf, UI_TEXT);
+    }
+}
+
 /** @brief The ends a run found.  @param k The card.  @param key The position.
  *  @param r Its row. */
 static void put_ends(card_t *k, plane_key_t key, const plane_row_t *r)
@@ -595,6 +609,7 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
     }
     if (s->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         put_throws(&k, e, r);
+        put_linkage(&k, r);
     }
     if (s->run == (uint8_t)PLANE_RUN_TEST) {
         put_test(&k, e, r);

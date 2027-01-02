@@ -80,8 +80,8 @@ STEPS = {
             ("ATEST012:", "die Dateien. Den Bericht öffnest du auf LOGS."))),
         "first-test-fail": ("Das Servo hat nicht bestanden", (
             ("NICHT BESTANDEN", "in Rot."),
-            (".TXT:", "der Bericht. Er nennt den Grund. Du öffnest ihn auf "
-                      "LOGS."))),
+            ("BLOCKIERT:", "der Grund, mit Messwert und Grenze."),
+            (".TXT:", "der Bericht. Du öffnest ihn auf LOGS."))),
         "first-limit-ready": ("Vor dem Start von LIMIT RUN", (
             ("J2-1", "muss hier stehen, denn dort steckt dein Servo."),
             ("NUR SUCHEN:", "Im Servo wird nichts verstellt."),
@@ -128,8 +128,8 @@ STEPS = {
             ("ATEST012:", "the files. You open the report on LOGS."))),
         "first-test-fail": ("The servo has failed", (
             ("FAIL", "in red."),
-            (".TXT:", "the report. It names the reason. You open it on "
-                      "LOGS."))),
+            ("STALL:", "the reason, with the reading and the limit."),
+            (".TXT:", "the report. You open it on LOGS."))),
         "first-limit-ready": ("Before LIMIT RUN starts", (
             ("J2-1", "must stand here, because your servo is there."),
             ("SEARCH ONLY:", "nothing in the servo is changed."),
@@ -170,7 +170,8 @@ MARKS = {
         ((-68, 250), (22, 284)), ((-68, 308), (22, 308)),
         ((-68, 366), (22, 334)), ((-68, 424), (22, 358)))),
     "first-test-fail": ("servo-test-first-fail-rbmod", (
-        ((-68, 284), (22, 284)), ((-68, 366), (22, 358)))),
+        ((-68, 250), (22, 284)), ((-68, 308), (22, 308)),
+        ((-68, 366), (22, 334)))),
     "first-limit-ready": ("servo-limrun-first-rbmod", (
         ((1092, 92), (1018, 92)), ((1092, 201), (1006, 201)), HORN)),
     "first-limit-found": ("servo-limrun-first-found-rbmod", (
@@ -191,8 +192,6 @@ MARKS_EN = {
     "first-test-pass": ("servo-test-first-pass-rbmod", (
         ((-68, 250), (22, 284)), ((-68, 308), (22, 308)),
         ((340, 268), (300, 298)), ((-68, 366), (22, 334)))),
-    "first-test-fail": ("servo-test-first-fail-rbmod", (
-        ((-68, 284), (22, 284)), ((-68, 342), (22, 334)))),
 }
 
 

@@ -218,6 +218,24 @@ SETUP CODE zeigt den Einstellcode "Serial Output" des Moduls. Halte den Scanner 
 
 ![SETUP CODE](view:setup-scanner-setup-code)
 
+## Der Bus-Sensor
+
+![Ein Messwert von 23,28V und 36,00A](view:setup-bus-sensor)
+
+BUS-SENSOR liest den FrSky-S.Port-Sensor eines Modells für Strom und Spannung an einem Programmierport. Die Werte sind zum Ansehen und für den Log; kein Grenzwert verwendet sie. Sie stehen auch auf MOTOR & ESC in TABELLE.
+
+| Zeile | Was sie zeigt oder tut |
+|---|---|
+| Bus-Sensor | EIN fragt den Sensor ab, AUS gibt den Port frei |
+| Port | der Programmierport, an dem der Sensor steckt |
+| Port-5V | 2s halten für ein, drücken für aus; nur für einen Sensor ohne eigene Versorgung |
+| Suchen | fragt alle 28 IDs einmal ab; der einzige gefundene Sensor wird übernommen |
+| Sensor | tippen und aus den gefundenen wählen |
+| Messwert, Leistung, Alter | `--` ist unbekannt: 300ms keine Antwort |
+| Neuer Wert alle, Tempo | `SCHNELL GENUG` hat keine Lücke über 70ms; `NUR ANZEIGE` ist langsamer |
+
+![Zwei Sensoren gefunden: wähle einen](view:setup-bus-sensor-choose)
+
 ## Verwandte Seiten
 
 - [Setup](setup.md)

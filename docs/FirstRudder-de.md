@@ -102,6 +102,8 @@ Das alles brauchst du am Anfang nicht:
 - **Den Ausschlag ins Servo schreiben:** RUDER AUTO bewegt ein programmierbares Servo,
   misst dabei und stellt es so ein, dass das Ruder deinen Winkel erreicht:
   [AUTO-Endpoints](Servo-de.md#auto-endpoints).
+- **Wofür ist die Taste WEG GENUTZT?** Sie sagt, ob Servohorn und Ruderhorn
+  zueinander passen: [Passt mein Gestänge?](FirstLinkage-de.md)
 - **Alle Ruder eines Modells nacheinander:** [Modelle](Planes-de.md)
 - **Genauer über das Messen:** [Ruderausschlag](Servo-de.md#ruderausschlag)
 

@@ -29,17 +29,21 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    fahren darf.
 7. [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md): nur mit dem
    Winkelmodul, einem Zusatzgerät.
-8. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
+8. [Passt mein Gestänge?](FirstLinkage-de.md) Nur mit dem Winkelmodul, einem
+   Zusatzgerät.
+9. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
    Netzteil benutzen.
-9. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
-   Computer holen.
-10. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+10. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+    Computer holen.
+11. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
     seinen Kanal sehen.
-11. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
-12. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+12. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
+13. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
     Motorregler laufen lassen.
-13. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+14. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
     Zusatzgerät.
+15. [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md): nur mit einem
+    Telemetriesensor.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
   fünf Problemen vom Anfang.
@@ -93,7 +97,7 @@ Konfigurator.
 
 | Aufgabe | Seite |
 | --- | --- |
-| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zur RCbench gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
 | Das Panel ohne Hardware ausprobieren | [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/) (Webseite: die Bildschirme des Panels an einer Beispiel-RCbench) |
 | Die Funktionen auswählen und die Platinen von Hand verdrahten | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |
@@ -117,10 +121,12 @@ Konfigurator.
 | Ein gebrauchtes Servo durchmessen lassen, Schritt für Schritt mit Bildern | [Servo automatisch prüfen](FirstServoTest-de.md) |
 | Den Servoweg für den Sender finden, Schritt für Schritt mit Bildern | [Finden, wo das Servo anstößt](FirstLimitRun-de.md) |
 | Den Ausschlag eines Ruders in Grad und Millimetern messen, Schritt für Schritt mit Bildern | [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) |
+| Sehen, ob das Servo seinen Weg nutzt und welcher Hebel zu ändern ist, Schritt für Schritt mit Bildern | [Passt mein Gestänge?](FirstLinkage-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |
 | Einen Propeller auswuchten, Schritt für Schritt mit Bildern | [Propeller auswuchten](FirstBalance-de.md) |
+| Den Stromsensor eines RC-Modells auslesen, Schritt für Schritt mit Bildern | [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md) |
 | Einen Empfänger anstecken und seine Kanäle sehen, Schritt für Schritt mit Bildern | [Empfänger anschließen und prüfen](FirstReceiver-de.md) |
 | Eine gespeicherte Messung ansehen und auf den Computer holen, Schritt für Schritt mit Bildern | [Gespeicherte Messungen ansehen](FirstLogs-de.md) |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
@@ -163,6 +169,7 @@ Konfigurator.
 | Pages zum Auslesen und Schreiben von ESC-Einstellungen über die Signalleitung | [Die Pages für ESC-Einstellungen](LinkEsc-de.md) |
 | Pages zum Auslesen und Schreiben der Einstellungen eines YGE-ESC | [Programmierung für YGE-ESCs](LinkYge-de.md) |
 | Pages, die den Bus eines Empfängers übertragen | [Empfängerbus an einem Programmierport](LinkRx-de.md) |
+| Pages, die einen Telemetriesensor lesen | [Telemetriesensor an einem Programmierport](LinkTelemetry-de.md) |
 | Die Map der INA3221-Strommonitore und ihre Abtastfenster | [Die INA3221-Map und ihre Fenster](LinkSensors-de.md) |
 | Die Befehlskonsole des IOmcu an seinem seriellen USB-Anschluss (Universal Serial Bus), ein Werkzeug für den Prüfstand | [Die Prüfstandskonsole](BenchConsole-de.md) |
 | Das Logic-Analyser-Image des IOmcu und seine Aufzeichnungen | [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md) |

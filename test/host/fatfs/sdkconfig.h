@@ -19,4 +19,7 @@
 #define CONFIG_FATFS_USE_LABEL 1
 #define CONFIG_FATFS_USE_STRFUNC_NONE 1
 #define CONFIG_FATFS_VOLUME_COUNT 2
+/* The panel's is 4096: fatfs_exfat_host sets it. */
+#ifndef CONFIG_WL_SECTOR_SIZE
 #define CONFIG_WL_SECTOR_SIZE 512
+#endif

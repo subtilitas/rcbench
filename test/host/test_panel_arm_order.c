@@ -15,6 +15,7 @@
  * - an_order_is_judged_by_a_target_no_older_than_itself
  * - a_binding_write_takes_the_receiver_map_back_first
  * - a_binding_written_ends_an_arm_of_the_pass_through_alone
+ * - a_throttle_over_the_limit_is_held_and_a_sticks_is_not
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,9 +38,11 @@
 #include "panel_bench.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_outputs.h"
 #include "panel_services.h"
+#include "panel_throttle.h"
 #include "port_ref.h"
 #include "servo_node_target.h"
 #include "settings.h"
@@ -343,6 +346,46 @@ TEST_CASE(a_binding_write_takes_the_receiver_map_back_first)
     CHECK_EQ(g_told_at, 1u);
 }
 
+/* MOTOR & ESC's 64% and ESC STICK's 100% through the queue, with a BASELINE
+ * run of 52%. */
+TEST_CASE(a_throttle_over_the_limit_is_held_and_a_sticks_is_not)
+{
+    static const struct {
+        float    pct;
+        bool     whole;
+        uint16_t sent;
+    } k[] = { { 64.0f, false, 5200u }, { 100.0f, true, 10000u },
+              { 40.0f, false, 4000u } };
+    bench();
+    control_settings_publish();
+    control_settings_take();
+    const rpm_limit_ref_t ref = { .seq = 1u, .throttle = 5200u,
+                                  .rpm = 6380u };
+    throttle_limit_reference(&ref);
+    outputs_arm_roles(&s_out, OUT_ROLE_BIT(OUT_ROLE_THROTTLE), 5000u);
+    for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        panel_cmd_t pc;
+        memset(&pc, 0, sizeof pc);
+        pc.kind = PANEL_CMD_MOTOR;
+        pc.motor.kind = MOTOR_CMD_THROTTLE;
+        pc.motor.value = k[i].pct;
+        pc.motor.whole = k[i].whole;
+        pc.stops = arming_stop_count(&s_arm);
+        g_q[g_n++] = pc;
+        drain_commands(false, &g_bench);
+        CHECK_EQ(s_throttle_hundredths, k[i].sent);
+    }
+    /* A DISARM through the same queue: 0%, whatever was asked. */
+    panel_cmd_t off;
+    memset(&off, 0, sizeof off);
+    off.kind = PANEL_CMD_MOTOR;
+    off.motor.kind = MOTOR_CMD_DISARM;
+    g_q[g_n++] = off;
+    drain_commands(false, &g_bench);
+    throttle_limit_service();
+    CHECK_EQ(s_throttle_hundredths, 0);
+}
+
 int main(void)
 {
     RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
@@ -355,5 +398,6 @@ int main(void)
     RUN(a_port_bound_to_another_pin_since_is_moved);
     RUN(a_binding_write_takes_the_receiver_map_back_first);
     RUN(a_binding_written_ends_an_arm_of_the_pass_through_alone);
+    RUN(a_throttle_over_the_limit_is_held_and_a_sticks_is_not);
     return test_summary("panel_arm_order");
 }

@@ -370,6 +370,7 @@ static void panel(int target)
     settings_set(SET_INA_W(3), (float)(SENS_W_PORT_1 + 3));
     settings_set(SET_INA_W(4), (float)(SENS_W_OUT_1 + 1));
     settings_set(SET_RX_PORT, 0.0f);
+    settings_set(SET_BTEL_PORT, 0.0f);
     outbind_rbmod_rev_set(V2);
     ui_board_set(RBMOD);
     prog_choice_reset();
@@ -406,11 +407,13 @@ TEST_CASE(the_kept_numbers_stay_on_their_gpio_once)
         CHECK_EQ(g_moved, 0u);
         CHECK(ui_board_rev_step(V1, moved));
         numbers(k_on_v1[t], 1, 2, V1);
-        CHECK_EQ(g_moved, 3u);
+        CHECK_EQ(settings_get_int(SET_BTEL_PORT), 1);
+        CHECK_EQ(g_moved, 4u);
         CHECK(!ui_board_rev_step(V1, moved));      /* once */
-        CHECK_EQ(g_moved, 3u);
+        CHECK_EQ(g_moved, 4u);
         CHECK(ui_board_rev_step(V2, moved));
         numbers(t, 4, 1, V2);
+        CHECK_EQ(settings_get_int(SET_BTEL_PORT), 0);
     }
     /* A watch of the supply is no port's. */
     panel(1);

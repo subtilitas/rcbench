@@ -848,7 +848,8 @@ bool svs_press_held(void)
     return svs_hold_down() || kx_is_down() || rauto_pressed()
            || rudder_pressed() || s.ov_have || svs_dragging()
            || s.speed.dragging || kst_panel_pressed() || hitec_panel_pressed()
-           || ready_pressed() || prog_write_pressed();
+           || ready_pressed() || prog_write_pressed() || lk_pressed()
+           || lkr_pressed();
 }
 
 const char *svs_list_bench_why(void)

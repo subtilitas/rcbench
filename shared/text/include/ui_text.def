@@ -2292,6 +2292,144 @@ UI_TEXT(SBK_V_FULL, 20,
 UI_TEXT(SBK_V_FAILED, 20,
     "FAILED, CODE %u",
     "FEHLER, CODE %u")
+/* FORMAT CARD (fmt_draw.c), from SETUP > SD CARD's last row.  Left, the head
+ * line in 53 cells of the body face, the counts' labels in 40; the notes
+ * wrapped in 64 cells of the label face; how a format ended wrapped in 53
+ * cells of the body face.  Right, the reasons wrapped in 32 cells of the
+ * label face, up to 6 lines, and the buttons' labels in 38 cells of 8 x 16. */
+UI_TEXT(FMT_TITLE, 0,
+    "FORMAT CARD",
+    "FORMATIEREN")
+UI_TEXT(FMT_ROW, 0,
+    "Format card",
+    "Karte formatieren")
+UI_TEXT(FMT_ROW_HELP, 0,
+    "Erases the card, also one the panel cannot read",
+    "Löscht die Karte, auch eine, die das Panel nicht lesen kann")
+UI_TEXT(FMT_HEAD_COUNTING, 53,
+    "Reading what is on the card ...",
+    "Das Panel liest, was auf der Karte ist ...")
+UI_TEXT(FMT_HEAD_ERASES, 0,
+    "Formatting erases everything on this card:",
+    "Formatieren löscht alles auf dieser Karte:")
+UI_TEXT(FMT_HEAD_NO_CARD, 53,
+    "No card: insert one, then tap RESCAN.",
+    "Keine Karte: Lege eine ein, tippe AKTUALISIEREN.")
+UI_TEXT(FMT_HEAD_UNKNOWN, 0,
+    "The panel cannot read this card.",
+    "Das Panel kann diese Karte nicht lesen.")
+UI_TEXT(FMT_HEAD_NO_START, 53,
+    "This card does not start: use another card.",
+    "Diese Karte startet nicht: Nimm eine andere.")
+UI_TEXT(FMT_NOTE_UNKNOWN, 0,
+    "So the panel cannot say what is on it. A computer may still read it. Formatting erases everything on it.",
+    "Darum kann es nicht sagen, was darauf ist. Vielleicht liest ein Computer sie noch. Formatieren löscht alles darauf.")
+UI_TEXT(FMT_L_SERVOS, 0,
+    "Labelled servos",
+    "Servos mit Etikett")
+UI_TEXT(FMT_L_PLANES, 0,
+    "Saved planes",
+    "Gespeicherte Modelle")
+UI_TEXT(FMT_L_LOGS, 0,
+    "Logs",
+    "Logs")
+UI_TEXT(FMT_L_BACKUPS, 0,
+    "Backups of servos and ESCs",
+    "Backups von Servos und ESCs")
+UI_TEXT(FMT_L_PRINTERS, 0,
+    "Printer files",
+    "Druckerdateien")
+UI_TEXT(FMT_L_FILES, 0,
+    "All files",
+    "Alle Dateien")
+UI_TEXT(FMT_PARTIAL, 128,
+    "Some folders could not be read: there is more on the card than these numbers say.",
+    "Einige Ordner waren nicht lesbar: Auf der Karte ist mehr, als die Zahlen sagen.")
+UI_TEXT(FMT_NOTE_DOWNLOAD, 0,
+    "To keep the files, download the whole card first: one ZIP file, about %lumin by Wi-Fi.",
+    "Willst du die Dateien behalten, lade erst die ganze Karte herunter: eine ZIP-Datei, etwa %lumin über WLAN.")
+UI_TEXT(FMT_NOTE_KEEPS, 0,
+    "The panel keeps its settings and saves them to the new card.",
+    "Das Panel behält seine Einstellungen und sichert sie auf die neue Karte.")
+UI_TEXT(FMT_NOTE_SERVO, 0,
+    "The servo labels go on counting after %s.",
+    "Die Servo-Etiketten zählen nach %s weiter.")
+UI_TEXT(FMT_NOTE_BECOMES, 0,
+    "New format: %s.",
+    "Neues Format: %s.")
+UI_TEXT(FMT_WHY_SUPPLY, 192,
+    "A supply is on: switch it off first.",
+    "Ein Netzteil ist eingeschaltet: Schalte es erst aus.")
+UI_TEXT(FMT_WHY_RUN, 192,
+    "A run is being logged: end it first.",
+    "Ein Lauf wird aufgezeichnet: Beende ihn erst.")
+UI_TEXT(FMT_WHY_PROGRAMMER, 192,
+    "A servo or ESC programmer is open: close it first.",
+    "Ein Servo- oder ESC-Programmer ist offen: Schließe ihn erst.")
+UI_TEXT(FMT_WHY_UPDATE, 192,
+    "An update is running: wait until it ends.",
+    "Ein Update läuft: Warte, bis es fertig ist.")
+UI_TEXT(FMT_WHY_JOB, 192,
+    "Files are being written to the card: wait until that ends.",
+    "Dateien werden auf die Karte geschrieben: Warte, bis das fertig ist.")
+UI_TEXT(FMT_WHY_HELD, 0,
+    "A file of the card is open, as in a download in the browser: wait until it ends.",
+    "Eine Datei der Karte ist offen, etwa ein Download im Browser: Warte, bis er fertig ist.")
+UI_TEXT(FMT_WIFI, 0,
+    "WI-FI: DOWNLOAD FIRST",
+    "WI-FI: ERST HERUNTERLADEN")
+UI_TEXT(FMT_AGAIN, 0,
+    "RESCAN",
+    "AKTUALISIEREN")
+UI_TEXT(FMT_HOLD, 0,
+    "HOLD 2s TO FORMAT",
+    "2s HALTEN ZUM FORMATIEREN")
+UI_TEXT(FMT_RUN_HEAD, 0,
+    "Formatting the card ...",
+    "Karte wird formatiert ...")
+UI_TEXT(FMT_RUN_KEEP, 0,
+    "Leave the card in and the panel switched on.",
+    "Lass die Karte stecken und das Panel eingeschaltet.")
+UI_TEXT(FMT_DONE, 0,
+    "Formatted: %s, %s",
+    "Formatiert: %s, %s")
+UI_TEXT(FMT_DONE_NOTE, 0,
+    "The card is empty: the folders for the logs and the panel's settings are on it.",
+    "Die Karte ist leer: Darauf sind die Ordner für die Logs und die Einstellungen des Panels.")
+UI_TEXT(FMT_DONE_PRINTERS, 0,
+    "UPDATES in SETUP fetches the printer files again.",
+    "UPDATES in SETUP holt die Druckerdateien wieder.")
+/* How a format ended, by card_fmt_code_t: up to 4 lines. */
+UI_TEXT(FMT_END_IN_USE, 212,
+    "Not formatted: a file of the card was open. Nothing is erased. Wait, then tap RESCAN.",
+    "Nicht formatiert: Eine Datei der Karte war offen. Nichts ist gelöscht. Warte, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_REFUSED, 212,
+    "Not formatted: the bench was in use. Nothing is erased. Switch everything off, then tap RESCAN.",
+    "Nicht formatiert: Der Prüfstand war in Betrieb. Nichts ist gelöscht. Schalte alles aus, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_GONE, 212,
+    "Not formatted: no card answers. Insert it again, then tap RESCAN.",
+    "Nicht formatiert: Keine Karte antwortet. Lege sie neu ein, dann tippe auf AKTUALISIEREN.")
+UI_TEXT(FMT_END_CHANGED, 212,
+    "Not formatted: this is another card. Nothing is erased. Tap RESCAN to see what is on it.",
+    "Nicht formatiert: Das ist eine andere Karte. Nichts ist gelöscht. Tippe auf AKTUALISIEREN, um zu sehen, was darauf ist.")
+UI_TEXT(FMT_END_SIZE, 212,
+    "Not formatted: the panel formats cards of 32MB to 2TB. Use another card.",
+    "Nicht formatiert: Das Panel formatiert Karten von 32MB bis 2TB. Nimm eine andere Karte.")
+UI_TEXT(FMT_END_MEMORY, 212,
+    "Not formatted: the panel has no memory left. Nothing is erased. Restart the panel.",
+    "Nicht formatiert: Das Panel hat keinen Speicher frei. Nichts ist gelöscht. Starte das Panel neu.")
+UI_TEXT(FMT_END_PROTECTED, 212,
+    "Not formatted: the card takes no writes. Its files are still on it. Copy them, then use another card.",
+    "Nicht formatiert: Die Karte nimmt nichts mehr an. Ihre Dateien sind noch da. Kopiere sie, dann nimm eine andere Karte.")
+UI_TEXT(FMT_END_WRITE, 0,
+    "Stopped: a write failed or the card was taken out. It is erased: insert it, tap RESCAN, format it again.",
+    "Abgebrochen: Schreibfehler oder Karte entnommen. Sie ist gelöscht: Lege sie ein, tippe auf AKTUALISIEREN und formatiere sie noch einmal.")
+UI_TEXT(FMT_END_BAD, 212,
+    "The card is formatted and still does not work. Use another card.",
+    "Die Karte ist formatiert und funktioniert trotzdem nicht. Nimm eine andere Karte.")
+UI_TEXT(FMT_END_CODE, 0,
+    "Code %u",
+    "Code %u")
 /* LOAD SETTINGS (sbk_draw.c): left, the head line in 53 cells of the body
  * face and each file's line in 64 cells of the label face; the notes under
  * the files and the result's lines in 64 cells of the label face.  Right,
@@ -3206,6 +3344,11 @@ UI_TEXT(MO_NO_RUN, 60,
 UI_TEXT(MO_HINT, 0,
     "DRAG THE BAR. TAP EITHER END TO CHANGE BY ONE POINT.",
     "ZIEHE DEN BALKEN. EIN TIPP AM ENDE ÄNDERT DEN WERT UM 1.")
+/* The same line while the limit of a balance is in force (rpm_limit.h): the
+ * limit, the run it is of and its rpm, the bar, and what is sent. */
+UI_TEXT(MO_LIMIT, 74,
+    "LIMIT %s%% (%s, %urpm)  SLIDER %s%%  OUTPUT %s%%",
+    "GRENZE %s%% (%s, %urpm)  BALKEN %s%%  AUSGANG %s%%")
 /* The CONTROL card's TARGET row: its value box holds 25 cells. */
 UI_TEXT(MO_TGT_NONE, 25,
     "NO MOTOR PIN",
@@ -3234,6 +3377,10 @@ UI_TEXT(MO_SET_SAFE_ONLY, 36,
 UI_TEXT(SUP_PROG5V_LINE, 0,
     "PROG PORTS 5V, GPIO %u: %s",
     "PROG-PORTS 5V, GPIO %u: %s")
+/* The same without the pin, where the box is too narrow for it. */
+UI_TEXT(SUP_PROG5V_SHORT, 27,
+    "PROG PORTS 5V: %s",
+    "PROG-PORTS 5V: %s")
 UI_TEXT(SUP_PROG5V_ON, 11,
     "ON",
     "EIN")
@@ -3779,8 +3926,8 @@ UI_TEXT(LOG_NO_CARD, 64,
  * no FAT (File Allocation Table) volume, and one that fails another way
  * (card_state.h). */
 UI_TEXT(LOG_CARD_NO_FAT, 64,
-    "Card is not FAT32 or exFAT. Format it on a computer.",
-    "Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.")
+    "Card is not FAT32 or exFAT: SETUP > SD CARD > Format card.",
+    "Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.")
 UI_TEXT(LOG_CARD_UNREADABLE, 64,
     "Cannot read the card. Check it on a computer, then tap RESCAN.",
     "Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.")
@@ -9615,6 +9762,23 @@ UI_TEXT(SV_TEST_VERDICT, 0,
 UI_TEXT(SV_TRAVEL_HOLD, 0,
     "TRAVEL %lums  HOLD %.2fA",
     "STELLZEIT %lums  HALTESTROM %.2fA")
+/* The line under TEST FAIL: the first limit passed, the reading of the run
+ * and the limit, or the moves that did not arrive. */
+UI_TEXT(SV_FAIL_STALL, 31,
+    "STALL: %.3fA OVER %.2fA",
+    "BLOCKIERT: %.3fA ÜBER %.2fA")
+UI_TEXT(SV_FAIL_HOLD, 31,
+    "HOLD %.3fA OVER %.3fA",
+    "HALTESTROM %.3fA ÜBER %.3fA")
+UI_TEXT(SV_FAIL_IDLE, 31,
+    "IDLE %.3fA OVER %.3fA",
+    "RUHESTROM %.3fA ÜBER %.3fA")
+UI_TEXT(SV_FAIL_TRAVEL, 31,
+    "TRAVEL %lums OVER %ums",
+    "STELLZEIT %lums ÜBER %ums")
+UI_TEXT(SV_FAIL_LATE, 31,
+    "MOVES NOT FINISHED: %u",
+    "BEWEGUNGEN NICHT BEENDET: %u")
 UI_TEXT(SV_STOP_TEST, 15,
     "STOP TEST",
     "TEST BEENDEN")
@@ -9910,7 +10074,7 @@ UI_TEXT(SV_LIM_CENTER, 58,
     "%s: %u.%02uA BEI %uus, FREI %u.%02uA")
 UI_TEXT(SV_LIM_CENTER_CHECK, 58,
     "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
-    "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
+    "MANUELL PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
 UI_TEXT(SV_LIM_LEFT_AS, 58,
     "%s NOT WRITTEN, %u%%: YOUR CHOICE",
     "%s NICHT GESCHRIEBEN, %u%%: DEINE WAHL")
@@ -10554,11 +10718,11 @@ UI_TEXT(ALERT_SERVO_FULL, 94,
     "Number 999 is taken for %s: run not recorded. Move or delete that file in FILES.",
     "999 ist für %s belegt: Lauf nicht aufgezeichnet. Lösche die Datei in FILES.")
 UI_TEXT(ALERT_CARD_NO_FAT_RUN, 94,
-    "The card is not FAT32 or exFAT: run not recorded. Format it on a computer.",
-    "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.")
+    "The card is not FAT32 or exFAT: run not recorded. Format it on SETUP > SD CARD.",
+    "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.")
 UI_TEXT(ALERT_CARD_SERVO_NO_FAT, 94,
-    "The card is not FAT32 or exFAT: test not recorded. Format it on a computer.",
-    "Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie am Computer.")
+    "The card is not FAT32 or exFAT: test not recorded. Format it on SETUP > SD CARD.",
+    "Karte ohne FAT32 oder exFAT: Test nicht aufgezeichnet. Formatiere sie auf SETUP > SD CARD.")
 UI_TEXT(ALERT_CARD_SERVO_UNREADABLE, 94,
     "The card does not read: the servo test is not recorded. Insert it again.",
     "Karte nicht lesbar: Der Servotest wird nicht aufgezeichnet. Lege sie neu ein.")
@@ -10940,6 +11104,10 @@ UI_TEXT(ALERT_SUPPLY_REFUSED_FAILSAFE, 94,
 UI_TEXT(ALERT_SUPPLY_REFUSED_BEAT, 94,
     "The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
     "Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.")
+/* The same with SETUP > PANEL's Hardware stop ON, as the band says it. */
+UI_TEXT(ALERT_SUPPLY_REFUSED_HWSTOP, 94,
+    "The supply stays off: HWSTOP. Release the stop button or check its wire.",
+    "Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.")
 UI_TEXT(ALERT_PDMINI_PINS, 94,
     "PD mini pins rejected. Check them in SUPPLY's OPTIONS.",
     "PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.")
@@ -11338,6 +11506,9 @@ UI_TEXT(HOLD_HINT_DOWNLOAD, 94,
 UI_TEXT(HOLD_HINT_SBK_LOAD, 94,
     "Hold 2s to load the settings file.",
     "Halte 2s, um die Einstellungsdatei zu laden.")
+UI_TEXT(HOLD_HINT_FMT, 94,
+    "Hold 2s to erase and format the card.",
+    "Halte 2s, um die Karte zu löschen und zu formatieren.")
 UI_TEXT(HOLD_HINT_SNODE_PAIR, 94,
     "Hold 2s to pair.",
     "Halte 2s, um zu koppeln.")
@@ -12573,6 +12744,10 @@ UI_TEXT(KP_R_UNSAFE_NODE_HELD, 116,
 UI_TEXT(KP_R_NO_BEAT, 116,
     "The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.",
     "Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.")
+/* The same with SETUP > PANEL's Hardware stop ON, as the band says it. */
+UI_TEXT(KP_R_HWSTOP, 116,
+    "The IOmcu is stopped (HWSTOP): release the stop button or check its wire.",
+    "Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung.")
 UI_TEXT(KP_R_NOT_PROGRAMMING, 116,
     "The servo is not connected for programming: use CONNECT.",
     "Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.")
@@ -14694,6 +14869,12 @@ UI_SETTING_LABEL(SET_MOTOR_KV,
 UI_SETTING_HELP(SET_MOTOR_KV,
     "If the ESC reports none; 0 = empty",
     "Ohne kV-Wert vom ESC; 0 = leer")
+UI_SETTING_LABEL(SET_BAL_LIMIT,
+    "Limit in BALANCE",
+    "Grenze beim WUCHTEN")
+UI_SETTING_HELP(SET_BAL_LIMIT,
+    "Later runs get no more throttle than the first",
+    "Spätere Läufe: höchstens das Gas des ersten")
 UI_SETTING_LABEL(SET_OUT_MIN_US,
     "Idle pulse",
     "Leerlaufpuls")
@@ -18079,6 +18260,145 @@ UI_SERVO_TEXT(SERVO_STR_RA_R_END_THERE,
 UI_SERVO_TEXT(SERVO_STR_RA_R_SEARCH_ROW,
     "%uus  %.3fA  %s",
     "%uus  %.3fA  %s")
+/* ------------------------------------------------- the linkage check */
+/* servo_linkage.h: in RUDDER AUTO's report, on its card in READY's place
+ * (servo_linkage_card.c), on RUDDER and on PLANE.  A factor is "0.5x"; the
+ * lever on the servo is the servo arm, the one on the surface the rudder
+ * horn. */
+UI_SERVO_TEXT(SERVO_STR_LK_R_HEAD,
+    "LINKAGE (before the first write; change one lever)",
+    "GESTÄNGE (vor dem ersten Schreiben; einen Hebel ändern)")
+UI_SERVO_TEXT(SERVO_STR_LK_R_USED,
+    "Travel used:    %u%%; 1000us %.1f° of %.1f°, %u%%; "
+    "2000us %.1f° of %.1f°, %u%%",
+    "Weg genutzt:     %u%%; 1000us %.1f° von %.1f°, %u%%; "
+    "2000us %.1f° von %.1f°, %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FULL,
+    "Full travel:    end value %u",
+    "Voller Weg:      Endwert %u")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FULL_READ,
+    "Full travel:    as read",
+    "Voller Weg:      wie gelesen")
+UI_SERVO_TEXT(SERVO_STR_LK_R_FIT,
+    "Levers:         they fit, %u%% or more",
+    "Hebel:           sie passen, %u%% oder mehr")
+UI_SERVO_TEXT(SERVO_STR_LK_R_NONE,
+    "Levers:         no better factor in steps of 0.1x",
+    "Hebel:           kein besserer Faktor in Schritten von 0.1x")
+UI_SERVO_TEXT(SERVO_STR_LK_R_ARM,
+    "Servo arm:      %u.%ux, %s, then %u%%",
+    "Servohorn:       %u.%ux, %s, dann %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_HORN,
+    "Rudder horn:    %u.%ux, %s, then %u%%",
+    "Ruderhorn:       %u.%ux, %s, dann %u%%")
+UI_SERVO_TEXT(SERVO_STR_LK_R_SHORTER,
+    "shorter",
+    "kürzer")
+UI_SERVO_TEXT(SERVO_STR_LK_R_LONGER,
+    "longer",
+    "länger")
+UI_SETTING_LABEL(SET_RUDDER_FULL,
+    "AUTO full travel",
+    "AUTO voller Weg")
+UI_SETTING_HELP(SET_RUDDER_FULL,
+    "KST end value of the servo's whole travel, 50 to 255, for TRAVEL USED",
+    "KST-Endwert beim ganzen Servoweg, 50 bis 255, für WEG GENUTZT")
+UI_TEXT(LK_TITLE, 0,
+    "TRAVEL USED",
+    "WEG GENUTZT")
+UI_TEXT(LK_KEY, 0,
+    "TRAVEL",
+    "WEG")
+UI_TEXT(LK_GOOD, 0,
+    "GOOD",
+    "GUT")
+UI_TEXT(LK_LITTLE, 0,
+    "TOO LITTLE",
+    "ZU WENIG")
+UI_TEXT(LK_SHORT, 26,
+    "TARGET NOT REACHED",
+    "SOLL NICHT ERREICHT")
+UI_TEXT(LK_SIDE, 0,
+    "%uus %.1f° OF %.1f°",
+    "%uus %.1f° VON %.1f°")
+UI_TEXT(LK_FULL, 0,
+    "FULL TRAVEL",
+    "VOLLER WEG")
+UI_TEXT(LK_AS_READ, 16,
+    "AS READ",
+    "WIE GELESEN")
+UI_TEXT(LK_CHANGE, 0,
+    "CHANGE ONE LEVER",
+    "ÄNDERE EINEN HEBEL")
+UI_TEXT(LK_THEN, 0,
+    "THEN",
+    "DANN")
+UI_TEXT(LK_ARM, 0,
+    "SERVO ARM %s, %s",
+    "SERVOHORN %s, %s")
+UI_TEXT(LK_HORN, 0,
+    "RUDDER HORN %s, %s",
+    "RUDERHORN %s, %s")
+UI_TEXT(LK_SHORTER, 0,
+    "SHORTER",
+    "KÜRZER")
+UI_TEXT(LK_LONGER, 0,
+    "LONGER",
+    "LÄNGER")
+UI_TEXT(LK_AGAIN, 0,
+    "THEN RUN RUDDER AUTO AGAIN",
+    "DANN RUDER AUTO NOCH EINMAL")
+UI_TEXT(LK_FIT, 34,
+    "THE LEVERS FIT",
+    "DIE HEBEL PASSEN")
+UI_TEXT(LK_NONE, 30,
+    "NO BETTER FACTOR IN 0.1x STEPS",
+    "KEIN BESSERER FAKTOR IN 0.1x")
+UI_TEXT(HG_LK_TITLE, 30,
+    "SERVO: TRAVEL USED",
+    "SERVO: WEG GENUTZT")
+UI_TEXT(HG_LK_CARD, 93,
+    "GOOD from 80%: how much of the servo's travel the surface uses.",
+    "GUT ab 80%: wie viel vom Servoweg das Ruder nutzt.")
+UI_TEXT(HG_LK_FULL, 93,
+    "The KST end value of the whole travel, 150 from the start. A tap types it.",
+    "Der KST-Endwert beim ganzen Weg, zu Beginn 150. Tippen gibt ihn ein.")
+UI_TEXT(HG_LK_READY, 93,
+    "Back to the READY card. TRAVEL beside GRAPH shows this one again.",
+    "Zurück zur Karte BEREIT. WEG neben GRAFIK zeigt diese wieder.")
+UI_TEXT(PB_LK_CHANGE, 14,
+    "CHANGE",
+    "ÄNDERN")
+UI_TEXT(PB_LK_OR, 0,
+    "OR %s",
+    "ODER %s")
+UI_TEXT(LK_BACK, 0,
+    "BACK",
+    "ZURÜCK")
+UI_TEXT(LK_TARGET, 0,
+    "TARGET %c%.1f°",
+    "SOLL %c%.1f°")
+UI_TEXT(LK_SIDE_R, 0,
+    "%c%.1f° OF %.1f°",
+    "%c%.1f° VON %.1f°")
+UI_TEXT(LK_DRIVE, 40,
+    "DRIVE 1000us AND 2000us",
+    "FAHRE 1000us UND 2000us AN")
+UI_TEXT(LK_AGAIN_R, 0,
+    "THEN RESET MAX, DRIVE BOTH ENDS",
+    "DANN MAX LÖSCHEN, BEIDE ENDEN ANFAHREN")
+UI_TEXT(HG_LK_TARGETS, 20,
+    "TARGET",
+    "SOLL")
+UI_TEXT(HG_LK_RUD_KEY, 93,
+    "How much of the servo's travel your deflection uses, and which lever to change.",
+    "Wie viel vom Servoweg dein Ausschlag nutzt und welcher Hebel zu ändern ist.")
+UI_TEXT(HG_LK_RUD_TARGET, 93,
+    "The deflection you want each way. RUDDER AUTO takes - for 1000us, + for 2000us.",
+    "Der Ausschlag, den du je Seite willst. RUDER AUTO nimmt - für 1000us, + für 2000us.")
+UI_TEXT(HG_LK_RUD_LINES, 93,
+    "The travel used from MAX of each side. Drive 1000us and 2000us first.",
+    "Der genutzte Weg aus MAX je Seite. Fahre zuerst 1000us und 2000us an.")
 /* AUTO's box on RUDDER (servo_rudder_auto_panel.c): the button that
  * shows it and the one back, its rows, its START, its lines and why a
  * START is refused. */
@@ -19667,6 +19987,150 @@ UI_OPTIONS(scan_mode)
 UI_OPTION("SENSING", NULL)
 UI_OPTION("CONTINUOUS", NULL)
 UI_OPTIONS_END(scan_mode)
+/* --- a model's telemetry sensor on a programming port (bus_sensor_pane.c):
+ * SETUP > SENSORS > BUS SENSOR, its states (25 cells of 8 x 16), its rows
+ * (43 cells) and their values (18 cells). ------------------------------- */
+UI_SETTING_LABEL(SET_BTEL_EN,
+    "Bus sensor",
+    "Bus-Sensor")
+UI_SETTING_HELP(SET_BTEL_EN,
+    "Telemetry sensor on a programming port",
+    "Telemetrie-Sensor an einem Programmierport")
+UI_SETTING_LABEL(SET_BTEL_PORT,
+    "Bus sensor port",
+    "Bus-Sensor-Port")
+UI_SETTING_HELP(SET_BTEL_PORT,
+    "The programming port, 0 to 3; 4 for none",
+    "Der Programmierport, 0 bis 3; 4 für keinen")
+UI_SETTING_LABEL(SET_BTEL_ID,
+    "Bus sensor ID",
+    "Bus-Sensor-ID")
+UI_SETTING_HELP(SET_BTEL_ID,
+    "The sensor's number, 1 to 28; 0 for none",
+    "Die Nummer des Sensors, 1 bis 28; 0 für keine")
+UI_TEXT(BTEL_ENTRY, 16,
+    "BUS SENSOR",
+    "BUS-SENSOR")
+UI_TEXT(BTEL_ST_NO_PORT, 25,
+    "CHOOSE THE PORT",
+    "PORT WÄHLEN")
+UI_TEXT(BTEL_ST_NO_LINK, 25,
+    "NO IOMCU ANSWER",
+    "IOMCU ANTWORTET NICHT")
+UI_TEXT(BTEL_ST_TOO_OLD, 25,
+    "IOMCU TOO OLD: UPDATE",
+    "IOMCU ZU ALT: UPDATE")
+UI_TEXT(BTEL_ST_ASKING, 25,
+    "ASKING",
+    "FRAGT AB")
+UI_TEXT(BTEL_ST_SEARCHING, 25,
+    "SEARCHING",
+    "SUCHT")
+UI_TEXT(BTEL_ST_CHOOSE, 25,
+    "%u FOUND: CHOOSE ONE",
+    "%u GEFUNDEN: WÄHLE")
+UI_TEXT(BTEL_ST_NONE, 25,
+    "NO SENSOR FOUND",
+    "KEIN SENSOR GEFUNDEN")
+UI_TEXT(BTEL_ST_NO_ANSWER, 25,
+    "NO ANSWER",
+    "KEINE ANTWORT")
+UI_TEXT(BTEL_ST_STOPPED, 25,
+    "STOPPED",
+    "GESTOPPT")
+UI_TEXT(BTEL_ST_NO_ROOM, 25,
+    "NO ROOM BESIDE OUTPUTS",
+    "KEIN PLATZ NEBEN AUSG.")
+UI_TEXT(BTEL_ST_IN_USE, 25,
+    "PORTS IN USE",
+    "PORTS BELEGT")
+UI_TEXT(BTEL_ST_NO_PIN, 25,
+    "PORT HAS NO PIN",
+    "PORT HAT KEINEN PIN")
+UI_TEXT(BTEL_ROW_PORT, 43,
+    "Port",
+    "Port")
+UI_TEXT(BTEL_ROW_PORT_HELP, 43,
+    "Programming port the sensor plugs into",
+    "Programmierport, an dem der Sensor steckt")
+UI_TEXT(BTEL_ROW_5V, 43,
+    "Port 5V",
+    "Port-5V")
+UI_TEXT(BTEL_ROW_5V_HELP, 43,
+    "Only for a sensor without its own supply",
+    "Nur für Sensoren ohne eigene Versorgung")
+UI_TEXT(BTEL_ROW_5V_ON_HELP, 43,
+    "Tap: off at once",
+    "Tippen: sofort aus")
+UI_TEXT(BTEL_ROW_SEARCH, 43,
+    "Search",
+    "Suchen")
+UI_TEXT(BTEL_ROW_SEARCH_HELP, 43,
+    "Asks all 28 sensor IDs once, 0.4s",
+    "Fragt alle 28 Sensor-IDs einmal ab, 0.4s")
+UI_TEXT(BTEL_V_SEARCH, 18,
+    "SEARCH",
+    "SUCHEN")
+UI_TEXT(BTEL_ROW_ID, 43,
+    "Sensor",
+    "Sensor")
+UI_TEXT(BTEL_ROW_ID_HELP, 43,
+    "One of those Search has found",
+    "Einer von denen, die Suchen gefunden hat")
+UI_TEXT(BTEL_V_NONE, 18,
+    "NONE",
+    "KEINER")
+UI_TEXT(BTEL_ROW_READ, 43,
+    "Reading",
+    "Messwert")
+UI_TEXT(BTEL_ROW_READ_HELP, 43,
+    "As the sensor says it; -- is unknown",
+    "Wie der Sensor ihn nennt; -- ist unbekannt")
+UI_TEXT(BTEL_ROW_POWER, 43,
+    "Power",
+    "Leistung")
+UI_TEXT(BTEL_ROW_POWER_HELP, 43,
+    "Voltage times current",
+    "Spannung mal Strom")
+UI_TEXT(BTEL_ROW_AGE, 43,
+    "Age",
+    "Alter")
+UI_TEXT(BTEL_ROW_AGE_HELP, 43,
+    "Older than 300ms counts as unknown",
+    "Älter als 300ms gilt als unbekannt")
+UI_TEXT(BTEL_ROW_IV, 43,
+    "New value every",
+    "Neuer Wert alle")
+UI_TEXT(BTEL_ROW_IV_HELP, 43,
+    "Mean and longest of the last 5s",
+    "Mittel und längster Abstand der letzten 5s")
+UI_TEXT(BTEL_V_IV, 18,
+    "%ums, MAX %ums",
+    "%ums, MAX %ums")
+UI_TEXT(BTEL_ROW_GRADE, 43,
+    "Speed",
+    "Tempo")
+UI_TEXT(BTEL_ROW_GRADE_HELP, 43,
+    "Enough: no gap over 70ms in 50 readings",
+    "Genug: 50 Werte, keine Lücke über 70ms")
+UI_TEXT(BTEL_V_FAST, 18,
+    "FAST ENOUGH",
+    "SCHNELL GENUG")
+UI_TEXT(BTEL_V_SLOW, 18,
+    "MEASURE ONLY",
+    "NUR ANZEIGE")
+UI_TEXT(BTEL_V_COUNTING, 18,
+    "COUNTING",
+    "ZÄHLT")
+UI_TEXT(BTEL_ROW_BUS, 43,
+    "Bus",
+    "Bus")
+UI_TEXT(BTEL_ROW_BUS_HELP, 43,
+    "FrSky S.Port: set the sensor to FrSky",
+    "FrSky S.Port: Sensor auf FrSky stellen")
+UI_TEXT(HG_SET_ENTRY_BUSTEL, 0,
+    "A model's telemetry sensor on a programming port: current and voltage to watch and log. A tap shows its rows on the right.",
+    "Ein Telemetrie-Sensor am Programmierport: Strom und Spannung zum Ansehen und Loggen. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(BNODE_ENTRY, 16,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -21604,24 +22068,33 @@ UI_TEXT(MBG_NEED_INDEX, 75,
 UI_TEXT(MBG_TAKE_BASE, 75,
     "%u HOLD THE THROTTLE STEADY, PRESS %s",
     "%u GAS RUHIG HALTEN, %s DRÜCKEN")
+/* How far the throttle goes in a run after the first: as far as in the
+ * first, or up to its limit, where the bar stops counting (rpm_limit.h).
+ * The run's line below carries it. */
+UI_TEXT(MBG_THR_SAME, 17,
+    "SAME THROTTLE",
+    "GLEICHES GAS")
+UI_TEXT(MBG_THR_LIMIT, 17,
+    "THROTTLE TO LIMIT",
+    "GAS BIS GRENZE")
 UI_TEXT(MBG_TAKE_TRIAL0, 75,
-    "%u STOP, TAPE %u.%02ug ON BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, %u.%02ug AUF BLATT 1 KLEBEN, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, TAPE %u.%02ug ON BLADE 1, %s, PRESS %s",
+    "%u STOP, %u.%02ug AUF BLATT 1 KLEBEN, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIAL0_EDF, 75,
-    "%u STOP, TAPE %u.%02ug ON THE HUB AT BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, %u.%02ug AUF DIE NABE BEI BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, TAPE %u.%02ug ON HUB AT BLADE 1, %s, PRESS %s",
+    "%u STOP, %u.%02ug AUF DIE NABE BEI BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIALN, 75,
-    "%u STOP, MASS TO %u° FROM BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, MASSE AUF %u° AB BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, MASS TO %u° FROM BLADE 1, %s, PRESS %s",
+    "%u STOP, MASSE AUF %u° AB BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_TRIALN_EDF, 75,
-    "%u STOP, HUB MASS TO %u° FROM BLADE 1, SAME THROTTLE, PRESS %s",
-    "%u STOP, NABENMASSE AUF %u° AB BLATT 1, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, HUB MASS TO %u° FROM BLADE 1, %s, PRESS %s",
+    "%u STOP, NABENMASSE AUF %u° AB BLATT 1, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_STRIP_A, 75,
-    "%u STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS %s",
-    "%u STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, STRIP ON EITHER BLADE (= A), %s, PRESS %s",
+    "%u STOP, STREIFEN AUF EIN BLATT (= A), %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKE_STRIP_B, 75,
-    "%u STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS %s",
-    "%u STOP, STREIFEN AUF BLATT B, GLEICHES GAS, %s DRÜCKEN")
+    "%u STOP, SAME STRIP TO BLADE B, %s, PRESS %s",
+    "%u STOP, STREIFEN AUF BLATT B, %s, %s DRÜCKEN")
 UI_TEXT(MBG_TAKING, 75,
     "HOLD THE THROTTLE STEADY: TAKING %s %u/%u",
     "GAS RUHIG HALTEN: %s MISST %u/%u")
@@ -21640,6 +22113,18 @@ UI_TEXT(MBG_RE_RPM, 75,
 UI_TEXT(MBG_RE_RPM_BASE, 75,
     "NOT BASELINE RPM: THROTTLE AS FOR %s, PRESS %s AGAIN",
     "ANDERE DREHZAHL: GAS WIE BEI %s, %s NOCHMAL DRÜCKEN")
+/* The same with the limit in force: under the first run's rpm with the
+ * throttle short of the limit, or on it, so the pack gives less than it
+ * did; or over its rpm. */
+UI_TEXT(MBG_RE_RPM_LIMIT, 75,
+    "NOT THE RPM OF %s: THROTTLE TO LIMIT, PRESS %s AGAIN",
+    "ANDERE DREHZAHL ALS BEI %s: GAS BIS GRENZE, %s DRÜCKEN")
+UI_TEXT(MBG_RE_RPM_PACK, 75,
+    "RPM UNDER %s: FULL PACK OR LIMIT OFF IN OPTIONS, PRESS %s",
+    "WENIGER RPM ALS BEI %s: AKKU LADEN ODER GRENZE AUS, %s DRÜCKEN")
+UI_TEXT(MBG_RE_RPM_OVER, 75,
+    "RPM OVER %s: LESS THROTTLE, PRESS %s AGAIN",
+    "MEHR RPM ALS BEI %s: WENIGER GAS, %s NOCHMAL DRÜCKEN")
 UI_TEXT(MBG_RE_SENSOR, 75,
     "SENSOR FAULT: CHECK THE SENSOR'S WIRES, PRESS %s AGAIN",
     "SENSORFEHLER: SENSORKABEL PRÜFEN, %s NOCHMAL DRÜCKEN")

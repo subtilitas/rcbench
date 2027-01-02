@@ -972,7 +972,8 @@ int hitec_panel_message_lines(const hitec_prog_msg_t *m,
     }
     if (m->id == HITEC_PROG_MSG_UNSAFE && supply_refusal_no_beat()) {
         /* No CLEAR lifts that: the button and the wire, not STOP. */
-        snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(KP_R_NO_BEAT));
+        snprintf(out[0], HITEC_PANEL_LINE, "%s",
+                 ui_tr(supply_refusal_beat_line()));
         return 1;
     }
     for (int i = 0; i < 2; ++i) {

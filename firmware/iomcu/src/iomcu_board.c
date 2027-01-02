@@ -22,14 +22,14 @@
 
 /**
  * @brief Whether the version may not change now: the bank is ARMED or asked
- *        to arm, a programmer or the receiver line holds a port, a supply is
- *        asked on, or an update runs.
+ *        to arm, a programmer, the receiver line or a telemetry sensor holds
+ *        a port, a supply is asked on, or an update runs.
  * @return true while one of them stands
  */
 static bool busy(void)
 {
     return bank_armed(&s_state) || ports_quiet() != 0u
-           || rx_port_hold(&s_rx_port)
+           || rx_port_hold(&s_rx_port) || bustel_port_hold(&s_bustel)
            || s_supply.regs[LINK_SP_OUTPUT] != 0u || s_psup.output
            || s_psup.drive || update_hw_holds_arm();
 }

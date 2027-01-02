@@ -663,7 +663,7 @@ TEST_CASE(the_hub_holds_eight_tiles_and_sd_card_is_the_fourth)
     tap(tile_x(3), tile_y(3));
     CHECK_EQ(ui_router_current(), SCREEN_SETUP);
     CHECK_EQ(settings_screen_category(), SET_CAT_CARD);
-    CHECK_EQ(settings_screen_rows(SET_CAT_CARD), 7);
+    CHECK_EQ(settings_screen_rows(SET_CAT_CARD), 8);
     CHECK_EQ(settings_screen_row_of(SET_CAT_CARD, 1), 1);
     CHECK_EQ(settings_screen_row_of(SET_CAT_CARD, 2), 2);
     CHECK_EQ(settings_screen_row_of(SET_CAT_CARD, 3), -1);

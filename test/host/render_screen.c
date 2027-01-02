@@ -59,8 +59,10 @@
 #include "render_printer.h"
 #include "render_about.h"
 #include "render_rxbus.h"
+#include "render_bustel.h"
 #include "render_scanner.h"
 #include "render_plane.h"
+#include "render_fmt.h"
 #include "render_sbk.h"
 #include "render_outputs.h"
 #include "render_rudder.h"
@@ -3123,6 +3125,7 @@ static ui_screen_id_t id_of(const char *name)
         { "upd-remind", SCREEN_UPD_REMIND },
         { "layout",     SCREEN_LAYOUT },
         { "set-load",   SCREEN_SET_LOAD },
+        { "set-fmt",    SCREEN_SET_FMT },
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
@@ -4305,7 +4308,8 @@ static bool s_motor_first_armed;
  *        motor-first-armed: the same, ARMED at 12% throttle;
  *        motor-first-meter: DSHOT300 BIDIR and a power node, a run at 30%;
  *        motor-first-bal-*: BALANCE of docs/FirstBalance.md
- *        (pose_first_balance()), -bare ARMED at 30%, the others SAFE.
+ *        (pose_first_balance()), -bare and -limit ARMED at 30%, the
+ *        others SAFE.
  * @param view The golden's name without its -rbmod.
  */
 static void motor_first_view(const char *view)
@@ -4315,7 +4319,8 @@ static void motor_first_view(const char *view)
     bench_state_t bench;
     bench_totals_t totals;
 
-    const bool bare = strcmp(view, "motor-first-bal-bare") == 0;
+    const bool bare = strcmp(view, "motor-first-bal-bare") == 0
+                      || strcmp(view, "motor-first-bal-limit") == 0;
     s_motor_first_armed = meter || bare
                           || strcmp(view, "motor-first-armed") == 0;
     memset(&bench, 0, sizeof(bench));
@@ -5242,7 +5247,6 @@ static void pose_bench_views(ui_screen_id_t id, const char *view)
  */
 static void pose_node_balance(void)
 {
-    node_balance_reset();
     rcnode_bal_report_t r;
     memset(&r, 0, sizeof r);
     r.hdr.type = RCNODE_T_BAL_REPORT;
@@ -5285,22 +5289,41 @@ static void bal_feed(rcnode_bal_report_t *r, unsigned n)
 }
 
 /**
+ * @brief The limit as the bench has it once the first run is taken: its
+ *        throttle, which the control task holds the next runs to.
+ */
+static void bal_limit(void)
+{
+    rpm_limit_ref_t ref;
+    node_balance_reference(&ref);
+    const rpm_limit_out_t l = { .out = ref.throttle, .ceiling = ref.throttle,
+                                .rpm = ref.rpm };
+    motor_screen_set_limit(&l);
+}
+
+/**
  * @brief MOTOR & ESC > BALANCE's steps, each view one state of the step
  *        line: no node on a SAFE bench, BALANCE NODE green; a node bound,
  *        the motor still (step 1); the
  *        baseline taken, the motor stopped for the trial mass (step 3);
  *        the trial refused for its rpm; four runs on an 11-blade EDF with
- *        two taken (step 4); the blade count's keypad over the body on a
- *        SAFE bench.  "motor-balance" itself is every run taken.
+ *        two taken (step 4); the trial under the limit of the baseline,
+ *        the bar 12 points over it; the blade count's keypad over the body
+ *        on a SAFE bench.  The limit is in force once a baseline is
+ *        taken.  "motor-balance" itself is every run taken.
  * @param view The golden's name.
  */
 static void pose_motor_balance(const char *view)
 {
     if (strcmp(view, "motor-balance") == 0) {
+        node_balance_reset();
+        node_balance_output(6400u);          /* as the run's slider */
         pose_node_balance();
+        bal_limit();
         return;
     }
     node_balance_reset();
+    node_balance_output(6400u);          /* as the run's slider */
     if (strcmp(view, "motor-balance-nonode") == 0) {
         return;
     }
@@ -5334,6 +5357,12 @@ static void pose_motor_balance(const char *view)
         r.mag_1x = 300u;
         r.phase_1x = 1960u;
     }
+    bal_limit();
+    if (strcmp(view, "motor-balance-limit") == 0) {
+        motor_screen_set_throttle(motor_screen_throttle() + 12.0f);
+        bal_feed(&r, 1u);
+        return;
+    }
     if (strcmp(view, "motor-balance-abort") == 0) {
         /* The trial at the rpm the ESC reports, 7.5% over the baseline's. */
         r.rpm = (uint16_t)s_motor_rpm;
@@ -5350,10 +5379,12 @@ static void pose_motor_balance(const char *view)
 }
 
 /**
- * @brief The three views of docs/FirstBalance.md: 3 RUNS with a node that
+ * @brief The four views of docs/FirstBalance.md: 3 RUNS with a node that
  *        has no index sensor, a two-blade propeller and an ESC on J2-2.
  *        motor-first-bal-set: 3 RUNS chosen, the motor still;
  *        motor-first-bal-bare: the motor at 6000rpm, BARE to press;
+ *        motor-first-bal-limit: BARE taken at 30%, the strip on A, the bar
+ *        at 38% and the output held at the mark of 30%;
  *        motor-first-bal-done: 0.42g bare, 0.62g with the strip on A and
  *        0.22g with it on B, so 2 strips go on blade B; the rotor still.
  * @param view The golden's name without its -rbmod.
@@ -5362,9 +5393,11 @@ static void pose_first_balance(const char *view)
 {
     static const uint16_t mag[3] = { 420u, 622u, 224u };
     const bool done = strcmp(view, "motor-first-bal-done") == 0;
+    const bool held = strcmp(view, "motor-first-bal-limit") == 0;
     rcnode_bal_report_t r;
 
     node_balance_reset();
+    node_balance_output(3000u);
     nb_set_method(node_balance_session(), NB_THREE_RUNS);
     memset(&r, 0, sizeof r);
     r.hdr.type = RCNODE_T_BAL_REPORT;
@@ -5379,11 +5412,17 @@ static void pose_first_balance(const char *view)
     r.rpm = 6000u;
     r.mag_1x = mag[0];
     bal_feed(&r, 1u);
-    for (uint8_t run = 0; done && run < 3u; ++run) {
+    for (uint8_t run = 0; run < (done ? 3u : held ? 1u : 0u); ++run) {
         r.mag_1x = mag[run];
         (void)nb_take(node_balance_session(), run, true);
         bal_feed(&r, NB_CAP_REPORTS);
     }
+    if (held) {
+        r.mag_1x = mag[1];
+        bal_feed(&r, 1u);
+        motor_screen_set_throttle(38.0f);
+    }
+    bal_limit();
 }
 
 /**
@@ -5768,6 +5807,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
 static void pose_analyser_views(ui_screen_id_t id, const char *view)
 {
     if (id == SCREEN_BALANCE && strcmp(view, "balance-node") == 0) {
+        node_balance_reset();
         pose_node_balance();
     }
     if (id == SCREEN_BALANCE && strcmp(view, "balance") != 0) {
@@ -5957,6 +5997,12 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
             && strcmp(view, "servo-hitec-rbmod") != 0
             && strstr(view, "-portlist-") == NULL)) {
         prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u, 0u);
+        prog5v_box_reading(true, 5018u, 86, 1u);
+    } else if (strcmp(view, "analyser-first-on-rbmod") == 0) {
+        /* The receiver fed from the programming port, its PROG 5V ON. */
+        supply_screen_set_prog_5v((uint8_t)PROG_SUPPLY_ON, 21u);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           (uint8_t)PROG5V_HELD_NONE);
         prog5v_box_reading(true, 5018u, 86, 1u);
     } else {
         prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
@@ -6681,7 +6727,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
+                   || strcmp(view, "servo-result-fail") == 0
                    || strcmp(view, "servo-result-ina") == 0) {
+            if (strcmp(view, "servo-result-fail") == 0) {
+                /* A limit under what the servo holds with. */
+                settings_set(SET_SERVO_HOLD_MAX, 0.1f);
+            }
             servo_run_view(strcmp(view, "servo-run") != 0,
                            strcmp(view, "servo-result-ina") == 0);
         } else if (strcmp(view, "servo-test-done") == 0) {
@@ -6744,7 +6795,7 @@ static void pose_shown_views(const char *view)
         supply_screen_set_output(false);
         tap(SU_OUT_X, UI_BAND_H + SU_OUT_Y);
     }
-    if (strcmp(view, "motor-table") == 0) {
+    if (strncmp(view, "motor-table", 11) == 0) {
         tap(18 + 150, UI_BAND_H + 82 + 20);             /* TABLE */
     }
     if (strncmp(view, "motor-balance", 13) == 0) {
@@ -7530,11 +7581,13 @@ int main(int argc, char **argv)
     pose_shown_tools(id, view);
     render_imu_pose(view);
     render_scanner_pose(view);
+    render_bustel_pose(view);
     render_about_pose(view);
     render_iomcu_pose(view);
     render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
+    render_fmt_pose(view);
     render_plane_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */
     if (render_help_view(shot_view)) {
