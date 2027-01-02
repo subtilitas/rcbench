@@ -605,6 +605,7 @@ foreach(suite
     imu_pane
     imu_sensor
     ina228
+    ina228_board
     ina3221
     inj_emu
     inj_line_id
