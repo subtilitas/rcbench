@@ -210,7 +210,7 @@ const char *lim_check(int k)
                    ? lim_write_why() : NULL;
     case LK_HINGE:
         /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
-        return lim_center_only() ? NULL : angle_node_hold_why(false);
+        return lim_no_angle() ? NULL : angle_node_hold_why(false);
     case LK_FIRST: {
         const servo_run_cfg_t *c = svs_run_cfg();
         return (c != NULL && c->ask_move && !lim_angle_read())

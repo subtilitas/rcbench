@@ -704,6 +704,7 @@ static const char *servo_full_text(servo_kind_t k)
     const char *name = (k == SERVO_KIND_LIMIT)   ? TR(LOG_KIND_LIMIT)
                        : (k == SERVO_KIND_RAUTO) ? TR(LOG_KIND_RUDDR)
                        : (k == SERVO_KIND_ATEST) ? TR(LOG_KIND_ATEST)
+                       : (k == SERVO_KIND_LOAD)  ? TR(LOG_KIND_LOADR)
                                                  : TR(LOG_KIND_SERVO);
     snprintf(line, sizeof(line), TR(ALERT_SERVO_FULL), name);
     return line;
@@ -1088,7 +1089,8 @@ static bool     s_test_file_bad;
  *        RUDDRnnn.CSV or RUDDRnnn.TXT; in a servo's folder
  *        `automatic test_NNN.csv` and the like.
  *
- * @param prefix  LOG_PREFIX_ATEST, LOG_PREFIX_LIMIT or LOG_PREFIX_RUDDR.
+ * @param prefix  LOG_PREFIX_ATEST, LOG_PREFIX_LIMIT, LOG_PREFIX_RUDDR,
+ *                LOG_PREFIX_NTEST or LOG_PREFIX_LOADR.
  * @param number  The run's number.
  * @param txt     true for the .TXT report, false for the CSV.
  * @param path    Receives the path.
@@ -1156,8 +1158,9 @@ static void test_close(void)
  *               report after it: the AUTOMATIC TEST's ATESTnnn.CSV, the
  *               limit run's LIMITnnn.CSV, AUTO's RUDDRnnn.CSV.
  * @param prefix The run's writer as the screen names it; LOG_PREFIX_ATEST
- *               for one that is none of LOG_PREFIX_LIMIT, LOG_PREFIX_RUDDR
- *               and LOG_PREFIX_NTEST (SERVO NODE > TEST).
+ *               for one that is none of LOG_PREFIX_LIMIT, LOG_PREFIX_RUDDR,
+ *               LOG_PREFIX_NTEST (SERVO NODE > TEST) and LOG_PREFIX_LOADR
+ *               (LOAD RUN, whose CSV has no report).
  * @param id     The servo the run took at its START, "" for none: its
  *               files go to `Servos/<id>` (servo_take.h).
  */
@@ -1168,7 +1171,8 @@ static void test_open(bool txt, log_prefix_t prefix, const char *id)
     s_test_txt    = txt;
     s_test_prefix = txt ? LOG_PREFIX_LIMIT
                   : (prefix == LOG_PREFIX_RUDDR || prefix == LOG_PREFIX_LIMIT
-                     || prefix == LOG_PREFIX_NTEST)
+                     || prefix == LOG_PREFIX_NTEST
+                     || prefix == LOG_PREFIX_LOADR)
                         ? prefix
                         : LOG_PREFIX_ATEST;
     s_test_lines  = 0u;

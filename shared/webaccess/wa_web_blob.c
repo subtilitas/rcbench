@@ -595,7 +595,7 @@ const char *const wa_web_hl_js[] = {
     NULL,
 };
 
-/** @brief write.js, 11836 bytes. */
+/** @brief write.js, 11851 bytes. */
 const char *const wa_web_write_js[] = {
     "var RcbWr = (function () {\n"
     "'use strict';\n"
@@ -607,9 +607,9 @@ const char *const wa_web_write_js[] = {
     "}).join('&');\n"
     "}\n"
     "var RUN_NAME =\n"
-    "/^(ATEST|LIMIT|SERVO|MOTOR|SUPPL|RUDDR|BENCH|ESC)(\\d{3})(_[\\s\\S]+)\?\\.CSV$/i;\n"
+    "/^(ATEST|LIMIT|SERVO|MOTOR|SUPPL|RUDDR|LOADR|BENCH|ESC)(\\d{3})(_[\\s\\S]+)\?\\.CSV$/i;\n"
     "var SERVO_RUN =\n"
-    "/^(limit run|rudder auto|automatic test|servo run)_(\\d{3})\\.csv$/i;\n"
+    "/^(limit run|rudder auto|automatic test|servo run|load run)_(\\d{3})\\.csv$/i;\n"
     "function reportOf(e) {\n"
     "if (e.d || e.k !== 'RUN') {\n"
     "return '';\n"

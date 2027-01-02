@@ -210,6 +210,9 @@ uint32_t lim_signature(void);
  *         run brings the servo to PULSE CENTER and reads nothing first; FINE
  *         CENTER is one too.  @return true for a center run */
 bool lim_center_only(void);
+/** @brief The configuration in force reads no angle: a center run, or a LOAD
+ *         RUN.  @return true for one of these */
+bool lim_no_angle(void);
 
 /* --- servo_limit_card.c: LIMIT RUN's left card and hold ------------------ */
 

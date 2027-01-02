@@ -852,9 +852,11 @@ static int fake_list(log_viewer_file_t *out, int max_entries,
     memset(&f, 0, sizeof(f));
     if (g_pages_card) {
         for (int r = 1; r <= PAGES_RUNS; ++r, ++n) {
+            /* Every writer but LOAD RUN, which no screen starts. */
+            const int w = r % ((int)LOG_PREFIX_COUNT - 1);
             log_name_build(f.name, sizeof(f.name),
-                           (log_prefix_t)(r % (int)LOG_PREFIX_COUNT), r,
-                           false);
+                           (log_prefix_t)(w + (w >= (int)LOG_PREFIX_LOADR)),
+                           r, false);
             f.size = 9000u + (uint32_t)r * 37u;
             /* A run every 10 minutes, the last at 2026-12-21 09:41. */
             f.mtime = 1797846060 - (int64_t)(PAGES_RUNS - r) * 600;

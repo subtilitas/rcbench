@@ -107,7 +107,7 @@ const char *servo_bind_get(const servo_bind_t *b, uint32_t run);
 
 /**
  * @brief The open-file mark of run @p number of kind @p kind in a servo's
- *        folder: 1000 + 1000 x kind + number, 1,000 to 4,999.  A mark of a
+ *        folder: 1000 + 1000 x kind + number, 1,000 to 5,999.  A mark of a
  *        log folder is 1 to 999 and 0 is no file, so run 000 of a servo is
  *        a mark like any other.
  * @param kind   The kind.

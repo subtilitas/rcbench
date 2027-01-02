@@ -457,6 +457,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     c->set_pulses = c->read && s_lim.pulses
                     && lim_family() == SERVO_LIMRUN_FAM_KST;
     c->family     = c->read ? lim_family() : (uint8_t)SERVO_LIMRUN_FAM_KST;
+    svs_run_load_cfg(c);
     svs_run_asks(lim_center_only() ? NULL : svs_run_cfg(), &c->ask);
     snprintf(c->dut, sizeof(c->dut), "%s", settings_text(SET_TEXT_DUT_NAME));
     svs_servo_id(c->servo_id, sizeof(c->servo_id));
@@ -465,8 +466,8 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
     nr_report_gpio(c->output, sizeof(c->output));
-    c->enc_on = enc_on_now() && !lim_center_only();
-    c->enc_silent = enc_silent_now() && !lim_center_only();
+    c->enc_on = enc_on_now() && !lim_no_angle();
+    c->enc_silent = enc_silent_now() && !lim_no_angle();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
     c->enc_node = (enc_src() == SERVO_ANGLE_NODE);
@@ -687,7 +688,8 @@ static void lim_ended(void)
      * (svs_run_off()); asked here again they change nothing. */
     nr_done(s_lim.run.verdict == SERVO_LIMRUN_FAIL
             || s_lim.run.verdict == SERVO_LIMRUN_ABORTED || s_lim.run.return_cut
-            || s_lim.run.cfg.center_only || s_lim.run.cfg.fine,
+            || s_lim.run.cfg.center_only || s_lim.run.cfg.fine
+            || s_lim.run.cfg.load != 0u,
             servo_limrun_why_error(s_lim.run.why, s_lim.run.test_why),
             servo_limrun_why_str(&s_lim.run));
     svs_error_limit(&s_lim.run);
@@ -797,6 +799,12 @@ bool lim_center_only(void)
     const servo_run_cfg_t *c = svs_run_cfg();
     return c != NULL && (c->kind == SERVO_RUN_CENTER
                          || c->kind == SERVO_RUN_FINE);
+}
+
+bool lim_no_angle(void)
+{
+    const servo_run_cfg_t *c = svs_run_cfg();
+    return lim_center_only() || (c != NULL && c->kind == SERVO_RUN_LOAD);
 }
 
 /* The meter changed under the run: it reads the INA3221 decided at its

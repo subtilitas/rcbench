@@ -56,7 +56,7 @@ void svs_run_lends_of(const servo_run_cfg_t *c, svs_run_lends_t *l)
         lend(l, SET_RUDDER_TOL, c->tol_deg);
         lend(l, SET_RUDDER_LEN_MM, c->length_mm);
     } else if (c->kind == SERVO_RUN_LIMIT || c->kind == SERVO_RUN_CENTER
-               || c->kind == SERVO_RUN_FINE) {
+               || c->kind == SERVO_RUN_FINE || c->kind == SERVO_RUN_LOAD) {
         lend(l, SET_LIMIT_FAMILY, (float)svs_run_family_first(c));
     } else if (c->kind == SERVO_RUN_TEST && c->supply_mv != 0u) {
         for (size_t i = 0; i < STEPS; ++i) {

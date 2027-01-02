@@ -124,19 +124,20 @@ typedef enum {
     LOG_PREFIX_RUDDR,       /**< "RUDDR": RUDDER's AUTO end points        */
     LOG_PREFIX_RSRV,        /**< "RSRV": the servo node's 9 channels      */
     LOG_PREFIX_NTEST,       /**< "NTEST": SERVO NODE > TEST, up to 9 servos */
+    LOG_PREFIX_LOADR,       /**< "LOADR": a LOAD RUN's curve             */
     LOG_PREFIX_BENCH,       /**< "BENCH": firmware 0.21.0 and older          */
     LOG_PREFIX_ESC,         /**< "ESC": firmware 0.21.0 and older            */
     LOG_PREFIX_COUNT
 } log_prefix_t;
 
 /**
- * @brief How many prefixes this firmware writes: ATEST to NTEST.
+ * @brief How many prefixes this firmware writes: ATEST to LOADR.
  */
 #define LOG_PREFIX_WRITTEN ((int)LOG_PREFIX_BENCH)
 
 /**
  * @brief Every name a number written now can be carried by: each written prefix
- *        with ".CSV" and with ".TXT", 16 names.
+ *        with ".CSV" and with ".TXT", 18 names.
  *
  * A number is taken while any of them is in the folder; the numbering walk
  * reads all 10 prefixes.

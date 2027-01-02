@@ -122,10 +122,17 @@ servo_test_out_t servo_screen_test_peek(const char **text)
     }
 }
 
+/** @brief What LIMIT RUN's outbox files as: a LOAD RUN by its own name.
+ *  @return LOG_PREFIX_LIMIT or LOG_PREFIX_LOADR */
+static log_prefix_t lim_prefix(void)
+{
+    return svs_lim()->cfg.load != 0u ? LOG_PREFIX_LOADR : LOG_PREFIX_LIMIT;
+}
+
 int servo_screen_test_prefix(void)
 {
     return s_files.from == PEEK_RAUTO ? (int)LOG_PREFIX_RUDDR
-           : s_files.from == PEEK_LIM ? (int)LOG_PREFIX_LIMIT
+           : s_files.from == PEEK_LIM ? (int)lim_prefix()
                                      : (int)LOG_PREFIX_ATEST;
 }
 
@@ -143,7 +150,7 @@ void servo_screen_test_pop(void)
 /**
  * @brief A token for the file @p f names: its number in a log folder
  *        (1 to 999), its servo_run_mark() in a servo's folder (1,000 to
- *        4,999), 1 for another name; 0 not yet, -1 none.  The cards read a
+ *        5,999), 1 for another name; 0 not yet, -1 none.  The cards read a
  *        token above 0 as a file taken.
  * @param f the answer
  * @return the token
@@ -192,7 +199,7 @@ void servo_screen_test_files_at(const log_test_files_t *f, bool report)
 void servo_screen_test_files(int number, bool report)
 {
     const uint8_t fr = s_files.open;
-    const log_prefix_t prefix = fr == PEEK_LIM     ? LOG_PREFIX_LIMIT
+    const log_prefix_t prefix = fr == PEEK_LIM     ? lim_prefix()
                                 : fr == PEEK_RAUTO ? LOG_PREFIX_RUDDR
                                                    : LOG_PREFIX_ATEST;
     log_test_files_t f;

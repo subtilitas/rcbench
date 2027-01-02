@@ -19,6 +19,7 @@ static const char *const k_stems[SERVO_KIND_COUNT] = {
     [SERVO_KIND_RAUTO] = "rudder auto",
     [SERVO_KIND_ATEST] = "automatic test",
     [SERVO_KIND_RUN]   = "servo run",
+    [SERVO_KIND_LOAD]  = "load run",
 };
 
 /** @brief "_", 3 digits and an extension of 4: the characters after a stem. */
@@ -35,6 +36,7 @@ servo_kind_t servo_kind_of_prefix(log_prefix_t p)
     case LOG_PREFIX_ATEST:
     case LOG_PREFIX_NTEST: return SERVO_KIND_ATEST;
     case LOG_PREFIX_SERVO: return SERVO_KIND_RUN;
+    case LOG_PREFIX_LOADR: return SERVO_KIND_LOAD;
     default:               return SERVO_KIND_COUNT;
     }
 }

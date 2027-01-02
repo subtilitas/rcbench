@@ -117,6 +117,7 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
         [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
         [SERVO_LIMRUN_WHY_NEW_CENTER]     = SERVO_RUN_C_NEW_CENTER,
+        [SERVO_LIMRUN_WHY_NARROW]         = SERVO_RUN_C_NARROW,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -312,7 +313,8 @@ static void rauto_values(servo_run_values_t *v)
 }
 
 /**
- * @brief What LIMIT RUN found: its last check, or its first search.
+ * @brief What LIMIT RUN found, its last check or its first search; LOAD RUN's
+ *        search with the load.
  * @param v receives it
  */
 static void limit_values(servo_run_values_t *v)
@@ -357,8 +359,8 @@ static void center_values(servo_run_values_t *v)
 static void files_of(servo_run_kind_t kind, servo_run_result_t *o)
 {
     const uint8_t from = kind == SERVO_RUN_RAUTO   ? (uint8_t)PEEK_RAUTO
-                         : kind == SERVO_RUN_LIMIT ? (uint8_t)PEEK_LIM
-                                                   : (uint8_t)PEEK_TEST;
+                         : kind == SERVO_RUN_TEST  ? (uint8_t)PEEK_TEST
+                                                   : (uint8_t)PEEK_LIM;
     const svs_run_file_t *f = svs_run_file(from);
     o->files = f->off          ? SERVO_RUN_F_OFF
                : f->number > 0 ? SERVO_RUN_F_WRITTEN
@@ -492,6 +494,13 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             o->values.no_angles = svs_lim()->cfg.enc_silent;
             o->return_cut = svs_lim()->return_cut;
             break;
+        case SERVO_RUN_LOAD:
+            limit_values(&o->values);
+            o->return_cut = svs_lim()->return_cut;
+            if (svs_lim()->load.rows_n == 0u) {
+                o->files = SERVO_RUN_F_NONE;    /* nothing measured */
+            }
+            break;
         case SERVO_RUN_TEST:
             test_draw(&o->values);
             o->values.no_angles = svs_test()->cfg.enc_silent;
@@ -504,7 +513,8 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         if (kind == SERVO_RUN_FINE) {
             lim_seam_ident(&o->ident);  /* with the new center */
         }
-        if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
+        if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT
+            || kind == SERVO_RUN_LOAD) {
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
             o->read = lim_seam_found(o->found);

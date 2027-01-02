@@ -386,7 +386,8 @@ static servo_run_cfg_err_t goals_why(const servo_run_cfg_t *c)
 static servo_run_cfg_err_t mode_why(const servo_run_cfg_t *c)
 {
     const bool reads = (c->kind == SERVO_RUN_RAUTO
-                        || c->kind == SERVO_RUN_LIMIT) && c->port != 0u;
+                        || c->kind == SERVO_RUN_LIMIT
+                        || c->kind == SERVO_RUN_LOAD) && c->port != 0u;
     if (c->family > (reads ? (uint8_t)SERVO_LIMRUN_FAM_HITEC_C : 0u)
         && !(reads && c->family == SERVO_RUN_FAMILY_READ)) {
         return SERVO_RUN_CFG_FAMILY;
@@ -441,7 +442,7 @@ static servo_run_cfg_err_t angle_why(const servo_run_cfg_t *c)
     if (!a->own) {
         ok = a->src == 0u && a->axis == 0u && !a->neg;
     } else if (c->kind == SERVO_RUN_CENTER || c->kind == SERVO_RUN_FINE
-               || (c->node && c->kind == SERVO_RUN_TEST)) {
+               || c->kind == SERVO_RUN_LOAD || (c->node && c->kind == SERVO_RUN_TEST)) {
         ok = false;                 /* the run reads no angle */
     } else if (a->src == (uint8_t)SERVO_ANGLE_AS5600) {
         ok = a->axis == 0u && !a->neg;
@@ -514,7 +515,8 @@ static servo_run_cfg_err_t cfg_why(const servo_run_cfg_t *c)
     e = (e != SERVO_RUN_CFG_OK) ? e : svs_cfg_supply_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : angle_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : ask_why(c);
-    return (e != SERVO_RUN_CFG_OK) ? e : profile_why(c);
+    e = (e != SERVO_RUN_CFG_OK) ? e : profile_why(c);
+    return (e != SERVO_RUN_CFG_OK) ? e : svs_cfg_load_why(c);
 }
 
 /* ----------------------------------------------------- in force and back */
@@ -598,7 +600,8 @@ static void put_back(void)
         servo_active_set_printed();
     }
     if (taken.cfg.kind == SERVO_RUN_CENTER
-        || taken.cfg.kind == SERVO_RUN_FINE) {
+        || taken.cfg.kind == SERVO_RUN_FINE
+        || taken.cfg.kind == SERVO_RUN_LOAD) {
         lim_run_clear();  /* no LIMIT RUN's end to show */
     }
     const bool show = !taken.entered;
@@ -881,6 +884,7 @@ static servo_run_start_t begin_now(servo_run_kind_t kind)
     case SERVO_RUN_RAUTO: rauto_begin(); break;
     case SERVO_RUN_LIMIT:
     case SERVO_RUN_FINE:
+    case SERVO_RUN_LOAD:
     case SERVO_RUN_CENTER: lim_begin(); break;
     default:              test_hold_fired(); break;
     }
@@ -1054,6 +1058,7 @@ bool servo_run_stop(void)
         case SERVO_RUN_RAUTO: rauto_end_now(SERVO_TEST_AB_OPERATOR); break;
         case SERVO_RUN_LIMIT:
         case SERVO_RUN_FINE:
+        case SERVO_RUN_LOAD:
         case SERVO_RUN_CENTER: lim_end_now(SERVO_TEST_AB_OPERATOR); break;
         default:              test_end_now(SERVO_TEST_AB_OPERATOR); break;
         }
@@ -1128,6 +1133,10 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
     } else if (kind != SERVO_RUN_TEST) {
         ph = servo_limrun_phase_str(svs_lim()->phase);
         o->cmd_us = svs_lim()->cmd_us;
+        if (svs_lim()->phase == SERVO_LIMRUN_PH_SWEEP) {
+            o->step  = svs_lim()->load.trip;
+            o->steps = (uint16_t)(2u * SERVO_LOAD_CYCLES);
+        }
     } else {
         ph = servo_test_phase_str(svs_test()->phase);
         o->cmd_us = svs_test()->cmd_us;
@@ -1178,7 +1187,8 @@ void servo_run_status(servo_run_status_t *out)
     } else if (taken.went) {
         out->state = (anything_left() || bench_arming() || prog_holds()
                       || ((kind == SERVO_RUN_LIMIT || kind == SERVO_RUN_CENTER
-                           || kind == SERVO_RUN_FINE)
+                           || kind == SERVO_RUN_FINE
+                           || kind == SERVO_RUN_LOAD)
                           && lim_safe_owed()))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
     }

@@ -168,6 +168,7 @@ TEST_CASE(run_names_of_a_servo_folder_are_runs_and_reports_000_to_999)
 {
     static const char *const stems[] = {
         "limit run", "rudder auto", "automatic test", "servo run",
+        "load run",
     };
     static const int numbers[] = { 0, 1, 998, 999 };
     for (size_t s = 0u; s < sizeof(stems) / sizeof(stems[0]); ++s) {

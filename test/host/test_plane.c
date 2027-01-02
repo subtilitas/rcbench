@@ -832,7 +832,8 @@ TEST_CASE(what_a_run_showed_needs_a_servo_and_a_hinge)
 TEST_CASE(a_result_names_a_run_of_the_batch)
 {
     static const char *const bad[] = {
-        "servo run_001.csv", "limit run_001.txt", "limit run_1.csv",
+        "servo run_001.csv", "load run_001.csv", "limit run_001.txt",
+        "limit run_1.csv",
         "notes.csv", "../limit run_001.csv",
     };
     plane_t p = fresh(PLANE_GLIDER);

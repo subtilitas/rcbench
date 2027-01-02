@@ -37,7 +37,7 @@ export const LG_GAP_MEDIANS = 3.0;
 /** The delimiters the reader tries, in order. */
 export const DELIMITERS: readonly string[] = [';', ',', '\u0009', '|'];
 /** The run names' prefixes, in log_prefix_t order. */
-export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'RSRV', 'NTEST', 'BENCH', 'ESC'];
+export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'RSRV', 'NTEST', 'LOADR', 'BENCH', 'ESC'];
 
 /** The id of a preset: the kind of a run file. */
 export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL' | 'SERVO_PULSE' | 'RSRV';
@@ -70,7 +70,7 @@ export const SIGS: readonly { readonly id: PresetId; readonly cols: readonly str
 /** A bench file of firmware 0.21.0 and older. */
 export const OLD_BENCH: readonly string[] = ['rpm', 'esc', 'motor', 'window'];
 /** The preset of a run name's prefix, in PREFIXES order. */
-export const BY_PREFIX: readonly PresetId[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR_SEARCH', 'RSRV', 'NONE', 'SERVO', 'MOTOR'];
+export const BY_PREFIX: readonly PresetId[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR_SEARCH', 'RSRV', 'NONE', 'NONE', 'SERVO', 'MOTOR'];
 
 /** The column names taken for a time column, in lower case. */
 export const TIME_NAMES: readonly string[] = ['time', 'timestamp', 'zeit', 'zeitstempel', 't', 'elapsed', 'clock', 'sekunden', 'seconds', 'millis', 'micros'];

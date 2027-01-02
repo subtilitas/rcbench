@@ -1058,6 +1058,7 @@ foreach(suite
     servo_limrun_error
     servo_limrun_gaps
     servo_limrun_hitec
+    servo_limrun_load
     servo_limrun_near
     servo_limrun_ramp
     servo_limrun_ready
@@ -1076,6 +1077,7 @@ foreach(suite
     servo_list_guards
     servo_lists_rows
     servo_live_zero
+    servo_load
     servo_log_figures
     servo_meter
     servo_move
@@ -2450,6 +2452,9 @@ target_compile_definitions(test_servo_test_replay PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 target_compile_definitions(test_servo_test_win PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
+# The windows of a servo with weights on its arm, for LOAD RUN's evaluation.
+target_compile_definitions(test_servo_load PRIVATE
+    "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 # And the made telemetry wire test_sport reads.
 target_compile_definitions(test_sport PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
@@ -2998,6 +3003,10 @@ target_include_directories(test_servo_run_center PRIVATE
 rcbench_suite(servo_run_fine)
 target_sources(test_servo_run_fine PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_fine PRIVATE
+    ${RCBENCH_UI_PRIVATE})
+rcbench_suite(servo_run_load)
+target_sources(test_servo_run_load PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_load PRIVATE
     ${RCBENCH_UI_PRIVATE})
 rcbench_suite(servo_run_code)
 target_sources(test_servo_run_code PRIVATE servo_run_probe.c)

@@ -455,6 +455,16 @@ snt_end_t svs_watch_test_end(servo_run_code_t code);
  *         and in each frame: a link lost or a fault since the hold ends them,
  *         every output off. */
 void svs_run_watch(void);
+/* --- LOAD RUN in LIMIT RUN's shell (servo_run_load.c) --------------------- */
+
+/** @brief Why a configuration's LOAD RUN is none.
+ *  @param c the configuration, its target and its profile found good
+ *  @return SERVO_RUN_CFG_OK for one the run takes and without one */
+servo_run_cfg_err_t svs_cfg_load_why(const servo_run_cfg_t *c);
+/** @brief What the run in force takes of a LOAD RUN.
+ *  @param c receives it; unchanged for another run */
+void svs_run_load_cfg(servo_limrun_cfg_t *c);
+
 /* --- FINE CENTER in LIMIT RUN's shell (servo_run_fine.c) ------------------ */
 
 /** @brief It is FINE CENTER, one of the two lim_center_only() is.

@@ -77,7 +77,7 @@ static int card_next(void)
     return log_name_next(highest);
 }
 
-/* number_free() in log_take.c: none of the number's ten names is on the
+/* number_free() in log_take.c: none of the number's names is on the
  * card. */
 static bool number_free(int number)
 {
@@ -142,6 +142,7 @@ TEST_CASE(every_writer_names_its_runs_and_reads_the_number_back)
         { LOG_PREFIX_RUDDR, "RUDDR001.CSV", "RUDDR999.CSV", "RUDDR007.TXT" },
         { LOG_PREFIX_RSRV,  "RSRV001.CSV",  "RSRV999.CSV",  "RSRV007.TXT"  },
         { LOG_PREFIX_NTEST, "NTEST001.CSV", "NTEST999.CSV", "NTEST007.TXT" },
+        { LOG_PREFIX_LOADR, "LOADR001.CSV", "LOADR999.CSV", "LOADR007.TXT" },
         { LOG_PREFIX_BENCH, "BENCH001.CSV", "BENCH999.CSV", "BENCH007.TXT" },
         { LOG_PREFIX_ESC,   "ESC001.CSV",   "ESC999.CSV",   "ESC007.TXT"   },
     };
@@ -258,11 +259,11 @@ TEST_CASE(a_name_that_cannot_be_written_is_not_written_as_a_near_miss)
     log_name_build(name, 0u, LOG_PREFIX_SERVO, 1, false);
 }
 
-TEST_CASE(a_number_is_carried_by_fourteen_names_and_each_takes_it)
+TEST_CASE(a_number_is_carried_by_eighteen_names_and_each_takes_it)
 {
     char seen[LOG_NAME_FORMS][LOG_RUN_NAME_MAX];
-    CHECK_EQ(LOG_NAME_FORMS, 16);
-    CHECK_EQ(LOG_PREFIX_WRITTEN, 8);
+    CHECK_EQ(LOG_NAME_FORMS, 18);
+    CHECK_EQ(LOG_PREFIX_WRITTEN, 9);
     for (int f = 0; f < LOG_NAME_FORMS; ++f) {
         log_name_form(seen[f], sizeof(seen[f]), 512, f);
         CHECK_EQ(log_name_number(seen[f]), 512);
@@ -1060,7 +1061,7 @@ int main(void)
     RUN(every_writer_names_its_runs_and_reads_the_number_back);
     RUN(a_name_that_only_looks_like_a_run_is_not_one);
     RUN(a_name_that_cannot_be_written_is_not_written_as_a_near_miss);
-    RUN(a_number_is_carried_by_fourteen_names_and_each_takes_it);
+    RUN(a_number_is_carried_by_eighteen_names_and_each_takes_it);
     RUN(the_next_number_is_one_above_the_highest_of_any_prefix);
     RUN(a_folder_of_older_bench_files_continues_their_numbering);
     RUN(a_gap_is_not_filled);

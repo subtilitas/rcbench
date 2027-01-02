@@ -4381,6 +4381,9 @@ UI_TEXT(LOG_GRAPH_SUMMARY, 0,
 UI_TEXT(LOG_KIND_LIMIT, 0,
     "LIMIT RUN",
     "LIMIT RUN")
+UI_TEXT(LOG_KIND_LOADR, 24,
+    "LOAD RUN",
+    "LOAD RUN")
 UI_TEXT(LOG_KIND_RUDDR, 0,
     "RUDDER AUTO",
     "RUDER AUTO")
@@ -7058,6 +7061,9 @@ UI_TEXT(PBW_NEUTRAL, 32,
 UI_TEXT(PBW_NEW_CENTER, 32,
     "Center is out of its range",
     "Mitte außerhalb des Bereichs")
+UI_TEXT(PBW_NARROW, 32,
+    "Under 200us between the ends",
+    "Unter 200us zwischen den Enden")
 UI_TEXT(PBW_RANGE, 32,
     "The servo needs wider pulses",
     "Servo braucht weitere Pulse")
@@ -17661,6 +17667,13 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
     "current rises beside the center",
     "Strom steigt neben der Mitte")
+/* LOAD RUN (servo_load.h): its sweep, and a range too small for one. */
+UI_SERVO_TEXT(SERVO_STR_L_PH_SWEEP,
+    "SLOWLY UP AND DOWN",
+    "LANGSAM AUF UND AB")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NARROW,
+    "under 200us between the ends",
+    "unter 200us zwischen den Enden")
 UI_SERVO_TEXT(SERVO_STR_RA_WHY_ROOM,
     "surface would stand too steep",
     "Ruder stünde zu steil")

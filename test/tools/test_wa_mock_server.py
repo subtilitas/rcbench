@@ -590,10 +590,10 @@ def test_the_pages_delete_question_names_a_servo_runs_report():
         "console.log(JSON.stringify(["
         "r('limit run_000.csv', 'RUN'), r('SERVO RUN_999.CSV', 'RUN'),"
         "r('limit run_000.csv', 'CSV'), r('ATEST042_kv.CSV', 'RUN'),"
-        "r('limit run_000.txt', 'REPORT')]));")
+        "r('limit run_000.txt', 'REPORT'), r('load run_001.csv', 'RUN')]));")
     out = subprocess.run(
         [node, "-e", script,
          str(REPO / "shared" / "webaccess" / "web" / "write.js")],
         capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["limit run_000.txt", "servo run_999.txt", "",
-                               "ATEST042.TXT", ""]
+                               "ATEST042.TXT", "", "load run_001.txt"]

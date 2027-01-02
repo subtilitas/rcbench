@@ -98,7 +98,7 @@ LOCKED_FILES = {"BENCH/KST/CONF": ("KST.TXT", "KST.NEW"),
                 "BENCH/ESCW/CONF": ("ESCW.TXT", "ESCW.NEW")}
 FAULT_FILES = ("BENCH/RCBENCH.LOG", "BENCH/RCBENCH.OLD", "BENCH/RCBENCH.TMP")
 RUN_PREFIXES = ("ATEST", "LIMIT", "SERVO", "MOTOR", "SUPPL", "RUDDR",
-                "BENCH", "ESC")
+                "LOADR", "BENCH", "ESC")
 # A run's log or report (log_name.h): a prefix, a number from 001 to 999, an
 # optional label behind "_", and the suffix, in any case.
 RUN_NAME = re.compile("(" + "|".join(RUN_PREFIXES)
@@ -111,7 +111,8 @@ RUN_NAME = re.compile("(" + "|".join(RUN_PREFIXES)
 SERVOS = "Servos"
 SERVO_ID = re.compile(r"(?=.{7,23}$)(?![ .])[A-Z0-9 _.\-]{0,16}[A-Z0-9_.\-]"
                       r"-[0-9A-Z]{5}", re.S | re.I)
-SERVO_RUN = re.compile(r"(limit run|rudder auto|automatic test|servo run)"
+SERVO_RUN = re.compile(r"(limit run|rudder auto|automatic test|servo run"
+                       r"|load run)"
                        r"_\d{3}\.(csv|txt)", re.S | re.I)
 
 

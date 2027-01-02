@@ -4538,6 +4538,7 @@ Namen sind die von `servo_run_code_t`.
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 40% des Weges seiner Seite, vom Menschen gelassen |
 | 323 | `SERVO_RUN_C_ROOM` | RUDER AUTO in der Serie eines Modells: das gelesene Servo dreht das Ruder zu nahe an die Senkrechte für das Winkelmodul; nichts geschrieben |
 | 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: das neue NEUTRAL liegt außerhalb von 1360 bis 1640us; nichts geschrieben. FINE CENTER ist in jedem Image gesperrt (`SERVO_FINE_KST_SIGN`, [Modelle](Planes-de.md)), deshalb endet kein Lauf damit |
+| 326 | `SERVO_RUN_C_NARROW` | LOAD RUN: unter 200us zwischen den beiden Enden. Keine Seite startet einen LOAD RUN, deshalb endet kein Lauf damit |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- Panel: the run LOAD RUN is in the code; no screen uses it yet. It moves a servo up and down three times at 125us in 1.0s, once
+  without and once with its control surface, and compares the current of each way. A way that costs less than free shows a load
+  that pulls there; both ways dearer show friction. Where both act it says so and splits nothing. The noise comes from the
+  scatter between the passes of the two runs. A servo that stands still or jerks gives no figure. Measured on one MG90S at 5.0V
+  with 0 to 200g on a 40mm arm. The run has LIMIT RUN's limits, writes nothing to the servo and ends with every output off. Its
+  file is `load run_NNN.csv` in the servo's folder.
 - Configurator: it describes release 0.24.2-rc5. The note on the INA228 module with XT90 plugs names the row Board.
 
 ## 0.24.2-rc5 - 2027-01-02

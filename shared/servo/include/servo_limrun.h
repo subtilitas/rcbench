@@ -238,11 +238,29 @@
  * for the 1.0A rule, which has SERVO_FINE_PUSH_MS there.  Every end asks
  * SAFE and the output off in the same step.
  *
+ * LOAD RUN (cfg.load, servo_load.h): the current of a slow sweep, for a
+ * comparison of the servo with and without its load.  SERVO_LOAD_LOADED
+ * searches both ends first, as above, and sweeps between them;
+ * SERVO_LOAD_FREE searches nothing and sweeps the range, or the part of it
+ * cfg.load_us names.  A servo on the programming port is read first
+ * (cfg.read), and nothing is written.  The sweep (phase SWEEP,
+ * servo_limrun_load.c) goes to its lower end by the ramp, waits
+ * SERVO_LIMRUN_RETURN_MS and then makes SERVO_LOAD_CYCLES triangles at
+ * SERVO_LOAD_RATE_US, 1000us in 8s, 48s for all.  Every protection above
+ * holds in it, and it ends after SERVO_LIMRUN_SWEEP_MS at the latest.  A
+ * range under SERVO_LOAD_SPAN_MIN_US ends the run as FAIL
+ * (SERVO_LIMRUN_WHY_NARROW), a sweep in which no 1ms sample reached
+ * SERVO_CENTER_SEEN_MA as SERVO_LIMRUN_WHY_NOT_SEEN.  Every end asks SAFE and
+ * the output off in the same step; one in a read session gives the port back
+ * first.  The curve stays in servo_limrun_t.load.  A servo that stands still
+ * is marked in it and ends nothing.
+ *
  * Pure: fed windows, the programmer's results and the clock, it moves
  * nothing itself.  Its files leave through an outbox (servo_limrun_peek()):
  * LIMITnnn.CSV, one row a position a search judged (servo_limrun_rows.c),
  * then the report LIMITnnn.TXT under the same number.  A run that judged no
- * position writes the report alone.
+ * position writes the report alone.  A LOAD RUN writes its CSV alone, one
+ * row a window of the sweep, and none where no window came.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -256,6 +274,7 @@
 #include "servo_ask.h"
 #include "servo_fine.h"
 #include "servo_limit.h"
+#include "servo_load.h"
 #include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_test.h"
@@ -356,6 +375,10 @@ extern "C" {
  *         counted from 0: the center run has no free current to compare
  *         with.  Chosen, not measured. */
 #define SERVO_CENTER_LOADED_MA    150
+/** @brief A sweep at most, ms: SERVO_LOAD_SPAN_MAX_US six times at
+ *         SERVO_LOAD_RATE_US is 72s; the way to its start, and the steps a
+ *         late caller adds, fit in the rest. */
+#define SERVO_LIMRUN_SWEEP_MS     90000u
 /** @brief The center run ends without a rest after this long from the ramp's
  *         last pulse, ms. */
 #define SERVO_CENTER_MAX_MS       5000u
@@ -435,6 +458,13 @@ typedef struct {
     bool     center_only; /**< PULSE CENTER and off; without read      */
     bool     fine;        /**< FINE CENTER; without read and center_only */
     uint8_t  fine_sign;   /**< with fine: a servo_fine_sign_t but NONE  */
+    uint8_t  load;        /**< LOAD RUN: a servo_load_kind_t; without
+                               program, set_pulses, a first move, center_only
+                               and fine                                 */
+    uint16_t load_us[2];  /**< with SERVO_LOAD_FREE: the sweep's ends, us; 0
+                               and 0 the whole range                    */
+    uint8_t  load_port;   /**< with load: the kind of port, for the curve's
+                               key                                      */
 
     /* For the report only. */
     char     dut[24];  /**< the servo's name, for the report */
@@ -566,6 +596,7 @@ typedef enum {
     SERVO_LIMRUN_PH_ASK_END,    /**< an end near the center: its ask waits,
                                      the bench SAFE, the supply off      */
     SERVO_LIMRUN_PH_HOLD,       /**< cfg.fine: it holds, a person looks  */
+    SERVO_LIMRUN_PH_SWEEP,      /**< cfg.load: the sweep                 */
 } servo_limrun_phase_t;
 
 /** @brief How a limit run ended. */
@@ -618,6 +649,9 @@ typedef enum {
                                          servo_limrun_t.end               */
     SERVO_LIMRUN_WHY_NEW_CENTER,    /**< FINE CENTER: the new NEUTRAL is
                                          outside the servo's range        */
+    SERVO_LIMRUN_WHY_NARROW,        /**< LOAD RUN: under
+                                         SERVO_LOAD_SPAN_MIN_US between the
+                                         ends                             */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -698,6 +732,52 @@ typedef struct {
     uint8_t  state;     /**< servo_limrun_row_state_t                      */
     bool     angle_ok;  /**< the angle source had an angle                 */
 } servo_limrun_row_t;
+
+/** @brief The header row of a LOAD RUN's CSV (servo_limrun_csv_line()). */
+#define SERVO_LIMRUN_LOAD_HEAD                                              \
+    "time (s);load;trip;way;pulse (us);current (A);peak (A);voltage (V);"   \
+    "state;info"
+/** @brief The step of a row's voltage, mV: the INA3221's. */
+#define SERVO_LIMRUN_LOAD_MV  8
+
+/** @brief One window of a sweep: a row of a LOAD RUN's CSV, 8 bytes. */
+typedef struct {
+    uint32_t t_cs  : 14;    /**< from the sweep's first pulse, 10ms       */
+    uint32_t us    : 12;    /**< the pulse in its middle, us              */
+    uint32_t trip  : 3;     /**< the trip, from 1: odd ones rise          */
+    uint32_t sign  : 2;     /**< a servo_load_sign_t                      */
+    uint32_t ma    : 12;    /**< the mean current, mA                     */
+    uint32_t peak  : 12;    /**< the highest 1ms sample, mA               */
+    uint32_t rail  : 8;     /**< 128 + the rail less that of the sweep's
+                                 first window, in steps of
+                                 SERVO_LIMRUN_LOAD_MV                     */
+} servo_limrun_load_row_t;
+
+/** @brief The rows of a LOAD RUN's CSV at most: they take the memory of
+ *         LIMITnnn.CSV's, which no LOAD RUN writes.  1,500 windows of 50ms
+ *         are 75s, over SERVO_LOAD_SPAN_MAX_US six times. */
+#define SERVO_LIMRUN_LOAD_ROWS \
+    (SERVO_LIMRUN_ROWS_MAX * sizeof(servo_limrun_row_t)                     \
+     / sizeof(servo_limrun_load_row_t))
+
+/** @brief Where a LOAD RUN stands. */
+typedef struct {
+    servo_load_curve_t curve;  /**< what it measured                      */
+    servo_load_watch_t watch;  /**< the pass under way: does it stand      */
+    uint8_t  trip;          /**< 0 on the way to the start, then from 1 to
+                                 twice SERVO_LOAD_CYCLES                  */
+    uint16_t last_us;       /**< the pulse at the end of the window before */
+    bool     fresh;         /**< no window of this trip yet               */
+    uint32_t from_ms;       /**< since when it is in PH_SWEEP, ms         */
+    uint32_t t0_ms;         /**< the first trip's start, ms               */
+    uint16_t peak_ma;       /**< the highest 1ms sample of PH_SWEEP, mA   */
+    uint16_t mv0;           /**< the rail in the first window, mV         */
+    uint32_t mv_sum;        /**< the rail's sum over the windows, mV      */
+    uint16_t flats;         /**< windows of SERVO_LOAD_FLAT               */
+    uint16_t jerks;         /**< windows of SERVO_LOAD_JERK               */
+    uint16_t rows_n;        /**< rows held                                */
+    uint16_t rows_past;     /**< windows past SERVO_LIMRUN_LOAD_ROWS      */
+} servo_limrun_load_t;
 
 /** @brief The state of a limit run. */
 typedef struct {
@@ -802,7 +882,13 @@ typedef struct {
              sup_i;         /**< its current limit set point then, A */
 
     /* The judged positions, LIMITnnn.CSV's rows (servo_limrun_rows.c). */
-    servo_limrun_row_t rows[SERVO_LIMRUN_ROWS_MAX];  /**< in judging order */
+    union {
+        servo_limrun_row_t rows[SERVO_LIMRUN_ROWS_MAX];  /**< in judging
+                                 order                                    */
+        servo_limrun_load_row_t load_rows[SERVO_LIMRUN_LOAD_ROWS];  /**<
+                                 cfg.load, from PH_SWEEP on: load.rows_n of
+                                 them                                     */
+    };
     uint16_t rows_n;        /**< rows held                                */
     uint32_t rows_past;     /**< positions judged past SERVO_LIMRUN_ROWS_MAX */
     uint8_t  judged;        /**< positions the search under way judged    */
@@ -819,6 +905,7 @@ typedef struct {
     servo_limrun_do_t pend;  /**< the calls owed to the caller */
 
     servo_fine_t fine;      /**< cfg.fine: its states                     */
+    servo_limrun_load_t load;  /**< cfg.load: the sweep and its curve     */
     servo_ask_t ask;        /**< the asks (servo_ask.h)                   */
     bool     resting;       /**< PH_CENTER: rest_ma and rest_ms hold      */
     int32_t  rest_ma[2];    /**< the least and the most window mean since */
@@ -852,10 +939,20 @@ void servo_limrun_init(servo_limrun_t *r);
  *        cfg->ask.more past the families or with set_pulses, a first move
  *        without enc_on, or
  *        center_only or fine with read or a first move, or fine with
- *        center_only or with no sign.
+ *        center_only or with no sign, or a LOAD RUN with any of these, over
+ *        more than SERVO_LOAD_SPAN_MAX_US, or with load_us ends that are not
+ *        in order or not SERVO_LOAD_FREE's.
  */
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms);
+
+/**
+ * @brief The curve of a LOAD RUN.
+ * @param r Run state; NULL gives NULL.
+ * @return it, whole once the sweep ran to its end, valid until the next
+ *         start; NULL for another run
+ */
+const servo_load_curve_t *servo_limrun_load(const servo_limrun_t *r);
 
 /**
  * @brief Whether the servo of an ended run holds other values than before it,
