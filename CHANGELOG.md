@@ -77,6 +77,8 @@ history is in git.
   name in everyday words with what it is in brackets. The German page says Steckernetzteil and RCbench throughout. The supply
   text states about 19.3V as the highest voltage with a 20V charger, 0.7V below its input, not 20V. The PDF states the purpose
   under each function of the setup. Links and ticks stay as they are.
+- Configurator: the help of a tick shows whole with the name of its row when both are higher than the window. It then covers the
+  lower lines of its row.
 - Configurator: the box "Not in a release" is gone. A new box lists what RCbench can do and the page does not plan: the rotary
   knob and the receiver, whose page reads S.BUS, SUMD, CRSF, EX Bus and PPM. The technical data of the functions loads after
   the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
