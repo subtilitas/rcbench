@@ -69,6 +69,8 @@ protocols/phase_tap/rp2350: tone
 protocols/ppm: ppm
 protocols/ppm/rp2350: out
 protocols/ppmin: ppmin
+protocols/pulse_in: pulse
+protocols/pulse_in/rp2350: pulse
 protocols/prnengine: prn
 protocols/rcnode: rcnode
 protocols/rxuart: rxu
@@ -159,7 +161,6 @@ hpm: hitec_prog
 hpn: hitec_panel
 hpw: hitec_prog
 hv: servo_screen
-in: servo_screen
 is: log_csv
 kpn: kst_panel
 kx: servo_screen

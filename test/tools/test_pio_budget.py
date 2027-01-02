@@ -120,7 +120,7 @@ def test_the_held_programs_have_the_fixture_lengths():
     progs = pb.load_programs(REPO)
     for name in ("kst_line", "hitec_line", "ew_line", "tone_cap",
                  "pass_mirror", "pass_capture", "la_edge", "la_raw4",
-                 "la_raw8", "rxu_rx8", "rxu_rx9", "rxu_ppm"):
+                 "la_raw8", "rxu_rx8", "rxu_rx9", "rxu_ppm", "pulse_cap"):
         words = (REPO / "test/host/fixtures" / f"{name}_words.txt")
         lines = [w for w in words.read_text().split() if w.strip()]
         assert progs[name].length == len(lines), name
@@ -356,6 +356,31 @@ def test_the_rx_use_stands_for_the_longest_receiver_program(progs):
     missing = {k: v for k, v in progs.items() if k != "rxu_rx9"}
     with pytest.raises(pb.BudgetError, match="rxu_rx9"):
         pb.check_rx(missing)
+
+
+def test_the_rpm_input_and_the_telemetry_line_exclude_each_other(progs):
+    """Beside the PD mini UART and 4 bidirectional outputs one of the two fits.
+
+    At 20 words the line fits alone, at 21 not; on every board the line is
+    planned, because no .pio file holds it.
+    """
+    brd = pb.BOARD_RBMOD
+    base = (pb.BIDIR,) * 4 + (pb.PD_UART,)
+    bp = pb.board_programs(brd, progs)
+    assert bp["pulse_cap"].length == 10
+    assert pb.run(brd, base + (pb.PULSE,), bp).fits
+    assert pb.run(brd, base + (pb.BTLINE,), bp).fits
+    assert pb.run(brd, base + (pb.PULSE, pb.BTLINE), bp).refused == [
+        "telemetry line"]
+    assert pb.run(brd, base + (pb.BTLINE, pb.PULSE), bp).refused == [
+        "rpm input"]
+    longer = dict(bp, btline=pb.Program("btline", 21, -1, 0, 20, "a test"))
+    assert pb.run(brd, base + (pb.BTLINE,), longer).refused == [
+        "telemetry line"]
+    for b in pb.BOARDS:
+        assert pb.board_programs(b, progs)["btline"].length == 20
+        assert any(pb.PULSE in m.uses for m in b.mixes)
+        assert any(pb.BTLINE in m.uses for m in b.mixes)
 
 
 def test_board_3_boot_fills_pio0(progs):

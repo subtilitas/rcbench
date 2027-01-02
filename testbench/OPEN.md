@@ -420,6 +420,7 @@ ESC's supply line.
 | [Angle node](../docs/Nodes-angle.md) | a servo run with ANGLE SOURCE NODE |
 | Update over Bluetooth LE | the rate and a rollback |
 | [Phase tap](../protocols/phase_tap/README.md) | the PIO program's timing against the system timer, the 2-cycle input delay the model assumes, the DMA ring at 96,000 edges/s, the load on core 1 |
+| [Pulse input](../protocols/pulse_in/README.md) | a known frequency from 4Hz to 20kHz against the value; the sensor's pulses in one electrical turn, its output type and level, its chatter and shortest low against the 5us hold-off |
 | [Pass-through](../protocols/passthru/README.md) | the delay from input to output on the Core2350B, the 2-cycle input delay the model assumes, the stamp's lag behind the push, the load of the decode on core 0 |
 | Rail of the servo node(9x) | the list in [its README](../shared/rsn9/README.md) |
 | rpbb converter | the list in [its README](../firmware/rpbb/README.md#current-limitations) |

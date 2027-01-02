@@ -1,0 +1,64 @@
+;
+; The pulse input's capture (../include/pulse_in.h): one state machine on
+; one input pin, no pin driven.  It pushes one word for every rising edge
+; that follows a low of at least the hold-off; the word is the tick counter.
+;
+; X is a free-running tick counter, one decrement every 4 clock cycles
+; (26.7ns at 150MHz).  It starts at 0, so the ticks since the start are
+; 0 - X, modulo 2^32 (114.5s).
+;
+; Timing.  Every `jmp x--` lies 4 cycles after the one before, on every path,
+; so X keeps time whatever the line does.  With c0 the cycle of a decrement:
+;
+;   low loop      c0 jmp x--   c1 jmp pin   c2-c3 nop [1]
+;   rise          taken from c1; c2 mov isr, x (the stamp)   c3 push
+;   high loop     c0 jmp x--   c1 mov y, osr   c2-c3 jmp pin [1]
+;   hold loop     c0 jmp x--   c1 jmp y--   c2-c3 jmp pin [1], the high
+;                 loop's own: a line that is high again starts over there
+;   hold ends     Y falls through on 0 at c1; the low loop's nop at c2
+;
+; The line is sampled once every 4 cycles.  After a pushed rise the next
+; sample is 5 cycles on, and after the hold loop's last sample 7 cycles.  A
+; high pulse of 7 cycles (46.7ns) or longer is therefore always seen.  The
+; input synchroniser adds 2 cycles to every edge, which cancels in every
+; difference.
+;
+; Hold-off.  OSR holds the hold-off H in ticks less 1, set once before the
+; machine runs.  The hold loop takes H low samples in a row, 4 cycles apart,
+; before the low loop waits for a rise; one high sample starts it over.  A
+; low of 4H cycles is always long enough and one of 4H - 4 never; the edge's
+; place on the 4-cycle grid decides between.  Chatter on a rise and chatter
+; on a fall both end in lows shorter than H, so neither adds a pulse.
+;
+; The machine starts at `high`: a line that is high at the start is no edge.
+; Autopush is off.  `push noblock` drops the word when the receive FIFO
+; (first in, first out) is full and sets FDEBUG.RXSTALL.
+;
+; test/host/test_pulse_pio.c assembles this file, runs the words in a model
+; of the state machine and holds them to fixtures/pulse_cap_words.txt.
+;
+; Instruction words: 10 of a block's 32.
+;
+; SPDX-License-Identifier: MIT
+;
+
+.program pulse_cap
+
+rise:
+    mov isr, x
+    push noblock
+public high:
+    jmp x--, high_a
+high_a:
+    mov y, osr
+again:
+    jmp pin, high [1]
+    jmp x--, hold_a
+hold_a:
+    jmp y--, again
+.wrap_target
+    nop [1]
+    jmp x--, low_a
+low_a:
+    jmp pin, rise
+.wrap

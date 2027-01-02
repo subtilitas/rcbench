@@ -60,6 +60,13 @@ history is in git.
   with what it is for, the picture of the ports and the servo port (J2). Its parts are connect, set up, example, extensions. The picture names the power supply at the USB-C input.
   It says what is saved by itself, what MOVE PIN asks, and that J2 takes up to 4 servos. The [glossary](docs/Glossary.md)
   lists the entries of PROTOCOL on OUTPUTS and which of them go together.
+- `protocols/pulse_in`: a module that reads an rpm sensor on one pin of the RP2350, the base of an rpm sensor input. It stamps
+  rising edges to 26.7ns with 10 PIO (programmable input/output) instruction words, 1 state machine and 1 DMA (direct memory
+  access) channel, and gives the rpm over whole turns of the motor: a window of 20ms to 250ms, 4Hz to 20kHz, 1 to 84 pulses a
+  turn. No firmware uses it yet. `tools/pio_budget.py` holds it on every board, with 20 words reserved for a bus telemetry
+  line: beside the PD mini and 4 bidirectional DShot outputs one of the two fits, not both.
+- Documentation and panel help: [Balancing](docs/Balance.md#measuring-with-the-balance-node) says that the bench's rpm comes from the ESC's
+  bidirectional DShot telemetry. It is not taken from the phase tap.
 - Browser bench: the mouse wheel and two fingers on a trackpad scroll the list under the pointer, in the settings lists,
   LOGS, FILES, the text viewer and ABOUT, and turn the pages of the "?" guide. No value changes. Where the panel has no
   list, the web page scrolls. A line on the page tells mouse users how to scroll.

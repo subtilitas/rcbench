@@ -260,7 +260,7 @@ The quality word is the first that holds, top down:
 
 **Without an index.** After 2 reports in a row without an index edge, the
 panel writes the bench's rpm to the node every 250ms at most (RPM), from the
-ESC's telemetry or the phase tap, and 0 again with the first report that has
+ESC's bidirectional DShot telemetry, and 0 again with the first report that has
 an edge. A simulated bench gives no rpm. The four-run method needs only the
 magnitudes and works in this mode; the two-run method refuses a report
 without the index.
