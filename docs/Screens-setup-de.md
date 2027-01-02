@@ -1957,7 +1957,7 @@ end
 - Die letzte Zeile, die nicht leer und kein Kommentar ist, lautet `end`.
   Einer abgeschnittenen Datei fehlt sie, und sie wird ganz abgelehnt.
 - Eine Datei hat höchstens 32.768 Bytes; eine vom Panel geschriebene etwa
-  15.000.
+  16.000.
 
 | Datei-Code | Ganz abgelehnt |
 | --- | --- |
@@ -1989,13 +1989,13 @@ end
 | 7 | die Datei hat mehr als 32.768 Bytes |
 | 8 | eine Anfrage, die der Ordner nicht nimmt |
 
-### SD CARD: KARTE FORMATIEREN
+### SD CARD: Karte formatieren
 
 Karte formatieren, die letzte Zeile von SETUP > SD CARD, löscht die Karte und
 gibt ihr ein neues Dateisystem. Sie ist für eine Karte, die das Panel nicht
 liest, und für eine Karte, die leer werden soll.
 
-![KARTE FORMATIEREN: was auf der Karte ist, und die Taste zum Halten](img/de/setup-format.png)
+![FORMATIEREN: was auf der Karte ist, und die Taste zum Halten](img/de/setup-format.png)
 
 Beim Öffnen prüft das Panel den Steckplatz und zählt, was auf der Karte ist:
 
@@ -2012,7 +2012,7 @@ Ein Ordner, der sich nicht lesen lässt, ergänzt eine Zeile: Auf der Karte ist
 mehr, als die Zahlen sagen. Eine Karte, die das Panel nicht einbindet, hat
 keine Zahlen:
 
-![KARTE FORMATIEREN bei einer Karte, die das Panel nicht liest](img/de/setup-format-unknown.png)
+![FORMATIEREN bei einer Karte, die das Panel nicht liest](img/de/setup-format-unknown.png)
 
 - WI-FI: ERST HERUNTERLADEN öffnet WI-FI, dessen Seite die ganze Karte als
   eine ZIP-Datei herunterlädt. Die genannte Zeit ist mit 700kB/s gerechnet.
@@ -2026,7 +2026,7 @@ keine Zahlen:
 **Was die Taste sperrt.** Der Grund steht über den Tasten. Einer, der während
 des Haltens dazukommt, beendet das Halten:
 
-![KARTE FORMATIEREN, während ein Browser eine Datei lädt](img/de/setup-format-held.png)
+![FORMATIEREN, während ein Browser eine Datei lädt](img/de/setup-format-held.png)
 
 - SERVO oder MOTOR EIN, oder ein Einschalten, das wartet oder eingereiht
   ist; ein Servo Modul, das eingeschaltet ist oder nicht antwortet;
@@ -2044,7 +2044,7 @@ sind, wird nichts geschrieben.
 
 **Beim Formatieren** zählt ein Balken die geschriebenen Sektoren:
 
-![KARTE FORMATIEREN läuft](img/de/setup-format-running.png)
+![FORMATIEREN läuft](img/de/setup-format-running.png)
 
 Solange lässt sich die Seite nicht verlassen, und keine Datei der Karte wird
 geöffnet. STOP und die Steuerung der Ausgänge laufen weiter. Ein Formatieren
@@ -2068,7 +2068,7 @@ vielleicht noch, bis neue ihren Platz einnehmen.
 Aufzeichnungsordner und die Einstellungen des Panels
 (`BENCH/SETUP/AUTO1.TXT`), und sie heißt wie vorher:
 
-![KARTE FORMATIEREN fertig](img/de/setup-format-done.png)
+![FORMATIEREN fertig](img/de/setup-format-done.png)
 
 Die Servo-Etiketten zählen weiter: Das Panel legt den Ordner der höchsten
 Servo-ID leer wieder an. Bei einer Karte, die das Panel nicht liest, kennt es
@@ -2078,7 +2078,7 @@ ausgeschaltet war. Die Druckerdateien holt SETUP > UPDATES wieder.
 Ein Formatieren, das nicht gelang, nennt den Grund und einen Code.
 AKTUALISIEREN zählt die Karte neu:
 
-![KARTE FORMATIEREN nach einem Schreibfehler](img/de/setup-format-failed.png)
+![FORMATIEREN nach einem Schreibfehler](img/de/setup-format-failed.png)
 
 | Code | Was geschah | Karte |
 | --- | --- | --- |

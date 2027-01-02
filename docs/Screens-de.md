@@ -1047,7 +1047,7 @@ NETZTEIL AUS oder ein VERBINDEN, das keine Versorgung schaltet, trägt es nie.
 | 2s HALTEN: OHNE SCHREIBEN VERLASSEN in den Programmierern für KST und HITEC | `Halte 2s, um ohne Schreiben der Änderungen zu verlassen.` |
 | 2s HALTEN: BEWEGEN auf der Seite SERVO BEWEGEN der Hitec-Programmierung | `Halte 2s, um das Servo zu bewegen.` |
 | 2s HALTEN ZUM LADEN | `Halte 2s, um zu laden.` |
-| 2s HALTEN ZUM FORMATIEREN auf KARTE FORMATIEREN | `Halte 2s, um die Karte zu löschen und zu formatieren.` |
+| 2s HALTEN ZUM FORMATIEREN auf FORMATIEREN | `Halte 2s, um die Karte zu löschen und zu formatieren.` |
 | 2s HALTEN ZUM FREIGEBEN auf PORT FREIGEBEN | `Halte 2s, um den Port freizugeben.` |
 | 2s HALTEN ZUM REPARIEREN | `Halte 2s, um zu reparieren.` |
 | 2s HALTEN: STARTEN in der Warnung eines Stick-Laufs | `Halte 2s, um zu starten.` |
@@ -1236,7 +1236,7 @@ ZURÜCK steht dort, wo die Seite Platz dafür hat:
 | Seite | ZURÜCK |
 | --- | --- |
 | Importansicht, Grafik und Tabelle von LOGS, ABOUT | unten links |
-| EINZELNE UPDATES und die Seite der Funkgeräte von UPDATES, BACKUP, KARTE FORMATIEREN, SETUP CODE | unten rechts: Der linke Platz der Fußleiste trägt den Namen der Seite, die rechte Spalte ihre Tasten |
+| EINZELNE UPDATES und die Seite der Funkgeräte von UPDATES, BACKUP, FORMATIEREN, SETUP CODE | unten rechts: Der linke Platz der Fußleiste trägt den Namen der Seite, die rechte Spalte ihre Tasten |
 | ESC STICK, ESC-Signalleitung, YGE | oben links, vor dem Namen der Seite oder ihren Reitern |
 | der Kanal von SERVO MODUL | im rechten Feld, ZURÜCK ZU KANÄLEN |
 

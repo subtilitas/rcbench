@@ -1813,7 +1813,7 @@ end
   and a UTF-8 byte order mark are taken.
 - The last line that is not blank and not a comment is `end`. A file cut
   short has none and is refused whole.
-- A file is 32,768 bytes at most; one the panel writes is about 15,000.
+- A file is 32,768 bytes at most; one the panel writes is about 16,000.
 
 | File code | Refused whole |
 | --- | --- |

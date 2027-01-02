@@ -132,7 +132,7 @@ TEST_CASE(the_last_row_of_sd_card_opens_the_screen)
     CHECK_EQ(ui_router_current(), SCREEN_SET_FMT);
     CHECK_STR_EQ(ui_router_title(SCREEN_SET_FMT), "FORMAT CARD");
     ui_text_set_language(UI_LANG_DE);
-    CHECK_STR_EQ(ui_router_title(SCREEN_SET_FMT), "KARTE FORMATIEREN");
+    CHECK_STR_EQ(ui_router_title(SCREEN_SET_FMT), "FORMATIEREN");
     frame(0.016f);
     home();
     CHECK_EQ(ui_router_current(), SCREEN_SETUP);

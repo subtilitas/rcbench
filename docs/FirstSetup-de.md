@@ -99,7 +99,7 @@ Einstellungen bleiben in der RCbench.
 5. Lass die Karte stecken, bis dort `Formatiert` steht. Dann ist sie fertig.
 
 Ist die Taste grau, steht darüber, was du erst ausschalten oder schließen musst.
-Mehr: [KARTE FORMATIEREN](Screens-setup-de.md#sd-card-karte-formatieren).
+Mehr: [Karte formatieren](Screens-setup-de.md#sd-card-karte-formatieren).
 
 ### Ein Zusatzgerät verbinden: WIRELESS
 

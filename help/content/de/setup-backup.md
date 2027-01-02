@@ -77,7 +77,7 @@ Eine Zeile je Einstellung, `<Schlüssel> = <Wert>`; `#` beginnt einen Kommentar.
 
 Die letzte Zeile von [SETUP > SD CARD](setup.md#sd-card) löscht die Karte und gibt ihr ein neues Dateisystem: bis 32GB FAT32, ab 64GB exFAT. Eine Karte bis 2GB bekommt FAT16.
 
-![KARTE FORMATIEREN mit dem, was auf der Karte ist](view:setup-format)
+![FORMATIEREN mit dem, was auf der Karte ist](view:setup-format)
 
 1. Lies, was auf der Karte ist. Eine Karte, die das Panel nicht lesen kann, zeigt keine Zahlen.
 2. Willst du die Dateien behalten, tippe auf WI-FI: ERST HERUNTERLADEN und lade die ganze Karte als eine ZIP-Datei herunter.

@@ -2299,7 +2299,7 @@ UI_TEXT(SBK_V_FAILED, 20,
  * label face, up to 6 lines, and the buttons' labels in 38 cells of 8 x 16. */
 UI_TEXT(FMT_TITLE, 0,
     "FORMAT CARD",
-    "KARTE FORMATIEREN")
+    "FORMATIEREN")
 UI_TEXT(FMT_ROW, 0,
     "Format card",
     "Karte formatieren")
