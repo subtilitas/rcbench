@@ -72,11 +72,14 @@ zeigt [Einmal mit dem Panel verbinden](Nodes-angle-de.md#einmal-mit-dem-panel-ve
 12. Beginne wieder bei Schritt 1. Die RCbench misst das neue Gestänge und stellt das Servo
     dafür ein.
 
-![Der Ablauf: RUDER AUTO laufen lassen. 80% bis 100%? Wenn ja, bist du fertig. Wenn nein, änderst du einen Hebel so, wie es auf dem Panel steht, und lässt RUDER AUTO noch einmal laufen](img/de/first-linkage-flow.png)
+![Der Ablauf: RUDER AUTO laufen lassen. Steht links BESTANDEN? Nein: den Grund lesen und beheben, dann noch einmal. Ja: Steht rechts 80% bis 100%? Nein: einen Hebel so ändern, wie es auf dem Panel steht, und RUDER AUTO noch einmal laufen lassen. Ja: Das Gestänge passt](img/de/first-linkage-flow.png)
 
 **SOLL NICHT ERREICHT** heißt: Der Anteil liegt über 100%. Das Servo dreht, so weit es
 kann, und das Ruder kommt trotzdem nicht so weit. Dann muss das Servohorn länger oder das
 Ruderhorn kürzer werden. Auch diesen Faktor nennt das Panel.
+
+**KEIN BESSERER FAKTOR** heißt: Der nächste Schritt von 0,1x wäre nicht besser. Lass die
+Hebel, wie sie sind.
 
 **STOP** schaltet sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es weiter.
 

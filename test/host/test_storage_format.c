@@ -29,6 +29,7 @@ static unsigned g_writes_at_go;     /* writes made when it was asked */
 static uint32_t g_done, g_all;
 static bool     g_probe_inside;     /* the panel's other calls, mid-format */
 
+// cppcheck-suppress constParameterCallback
 static bool go(void *ctx)
 {
     CHECK(ctx == &g_work);
@@ -37,6 +38,7 @@ static bool go(void *ctx)
     return g_go;
 }
 
+// cppcheck-suppress constParameterCallback
 static void progress(uint32_t done, uint32_t total, void *ctx)
 {
     CHECK(ctx == &g_work);

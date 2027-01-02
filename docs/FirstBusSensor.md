@@ -42,7 +42,9 @@ The RCbench then searches by itself in less than a second. After that the readin
 stands on the left in green. Tap SAVE at the bottom right, and all is still there next
 time.
 
-![What to do when no reading arrives: is a lamp lit on the sensor? Is it set to FrSky? Is it plugged in the right way round?](img/first-bus-sensor-check.png)
+![Does the sensor have voltage? No: connect the battery or hold PROG 5V ON for 2 seconds. Is it set to FrSky? No: change it on the sensor. Is there a green reading on the left? No: check the plug, signal on top, then tap Search. Yes: tap SAVE](img/first-bus-sensor-check.png)
+
+On many sensors a small lamp shows whether the sensor has voltage.
 
 ## Example: how much current does the propeller draw?
 

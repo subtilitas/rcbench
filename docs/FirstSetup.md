@@ -90,7 +90,9 @@ stay in the RCbench.
 2. Push the list up and tap Format card, the last row. You see what is on the card.
 3. Do you need something from it? Then download it first:
 
-   ![Do you still need files from the card? Yes: WI-FI: DOWNLOAD FIRST, then format. No: format at once](img/first-setup-format-way.png)
+   ![Tap Format card. Is everything saved that you need? No: WI-FI: DOWNLOAD FIRST and look into the ZIP file. Yes: HOLD 2s TO FORMAT. Does it say Formatted? No: read the reason and tap RESCAN. Yes: the card is empty and ready](img/first-setup-format-way.png)
+
+   A card the panel cannot read it cannot download either. Try that one on a computer.
 4. Hold HOLD 2s TO FORMAT for 2 seconds. The button turns red meanwhile. A short tap
    does nothing.
 5. Leave the card in until `Formatted` shows. Then it is ready.

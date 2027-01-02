@@ -24,7 +24,7 @@ from first_servo_pictures import (
     legend,
     pair,
 )
-from matplotlib.patches import Polygon
+from flow_pictures import flow
 
 ORANGE, BROWN = "#f39c12", "#5d3a1a"
 
@@ -131,94 +131,29 @@ def way(lang):
 # --- no value comes ----------------------------------------------------------
 
 CHECK = {
-    "de": ("Kommt ein Messwert?", "Sensor angesteckt, Bus-Sensor auf EIN",
-           "Steht links ein|Messwert in Grün?", "Ja", "Nein",
-           "Leuchtet am|Sensor eine Lampe?",
-           "Der Sensor hat|keine Spannung:|PROG 5V EIN halten.",
-           "Steht der Sensor|auf FrSky?",
-           "Am Sensor auf|FrSky umstellen.",
-           "Stecker prüfen: Impuls oben,|dann Suchen antippen.", "Fertig"),
-    "en": ("Does a reading arrive?", "Sensor plugged in, Bus sensor ON",
-           "Is there a green|reading on the left?", "Yes", "No",
-           "Is a lamp lit|on the sensor?",
-           "The sensor has|no voltage: hold|PROG 5V ON.",
-           "Is the sensor|set to FrSky?",
-           "Set the sensor|to FrSky.",
-           "Check the plug: signal on top,|then tap Search.", "Done"),
+    "de": ("Kommt ein Messwert?", (
+        ("do", ("Sensor anstecken,", "Bus-Sensor auf EIN")),
+        ("ask", ("Hat der Sensor", "Spannung?"), (
+            ("Akku anstecken oder", "PROG 5V EIN", "2 Sekunden halten"),), 0),
+        ("ask", ("Steht er", "auf FrSky?"), (
+            ("Am Sensor auf", "FrSky umstellen"),), 0),
+        ("ask", ("Steht links ein", "Messwert in Grün?"), (
+            ("Stecker prüfen:", "Impuls oben. Dann", "Suchen antippen"),), 0),
+        ("do", ("SPEICHERN", "antippen")))),
+    "en": ("Does a reading arrive?", (
+        ("do", ("Plug the sensor in,", "Bus sensor to ON")),
+        ("ask", ("Does the sensor", "have voltage?"), (
+            ("Connect the battery", "or hold PROG 5V ON", "for 2 seconds"),), 0),
+        ("ask", ("Is it set", "to FrSky?"), (
+            ("Set the sensor", "to FrSky"),), 0),
+        ("ask", ("A green reading", "on the left?"), (
+            ("Check the plug:", "signal on top. Then", "tap Search"),), 0),
+        ("do", ("Tap", "SAVE")))),
 }
-
-
-def check(lang):
-    """An activity diagram: three questions from the dot to the ring."""
-    (title, start, reading, yes, no, lamp, feed, frsky, change, last,
-     done) = CHECK[lang]
-    c = Canvas(1600, 1560, title)
-    mid, right = 540, 1260
-
-    def lines(x, y, s, size, colour=INK):
-        """Lines parted by |, their middle at y."""
-        rows = s.split("|")
-        for i, row in enumerate(rows):
-            c.text(x, y + 12 + 44 * (i - (len(rows) - 1) / 2), row, size,
-                   ha="center", colour=colour, room=700)
-
-    def go(points):
-        """A line through the points with an arrow at its end."""
-        c.line(points, TITLE, 6)
-        (x0, y0), (x1, y1) = points[-2:]
-        n = abs(x1 - x0) + abs(y1 - y0)
-        ux, uy = (x1 - x0) / n, (y1 - y0) / n
-        bx, by = x1 - 26 * ux, y1 - 26 * uy
-        c.ax.add_patch(Polygon(
-            [(x1, y1), (bx - 14 * uy, by + 14 * ux),
-             (bx + 14 * uy, by - 14 * ux)], closed=True, fc=TITLE,
-            ec="none", zorder=c._top()))
-
-    def box(x, y, w, h, s):
-        """A step."""
-        c.rect(x - w / 2, y - h / 2, w, h, "white", TITLE, 4, 22)
-        lines(x, y, s, 32)
-
-    def ask(y, s):
-        """A question."""
-        c.ax.add_patch(Polygon(
-            [(mid, y - 130), (mid + 330, y), (mid, y + 130),
-             (mid - 330, y)], closed=True, fc=CARD, ec=MARK,
-            lw=4 * c.k * 0.72, zorder=c._top()))
-        lines(mid, y, s, 32)
-
-    c.disc(mid, 110, 22, TITLE)
-    go([(mid, 132), (mid, 180)])
-    box(mid, 225, 760, 90, start)
-    for y, s in ((450, reading), (800, lamp), (1150, frsky)):
-        ask(y, s)
-    go([(mid, 270), (mid, 320)])
-    go([(mid, 580), (mid, 670)])
-    go([(mid, 930), (mid, 1020)])
-    go([(mid, 1280), (mid, 1370)])
-    c.text(mid + 20, 632, no, 34, bold=True, colour=RED)
-    c.text(mid + 20, 982, yes, 34, bold=True, colour="#2e7d32")
-    c.text(mid + 20, 1332, yes, 34, bold=True, colour="#2e7d32")
-    for y, s in ((800, feed), (1150, change)):
-        go([(mid + 330, y), (right - 210, y)])
-        c.text(mid + 360, y - 16, no, 34, bold=True, colour=RED)
-        box(right, y, 420, 170, s)
-    box(mid, 1430, 760, 120, last)
-    # Each step leads back to the first question.
-    c.line([(right + 210, 800), (1540, 800)], TITLE, 6)
-    c.line([(right + 210, 1150), (1540, 1150)], TITLE, 6)
-    go([(mid + 380, 1430), (1540, 1430), (1540, 295), (mid, 295),
-        (mid, 320)])
-    go([(mid + 330, 450), (right - 44, 450)])
-    c.text(mid + 360, 434, yes, 34, bold=True, colour="#2e7d32")
-    c.disc(right, 450, 40, "white", TITLE, 6)
-    c.disc(right, 450, 24, TITLE)
-    c.text(right, 536, done, 34, bold=True, ha="center")
-    return c
 
 
 PICTURES = {
     "first-bus-sensor-plug": plug,
     "first-bus-sensor-way": way,
-    "first-bus-sensor-check": check,
+    "first-bus-sensor-check": lambda lang: flow(CHECK, lang),
 }

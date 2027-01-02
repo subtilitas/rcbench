@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from build_canvas import CARD, INK, MARK, TITLE, Canvas
+from build_canvas import CARD, MARK, Canvas
 from first_servo_pictures import (
     HOME,
     IMG,
@@ -22,7 +22,7 @@ from first_servo_pictures import (
     number,
     pair,
 )
-from matplotlib.patches import Polygon
+from flow_pictures import flow
 
 # --- where the voltage goes in and comes out ---------------------------------
 
@@ -222,59 +222,28 @@ def format_card(lang):
 
 
 FORMAT_WAY = {
-    "de": ("Erst sichern, dann formatieren", "Das Panel zeigt, was auf der "
-           "Karte ist", ("Brauchst du", "davon noch", "Dateien?"),
-           "Ja", "Nein", ("WI-FI:", "ERST HERUNTERLADEN"),
-           ("die ganze Karte als", "ZIP-Datei holen"),
-           "2s HALTEN ZUM FORMATIEREN", "Die Karte ist leer und bereit."),
-    "en": ("Save first, then format", "The panel shows what is on the card",
-           ("Do you still", "need files", "from it?"),
-           "Yes", "No", ("WI-FI:", "DOWNLOAD FIRST"),
-           ("get the whole card", "as a ZIP file"),
-           "HOLD 2s TO FORMAT", "The card is empty and ready."),
+    "de": ("Erst sichern, dann formatieren", (
+        ("do", ("Karte formatieren", "antippen")),
+        ("ask", ("Ist alles gesichert,", "was du brauchst?"), (
+            ("WI-FI: ERST", "HERUNTERLADEN. Die", "ZIP-Datei ansehen"),), 0),
+        ("do", ("2s HALTEN ZUM", "FORMATIEREN")),
+        ("ask", ("Steht dort", "Formatiert?"), (
+            ("Den Grund lesen,", "AKTUALISIEREN", "antippen"),), 0),
+        ("do", ("Die Karte ist leer", "und bereit")))),
+    "en": ("Save first, then format", (
+        ("do", ("Tap", "Format card")),
+        ("ask", ("Is everything saved", "that you need?"), (
+            ("WI-FI: DOWNLOAD", "FIRST. Look into", "the ZIP file"),), 0),
+        ("do", ("HOLD 2s", "TO FORMAT")),
+        ("ask", ("Does it say", "Formatted?"), (
+            ("Read the reason,", "then tap", "RESCAN"),), 0),
+        ("do", ("The card is empty", "and ready")))),
 }
-
-
-def format_way(lang):
-    """The one question before the format, as a flow from dot to ring."""
-    title, shown, ask, yes, no, load, what, hold, end = FORMAT_WAY[lang]
-    c, x = Canvas(1600, 1010, title), 520
-    c.disc(x, 120, 20, fill=TITLE)
-    c.arrow(x, 140, x, 196, 6)
-    c.rect(x - 440, 200, 880, 84, "white", TITLE, 4, 10)
-    c.text(x, 254, shown, 36, bold=True, ha="center", room=850)
-    c.arrow(x, 284, x, 346, 6)
-    c.ax.add_patch(Polygon([(x, 350), (x + 330, 520), (x, 690),
-                            (x - 330, 520)], closed=True, fc=CARD, ec=MARK,
-                           lw=3, zorder=3))
-    c.z = max(c.z, 4)
-    for i, s in enumerate(ask):
-        c.text(x, 486 + 46 * i, s, 36, bold=True, ha="center", colour=INK,
-               room=400)
-    c.arrow(x + 330, 520, 1026, 520, 6)
-    c.text(x + 420, 500, yes, 36, bold=True, ha="center", colour=TITLE)
-    c.rect(1030, 420, 540, 200, "white", TITLE, 4, 10)
-    for i, s in enumerate(load):
-        c.text(1300, 466 + 42 * i, s, 34, bold=True, ha="center", room=520)
-    for i, s in enumerate(what):
-        c.text(1300, 556 + 40 * i, s, 31, ha="center", room=520)
-    c.line([(1300, 622), (1300, 798)], "black", 12, 0.55)
-    c.line([(1300, 622), (1300, 795)], MARK, 6)
-    c.arrow(1300, 792, x + 444, 792, 6)
-    c.arrow(x, 690, x, 746, 6)
-    c.text(x + 34, 730, no, 36, bold=True, colour=TITLE)
-    c.rect(x - 440, 750, 880, 84, "white", TITLE, 4, 10)
-    c.text(x, 804, hold, 36, bold=True, ha="center", room=850)
-    c.arrow(x, 834, x, 886, 6)
-    c.disc(x, 916, 24, edge=TITLE, line=5)
-    c.disc(x, 916, 13, fill=TITLE)
-    c.text(x + 50, 928, end, 36, bold=True, room=900)
-    return c
 
 
 PICTURES = {
     "first-setup-format": format_card,
-    "first-setup-format-way": format_way,
+    "first-setup-format-way": lambda lang: flow(FORMAT_WAY, lang),
     "first-supply-ports": ports,
     "first-setup-tiles": tiles,
     "first-setup-panel": panel,

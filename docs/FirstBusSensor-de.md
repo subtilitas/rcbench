@@ -42,7 +42,9 @@ Die RCbench sucht dann von selbst, das dauert unter einer Sekunde. Danach steht 
 der Messwert in Grün. Tippe unten rechts auf SPEICHERN, dann ist alles beim nächsten
 Mal noch da.
 
-![Was tun, wenn kein Messwert kommt: Leuchtet eine Lampe am Sensor? Steht er auf FrSky? Steckt er richtig herum?](img/de/first-bus-sensor-check.png)
+![Hat der Sensor Spannung? Nein: Akku anstecken oder PROG 5V EIN 2 Sekunden halten. Steht er auf FrSky? Nein: am Sensor umstellen. Steht links ein Messwert in Grün? Nein: Stecker prüfen, Impuls oben, dann Suchen antippen. Ja: SPEICHERN antippen](img/de/first-bus-sensor-check.png)
+
+Ob der Sensor Spannung hat, zeigt bei vielen eine kleine Lampe am Sensor.
 
 ## Beispiel: Wie viel Strom zieht der Propeller?
 

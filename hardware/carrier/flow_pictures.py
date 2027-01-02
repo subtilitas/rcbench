@@ -1,4 +1,7 @@
-"""The flows of the beginner's pages on SERVO, drawn by gen_build_pictures.py.
+"""The flows of the beginner's pages, drawn by gen_build_pictures.py.
+
+FLOWS has those of SERVO.  The linkage, the format of the card and the bus
+sensor keep their texts with their other pictures and draw them with flow().
 
 A flow has five signs and no other: the dot where it begins, boxes for what
 you do, arrows, a diamond for a question and the ring where it ends.  The
@@ -252,9 +255,14 @@ def _draw(c, lang, steps):
     return max(low, _ring(c, MAIN, y + GAP))
 
 
-def flow(what, lang):
-    """One flow: drawn once to measure it, then on a canvas of its height."""
-    title, steps = FLOWS[what][lang]
+def flow(texts, lang):
+    """One flow: drawn once to measure it, then on a canvas of its height.
+
+    Args:
+        texts: The title and the steps in each language, as in FLOWS.
+        lang: The language.
+    """
+    title, steps = texts[lang]
     tall = _draw(Canvas(WIDE, 2000, title), lang, steps)
     c = Canvas(WIDE, round(tall) + 30, title)
     _draw(c, lang, steps)
@@ -262,8 +270,8 @@ def flow(what, lang):
 
 
 PICTURES = {
-    "first-sweep-flow": lambda lang: flow("sweep", lang),
-    "first-test-flow": lambda lang: flow("test", lang),
-    "first-limit-flow": lambda lang: flow("limit", lang),
-    "first-rudder-flow": lambda lang: flow("rudder", lang),
+    "first-sweep-flow": lambda lang: flow(FLOWS["sweep"], lang),
+    "first-test-flow": lambda lang: flow(FLOWS["test"], lang),
+    "first-limit-flow": lambda lang: flow(FLOWS["limit"], lang),
+    "first-rudder-flow": lambda lang: flow(FLOWS["rudder"], lang),
 }

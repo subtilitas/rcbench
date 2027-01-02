@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import math
 
-from build_canvas import CARD, INK, MARK, SOFT, TITLE, Canvas
+from build_canvas import INK, SOFT, TITLE, Canvas
 from first_servo_pictures import BLUE, SH, SW, Screen, legend, number
-from matplotlib.patches import Polygon
+from flow_pictures import flow
 
 GOOD, LITTLE = "#2e7d32", "#d32f2f"
 
@@ -162,49 +162,26 @@ def glance(what, lang):
 # --- what to do with the number ----------------------------------------------
 
 FLOW = {
-    "de": ("Was mache ich mit der Zahl?", "RUDER AUTO", "laufen lassen",
-           "80% bis 100%?", "ja", "nein", "fertig",
-           ("Ändere einen Hebel", "so, wie es auf dem Panel steht"),
-           "noch einmal"),
-    "en": ("What do I do with the number?", "RUDDER AUTO", "let it run",
-           "80% to 100%?", "yes", "no", "done",
-           ("Change one lever", "the way the panel says"), "once more"),
+    "de": ("Passt mein Gestänge?", (
+        ("do", ("RUDER AUTO", "laufen lassen")),
+        ("ask", ("Steht links", "BESTANDEN?"), (
+            ("Den Grund lesen", "und beheben"),), 0),
+        ("ask", ("Steht rechts", "80% bis 100%?"), (
+            ("Einen Hebel so", "ändern, wie es auf", "dem Panel steht"),), 0),
+        ("do", ("Das Gestänge", "passt")))),
+    "en": ("Does my linkage fit?", (
+        ("do", ("Let RUDDER AUTO", "run")),
+        ("ask", ("Does it say PASS", "on the left?"), (
+            ("Read the reason", "and remove it"),), 0),
+        ("ask", ("80% to 100%", "on the right?"), (
+            ("Change one lever", "the way the", "panel says"),), 0),
+        ("do", ("The linkage", "fits")))),
 }
-
-
-def flow(lang):
-    """Run, look at the share, change one lever and run again."""
-    title, run, run2, ask, yes, no, done, change, again = FLOW[lang]
-    c = Canvas(1600, 860, title)
-    c.disc(560, 118, 20, TITLE)
-    c.arrow(560, 138, 560, 200, 6)
-    c.rect(360, 204, 400, 124, CARD, MARK, 4, 12)
-    c.text(560, 256, run, 36, bold=True, ha="center", room=380)
-    c.text(560, 302, run2, 32, ha="center", room=380)
-    c.arrow(560, 330, 560, 396, 6)
-    c.ax.add_patch(Polygon([(560, 400), (860, 510), (560, 620), (260, 510)],
-                           closed=True, fc="white", ec=TITLE,
-                           lw=5 * c.k * 0.72, zorder=c._top()))
-    c.text(560, 523, ask, 36, bold=True, ha="center", room=420)
-    c.arrow(862, 510, 1180, 510, 6)
-    c.text(1010, 490, yes, 34, bold=True, ha="center", colour=GOOD)
-    c.disc(1222, 510, 38, "white", TITLE, 5)
-    c.disc(1222, 510, 22, TITLE)
-    c.text(1280, 522, done, 36, bold=True)
-    c.arrow(560, 622, 560, 692, 6)
-    c.text(590, 668, no, 34, bold=True, colour=LITTLE)
-    c.rect(240, 696, 640, 124, CARD, MARK, 4, 12)
-    c.text(560, 748, change[0], 36, bold=True, ha="center", room=620)
-    c.text(560, 796, change[1], 32, ha="center", room=620)
-    c.line([(238, 758), (120, 758), (120, 266), (330, 266)], MARK, 7)
-    c.arrow(300, 266, 356, 266, 6)
-    c.text(140, 236, again, 32, colour=INK, room=216)
-    return c
 
 
 PICTURES = {
     "first-linkage-levers": levers,
-    "first-linkage-flow": flow,
+    "first-linkage-flow": lambda lang: flow(FLOW, lang),
     "first-linkage-set": lambda lang: glance("first-linkage-set", lang),
     "first-linkage-result": lambda lang: glance("first-linkage-result", lang),
 }

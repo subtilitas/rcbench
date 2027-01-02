@@ -93,7 +93,10 @@ Einstellungen bleiben in der RCbench.
    siehst, was auf der Karte ist.
 3. Brauchst du etwas davon? Dann lade es erst herunter:
 
-   ![Brauchst du noch Dateien von der Karte? Ja: WI-FI: ERST HERUNTERLADEN, danach formatieren. Nein: gleich formatieren](img/de/first-setup-format-way.png)
+   ![Karte formatieren antippen. Ist alles gesichert, was du brauchst? Nein: WI-FI: ERST HERUNTERLADEN und die ZIP-Datei ansehen. Ja: 2s HALTEN ZUM FORMATIEREN. Steht dort Formatiert? Nein: den Grund lesen und AKTUALISIEREN antippen. Ja: Die Karte ist leer und bereit](img/de/first-setup-format-way.png)
+
+   Eine Karte, die das Panel nicht lesen kann, kann es auch nicht herunterladen. Versuche
+   es mit ihr am Computer.
 4. Halte 2s HALTEN ZUM FORMATIEREN 2 Sekunden gedrückt. Die Taste wird dabei rot. Kurz
    antippen bewirkt nichts.
 5. Lass die Karte stecken, bis dort `Formatiert` steht. Dann ist sie fertig.

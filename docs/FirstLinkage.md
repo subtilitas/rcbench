@@ -71,11 +71,14 @@ is shown in [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-pane
 11. Unplug the servo and change **one** of the two levers, not both.
 12. Start again at step 1. The RCbench measures the new linkage and sets the servo for it.
 
-![The flow: let RUDDER AUTO run. 80% to 100%? If yes, you are done. If no, change one lever the way the panel says and let RUDDER AUTO run once more](img/first-linkage-flow.png)
+![The flow: let RUDDER AUTO run. Does it say PASS on the left? No: read the reason, remove it and run it again. Yes: 80% to 100% on the right? No: change one lever the way the panel says and let RUDDER AUTO run once more. Yes: the linkage fits](img/first-linkage-flow.png)
 
 **TARGET NOT REACHED** means: the share is above 100%. The servo turns as far as it can
 and the control surface still does not get there. Then the servo arm has to become longer
 or the rudder horn shorter. The panel names this factor too.
+
+**NO BETTER FACTOR** means: the next step of 0.1x would not be better. Leave the levers as
+they are.
 
 **STOP** switches everything off at once. After that hold STOP for 2 seconds to go on.
 

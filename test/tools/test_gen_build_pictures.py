@@ -194,7 +194,11 @@ def test_the_servo_pages_have_a_line_for_each_number(gen):
 
 def test_a_flow_has_its_five_signs_and_no_other(gen):
     """Boxes and questions; a way back goes to an earlier box."""
-    for texts in gen.flow_pictures.FLOWS.values():
+    flows = (*gen.flow_pictures.FLOWS.values(),
+             gen.first_linkage_pictures.FLOW,
+             gen.supply_setup_pictures.FORMAT_WAY,
+             gen.bus_sensor_pictures.CHECK)
+    for texts in flows:
         assert shape(texts["en"]) == shape(texts["de"])
         for _, steps in texts.values():
             assert {step[0] for step in steps} == {"do", "ask"}
