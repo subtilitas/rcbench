@@ -387,6 +387,65 @@ test.describe('1280 px, keyboard and pointer', () => {
   });
 });
 
+/** The room a bubble shows in, as helpRoom() of src/main.ts takes it: over the bar, and inside #choose where that scrolls. */
+const shownIn = (bubble: Locator): Promise<{ cut: number; row: number; box: number; room: number; nameFree: boolean; lifted: boolean }> =>
+  bubble.evaluate((box) => {
+    const row = box.parentElement!;
+    const choose = document.getElementById('choose')!;
+    const bar = document.getElementById('bar')!;
+    let top = 0;
+    let bottom = getComputedStyle(bar).display === 'none' ? window.innerHeight : bar.getBoundingClientRect().top;
+    if (getComputedStyle(choose).overflowY !== 'visible') {
+      const c = choose.getBoundingClientRect();
+      top = Math.max(top, c.top + choose.clientTop);
+      bottom = Math.min(bottom, c.top + choose.clientTop + choose.clientHeight);
+    }
+    const b = box.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    const name = row.querySelector('b')!.getBoundingClientRect();
+    return {
+      cut: Math.max(0, top - b.top) + Math.max(0, b.bottom - bottom), row: r.height, box: b.height, room: bottom - top,
+      nameFree: (b.top >= name.bottom || b.bottom <= name.top) && name.top > top - 1 && name.bottom < bottom + 1,
+      lifted: b.top < r.bottom - 2 && b.bottom > r.bottom,
+    };
+  });
+
+// The fonts of the visitor decide how high a row and its bubble are. So the height of the window is taken from the
+// highest pair, 60px less than both need: on every machine the 2 do not fit one under the other.
+for (const width of [360, 1280]) {
+  for (const lang of ['en', 'de'] as const) {
+    test(`a bubble shows whole with the name of its row when both are higher than the window, ${width} px, ${lang}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, `#v=1&l=${lang}`);
+      await expect(page.locator('#hb-f-escpow .data')).not.toBeEmpty();
+      await page.locator('#own-summary').click();
+      const need = await page.locator('#choose .row').evaluateAll((list) => Math.max(...list.map((row) => {
+        const box = row.querySelector<HTMLElement>('.bubble')!;
+        box.style.setProperty('display', 'block', 'important');
+        const height = row.getBoundingClientRect().height + box.offsetHeight;
+        box.style.removeProperty('display');
+        return height;
+      })));
+      await page.locator('#own-summary').click();
+      // At the top of its scroll the chooser, or the page, has its full height: what it takes beside the room is fixed.
+      await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+      const { room } = await shownIn(page.locator('#hb-f-servo'));
+      await page.setViewportSize({ width, height: Math.ceil(need) - 60 + Math.round(800 - room) });
+      let lifted = 0;
+      await tabSweep(page, async (id, bubble) => {
+        await expect.poll(async () => (await shownIn(bubble)).cut, { message: `the bubble of #${id} is cut off` }).toBeLessThan(1);
+        const at = await shownIn(bubble);
+        expect(at.nameFree, `the bubble of #${id} covers the name of its row, or the name is out of view`).toBe(true);
+        if (at.lifted) {
+          lifted++;
+          expect(at.row + at.box).toBeGreaterThan(at.room);
+        }
+      });
+      expect(lifted).toBeGreaterThan(0);
+    });
+  }
+}
+
 test.describe('the technical data loads after the first paint', () => {
   test.use({ viewport: { width: 360, height: 800 }, locale: 'de-DE' });
   const CHUNK = '**/help_data-*.js';
@@ -430,6 +489,41 @@ test.describe('the technical data loads after the first paint', () => {
     // The pictures of the parts that were not in view are all the page misses offline.
     expect(seen.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
   });
+
+  for (const width of [360, 1280]) {
+    for (const way of ['keyboard', 'click'] as const) {
+      test(`a bubble that shows when it comes grows and stays whole, ${width} px, ${way}`, async ({ page }) => {
+        // 10px more than the row and its whole bubble need: under the row there is room, over it there is none.
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, '#v=1&l=de');
+        await expect(page.locator('#hb-f-tap .data')).not.toBeEmpty();
+        await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+        const { room } = await shownIn(page.locator('#hb-f-tap'));
+        const need = await page.locator('#hb-f-tap').evaluate((box: HTMLElement) => {
+          box.style.setProperty('display', 'block', 'important');
+          return box.parentElement!.getBoundingClientRect().height + box.offsetHeight;
+        });
+        await page.setViewportSize({ width, height: Math.ceil(need) + 10 + Math.round(800 - room) });
+        await page.goto('about:blank');
+        let release = (): void => {};
+        const held = new Promise<void>((done) => { release = done; });
+        await page.route(CHUNK, async (route) => {
+          await held;
+          await route.continue();
+        });
+        await open(page, '#v=1&l=de');
+        const bubble = page.locator('#hb-f-tap');
+        if (way === 'keyboard') await tabTo(page, 'f-tap');
+        else await mark(page, 'f-tap').click();
+        await expect.poll(async () => (await shownIn(bubble)).cut).toBeLessThan(1);
+        const before = (await shownIn(bubble)).box;
+        release();
+        await expect(bubble.locator('.data')).toBeVisible();
+        expect((await shownIn(bubble)).box).toBeGreaterThan(before + 20);
+        await expect.poll(async () => (await shownIn(bubble)).cut).toBeLessThan(1);
+      });
+    }
+  }
 
   test('a load that fails says so in the line, and the data comes when the browser is online again', async ({ page }) => {
     await page.route(CHUNK, (route) => route.abort());

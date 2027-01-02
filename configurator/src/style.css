@@ -66,7 +66,7 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .row > .info { flex: none; width: 44px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; border-top: 1px solid var(--hair); cursor: pointer; }
 .row > .info::before { content: "i"; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1.5px solid var(--border); border-radius: 50%; color: var(--muted); font: italic 600 14px/1 Georgia, "Times New Roman", serif; }
 .row[data-open] > .info::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: -1px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
+.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: calc(-1px - var(--lift, 0px)); padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
 .row[data-up] > .bubble { top: auto; bottom: 100%; margin-top: 0; margin-bottom: -1px; }
 .bubble p { margin: 0; }
 .bubble p + p { margin-top: 4px; color: var(--muted); }
