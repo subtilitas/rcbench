@@ -1076,6 +1076,7 @@ foreach(suite
     servo_list_guards
     servo_lists_rows
     servo_live_zero
+    servo_load
     servo_log_figures
     servo_meter
     servo_move
@@ -2449,6 +2450,9 @@ endforeach()
 target_compile_definitions(test_servo_test_replay PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 target_compile_definitions(test_servo_test_win PRIVATE
+    "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
+# The windows of a servo with weights on its arm, for LOAD RUN's evaluation.
+target_compile_definitions(test_servo_load PRIVATE
     "FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
 # And the made telemetry wire test_sport reads.
 target_compile_definitions(test_sport PRIVATE

@@ -14,7 +14,7 @@ set(SRCS servo_limit.c servo_sweep.c servo_move.c
          servo_rudder_auto_verify.c servo_rudder_auto_search.c servo_rudder_auto_range.c
          servo_fine.c servo_settle.c servo_ramp.c servo_ask.c servo_rail.c
          servo_limrun_family.c servo_limrun_rows.c servo_limrun_near.c servo_limrun_fine.c servo_orig.c servo_start_seq.c
-         servo_linkage.c)
+         servo_linkage.c servo_load.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
