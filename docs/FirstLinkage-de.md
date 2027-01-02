@@ -96,9 +96,11 @@ Hebel, wie sie sind.
 
 ## Erweiterungen
 
-- **Ein Servo, das sich nicht programmieren lässt:** Miss den Ausschlag am Servo-Port
-  (J2), wie es [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) zeigt. Stehen
-  neben MAX beide Seiten, tippe auf WEG GENUTZT.
+- **Ein Servo, das sich nicht programmieren lässt:** Das funktioniert, wenn sich das Ruder
+  von 1000us bis 2000us frei bewegt. Stößt es vorher an, stimmt der Anteil nicht. Ist es
+  frei, miss den Ausschlag am Servo-Port (J2), wie es
+  [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) zeigt, mit den Tasten 1000us
+  und 2000us. Stehen neben MAX beide Seiten, tippe auf WEG GENUTZT.
   [Genauer](Servo-de.md#weg-genutzt-auf-ruder)
 - **Alle Ruder eines Modells:** MODELL geht von einem zum nächsten und zeigt nach jedem den
   genutzten Weg: [Modelle](Planes-de.md)

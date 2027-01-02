@@ -95,9 +95,12 @@ they are.
 
 ## Extensions
 
-- **A servo that cannot be programmed:** measure the throw at the servo port (J2) as
-  [Measure how far a control surface moves](FirstRudder.md) shows. When both sides stand
-  beside MAX, tap TRAVEL USED. [In detail](Servo.md#travel-used-on-rudder)
+- **A servo that cannot be programmed:** this works when the control surface moves freely
+  from 1000us to 2000us. If it hits a stop before that, the share is wrong. If it is free,
+  measure the throw at the servo port (J2) as
+  [Measure how far a control surface moves](FirstRudder.md) shows, with the buttons 1000us
+  and 2000us. When both sides stand beside MAX, tap TRAVEL USED.
+  [In detail](Servo.md#travel-used-on-rudder)
 - **All control surfaces of a model:** PLANE goes from one to the next and shows the
   travel used after each: [Planes](Planes.md)
 - **How it is calculated,** and what FULL TRAVEL means: [Travel used](Servo.md#travel-used)
