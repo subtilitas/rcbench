@@ -1000,7 +1000,7 @@ nach 10s folgt der nächste Versuch.
 - Ein Endpunkt gleich PULS MITTE (am PROG-PORT NEUTRAL des Servos) heißt: auf dieser
   Seite stieg der Strom bei 10, 20 oder 30µs. Ein Anschlag ist eine Ursache, ein
   schwergängiges Gestänge oder eine Last auf dieser Seite eine andere. Die Karte nennt
-  Strom und Puls, `OBERES ENDE: 0.92A BEI 1520us, FREI 0.12A`, und `VON HAND PRÜFEN, OB
+  Strom und Puls, `OBERES ENDE: 0.92A BEI 1520us, FREI 0.12A`, und `MANUELL PRÜFEN, OB
   DAS GESTÄNGE FREI LÄUFT`. Ein solches Ende wird nie geschrieben: LIMIT RUN mit
   SUCHEN + PROGRAMMIEREN und RUDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der
   Mitte`. Nach der ersten Suche ist noch nichts geschrieben. Für die Suche nach dem
@@ -2637,7 +2637,9 @@ Schritt nennt sich im Alarmband und in der ersten Zeile,
 sofort, wenn ein nach dem ON der Versorgung gelesenes FEHLER 01 PROG 5V oder den
 PD mini abweist,
 `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
-sofort, wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine
+sofort, wenn FEHLER 10 das tut,
+`Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`,
+wenn das Band ihn als HWSTOP zeigt, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine
 Zeile, die unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: ERROR LIMIT` für einen
 Fehler des Prüfstands mit seinem Ort, `<Schritt> FEHLGESCHLAGEN: STOP` für ein
 Tippen auf das Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers

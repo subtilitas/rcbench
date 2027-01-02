@@ -663,7 +663,9 @@ Problem 31
 
 - **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet
   nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt
-  aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
+  aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.` Mit
+  Hardware-STOP auf EIN zeigt das Band HWSTOP, und die Zeile lautet `Das
+  Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`
 - **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die
   Leitung ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel
   hebt das nicht auf.
@@ -1240,6 +1242,7 @@ Problem 58
 | `Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Nur das Einschalten löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
 | `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.` | Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt das Einschalten ab. Tippe zuerst auf VERLASSEN. |
 | `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP. |
+| `Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung.` | Dasselbe mit Hardware-STOP auf EIN unter SETUP > PANEL: Das Band zeigt HWSTOP. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.` | Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt. |
 
@@ -2326,20 +2329,25 @@ Problem 101
 - **Mehr:** [Die Meldungen der Karte in einem
   Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)
 
-### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
+### Die Browserseite zeigt den gesuchten Lauf nicht
 
 Problem 102
 
-- **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du
-  suchst.
-- **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von
-  LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe von SERVO, MOTOR
-  und Netzteil liegen in `BENCH/LOGS`.
+- **Was du siehst:** Der Lauf steht in keiner der beiden Spalten, oder die
+  Seite zeigt einen Ordner, den du vorher geöffnet hast.
+- **Warum:** Die linke Spalte öffnet im Ordner Auto-Aufzeichnungen
+  (`BENCH/LOGS`), die rechte im Ordner Testaufzeichnungen (`USER/LOGS`). In
+  jeder ist die neueste Aufzeichnung gewählt. Die Läufe eines Servos mit
+  Etikett liegen in keinem von beiden, sondern im Ordner des Servos in
+  `Servos`. Ein Tab im Browser behält die Ordner, die du darin geöffnet hast.
 - **Was du tust:**
-  1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt
-     einen Ordner, das zweite öffnet ihn.
-  2. Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner
-     Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.
+  1. Tippe auf AKTUALISIEREN.
+  2. Bei einem Servo mit Etikett tippe auf die Taste mit dem Ordnernamen, bis
+     sie den Namen der Karte zeigt. Öffne `Servos`, dann den Ordner mit der
+     Nummer vom Etikett. Das erste Tippen wählt einen Ordner, das zweite öffnet
+     ihn.
+  3. Willst du wieder beide Log-Ordner sehen, gib die Adresse des Panels in
+     einem neuen Tab ein.
 - **Mehr:** [Welche Logs geschrieben werden, und
   wohin](Screens-setup-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)
 

@@ -164,7 +164,7 @@ Die Browserseite verwendet die Panelsprache.
 
 **Panel-Firmware** zeigt die installierte Version, eine Dateiauswahl und Hochladen. Wähle das Release-Asset `rcbench-panel-p4-vX.Y.Z.bin`. Dateien über 8.126.464 Bytes werden vor der Übertragung abgelehnt. Die zweite Auswahl nimmt seine Signatur `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 bis 72 Bytes; sie ist optional, und die Antwort des Panels sagt, ob der Release-Schlüssel das Image signiert hat.
 
-**Dateien auf der Karte** zeigt wie [FILES](files.md) zwei Spalten: links das Stammverzeichnis, rechts den Ordner Testaufzeichnungen, mit 48 Einträgen je Seite sowie VORIGE und NÄCHSTE. Wähle eine Zeile für AKTUALISIEREN, INFO, HERUNTERLADEN oder ÖFFNEN. Ein Tipp auf eine gedimmte Taste erklärt ihre Sperre. Die Seite folgt dem hellen oder dunklen Browserschema mit den Designfarben des Panels.
+**Dateien auf der Karte** zeigt wie [FILES](files.md) zwei Spalten: links den Ordner Auto-Aufzeichnungen, rechts den Ordner Testaufzeichnungen. In beiden ist die neueste Aufzeichnung schon gewählt, HERUNTERLADEN holt sie. Zweimal auf die Taste mit dem Ordnernamen tippen führt ins Stammverzeichnis. Eine Seite hat 48 Einträge, VORIGE und NÄCHSTE blättern. Wähle eine Zeile für AKTUALISIEREN, INFO, HERUNTERLADEN oder ÖFFNEN. Ein Tipp auf eine gedimmte Taste erklärt ihre Sperre. Die Seite folgt dem hellen oder dunklen Browserschema mit den Designfarben des Panels.
 
 ÖFFNEN zeigt einen Ordner oder eine Textdatei schreibgeschützt, mit denselben Farben und derselben Zählung `ZEILE n VON m` wie am Panel. Dateien über 1MiB, laufende Aufzeichnungen und Programmiervermerke lassen sich nur herunterladen. INFO verwendet die Zeitzone aus SETUP > PANEL; bei Daten aus 1980 steht `nicht bekannt`.
 

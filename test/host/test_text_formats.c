@@ -185,6 +185,14 @@ static const format_args_t k_args[] = {
     { TX_RA_STEP,   { "SERVO AUSLESEN", "2000", "8", "8", "99" } },
     /* The limit run's line: the longest phase name, then the two
      * registers the servo holds, 16 bits each. */
+    /* TEST's failed limits (servo_test_panel.c): a reading of the INA3221's
+     * +-20.48A, limits up to 5A, a travel time up to its timeout of
+     * 3300ms, up to 999 moves. */
+    { TX_SV_FAIL_STALL, { "-20.480", "5.00" } },
+    { TX_SV_FAIL_HOLD, { "-20.480", "5.000" } },
+    { TX_SV_FAIL_IDLE, { "-20.480", "5.000" } },
+    { TX_SV_FAIL_TRAVEL, { "3300", "3300" } },
+    { TX_SV_FAIL_LATE, { "999" } },
     { TX_SV_LIM_VALUES, { "VERLASSEN", "65535", "65535" } },
     /* The password's least length, UI_TEXTKEY_PASS_MIN. */
     { TX_TEXTKEY_SHORT, { "63" } },

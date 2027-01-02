@@ -600,9 +600,45 @@ static bool both_files(void)
 }
 
 /**
+ * @brief What a failed run failed on first (servo_test_fail()), with its
+ *        reading and its limit, one line of the box.
+ * @param t  the run, its verdict FAIL
+ * @param b  receives the line
+ * @param n  size of @p b
+ */
+static void fail_text(const servo_test_t *t, char *b, size_t n)
+{
+    float a = 0.0f;
+    uint32_t ms = 0u;
+    switch (servo_test_fail(t)) {
+    case SERVO_TEST_FAIL_STALL:
+        snprintf(b, n, TR(SV_FAIL_STALL), (double)t->stall_peak_a,
+                 (double)t->cfg.stall_a);
+        break;
+    case SERVO_TEST_FAIL_HOLD:
+        (void)servo_test_max_hold(t, &a);
+        snprintf(b, n, TR(SV_FAIL_HOLD), (double)a, (double)t->cfg.hold_max_a);
+        break;
+    case SERVO_TEST_FAIL_IDLE:
+        (void)servo_test_max_idle(t, &a);
+        snprintf(b, n, TR(SV_FAIL_IDLE), (double)a, (double)t->cfg.idle_max_a);
+        break;
+    case SERVO_TEST_FAIL_TRAVEL:
+        (void)servo_test_max_travel(t, &ms);
+        snprintf(b, n, TR(SV_FAIL_TRAVEL), (unsigned long)ms,
+                 (unsigned)t->cfg.travel_max_ms);
+        break;
+    case SERVO_TEST_FAIL_LATE:
+    default:
+        snprintf(b, n, TR(SV_FAIL_LATE), servo_test_late_moves(t));
+        break;
+    }
+}
+
+/**
  * @brief The run on LIVE's card: the step and phase while it runs, with
- *        STOP TEST; PASS, FAIL or ABORTED and why, and the files, after it,
- *        with CLOSE.
+ *        STOP TEST; PASS with its figures, FAIL or ABORTED and why, and the
+ *        files, after it, with CLOSE.
  * @param c the canvas
  */
 void draw_test_box(gfx_canvas_t *c)
@@ -648,6 +684,8 @@ void draw_test_box(gfx_canvas_t *c)
         if (v == SERVO_TEST_ABORTED) {
             snprintf(l2, sizeof(l2), "%s",
                      ui_servo_str(servo_test_why_str(t)));
+        } else if (v == SERVO_TEST_FAIL) {
+            fail_text(t, l2, sizeof(l2));
         } else if (servo_test_max_travel(t, &ms) && servo_test_max_hold(t, &hold)) {
             snprintf(l2, sizeof(l2), TR(SV_TRAVEL_HOLD),
                      (unsigned long)ms, (double)hold);

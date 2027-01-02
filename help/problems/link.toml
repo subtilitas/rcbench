@@ -535,7 +535,7 @@ more = "[Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)"
 id = "supply-off-no-heartbeat"
 number = 31
 where = ["band", "supply"]
-texts = ["ALERT_SUPPLY_REFUSED_BEAT", "ALERT_P5_NO_BEAT"]
+texts = ["ALERT_SUPPLY_REFUSED_BEAT", "ALERT_SUPPLY_REFUSED_HWSTOP", "ALERT_P5_NO_BEAT"]
 
 [problem.en]
 title = """\
@@ -544,7 +544,9 @@ title = """\
 see = """\
   the band shows `FAULT 10`, and the supply does not switch on. For the 5V \
   of the programming ports the line reads `PROG 5V stays off: the IOmcu \
-  gets no heartbeat. Check stop button and heartbeat wire.`"""
+  gets no heartbeat. Check stop button and heartbeat wire.` With Hardware \
+  stop ON the band shows HWSTOP, and the line reads `The supply stays off: \
+  HWSTOP. Release the stop button or check its wire.`"""
 why = """\
   the IOmcu sees no edges on the heartbeat wire. The wire is open, or a \
   stop button in it is pressed. STOP on the panel does not clear this."""
@@ -564,7 +566,10 @@ title = """\
 see = """\
   Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht ein. Bei den \
   5V der Programmierports lautet die Zeile `PROG 5V bleibt aus: kein \
-  Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`"""
+  Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.` Mit \
+  Hardware-STOP auf EIN zeigt das Band HWSTOP, und die Zeile lautet `Das \
+  Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine \
+  Leitung.`"""
 why = """\
   Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist \
   offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das \

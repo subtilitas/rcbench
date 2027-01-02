@@ -302,7 +302,8 @@ The KST and Hitec programmers switch GPIO 21 on and off for a session,
 through the PROG_SUPPLY page (link 4.32). The PROG 5V box on SUPPLY's
 LIVE task and on RECEIVER switches it by hand: PROG 5V ON is a
 2s hold, PROG 5V OFF acts on the press, taken with the bench SAFE or
-ARMED, as the PD mini's OUTPUT ON and OUTPUT OFF are. The box names the pin, `PROG PORTS 5V, GPIO 21: OFF`,
+ARMED, as the PD mini's OUTPUT ON and OUTPUT OFF are. The box names the pin, `PROG PORTS 5V, GPIO 21: OFF`
+(on RECEIVER, whose box is narrower, `PROG PORTS 5V: ON` and `UNKNOWN` stand without it),
 and shows the last 50ms window of 0x40 CH3 with its power,
 `5.02V  0.120A  0.60W`, and right of it a 72 x 20px plot of the windows
 ([The current monitor](#the-current-monitor)). While a programmer's

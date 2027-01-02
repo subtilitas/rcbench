@@ -120,7 +120,7 @@ Das Band nennt den Grund der Abschaltung.
 
 Nach einem Neustart des Panels zeigt das Band FEHLER 01: Der Link war 200ms still, und der IOmcu hat seinen Failsafe ausgelöst. Das 2s-Halten von NETZTEIL EIN oder PROG 5V EIN hebt ihn zuerst auf und schaltet dann ein. Dazu müssen SERVO und MOTOR AUS sein, FEHLER 01 der einzige Fehler und kein Programmierport belegt. Sonst endet das Halten mit `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend NETZTEIL EIN erneut.
 
-Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` STOP hebt das nicht auf.
+Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` Mit [Hardware-STOP](setup.md#panel) auf EIN zeigt das Band HWSTOP, und auch die Zeile nennt es. STOP hebt das nicht auf.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim Verlassen von SUPPLY unverändert. Nach jedem Neustart ist der Ausgang aus, unabhängig von den Startwerten.
 

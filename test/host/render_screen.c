@@ -5995,6 +5995,12 @@ static bool pose_carrier_views(ui_screen_id_t id, const char *view)
             && strstr(view, "-portlist-") == NULL)) {
         prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u, 0u);
         prog5v_box_reading(true, 5018u, 86, 1u);
+    } else if (strcmp(view, "analyser-first-on-rbmod") == 0) {
+        /* The receiver fed from the programming port, its PROG 5V ON. */
+        supply_screen_set_prog_5v((uint8_t)PROG_SUPPLY_ON, 21u);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           (uint8_t)PROG5V_HELD_NONE);
+        prog5v_box_reading(true, 5018u, 86, 1u);
     } else {
         prog5v_box_publish((uint8_t)PROG_SUPPLY_OFF, 21u,
                            (uint8_t)PROG5V_HELD_NONE);
@@ -6718,7 +6724,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             tap(SV_PORT_X, UI_BAND_H + SV_PORT_Y);
         } else if (strcmp(view, "servo-run") == 0
                    || strcmp(view, "servo-result") == 0
+                   || strcmp(view, "servo-result-fail") == 0
                    || strcmp(view, "servo-result-ina") == 0) {
+            if (strcmp(view, "servo-result-fail") == 0) {
+                /* A limit under what the servo holds with. */
+                settings_set(SET_SERVO_HOLD_MAX, 0.1f);
+            }
             servo_run_view(strcmp(view, "servo-run") != 0,
                            strcmp(view, "servo-result-ina") == 0);
         } else if (strcmp(view, "servo-test-done") == 0) {

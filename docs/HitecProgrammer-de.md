@@ -1052,7 +1052,7 @@ Failsafe des IOmcu auf.
 | `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | ein Versuch schlug fehl; der Code ist der des Decoders (`hitec_rx_t`) |
 | `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
-| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE: das Modul schreibt CLEAR nur beim Einschalten |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 oder HWSTOP im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile SERVO EIN auf LIVE: das Modul schreibt CLEAR nur beim Einschalten |
 | `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |

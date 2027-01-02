@@ -947,7 +947,8 @@ static void name_failure(const char *refused)
         snprintf(s_rdy.fail_buf, sizeof(s_rdy.fail_buf), "%s",
                  supply_refusal_pd(far_line_out()
                                        ? SUPPLY_LINK_SAY_HEARTBEAT
-                                       : SUPPLY_LINK_SAY_FAILSAFE));
+                                       : SUPPLY_LINK_SAY_FAILSAFE,
+                                   settings_get_bool(SET_HW_STOP)));
         s_rdy.fail = s_rdy.fail_buf;
         ui_router_set_alert(s_rdy.fail);
         s_rdy.fail_alert = ui_router_alert_number();

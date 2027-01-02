@@ -290,6 +290,30 @@ def test_a_user_log_folder_of_49_entries_pages_forward_and_back(api):
     assert (s, body["error"]) == (400, "REQUEST")
 
 
+def test_newest_is_the_page_and_name_of_the_highest_run_number(api):
+    """go=newest: with 97 logs the third page; with none the first and ""."""
+    for n in range(1, 98):
+        api.call("POST", "/__mock/put", json.dumps(
+            {"path": f"BENCH/LOGS/MOTOR{n:03d}.CSV", "text": "t"}).encode())
+    p = api.json("GET", "/api/list?path=BENCH/LOGS&go=newest")[2]
+    assert (p["newest"], p["ahead"], p["total"]) == ("MOTOR097.CSV", 96, 97)
+    assert [e["n"] for e in p["entries"]] == ["MOTOR097.CSV"]
+    p = api.json("GET", "/api/list?path=USER/LOGS&go=newest")[2]
+    assert (p["newest"], p["ahead"]) == ("ATEST002.TXT", 0)
+    p = api.json("GET", "/api/list?go=newest")[2]
+    assert (p["newest"], p["ahead"], len(p["entries"])) == ("", 0, 3)
+    assert "newest" not in api.json("GET", "/api/list")[2]
+
+
+def test_the_status_names_both_log_folders(api):
+    """The folders of SETUP > SD CARD, the defaults without a request."""
+    st = api.json("GET", "/api/status")[2]
+    assert (st["auto_logs"], st["user_logs"]) == ("BENCH/LOGS", "USER/LOGS")
+    api.reset(auto_logs="USER/LOGS", mount=2)
+    st = api.json("GET", "/api/status")[2]
+    assert (st["auto_logs"], st["card"]["mount"]) == ("USER/LOGS", 2)
+
+
 def test_entries_carry_kind_place_and_the_hidden_are_counted(api):
     """A run log, a report, the bench's folders and a dot name."""
     api.call("POST", "/__mock/put", json.dumps(

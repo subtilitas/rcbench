@@ -279,7 +279,7 @@ more = "[Servoprogrammierer: Der Port](ServoProgrammer-de.md#der-port)"
 id = "kp-connect-stopped"
 number = 58
 where = ["servo", "stop"]
-texts = ["KP_R_UNSAFE", "KP_R_UNSAFE_NODE", "KP_R_UNSAFE_NODE_HELD", "KP_R_NO_BEAT", "KP_M_STOPPED", "KP_M_STOP_LATCHED"]
+texts = ["KP_R_UNSAFE", "KP_R_UNSAFE_NODE", "KP_R_UNSAFE_NODE_HELD", "KP_R_NO_BEAT", "KP_R_HWSTOP", "KP_M_STOPPED", "KP_M_STOP_LATCHED"]
 
 [problem.en]
 title = "CONNECT on the servo programmer says that the IOmcu is still stopped"
@@ -292,6 +292,7 @@ do_table = [
   ["`The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.`", "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's."],
   ["`The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`", "The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first."],
   ["`The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.`", "The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP."],
+  ["`The IOmcu is stopped (HWSTOP): release the stop button or check its wire.`", "The same with Hardware stop ON on SETUP > PANEL: the band shows HWSTOP."],
   ["`Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`", "A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off."],
   ["`Stopped: press STOP, then hold it 2s.`", "The same line when only the reset of STOP is missing."],
 ]
@@ -308,6 +309,7 @@ do_table = [
   ["`Der IOmcu des Servo Moduls ist noch gestoppt: Schalte auf LIVE ein und wieder aus.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Nur das Einschalten löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
   ["`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte SERVO EIN auf LIVE, dann SERVO AUS.`", "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt das Einschalten ab. Tippe zuerst auf VERLASSEN."],
   ["`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP."],
+  ["`Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung.`", "Dasselbe mit Hardware-STOP auf EIN unter SETUP > PANEL: Das Band zeigt HWSTOP."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`", "Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt."],
 ]

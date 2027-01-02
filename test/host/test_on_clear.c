@@ -630,19 +630,19 @@ TEST_CASE(a_refused_on_is_named_from_a_fresh_status)
 
     g_reads = 0u;
     g_status = (uint16_t)LINK_FAULT_LINK_SILENT;
-    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status),
+    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status, false),
                  TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
     CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_NOT_ARMED, read_status),
                  TR(ALERT_P5_FAILSAFE));
     g_status = (uint16_t)LINK_FAULT_HEARTBEAT;
-    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status),
+    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status, false),
                  TR(ALERT_SUPPLY_REFUSED_BEAT));
     CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_NOT_ARMED, read_status),
                  TR(ALERT_P5_NO_BEAT));
     CHECK_EQ(g_reads, 4u);
-    CHECK(supply_refusal_pd_now(0u, read_status) == NULL);
+    CHECK(supply_refusal_pd_now(0u, read_status, false) == NULL);
     CHECK_STR_EQ(supply_refusal_pd_now((uint16_t)SUPPLY_LINK_EV_ON_LOST,
-                                       read_status),
+                                       read_status, false),
                  TR(ALERT_SUPPLY_OFF_REMOTE));
     CHECK(supply_refusal_p5_now(PROG_SUPPLY_LINK_ACK, read_status) == NULL);
     CHECK_STR_EQ(supply_refusal_p5_now(PROG_SUPPLY_LINK_NO_ANSWER,
@@ -651,6 +651,45 @@ TEST_CASE(a_refused_on_is_named_from_a_fresh_status)
     CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_BAD_VALUE, read_status),
                  TR(ALERT_P5_HELD));
     CHECK_EQ(g_reads, 4u);
+}
+
+/* The heartbeat's refusal says HWSTOP with SETUP's Hardware stop ON, as the
+ * band does, and FAULT 10 with it OFF; the other refusals keep their text,
+ * and so does the ports' 5V, which names neither. */
+TEST_CASE(a_heartbeat_refusal_names_what_the_band_shows)
+{
+    const uint16_t f10 = (uint16_t)LINK_FAULT_HEARTBEAT;
+    const uint16_t ref = (uint16_t)SUPPLY_LINK_EV_ON_REFUSED;
+
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (int hw = 1; hw >= 0; --hw) {
+            settings_set(SET_HW_STOP, (float)hw);
+            g_status = f10;
+            CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status, hw != 0),
+                         hw != 0 ? TR(ALERT_SUPPLY_REFUSED_HWSTOP)
+                                 : TR(ALERT_SUPPLY_REFUSED_BEAT));
+            CHECK_EQ(supply_refusal_beat_line(),
+                     hw != 0 ? TX_KP_R_HWSTOP : TX_KP_R_NO_BEAT);
+            CHECK_STR_EQ(supply_refusal_p5((int)LINK_NACK_NOT_ARMED, f10),
+                         TR(ALERT_P5_NO_BEAT));
+            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_FAILSAFE, hw != 0),
+                         TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+            CHECK_STR_EQ(supply_refusal_pd(SUPPLY_LINK_SAY_REFUSED, hw != 0),
+                         TR(ALERT_SUPPLY_REFUSED_ON));
+        }
+    }
+    /* At each hold, FAULT 01 beside it. */
+    for (int h = 0; h < HOLDS; ++h) {
+        start(h, (uint16_t)(f10 | (unsigned)LINK_FAULT_LINK_SILENT));
+        settings_set(SET_HW_STOP, 1.0f);
+        (void)hold(h);
+        CHECK_STR_EQ(alert(), p5(h) ? TR(ALERT_P5_NO_BEAT)
+                                    : TR(ALERT_SUPPLY_REFUSED_HWSTOP));
+        stays_off(h);
+    }
+    settings_set(SET_HW_STOP, 0.0f);
+    ui_text_set_language(UI_LANG_EN);
 }
 
 /* The alert of each ending of an ON, as the control task shows it. */
@@ -662,18 +701,18 @@ TEST_CASE(each_ending_of_an_on_has_its_text)
 
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
-        CHECK(supply_refusal_pd(supply_link_on_ended(0u, f01)) == NULL);
-        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, f01)),
+        CHECK(supply_refusal_pd(supply_link_on_ended(0u, f01), false) == NULL);
+        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, f01), false),
                      TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
-        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, f10)),
+        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, f10), false),
                      TR(ALERT_SUPPLY_REFUSED_BEAT));
-        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, 0u)),
+        CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(ref, 0u), false),
                      TR(ALERT_SUPPLY_REFUSED_ON));
         CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(
-                         (uint16_t)SUPPLY_LINK_EV_ON_LOST, f01)),
+                         (uint16_t)SUPPLY_LINK_EV_ON_LOST, f01), false),
                      TR(ALERT_SUPPLY_OFF_REMOTE));
         CHECK_STR_EQ(supply_refusal_pd(supply_link_on_ended(
-                         (uint16_t)SUPPLY_LINK_EV_TRIPPED, 0u)),
+                         (uint16_t)SUPPLY_LINK_EV_TRIPPED, 0u), false),
                      TR(ALERT_PDMINI_OFF));
 
         CHECK(supply_refusal_p5(PROG_SUPPLY_LINK_NONE, f01) == NULL);
@@ -711,6 +750,7 @@ int main(void)
     RUN(a_5v_on_that_did_not_go_has_no_owner);
     RUN(a_refused_on_is_named_from_a_fresh_status);
     RUN(the_ons_of_servo_and_a_stick_run_take_no_clear_here);
+    RUN(a_heartbeat_refusal_names_what_the_band_shows);
     RUN(each_ending_of_an_on_has_its_text);
     return test_summary("on_clear");
 }

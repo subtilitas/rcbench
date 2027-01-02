@@ -120,7 +120,7 @@ The band reports why the output switched off.
 
 After a restart of the panel the band shows FAULT 01: the link was silent for 200ms and the IOmcu latched its failsafe. The 2s hold of OUTPUT ON or PROG 5V ON clears it first and then switches on. It needs the bench SAFE, FAULT 01 as the only fault and no programming port held. Otherwise the hold ends with `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
 
-With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` STOP does not clear this.
+With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` With [Hardware stop](setup.md#panel) ON the band shows HWSTOP, and the line names it too. STOP does not clear this.
 
 An output another screen switched on stays as it is when SUPPLY is left. The output is off after every restart, whatever the start values.
 

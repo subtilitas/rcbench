@@ -2355,9 +2355,13 @@ erases is not measured.
 using [the file API](#the-file-api). It changes the card only
 as [Browser writes](#browser-writes) allows. Each pane shows one folder with up to 48 entries per page, sorted with
 folders first and then by name, ignoring case. The
-left pane opens on the card's root, the right one on the User log folder
-(`USER/LOGS` by default). The browser tab retains both locations while the same card remains in the
-slot. Inserting another card returns the panes to these starting folders.
+left pane opens on the Auto log folder (`BENCH/LOGS` by default), the right one on the User log folder
+(`USER/LOGS` by default). In each the newest log is selected, on whichever page it stands, and the
+left pane is the active one, so DOWNLOAD fetches the newest log of ARMED and supply runs. The newest is the run log or report
+with the highest number, as in LOGS. With both settings on one folder the left pane opens on the
+card's root. A folder that is not on the card yet reads `This folder is not on the card: tap RESCAN.` until RESCAN finds it. The browser tab retains both locations while the same card remains in the
+slot; a pane in which no row, page or folder was tapped selects its newest log again when the page is loaded
+again. Inserting another card returns the panes to these starting folders.
 
 - A pane's top row is its folder's path on a button that goes up one
   folder; the root shows the card's volume label, or `SD CARD`. PREV and
@@ -2369,13 +2373,14 @@ slot. Inserting another card returns the panes to these starting folders.
   `FIXED`).
 - A click or a tap selects a row and makes its pane the active one, drawn
   with the accent border. A second tap, a double click or Enter is OPEN.
+  The first tap on the row the page selected by itself selects it too.
 - RESCAN, INFO, DOWNLOAD and OPEN, at the window's foot, act on the
   active pane's selected entry. A button that would be refused is drawn dimmed, and a tap on it
   says why under the buttons.
 
 | Button | What it does |
 |---|---|
-| RESCAN | asks the panel's state again, then reads each pane again at the page it shows, each selection kept on its entry; FILES' [RESCAN](Screens-bench.md#rescan) reads its pages the same way and also selects the newest run. A card swapped since starts both panes again in the root and the User log folder |
+| RESCAN | asks the panel's state again, then reads each pane again at the page it shows, each selection kept on its entry; FILES' [RESCAN](Screens-bench.md#rescan) reads its pages the same way and also selects the newest run. A card swapped since starts both panes again in the two log folders |
 | INFO | the entry's name, folder, kind, size or entries, time and rule, as FILES' INFO box; the time is the stamp the card holds in the zone of SETUP > PANEL's Time zone, `not known` for a stamp in 1980 |
 | DOWNLOAD | the selected file through `/card/<path>`; dimmed on a folder |
 | OPEN | enters a folder, or shows a file in the viewer over the page. Dimmed on a file over 1,048,576 bytes, on a file the logger writes and on the servo programmers' records, which DOWNLOAD still sends |
@@ -2564,8 +2569,8 @@ is missing, the response is 403 and `CODE`.
 
 | Request | Answer |
 | --- | --- |
-| `GET /api/status` | JSON (JavaScript Object Notation): the panel's name, version and language, `"writes"` `open` or `closed` with the first reason a write is refused at the time of the request and its text (`WRITES_OFF`; `ARMED` or `LOGGING` while the write gate is shut; `WRITES_HOLD`; empty while open) and `"mode"`, the setting (`OPEN`, `CODE`, `HOLD`, `OFF`; with `CODE` each write's code decides), the card's mount number, name, size and free bytes, the limits: 48 entries a page, 1,048,576 bytes and 65,536 line ends a file, and the User log folder SETUP > SD CARD names (`USER/LOGS` by default) |
-| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: up to 48 entries of folder `P`, folders first, then names with case folded, as FILES lists them. Each entry has its name, whether it is a folder, its bytes, its kind (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), its place (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` for `Servos` and a servo's id folder) and whether the logger writes it. Then the mount number, the entries ahead of the page, the folder's total, the entries not listed, and whether a page stands before and after. `G` is `first` (the default), `last`, `next`, `prev` or `same`; the last three name the page by the entry `N` at its edge, `D` 1 for a folder. |
+| `GET /api/status` | JSON (JavaScript Object Notation): the panel's name, version and language, `"writes"` `open` or `closed` with the first reason a write is refused at the time of the request and its text (`WRITES_OFF`; `ARMED` or `LOGGING` while the write gate is shut; `WRITES_HOLD`; empty while open) and `"mode"`, the setting (`OPEN`, `CODE`, `HOLD`, `OFF`; with `CODE` each write's code decides), the card's mount number, name, size and free bytes, the limits: 48 entries a page, 1,048,576 bytes and 65,536 line ends a file, and the log folders SETUP > SD CARD names: `"user_logs"` (`USER/LOGS` by default) and `"auto_logs"` (`BENCH/LOGS` by default) |
+| `GET /api/list?path=P&go=G&key=N&key_dir=D` | JSON: up to 48 entries of folder `P`, folders first, then names with case folded, as FILES lists them. Each entry has its name, whether it is a folder, its bytes, its kind (`FOLDER`, `RUN`, `REPORT`, `KST`, `PROFILE`, `FAULT`, `CSV`, `JSON`, `TEXT`, `OTHER`), its place (`FREE`, `FIXED`, `LOCKED`, `FAULT`, `SERVO` for `Servos` and a servo's id folder) and whether the logger writes it. Then the mount number, the entries ahead of the page, the folder's total, the entries not listed, and whether a page stands before and after. `G` is `first` (the default), `last`, `newest`, `next`, `prev` or `same`; the last three name the page by the entry `N` at its edge, `D` 1 for a folder. `newest` reads the page that holds the run log or report with the highest number and names it in `"newest"`; without one it is the first page and `""`. |
 | `GET /api/info?path=P&dir=D&mount=M&etag=1` | JSON: the size and the time FAT stamped of `P`, -1 for none, and that time as INFO shows it, `2027-01-01 00:00` in the zone of SETUP > PANEL's Time zone, empty for a stamp in 1980 or none; for a folder (`D` 1) its entries, their bytes and the entries not listed. With `etag=1` a file also has `"etag"`, the CRC-32 `/api/file` gives as its ETag, of any bytes: the panel reads the card for it and the file does not cross the network. `""` for a file over 1,048,576 bytes, which is not read |
 | `GET /api/file?path=P&mount=M` | the bytes of text file `P` as the card holds them, BOM (byte order mark) included, with `ETag` (their CRC-32, cyclic redundancy check), `X-Rcbench-Eol` (`lf`, `crlf`, `cr` or `mixed`), `X-Rcbench-Lines` (the lines as FILES' viewer counts them: a line end at the file's end starts no line, so `a\nb\n` and `a\nb` have 2 and an empty file 0) and `X-Rcbench-Bom` (1 or 0) |
 

@@ -164,7 +164,7 @@ The page uses the panel's language.
 
 **Panel firmware** shows the installed version, a file picker and Upload. Select the release asset `rcbench-panel-p4-vX.Y.Z.bin`. Files larger than 8,126,464 bytes are refused before transmission. The second picker takes its signature `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 to 72 bytes; it is optional, and the panel's answer says whether the release key signed the image.
 
-**Files on the card** uses two panes like [FILES](files.md): root on the left, User log folder on the right, with 48 entries per page and PREV and NEXT. Select a row for RESCAN, INFO, DOWNLOAD or OPEN. Tap a dimmed button to see why it is unavailable. The page follows the browser's light or dark scheme using the panel theme colours.
+**Files on the card** uses two panes like [FILES](files.md): Auto log folder on the left, User log folder on the right, the newest log in each already selected, so DOWNLOAD fetches it. The root is two taps on the button with the folder's name away. Each page holds 48 entries; PREV and NEXT turn it. Select a row for RESCAN, INFO, DOWNLOAD or OPEN. Tap a dimmed button to see why it is unavailable. The page follows the browser's light or dark scheme using the panel theme colours.
 
 OPEN enters a folder or displays text read-only, with the panel's highlighting and `LINE n OF m` counting. Files over 1MiB, files being logged and programmer records can only be downloaded. INFO uses the Time zone from SETUP > PANEL and shows `not known` for a 1980 date.
 

@@ -80,6 +80,11 @@ TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
         for (size_t i = 0; i < sizeof(k_faults) / sizeof(k_faults[0]); ++i) {
             b.faults = k_faults[i];
             ui_router_set_status(&b);
+            /* HWSTOP is this bench's button: the line stays the node's. */
+            settings_set(SET_HW_STOP, (float)(i % 2u));
+            CHECK(kst_panel_message_lines(&m, t) >= 1);
+            CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE_NODE));
+            settings_set(SET_HW_STOP, (float)((i + 1u) % 2u));
             CHECK(kst_panel_message_lines(&m, t) >= 1);
             CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE_NODE));
             CHECK(strstr(t[0], l == 0 ? "hold ARM on LIVE"
@@ -87,6 +92,7 @@ TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
             CHECK(strstr(t[0], "STOP") == NULL);
         }
     }
+    settings_set(SET_HW_STOP, 0.0f);
     ui_text_set_language(UI_LANG_EN);
     b.faults = 0u;
     ui_router_set_status(&b);

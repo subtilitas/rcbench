@@ -539,6 +539,16 @@ void prog5v_box_tick(prog5v_box_t *b, float dt_s)
     }
 }
 
+/** @brief The word of a published state.
+ *  @param s ST_ON, ST_OFF; any other is UNKNOWN
+ *  @return the word in the language showing */
+static const char *state_word(unsigned s)
+{
+    return (s == ST_ON)  ? TR(SUP_PROG5V_ON)
+         : (s == ST_OFF) ? TR(SUP_PROG5V_OFF)
+                         : TR(SUP_PROG5V_UNKNOWN);
+}
+
 const char *prog5v_box_text(int line, char *buf, size_t n)
 {
     if (buf == NULL || n == 0u) {
@@ -550,10 +560,7 @@ const char *prog5v_box_text(int line, char *buf, size_t n)
         return buf;
     }
     if (line == 0) {
-        const char *what = (s == ST_ON)  ? TR(SUP_PROG5V_ON)
-                         : (s == ST_OFF) ? TR(SUP_PROG5V_OFF)
-                                         : TR(SUP_PROG5V_UNKNOWN);
-        snprintf(buf, n, TR(SUP_PROG5V_LINE), pin(), what);
+        snprintf(buf, n, TR(SUP_PROG5V_LINE), pin(), state_word(s));
         return buf;
     }
     const unsigned vin = prog5v_box_input_low_mv();
@@ -593,6 +600,18 @@ const char *prog5v_box_text(int line, char *buf, size_t n)
     return buf;
 }
 
+const char *prog5v_box_head(const prog5v_box_t *b, char *buf, size_t n)
+{
+    (void)prog5v_box_text(0, buf, n);
+    const unsigned s = st();
+    const int bolt = s == ST_ON ? UI_BOLT_W : 0;
+    const int room = prog5v_box_button(b).x - 4 - b->r.x;
+    if (s != ST_NONE && bolt + gfx_text_width(UI_FONT_FINE, buf, 1) > room) {
+        snprintf(buf, n, TR(SUP_PROG5V_SHORT), state_word(s));
+    }
+    return buf;
+}
+
 void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
 {
     if (b == NULL || c == NULL) {
@@ -606,7 +625,7 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
     }
     char line[48];
     const int y1 = b->r.y + 6;
-    (void)prog5v_box_text(0, line, sizeof(line));
+    (void)prog5v_box_head(b, line, sizeof(line));
     if (s == ST_ON) {
         (void)ui_text_on(c, b->r.x, y1, line, UI_FONT_FINE);
     } else {

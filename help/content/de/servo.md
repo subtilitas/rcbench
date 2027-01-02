@@ -242,8 +242,9 @@ Ein längerer Ausfall beendet den Lauf mit `AS5600 antwortet nicht`, ein zweiter
 
 ![Ein Ergebnis](view:servo-result)
 ![Ein Ergebnis, vom INA3221 gemessen](view:servo-result-ina)
+![Ein Ergebnis über der Grenze des Haltestroms](view:servo-result-fail)
 
-Das Feld zeigt das Ergebnis bis SCHLIESSEN, die Zeile ZULETZT auf der Karte bis zum nächsten Lauf. Enthalten sind BESTANDEN, NICHT BESTANDEN oder ABGEBROCHEN mit Grund, längste Stellzeit, höchster Haltestrom und gespeicherte Dateien. Diese heißen `ATESTnnn.CSV` und bei geschriebenem Bericht `+ .TXT` in `USER/LOGS`. Bei Testaufzeichnungen AUS unter [SETUP](setup.md#sd-card) > SD CARD steht `TESTAUFZEICHNUNGEN AUS`; es wird keine Datei geschrieben. GRAFIK in der Zeile der Datei im Feld öffnet `ATESTnnn.CSV` als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück.
+Das Feld zeigt das Ergebnis bis SCHLIESSEN, die Zeile ZULETZT auf der Karte bis zum nächsten Lauf. BESTANDEN zeigt die längste Stellzeit und den höchsten Haltestrom. NICHT BESTANDEN nennt die erste überschrittene Grenze mit Messwert und Grenze, etwa `HALTESTROM 0.122A ÜBER 0.100A`; der Bericht listet jede Grenze. ABGEBROCHEN nennt den Grund. Darunter stehen die gespeicherten Dateien. Diese heißen `ATESTnnn.CSV` und bei geschriebenem Bericht `+ .TXT` in `USER/LOGS`. Bei Testaufzeichnungen AUS unter [SETUP](setup.md#sd-card) > SD CARD steht `TESTAUFZEICHNUNGEN AUS`; es wird keine Datei geschrieben. GRAFIK in der Zeile der Datei im Feld öffnet `ATESTnnn.CSV` als Grafik unter [Logs](logs.md); das Home-Feld dort führt hierher zurück.
 
 ## Der Endlagenlauf
 

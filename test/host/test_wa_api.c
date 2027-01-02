@@ -232,16 +232,20 @@ TEST_CASE(the_status_says_the_card_and_whether_writes_are_open)
                  "\"mount\":3,\"name\":\"RC \\\"BENCH\\\"\","
                  "\"total\":31914983424,\"free\":1099511627776},"
                  "\"page\":48,\"file_max\":1048576,\"lines_max\":65536,"
-                 "\"user_logs\":\"USER/LOGS\"}");
-    /* A User log folder SETUP names is where FILES' right pane opens. */
+                 "\"user_logs\":\"USER/LOGS\",\"auto_logs\":\"BENCH/LOGS\"}");
+    /* The log folders SETUP names are where the page's panes open. */
     st.user_logs = "MY LOGS";
+    st.auto_logs = "RUNS/A";
     json_begin();
     wa_api_status_json(&g_out, &st);
-    CHECK(has(json_end(), "\"user_logs\":\"MY LOGS\"}"));
+    CHECK(has(json_end(),
+              "\"user_logs\":\"MY LOGS\",\"auto_logs\":\"RUNS/A\"}"));
     st.user_logs = "";
+    st.auto_logs = "";
     json_begin();
     wa_api_status_json(&g_out, &st);
-    CHECK(has(json_end(), "\"user_logs\":\"USER/LOGS\"}"));
+    CHECK(has(json_end(), "\"user_logs\":\"USER/LOGS\","
+                          "\"auto_logs\":\"BENCH/LOGS\"}"));
     /* The gate shut says why; no card is no name and no bytes. */
     st.gate = FM_ERR_ARMED;
     st.de = true;
@@ -494,6 +498,59 @@ TEST_CASE(pages_of_999_entries_forward_and_back_by_key)
     CHECK_EQ(g_card.holds, 0);
 }
 
+/* go=newest answers the page that holds the newest log and its name: with
+ * 1, 48, 49, 97 and 999 logs, its page one of those NEXT steps through. */
+TEST_CASE(newest_reads_the_page_of_the_highest_run_number)
+{
+    static const int k_n[] = { 1, 48, 49, 97, 999 };
+    char want[64];
+    for (size_t i = 0u; i < sizeof(k_n) / sizeof(k_n[0]); ++i) {
+        rig_fresh();
+        fk_dir(&g_card, "D");
+        for (int n = 1; n <= k_n[i]; ++n) {
+            char p[40];
+            snprintf(p, sizeof(p), "D/MOTOR%03d.CSV", n);
+            fk_file(&g_card, p, NULL, 5u);
+        }
+        CHECK_EQ(list("path=D&go=newest"), WA_API_OK);
+        snprintf(want, sizeof(want), "\"newest\":\"MOTOR%03d.CSV\"", k_n[i]);
+        CHECK(has(g_json, want));
+        snprintf(want, sizeof(want), "{\"n\":\"MOTOR%03d.CSV\"", k_n[i]);
+        CHECK(has(g_json, want));
+        CHECK_EQ(g_req.tree.ahead,
+                 (k_n[i] - 1) / FM_PAGE_MAX * FM_PAGE_MAX);
+        CHECK_EQ(g_card.holds, 0);
+    }
+    /* The number is the age, whoever wrote the file; a report counts. */
+    rig_fresh();
+    fk_dir(&g_card, "D/SERVO999.CSV");
+    fk_file(&g_card, "D/SERVO007.CSV", NULL, 5u);
+    fk_file(&g_card, "D/MOTOR006.CSV", NULL, 5u);
+    fk_file(&g_card, "D/LIMIT008.TXT", NULL, 5u);
+    CHECK_EQ(list("path=D&go=newest"), WA_API_OK);
+    CHECK(has(g_json, "\"newest\":\"LIMIT008.TXT\""));
+}
+
+/* No log in the folder: the first page and an empty name.  Another page
+ * carries no "newest", and a folder not there is refused. */
+TEST_CASE(newest_without_a_log_is_the_first_page_and_no_name)
+{
+    rig_fresh();
+    files("D", 49);
+    CHECK_EQ(list("path=D&go=newest"), WA_API_OK);
+    CHECK(has(g_json, "\"newest\":\"\""));
+    CHECK_EQ(g_req.tree.ahead, 0);
+    CHECK_EQ(g_req.tree.held, FM_PAGE_MAX);
+    CHECK_EQ(list("path=D"), WA_API_OK);
+    CHECK(!has(g_json, "newest"));
+    fk_dir(&g_card, "E");
+    CHECK_EQ(list("path=E&go=newest"), WA_API_OK);
+    CHECK(has(g_json, "\"total\":0"));
+    CHECK(has(g_json, "\"newest\":\"\",\"entries\":[]}"));
+    CHECK_EQ(list("path=NONE&go=newest"), WA_API_NOT_FOUND);
+    CHECK_EQ(list("path=D&go=NEWEST"), WA_API_REQUEST);
+}
+
 TEST_CASE(a_bad_path_is_refused_before_any_card_call)
 {
     rig_fresh();
@@ -701,6 +758,8 @@ int main(void)
     RUN(servo_folders_list_as_servo_and_their_runs_as_runs);
     RUN(pages_of_0_1_47_48_49_entries);
     RUN(pages_of_999_entries_forward_and_back_by_key);
+    RUN(newest_reads_the_page_of_the_highest_run_number);
+    RUN(newest_without_a_log_is_the_first_page_and_no_name);
     RUN(a_bad_path_is_refused_before_any_card_call);
     RUN(a_bad_page_parameter_is_refused_before_any_card_call);
     RUN(no_card_and_a_card_gone_at_both_walks_are_refused);

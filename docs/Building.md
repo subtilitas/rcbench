@@ -850,10 +850,12 @@ against a mock of the panel. The test needs no panel, no card and no network.
 | --- | --- |
 | `test/host/wa_page_dump.c` | a host program, the CMake target `wa_page_dump`: writes the page `wa_page_main()` builds, in English and German, with the panel's highlighter words and colours, and the servo test's reports as the panel writes them, with the spans `text_hl_line()` gives each of their lines |
 | `test/host/wa_mock_server.py` | serves the dumped page byte for byte and answers `/api/status`, `/api/list`, `/api/info`, `/api/file`, `PUT /api/file`, `/api/mkdir`, `/api/rename`, `/api/delete` and `/card/PATH` from a card in memory, with the JSON, headers, status codes and refusals of `wa_api.c`, `If-Match` and `If-None-Match` with 412 and 409, and the request guard of `wa_guard.c` (Host 421, Origin and `X-Rcbench-Upload` 403, body limits of 1MiB for a PUT and 1,024B for a form 413). One request at a time. The reason words and their statuses are read from `wa_api.c`, the sentences from `ui_text.def`. Python standard library only |
-| `test/web/` | Playwright 1.64.0, the configurator's version, one worker, Chromium: `files.spec.ts` runs 22 tests in English and in German |
+| `test/web/` | Playwright 1.64.0, the configurator's version, one worker, Chromium: `files.spec.ts` runs 28 tests in English and in German; `pictures.spec.ts` writes the picture of the page that [FirstLogs](FirstLogs.md) shows, into the folder `WEB_PICTURES` names, and is skipped without it |
 | `test/tools/test_wa_mock_server.py` | pytest cases of the mock's contract: the guard, the status codes, the PUT checks, paging, the rules of rename, move and delete |
 
-The 22 tests: the page opens on the card's root and the User log folder;
+The 28 tests: the page opens on both log folders with the newest log of each
+selected, with 3, 48, 49 and 97 logs; an empty and a missing Auto log folder;
+one folder for both settings; the places a tab keeps and a swapped card;
 a folder of 49 entries pages as 48 and 1; a report is viewed and every line
 carries the classes of `text_hl_line()`; an edit is saved with `If-Match`;
 a save over a changed file gets 412 and the unsaved question, STAY keeps the

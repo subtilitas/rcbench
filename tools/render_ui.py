@@ -290,6 +290,8 @@ SCREENS = {
     "servo-hv":       ("servo-hv.png",       "servo", "dark"),
     "servo-run":      ("servo-run.png",      "servo", "dark"),
     "servo-result":   ("servo-result.png",   "servo", "dark"),
+    # A run over its holding current's limit: what it failed on.
+    "servo-result-fail": ("servo-result-fail.png", "servo", "dark"),
     # A run that read the INA3221's CH1 windows: the meter named in the
     # result box, the line and the plot.
     "servo-result-ina": ("servo-result-ina.png", "servo", "dark"),
@@ -967,6 +969,9 @@ SCREENS = {
     # switched on.
     "analyser-first-off-rbmod": ("analyser-first-off-rbmod.png", "analyser",
                                  "dark"),
+    # The same with PROG 5V on and the channels moving.
+    "analyser-first-on-rbmod": ("analyser-first-on-rbmod.png", "analyser",
+                                "dark"),
     # The page "Look at saved measurements": a SERVO run that lifts a
     # weight, with the cursor on its highest current and with both
     # cursors, and the hotspot before a browser asks for anything.

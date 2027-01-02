@@ -113,15 +113,19 @@ Netzteil und PROG 5V müssen dabei aus sein.
    darunter. Solange hat der Computer über dieses WLAN kein Internet.
 3. Öffne den Browser und gib oben die IP-Adresse ein: `http://192.168.4.1/`
 4. Gib den Zugangscode ein, der auf dem Panel steht.
-5. In der linken Spalte siehst du die Karte. Tippe zweimal auf BENCH, dann zweimal
-   auf LOGS.
-6. Tippe einmal auf deine Datei, dann auf HERUNTERLADEN.
-7. Tippe auf dem Panel auf WLAN AUS.
+5. ![Die Seite im Browser: 1 links deine Messung, 2 rechts die Ergebnisse, 3 HERUNTERLADEN](img/de/first-logs-download.png)
+
+   **Herunterladen:** In der linken Spalte ist die neueste Messung schon markiert.
+   Tippe auf HERUNTERLADEN. Willst du eine andere, tippe vorher einmal auf ihren Namen.
+6. Tippe auf dem Panel auf WLAN AUS.
 
 Bleib so lange auf der Seite WI-FI: Verlässt du sie, geht das WLAN aus. Die Datei ist
 eine CSV-Datei, eine Tabelle als Text. Der
 [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) zeigt sie im Browser als
 Kurve. Dafür brauchst du wieder Internet.
+
+In der rechten Spalte stehen die Ergebnisse von TEST, LIMIT RUN und RUDER AUTO.
+Tippe einmal auf eines, dann auf HERUNTERLADEN.
 
 Du kannst auch die Karte in den Computer stecken. Bei geschlossenem Gehäuse ist das
 WLAN einfacher.
@@ -139,8 +143,9 @@ Panel stecken.
    Servo oder Motor eingeschaltet, kommt es erst nach dem Ausschalten.
 3. Tippe auf SPEICH. Das Bild liegt auf der Karte im Ordner `screenshots`.
 
-Auf den Computer holst du es wie eben: Tippe in der linken Spalte zweimal auf
-`screenshots`.
+Auf den Computer holst du es wie eben. Tippe in der linken Spalte auf die Taste mit
+BENCH/LOGS, dann auf die mit BENCH. Dann siehst du die ganze Karte. Tippe zweimal
+auf `screenshots`, einmal auf dein Bild, dann auf HERUNTERLADEN.
 
 ### Kurz genannt
 

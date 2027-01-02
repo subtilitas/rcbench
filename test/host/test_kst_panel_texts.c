@@ -392,6 +392,11 @@ TEST_CASE(the_german_refusal_of_a_latched_failsafe_is_a_whole_line)
     ui_router_set_status(&b);
     CHECK(kst_panel_message_lines(&m, t) >= 1);
     CHECK_STR_EQ(t[0], TR(KP_R_NO_BEAT));
+    /* HWSTOP in the band: the same word. */
+    settings_set(SET_HW_STOP, 1.0f);
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK_STR_EQ(t[0], TR(KP_R_HWSTOP));
+    settings_set(SET_HW_STOP, 0.0f);
     b.faults = (uint16_t)LINK_FAULT_LINK_SILENT;
     ui_router_set_status(&b);
     CHECK(kst_panel_message_lines(&m, t) >= 1);

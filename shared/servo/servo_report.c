@@ -923,12 +923,7 @@ static bool limit_lines(const servo_test_t *t, cursor_t *c)
         return true;
     }
     if (here(c)) {
-        unsigned late = 0u;
-        for (unsigned k = 0; k < t->step_count; ++k) {
-            if (!t->steps[k].brownout) {
-                late += t->steps[k].timeouts;
-            }
-        }
+        const unsigned late = servo_test_late_moves(t);
         snprintf(b, n, S(R_LIM_LATE), late, (late > 0u) ? S(FAIL) : S(PASS));
         return true;
     }

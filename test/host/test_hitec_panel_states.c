@@ -705,6 +705,15 @@ TEST_CASE(a_note_that_does_not_fit_above_the_message_is_not_drawn)
         beat |= strcmp(hitec_panel_note(n), TR(KP_R_NO_BEAT)) == 0;
     }
     CHECK(beat && !unsafe);
+    /* HWSTOP in the band: the same word. */
+    settings_set(SET_HW_STOP, 1.0f);
+    beat = false;
+    for (n = 0; hitec_panel_note(n) != NULL; ++n) {
+        beat |= strcmp(hitec_panel_note(n), TR(KP_R_HWSTOP)) == 0;
+        CHECK(strcmp(hitec_panel_note(n), TR(KP_R_NO_BEAT)) != 0);
+    }
+    CHECK(beat);
+    settings_set(SET_HW_STOP, 0.0f);
     b.faults = 0u;
     ui_router_set_status(&b);
 }

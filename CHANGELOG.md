@@ -24,6 +24,20 @@ history is in git.
 - Panel: `BALANCE.CSV` has four more columns at its end, `run0_throttle` to `run3_throttle`, the throttle sent in each run in %.
   The log's `throttle` column and the Dial show the throttle sent too.
 
+- Panel, the page in the browser: the files on the card open with the Auto log folder on the left and the User log folder on the
+  right, and the newest log of each is selected, on whichever page of 48 entries it stands. DOWNLOAD fetches it with one tap.
+  With one folder for both settings the left column opens on the card's root. A tab keeps the
+  folders opened in it. The file API (application programming interface) names both folders in `/api/status` (`auto_logs`) and
+  takes `go=newest` in `/api/list`. [Problem 102](docs/Problems.md#the-browser-page-does-not-show-the-run-you-look-for) says
+  where the runs of a servo with a label are. The page [Look at saved measurements](docs/FirstLogs.md) has a picture of it.
+- Panel: with SETUP > PANEL > Hardware stop ON, a supply that stays off and a servo programmer that is refused for the missing
+  heartbeat name HWSTOP, as the band does. With OFF they name FAULT 10. On a port of the servo node the line stays the node's.
+  No stop changes.
+- Panel: RECEIVER shows `PROG PORTS 5V: ON` and `UNKNOWN` whole, without the pin. The line with the pin ended under the button
+  PROG 5V OFF.
+- Panel: TEST's result box names why a run failed: the first limit passed, with the reading and the limit, such as
+  `HOLD 0.122A OVER 0.100A`, or the count of moves that did not finish. The report lists every limit.
+- Panel, in German: LIMIT RUN says `MANUELL PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT`.
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

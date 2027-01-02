@@ -1689,6 +1689,8 @@ der erst nach dem ON der Versorgung gelesen wird, enden die Schritte sofort mit
 `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 und warten auf keine Rückmeldung. Bei FEHLER 10 enden sie sofort mit
 `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+Zeigt das Band stattdessen HWSTOP, lautet die Zeile
+`Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.`
 
 NETZTEIL EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
 EIN auf RECEIVER beginnen mit demselben FAILSAFE LÖSEN. Am Ende des 2s-Haltens
@@ -2155,8 +2157,8 @@ bleiben unverändert.
 ![Ein Lauf](img/de/servo-run.png)
 
 Das Ergebnis bleibt bis SCHLIESSEN im Feld des Laufs und bis zum nächsten Lauf
-unter ZULETZT. Es zeigt BESTANDEN, NICHT BESTANDEN oder ABGEBROCHEN mit
-Grund, die längste Stellzeit, den höchsten Haltestrom und die in
+unter ZULETZT. Es zeigt BESTANDEN mit der längsten Stellzeit und dem höchsten
+Haltestrom oder NICHT BESTANDEN oder ABGEBROCHEN mit Grund, dazu die in
 `USER/LOGS` gespeicherten Dateien: `ATESTnnn.CSV` und `+ .TXT`, sobald der
 vollständige Bericht die Karte erreicht hat. Bei Testaufzeichnungen AUS
 unter [Setup](Screens-setup-de.md#setup) > SD CARD steht `TESTAUFZEICHNUNGEN AUS`; es werden
@@ -2170,6 +2172,22 @@ Ein Lauf mit INA3221-Fenstern nennt das Messgerät auch im Ergebnis, wie
 in der Zeile über der Grafik:
 
 ![Ein Ergebnis am INA3221](img/de/servo-result-ina.png)
+
+NICHT BESTANDEN nennt in einer Zeile die erste überschrittene Grenze, den
+Messwert des Laufs und dahinter die Grenze. Die Reihenfolge ist
+Blockierschwelle, Haltestrom, Ruhestrom und Stellzeit, dann Bewegungen, die
+begannen und nicht endeten. Der Bericht listet jede Grenze
+([Automatischer Test](Servo-de.md#automatischer-test)).
+
+| Zeile | Was überschritten ist |
+| --- | --- |
+| `BLOCKIERT: 1.240A ÜBER 1.00A` | die Blockierschwelle |
+| `HALTESTROM 0.122A ÜBER 0.100A` | Haltestrom max |
+| `RUHESTROM 0.122A ÜBER 0.100A` | Ruhestrom max |
+| `STELLZEIT 700ms ÜBER 500ms` | Stellzeit max |
+| `BEWEGUNGEN NICHT BEENDET: 2` | Bewegungen, die begannen und ihr Ende nicht erreichten |
+
+![Ein Ergebnis über der Grenze des Haltestroms](img/de/servo-result-fail.png)
 
 **2s HALTEN: SERVO EIN + START beginnt die Endlagensuche** auf LIMIT RUN.
 Das Servo fährt in 10us-Schritten nach außen, bis der Strom ein

@@ -2,11 +2,14 @@
 // shows it on the panel, read through the page's file API (wa_api.h).
 //
 // Each pane is one folder, a page of up to 48 entries at a time, folders
-// first.  The left pane opens on the card's root, the right one on the
-// User log folder; the browser keeps both places for its tab
-// (sessionStorage) while the same card is in the slot.  A tap on a row
-// selects it and makes its pane the active one; a second tap (so a double
-// click) or Enter opens it.  RESCAN, INFO, DOWNLOAD and OPEN act on the
+// first.  The left pane opens on the Auto log folder, the right one on the
+// User log folder, each with its newest log selected; when SETUP names one
+// folder for both, the left pane opens on the card's root.  The browser
+// keeps both places for its tab (sessionStorage) while the same card is in
+// the slot.  A tap on a row selects it and makes its pane the active one; a
+// second tap (so a double click) or Enter opens it.  A pane in which
+// nothing was tapped selects the newest log again when the page is loaded
+// again.  RESCAN, INFO, DOWNLOAD and OPEN act on the
 // active pane's selected entry; a button that would be refused is drawn
 // dimmed and a tap on it says why.  OPEN shows a text file read-only, its
 // lines coloured as the panel's viewer colours them (hl.js); its EDIT and
@@ -200,11 +203,11 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
             var L = p.list;
             var key = (L && L.ahead > 0 && L.entries.length > 0)
               ? { n: L.entries[0].n, d: L.entries[0].d } : null;
-            return { path: p.path, key: key };
+            return { path: p.path, key: key, start: p.start };
           })
         }));
       } catch (e) {
-        // A browser without storage starts at the two first places.
+        // A browser without storage starts at the two log folders.
       }
     }
 
@@ -221,20 +224,31 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
       return (st.status && st.status.user_logs) || 'USER/LOGS';
     }
 
-    function pane(path, key) {
-      return { path: path, key: key, list: null, err: null, read: false,
-        sel: null };
+    function autoLogs() {
+      return (st.status && st.status.auto_logs) || 'BENCH/LOGS';
+    }
+
+    // A pane.  @p start: it opens with its newest log selected and nobody
+    // has tapped a row, a page or a folder in it since.
+    function pane(path, key, start) {
+      return { path: path, key: start ? null : key, start: !!start,
+        list: null, err: null, read: false, sel: null };
     }
 
     function places(keep) {
       var s = keep ? saved() : null;
       if (s) {
         st.active = s.a === 1 ? 1 : 0;
-        st.panes = [pane(s.p[0].path, s.p[0].key), pane(s.p[1].path,
-          s.p[1].key)];
+        st.panes = s.p.map(function (p) {
+          return pane(p.path, p.key, p.start);
+        });
       } else {
+        var a = autoLogs();
+        var u = userLogs();
+        // The card's names have no case: one folder is shown once.
+        var one = a.toLowerCase() === u.toLowerCase();
         st.active = 0;
-        st.panes = [pane('', null), pane(userLogs(), null)];
+        st.panes = [pane(one ? '' : a, null, !one), pane(u, null, true)];
       }
     }
 
@@ -250,14 +264,24 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
       });
     }
 
-    // Both panes at the root and the User log folder of the card in the
-    // slot now, or at the places kept for this card.
+    // Both panes at the log folders of the card in the slot now, or at the
+    // places kept for this card.
     function restart(keep) {
       return status().then(function () {
         places(keep);
         draw();
         return Promise.all([reread(0), reread(1)]);
-      });
+      }).then(reveal);
+    }
+
+    // The active pane's selected row scrolled into view when it stands
+    // under the buttons at the window's foot or below the window.
+    function reveal() {
+      var tr = ui.panes[st.active].body.querySelector('tr.sel');
+      if (tr && tr.getBoundingClientRect().bottom >
+          ui.barEl.getBoundingClientRect().top) {
+        tr.scrollIntoView({ block: 'center' });
+      }
     }
 
     // ---------------------------------------------------------- lists
@@ -286,7 +310,7 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
         if (a.ok) {
           p.list = a.j;
           p.err = null;
-          var sel = p.sel;
+          var sel = (go === 'newest') ? { n: a.j.newest, d: false } : p.sel;
           p.sel = null;
           a.j.entries.forEach(function (e) {
             if (sel && e.n === sel.n && e.d === sel.d) {
@@ -318,7 +342,7 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
         p.key = null;
         return load(i, 'same', key);
       }
-      return load(i, 'first');
+      return load(i, (!L && p.start) ? 'newest' : 'first');
     }
 
     function rescan() {
@@ -346,6 +370,7 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
         return;
       }
       activate(i);
+      st.panes[i].start = false;
       load(i, dir, dir === 'prev' ? L.entries[0]
         : L.entries[L.entries.length - 1]);
     }
@@ -409,7 +434,8 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
       tr.appendChild(name);
       tr.appendChild(el('td', 'sz', e.d ? '' : F.sizeText(e.s)));
       tr.addEventListener('click', function () {
-        if (p.sel === e && st.active === i) {
+        // The first tap on the row the page selected itself selects it.
+        if (p.sel === e && st.active === i && !p.start) {
           open();
           return;
         }
@@ -487,6 +513,7 @@ if (typeof document !== 'undefined' && document.getElementById('fm')) {
 
     function select(i, e) {
       st.panes[i].sel = e;
+      st.panes[i].start = false;
       msg('');
       if (st.active !== i) {
         activate(i);

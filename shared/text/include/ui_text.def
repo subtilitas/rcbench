@@ -3239,6 +3239,10 @@ UI_TEXT(MO_SET_SAFE_ONLY, 36,
 UI_TEXT(SUP_PROG5V_LINE, 0,
     "PROG PORTS 5V, GPIO %u: %s",
     "PROG-PORTS 5V, GPIO %u: %s")
+/* The same without the pin, where the box is too narrow for it. */
+UI_TEXT(SUP_PROG5V_SHORT, 27,
+    "PROG PORTS 5V: %s",
+    "PROG-PORTS 5V: %s")
 UI_TEXT(SUP_PROG5V_ON, 11,
     "ON",
     "EIN")
@@ -9620,6 +9624,23 @@ UI_TEXT(SV_TEST_VERDICT, 0,
 UI_TEXT(SV_TRAVEL_HOLD, 0,
     "TRAVEL %lums  HOLD %.2fA",
     "STELLZEIT %lums  HALTESTROM %.2fA")
+/* The line under TEST FAIL: the first limit passed, the reading of the run
+ * and the limit, or the moves that did not arrive. */
+UI_TEXT(SV_FAIL_STALL, 31,
+    "STALL: %.3fA OVER %.2fA",
+    "BLOCKIERT: %.3fA ÜBER %.2fA")
+UI_TEXT(SV_FAIL_HOLD, 31,
+    "HOLD %.3fA OVER %.3fA",
+    "HALTESTROM %.3fA ÜBER %.3fA")
+UI_TEXT(SV_FAIL_IDLE, 31,
+    "IDLE %.3fA OVER %.3fA",
+    "RUHESTROM %.3fA ÜBER %.3fA")
+UI_TEXT(SV_FAIL_TRAVEL, 31,
+    "TRAVEL %lums OVER %ums",
+    "STELLZEIT %lums ÜBER %ums")
+UI_TEXT(SV_FAIL_LATE, 31,
+    "MOVES NOT FINISHED: %u",
+    "BEWEGUNGEN NICHT BEENDET: %u")
 UI_TEXT(SV_STOP_TEST, 15,
     "STOP TEST",
     "TEST BEENDEN")
@@ -9915,7 +9936,7 @@ UI_TEXT(SV_LIM_CENTER, 58,
     "%s: %u.%02uA BEI %uus, FREI %u.%02uA")
 UI_TEXT(SV_LIM_CENTER_CHECK, 58,
     "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
-    "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
+    "MANUELL PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
 UI_TEXT(SV_LIM_LEFT_AS, 58,
     "%s NOT WRITTEN, %u%%: YOUR CHOICE",
     "%s NICHT GESCHRIEBEN, %u%%: DEINE WAHL")
@@ -10945,6 +10966,10 @@ UI_TEXT(ALERT_SUPPLY_REFUSED_FAILSAFE, 94,
 UI_TEXT(ALERT_SUPPLY_REFUSED_BEAT, 94,
     "The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
     "Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.")
+/* The same with SETUP > PANEL's Hardware stop ON, as the band says it. */
+UI_TEXT(ALERT_SUPPLY_REFUSED_HWSTOP, 94,
+    "The supply stays off: HWSTOP. Release the stop button or check its wire.",
+    "Das Netzteil bleibt aus: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung.")
 UI_TEXT(ALERT_PDMINI_PINS, 94,
     "PD mini pins rejected. Check them in SUPPLY's OPTIONS.",
     "PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.")
@@ -12578,6 +12603,10 @@ UI_TEXT(KP_R_UNSAFE_NODE_HELD, 116,
 UI_TEXT(KP_R_NO_BEAT, 116,
     "The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.",
     "Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.")
+/* The same with SETUP > PANEL's Hardware stop ON, as the band says it. */
+UI_TEXT(KP_R_HWSTOP, 116,
+    "The IOmcu is stopped (HWSTOP): release the stop button or check its wire.",
+    "Der IOmcu ist gestoppt (HWSTOP): Löse den STOP-Taster oder prüfe seine Leitung.")
 UI_TEXT(KP_R_NOT_PROGRAMMING, 116,
     "The servo is not connected for programming: use CONNECT.",
     "Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.")
