@@ -201,15 +201,72 @@ int64_t ina228_charge_uc(const ina228_cal_t *cal, uint64_t raw40)
     return sense_muldiv(q * cal->shunt_cal, 78125u, 1024u * r_k(cal));
 }
 
+/* ----------------------------------------------------------- front end */
+
+/** @brief The 40 bits of ENERGY and CHARGE. */
+#define MASK40 0xFFFFFFFFFFull
+
+bool ina228_factor_ok(uint32_t factor_milli)
+{
+    return factor_milli == 0u || (factor_milli >= INA228_FACTOR_ONE
+                                  && factor_milli <= INA228_FACTOR_MAX);
+}
+
+/**
+ * @brief The voltage factor in force.
+ *
+ * @param front The front end.
+ * @return The factor in 0.001, INA228_FACTOR_ONE for 0.
+ */
+static uint32_t factor_of(const ina228_front_t *front)
+{
+    return front->factor_milli != 0u ? front->factor_milli : INA228_FACTOR_ONE;
+}
+
+int32_t ina228_front_vbus_uv(const ina228_front_t *front, int32_t uv)
+{
+    return (int32_t)((int64_t)uv * factor_of(front) / INA228_FACTOR_ONE);
+}
+
+sense_value_t ina228_front_signed(const ina228_front_t *front, sense_value_t v)
+{
+    if (front->reversed) {
+        v.value = -v.value;
+        if (v.clip == SENSE_CLIP_HIGH) {
+            v.clip = SENSE_CLIP_LOW;
+        } else if (v.clip == SENSE_CLIP_LOW) {
+            v.clip = SENSE_CLIP_HIGH;
+        }
+    }
+    return v;
+}
+
+uint64_t ina228_front_charge_raw(const ina228_front_t *front, uint64_t raw40)
+{
+    return (front->reversed ? 0u - raw40 : raw40) & MASK40;
+}
+
+uint64_t ina228_front_energy_raw(const ina228_front_t *front, uint64_t raw40)
+{
+    return (raw40 & MASK40) * factor_of(front) / INA228_FACTOR_ONE & MASK40;
+}
+
 /* -------------------------------------------------------------- driver */
 
 ina228_setup_err_t ina228_init(ina228_t *d, sense_bus_t *bus, uint8_t addr,
                                uint32_t shunt_uohm, uint32_t max_ma,
-                               uint16_t adc_config)
+                               uint16_t adc_config,
+                               const ina228_front_t *front)
 {
     memset(d, 0, sizeof *d);
     d->part.bus  = bus;
     d->part.addr = addr;
+    if (front != NULL) {
+        if (!ina228_factor_ok(front->factor_milli)) {
+            return INA228_SETUP_BAD_FACTOR;
+        }
+        d->front = *front;
+    }
     if (addr < INA228_ADDR_MIN || addr > INA228_ADDR_MAX) {
         return INA228_SETUP_BAD_ADDR;
     }
@@ -366,7 +423,8 @@ sense_err_t ina228_read_current(ina228_t *d, sense_value_t *ua)
     uint32_t raw = 0u;
     const sense_err_t e = read24(d, INA228_CURRENT, &raw);
     if (e == SENSE_OK) {
-        *ua = ina228_current_ua(&d->cal, ina228_code20(raw));
+        *ua = ina228_front_signed(&d->front,
+                                  ina228_current_ua(&d->cal, ina228_code20(raw)));
     }
     return e;
 }
@@ -376,7 +434,8 @@ sense_err_t ina228_read_vshunt(ina228_t *d, sense_value_t *nv)
     uint32_t raw = 0u;
     const sense_err_t e = read24(d, INA228_VSHUNT, &raw);
     if (e == SENSE_OK) {
-        *nv = ina228_vshunt_nv(&d->cal, ina228_code20(raw));
+        *nv = ina228_front_signed(&d->front,
+                                  ina228_vshunt_nv(&d->cal, ina228_code20(raw)));
     }
     return e;
 }
@@ -386,7 +445,7 @@ sense_err_t ina228_read_vbus(ina228_t *d, int32_t *uv)
     uint32_t raw = 0u;
     const sense_err_t e = read24(d, INA228_VBUS, &raw);
     if (e == SENSE_OK) {
-        *uv = ina228_vbus_uv(ina228_code20(raw));
+        *uv = ina228_front_vbus_uv(&d->front, ina228_vbus_uv(ina228_code20(raw)));
     }
     return e;
 }
@@ -396,7 +455,8 @@ sense_err_t ina228_read_power(ina228_t *d, uint64_t *uw)
     uint32_t raw = 0u;
     const sense_err_t e = read24(d, INA228_POWER, &raw);
     if (e == SENSE_OK) {
-        *uw = ina228_power_uw(&d->cal, raw);
+        *uw = ina228_power_uw(&d->cal, raw) * factor_of(&d->front)
+              / INA228_FACTOR_ONE;
     }
     return e;
 }
@@ -421,7 +481,7 @@ sense_err_t ina228_read_energy(ina228_t *d, uint64_t *mj)
     uint64_t raw = 0u;
     const sense_err_t e = read40(d, INA228_ENERGY, &raw);
     if (e == SENSE_OK) {
-        *mj = ina228_energy_mj(&d->cal, raw);
+        *mj = ina228_energy_mj(&d->cal, ina228_front_energy_raw(&d->front, raw));
     }
     return e;
 }
@@ -431,7 +491,7 @@ sense_err_t ina228_read_charge(ina228_t *d, int64_t *uc)
     uint64_t raw = 0u;
     const sense_err_t e = read40(d, INA228_CHARGE, &raw);
     if (e == SENSE_OK) {
-        *uc = ina228_charge_uc(&d->cal, raw);
+        *uc = ina228_charge_uc(&d->cal, ina228_front_charge_raw(&d->front, raw));
     }
     return e;
 }

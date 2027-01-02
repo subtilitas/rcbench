@@ -3079,6 +3079,47 @@ UI_TEXT(SET_I228_MAX_LINE, 0,
 UI_TEXT(SET_I228_SHUNT_LINE, 0,
     "Up to %uuΩ at %u.%uA (163.84mV)",
     "Bis %uuΩ bei %u.%uA (163.84mV)")
+/* The board an INA228 sits on (ina228_board.h): the rows of the wired one
+ * and of a power node, with the same words.  BOARD writes the three values
+ * and is read back from them; MATEK and XT90 are the boards' names in both
+ * languages.  The _OWN_HINT line is the band's answer to a tap on OWN VALUES
+ * while the values are a board's: nothing changes until one is set. */
+UI_TEXT(I228_BOARD, 20,
+    "Board",
+    "Platine")
+UI_TEXT(I228_BOARD_HELP, 43,
+    "Sets shunt, voltage factor and direction",
+    "Setzt Shunt, Spannungsfaktor und Richtung")
+UI_TEXT(I228_BOARD_MATEK, 18,
+    "MATEK",
+    "MATEK")
+UI_TEXT(I228_BOARD_XT90, 18,
+    "XT90",
+    "XT90")
+UI_TEXT(I228_BOARD_OWN, 18,
+    "OWN VALUES",
+    "EIGENE WERTE")
+UI_TEXT(I228_BOARD_OWN_HINT, 94,
+    "OWN VALUES: set shunt, voltage factor or current direction",
+    "EIGENE WERTE: Stelle Shunt, Spannungsfaktor oder Stromrichtung ein")
+UI_TEXT(I228_FACTOR, 20,
+    "Voltage factor",
+    "Spannungsfaktor")
+UI_TEXT(I228_FACTOR_HELP, 43,
+    "Pack voltage over the INA228's; XT90: 4.030",
+    "Akkuspannung durch INA228-Wert; XT90: 4.030")
+UI_TEXT(I228_DIR, 20,
+    "Current direction",
+    "Stromrichtung")
+UI_TEXT(I228_DIR_HELP, 43,
+    "REVERSED where a load shows a minus sign",
+    "UMGEKEHRT, wenn Last ein Minus zeigt")
+UI_TEXT(I228_DIR_NORMAL, 18,
+    "NORMAL",
+    "NORMAL")
+UI_TEXT(I228_DIR_REV, 18,
+    "REVERSED",
+    "UMGEKEHRT")
 UI_TEXT(SET_UNHELD, 0,
     "The IOmcu did not take it: set it again.",
     "Der IOmcu nahm es nicht an: Stelle neu ein.")

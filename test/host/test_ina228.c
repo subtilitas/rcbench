@@ -10,7 +10,8 @@
  * ADC_CONFIG fields and the time a set-up takes; a part
  * identified before anything is written to it, its set-up read back; a
  * reading at the end of the range reported as a clip and never a value;
- * the accumulators and their clearing; three failures in a row taking the
+ * the accumulators and their clearing; the front end's voltage factor and
+ * direction on every reading and on the raw totals; three failures in a row taking the
  * part offline and a probe a second later bringing it back; the bus marked
  * stuck by a held line or two timeouts, and freed by a recovery.
  *
@@ -39,7 +40,7 @@ static void matek(void)
     fake_bus_init(&fb, &bus);
     part = fake_add(&fb, FAKE_INA228, MATEK_ADDR, 200e-6);
     CHECK_EQ(ina228_init(&d, &bus, MATEK_ADDR, MATEK_UOHM, MATEK_MAX_MA,
-                         INA228_ADC_BENCH), INA228_SETUP_OK);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_OK);
 }
 
 static unsigned writes_to(const fake_part_t *p)
@@ -205,7 +206,7 @@ TEST_CASE(below_the_ranges_top_current_clips_only_at_the_adc_end)
     fake_bus_init(&fb, &bus);
     part = fake_add(&fb, FAKE_INA228, MATEK_ADDR, 200e-6);
     CHECK_EQ(ina228_init(&d, &bus, MATEK_ADDR, MATEK_UOHM, 150000u,
-                         INA228_ADC_BENCH), INA228_SETUP_OK);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_OK);
     CHECK(ina228_step(&d, 0));
     CHECK_EQ(part->reg[INA228_SHUNT_CAL], 4096);
     CHECK_EQ(part->reg[INA228_CONFIG], INA228_CONFIG_ADCRANGE);
@@ -261,13 +262,13 @@ TEST_CASE(the_address_must_be_one_the_pins_can_give)
 {
     fake_bus_init(&fb, &bus);
     CHECK_EQ(ina228_init(&d, &bus, 0x3F, MATEK_UOHM, MATEK_MAX_MA,
-                         INA228_ADC_BENCH), INA228_SETUP_BAD_ADDR);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_BAD_ADDR);
     CHECK_EQ(ina228_state(&d), SENSE_PART_UNSET);
     CHECK(!ina228_step(&d, 0));
     CHECK_EQ(ina228_init(&d, &bus, 0x50, MATEK_UOHM, MATEK_MAX_MA,
-                         INA228_ADC_BENCH), INA228_SETUP_BAD_ADDR);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_BAD_ADDR);
     CHECK_EQ(ina228_init(&d, &bus, 0x45, 0, MATEK_MAX_MA,
-                         INA228_ADC_BENCH), INA228_SETUP_NO_SHUNT);
+                         INA228_ADC_BENCH, NULL), INA228_SETUP_NO_SHUNT);
     CHECK(!ina228_step(&d, 0));
     sense_value_t v = { 7, SENSE_CLIP_NONE };
     CHECK_EQ(ina228_read_current(&d, &v), SENSE_OFFLINE);
@@ -756,8 +757,171 @@ TEST_CASE(a_bus_that_sticks_again_after_a_good_transaction_is_recovered_at_once)
     CHECK(sense_bus_recovery_due(&bus, 1001u + SENSE_RECOVER_MS));
 }
 
+/* ---------------------------------------------------------- front end */
+
+/* Both readings of a part at @p amps and @p volts behind @p front. */
+static void front_at(const ina228_front_t *front, double amps, double volts)
+{
+    fake_bus_init(&fb, &bus);
+    part = fake_add(&fb, FAKE_INA228, MATEK_ADDR, 500e-6);
+    CHECK_EQ(ina228_init(&d, &bus, MATEK_ADDR, 500u, 327680u,
+                         INA228_ADC_BENCH, front), INA228_SETUP_OK);
+    CHECK(ina228_step(&d, 0));
+    part->amps[0]  = amps;
+    part->volts[0] = volts;
+}
+
+TEST_CASE(no_front_end_a_zero_one_and_factor_one_read_the_same)
+{
+    const ina228_front_t zero = { 0u, false };
+    const ina228_front_t one = { INA228_FACTOR_ONE, false };
+    const ina228_front_t *const f[3] = { NULL, &zero, &one };
+    for (size_t i = 0; i < 3u; ++i) {
+        front_at(f[i], -12.5, 1.84);
+        part->charge = 0xFFFFFFFFFFu;       /* -1 */
+        part->energy = 0xFFFFFFFFFFu;
+        sense_value_t a = { 0, SENSE_CLIP_NONE };
+        sense_value_t nv = { 0, SENSE_CLIP_NONE };
+        int32_t uv = 0;
+        uint64_t uw = 0;
+        uint64_t mj = 0;
+        int64_t uc = 0;
+        CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+        CHECK_EQ(ina228_read_vshunt(&d, &nv), SENSE_OK);
+        CHECK_EQ(ina228_read_vbus(&d, &uv), SENSE_OK);
+        CHECK_EQ(ina228_read_power(&d, &uw), SENSE_OK);
+        CHECK_EQ(ina228_read_energy(&d, &mj), SENSE_OK);
+        CHECK_EQ(ina228_read_charge(&d, &uc), SENSE_OK);
+        CHECK_EQ(a.value, -12500000);
+        CHECK_EQ(nv.value, -6250000);
+        CHECK_NEAR(uv, 1840000, 200);
+        CHECK_NEAR((double)uw, 23.0e6, 2000.0);
+        CHECK(mj == ina228_energy_mj(&d.cal, 0xFFFFFFFFFFu));
+        CHECK(uc == ina228_charge_uc(&d.cal, 0xFFFFFFFFFFu));
+    }
+}
+
+/* The two readings of an XT90 board against a multimeter: 2S 7.41V and
+ * 1.84V at the part, 3S 10.91V and 2.71V. */
+TEST_CASE(the_factor_scales_voltage_power_and_energy_and_no_current)
+{
+    const ina228_front_t f = { 4030u, false };
+    front_at(&f, 10.0, 1.84);
+    int32_t uv = 0;
+    CHECK_EQ(ina228_read_vbus(&d, &uv), SENSE_OK);
+    CHECK_NEAR(uv, 7415200, 1000);
+    uint64_t uw = 0;
+    CHECK_EQ(ina228_read_power(&d, &uw), SENSE_OK);
+    CHECK_NEAR((double)uw, 74.152e6, 10000.0);
+    sense_value_t a = { 0, SENSE_CLIP_NONE };
+    CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+    CHECK_EQ(a.value, 10000000);
+    part->energy = 1000000u;
+    uint64_t mj = 0;
+    CHECK_EQ(ina228_read_energy(&d, &mj), SENSE_OK);
+    CHECK(mj == ina228_energy_mj(&d.cal, 4030000u));
+    part->charge = 1000u;
+    int64_t uc = 0;
+    CHECK_EQ(ina228_read_charge(&d, &uc), SENSE_OK);
+    CHECK(uc == ina228_charge_uc(&d.cal, 1000u));
+    part->volts[0] = 2.71;
+    CHECK_EQ(ina228_read_vbus(&d, &uv), SENSE_OK);
+    CHECK_NEAR(uv, 10921300, 1000);
+}
+
+TEST_CASE(reversed_turns_current_shunt_voltage_and_charge_and_no_voltage)
+{
+    const ina228_front_t f = { 0u, true };
+    front_at(&f, -3.8, 11.1);
+    sense_value_t a = { 0, SENSE_CLIP_NONE };
+    CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+    CHECK_EQ(a.value, 3800000);
+    sense_value_t nv = { 0, SENSE_CLIP_NONE };
+    CHECK_EQ(ina228_read_vshunt(&d, &nv), SENSE_OK);
+    CHECK_EQ(nv.value, 1900000);
+    int32_t uv = 0;
+    CHECK_EQ(ina228_read_vbus(&d, &uv), SENSE_OK);
+    CHECK_NEAR(uv, 11100000, 200);
+    part->charge = (1ull << 40) - 1000u;      /* -1000 */
+    int64_t uc = 0;
+    CHECK_EQ(ina228_read_charge(&d, &uc), SENSE_OK);
+    CHECK(uc == ina228_charge_uc(&d.cal, 1000u));
+    part->energy = 1000u;
+    uint64_t mj = 0;
+    CHECK_EQ(ina228_read_energy(&d, &mj), SENSE_OK);
+    CHECK(mj == ina228_energy_mj(&d.cal, 1000u));
+    /* A current the other way, a brake's, is negative. */
+    part->amps[0] = 2.0;
+    CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+    CHECK_EQ(a.value, -2000000);
+}
+
+TEST_CASE(reversed_swaps_the_two_ends_of_the_range)
+{
+    const ina228_front_t f = { 4030u, true };
+    front_at(&f, -2000.0, 3.0);
+    sense_value_t a = { 1, SENSE_CLIP_NONE };
+    CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+    CHECK_EQ(a.clip, SENSE_CLIP_HIGH);
+    CHECK_EQ(a.value, 0);
+    CHECK_EQ(ina228_read_vshunt(&d, &a), SENSE_OK);
+    CHECK_EQ(a.clip, SENSE_CLIP_HIGH);
+    part->amps[0] = 2000.0;
+    CHECK_EQ(ina228_read_current(&d, &a), SENSE_OK);
+    CHECK_EQ(a.clip, SENSE_CLIP_LOW);
+}
+
+TEST_CASE(the_factor_is_held_to_its_range)
+{
+    CHECK(ina228_factor_ok(0u));
+    CHECK(!ina228_factor_ok(1u));
+    CHECK(!ina228_factor_ok(INA228_FACTOR_ONE - 1u));
+    CHECK(ina228_factor_ok(INA228_FACTOR_ONE));
+    CHECK(ina228_factor_ok(INA228_FACTOR_MAX));
+    CHECK(!ina228_factor_ok(INA228_FACTOR_MAX + 1u));
+    fake_bus_init(&fb, &bus);
+    const ina228_front_t f = { 999u, false };
+    CHECK_EQ(ina228_init(&d, &bus, MATEK_ADDR, MATEK_UOHM, MATEK_MAX_MA,
+                         INA228_ADC_BENCH, &f), INA228_SETUP_BAD_FACTOR);
+    CHECK_EQ(ina228_state(&d), SENSE_PART_UNSET);
+    CHECK(!ina228_step(&d, 0));
+    /* The end of VBUS at the largest factor fits an int32 of µV. */
+    const ina228_front_t top = { INA228_FACTOR_MAX, false };
+    CHECK_EQ(ina228_front_vbus_uv(&top, ina228_vbus_uv(524287)), 1023998040);
+    CHECK_EQ(ina228_front_vbus_uv(&top, -1000), -10000);
+}
+
+TEST_CASE(raw_totals_keep_forty_bits_and_their_differences)
+{
+    const ina228_front_t rev = { 4030u, true };
+    const ina228_front_t fwd = { 0u, false };
+    CHECK(ina228_front_charge_raw(&rev, 0u) == 0u);
+    CHECK(ina228_front_charge_raw(&rev, 1u) == 0xFFFFFFFFFFu);
+    CHECK(ina228_front_charge_raw(&rev, 0xFFFFFFFFFFu) == 1u);
+    CHECK(ina228_front_charge_raw(&rev, 1ull << 39) == 1ull << 39);
+    CHECK(ina228_front_charge_raw(&fwd, 0xFF12345678ull | 1ull << 41)
+          == 0xFF12345678ull);
+    /* Across the register's wrap the difference is the charge, turned. */
+    const uint64_t a = ina228_front_charge_raw(&rev, 0xFFFFFFFFF0u);
+    const uint64_t b = ina228_front_charge_raw(&rev, 0x10u);
+    CHECK(((a - b) & 0xFFFFFFFFFFu) == 0x20u);
+    CHECK(ina228_front_energy_raw(&rev, 1000u) == 4030u);
+    CHECK(ina228_front_energy_raw(&fwd, 0xFFFFFFFFFFu) == 0xFFFFFFFFFFu);
+    /* Past 40 bits the product wraps and its differences stay right. */
+    const uint64_t lo = ina228_front_energy_raw(&rev, 272831000000u);
+    const uint64_t hi = ina228_front_energy_raw(&rev, 272832000000u);
+    CHECK(hi < lo);
+    CHECK(((hi - lo) & 0xFFFFFFFFFFu) == 4030000u);
+}
+
 int main(void)
 {
+    RUN(no_front_end_a_zero_one_and_factor_one_read_the_same);
+    RUN(the_factor_scales_voltage_power_and_energy_and_no_current);
+    RUN(reversed_turns_current_shunt_voltage_and_charge_and_no_voltage);
+    RUN(reversed_swaps_the_two_ends_of_the_range);
+    RUN(the_factor_is_held_to_its_range);
+    RUN(raw_totals_keep_forty_bits_and_their_differences);
     RUN(registers_decode_most_significant_byte_first_with_their_signs);
     RUN(a_product_too_wide_for_63_bits_is_divided_first);
     RUN(the_matek_module_calibrates_as_the_datasheet_equations_say);

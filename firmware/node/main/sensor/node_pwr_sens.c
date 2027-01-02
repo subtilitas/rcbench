@@ -161,7 +161,7 @@ static void bind(psens_t *s, uint8_t addr)
 {
     s->addr = addr;
     s->bound = ina228_init(&s->ina, s->bus, addr, s->shunt_uohm,
-                           psens_full_ma(s), INA228_ADC_BENCH)
+                           psens_full_ma(s), INA228_ADC_BENCH, NULL)
                == INA228_SETUP_OK;
 }
 
