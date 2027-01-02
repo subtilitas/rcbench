@@ -305,7 +305,7 @@ STEPS = {
             ("J2-1", "muss hier stehen, denn da kommt dein Servo hin."),
             ("SET V", "ist die Spannung. Stelle 5,0V ein."),
             ("SERVO EIN", "2 Sekunden gedrückt halten."))),
-        "live": ("Das Servo von Hand bewegen", (
+        "live": ("Das Servo manuell bewegen", (
             ("SERVO EIN", "in Rot: Das Servo kann sich bewegen."),
             ("Hier ziehen,", "nach oben oder unten. Das Servo geht mit."),
             ("Strom:", "beim Fahren hoch, im Stand wieder runter."),
@@ -318,7 +318,7 @@ STEPS = {
             ("J2-1", "must stand here, because your servo goes there."),
             ("SET V", "is the voltage. Set 5.0V."),
             ("ARM", "(switch on): hold it for 2 seconds."))),
-        "live": ("Move the servo by hand", (
+        "live": ("Move the servo from the panel", (
             ("ARMED", "in red means: switched on."),
             ("Drag here,", "up or down. The servo follows."),
             ("Current:", "up while it moves, down again at rest."),

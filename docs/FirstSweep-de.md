@@ -29,17 +29,13 @@ Du brauchst:
 - für die Wasserflasche: eine Leiste mit Löchern, eine Schraubzwinge und eine volle
   Flasche mit 1,5 Litern
 
-![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
-
-Das Servo kommt an den Servo-Port (J2), auf den Platz ganz links. Oben ist der
-Impuls (orange, gelb oder weiß), in der Mitte +, unten - (braun oder schwarz). Die
-Spannung stellst du ein, von 1V bis etwa 14V.
-
-**Stecke es noch nicht an.** Erst kommen die Einstellungen.
+Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die RCbench.
+Auf dem Panel erscheint die Startseite. An der RCbench steckt damit nur das
+Steckernetzteil. Das Servo liegt bereit.
 
 ## Einstellen
 
-**Nur beim ersten Mal:** Bereite den Servo-Port vor, wie es
+**Nur beim ersten Mal:** Bereite den Servo-Port (J2) vor, wie es
 [Servo anschließen und testen](FirstServo-de.md#einstellen) zeigt. Die RCbench merkt
 sich das.
 
@@ -48,23 +44,28 @@ sich das.
 1. Tippe auf der Startseite auf SERVO, dann auf SWEEP.
 2. Rechts oben bei PORT muss J2-1 stehen. Steht dort etwas anderes, tippe darauf und
    wähle J2 SERVOAUSGÄNGE.
-3. Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V passen für die meisten Servos.
-   Stelle nie mehr ein, als auf deinem Servo steht. Nach jedem Einschalten der
-   RCbench steht dort wieder 6,0V.
+3. Die Spannung am Servo-Port stellst du selbst ein, von 1V bis etwa 14V: Tippe auf
+   SET V, gib 5,0 ein und tippe auf OK. 5,0V passen für die meisten Servos. Stelle nie
+   mehr ein, als auf deinem Servo steht. Nach jedem Einschalten der RCbench steht dort
+   wieder 6,0V.
 
 ## Beispiel: eine Wasserflasche heben
 
 Erst fährt das Servo leer, dann mit Gewicht.
 
-![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf SERVO AUS](img/de/first-sweep-run.png)
-
 **Ohne Gewicht:**
 
-1. Stecke das Servo an.
+1. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   Stecke das Servo an den Servo-Port (J2), auf den Platz ganz links. Oben ist der
+   Impuls (orange, gelb oder weiß), in der Mitte +, unten - (braun oder schwarz).
 2. Halte unten SERVO EIN 2 Sekunden. Das Servo fährt in die Mitte.
-3. Tippe rechts auf SWEEP. Es fährt los, in gut 2 Sekunden einmal hin und
+3. ![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf SERVO AUS](img/de/first-sweep-run.png)
+
+   Tippe rechts auf SWEEP. Es fährt los, in gut 2 Sekunden einmal hin und
    zurück.
-4. Schau und hör hin. Vergleiche mit dem Bild oben: Wackelt, zittert oder hakt es?
+4. Schau und hör hin. Vergleiche mit dem ersten Bild dieser Seite: Wackelt, zittert oder
+   hakt es?
 5. Tippe auf SERVO AUS.
 
 **Mit der Flasche:**
@@ -80,7 +81,7 @@ Erst fährt das Servo leer, dann mit Gewicht.
 
    **Langsam stellen:** Tippe auf OPTIONEN. Stelle Tempo auf 0.20 und Bereich auf
    30. Tippe auf SPEICHERN, dann links oben auf SWEEP.
-9. Halte SERVO EIN 2 Sekunden. Hänge erst dann die Flasche ein. **Füße weg.**
+9. Halte SERVO EIN 2 Sekunden. Das Servo hält seine Stellung. Hänge die Flasche ein. **Füße weg.**
 10. Tippe auf SWEEP. Das Servo hebt und senkt die Flasche, in gut 5 Sekunden einmal
     hin und zurück. Springt es dabei, ist meist ein Zahn im Getriebe defekt. Bleibt es
     stehen, drücke sofort STOP.
