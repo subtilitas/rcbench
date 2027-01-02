@@ -123,7 +123,7 @@ SCENES = {
     "setup-hub-dirty": "the hub with changes: SAVE on the blue face",
     "setup-angle-hub": "SETUP's hub in the ANGLE role",
     "setup-node": "NODE's list: ROLE, NAME",
-    "setup-sensor": "SENSOR's list: BOARD, INA228 ADDRESS, SHUNT and on page 2 the rest",
+    "setup-sensor": "SENSOR's list, page 1: BOARD, INA228 ADDRESS",
     "setup-not-readable": "SENSOR's list: address and shunt cannot be read",
     "setup-light": "LIGHT's list",
     "setup-mount": "MOUNT's list: NODE AXIS, LENGTH, ARC SCALE",
