@@ -42,7 +42,7 @@ static void rig_free(void)
          ++i) {
         free(g_chunk[i]);
     }
-    free(g_chunk);
+    free((void *)g_chunk);
     g_chunk = NULL;
 }
 
@@ -62,7 +62,7 @@ static void rig_new(uint32_t sectors)
     (void)f_mount(NULL, "0:", 0);
     rig_free();
     g_size = sectors;
-    g_chunk = calloc((sectors - 1u) / RIG_CHUNK + 1u, sizeof(*g_chunk));
+    g_chunk = (uint8_t **)calloc((sectors - 1u) / RIG_CHUNK + 1u, sizeof(*g_chunk));
     if (g_chunk == NULL) {
         abort();
     }
