@@ -90,8 +90,8 @@ Die RCbench merkt sich das alles.
 ein. Zu klein: weiter außen. Dann miss noch einmal. Kleine Unterschiede stellst du im
 Sender ein.
 
-**Und die andere Seite?** Miss das zweite Querruder genauso. Setze auch dort zuerst
-NULLPUNKT.
+**Und die andere Seite?** Klemme das Winkelmodul um, stecke das zweite Servo an und
+mach ab Schritt 7 alles genauso, auch NULLPUNKT.
 
 **Im Browser:** In der
 [RCbench im Browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=de) kannst

@@ -52,7 +52,7 @@ leer: Steckt dort etwas, zum Beispiel ein Motorregler, ziehe es ab.
 2. Tippe links oben auf SUPPLY, bis du wieder auf der Startseite bist.
 3. ![Der Weg in 4 Schritten: SETUP auf der Startseite, OUTPUTS, Protokoll SERVO PWM, J2-1](img/de/first-servo-outputs.png)
 
-   **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo steckt.
+   **Platz anmelden:** Damit weiß die RCbench, dass an J2-1 ein Servo kommt.
    Tippe auf SETUP, dann auf OUTPUTS. Tippe auf das Feld unter PROTOKOLL und wähle
    SERVO PWM. Tippe dann auf J2-1. Das ist der Platz ganz links. Speichern musst
    du nicht, das macht die RCbench von selbst. Was die anderen Einträge

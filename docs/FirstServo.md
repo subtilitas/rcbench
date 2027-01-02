@@ -49,7 +49,7 @@ something is plugged in there, for example an ESC (motor controller), unplug it.
 2. Tap SUPPLY at the top left until you are back on the start page.
 3. ![The way in 4 steps: SETUP on the start page, OUTPUTS, protocol SERVO PWM, J2-1](img/first-servo-outputs.png)
 
-   **Assign the place:** this tells the RCbench that a servo is on J2-1. Tap SETUP,
+   **Assign the place:** this tells the RCbench that a servo goes on J2-1. Tap SETUP,
    then OUTPUTS. Tap the field under PROTOCOL and choose SERVO PWM. Then tap J2-1.
    It is the place at the far left. There is no need to save: the RCbench does
    that by itself. What the other entries mean: [What you choose for

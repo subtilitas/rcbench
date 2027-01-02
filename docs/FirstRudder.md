@@ -86,8 +86,8 @@ The RCbench remembers all of it.
 Too small: further out. Then measure again. Small differences you set in the
 transmitter.
 
-**And the other side?** Measure the second aileron the same way. Set ZERO there first
-too.
+**And the other side?** Move the angle node over, plug the second servo in and do
+the same from step 7 on, ZERO included.
 
 **In the browser:** in the
 [RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en) you

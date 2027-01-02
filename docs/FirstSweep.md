@@ -76,7 +76,7 @@ First the servo runs empty, then with a weight.
 
    **Make it slow:** tap OPTIONS. Set Speed to 0.20 and Range to 30. Tap SAVE, then
    SWEEP at the top left.
-9. Hold ARM for 2 seconds. Only then hang the bottle on. **Keep your feet away.**
+9. Hold ARM for 2 seconds. The servo holds its position. Hang the bottle on. **Keep your feet away.**
 10. Tap SWEEP. The servo lifts and lowers the bottle, there and back in a little over
     5 seconds. If it jumps, a tooth of the gears is usually broken. If it gets stuck,
     press STOP at once.

@@ -81,7 +81,7 @@ Erst fährt das Servo leer, dann mit Gewicht.
 
    **Langsam stellen:** Tippe auf OPTIONEN. Stelle Tempo auf 0.20 und Bereich auf
    30. Tippe auf SPEICHERN, dann links oben auf SWEEP.
-9. Halte SERVO EIN 2 Sekunden. Hänge erst dann die Flasche ein. **Füße weg.**
+9. Halte SERVO EIN 2 Sekunden. Das Servo hält seine Stellung. Hänge die Flasche ein. **Füße weg.**
 10. Tippe auf SWEEP. Das Servo hebt und senkt die Flasche, in gut 5 Sekunden einmal
     hin und zurück. Springt es dabei, ist meist ein Zahn im Getriebe defekt. Bleibt es
     stehen, drücke sofort STOP.
