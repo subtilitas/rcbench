@@ -66,7 +66,7 @@ STEPS = {
             ("Bereich:", "auf - tippen, bis 30 da steht."),
             ("SPEICHERN", "antippen."))),
         "first-test-ready": ("Vor dem Start von TEST", (
-            ("J2-1", "muss hier stehen, denn dort steckt dein Servo."),
+            ("J2-1", "muss hier stehen, denn da kommt dein Servo hin."),
             ("Stufen:", "die Spannungen. 6.0V muss dein Servo vertragen."),
             ("Bereich:", "1100-1900us, wie ab Werk."),
             ("SERVO EIN + START", "2 Sekunden gedrückt halten."))),
@@ -83,7 +83,7 @@ STEPS = {
             ("BLOCKIERT:", "der Grund, mit Messwert und Grenze."),
             (".TXT:", "der Bericht. Du öffnest ihn auf LOGS."))),
         "first-limit-ready": ("Vor dem Start von LIMIT RUN", (
-            ("J2-1", "muss hier stehen, denn dort steckt dein Servo."),
+            ("J2-1", "muss hier stehen, denn da kommt dein Servo hin."),
             ("NUR SUCHEN:", "Im Servo wird nichts verstellt."),
             ("SERVO EIN + START", "2 Sekunden gedrückt halten."))),
         "first-limit-found": ("Beide Enden gefunden", (
@@ -114,7 +114,7 @@ STEPS = {
             ("Range:", "tap - until it reads 30."),
             ("SAVE:", "tap it."))),
         "first-test-ready": ("Before TEST starts", (
-            ("J2-1", "must stand here, because your servo is there."),
+            ("J2-1", "must stand here, because your servo goes there."),
             ("Steps:", "the voltages. Your servo has to take 6.0V."),
             ("Range:", "1100-1900us, as from the factory."),
             ("ARM + START:", "hold it for 2 seconds."))),
@@ -131,7 +131,7 @@ STEPS = {
             ("STALL:", "the reason, with the reading and the limit."),
             (".TXT:", "the report. You open it on LOGS."))),
         "first-limit-ready": ("Before LIMIT RUN starts", (
-            ("J2-1", "must stand here, because your servo is there."),
+            ("J2-1", "must stand here, because your servo goes there."),
             ("SEARCH ONLY:", "nothing in the servo is changed."),
             ("ARM + START:", "hold it for 2 seconds."))),
         "first-limit-found": ("Both ends found", (

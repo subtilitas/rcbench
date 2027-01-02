@@ -63,11 +63,13 @@ at PROTOCOL and tap J2-1. With pictures:
 
 ### Get new software: WI-FI and UPDATES
 
+The output of SUPPLY is off for this.
+
 1. Tap WI-FI, then CHOOSE HOME NETWORK. After the search tap your Wi-Fi, enter the
    password and tap OK. The RCbench remembers it.
 2. Tap WI-FI at the top left, then UPDATES.
 3. Tap CHECK FOR UPDATES. The right side then says whether there is something new and
-   what to press next. The output of SUPPLY has to be off for it.
+   what to press next.
 
 More: [Updates](Screens-setup.md#updates).
 

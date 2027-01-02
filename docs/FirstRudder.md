@@ -22,39 +22,36 @@ The servo is **installed in the model**, the pushrod is connected. You also need
 - the angle node with the clip that fits the thickness of your surface
 - a ruler
 - usually a servo extension cable to reach the model
-
-![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+- the two ends where your servo hits a stop in the model. You measure them with LIMIT
+  RUN: [Find where a servo hits a stop](FirstLimitRun.md). 1000us and 2000us are the
+  whole travel of a servo, in the model the surface may hit a stop before that.
 
 1. In the model, unplug the battery and pull the servo cable off the receiver.
-2. The servo goes into the servo port (J2), the place at the far left. The pulse is on
-   top (orange, yellow or white), + in the middle, - at the bottom (brown or black).
-   You set the voltage, from 1V to about 14V.
-3. Put the model down so that the hinge of the surface is level. The node measures
+2. Put the model down so that the hinge of the surface is level. The node measures
    with gravity. For the rudder, lay the model on its side.
-4. Clip the node flat onto the surface, one edge parallel to the hinge.
+3. Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench.
+   The start page appears on the panel.
 
-**Do not plug the servo in yet.** The settings come first.
+On the RCbench only the charger is plugged in. The servo cable and the angle node
+lie ready.
 
 ## Set up
 
 **The first time only:**
 
-1. Prepare the servo port as
+1. Prepare the servo port (J2) as
    [Connect and test a servo](FirstServo.md#set-up) shows.
 2. Prepare the angle node: [Prepare it once, on the node](Nodes-angle.md#prepare-it-once-on-the-node).
 3. Connect it to the panel: [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-panel-once).
 
 The RCbench remembers all of it.
 
-**Do you know the ends?** 1000us and 2000us are the whole travel of a servo. In the
-model the surface may hit a stop before that. So look for the ends first:
-[Find where a servo hits a stop](FirstLimitRun.md).
-
 ## Example: the throw of an aileron
 
 ![The way: tap SERVO on the start page, tap RUDDER on the SERVO page](img/first-rudder-way.png)
 
-1. Switch the angle node on and wait 2 minutes. While it warms up, its angle drifts by
+1. Switch the angle node on and clip it flat onto the surface, one edge parallel to the
+   hinge. Wait 2 minutes. While it warms up, its angle drifts by
    up to 0.5°.
 2. Tap SERVO on the start page, then RUDDER. PORT at the top right must read J2-1. If
    it reads something else, tap it and choose J2 SERVO OUTPUTS.
@@ -65,16 +62,21 @@ model the surface may hit a stop before that. So look for the ends first:
 4. **Enter the length:** measure with the ruler from the hinge to the trailing edge,
    for example 50mm. Tap the field beside LENGTH, enter the number and tap OK. Without
    a length you see degrees only.
-5. **Voltage:** tap SET V, enter 5.0 and tap OK. Each time the RCbench is switched on,
-   it reads 6.0V again.
-6. Plug the servo in. The surface has to be free to move.
+5. **Voltage:** at the servo port you set it yourself, from 1V to about 14V. Tap SET V,
+   enter 5.0 and tap OK. Each time the RCbench is switched on, it reads 6.0V again.
+6. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   **Plug it in:** check that the surface is free to move. Then plug the servo into the
+   servo port (J2), the place at the far left. The pulse is on top (orange, yellow or
+   white), + in the middle, - at the bottom (brown or black).
 7. Hold ARM (switch on) at the bottom for 2 seconds. The surface goes to its center.
 8. ![RUDDER, switched on: 1 points at ZERO, 2 at 1000us, 3 at 2000us, 4 at the deflection in degrees, 5 at the trailing edge in millimeters, 6 at MAX](img/first-rudder-live.png)
 
    **Set zero:** tap ZERO while the surface is at its center. The deflection reads 0.
-9. **Deflect it:** tap 1000us, wait until the surface stands still, then 2000us. If
-   your ends are closer, tap -10us or +10us several times instead. On a panel with a
-   knob, turn the knob.
+9. **Deflect it:** does your servo hit a stop before 1000us or 2000us? Then tap -10us
+   several times up to the low end, after that +10us up to the high end. On a panel with
+   a knob, turn the knob. If it hits no stop, tap 1000us, wait until the surface stands
+   still, then tap 2000us.
 10. **Read it:** beside MAX stands the largest deflection on both sides. In the picture
     it is 21.8° and 24.3°, at the trailing edge 18.6mm and 20.6mm. + and - only say to
     which side.
@@ -84,8 +86,8 @@ model the surface may hit a stop before that. So look for the ends first:
 Too small: further out. Then measure again. Small differences you set in the
 transmitter.
 
-**And the other side?** Measure the second aileron the same way. Set ZERO there first
-too.
+**And the other side?** Move the angle node over, plug the second servo in and do
+the same from step 7 on, ZERO included.
 
 **In the browser:** in the
 [RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en) you

@@ -23,25 +23,21 @@ The servo is **installed in the model**, the pushrod is connected. You also need
 - the RCbench with its USB-C charger
 - usually a servo extension cable to reach the model
 
-![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
-
 1. In the model, unplug the battery and pull the servo cable off the receiver.
-2. The servo goes into the servo port (J2), the place at the far left. The pulse is on
-   top (orange, yellow or white), + in the middle, - at the bottom (brown or black).
-   LIMIT RUN always feeds it with 5.0V.
-3. Plug only this one servo into the servo port. All servos there move together, and
-   their current counts together.
+2. Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench.
+   The start page appears on the panel.
+
+On the RCbench only the charger is plugged in. The servo cable lies ready.
+
+## Set up
+
+**The first time only:** prepare the servo port (J2) as
+[Connect and test a servo](FirstServo.md#set-up) shows. The RCbench remembers it. There
+is no voltage to set: LIMIT RUN always feeds the servo with 5.0V.
 
 **Why the servo port (J2)?** There the RCbench only searches and changes nothing in
 the servo. That suits every servo. At the programming port (J1) it first reads the
 settings in the servo. You need that one only for the [extension](#extensions).
-
-**Do not plug it in yet.** The setting comes first.
-
-## Set up
-
-**The first time only:** prepare the servo port as
-[Connect and test a servo](FirstServo.md#set-up) shows. The RCbench remembers it.
 
 ## Example: the aileron of a model
 
@@ -52,10 +48,16 @@ settings in the servo. You need that one only for the [extension](#extensions).
 
    **Check:** PORT reads J2-1. If it reads something else, tap it and choose J2 SERVO
    OUTPUTS. If a line has a red cross, tap the line: the panel names the reason.
-3. Plug the servo in. The surface has to be free to move. Do not hold it.
-4. Hold ARM + START (switch on and start) at the bottom for 2 seconds. The surface
-   goes to its center, then slowly to one side, back and to the other. It takes about
-   half a minute. If it hums or something bends, press STOP at once.
+3. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   **Plug it in:** check that the surface is free to move. Then plug the servo into the
+   servo port (J2), the place at the far left. The pulse is on top (orange, yellow or
+   white), + in the middle, - at the bottom (brown or black). The other places there stay
+   empty: all servos there move together, and their current counts together.
+4. Let go of the surface. Hold ARM + START (switch on and start) at the bottom for 2
+   seconds. The surface goes to its center, then slowly to one side, back and to the
+   other. It takes about half a minute. If it hums or something bends, press STOP at
+   once.
 5. ![The result: 1 low end 1205us, 2 high end 1845us, 3 LIMITS FOUND, 4 GRAPH](img/first-limit-found.png)
 
    **Read it:** the two large numbers are the ends. After that everything is off
@@ -88,16 +90,17 @@ only on the real RCbench. PORT reads J2-2 there.
 
 **Write the limits into the servo:** servos from KST, Chaservo and some from Hitec
 remember their ends themselves. Then the surface does not hit a stop even with a wrong
-setting in the transmitter. In short:
+setting in the transmitter.
+
+[Installed mechanical limit](Servo.md#installed-mechanical-limit) shows which servos can
+do it and how you get the old values back. With an SD memory card in the panel the
+RCbench saves the old values there before it writes. If your servo can do it, do this:
 
 1. Plug the servo into the programming port (J1), the place at the far left. It always
    has 5V there.
 2. Tap PORT and choose J1-1.
 3. Tap OPTIONS. Set your make at SERVO, and MODE to SEARCH + PROGRAM. Tap SAVE.
-4. Start as above. The RCbench writes the old values to the SD memory card first.
-
-Read [Installed mechanical limit](Servo.md#installed-mechanical-limit) before. It says
-which servos can do it and how you get the old values back.
+4. Start as above in step 4.
 
 Next comes the throw in degrees and millimeters:
 [Measure how far a control surface moves](FirstRudder.md).

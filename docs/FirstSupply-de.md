@@ -13,16 +13,12 @@ der **XT60-Buchse**. Los geht es hier mit dem Servo-Port.
 
 ## Anschließen
 
-![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
-
 Du brauchst ein Servo. Es muss 5,0V vertragen; das steht auf dem Servo oder im
-Datenblatt. Der Ausgang ist noch aus, am Servo-Port liegt keine Spannung.
+Datenblatt.
 
-1. Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die
-   RCbench.
-2. Stecke das Servo an den Servo-Port, auf den Platz ganz links. Das Signalkabel
-   (orange, gelb oder weiß) kommt nach oben. Nur beim älteren Carrier V1 ist es
-   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
+Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die RCbench.
+Auf dem Panel erscheint die Startseite. An der RCbench steckt damit nur das
+Steckernetzteil. Das Servo liegt bereit.
 
 ## Einstellen
 
@@ -45,7 +41,7 @@ RCbench ausschaltest. Danach stehen dort wieder 6,0V und 2,0A.
 
 ## Beispiel: ein Servo versorgen und den Strom ablesen
 
-Das Servo steckt am Servo-Port, und SUPPLY ist offen.
+Auf dem Panel ist SUPPLY offen. Von der Startseite kommst du mit SUPPLY dorthin.
 
 ![SUPPLY vor dem Einschalten: 1 zeigt auf die Zahl bei SPANNUNG, 2 auf die Zahl bei STROMBEGRENZUNG, 3 auf die grüne Taste NETZTEIL EIN](img/de/first-supply-off.png)
 
@@ -54,14 +50,20 @@ Das Servo steckt am Servo-Port, und SUPPLY ist offen.
 2. **Höchsten Strom prüfen:** Bei STROMBEGRENZUNG steht 2,00A. Das passt für ein
    Servo. Will ein Gerät mehr, lässt das Netzteil nur diesen Strom zu und senkt
    dafür die Spannung. Das schützt bei einem Kurzschluss.
-3. **Einschalten:** Halte unten die grüne Taste NETZTEIL EIN 2 Sekunden. Sie wird
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Der Ausgang ist noch aus, am Servo-Port liegt keine Spannung. Stecke
+   das Servo an den Servo-Port (J2), auf den Platz ganz links. Das Signalkabel (orange,
+   gelb oder weiß) kommt nach oben. Nur beim älteren Carrier V1 ist es
+   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
+4. **Einschalten:** Halte unten die grüne Taste NETZTEIL EIN 2 Sekunden. Sie wird
    rot und heißt dann NETZTEIL AUS.
-4. ![SUPPLY, eingeschaltet: 1 zeigt auf 5.0V EIN in der oberen Leiste, 2 auf die Spannung, 3 auf den Strom, 4 auf NETZTEIL AUS, 5 auf STOP](img/de/first-supply-on.png)
+5. ![SUPPLY, eingeschaltet: 1 zeigt auf 5.0V EIN in der oberen Leiste, 2 auf die Spannung, 3 auf den Strom, 4 auf NETZTEIL AUS, 5 auf STOP](img/de/first-supply-on.png)
 
    **Ablesen:** Oben steht rot 5.0V EIN: Die Spannung liegt an. Rechts steht bei
    SPANN. die gemessene Spannung, fast genau 5V. Bei STROM steht, was das Servo
    braucht.
-5. **Ausschalten:** Tippe auf NETZTEIL AUS. Dann liegt keine Spannung an, und du
+6. **Ausschalten:** Tippe auf NETZTEIL AUS. Dann liegt keine Spannung an, und du
    kannst das Servo abziehen.
 
 Das Servo bewegt sich hier nicht: SUPPLY gibt ihm nur Spannung, kein Signal. Darum
@@ -76,7 +78,7 @@ sofort alles aus. Danach hältst du STOP 2 Sekunden, dann geht es weiter.
 **Im Browser ausprobieren:** In der
 [RCbench im Browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=de) ist das
 Netzteil schon freigegeben und ein Beispiel-Servo angesteckt. Beginne dort mit
-Schritt 1 des Beispiels.
+Schritt 1 des Beispiels und lass Schritt 3 aus.
 
 ## Erweiterungen
 
@@ -84,12 +86,12 @@ Schritt 1 des Beispiels.
 
 Zum Beispiel: Wie viel Strom braucht die LED-Beleuchtung deines Modells?
 
+Du brauchst ein Kabel mit XT60-Stecker. Plus und Minus müssen zu deinem Gerät passen.
 **Stecke nie einen Akku an die XT60-Buchse.** Sie ist nur ein Ausgang.
 
 1. Ziehe alles vom Servo-Port (J2) ab. Er bekommt dieselbe Spannung, und 12V sind für
    ein Servo zu viel.
-2. Du brauchst ein Kabel mit XT60-Stecker. Plus und Minus müssen zu deinem Gerät
-   passen.
+2. Tippe auf der Startseite auf SUPPLY.
 3. Stelle bei SPANNUNG ein, was auf der Beleuchtung steht, zum Beispiel 12,0V, und
    bei STROMBEGRENZUNG 1,0A.
 4. Stecke das Kabel an und halte NETZTEIL EIN 2 Sekunden. Die LEDs leuchten, und bei
@@ -115,7 +117,7 @@ die RCbench jeden Lauf auf: [Das Log](Screens-bench-de.md#das-log).
 ### Die RCbench mit einem Akku versorgen
 
 Ohne Steckdose, zum Beispiel auf dem Flugplatz, versorgt ein 4S-LiPo-Akku die RCbench.
-Er kommt an den Eingang USB-C, mit eigenem Kabel und Sicherung. Lies vorher:
+Dafür baust du ein eigenes Kabel mit Sicherung für den Eingang USB-C. Wie, zeigt
 [Ein 4S-LiPo als Eingang](Carrier-de.md#ein-4s-lipo-als-eingang).
 
 ## Etwas klappt nicht?

@@ -19,8 +19,8 @@ set up ESCs (motor controllers). You need no add-on.
 ## Connect
 
 The ESC goes to the **servo port (J2)**, the left one seen from the front. It gets
-only its signal there, the same as from a receiver. **The battery stays off** until
-its step in the example.
+only its signal there, the same as from a receiver. **The battery is off** and lies
+beside it.
 
 1. **Free the red wire:** on the servo plug of the ESC, lift the small tab over the
    red wire with a needle and pull the wire out. Wrap its contact in insulating
@@ -28,6 +28,8 @@ its step in the example.
    receiver. It must not reach the RCbench.
 2. **Plug in the ESC:** put the plug on the second place from the left. The signal
    wire (orange, yellow or white) goes on top, minus (brown or black) at the bottom.
+   Only on the older carrier V1 is it [the other way
+   round](Carrier.md#connectors-j1-and-j2).
 
 Why the second place? The first, J2-1, already belongs to [your
 servo](FirstServo.md). Both stay assigned this way. ARM on the page MOTOR & ESC
@@ -117,8 +119,6 @@ TARGET reads J2-1, and ARM does not switch on.
   it is not measured.
 - When the IOmcu, the control chip on the carrier, hears nothing from the panel for
   200ms, it switches all outputs off itself.
-- On the older carrier V1 the plug goes in [the other way
-  round](Carrier.md#connectors-j1-and-j2): signal at the bottom.
 - A hand-wired RCbench has no J2. Choose the pin on OUTPUTS there.
 - Everything about the page: [Motor & ESC](Screens-bench.md#motor--esc). How the
   RCbench stops: [Safety](Safety.md).

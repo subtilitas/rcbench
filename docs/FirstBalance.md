@@ -33,10 +33,9 @@ port (J2), second place from the left.
    shaking.
 2. **Fix the cable:** it must not flutter in the airflow nor reach the propeller.
    The box of the node lies behind the motor.
-3. **Screw on the propeller,** last and still without the battery.
-
-Does your node have a second sensor that looks at the motor bell? Then it needs a
-line on the bell: [Fit the sensors](Balance.md#fit-the-sensors).
+3. **Only with a second sensor** that looks at the motor bell: draw a line on the bell
+   for it, as [Fit the sensors](Balance.md#fit-the-sensors) shows.
+4. **Screw on the propeller,** last. The battery is off.
 
 ## Set up
 

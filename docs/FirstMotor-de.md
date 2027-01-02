@@ -19,8 +19,8 @@ Seite stellst du auch Motorregler ein. Ein Zusatzgerät brauchst du nicht.
 ## Anschließen
 
 Der Regler kommt an den **Servo-Port (J2)**, das ist von vorn gesehen der linke.
-Er bekommt dort nur sein Signal, dasselbe wie sonst vom Empfänger. **Der Akku
-bleibt ab**, bis er im Beispiel an der Reihe ist.
+Er bekommt dort nur sein Signal, dasselbe wie sonst vom Empfänger. **Der Akku ist
+ab** und liegt daneben.
 
 1. **Roten Draht frei machen:** Drücke am Servostecker des Reglers die kleine
    Lasche über dem roten Draht mit einer Nadel hoch und ziehe den Draht heraus.
@@ -29,7 +29,8 @@ bleibt ab**, bis er im Beispiel an der Reihe ist.
    RCbench kommen.
 2. **Regler anstecken:** Stecke den Stecker auf den zweiten Platz von links. Das
    Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
-   schwarz) nach unten.
+   schwarz) nach unten. Nur beim älteren Carrier V1 ist es
+   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
 
 Warum der zweite Platz? Der erste, J2-1, gehört schon [deinem
 Servo](FirstServo-de.md). So bleibt beides angemeldet. MOTOR EIN schaltet
@@ -125,8 +126,6 @@ bei ZIEL steht J2-1, und MOTOR EIN funktioniert nicht.
   Motor abschaltet, bestimmt der Regler; gemessen ist es nicht.
 - Hört der IOmcu, der Steuerchip auf dem Carrier, 200ms lang nichts vom Panel,
   schaltet er selbst alle Ausgänge aus.
-- Beim älteren Carrier V1 steckt der Stecker
-  [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2): Signal nach unten.
 - Eine manuell verdrahtete RCbench hat kein J2. Dort wählst du auf OUTPUTS den Pin.
 - Alles über die Seite: [Motor & ESC](Screens-bench-de.md#motor--esc). Wie die
   RCbench anhält: [Sicherheit](Safety-de.md).

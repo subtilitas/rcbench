@@ -19,12 +19,13 @@ format it: [Make the card readable](FirstSetup.md#empty-the-sd-card-or-make-it-r
 ![The back of the panel, the slot TF Card is enlarged](img/first-logs-card.png)
 
 The slot is on the back of the panel, beside the print TF Card. In the finished case
-it is covered. So best insert the card before you fit the panel. If the case is
-closed already:
+it is covered. If you are still building the RCbench, push the card into the slot while
+the panel lies open. If the case is closed already:
 
-1. Unplug the USB-C charger. Nothing may be plugged into the servo port either.
+1. Unplug everything from the servo port and the programming port, then the USB-C
+   charger.
 2. Undo the 4 screws at the back that hold the panel.
-3. Lift the panel. Do not pull on the cables.
+3. Lift the panel only as far as the cables stay loose.
 4. Push the card all the way into the slot.
 5. Put the panel back in:
    [Put everything into the case](BuildBench.md#8-put-everything-into-the-case),
@@ -105,27 +106,26 @@ between. Tap CURSOR once more and B is gone.
 
 ![WI-FI with 5 numbers: network, password, IP address, access code, WI-FI OFF](img/first-logs-wifi.png)
 
-This works without a cable. The RCbench makes its own Wi-Fi for it. SAFE (at rest)
-must stand at the top, and the supply unit and PROG 5V must be off.
+This works without a cable. The RCbench makes its own Wi-Fi for it.
 
-1. Tap WI-FI at the bottom of LOGS, then ACCESS POINT.
+1. Switch servo, motor, supply unit and PROG 5V off: the top then reads SAFE (at rest).
+   Tap WI-FI at the bottom of LOGS, then ACCESS POINT. Stay on this page until you are
+   done: when you leave it, the Wi-Fi goes off.
 2. Connect the computer to the Wi-Fi that stands at Network. The password is below
    it. Meanwhile the computer has no internet over this Wi-Fi.
 3. Open the browser and type the IP address at the top: `http://192.168.4.1/`
 4. Enter the access code that stands on the panel.
 5. ![The page in the browser: 1 your measurement on the left, 2 the results on the right, 3 DOWNLOAD](img/first-logs-download.png)
 
-   **Download:** The newest measurement is marked on the left already. Tap DOWNLOAD.
-   For another one tap its name once first.
-6. Tap WI-FI OFF on the panel.
+   **Choose the file:** the newest measurement is marked on the left already. You choose
+   another one with a tap on its name. The results of TEST, LIMIT RUN and RUDDER AUTO
+   are in the right column.
+6. **Download:** tap DOWNLOAD.
+7. When you have everything, tap WI-FI OFF on the panel.
 
-Stay on the WI-FI page until then: when you leave it, the Wi-Fi goes off. The file is
-a CSV file, a table as text. The
+The file is a CSV file, a table as text. The
 [log viewer](https://subtilitas.github.io/rcbench/logs/) shows it as a curve in the
 browser. You need the internet again for that.
-
-The results of TEST, LIMIT RUN and RUDDER AUTO are in the right column. Tap one
-once, then DOWNLOAD.
 
 You can also put the card into the computer. With the case closed the Wi-Fi is less
 work.

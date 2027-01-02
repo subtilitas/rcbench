@@ -34,11 +34,10 @@ Servo-Port (J2), zweiter Platz von links.
    dazwischen schluckt das Rütteln.
 2. **Kabel festmachen:** Es darf nicht im Luftstrom flattern und nicht an den
    Propeller kommen. Der Kasten des Moduls liegt hinter dem Motor.
-3. **Propeller festschrauben,** zuletzt und immer noch ohne Akku.
-
-Hat dein Modul einen zweiten Sensor, der auf die Motorglocke schaut? Dann braucht
-er einen Strich auf der Glocke: [Die Sensoren
-anbringen](Balance-de.md#die-sensoren-anbringen).
+3. **Nur mit einem zweiten Sensor,** der auf die Motorglocke schaut: Mach ihm einen
+   Strich auf die Glocke, wie es [Die Sensoren
+   anbringen](Balance-de.md#die-sensoren-anbringen) zeigt.
+4. **Propeller festschrauben,** zuletzt. Der Akku ist dabei ab.
 
 ## Einstellen
 

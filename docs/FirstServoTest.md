@@ -23,36 +23,32 @@ that on [SWEEP](FirstSweep.md). So do SWEEP first, then TEST.
 
 ## Connect
 
-![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+The servo is out of the model and lies on the table. Nothing hangs on the servo horn,
+because TEST moves as fast as the servo can.
 
-The servo goes into the servo port (J2), the place at the far left. The pulse is on
-top (orange, yellow or white), + in the middle, - at the bottom (brown or black).
-
-**Why there?** TEST changes the voltage itself. Only the servo port can do that. The
-programming port (J1) always has 5V.
-
-For the report there is an SD memory card in the panel. TEST runs without a card too,
+For the report you need an SD memory card in the panel. TEST runs without a card too,
 then you see only the result.
 
-- Plug only this one servo into the servo port. Otherwise TEST measures the current of
-  all of them together.
-- The servo is out of the model and lies on the table. Nothing hangs on the servo
-  horn. TEST moves as fast as the servo can.
-
-**Do not plug it in yet.** The settings come first.
+Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench. The
+start page appears on the panel. On the RCbench only the charger is plugged in. The servo
+lies ready.
 
 ## Set up
 
-**The first time only:** prepare the servo port as
+**The first time only:** prepare the servo port (J2) as
 [Connect and test a servo](FirstServo.md#set-up) shows. The RCbench remembers it.
+
+**Why the servo port (J2)?** TEST changes the voltage itself. That works only there. The
+programming port (J1) always has 5V.
 
 **Does your servo take 6.0V?** It is on the servo or in the data sheet. From the
 factory TEST uses 4.8V and 6.0V, whatever SET V reads. If your servo does not take
 6.0V:
 
-1. On TEST, tap OPTIONS.
+1. Tap SERVO on the start page, then TEST, then OPTIONS at the bottom.
 2. Set Step 6.0V to OFF.
-3. Tap SAVE, then TEST at the top left.
+3. Tap SAVE, then at the top left TEST twice and SERVO once. You are back on the start
+   page.
 
 Otherwise there is nothing to set.
 
@@ -66,9 +62,14 @@ Otherwise there is nothing to set.
    **Check:** PORT reads J2-1. If it reads something else, tap it and choose J2 SERVO
    OUTPUTS. RANGE reads 1100-1900us. If it is narrower, you changed the range on
    SWEEP: set it back to 80 under OPTIONS.
-3. Plug the servo in. Take your fingers off the servo.
-4. Hold ARM + START (switch on and start) at the bottom for 2 seconds. The servo moves
-   back and forth, with short pauses.
+3. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   **Plug it in:** plug the servo into the servo port (J2), the place at the far left.
+   The pulse is on top (orange, yellow or white), + in the middle, - at the bottom
+   (brown or black). The other places there stay empty: TEST measures the current of all
+   of them together.
+4. Take your fingers off the servo. Hold ARM + START (switch on and start) at the bottom
+   for 2 seconds. The servo moves back and forth, with short pauses.
 5. ![TEST is running: 1 points at STEP 1 OF 3, 2 at STOP TEST](img/first-test-run.png)
 
    **Wait:** it takes about 3 minutes. At the end the voltage drops step by step, the

@@ -20,12 +20,13 @@ Karte nicht, kann es sie formatieren:
 ![Die Rückseite des Panels, der Schlitz TF Card ist vergrößert](img/de/first-logs-card.png)
 
 Der Schlitz sitzt auf der Rückseite des Panels, neben dem Aufdruck TF Card. Im
-fertigen Gehäuse ist er verdeckt. Stecke die Karte deshalb am besten ein, bevor du
-das Panel einbaust. Ist das Gehäuse schon zu:
+fertigen Gehäuse ist er verdeckt. Baust du die RCbench gerade erst, schiebe die Karte
+in den Schlitz, solange das Panel offen liegt. Ist das Gehäuse schon zu:
 
-1. Ziehe das Steckernetzteil ab. Am Servo-Port darf auch nichts stecken.
+1. Ziehe alles ab, was am Servo-Port und am Programmierport steckt, dann das
+   Steckernetzteil.
 2. Löse hinten die 4 Schrauben, die das Panel halten.
-3. Hebe das Panel an. Zieh dabei nicht an den Kabeln.
+3. Hebe das Panel nur so weit an, wie die Kabel locker bleiben.
 4. Schiebe die Karte ganz in den Schlitz.
 5. Setze das Panel wieder ein:
    [Alles ins Gehäuse einbauen](BuildBench-de.md#8-alles-ins-gehäuse-einbauen),
@@ -107,27 +108,26 @@ Wert. CURSOR noch einmal antippen, und B ist weg.
 
 ![WI-FI mit 5 Nummern: Netzwerk, Passwort, IP-Adresse, Zugangscode, WLAN AUS](img/de/first-logs-wifi.png)
 
-Das geht ohne Kabel. Die RCbench macht dafür ein eigenes WLAN. Servo, Motor,
-Netzteil und PROG 5V müssen dabei aus sein.
+Das funktioniert ohne Kabel. Die RCbench macht dafür ein eigenes WLAN.
 
-1. Tippe auf LOGS unten auf WI-FI, dann auf WLAN-HOTSPOT.
+1. Schalte Servo, Motor, Netzteil und PROG 5V aus. Tippe auf LOGS unten auf WI-FI, dann
+   auf WLAN-HOTSPOT. Bleib auf dieser Seite, bis du fertig bist: Verlässt du sie, geht
+   das WLAN aus.
 2. Verbinde den Computer mit dem WLAN, das bei Netzwerk steht. Das Passwort steht
    darunter. Solange hat der Computer über dieses WLAN kein Internet.
 3. Öffne den Browser und gib oben die IP-Adresse ein: `http://192.168.4.1/`
 4. Gib den Zugangscode ein, der auf dem Panel steht.
 5. ![Die Seite im Browser: 1 links deine Messung, 2 rechts die Ergebnisse, 3 HERUNTERLADEN](img/de/first-logs-download.png)
 
-   **Herunterladen:** In der linken Spalte ist die neueste Messung schon markiert.
-   Tippe auf HERUNTERLADEN. Willst du eine andere, tippe vorher einmal auf ihren Namen.
-6. Tippe auf dem Panel auf WLAN AUS.
+   **Datei wählen:** In der linken Spalte ist die neueste Messung schon markiert. Eine
+   andere wählst du, indem du auf ihren Namen tippst. In der rechten Spalte stehen die
+   Ergebnisse von TEST, LIMIT RUN und RUDER AUTO.
+6. **Herunterladen:** Tippe auf HERUNTERLADEN.
+7. Hast du alles, tippe auf dem Panel auf WLAN AUS.
 
-Bleib so lange auf der Seite WI-FI: Verlässt du sie, geht das WLAN aus. Die Datei ist
-eine CSV-Datei, eine Tabelle als Text. Der
+Die Datei ist eine CSV-Datei, eine Tabelle als Text. Der
 [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) zeigt sie im Browser als
 Kurve. Dafür brauchst du wieder Internet.
-
-In der rechten Spalte stehen die Ergebnisse von TEST, LIMIT RUN und RUDER AUTO.
-Tippe einmal auf eines, dann auf HERUNTERLADEN.
 
 Du kannst auch die Karte in den Computer stecken. Bei geschlossenem Gehäuse ist das
 WLAN einfacher.
