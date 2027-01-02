@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Configurator: it describes release 0.24.2-rc5. The note on the INA228 module with XT90 plugs names the row Board.
+
 ## 0.24.2-rc5 - 2027-01-02
 
 0.24.2-rc5 is a release candidate of 0.24.2, a testing release: GitHub
