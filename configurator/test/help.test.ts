@@ -1,16 +1,18 @@
 // The help bubble of each tick in the chooser: one per function with a tick
 // and per part under "Parts you own", in both languages, none for anything
-// else; the lines after the first restate the resolver.
+// else; the line "You need" of a row and the needs of a part restate the resolver.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue, Lang, Options, Selection } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, resolve } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../src/core.ts';
+import { FUNCTION_HELP } from '../core/help_data.ts';
 import { t } from '../src/i18n.ts';
 import { optionsOf } from '../src/names.ts';
-import { chooser, variantShort } from '../src/view/chooser.ts';
+import { ORDER, chooser, variantShort } from '../src/view/chooser.ts';
 import type { View } from '../src/view/chooser.ts';
-import { functionHelp, helpId, partHelp } from '../src/view/help.ts';
+import { dataLine, fillData, loadData } from '../src/view/data.ts';
+import { functionHelp, helpId, needLine, partHelp } from '../src/view/help.ts';
 
 const LANGS: Lang[] = ['en', 'de'];
 const TICKED = CATALOGUE.functions.filter((f) => !alwaysOn(CATALOGUE, f)).map((f) => f.id);
@@ -23,7 +25,8 @@ function view(part: Partial<Selection>, lang: Lang = 'en', catalogue: Catalogue 
   return { lang, catalogue, setup, options: optionsOf(setup), selection };
 }
 
-const short = (id: string, lang: Lang): string => CATALOGUE.parts.find((p) => p.id === id)!.short[lang];
+/** A part as the line "You need" names it. */
+const words = (id: string, lang: Lang = 'en'): string => PART_PLAIN[id]![lang];
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
@@ -44,6 +47,30 @@ function added(selection: Pick<Selection, 'functions' | 'owned'>, options: Optio
   };
 }
 
+test('a row and a bubble hold an empty line for the technical data until it is loaded, and say so when it does not load', async () => {
+  const lines = (lang: Lang): string[] => [...chooser(view({}, lang), true).matchAll(/<p class="data" data-d="([^"]+)">([^<]*)<\/p>/g)].map((m) => m[2]!);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    for (const lang of LANGS) assert.deepEqual(lines(lang), CATALOGUE.functions.map(() => ''), lang);
+    const broken = (): Promise<never> => Promise.reject(new Error('offline'));
+    assert.equal(await loadData(broken), false);
+    for (const lang of LANGS) assert.deepEqual([...new Set(lines(lang))], [t(lang, 'hData') + t(lang, 'hDataFail')], lang);
+    // A table without the function gives no line. The page writes the lines into what it has drawn.
+    assert.equal(await loadData(async () => ({ servo: { en: 'a <b>', de: 'b' } })), true);
+    assert.equal(dataLine('en', 'esc'), '');
+    const drawn = ['servo', 'esc'].map((d) => ({ dataset: { d }, textContent: 'old' }));
+    fillData({ querySelectorAll: (selector: string) => (selector === '[data-d]' ? drawn : []) } as unknown as ParentNode, 'en');
+    assert.deepEqual(drawn.map((line) => line.textContent), ['Technical data: a <b>', '']);
+    // The real data, as the page loads it. A later failure leaves it in place.
+    assert.equal(await loadData(), true);
+    assert.equal(await loadData(broken), false);
+    assert.equal(dataLine('de', 'servo'), t('de', 'hData') + FUNCTION_HELP.servo!.de);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test('every function with a tick and every part under "Parts you own" has a bubble in English and German', () => {
   assert.equal(TICKED.length, 13);
   for (const connection of ['pads', 'osoyoo'] as const) {
@@ -53,10 +80,11 @@ test('every function with a tick and every part under "Parts you own" has a bubb
       for (const id of TICKED) {
         const said = bubbleText(html, helpId('f', id));
         assert.ok(said !== null && said.length > 40, `${lang} ${id}: ${said}`);
-        // The plain text opens the bubble, the technical data closes it.
-        assert.ok(said.startsWith(text(FUNCTION_PLAIN[id]![lang])), `${lang} ${id}`);
+        // The plain text beyond the purpose opens the bubble, the technical data closes it. The purpose stands in the row.
+        assert.ok(said.startsWith(text(FUNCTION_PLAIN[id]!.more[lang])), `${lang} ${id}`);
+        assert.ok(!said.includes(text(FUNCTION_PLAIN[id]!.purpose[lang])), `${lang} ${id}`);
         assert.ok(said.endsWith(text(t(lang, 'hData') + FUNCTION_HELP[id]![lang])), `${lang} ${id}`);
-        assert.match(html, new RegExp(`<input aria-describedby="${helpId('f', id)}" type="checkbox" id="f-${id}"`));
+        assert.match(html, new RegExp(`<input aria-describedby="w-${id} ${helpId('f', id)}" type="checkbox" id="f-${id}"`));
       }
       for (const id of OWNABLE) {
         const part = CATALOGUE.parts.find((p) => p.id === id)!;
@@ -73,7 +101,7 @@ test('every function with a tick and every part under "Parts you own" has a bubb
         assert.ok(start >= 0, id);
         const said = text(html.slice(start, html.indexOf('</details>', start)));
         const name = CATALOGUE.functions.find((f) => f.id === id)!.name[lang];
-        assert.equal(said, text(`${name} ${FUNCTION_PLAIN[id]![lang]} ${t(lang, 'hData')}${FUNCTION_HELP[id]![lang]}`), `${lang} ${id}`);
+        assert.equal(said, text(`${name} ${FUNCTION_PLAIN[id]!.purpose[lang]} ${needLine(lang, FUNCTION_PLAIN[id]!.needs?.[lang] ?? '')} ${FUNCTION_PLAIN[id]!.more[lang]} ${t(lang, 'hData')}${FUNCTION_HELP[id]![lang]}`), `${lang} ${id}`);
       }
       // One bubble per tick, no other.
       assert.equal((html.match(/<div class="bubble"/g) ?? []).length, TICKED.length + OWNABLE.length);
@@ -118,21 +146,58 @@ test('the needs of a function are the parts the resolver adds to the base setup 
     for (const lang of LANGS) {
       const help = functionHelp(view({ options }, lang), id)!;
       const { bench, objects } = added({ functions: [id], owned: [] }, options);
-      const needs = help.needs.find((line) => line.startsWith(t(lang, 'gNeeds'))) ?? '';
-      // Every bench part in catalogue order, with its condition in brackets where a rule adds it.
-      const names = needs.slice(t(lang, 'gNeeds').length, -1).split(', ').map((x) => x.replace(/ \(.*\)$/, ''));
-      assert.deepEqual(bench.length === 0 ? [''] : names, bench.length === 0 ? [''] : bench.map((p) => short(p, lang)), `${id} ${lang}`);
-      assert.deepEqual(help.needs.filter((line) => line === t(lang, 'stObj', { x: objects.map((p) => short(p, lang)).join(', ') })).length, objects.length > 0 ? 1 : 0);
+      // Every part in catalogue order, each in its plain words, with its condition in the brackets where a rule adds it.
+      const all = CATALOGUE.parts.map((p) => p.id).filter((p) => bench.includes(p) || objects.includes(p));
+      const plain = help.need!.replace(new RegExp(`; ${t(lang, 'hWithout', { x: '[^)]*' })}`, 'g'), '');
+      assert.equal(plain, `${t(lang, 'need')}${all.map((p) => words(p, lang)).join(', ')}.`, `${id} ${lang}`);
+      assert.deepEqual(help.needs, []);
     }
   }
   // The words, once in full.
-  const en = (id: string, options: Options = DEFAULT_OPTIONS): string[] => functionHelp(view({ options }), id)!.needs;
-  assert.deepEqual(en('servotest'), ['Needs: PD mini, PD charger, T-plug.', 'Connects: Servo.']);
-  assert.deepEqual(en('escpow'), ['Needs: ESC battery, 2 × 2.2kΩ (only without INA3221), INA228.', 'Connects: ESC.']);
-  assert.deepEqual(en('servo'), ['Needs: Servo supply (only without PD mini).', 'Connects: Servo.']);
-  assert.deepEqual(en('servo', { ...DEFAULT_OPTIONS, servoPower: 'bench' }), ['Connects: Servo.']);
-  assert.deepEqual(en('logs'), ['Needs: microSD card.']);
-  assert.deepEqual(functionHelp(view({}, 'de'), 'escpow')!.needs, ['Braucht: ESC-Akku, 2 × 2,2kΩ (nur ohne INA3221), INA228.', 'Schließt an: ESC.']);
+  const en = (id: string, options: Options = DEFAULT_OPTIONS): string => functionHelp(view({ options }), id)!.need!;
+  assert.equal(en('servotest'), 'You need: your servo, PD mini (the power supply), PD charger (USB-C, 20V is best), T-plug (between charger and PD mini).');
+  assert.equal(en('servo'), 'You need: your servo, servo supply (to suit the servo, a 2S LiPo battery for example; not needed with the PD mini).');
+  assert.equal(en('servo', { ...DEFAULT_OPTIONS, servoPower: 'bench' }), 'You need: your servo.');
+  assert.equal(en('logs'), 'You need: microSD card (goes into the panel).');
+  assert.equal(functionHelp(view({}, 'de'), 'escpow')!.need, 'Du brauchst: deinen Motorregler (ESC) mit Motor, ESC-Akku (für den Motorregler), 2 Widerstände mit 2,2kΩ (für die Messplatinen; nicht nötig mit Erweiterungsplatine INA3221), Erweiterungsplatine INA228 (misst Spannung und Strom am Motorregler).');
+  // A row that needs nothing beyond the base setup says so.
+  assert.equal(needLine('en', ''), 'You need: nothing else.');
+  assert.equal(needLine('de', ''), 'Du brauchst: nichts weiter.');
+});
+
+test('every row shows its purpose and what it needs outside the bubble, and the page starts with the simple functions', () => {
+  for (const lang of LANGS) {
+    const v = view({}, lang);
+    const html = chooser(v, false);
+    for (const id of TICKED) {
+      const at = html.indexOf(`id="f-${id}"`);
+      const label = text(html.slice(at, html.indexOf('</label>', at)).replace(/^[^>]*>/, ''));
+      const name = CATALOGUE.functions.find((f) => f.id === id)!.name[lang];
+      assert.equal(label, text(`${name} ${FUNCTION_PLAIN[id]!.purpose[lang]} ${functionHelp(v, id)!.need}`), `${lang} ${id}`);
+      assert.match(html, new RegExp(`id="f-${id}"[^>]* aria-labelledby="n-${id}"`));
+    }
+    const heads = [...html.matchAll(/<h3 id="(h-[a-z]+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual(heads, [['h-start', t(lang, 'secStart')], ['h-extras', t(lang, 'secExtra')], ['h-always', t(lang, 'secAlways')]]);
+    const between = (from: string, to: string): string[] =>
+      [...html.slice(html.indexOf(`id="${from}"`), html.indexOf(to)).matchAll(/ data-[fb]="([^"]+)"/g)].map((m) => m[1]!);
+    assert.deepEqual(between('h-start', 'id="h-extras"'), ['servo', 'esc', 'servoprog']);
+    assert.deepEqual(between('h-extras', 'id="h-always"'), ['supply', 'servotest', 'stick', 'servocur', 'angle', 'anglenode', 'escpow', 'logs', 'estop', 'tap']);
+    assert.deepEqual(between('h-always', 'id="v-connection"'), ORDER.filter((id) => ON_BASE.includes(id)));
+  }
+  // The order names each function once, every function of the base setup among them, and no other id.
+  assert.equal(new Set(ORDER).size, ORDER.length);
+  assert.ok(ORDER.every((id) => CATALOGUE.functions.some((f) => f.id === id)));
+  assert.ok(ON_BASE.every((id) => ORDER.includes(id)));
+});
+
+test('a part without plain words falls back to its short name, and a catalogue without functions has no heading', () => {
+  const sd = { ...CATALOGUE.parts.find((p) => p.id === 'sd')!, id: 'sd2', selectable: true };
+  const logs = CATALOGUE.functions.find((f) => f.id === 'logs')!;
+  const c: Catalogue = { ...CATALOGUE, parts: [...CATALOGUE.parts, sd], functions: [{ ...logs, needs: ['sd2'] }] };
+  assert.equal(functionHelp(view({}, 'en', c), 'logs')!.need, 'You need: microSD card.');
+  const html = chooser(view({}, 'en', c), false);
+  assert.ok(html.includes('id="h-extras"') && !html.includes('id="h-start"') && !html.includes('id="h-always"'));
+  assert.ok(!chooser(view({}, 'en', { ...CATALOGUE, functions: [] }), false).includes('<h3 id='));
 });
 
 test('a function that sets a variant names it', () => {
@@ -161,7 +226,7 @@ test('the needs of a part are the parts it brings and the wires of its supply in
   const needs = (id: string, options: Options = DEFAULT_OPTIONS, lang: Lang = 'en'): string[] => partHelp(view({ options }, lang), id)!.needs;
   // The power input of the PD mini is a supply wire too: the USB-C cable from the T-plug.
   assert.deepEqual(needs('pdmini'), [
-    'Needs: PD charger, T-plug.',
+    'Needs: PD charger (USB-C, 20V is best), T-plug (between charger and PD mini).',
     'PD in: T-plug OUT, USB-C socket. USB-C cable, plugged into the socket OUT and into the USB-C socket of the PD mini. The current rating the cable needs is not stated. Output of the PD mini is at least 0.7V below the input voltage.',
   ]);
   assert.match(needs('pdmini', DEFAULT_OPTIONS, 'de')[1]!, /^PD-Eingang: T-Stecker OUT, USB-C-Buchse\. USB-C-Kabel, /);
@@ -195,7 +260,7 @@ test('a part names every wire of its supply, logic and power, that ends on it, i
           assert.ok(w.note === null || lines[i]!.endsWith(` ${w.note[lang]}`), `${lang} ${id} wire ${w.n}: ${lines[i]}`);
         });
         const before = help.needs.slice(0, help.needs.length - supply.length);
-        assert.ok(before.length >= 1 && before.every((l) => !l.includes(': ') || /^(?:Needs|Braucht|Connects|Schließt an|Variant|Variante): /.test(l)), `${lang} ${id}: ${help.needs.join(' | ')}`);
+        assert.ok(before.length >= 1 && before.every((l) => !l.includes(': ') || /^(?:Needs|Braucht): /.test(l)), `${lang} ${id}: ${help.needs.join(' | ')}`);
       }
     }
   }
@@ -206,6 +271,6 @@ test('the bubble follows the variants of the page, after the variants a function
   // "Run a speed controller and motor" with the tick of the ESC stick menu: the ESC takes the PD mini, no battery.
   const v = view({ functions: ['esc', 'stick'] });
   assert.equal(v.options.escPower, 'pd');
-  assert.deepEqual(functionHelp(v, 'esc')!.needs, [`Needs: ${short('pdmini', 'en')}, ${short('charger', 'en')}, ${short('usbtap', 'en')}.`, 'Connects: ESC.']);
-  assert.deepEqual(functionHelp(view({ functions: ['esc'] }), 'esc')!.needs, ['Needs: ESC battery.', 'Connects: ESC.']);
+  assert.equal(functionHelp(v, 'esc')!.need, `You need: ${['esc', 'pdmini', 'charger', 'usbtap'].map((id) => words(id)).join(', ')}.`);
+  assert.equal(functionHelp(view({ functions: ['esc'] }), 'esc')!.need, `You need: ${words('esc')}, ${words('batt')}.`);
 });

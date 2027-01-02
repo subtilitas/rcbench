@@ -30,7 +30,7 @@ what works, what is limited and under which condition.
 
 | You want to | Go to |
 | --- | --- |
-| see the parts, the nodes and the web pages at a glance | [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html) |
+| see the parts, the nodes and the web pages at a glance | [What belongs to RCbench](https://subtilitas.github.io/rcbench/help/parts.html) |
 | build a bench | [Build](#build) |
 | use the bench | [Use](#use) |
 | work on the code | [Develop](#develop) |

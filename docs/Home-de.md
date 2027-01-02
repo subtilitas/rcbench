@@ -97,7 +97,7 @@ Konfigurator.
 
 | Aufgabe | Seite |
 | --- | --- |
-| Teile, Module und Webseiten auf einen Blick sehen | [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
+| Teile, Module und Webseiten auf einen Blick sehen | [Was zur RCbench gehört](https://subtilitas.github.io/rcbench/help/de/parts.html) (Webseite) |
 | Das Panel ohne Hardware ausprobieren | [RCbench im Browser ausprobieren](https://subtilitas.github.io/rcbench/panel-sim/) (Webseite: die Bildschirme des Panels an einer Beispiel-RCbench) |
 | Die Funktionen auswählen und die Platinen von Hand verdrahten | [Bench configurator](https://subtilitas.github.io/rcbench/) (Webseite: Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für den gewählten Aufbau) |
 | Platinen bestellen, die es bei Amazon.de gibt | [Teile bei Amazon.de](AmazonParts-de.md) (Affiliate-Links, Werbung) |

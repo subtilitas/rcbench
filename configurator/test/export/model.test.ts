@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue, Lang, Selection } from '../../contract.ts';
-import { CATALOGUE, resolve, alwaysOn } from '../../src/core.ts';
+import { CATALOGUE, FUNCTION_PLAIN, resolve, alwaysOn } from '../../src/core.ts';
 import { missing } from '../../src/export/font.ts';
 import { SECTION_ORDER, boldRuns, documentModel, fileName, isoDate, shortHash, strings } from '../../src/export/model.ts';
 import type { Block, Doc } from '../../src/export/model.ts';
@@ -46,7 +46,7 @@ test('every setup of the sweep gives the sections in order, every part, every wi
       const say = (what: string): void => {
         findings.push(`${describe(sample.selection)} ${lang}: ${what}`);
       };
-      const want = SECTION_ORDER.filter((id) => id !== 'nir' || CATALOGUE.notInRelease.length > 0);
+      const want = SECTION_ORDER.filter((id) => id !== 'other' || CATALOGUE.notOnPage.length > 0);
       if (doc.sections.map((s) => s.id).join() !== want.join()) say(`sections ${doc.sections.map((s) => s.id).join()}`);
 
       const first = blocks(doc, 'title');
@@ -135,6 +135,9 @@ test('every setup of the sweep gives the sections in order, every part, every wi
           if (items.map((i) => i.runs[0]?.text).join('|') !== group.map((f) => tx(lang, f.fn.name)).join('|')) say(`function list ${g + 1} differs from the setup`);
           group.forEach((f, i) => {
             if ((items[i]?.tags.length ?? 0) > 0) say(`function ${f.fn.id} carries a mark`);
+            // An enabled function states its purpose under its name, in small grey type.
+            const line = items[i]?.lines ?? [];
+            if (f.enabled && (line.length !== 1 || !line[0]?.muted || line[0].text !== FUNCTION_PLAIN[f.fn.id]?.purpose[lang])) say(`function ${f.fn.id} does not state its purpose`);
             if (!f.enabled && items[i]?.lines.length === 0) say(`function ${f.fn.id} is not enabled and names nothing that is missing`);
           });
         });
@@ -323,12 +326,12 @@ test('the DC supply of the Osoyoo breakout board carries the mark of a modelled 
   }
 });
 
-test('the section of items in no release repeats the catalogue list and goes when the list is empty', () => {
+test('the section of what the page does not plan repeats the catalogue list and goes when the list is empty', () => {
   for (const lang of LANGS) {
-    const items = lists(model(lang), 'nir')[0]?.items ?? [];
-    assert.deepEqual(items.map((i) => i.runs[0]?.text), CATALOGUE.notInRelease.map((n) => tx(lang, n.text)));
-    const none = model(lang, LARGEST, { ...CATALOGUE, notInRelease: [] });
-    assert.deepEqual(none.sections.map((s) => s.id), SECTION_ORDER.filter((id) => id !== 'nir'));
+    const items = lists(model(lang), 'other')[0]?.items ?? [];
+    assert.deepEqual(items.map((i) => i.runs[0]?.text), CATALOGUE.notOnPage.map((n) => tx(lang, n.text)));
+    const none = model(lang, LARGEST, { ...CATALOGUE, notOnPage: [] });
+    assert.deepEqual(none.sections.map((s) => s.id), SECTION_ORDER.filter((id) => id !== 'other'));
   }
 });
 

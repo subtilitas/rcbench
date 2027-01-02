@@ -211,6 +211,27 @@ def test_a_listed_literal_is_held_to_the_release(tree, capsys, row, said):
     assert said in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("row, german, said", [
+    ("*\tBIND\tBIND/EN\tx", "Binde es", None),
+    ("*\tBIND\t-/EN\tx", "Binde es", None),
+    ("*\tBIND\tBIND/EN\tx", "Tippe BIND",
+     "DE 'BIND' is a word of the English texts alone"),
+    ("*\tBIND\t-/EN\tx", "Tippe BIND",
+     "DE 'BIND' is a word of the English texts alone"),
+    ("*\tBIND\tTAB/EN\tx", "Binde es",
+     "'BIND': v0.3.0-rc1 shows ('TRAVEL', 'WEG') for TAB"),
+    ("*\tBIND\tNONE/EN\tx", "Binde es", "shows None for NONE"),
+])
+def test_a_word_of_the_english_texts_alone(tree, capsys, row, german, said):
+    """Held to the release's English, and refused in a German text."""
+    change(tree, "flasher/src/i18n.ts", "const S = {",
+           f"const S = {{ c: ['Tap BIND now', '{german}'],")
+    put(tree, gw.LITERALS, LITERALS + row + "\n")
+    assert gw.main(["--check"], tree) == (1 if said else 0)
+    err = capsys.readouterr().err
+    assert said in err if said else not err
+
+
 def test_the_repository_quotes_what_its_releases_show():
     """The pages as they are; without the tags what a clone can check."""
     assert gw.main(["--check"]) == 0

@@ -25,7 +25,7 @@
 //  9. The two entry modes agree: the functions a set of parts enables resolve
 //     to parts of that set, plus replacement parts the setup names. A test
 //     object is no part to own: the tick of its plain drive connects it.
-// 10. A setup holds released parts only, and no id of the "not in a release"
+// 10. A setup holds released parts only, and no id of the "not on this page"
 //     list.
 
 import assert from 'node:assert/strict';
@@ -52,7 +52,7 @@ function indexOf(catalogue: Catalogue) {
     RULES: new Map(catalogue.rules.map((r) => [r.id, r])),
     FUNCTIONS: new Map(catalogue.functions.map((f) => [f.id, f])),
     PADS: new Set(catalogue.pads.map((p) => p.n)),
-    NOT_IN_RELEASE: new Set(catalogue.notInRelease.map((n) => n.id)),
+    NOT_ON_PAGE: new Set(catalogue.notOnPage.map((n) => n.id)),
   };
 }
 const INDEXES = new WeakMap<Catalogue, ReturnType<typeof indexOf>>();
@@ -115,7 +115,7 @@ function ends(wire: Wire): Array<{ end: string; net: string }> {
 // Properties of one setup: 1 and 4 to 8, and 10.
 
 function assertSetup(catalogue: Catalogue, { selection, where }: Case, random: () => number): Setup {
-  const { PARTS, RULES, FUNCTIONS, PADS, NOT_IN_RELEASE } = lookups(catalogue);
+  const { PARTS, RULES, FUNCTIONS, PADS, NOT_ON_PAGE } = lookups(catalogue);
   const setup = resolve(catalogue, selection);
 
   // 1: deterministic and independent of order and repeats.
@@ -267,17 +267,17 @@ function assertSetup(catalogue: Catalogue, { selection, where }: Case, random: (
     joins.set(key, wire.n);
   }
 
-  // 10: released parts only, and no id of the "not in a release" list.
+  // 10: released parts only, and no id of the "not on this page" list.
   for (const p of setup.parts) {
     assert.equal(p.part.release, 'released', `${p.part.id} is in the setup and in no release, for ${where}`);
-    assert.ok(!NOT_IN_RELEASE.has(p.part.id), `${p.part.id} is on the "not in a release" list, for ${where}`);
+    assert.ok(!NOT_ON_PAGE.has(p.part.id), `${p.part.id} is on the "not on this page" list, for ${where}`);
   }
   for (const f of setup.functions) {
-    if (f.enabled || f.chosen) assert.ok(!NOT_IN_RELEASE.has(f.fn.id), `${f.fn.id} is on the "not in a release" list, for ${where}`);
+    if (f.enabled || f.chosen) assert.ok(!NOT_ON_PAGE.has(f.fn.id), `${f.fn.id} is on the "not on this page" list, for ${where}`);
   }
   for (const wire of setup.wires) {
     for (const { end } of ends(wire)) {
-      assert.ok(!NOT_IN_RELEASE.has(end.slice(0, end.indexOf('.'))), `wire ${wire.n} ends on ${end}, which is in no release, for ${where}`);
+      assert.ok(!NOT_ON_PAGE.has(end.slice(0, end.indexOf('.'))), `wire ${wire.n} ends on ${end}, which is not on this page, for ${where}`);
     }
   }
   assert.deepEqual(setup.ignored, [], `ids are ignored for ${where}`);
@@ -539,16 +539,16 @@ test('property 10 on a changed catalogue: an item in no release is reported by t
     () => assertSetup(changed, { selection, where: 'logs' }, generator(1)),
     /sd is in the setup and in no release/,
   );
-  // An id of the "not in a release" list as a part of the setup.
-  const first = CATALOGUE.notInRelease[0];
+  // An id of the "not on this page" list as a part of the setup.
+  const first = CATALOGUE.notOnPage[0];
   assert.ok(first);
   const listed: Catalogue = {
     ...CATALOGUE,
-    notInRelease: [...CATALOGUE.notInRelease, { ...first, id: 'sd' }],
+    notOnPage: [...CATALOGUE.notOnPage, { ...first, id: 'sd' }],
   };
   assert.throws(
     () => assertSetup(listed, { selection, where: 'logs' }, generator(1)),
-    /sd is on the "not in a release" list/,
+    /sd is on the "not on this page" list/,
   );
   assert.doesNotThrow(() => assertSetup(CATALOGUE, { selection, where: 'logs' }, generator(1)));
 });

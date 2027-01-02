@@ -4,7 +4,8 @@
 
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { CATALOGUE, FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn } from '../src/core.ts';
+import { CATALOGUE, FUNCTION_PLAIN, alwaysOn } from '../src/core.ts';
+import { FUNCTION_HELP } from '../core/help_data.ts';
 import { t } from '../src/i18n.ts';
 import { watchErrors as watch } from './lib/watch.ts';
 
@@ -116,16 +117,17 @@ test.describe('1280 px, keyboard and pointer', () => {
     const seen = watch(page);
     await open(page, '#v=1');
     const bubble = page.locator('#hb-f-servo');
-    await expect(page.locator('#f-servo')).toHaveAttribute('aria-describedby', 'hb-f-servo');
+    await expect(page.locator('#f-servo')).toHaveAttribute('aria-describedby', 'w-servo hb-f-servo');
     await expect(bubble).toHaveAttribute('role', 'tooltip');
     await expect(bubble).toBeHidden();
     // Neither the mark nor the bubble takes the focus: the next stop after a tick is the next tick.
     await expect(page.locator('#choose .info[tabindex], #choose .bubble [tabindex], #choose .bubble a, #choose .bubble button')).toHaveCount(0);
     await tabTo(page, 'f-servo');
     await expect(bubble).toBeVisible();
-    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.servo!.en);
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.servo!.more.en);
     await expect(bubble.locator('p').last()).toHaveText(t('en', 'hData') + FUNCTION_HELP.servo!.en);
-    await expect(bubble).toContainText('Connects: Servo.');
+    // The purpose and the line "You need" stand in the row, without a tap.
+    await expect(page.locator('#w-servo')).toContainText(`${FUNCTION_PLAIN.servo!.purpose.en}You need: your servo, `);
     await expect(page.locator('#choose .bubble:visible')).toHaveCount(1);
 
     // Escape closes it; the focus and the tick stay.
@@ -136,8 +138,8 @@ test.describe('1280 px, keyboard and pointer', () => {
 
     // The next Tab moves on to the next tick and its bubble; back with Shift+Tab, the first opens again.
     await page.keyboard.press('Tab');
-    await expect(page.locator('#f-servoprog')).toBeFocused();
-    await expect(page.locator('#hb-f-servoprog')).toBeVisible();
+    await expect(page.locator('#f-esc')).toBeFocused();
+    await expect(page.locator('#hb-f-esc')).toBeVisible();
     await expect(bubble).toBeHidden();
     await page.keyboard.press('Shift+Tab');
     await expect(bubble).toBeVisible();
@@ -159,7 +161,7 @@ test.describe('1280 px, keyboard and pointer', () => {
     const bubble = page.locator('#hb-f-esc');
     await mark(page, 'f-esc').hover();
     await expect(bubble).toBeVisible();
-    await expect(bubble).toContainText('Needs: ESC battery.');
+    await expect(bubble).toContainText(FUNCTION_PLAIN.esc!.more.en);
     // The pointer moves from the mark into the bubble: it stays open.
     const box = (await bubble.boundingBox())!;
     await page.mouse.move(box.x + box.width - 10, box.y + 6, { steps: 4 });
@@ -220,11 +222,13 @@ test.describe('1280 px, keyboard and pointer', () => {
   });
 
   test('the focus of one tick and the pointer on the mark of another show one bubble, the latest', async ({ page }) => {
+    // High enough for 2 rows, the bubble of the second and a third row with its mark clear of both bubbles.
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await open(page, '#v=1');
     const shown = page.locator('#choose .bubble:visible');
     await tabTo(page, 'f-servo');
     // The row of f-servo at the top of the chooser. The second mark is the first one that stands clear of the
-    // bubbles of f-servo and f-servoprog and whole in the part of the chooser that shows: which row that is
+    // bubbles of f-servo and f-esc and whole in the part of the chooser that shows: which row that is
     // depends on the length of the texts and on the fonts. Nothing scrolls while the pointer rests on it.
     await page.locator('.row:has(#f-servo)').evaluate((row) => {
       const c = document.getElementById('choose')!;
@@ -242,7 +246,7 @@ test.describe('1280 px, keyboard and pointer', () => {
         box.style.removeProperty('display');
         return bottom;
       };
-      const clearOf = Math.max(bottomOf('hb-f-servo'), bottomOf('hb-f-servoprog'));
+      const clearOf = Math.max(bottomOf('hb-f-servo'), bottomOf('hb-f-esc'));
       const c = document.getElementById('choose')!;
       const showsTo = Math.min(window.innerHeight, c.getBoundingClientRect().top + c.clientTop + c.clientHeight);
       const input = [...c.querySelectorAll<HTMLElement>('.row:has(> .info) input')].find((el) => {
@@ -264,8 +268,8 @@ test.describe('1280 px, keyboard and pointer', () => {
     // Pointer first, then the focus: Tab moves the focus while the pointer rests on the second mark, and the
     // bubble of the newly focused tick shows alone.
     await page.keyboard.press('Tab');
-    await expect(page.locator('#f-servoprog')).toBeFocused();
-    await expect(page.locator('#hb-f-servoprog')).toBeVisible();
+    await expect(page.locator('#f-esc')).toBeFocused();
+    await expect(page.locator('#hb-f-esc')).toBeVisible();
     await expect(shown).toHaveCount(1);
     expect(await chooseTop()).toBe(top);
     // The pointer entering the mark again makes it the latest trigger. The pointer leaves to the result column,
@@ -322,10 +326,9 @@ test.describe('1280 px, keyboard and pointer', () => {
     await tabTo(page, 'f-esc');
     const bubble = page.locator('#hb-f-esc');
     await expect(bubble).toBeVisible();
-    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.esc!.de);
+    await expect(bubble.locator('p').first()).toHaveText(FUNCTION_PLAIN.esc!.more.de);
     await expect(bubble).toContainText(FUNCTION_HELP.esc!.de);
-    await expect(bubble).toContainText(`${t('de', 'gNeeds')}ESC-Akku.`);
-    await expect(bubble).toContainText('Schließt an: ESC.');
+    await expect(page.locator('#w-esc')).toContainText('Du brauchst: deinen Motorregler (ESC) mit Motor, ESC-Akku (für den Motorregler).');
     await page.locator('#own-summary').click();
     await mark(page, 'p-ina228').hover();
     await expect(page.locator('#hb-p-ina228')).toContainText(role('ina228', 'de'));
@@ -381,6 +384,62 @@ test.describe('1280 px, keyboard and pointer', () => {
     const bubble = page.locator(`#hb-${last}`);
     await expect(bubble).toBeVisible();
     await expect.poll(() => cutOff(bubble)).toBeLessThan(1);
+  });
+});
+
+test.describe('the technical data loads after the first paint', () => {
+  test.use({ viewport: { width: 360, height: 800 }, locale: 'de-DE' });
+  const CHUNK = '**/help_data-*.js';
+  /** The top and the height of every row of the chooser, in page px. */
+  const rows = (page: Page): Promise<number[][]> => page.locator('#choose .grp .row, #choose ul.base > li').evaluateAll((list) => list.map((el) => {
+    const b = el.getBoundingClientRect();
+    return [b.top + window.scrollY, b.height];
+  }));
+
+  test('the rows are whole before it is there and do not move when it comes, also under an open bubble', async ({ page }) => {
+    const seen = watch(page);
+    let release = (): void => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route(CHUNK, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await open(page, '#v=1&l=de');
+    await expect(page.locator('#w-servo')).toContainText('Du brauchst: dein Servo');
+    await mark(page, 'f-servo').click();
+    const line = page.locator('#hb-f-servo .data');
+    await expect(page.locator('#hb-f-servo')).toBeVisible();
+    await expect(line).toBeHidden();
+    const before = await rows(page);
+    expect(before).toHaveLength(CATALOGUE.functions.length);
+    release();
+    await expect(line).toHaveText(t('de', 'hData') + FUNCTION_HELP.servo!.de);
+    await expect(line).toBeVisible();
+    await expect(page.locator('.row:has(#f-servo)')).toHaveAttribute('data-open', '');
+    expect(await rows(page)).toEqual(before);
+    expect(seen).toEqual({ foreign: [], errors: [] });
+    // Every function has its line, and a page that goes offline now keeps it through a change of the language.
+    await page.context().setOffline(true);
+    for (const lang of ['en', 'de'] as const) {
+      await page.locator(`button[data-lang="${lang}"]`).click();
+      await expect(page.locator('#choose [data-d]')).toHaveText(
+        await page.locator('#choose [data-d]').evaluateAll((list) => list.map((el) => (el as HTMLElement).dataset.d!))
+          .then((ids) => ids.map((id) => t(lang, 'hData') + FUNCTION_HELP[id]![lang])),
+      );
+    }
+    // The pictures of the parts that were not in view are all the page misses offline.
+    expect(seen.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
+  });
+
+  test('a load that fails says so in the line, and the data comes when the browser is online again', async ({ page }) => {
+    await page.route(CHUNK, (route) => route.abort());
+    await open(page, '#v=1&l=de');
+    await mark(page, 'f-esc').click();
+    const line = page.locator('#hb-f-esc .data');
+    await expect(line).toHaveText('Technische Daten: nicht geladen. Lade die Seite neu.');
+    await page.unroute(CHUNK);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(line).toHaveText(t('de', 'hData') + FUNCTION_HELP.esc!.de);
   });
 });
 

@@ -42,7 +42,7 @@ function rule(id: string, when: Cond, adds: string): Rule {
 function catalogue(parts: Part[], functions: Fn[], rules: Rule[] = []): Catalogue {
   return {
     release: '0.0.0', hashVersion: 1, parts, pads: [], wires: [], functions, rules, checks: [], stages: [],
-    safety: [], notInRelease: [], baseFunction: text('base'), pinDefaults: [], powerSources: [],
+    safety: [], notOnPage: [], baseFunction: text('base'), pinDefaults: [], powerSources: [],
   };
 }
 

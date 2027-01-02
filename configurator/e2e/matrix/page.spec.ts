@@ -18,10 +18,10 @@ for (const setup of SETUPS) {
     await openCase(page, setup);
     const shown = await expectSetup(page, selection);
     expect(shown.lang).toBe(cell.lang);
-    // The page reports each id of the link it ignores, and lists what is in no release.
+    // The page reports each id of the link it ignores, and lists what it does not plan.
     expect(shown.notices.map((n) => n.kind)).toEqual(setup.ignored.length > 0 ? ['note'] : []);
     for (const id of setup.ignored) expect(shown.notices[0]?.text).toContain(id);
-    await expect(page.locator('#choose .nir li')).toHaveCount(CATALOGUE.notInRelease.length);
+    await expect(page.locator('#choose .other li')).toHaveCount(CATALOGUE.notOnPage.length);
     // The functions that need no part: a row each, without a control, and each among what the setup does.
     await expect(page.locator(SEL.baseRows)).toHaveCount(BASE_FUNCTIONS.length);
     await expect(page.locator(`${SEL.baseRows} :is(input, button, a, select, [tabindex])`)).toHaveCount(0);

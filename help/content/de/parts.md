@@ -1,10 +1,10 @@
 ---
 screen: none
-title: Was zum Prüfstand gehört
+title: Was zur RCbench gehört
 order: 1
 ---
 
-# Was zum Prüfstand gehört
+# Was zur RCbench gehört
 
 rcbench ist ein Prüfstand für Motoren, ESCs (electronic speed controller, Motorregler) und Servos. Er braucht zwei Platinen; jedes weitere Teil bringt eine Funktion dazu. Der [Konfigurator](https://subtilitas.github.io/rcbench/) macht aus den Funktionen, die du wählst, eine Teileliste und eine Verdrahtungszeichnung.
 

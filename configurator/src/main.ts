@@ -22,6 +22,7 @@ import { benchParts, optionsOf } from './names.ts';
 import { browserStore, readStore, writeStore } from './store.ts';
 import { chooser, deselectText } from './view/chooser.ts';
 import type { Pending, View } from './view/chooser.ts';
+import { fillData, loadData } from './view/data.ts';
 import { haveTicks, listCsv, listText } from './view/buy.ts';
 import { result, resultError, summary } from './view/result.ts';
 import { haveAfterSim, simSaid } from './view/sim.ts';
@@ -630,6 +631,16 @@ if (bottomBar && typeof ResizeObserver === 'function') {
   }).observe(bottomBar);
 }
 
+/** Loads the technical data and writes it into the page. A failed load is tried again when the browser is online again. */
+async function showData(): Promise<void> {
+  const loaded = await loadData();
+  fillData(document, lang);
+  placeShownHelp();
+  if (!loaded) window.addEventListener('online', () => void showData(), { once: true });
+}
+
 install();
 readHash();
 render();
+// After the first paint: a frame passes, then the task behind it runs.
+requestAnimationFrame(() => setTimeout(() => void showData()));

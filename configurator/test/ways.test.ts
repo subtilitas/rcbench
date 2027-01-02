@@ -38,13 +38,12 @@ test('the carrier comes first and is recommended, and the page says that it draw
   assert.match(STRINGS.waysCarrier[1], /empfohlen/);
 });
 
-test('the page defines RCbench once and then calls it RCbench, in both languages', () => {
-  // Only waysWhat names what RCbench is; no other chrome text says "Prüfstand" or "bench" for it.
+test('the page says once what RCbench is for and calls it RCbench throughout, in both languages', () => {
+  // waysWhat says what RCbench is for; no chrome text says "Prüfstand" or "bench" for it.
   for (const [key, [en, de]] of Object.entries(STRINGS)) {
     if (key === 'waysWhat') {
-      assert.match(en, /^RCbench is a test bench for the electronics in RC models\.$/);
-      assert.match(de, /^RCbench ist ein Prüfstand für die Elektronik in RC-Modellen\.$/);
-      continue;
+      assert.match(en, /^With RCbench you check the electronics in RC models and set them up\.$/);
+      assert.match(de, /^Mit der RCbench prüfst du die Elektronik in RC-Modellen und stellst sie ein\.$/);
     }
     assert.doesNotMatch(en, /\bbench\b/i, key);
     assert.doesNotMatch(de, /Prüfstand/, key);
@@ -72,7 +71,7 @@ test('the power node is recommended where the voltage and the current of a speed
     assert.ok(html.includes(STRINGS.vInaSrcHint[lang === 'en' ? 0 : 1]));
     // Both ways stay on offer, and the plain text names the power node first.
     for (const value of ['wired', 'node']) assert.ok(html.includes(`id="o-inaSource-${value}"`), value);
-    const plain = FUNCTION_PLAIN.escpow![lang];
+    const plain = FUNCTION_PLAIN.escpow!.more[lang];
     assert.ok(plain.indexOf(lang === 'en' ? 'power node' : 'Leistungsmodul') < plain.indexOf('INA228'));
   }
 });

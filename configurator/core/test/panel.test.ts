@@ -107,7 +107,7 @@ test('the knob pins of the firmware are named on header P3, and neither is a pin
   }
   const heartbeat = defineGpio(header, 'PANEL_HEARTBEAT_PIN').gpio;
   assert.equal(new Set([sda.gpio, scl.gpio, heartbeat]).size, 3);
-  const knob = CATALOGUE.notInRelease.find((n) => n.id === 'knob')!;
+  const knob = CATALOGUE.notOnPage.find((n) => n.id === 'knob')!;
   assert.match(knob.text.en, new RegExp(`IO${sda.gpio} \\(SDA\\) and IO${scl.gpio} \\(SCL\\)`));
   assert.match(knob.text.de, new RegExp(`IO${sda.gpio} \\(SDA\\) und IO${scl.gpio} \\(SCL\\)`));
   assert.match(knob.text.en, /12-pin header P3, with 3V3 and GND from the same header/);
