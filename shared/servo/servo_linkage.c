@@ -30,13 +30,17 @@ static double sine(double deg)
 }
 
 /**
- * @brief A share as the result gives it.
- * @param ratio The share, 1.0 the whole travel.
- * @return it, %, rounded, SERVO_LINKAGE_PCT_MAX at most
+ * @brief A share as the result gives it.  A known share is never 0: that
+ *        stands for none in PLANE's files.
+ * @param ratio The share, above 0, 1.0 the whole travel.
+ * @return it, %, rounded, 1 to SERVO_LINKAGE_PCT_MAX
  */
 static uint16_t pct_of(double ratio)
 {
     const double p = ratio * 100.0;
+    if (p < 1.0) {
+        return 1u;
+    }
     return p < (double)SERVO_LINKAGE_PCT_MAX ? (uint16_t)lround(p)
                                              : (uint16_t)SERVO_LINKAGE_PCT_MAX;
 }

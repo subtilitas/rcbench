@@ -11,6 +11,7 @@
  * - what_was_not_measured_gives_no_result
  * - a_factor_that_changes_nothing_is_no_advice
  * - factors_and_shares_stay_within_their_cells
+ * - a_measured_share_is_never_the_files_sign_for_none
  * - the_word_names_share_factors_and_full_value
  * - a_servo_shortened_before_reads_the_same_share
  * - swapped_registers_give_each_side_its_own_value
@@ -186,6 +187,23 @@ TEST_CASE(factors_and_shares_stay_within_their_cells)
     l = alike(20.0f, 120.0f, 150u, 150u, 10u);
     CHECK_EQ(l.used_pct, 17u);
     CHECK_EQ(l.arm.x10, 4u);
+}
+
+TEST_CASE(a_measured_share_is_never_the_files_sign_for_none)
+{
+    /* 1.0° of 225.0° at the full travel is 0.44%; PLANE's file writes 0 as
+     * an empty cell and refuses a row with one side empty. */
+    const servo_linkage_side_t s[2] = { { 1.0f, 45.0f, 30u },
+                                        { 20.0f, 45.0f, 30u } };
+    servo_linkage_t l;
+    servo_linkage_check(s, 150u, 10u, &l);
+    CHECK(l.known);
+    CHECK_EQ(l.side_pct[0], 1u);
+    CHECK_EQ(l.side_pct[1], 9u);
+    CHECK_EQ(l.used_pct, 9u);
+    l = alike(1.0f, 45.0f, 30u, 150u, 10u);
+    CHECK_EQ(l.used_pct, 1u);
+    CHECK_EQ(l.verdict, SERVO_LINKAGE_LITTLE);
 }
 
 TEST_CASE(the_word_names_share_factors_and_full_value)
@@ -404,6 +422,7 @@ int main(void)
     RUN(what_was_not_measured_gives_no_result);
     RUN(a_factor_that_changes_nothing_is_no_advice);
     RUN(factors_and_shares_stay_within_their_cells);
+    RUN(a_measured_share_is_never_the_files_sign_for_none);
     RUN(the_word_names_share_factors_and_full_value);
     RUN(a_servo_shortened_before_reads_the_same_share);
     RUN(swapped_registers_give_each_side_its_own_value);

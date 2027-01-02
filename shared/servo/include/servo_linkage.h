@@ -84,7 +84,7 @@ typedef struct {
     bool     known;       /**< both sides measured; else all else is 0       */
     uint8_t  verdict;     /**< a servo_linkage_verdict_t                     */
     uint16_t used_pct;    /**< the travel used, the larger side's, %         */
-    uint16_t side_pct[2]; /**< each side's, %                                */
+    uint16_t side_pct[2]; /**< each side's, %, 1 at least when known         */
     float    target_deg[2]; /**< each side's target, °                       */
     float    full_deg[2]; /**< each side's angle at the full travel, °       */
     uint16_t full;        /**< the full value used; 0 the travel as it is    */
