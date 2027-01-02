@@ -204,7 +204,7 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
                                       | LINK_BN_TEMP_MOT_OK
                                       | LINK_BN_RPM_MAX_OVER);
     const uint16_t meter = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
-                                      | LINK_BN_SENSED);
+                                      | LINK_BN_CURRENT_REV | LINK_BN_SENSED);
     uint16_t f = (uint16_t)(b->flags & (uint16_t)~speed);
     if (src_node) {
         /* The bench's totals count the bench's INA228: with the node's
@@ -216,7 +216,7 @@ void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
         b->flags = f;
         return;
     }
-    uint16_t nf = regs[LINK_BN_FLAGS];
+    uint16_t nf = bench_state_flags_in(regs[LINK_BN_FLAGS]);
     if (age_ms >= NMOT_PAGE_STALE_MS) {
         nf &= (uint16_t)~(uint16_t)(LINK_BN_RPM_OK | meter);
     }
@@ -252,7 +252,7 @@ void nmot_clip(bench_state_t *b, bool src_node, bool have, bool clipped,
     /* A bound not known: the readings are none. */
     b->clipped = false;
     b->flags &= (uint16_t)~(uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
-                                      | LINK_BN_SENSED);
+                                      | LINK_BN_CURRENT_REV | LINK_BN_SENSED);
 }
 
 bool nmot_ina228(uint16_t flags)

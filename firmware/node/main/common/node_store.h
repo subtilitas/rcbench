@@ -2,8 +2,8 @@
  * @file
  * @brief The node's own settings and their store: the name, the INA228's
  *        address setting, the shunt and the shunt both ends last agreed
- *        on, the INA228's range choice, the language the last panel
- *        wrote, and the display node's SCREEN and LIGHT.  Pure C over a
+ *        on, the INA228's range choice, its board's voltage factor and
+ *        current direction, the language the last panel wrote, and the display node's SCREEN and LIGHT.  Pure C over a
  *        store of keyed values (NVS on the node, a fake in the host suite),
  *        under the host suite (test_node_store).
  *
@@ -13,17 +13,20 @@
  * address 0x40 to 0x4F.  SHUNT: RCNODE_SHUNT_DEF_UOHM (200µΩ), 50 to
  * 10,000µΩ.  AGREED: the shunt when none is stored.  RANGE:
  * RCNODE_RANGE_AUTO, else FINE or COARSE (rcnode_adcrange_for()); a
- * panel's RANGE write and the node's own SETUP change it.  LANG: English.
+ * panel's RANGE write and the node's own SETUP change it.  FACTOR and
+ * direction (RCNODE_OP_FRONT): 1.000 and not reversed, the MATEK's; one
+ * record holds both, so the two never tear.  LANG: English.
  * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.
  * A stored value that is out of range, or a name the rule refuses, reads as
- * its default; a read that fails reads as nothing stored.  The shunt and the
- * address are the exception, because every current is a wrong one under a
- * wrong shunt and another part's under a wrong address: one that cannot be
- * read, or is out of range, is NST_SHUNT_UNREAD or NST_I228_UNREAD until
+ * its default; a read that fails reads as nothing stored.  The shunt, the
+ * address and the factor are the exception, because every current is a wrong
+ * one under a wrong shunt, another part's under a wrong address, and every
+ * voltage is wrong under a wrong factor: one that cannot be read, or is out
+ * of range, is NST_SHUNT_UNREAD, NST_I228_UNREAD or NST_FACTOR_UNREAD until
  * somebody writes it, and the node sends no value meanwhile (nst_unread()).
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
- * the address, the shunt and the range choice; a changed shunt keeps AGREED and starts the
+ * the address, the shunt, the factor with the direction and the range choice; a changed shunt keeps AGREED and starts the
  * change's clock, so a panel that links later sees a node-side change
  * (rcnode_shunt_sync()).  A panel's write over the link (nst_panel_op())
  * changes one value; its SHUNT sets the shunt and AGREED to the value
@@ -62,6 +65,7 @@ typedef enum {
     NST_K_RANGE,     /**< RCNODE_RANGE_*, 1 byte */
     NST_K_SCREEN,    /**< NST_SCREEN_*, 1 byte */
     NST_K_LIGHT,     /**< NST_LIGHT_*, 1 byte */
+    NST_K_FRONT,     /**< the voltage factor in bits 0-14, NST_FRONT_REV reversed, 2 bytes */
     NST_K_COUNT      /**< the number of keys */
 } nst_key_t;
 
@@ -102,12 +106,17 @@ typedef struct {
 #define NST_CH_RANGE 0x10u  /**< the range choice */
 #define NST_CH_SCREEN 0x20u /**< SCREEN */
 #define NST_CH_LIGHT 0x40u  /**< LIGHT */
+#define NST_CH_FRONT 0x80u  /**< the voltage factor or the current direction */
 /** @} */
 
-/** @brief nst_vals_t's shunt and i228 whose stored value cannot be read.
+/** @brief NST_K_FRONT's bit 15: the direction is reversed. */
+#define NST_FRONT_REV 0x8000u
+
+/** @brief nst_vals_t's shunt, i228 and factor whose stored value cannot be read.
  *  @{ */
 #define NST_SHUNT_UNREAD 0u     /**< no shunt has 0uOhm */
 #define NST_I228_UNREAD  0xFFu  /**< neither AUTO nor an address */
+#define NST_FACTOR_UNREAD RCNODE_FACTOR_NONE /**< no factor is 0 */
 /** @} */
 
 /** @brief The values the node's SETUP edits. */
@@ -118,6 +127,8 @@ typedef struct {
     uint8_t  screen;                       /**< NST_SCREEN_* */
     uint8_t  light;                        /**< NST_LIGHT_* */
     uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
+    uint16_t factor;                       /**< the voltage factor, 0.001 steps, or NST_FACTOR_UNREAD */
+    bool     reversed;                     /**< the board turns the current's sign */
 } nst_vals_t;
 
 /** @brief The node's settings.  Members are private but for the tests. */
@@ -132,6 +143,8 @@ typedef struct {
     uint32_t   failed;     /**< store writes that failed */
     bool       asked;      /**< the central on the link wrote CONFIG */
     uint8_t    cfg_seq;    /**< the next CONFIG's seq, its own count */
+    bool       front_asked; /**< the central on the link wrote FRONT */
+    uint8_t    front_seq;  /**< the next RCNODE_T_PWR_FRONT's seq, its own count */
 } nst_t;
 
 /**
@@ -145,17 +158,19 @@ typedef struct {
 void nst_load(nst_t *s, const nst_io_t *io, bool power);
 
 /**
- * @brief The settings a current needs that the store did not give.
+ * @brief The settings a reading needs that the store did not give.
  * @param v The values.
- * @return NST_CH_SHUNT and NST_CH_I228 as they apply; 0 when a current holds.
+ * @return NST_CH_SHUNT, NST_CH_I228 and NST_CH_FRONT as they apply; 0 when a
+ *         reading holds.
  */
 unsigned nst_unread(const nst_vals_t *v);
 
 /**
  * @brief The node's own SETUP saved: each value that differs is stored.
  *        A changed shunt starts the change's clock and keeps the agreed
- *        shunt.  Values out of range change nothing.  NST_SHUNT_UNREAD and
- *        NST_I228_UNREAD are no choice: that value stays as it is.
+ *        shunt.  Values out of range change nothing.  NST_SHUNT_UNREAD,
+ *        NST_I228_UNREAD and NST_FACTOR_UNREAD are no choice: that value
+ *        stays as it is, the direction with the factor.
  * @param s      The settings.
  * @param io     The store.
  * @param v      The values.
@@ -166,9 +181,11 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
                         uint32_t now_ms);
 
 /**
- * @brief A panel's write over the link: NAME, I228, RANGE or SHUNT.  SHUNT sets
+ * @brief A panel's write over the link: NAME, I228, RANGE, FRONT or SHUNT.
+ *        FRONT with a factor sets it and the direction; its read (factor
+ *        RCNODE_FACTOR_NONE) changes nothing.  SHUNT sets
  *        the shunt and the agreed shunt to its value and stops the change's
- *        clock.  Another operation, and I228, RANGE or SHUNT on a role
+ *        clock.  Another operation, and I228, RANGE, FRONT or SHUNT on a role
  *        without a shunt, change nothing.
  * @param s  The settings.
  * @param io The store.
@@ -217,6 +234,25 @@ bool nst_sends_config(const nst_t *s);
  *               range choice in the flags.
  */
 void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out);
+
+/**
+ * @brief RCNODE_OP_FRONT on this link: RCNODE_T_PWR_FRONT goes on STREAM from
+ *        here to the link's end (nst_ask()).  A central built before FRONT
+ *        never writes it and never receives a packet it does not know.
+ * @param s The settings; a role without a shunt answers nothing.
+ */
+void nst_front_ask(nst_t *s);
+
+/**
+ * @brief The voltage factor and the direction as RCNODE_T_PWR_FRONT carries
+ *        them, when the central on the link asked: the header's seq is the
+ *        packet's own count and t_node is left 0.
+ * @param s   The settings.
+ * @param out Receives them; the factor is RCNODE_FACTOR_NONE while it cannot
+ *            be read.
+ * @return false when none is due: @p out stays.
+ */
+bool nst_front(nst_t *s, rcnode_pwr_front_t *out);
 
 #ifdef __cplusplus
 }

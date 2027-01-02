@@ -17,115 +17,19 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
 
+#include "node_board_vals.h"
 #include "node_setup.h"
+#include "node_setup_rig.h"
 #include "node_setup_view.h"
 #include "node_ui.h"
 
 /** @brief The frame the render cases draw into. */
 static gfx_color_t s_fb[320 * 240];
-
-/** @brief A splash at 1000ms with the defaults. */
-static void start(ns_t *s, uint8_t lang)
-{
-    nst_vals_t v;
-    memset(&v, 0, sizeof v);
-    v.shunt = RCNODE_SHUNT_DEF_UOHM;
-    const uint8_t fw[4] = { 0u, 23u, 17u, 0u };
-    ns_init(s, &v, lang, fw, 1000u);
-}
-
-/** @brief Tap the middle of a target. */
-static ns_act_t tap(ns_t *s, int t, uint32_t now)
-{
-    gfx_rect_t r;
-    if (!ns_box(s, t, &r)) {
-        T_FAIL("target %d has no box in mode %d", t, s->mode);
-        return NS_ACT_NONE;
-    }
-    return ns_tap(s, r.x + r.w / 2, r.y + r.h / 2, now);
-}
-
-/** @brief SETUP opened from a fresh splash: page 1. */
-static void open_setup(ns_t *s, uint8_t lang)
-{
-    start(s, lang);
-    (void)tap(s, NS_T_SETUP, 2000u);
-}
-
-/** @brief The list page's slot that shows a row. */
-static int slot_of(const ns_t *s, int row)
-{
-    for (int i = 0; i < 3; ++i) {
-        if (ns_list_row(s, i) == row) {
-            return NS_T_ROW0 + i;
-        }
-    }
-    return -1;
-}
-
-/**
- * @brief Open a row from SETUP's page 1: PAGE until a page shows it, then
- *        tap it.
- * @param s The state.  @param row 0 to 3, NS_ROW_SCREEN, NS_ROW_LIGHT,
- *        NS_ROW_RANGE.
- * @return What the tap asked.
- */
-static ns_act_t open_row(ns_t *s, int row)
-{
-    for (int k = 0; k < 3 && slot_of(s, row) < 0; ++k) {
-        (void)tap(s, NS_T_PAGE, 3000u);
-    }
-    const int t = slot_of(s, row);
-    if (t < 0) {
-        T_FAIL("row %d is on no page", row);
-        return NS_ACT_NONE;
-    }
-    return tap(s, t, 3000u);
-}
-
-/** @brief A keyboard key, the page changed first when it is not on show. */
-static void key(ns_t *s, int k, uint32_t now)
-{
-    gfx_rect_t r;
-    if (!ns_box(s, NS_T_KEY0 + k, &r)) {
-        (void)tap(s, NS_T_KEY0 + NS_KB_PAGE, now);
-    }
-    (void)tap(s, NS_T_KEY0 + k, now);
-}
-
-/** @brief Type a text on the name keyboard. */
-static void type(ns_t *s, const char *text, uint32_t now)
-{
-    for (const char *p = text; *p != '\0'; ++p) {
-        int k = -1;
-        if (*p == ' ') {
-            k = NS_KB_SPACE;
-        } else {
-            for (int i = 0; i < NS_KB_CHARS; ++i) {
-                if (i != NS_KB_DEL && ns_kb_label(s, i)[0] == *p) {
-                    k = i;
-                }
-            }
-        }
-        if (k < 0) {
-            T_FAIL("no key for '%c'", *p);
-            return;
-        }
-        key(s, k, now);
-    }
-}
-
-/** @brief Type digits on the keypad. */
-static void digits(ns_t *s, const char *d, uint32_t now)
-{
-    for (const char *p = d; *p != '\0'; ++p) {
-        (void)tap(s, NS_T_KEY0 + (*p - '0'), now);
-    }
-}
 
 TEST_CASE(the_splash_ends_at_10s_and_not_before)
 {
@@ -335,23 +239,6 @@ TEST_CASE(shunt_row_takes_50_to_10000_and_refuses_the_rest)
     CHECK_STR_EQ(v, "50uΩ");
 }
 
-/** @brief A scan result with INA228s at 0x40 and 0x45, other parts at
- *         0x18 and 0x38. */
-static nscan_t scan_result(void)
-{
-    nscan_t r;
-    memset(&r, 0, sizeof r);
-    r.done = true;
-    const uint8_t a[] = { 0x18u, 0x38u, 0x40u, 0x45u };
-    for (size_t i = 0; i < sizeof a; ++i) {
-        r.answered[a[i] >> 3] = (uint8_t)(r.answered[a[i] >> 3] | (1u << (a[i] & 7u)));
-    }
-    r.ina228[0x40 >> 3] = (uint8_t)((1u << (0x40 & 7u)) | (1u << (0x45 & 7u)));
-    r.n = 4u;
-    r.n_ina228 = 2u;
-    return r;
-}
-
 TEST_CASE(scan_row_asks_a_scan_and_shows_every_answer)
 {
     ns_t s;
@@ -369,7 +256,7 @@ TEST_CASE(scan_row_asks_a_scan_and_shows_every_answer)
     CHECK_EQ(ns_chip_addr(&s, 4), 0u);
     CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SCAN);  /* AGAIN */
     CHECK_EQ(tap(&s, NS_T_LEFT, 3000u), NS_ACT_NONE);   /* BACK */
-    CHECK_EQ(s.mode, NS_LIST3);
+    CHECK_EQ(s.mode, NS_LIST4);
     ns_row_value(&s, 1, v, sizeof v);
     CHECK_STR_EQ(v, "4 FOUND");
     /* A bus with more answers than room shows 29 and "+N". */
@@ -406,7 +293,7 @@ TEST_CASE(address_row_offers_auto_and_the_ina228s_found)
     CHECK_EQ(ns_chip_addr(&s, 0), 0x40u);
     CHECK_EQ(ns_chip_addr(&s, 1), 0x45u);
     (void)tap(&s, NS_T_CHIP0 + 1, 3000u);
-    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.mode, NS_LIST3);
     CHECK_EQ(s.edit.i228, 0x45u);
     char v[32];
     ns_row_value(&s, 2, v, sizeof v);
@@ -425,7 +312,7 @@ TEST_CASE(address_row_offers_auto_and_the_ina228s_found)
     CHECK_EQ(ns_chip_addr(&s, 2), 0x4Cu);
     (void)tap(&s, NS_T_LEFT, 3000u);           /* BACK */
     CHECK_EQ(s.edit.i228, 0x4Cu);
-    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.mode, NS_LIST3);
 }
 
 /** @brief A scan that found INA228s at 0x40 up to @p count addresses. */
@@ -468,7 +355,7 @@ TEST_CASE(every_found_address_stays_selectable_on_pages_of_12_chips)
         CHECK(hit >= 0);
         if (hit >= 0) {
             (void)tap(&s, NS_T_CHIP0 + hit, 3000u);
-            CHECK_EQ(s.mode, NS_LIST2);
+            CHECK_EQ(s.mode, NS_LIST3);
             CHECK_EQ(s.edit.i228, want);
         }
     }
@@ -531,18 +418,19 @@ TEST_CASE(save_hands_the_edits_over_and_back_drops_them)
     CHECK_EQ(s.mode, NS_METER);
 }
 
-TEST_CASE(three_pages_hold_the_seven_rows_and_page_cycles_them)
+TEST_CASE(four_pages_hold_the_ten_rows_and_page_cycles_them)
 {
     ns_t s;
     open_setup(&s, RCNODE_LANG_EN);
-    static const int k_want[3][3] = {
+    static const int k_want[4][3] = {
         { 0, NS_ROW_SCREEN, NS_ROW_LIGHT },
-        { 2, NS_ROW_RANGE, 3 },
+        { NS_ROW_BOARD, NS_ROW_SHUNT, NS_ROW_FACTOR },
+        { NS_ROW_DIR, 2, NS_ROW_RANGE },
         { 1, -1, -1 },
     };
-    static const int k_mode[3] = { NS_LIST, NS_LIST2, NS_LIST3 };
-    int shown[7] = { 0 };
-    for (int page = 0; page < 3; ++page) {
+    static const int k_mode[4] = { NS_LIST, NS_LIST2, NS_LIST3, NS_LIST4 };
+    int shown[NS_ROW_COUNT] = { 0 };
+    for (int page = 0; page < 4; ++page) {
         CHECK_EQ(s.mode, k_mode[page]);
         for (int slot = 0; slot < 3; ++slot) {
             const int row = ns_list_row(&s, slot);
@@ -555,8 +443,8 @@ TEST_CASE(three_pages_hold_the_seven_rows_and_page_cycles_them)
         }
         (void)tap(&s, NS_T_PAGE, 3000u);
     }
-    CHECK_EQ(s.mode, NS_LIST);             /* the third page's PAGE is 1 */
-    for (int row = 0; row < 7; ++row) {
+    CHECK_EQ(s.mode, NS_LIST);             /* the fourth page's PAGE is 1 */
+    for (int row = 0; row < NS_ROW_COUNT; ++row) {
         CHECK_EQ(shown[row], 1);
     }
     CHECK_EQ(ns_list_row(&s, 3), -1);
@@ -565,7 +453,7 @@ TEST_CASE(three_pages_hold_the_seven_rows_and_page_cycles_them)
     CHECK_EQ(ns_list_row(&s, 0), -1);
 }
 
-TEST_CASE(screen_and_light_pick_from_page_1_range_from_page_2_and_back_returns)
+TEST_CASE(screen_and_light_pick_from_page_1_and_back_returns)
 {
     ns_t s;
     open_setup(&s, RCNODE_LANG_EN);
@@ -615,15 +503,16 @@ TEST_CASE(screen_and_light_pick_from_page_1_range_from_page_2_and_back_returns)
     (void)tap(&s, NS_T_OPT0 + 1, 3000u);
     CHECK_EQ(tap(&s, NS_T_LEFT, 3000u), NS_ACT_LEAVE);
     CHECK_EQ(s.mode, NS_METER);
-    /* SAVE on page 3 saves. */
+    /* SAVE on page 4 saves. */
     open_setup(&s, RCNODE_LANG_EN);
     (void)tap(&s, NS_T_PAGE, 3000u);
     (void)tap(&s, NS_T_PAGE, 3000u);
-    CHECK_EQ(s.mode, NS_LIST3);
+    (void)tap(&s, NS_T_PAGE, 3000u);
+    CHECK_EQ(s.mode, NS_LIST4);
     CHECK_EQ(tap(&s, NS_T_RIGHT, 3000u), NS_ACT_SAVE);
 }
 
-/* INA228 RANGE, page 2's second row: AUTO, FINE and COARSE in
+/* INA228 RANGE, page 3's third row: AUTO, FINE and COARSE in
  * RCNODE_RANGE_*'s order, the value in force marked, BACK keeping it, SAVE
  * handing the pick over; a value no choice has shows as AUTO. */
 TEST_CASE(range_picks_auto_fine_or_coarse_and_save_hands_it_over)
@@ -643,14 +532,14 @@ TEST_CASE(range_picks_auto_fine_or_coarse_and_save_hands_it_over)
     CHECK_STR_EQ(ns_opt_label(&s, RCNODE_RANGE_COARSE), "COARSE");
     CHECK_STR_EQ(ns_opt_label(&s, 3), "");
     CHECK_EQ(ns_opt_now(&s), (int)RCNODE_RANGE_AUTO);
-    /* BACK keeps AUTO and returns to page 2. */
+    /* BACK keeps AUTO and returns to page 3. */
     (void)tap(&s, NS_T_LEFT, 3000u);
-    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.mode, NS_LIST3);
     CHECK_EQ(s.edit.range, RCNODE_RANGE_AUTO);
     /* COARSE taken; the row shows it; SCREEN and LIGHT unchanged. */
     (void)open_row(&s, NS_ROW_RANGE);
     (void)tap(&s, NS_T_OPT0 + RCNODE_RANGE_COARSE, 3000u);
-    CHECK_EQ(s.mode, NS_LIST2);
+    CHECK_EQ(s.mode, NS_LIST3);
     CHECK_EQ(s.edit.range, RCNODE_RANGE_COARSE);
     CHECK_EQ(s.edit.screen, NST_SCREEN_VALUES);
     CHECK_EQ(s.edit.light, NST_LIGHT_OFF);
@@ -731,9 +620,10 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
         CHECK(fits(ns_text(s.lang, NS_TX_NO_INA), &gfx_font_10x20, 320));
         CHECK(fits(ns_text(s.lang, NS_TX_SETUP), &gfx_font_20x36, 200));
         /* The foot row's buttons, 96px at 10 x 20. */
-        static const int k_btn[6] = { NS_TX_BACK, NS_TX_SAVE, NS_TX_PAGE1,
-                                      NS_TX_PAGE2, NS_TX_PAGE3, NS_TX_AGAIN };
-        for (int k = 0; k < 6; ++k) {
+        static const int k_btn[7] = { NS_TX_BACK, NS_TX_SAVE, NS_TX_PAGE1,
+                                      NS_TX_PAGE2, NS_TX_PAGE3, NS_TX_PAGE4,
+                                      NS_TX_AGAIN };
+        for (int k = 0; k < 7; ++k) {
             CHECK(fits(ns_text(s.lang, k_btn[k]), &gfx_font_10x20, 96 - 4));
         }
         /* The rows' labels and values: the screen and light rows, the
@@ -764,6 +654,27 @@ TEST_CASE(every_text_fits_its_box_in_both_languages)
             CHECK(fits(ns_opt_label(&s, ra), &gfx_font_12x24, 312 - 4));
         }
         CHECK(fits(ns_text(s.lang, NS_TX_INA_RANGE), &gfx_font_12x24, 320 - 16));
+        /* The board's three rows with every value, NOT READABLE included. */
+        for (unsigned b = 0u; b <= NBV_BOARDS; ++b) {
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_BOARD),
+                           nbv_board_name(s.lang, b));
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+            CHECK(fits(nbv_board_name(s.lang, b), &gfx_font_12x24, 312 - 4));
+        }
+        for (int d = 0; d < 2; ++d) {
+            (void)snprintf(both, sizeof both, "%s  %s",
+                           ns_text(s.lang, NS_TX_DIR),
+                           nbv_dir_name(s.lang, d == 1));
+            CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+        }
+        nbv_factor(s.lang, NST_FACTOR_UNREAD, v, sizeof v);
+        (void)snprintf(both, sizeof both, "%s  %s",
+                       ns_text(s.lang, NS_TX_FACTOR), v);
+        CHECK(fits(both, &gfx_font_10x20, 320 - 16));
+        (void)snprintf(both, sizeof both, "99.999  %s",
+                       ns_text(s.lang, NS_TX_FACTOR_RANGE));
+        CHECK(fits(both, &gfx_font_12x24, 320 - 16));
         s.edit.screen = 0u;
         s.edit.light = 0u;
         s.edit.range = 0u;
@@ -811,7 +722,8 @@ static const screen_t k_screens[] = {
     { NS_LIST3, 0, 0 }, { NS_NAME, 0, 0 }, { NS_NAME, 0, 1 },
     { NS_SHUNT, 0, 0 }, { NS_SCAN, 0, 0 }, { NS_ADDR, 0, 0 }, { NS_ADDR, 0, 1 },
     { NS_PICK, NS_P2_SCREEN, 0 }, { NS_PICK, NS_P2_LIGHT, 0 },
-    { NS_PICK, NS_P2_RANGE, 0 },
+    { NS_PICK, NS_P2_RANGE, 0 }, { NS_LIST4, 0, 0 },
+    { NS_PICK, NS_P2_BOARD, 0 }, { NS_PICK, NS_P2_DIR, 0 },
 };
 
 /** @brief A state on a screen of k_screens, with a full scan so the chips
@@ -1034,35 +946,6 @@ TEST_CASE(the_splash_button_is_node_ui_s_the_servo_node_shares)
     CHECK_EQ(nui_splash_bar_w(NUI_SPLASH_MS + 1u), 320);
 }
 
-/* SETUP shows no value it does not have: the rows say so, the choice offers
- * the parts found and nothing as in force, the keypad starts empty. */
-TEST_CASE(a_shunt_or_address_that_cannot_be_read_waits_for_a_value)
-{
-    ns_t s;
-    open_setup(&s, RCNODE_LANG_EN);
-    s.edit.shunt = NST_SHUNT_UNREAD;
-    s.edit.i228 = NST_I228_UNREAD;
-    char v[32];
-    ns_row_value(&s, 2, v, sizeof v);
-    CHECK_STR_EQ(v, "NOT READABLE");
-    ns_row_value(&s, 3, v, sizeof v);
-    CHECK_STR_EQ(v, "NOT READABLE");
-    (void)open_row(&s, 2);
-    const nscan_t r = scan_result();
-    ns_scan_done(&s, &r);
-    CHECK_EQ(ns_chips(&s), 2);           /* the two found, no chip 0xFF */
-    (void)tap(&s, NS_T_AUTO, 3000u);
-    CHECK_EQ(s.edit.i228, RCNODE_I228_AUTO);
-    (void)open_row(&s, 3);
-    CHECK_STR_EQ(s.num, "");
-    (void)tap(&s, NS_T_KEY0 + NS_KP_OK, 3000u);
-    CHECK(s.refused);
-    CHECK_EQ(s.edit.shunt, NST_SHUNT_UNREAD);
-    digits(&s, "500", 3000u);
-    (void)tap(&s, NS_T_KEY0 + NS_KP_OK, 3000u);
-    CHECK_EQ(s.edit.shunt, 500u);
-}
-
 int main(void)
 {
     RUN(the_splash_ends_at_10s_and_not_before);
@@ -1075,8 +958,8 @@ int main(void)
     RUN(address_row_offers_auto_and_the_ina228s_found);
     RUN(every_found_address_stays_selectable_on_pages_of_12_chips);
     RUN(save_hands_the_edits_over_and_back_drops_them);
-    RUN(three_pages_hold_the_seven_rows_and_page_cycles_them);
-    RUN(screen_and_light_pick_from_page_1_range_from_page_2_and_back_returns);
+    RUN(four_pages_hold_the_ten_rows_and_page_cycles_them);
+    RUN(screen_and_light_pick_from_page_1_and_back_returns);
     RUN(a_page_and_its_choice_end_after_60s_without_a_tap);
     RUN(range_picks_auto_fine_or_coarse_and_save_hands_it_over);
     RUN(every_text_fits_its_box_in_both_languages);
@@ -1087,6 +970,5 @@ int main(void)
     RUN(the_foot_row_is_node_ui_s_for_every_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);
     RUN(the_splash_button_is_node_ui_s_the_servo_node_shares);
-    RUN(a_shunt_or_address_that_cannot_be_read_waits_for_a_value);
     return test_summary("node_setup");
 }

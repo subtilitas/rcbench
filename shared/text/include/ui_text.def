@@ -1712,8 +1712,8 @@ UI_TEXT(RXP_WHY_NO_PAGE, 31,
     "IOMCU TOO OLD: UPDATE IT (4.55)",
     "AB 4.55: AKTUALISIERE DEN IOMCU")
 UI_TEXT(RXP_WHY_NO_MAP, 31,
-    "MAP AN OUTPUT ON MAPPING FIRST",
-    "ERST UNTER ZUORDNEN WÄHLEN")
+    "TAP MAPPING AT THE TOP",
+    "OBEN AUF ZUORDNEN TIPPEN")
 UI_TEXT(RXP_WHY_UNREAD, 31,
     "OUTPUTS NOT READ: CHECK THE CAN",
     "AUSGÄNGE UNGELESEN: PRÜFE CAN")
@@ -3079,6 +3079,52 @@ UI_TEXT(SET_I228_MAX_LINE, 0,
 UI_TEXT(SET_I228_SHUNT_LINE, 0,
     "Up to %uuΩ at %u.%uA (163.84mV)",
     "Bis %uuΩ bei %u.%uA (163.84mV)")
+/* The board an INA228 sits on (ina228_board.h): the rows of the wired one
+ * and of a power node, with the same words.  BOARD writes the three values
+ * and is read back from them; MATEK and XT90 are the boards' names in both
+ * languages.  The _OWN_HINT line is the band's answer to a tap on OWN VALUES
+ * while the values are a board's: nothing changes until one is set. */
+UI_TEXT(I228_BOARD, 20,
+    "Board",
+    "Platine")
+UI_TEXT(I228_BOARD_HELP, 43,
+    "Sets shunt, voltage factor and direction",
+    "Setzt Shunt, Spannungsfaktor und Richtung")
+UI_TEXT(I228_BOARD_MATEK, 18,
+    "MATEK",
+    "MATEK")
+UI_TEXT(I228_BOARD_XT90, 18,
+    "XT90",
+    "XT90")
+UI_TEXT(I228_BOARD_OWN, 18,
+    "OWN VALUES",
+    "EIGENE WERTE")
+UI_TEXT(I228_BOARD_OWN_HINT, 94,
+    "OWN VALUES: set shunt, voltage factor or current direction",
+    "EIGENE WERTE: Stelle Shunt, Spannungsfaktor oder Stromrichtung ein")
+UI_TEXT(I228_FACTOR, 20,
+    "Voltage factor",
+    "Spannungsfaktor")
+UI_TEXT(I228_FACTOR_HELP, 43,
+    "Pack voltage over the INA228's; XT90: 4.030",
+    "Akkuspannung durch INA228-Wert; XT90: 4.030")
+UI_TEXT(I228_DIR, 20,
+    "Current direction",
+    "Stromrichtung")
+UI_TEXT(I228_DIR_HELP, 43,
+    "REVERSED where a load shows a minus sign",
+    "UMGEKEHRT, wenn Last ein Minus zeigt")
+UI_TEXT(I228_DIR_NORMAL, 18,
+    "NORMAL",
+    "NORMAL")
+UI_TEXT(I228_DIR_REV, 18,
+    "REVERSED",
+    "UMGEKEHRT")
+/* The help line of the wired INA228's voltage factor and current direction
+ * while the IOmcu has neither (protocol older than 4.63). */
+UI_TEXT(I228_FRONT_OLD, 43,
+    "Not in use: update the IOmcu.",
+    "Ohne Wirkung: Aktualisiere den IOmcu.")
 UI_TEXT(SET_UNHELD, 0,
     "The IOmcu did not take it: set it again.",
     "Der IOmcu nahm es nicht an: Stelle neu ein.")
@@ -11063,8 +11109,8 @@ UI_TEXT(ALERT_ARM_PNODE, 94,
     "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
     "Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.")
 UI_TEXT(ALERT_ARM_PNODE_UNREAD, 94,
-    "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
-    "Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.")
+    "No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.",
+    "Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.")
 UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "Einschalten gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
@@ -11180,6 +11226,12 @@ UI_TEXT(ALERT_SENSE_STUCK, 94,
 UI_TEXT(ALERT_SENSE_I228_CLIPPED, 94,
     "More current than the INA228 can show. Raise INA228 max current on SENSORS.",
     "Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.")
+/* The INA228's current at -0.5A or less for 1s while the motor is driven
+ * (bench_rev.h): the row Current direction stands on SENSORS for the wired
+ * part and on WIRELESS for a power node. */
+UI_TEXT(ALERT_CURRENT_REV, 94,
+    "The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.",
+    "Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.")
 UI_TEXT(ALERT_SENSE_I3221_CLIPPED, 94,
     "INA3221 0x%02X CH%u shows %u.%02uA at most, the current is higher. Fit a smaller shunt.",
     "INA3221 0x%02X CH%u zeigt höchstens %u.%02uA, der Strom ist höher. Nimm kleineren Shunt.")
@@ -14997,6 +15049,18 @@ UI_SETTING_LABEL(SET_INA228_UOHM,
 UI_SETTING_HELP(SET_INA228_UOHM,
     "The shunt the INA228 measures across",
     "Shunt, über dem der INA228 misst")
+UI_SETTING_LABEL(SET_INA228_FACTOR,
+    "Voltage factor",
+    "Spannungsfaktor")
+UI_SETTING_HELP(SET_INA228_FACTOR,
+    "Pack voltage over the INA228's; XT90: 4.030",
+    "Akkuspannung durch INA228-Wert; XT90: 4.030")
+UI_SETTING_LABEL(SET_INA228_DIR,
+    "Current direction",
+    "Stromrichtung")
+UI_SETTING_HELP(SET_INA228_DIR,
+    "REVERSED where a load shows a minus sign",
+    "UMGEKEHRT, wenn Last ein Minus zeigt")
 UI_SETTING_LABEL(SET_INA228_MAX_A,
     "INA228 max current",
     "INA228-Höchststrom")
@@ -15862,6 +15926,13 @@ UI_OPTION("0x4D", NULL)
 UI_OPTION("0x4E", NULL)
 UI_OPTION("0x4F", NULL)
 UI_OPTIONS_END(ina228_addr)
+
+/* The current direction of the INA228's board: the load current through its
+ * shunt from IN+ to IN-, or from IN- to IN+. */
+UI_OPTIONS(ina228_dir)
+UI_OPTION("NORMAL", NULL)
+UI_OPTION("REVERSED", "UMGEKEHRT")
+UI_OPTIONS_END(ina228_dir)
 
 UI_OPTIONS(servo_curve)
 UI_OPTION("SQUARE", "RECHTECK")
@@ -19670,6 +19741,28 @@ UI_TEXT(PNODE_I228_NO_ADDR, 18,
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")
+UI_TEXT(PNODE_I228_NO_FACTOR, 18,
+    "FACTOR UNREADABLE",
+    "FAKTOR UNLESBAR")
+/* BOARD, VOLTAGE FACTOR and CURRENT DIRECTION of a power node (their names
+ * and values are I228_BOARD and after): the value until the node named its
+ * own, the value from a node built before them, and the band's answers to a
+ * tap. */
+UI_TEXT(PNODE_FRONT_WAIT, 18,
+    "ASKING NODE",
+    "WIRD GELESEN")
+UI_TEXT(PNODE_FRONT_OLD, 18,
+    "NODE NEEDS UPDATE",
+    "MODUL-UPDATE NÖTIG")
+UI_TEXT(PNODE_FRONT_NONE, 94,
+    "THE NODE KNOWS NO BOARD, ITS VALUES ARE AS MEASURED: UPDATE ITS FIRMWARE",
+    "MODUL KENNT KEINE PLATINE, WERTE OHNE KORREKTUR: FIRMWARE AKTUALISIEREN")
+UI_TEXT(PNODE_FRONT_ASKED, 94,
+    "THE NODE HAS NOT NAMED ITS BOARD VALUES YET: WAIT 2s",
+    "DAS MODUL HAT SEINE PLATINENWERTE NOCH NICHT GEMELDET: WARTE 2s")
+UI_TEXT(PNODE_FRONT_FIRST, 94,
+    "THE NODE CANNOT READ ITS VOLTAGE FACTOR: SET THE BOARD FIRST",
+    "DAS MODUL KANN SEINEN SPANNUNGSFAKTOR NICHT LESEN: STELLE ERST DIE PLATINE EIN")
 /* NODE NAME and INA228 ADDRESS: the node's own settings (node_cfg_link.h),
  * written to the linked node; OLD FIRMWARE for a node built before them.
  * The band's texts: a change asked while ARMED, without a link, from a
@@ -22781,8 +22874,8 @@ UI_DIAL_TEXT(DIAL_N_TILE_SENSOR,
     "SENSOR",
     "SENSOR")
 UI_DIAL_TEXT(DIAL_N_TILE_SENSOR_SUB,
-    "ADDRESS, SHUNT, RANGE",
-    "ADRESSE, SHUNT, BEREICH")
+    "BOARD, ADDRESS, SHUNT",
+    "PLATINE, ADRESSE, SHUNT")
 UI_DIAL_TEXT(DIAL_N_TILE_LIGHT_SUB,
     "LED STRIP",
     "LED-STREIFEN")

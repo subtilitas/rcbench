@@ -567,6 +567,151 @@ TEST_CASE(sync_a_node_that_cannot_read_its_shunt_gets_the_panels)
     }
 }
 
+/* The node names its factor and direction once a link; a write of both goes
+ * in one packet, and its echo is what the view shows. */
+TEST_CASE(front_is_asked_once_a_link_and_written_as_one)
+{
+    rig_t r;
+    up(&r, true);
+    CHECK_EQ(r.fronts, 1u);
+    CHECK_EQ(r.front_sets, 0u);
+    pnode_view_t v = view(&r);
+    CHECK(v.front_known);
+    CHECK(!v.front_old);
+    CHECK_EQ(v.factor, RCNODE_FACTOR_ONE);
+    CHECK(!v.reversed);
+    const uint32_t lost = r.c.m.lost;
+    CHECK_EQ(pnode_ctl_front(&r.c, 4030u, true, false), NCL_REQ_OK);
+    window(&r, RCNODE_WF_ONLINE);
+    run(&r, 20u);
+    window(&r, RCNODE_WF_ONLINE);
+    CHECK_EQ(r.front_sets, 1u);
+    v = view(&r);
+    CHECK_EQ(v.factor, 4030u);
+    CHECK(v.reversed);
+    CHECK_EQ(r.c.m.lost, lost);     /* its seq is no window's */
+    /* The panel corrects nothing: a window's values stay the node's. */
+    CHECK_EQ(r.c.m.r.last_v_steps, 11100u);
+    CHECK_EQ(r.c.m.r.last_i_ua, 10000000);
+    /* The node's own SETUP changes it: the packet alone moves the view. */
+    r.front.factor = 2000u;
+    r.front.flags = 0u;
+    push_front(&r);
+    v = view(&r);
+    CHECK_EQ(v.factor, 2000u);
+    CHECK(!v.reversed);
+    CHECK_EQ(pnode_ctl_front(&r.c, 999u, true, false), NCL_REQ_BAD);
+    CHECK_EQ(pnode_ctl_front(&r.c, 4030u, true, true), NCL_REQ_ARMED);
+    CHECK_EQ(pnode_ctl_front(NULL, 4030u, true, false), NCL_REQ_UNKNOWN);
+    run(&r, 50u);
+    CHECK_EQ(r.front_sets, 1u);
+    CHECK_EQ(r.fronts, 2u);
+}
+
+/* A node built before FRONT refuses the read: the view says so, nothing is
+ * written to it, and it is not asked again on the link. */
+TEST_CASE(a_node_built_before_front_is_named_and_gets_no_write)
+{
+    rig_t r;
+    init(&r, true);
+    r.front_old = true;
+    run(&r, 50u);
+    pnode_view_t v = view(&r);
+    CHECK(v.have_cfg);
+    CHECK(!v.front_known);
+    CHECK(v.front_old);
+    CHECK_EQ(v.cfg_refused, 0u);        /* the read is no setting refused */
+    CHECK_EQ(pnode_ctl_front(&r.c, 4030u, true, false), NCL_REQ_UNKNOWN);
+    run(&r, 5000u);
+    CHECK_EQ(r.fronts, 1u);
+    /* One without CONFIG is not asked at all. */
+    init(&r, true);
+    r.old_node = true;
+    run(&r, 50u);
+    v = view(&r);
+    CHECK(!v.front_known);
+    CHECK(!v.front_old);
+    CHECK_EQ(r.fronts, 0u);
+}
+
+/* The answer to the read is lost: asked once more after 2000ms, then the node
+ * counts as one without it; a packet that still comes is taken. */
+TEST_CASE(a_lost_front_is_asked_again_and_a_late_one_taken)
+{
+    rig_t r;
+    init(&r, true);
+    r.front_mute = 2u;
+    run(&r, 50u);
+    CHECK_EQ(r.fronts, 1u);
+    CHECK(!view(&r).front_known);
+    CHECK(!view(&r).front_old);
+    run(&r, NCL_WAIT_MS + 20u);
+    CHECK_EQ(r.fronts, 2u);
+    CHECK(!view(&r).front_old);
+    run(&r, NCL_WAIT_MS + 20u);
+    CHECK_EQ(r.fronts, 2u);
+    CHECK(view(&r).front_old);
+    r.front_on = true;
+    push_front(&r);
+    CHECK(view(&r).front_known);
+    CHECK(!view(&r).front_old);
+    /* A packet that does not decode is the node's, and changes nothing. */
+    uint8_t b[RCNODE_PWR_FRONT_LEN] = { RCNODE_T_PWR_FRONT };
+    b[8] = 1u;
+    const uint32_t bad = r.c.m.bad;
+    notify(&r, b, sizeof b);
+    CHECK_EQ(view(&r).factor, RCNODE_FACTOR_ONE);
+    CHECK_EQ(r.c.m.bad, bad);
+}
+
+/* Nothing of it while ARMED; a write that waits at the link's end counts for
+ * the band and is not sent to the next link. */
+TEST_CASE(front_waits_for_safe_and_a_dropped_one_is_counted)
+{
+    rig_t r;
+    init(&r, true);
+    r.armed = true;
+    run(&r, 50u);
+    CHECK_EQ(r.fronts, 0u);
+    CHECK(!view(&r).front_known);
+    r.armed = false;
+    run(&r, 20u);
+    CHECK_EQ(r.fronts, 1u);
+    CHECK_EQ(pnode_ctl_front(&r.c, 4030u, true, false), NCL_REQ_OK);
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, r.tok_conn);
+    e.status = 0x208u;
+    pnode_ctl_event(&r.c, &e, r.now);
+    run(&r, 3000u);
+    CHECK_EQ(view(&r).cfg_dropped, 1u);
+    CHECK_EQ(r.front_sets, 0u);
+}
+
+/* A window of a node that cannot read its factor is a reading that is missing
+ * for a setting, as with the address. */
+TEST_CASE(a_node_without_a_readable_factor_reads_as_a_setting_not_readable)
+{
+    rig_t r;
+    up(&r, true);
+    r.front.factor = RCNODE_FACTOR_NONE;
+    push_front(&r);
+    rcnode_pwr_win_t w;
+    memset(&w, 0, sizeof w);
+    w.hdr.seq = r.seq++;
+    w.flags = RCNODE_WF_NO_FRONT;
+    w.i_max = RCNODE_I_NONE;
+    w.v_min = RCNODE_V_NONE;
+    uint8_t b[RCNODE_PKT_MAX];
+    const size_t len = rcnode_enc_pwr_win(&w, b, sizeof b);
+    notify(&r, b, len);
+    CHECK_EQ(view(&r).link, PNODE_LINK_UNREAD);
+    CHECK(view(&r).front_known);
+    CHECK_EQ(view(&r).factor, RCNODE_FACTOR_NONE);
+    CHECK_EQ(pnode_ctl_front(&r.c, 4030u, true, false), NCL_REQ_OK);
+    run(&r, 20u);
+    window(&r, RCNODE_WF_ONLINE);
+    CHECK_EQ(view(&r).link, PNODE_LINK_UP);
+}
+
 int main(void)
 {
     RUN(config_is_asked_once_a_link_and_names_the_node);
@@ -587,6 +732,11 @@ int main(void)
     RUN(range_goes_to_a_node_that_keeps_it_and_the_meter_follows);
     RUN(range_is_not_sent_to_a_node_built_before_it);
     RUN(a_lost_config_echo_after_range_still_recalibrates_the_meter);
+    RUN(front_is_asked_once_a_link_and_written_as_one);
+    RUN(a_node_built_before_front_is_named_and_gets_no_write);
+    RUN(a_lost_front_is_asked_again_and_a_late_one_taken);
+    RUN(front_waits_for_safe_and_a_dropped_one_is_counted);
+    RUN(a_node_without_a_readable_factor_reads_as_a_setting_not_readable);
     RUN(the_kind_config_names_stays_over_the_hold_and_goes_with_the_node);
     RUN(sync_a_node_that_cannot_read_its_shunt_gets_the_panels);
     return test_summary("pnode_cfg");

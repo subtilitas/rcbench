@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "ncore_role.h"
+#include "node_board_vals.h"
 #include "node_setup.h"
 #include "node_text.h"
 #include "ui_theme.h"
@@ -89,8 +90,11 @@ unsigned nb_tile_rows(uint8_t tile, uint8_t *out)
         out[n++] = NRF_ROW_NAME;
         break;
     case NB_T_SENSOR:
+        out[n++] = NRF_ROW_BOARD;
         out[n++] = NRF_ROW_ADDR;
         out[n++] = NRF_ROW_SHUNT;
+        out[n++] = NRF_ROW_FACTOR;
+        out[n++] = NRF_ROW_DIR;
         out[n++] = NRF_ROW_RANGE;
         break;
     case NB_T_LIGHT:
@@ -158,6 +162,9 @@ const char *nb_row_name(uint8_t lang, uint8_t row)
     case NRF_ROW_ADDR:     return ns_text(lang, NS_TX_ADDR);
     case NRF_ROW_SHUNT:    return ns_text(lang, NS_TX_SHUNT);
     case NRF_ROW_RANGE:    return ns_text(lang, NS_TX_INA_RANGE);
+    case NRF_ROW_BOARD:    return ns_text(lang, NS_TX_BOARD);
+    case NRF_ROW_FACTOR:   return ns_text(lang, NS_TX_FACTOR);
+    case NRF_ROW_DIR:      return ns_text(lang, NS_TX_DIR);
     case NRF_ROW_LIGHT:    return ns_text(lang, NS_TX_LIGHT);
     case NRF_ROW_SCAN:     return ns_text(lang, NS_TX_SCAN);
     case NRF_ROW_AXIS:     return naf_row_axis(lang);
@@ -173,8 +180,8 @@ const char *nb_row_name(uint8_t lang, uint8_t row)
 uint8_t nb_row_kind(uint8_t row)
 {
     return row == NRF_ROW_NAME ? NB_RK_KEYS
-           : row == NRF_ROW_SHUNT || row == NRF_ROW_LEN ? NB_RK_PAD
-                                                        : NB_RK_PICK;
+           : row == NRF_ROW_SHUNT || row == NRF_ROW_LEN
+                     || row == NRF_ROW_FACTOR ? NB_RK_PAD : NB_RK_PICK;
 }
 
 unsigned nb_opts(const nb_t *s, uint8_t row)
@@ -185,6 +192,8 @@ unsigned nb_opts(const nb_t *s, uint8_t row)
     case NRF_ROW_RANGE:
     case NRF_ROW_LIGHT:    return NST_LIGHT_N;  /* AUTO, FINE, COARSE too */
     case NRF_ROW_AXIS:     return 2u;
+    case NRF_ROW_BOARD:    return NBV_BOARDS;
+    case NRF_ROW_DIR:      return NBV_DIRS;
     case NRF_ROW_ARC:      return NAF_ARC_N;
     case NRF_ROW_AUTO_OFF:
     case NRF_ROW_DIM:      return TIME_OPTS;
@@ -230,6 +239,8 @@ static unsigned opt_of(const nb_t *s, uint8_t row, uint8_t role,
                : v->i228 == RCNODE_I228_AUTO ? 0u
                : (unsigned)(v->i228 - RCNODE_I228_MIN + 1u);
     case NRF_ROW_RANGE:    return v->range;
+    case NRF_ROW_BOARD:    return nbv_board(v);
+    case NRF_ROW_DIR:      return v->reversed ? 1u : 0u;
     case NRF_ROW_LIGHT:    return v->light;
     case NRF_ROW_AXIS:     return a->axis;   /* UNREAD: no choice of the two */
     case NRF_ROW_ARC: {
@@ -268,6 +279,10 @@ const char *nb_opt_label(const nb_t *s, uint8_t lang, uint8_t row,
         }
         snprintf(buf, n, "0x%02X", (unsigned)(RCNODE_I228_MIN + i - 1u));
         return buf;
+    case NRF_ROW_BOARD:
+        return nbv_board_name(lang, i);
+    case NRF_ROW_DIR:
+        return nbv_dir_name(lang, i == 1u);
     case NRF_ROW_RANGE:
         return ns_text(lang, k_range[i < 3u ? i : 0u]);
     case NRF_ROW_LIGHT:
@@ -301,6 +316,12 @@ void nb_opt_take(nb_t *s, uint8_t row, unsigned i)
     case NRF_ROW_ADDR:
         s->edit.i228 = i == 0u ? RCNODE_I228_AUTO
                        : (uint8_t)(RCNODE_I228_MIN + i - 1u);
+        break;
+    case NRF_ROW_BOARD:
+        nbv_board_take(&s->edit, i);
+        break;
+    case NRF_ROW_DIR:
+        s->edit.reversed = i == 1u;
         break;
     case NRF_ROW_RANGE:
         s->edit.range = (uint8_t)i;
@@ -353,6 +374,9 @@ static void value_of(const nb_t *s, uint8_t lang, uint8_t row, uint8_t role,
         } else {
             snprintf(buf, n, "%uu\xCE\xA9", (unsigned)v->shunt);
         }
+        return;
+    case NRF_ROW_FACTOR:
+        nbv_factor(lang, v->factor, buf, n);
         return;
     case NRF_ROW_LEN:
         naf_value(lang, 'l', a->len_mm, buf, n);
@@ -408,6 +432,9 @@ void nb_pad_range(uint8_t lang, uint8_t row, char *buf, size_t n)
         snprintf(lo, sizeof lo, "%u", (unsigned)RCNODE_SHUNT_MIN_UOHM);
         snprintf(hi, sizeof hi, "%uu\xCE\xA9",
                  (unsigned)RCNODE_SHUNT_MAX_UOHM);
+    } else if (row == NRF_ROW_FACTOR) {
+        nbv_factor(lang, RCNODE_FACTOR_MIN, lo, sizeof lo);
+        nbv_factor(lang, RCNODE_FACTOR_MAX, hi, sizeof hi);
     } else {
         snprintf(lo, sizeof lo, "0, %u", (unsigned)NAF_LEN_MIN);
         snprintf(hi, sizeof hi, "%umm", (unsigned)NAF_LEN_MAX);
@@ -415,10 +442,31 @@ void nb_pad_range(uint8_t lang, uint8_t row, char *buf, size_t n)
     snprintf(buf, n, nb_tx(lang, DIAL_RANGE), lo, hi);
 }
 
-const char *nb_pad_unit(uint8_t row)
+void nb_pad_text(const nb_t *s, char *buf, size_t n)
 {
-    return row == NRF_ROW_SHUNT ? "u\xCE\xA9" : "mm";
+    if (s->row == NRF_ROW_FACTOR) {
+        nbv_typed(s->buf, buf, n);
+    } else {
+        snprintf(buf, n, "%s%s", s->buf,
+                 s->row == NRF_ROW_SHUNT ? "u\xCE\xA9" : "mm");
+    }
 }
+
+unsigned nb_pad_now(const nb_t *s)
+{
+    if (s->row == NRF_ROW_FACTOR) {
+        return s->edit.factor == NST_FACTOR_UNREAD ? RCNODE_FACTOR_ONE
+                                                   : s->edit.factor;
+    }
+    if (s->row == NRF_ROW_SHUNT) {
+        return s->edit.shunt == NST_SHUNT_UNREAD ? RCNODE_SHUNT_DEF_UOHM
+                                                 : s->edit.shunt;
+    }
+    return s->aedit.len_mm;
+}
+
+/** @brief VOLTAGE FACTOR's step, 0.001 steps: 0.010. */
+#define FACTOR_STEP 10u
 
 /** @brief SHUNT's step at a value.  @param v µΩ @return µΩ */
 static uint32_t shunt_step(uint32_t v)
@@ -439,6 +487,10 @@ void nb_pad_step(nb_t *s, int n)
         }
         v = v < RCNODE_SHUNT_MIN_UOHM ? RCNODE_SHUNT_MIN_UOHM
             : v > RCNODE_SHUNT_MAX_UOHM ? RCNODE_SHUNT_MAX_UOHM : v;
+    } else if (s->row == NRF_ROW_FACTOR) {
+        v = n > 0 ? v + FACTOR_STEP : v > FACTOR_STEP ? v - FACTOR_STEP : 0u;
+        v = v < RCNODE_FACTOR_MIN ? RCNODE_FACTOR_MIN
+            : v > RCNODE_FACTOR_MAX ? RCNODE_FACTOR_MAX : v;
     } else {
         v = naf_len_turn((uint16_t)(v > NAF_LEN_MAX ? NAF_LEN_MAX : v), n);
     }
@@ -480,6 +532,13 @@ bool nb_pad_take(nb_t *s)
             return false;
         }
         s->edit.shunt = (uint16_t)v;
+        return true;
+    }
+    if (s->row == NRF_ROW_FACTOR) {
+        if (v < RCNODE_FACTOR_MIN || v > RCNODE_FACTOR_MAX) {
+            return false;
+        }
+        s->edit.factor = (uint16_t)v;
         return true;
     }
     if (v != 0u && (v < NAF_LEN_MIN || v > NAF_LEN_MAX)) {

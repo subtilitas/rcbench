@@ -19,6 +19,9 @@
 # (protocols/i2c_txq), the IOmcu's and the host suite's; the panel does
 # not compile it.
 #
+# ina228_board.c names the INA228 boards and their values, for the panel's
+# rows and a node's screen; the IOmcu reads the values alone.
+#
 # tmp1075.c is the TMP1075 temperature sensor's codec, the display node's
 # (firmware/node/components/ina228) and the host suite's.
 #
@@ -31,7 +34,7 @@
 #
 # tca9554.c is the TCA9554 I/O expander's register codec, the 1.85 node's
 # (firmware/node/components/ina228 compiles it) and the host suite's.
-set(SRCS sense_bus.c ina228.c ina3221.c as5600.c sense_sched.c sense_sched_cap.c
+set(SRCS sense_bus.c ina228.c ina228_board.c ina3221.c as5600.c sense_sched.c sense_sched_cap.c
          sense_i3221_cfg.c sense_svc.c)
 
 if(ESP_PLATFORM)

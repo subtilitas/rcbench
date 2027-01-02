@@ -57,6 +57,7 @@ static size_t encode_any(const rcnode_pkt_t *p, uint8_t *out, size_t cap)
     case RCNODE_T_PWR_WIN:    return rcnode_enc_pwr_win(&p->u.win, out, cap);
     case RCNODE_T_PWR_ACC:    return rcnode_enc_pwr_acc(&p->u.acc, out, cap);
     case RCNODE_T_PWR_RUN:    return rcnode_enc_pwr_run(&p->u.run, out, cap);
+    case RCNODE_T_PWR_FRONT:  return rcnode_enc_pwr_front(&p->u.front, out, cap);
     case RCNODE_T_BAL_REPORT: return rcnode_enc_bal_report(&p->u.bal, out, cap);
     case RCNODE_T_STATUS:     return rcnode_enc_status(&p->u.status, out, cap);
     case RCNODE_T_INFO:       return rcnode_enc_info(&p->u.info, out, cap);
@@ -508,6 +509,26 @@ TEST_CASE(the_range_write_keeps_its_bytes)
     CHECK(ctl_golden(&v, want, sizeof want));
 }
 
+TEST_CASE(the_front_write_and_its_packet_keep_their_bytes)
+{
+    static const uint8_t want[4] = {
+        0x28, 0x01, 0xBE, 0x0F,
+    };
+    const rcnode_ctl_t v = {.op = RCNODE_OP_FRONT,
+                            .front_flags = RCNODE_FF_REVERSED,
+                            .factor = 4030u};
+    CHECK(ctl_golden(&v, want, sizeof want));
+    static const uint8_t pkt[RCNODE_PWR_FRONT_LEN] = {
+        0x04, 0x09, 0x44, 0x33, 0x22, 0x11, 0x01, 0x00, 0xBE, 0x0F,
+    };
+    const rcnode_pwr_front_t f = {
+        {RCNODE_T_PWR_FRONT, 9u, 0x11223344u}, RCNODE_FF_REVERSED, 4030u};
+    uint8_t got[RCNODE_PKT_MAX];
+    CHECK_EQ(rcnode_enc_pwr_front(&f, got, sizeof got), sizeof pkt);
+    CHECK(same_bytes(got, pkt, sizeof pkt));
+    CHECK(decodes_back(pkt, sizeof pkt));
+}
+
 TEST_CASE(the_role_write_keeps_its_bytes)
 {
     static const uint8_t want[2] = {
@@ -820,6 +841,7 @@ int main(void)
     RUN(the_name_write_keeps_its_bytes);
     RUN(the_ina228_write_keeps_its_bytes);
     RUN(the_range_write_keeps_its_bytes);
+    RUN(the_front_write_and_its_packet_keep_their_bytes);
     RUN(the_role_write_keeps_its_bytes);
     RUN(the_power_advertising_keeps_its_bytes);
     RUN(the_balance_advertising_keeps_its_bytes);

@@ -36,6 +36,7 @@ void pnode_meter_link(pnode_meter_t *m)
         m->cal_ok = false;
         m->no_shunt = false;
         m->no_addr = false;
+        m->no_front = false;
         m->r.unread = false;
         /* Within a run the node may have started again since the RUN
          * write: its next RUN packet says. */
@@ -107,7 +108,8 @@ static void take_win(pnode_meter_t *m, const rcnode_pwr_win_t *w,
     m->have_any = true;
     m->any_ms = now_ms;
     m->no_addr = (w->flags & RCNODE_WF_NO_ADDR) != 0u;
-    m->r.unread = m->no_shunt || m->no_addr;
+    m->no_front = (w->flags & RCNODE_WF_NO_FRONT) != 0u;
+    m->r.unread = m->no_shunt || m->no_addr || m->no_front;
     if ((w->flags & RCNODE_WF_ONLINE) == 0u || w->n == 0u) {
         return;
     }
@@ -231,7 +233,7 @@ void pnode_meter_config(pnode_meter_t *m, const rcnode_config_t *g)
 {
     if (m != NULL && g != NULL) {
         m->no_shunt = (g->flags & RCNODE_CF_SHUNT) != 0u && g->shunt_uohm == 0u;
-        m->r.unread = m->no_shunt || m->no_addr;
+        m->r.unread = m->no_shunt || m->no_addr || m->no_front;
     }
 }
 
@@ -405,7 +407,7 @@ bool pnode_reading_bench(const pnode_reading_t *was,
                             b->current, false);
     }
     const uint16_t ok = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
-                                   | LINK_BN_TOTALS_OK);
+                                   | LINK_BN_CURRENT_REV | LINK_BN_TOTALS_OK);
     b->flags = (uint16_t)((b->flags & (uint16_t)~ok) | LINK_BN_SENSED);
     b->from_node = true;
     b->voltage = 0.0f;

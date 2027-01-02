@@ -171,6 +171,7 @@ size_t rcnode_len(uint8_t type)
         { RCNODE_T_PWR_WIN,    RCNODE_PWR_WIN_LEN },
         { RCNODE_T_PWR_ACC,    RCNODE_PWR_ACC_LEN },
         { RCNODE_T_PWR_RUN,    RCNODE_PWR_RUN_LEN },
+        { RCNODE_T_PWR_FRONT,  RCNODE_PWR_FRONT_LEN },
         { RCNODE_T_BAL_REPORT, RCNODE_BAL_REPORT_LEN },
         { RCNODE_T_STATUS,     RCNODE_STATUS_LEN },
         { RCNODE_T_INFO,       RCNODE_INFO_LEN },
@@ -234,6 +235,20 @@ size_t rcnode_enc_pwr_run(const rcnode_pwr_run_t *p, uint8_t *out, size_t cap)
     put16(out + 12, p->v_min);
     put32(out + 14, p->windows);
     return RCNODE_PWR_RUN_LEN;
+}
+
+size_t rcnode_enc_pwr_front(const rcnode_pwr_front_t *p, uint8_t *out,
+                            size_t cap)
+{
+    if (p == NULL || out == NULL || cap < RCNODE_PWR_FRONT_LEN
+        || (p->factor != RCNODE_FACTOR_NONE && !rcnode_factor_ok(p->factor))) {
+        return 0u;
+    }
+    put_hdr(out, RCNODE_T_PWR_FRONT, &p->hdr);
+    out[6] = p->flags;
+    out[7] = 0u;
+    put16(out + 8, p->factor);
+    return RCNODE_PWR_FRONT_LEN;
 }
 
 size_t rcnode_enc_bal_report(const rcnode_bal_report_t *p, uint8_t *out,
@@ -398,6 +413,14 @@ static rcnode_err_t decode_body(const uint8_t *b, rcnode_pkt_t *p)
         r->windows = get32(b + 14);
         return RCNODE_OK;
     }
+    case RCNODE_T_PWR_FRONT: {
+        rcnode_pwr_front_t *f = &p->u.front;
+        get_hdr(b, &f->hdr);
+        f->flags  = b[6];
+        f->factor = get16(b + 8);
+        return (f->factor == RCNODE_FACTOR_NONE || rcnode_factor_ok(f->factor))
+               ? RCNODE_OK : RCNODE_ERR_RANGE;
+    }
     case RCNODE_T_BAL_REPORT: {
         rcnode_bal_report_t *r = &p->u.bal;
         get_hdr(b, &r->hdr);
@@ -542,6 +565,7 @@ static size_t ctl_len(uint8_t op)
     case RCNODE_OP_SHUNT:
     case RCNODE_OP_LENGTH:
     case RCNODE_OP_SRV_ARM: return 3u;
+    case RCNODE_OP_FRONT:
     case RCNODE_OP_SRV_POWER: return 4u;
     case RCNODE_OP_NAME:   return 1u + RCNODE_UNAME_MAX;
     default:               return rcnode_srv_ctl_len(op);
@@ -581,6 +605,12 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
     }
     if (c->op == RCNODE_OP_RANGE) {
         return rcnode_range_ok(c->range);
+    }
+    if (c->op == RCNODE_OP_FRONT) {
+        return c->factor == RCNODE_FACTOR_NONE
+               ? c->front_flags == 0u
+               : rcnode_factor_ok(c->factor)
+                     && (c->front_flags & (uint8_t)~RCNODE_FF_ALL) == 0u;
     }
     if (c->op == RCNODE_OP_ROLE) {
         return c->role == RCNODE_ROLE_POWER || c->role == RCNODE_ROLE_BALANCE
@@ -641,6 +671,9 @@ size_t rcnode_enc_ctl(const rcnode_ctl_t *c, uint8_t *out, size_t cap)
         out[1] = c->i228;
     } else if (c->op == RCNODE_OP_RANGE) {
         out[1] = c->range;
+    } else if (c->op == RCNODE_OP_FRONT) {
+        out[1] = c->front_flags;
+        put16(out + 2, c->factor);
     } else if (c->op == RCNODE_OP_ROLE) {
         out[1] = c->role;
     } else if (c->op == RCNODE_OP_LENGTH || c->op == RCNODE_OP_OWNLEN) {
@@ -699,6 +732,9 @@ rcnode_err_t rcnode_dec_ctl(const uint8_t *b, size_t n, rcnode_ctl_t *out)
         c.i228 = b[1];
     } else if (c.op == RCNODE_OP_RANGE) {
         c.range = b[1];
+    } else if (c.op == RCNODE_OP_FRONT) {
+        c.front_flags = b[1];
+        c.factor = get16(b + 2);
     } else if (c.op == RCNODE_OP_ROLE) {
         c.role = b[1];
     } else if (c.op == RCNODE_OP_LENGTH || c.op == RCNODE_OP_OWNLEN) {
@@ -767,6 +803,7 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
     case RCNODE_OP_SHUNT:
     case RCNODE_OP_I228:
     case RCNODE_OP_RANGE:
+    case RCNODE_OP_FRONT:
         return role == RCNODE_ROLE_POWER;
     default:
         return false;

@@ -22,6 +22,9 @@
 #define DC_PER_C    10.0f   /**< 0.1C steps */
 #define DWH_PER_WH  10.0f   /**< 0.1Wh steps */
 
+_Static_assert((float)LINK_BN_REV_CA / CA_PER_A == BENCH_CURRENT_REV_A,
+               "the page's and the state's limit of a current backwards");
+
 /**
  * @brief Decodes an unsigned register value into units.
  *
@@ -102,7 +105,7 @@ void bench_state_from_regs(bench_state_t *b, const uint16_t *regs,
         case LINK_BN_CURR_MAX_CA: b->current_max = from_u16(v, CA_PER_A);  break;
         case LINK_BN_POWER_MAX_W: b->power_max   = (float)v;               break;
         case LINK_BN_RPM_MAX:     b->rpm_max     = (float)v;               break;
-        case LINK_BN_FLAGS:       b->flags       = v;                      break;
+        case LINK_BN_FLAGS:       b->flags = bench_state_flags_in(v);      break;
         default:                                                           break;
         }
     }
@@ -140,6 +143,12 @@ void bench_state_to_regs(const bench_state_t *b, uint16_t *regs)
         regs[LINK_BN_FLAGS] |= (uint16_t)LINK_BN_RPM_MAX_OVER;
     } else {
         regs[LINK_BN_FLAGS] &= (uint16_t)~(uint16_t)LINK_BN_RPM_MAX_OVER;
+    }
+    /* A current backwards reads 0 in its register: the bit says that the 0 is
+     * no reading. */
+    regs[LINK_BN_FLAGS] &= (uint16_t)~(uint16_t)LINK_BN_CURRENT_REV;
+    if (bench_state_current_rev(b)) {
+        regs[LINK_BN_FLAGS] |= (uint16_t)LINK_BN_CURRENT_REV;
     }
 }
 

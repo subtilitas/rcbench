@@ -192,6 +192,16 @@ void sl_ask_save(void);
 int sl_pitch_sum(const ui_setlist_t *sl);
 
 /**
+ * @brief Whether row @p i's setting takes no keys: a string, a heading, a
+ *        custom row without step(), a setting derived from another, fixed by
+ *        the board or locked by the host.
+ * @param sl The list.
+ * @param i  The row.
+ * @return True when it has none.
+ */
+bool sl_keyless(const ui_setlist_t *sl, int i);
+
+/**
  * @brief A string's help line, "" for none.
  * @param id The string.
  * @return The line.

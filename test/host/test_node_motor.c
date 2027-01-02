@@ -1161,6 +1161,33 @@ TEST_CASE(every_limit_holds_its_figure_in_ms)
     CHECK_EQ(NMOT_BOOT_FRESH_MS, 1000u);
 }
 
+/* The node's page marked backwards: no current for the bench, and still an
+ * INA228 that answers, for ARM and the dropout rule. */
+TEST_CASE(a_node_s_current_backwards_is_no_reading_and_no_dropout)
+{
+    bench_state_t b;
+    uint16_t r[LINK_BN_COUNT];
+    node_page(r);
+    r[LINK_BN_CURRENT_CA] = 0u;
+    r[LINK_BN_POWER_W] = 0u;
+    r[LINK_BN_FLAGS] |= LINK_BN_CURRENT_REV;
+    CHECK(nmot_ina228(r[LINK_BN_FLAGS]));
+    bench_local(&b);
+    nmot_bench(&b, r, 0u, true);
+    CHECK((b.flags & LINK_BN_CURRENT_OK) == 0u);
+    CHECK((b.flags & LINK_BN_VOLTAGE_OK) != 0u);
+    CHECK(bench_state_current_rev(&b));
+    /* A page too old, and no clip bit, take it off again. */
+    nmot_clip(&b, true, false, false, 0u);
+    CHECK(!bench_state_current_rev(&b));
+    nmot_bench(&b, r, NMOT_PAGE_STALE_MS, true);
+    CHECK(!bench_state_current_rev(&b));
+    /* SOURCE WIRED: the bench's own word stands. */
+    bench_local(&b);
+    nmot_bench(&b, r, 0u, false);
+    CHECK(!bench_state_current_rev(&b));
+}
+
 int main(void)
 {
     RUN(every_limit_holds_its_figure_in_ms);
@@ -1190,5 +1217,6 @@ int main(void)
     RUN(an_off_there_that_cannot_be_placed_is_the_motors);
     RUN(an_off_there_keeps_the_throttle_at_0_until_the_next_arm);
     RUN(no_throttle_goes_before_the_first_page_and_a_0_after_it);
+    RUN(a_node_s_current_backwards_is_no_reading_and_no_dropout);
     return test_summary("node_motor");
 }

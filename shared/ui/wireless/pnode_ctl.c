@@ -474,6 +474,13 @@ ncl_req_t pnode_ctl_range(pnode_ctl_t *c, uint8_t choice, bool armed)
     return c != NULL ? ncl_set_range(&c->nc, choice, armed) : NCL_REQ_UNKNOWN;
 }
 
+ncl_req_t pnode_ctl_front(pnode_ctl_t *c, uint16_t factor, bool reversed,
+                          bool armed)
+{
+    return c != NULL ? ncl_set_front(&c->nc, factor, reversed, armed)
+                     : NCL_REQ_UNKNOWN;
+}
+
 pnode_link_t pnode_ctl_link(const pnode_ctl_t *c, uint32_t now_ms)
 {
     if (c == NULL) {
@@ -533,6 +540,12 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
         out->i228_set = c->nc.cfg.i228_set;
         out->range_known = (c->nc.cfg.flags & RCNODE_CF_RANGE) != 0u;
         out->range_set = rcnode_cfg_range(&c->nc.cfg);
+        out->front_known = ncl_front_state(&c->nc) == NCL_HAVE;
+        out->front_old = ncl_front_state(&c->nc) == NCL_NONE;
+        if (out->front_known) {
+            out->factor = c->nc.front.factor;
+            out->reversed = (c->nc.front.flags & RCNODE_FF_REVERSED) != 0u;
+        }
         out->addr_unread = c->m.no_addr;
         out->shunt_unread = c->m.no_shunt;
     }

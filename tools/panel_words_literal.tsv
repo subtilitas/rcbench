@@ -55,3 +55,5 @@ configurator	INA3221	-	a chip
 configurator	AS5600	-	a chip
 flasher	SERVO NODE	+SNODE_ENTRY	the entry of the next release's WIRELESS
 flasher	SERVO MODUL	+SNODE_ENTRY	the entry of the next release's WIRELESS
+configurator	MATEK	-	the maker of the INA228 board, a name
+configurator	XT90	-	the plug of the INA228 module, a name

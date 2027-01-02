@@ -469,6 +469,21 @@ The heading names `INA228` and adds `CLIPPED` if current reached the end of
 the part's range in the latest window or at any time since ARM. Current
 and power, or their peaks, then represent bounds rather than exact values.
 
+![TABLE while the current runs backwards](img/motor-table-rev.png)
+
+A current of -0.5A or less of the wired INA228 or of the servo node's shows as
+`<-0.5A` (BENCH flag bit 9, since link protocol 4.63). Power has no reading then, the
+`current` and `power` cells of the run's CSV file are empty, and neither counts
+into mAh and Wh the panel adds up itself. Peaks are those of a forward current: a run whose
+current only ran backwards has a peak of 0.00A. Between -0.5A and 0A the
+current shows 0.00A. When the motor is driven, the throttle does not fall and the
+current stays at -0.5A or less for 1s, the band says once per ARM: `The INA228
+current runs backwards. Check Current direction on SENSORS or WIRELESS.`. The
+motor keeps running. A motor driven by the servo node shows `<-0.5A` and gives no
+line in the band. With an IOmcu older than 4.63 such a current shows
+0.00A and the band stays silent. The cause is the side of the shunt the battery stands on; [Board and
+Current direction](Screens-setup.md#the-ina228s-board) set it right for the wired INA228.
+
 Below the channels, `ESC SAYS` shows the ESC's own telemetry voltage and
 current from the SENSE page. `diff` is the ESC value minus the INA228 value.
 An ESC reporting current that it does not measure can show a difference
@@ -3346,7 +3361,7 @@ hold: it switches no voltage and no supply (the servo supply box does), and an o
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.55 or later, an output mapped on MAPPING and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
-says why (`BENCH ARMED: SAFE FIRST`, `MAP AN OUTPUT ON MAPPING FIRST`, `OUTPUTS NOT READ: CHECK THE CAN`, `PINS DAMAGED: SEE OUTPUTS`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
+says why (`BENCH ARMED: SAFE FIRST`, `TAP MAPPING AT THE TOP`, `OUTPUTS NOT READ: CHECK THE CAN`, `PINS DAMAGED: SEE OUTPUTS`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through takes S.BUS, SUMD, CRSF or PPM: pick one.`,
 `This IOmcu cannot pass PPM on: update it (4.58).`,
 `This IOmcu cannot pass CRSF on: update it (4.60).` or

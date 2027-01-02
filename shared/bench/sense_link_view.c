@@ -433,6 +433,17 @@ uint16_t sense_link_unheld(const sense_link_t *s)
             rows |= k_rows[i].row;
         }
     }
+    const uint16_t front = (uint16_t)(s->want[LINK_SN_I228_FRONT]
+                                      ^ s->held[LINK_SN_I228_FRONT]);
+    if ((front & LINK_SN_FRONT_FACTOR) != 0u) {
+        rows |= SENSE_LINK_ROW_I228_FACTOR;
+    }
+    if ((front & LINK_SN_FRONT_REVERSED) != 0u) {
+        rows |= SENSE_LINK_ROW_I228_DIR;
+    }
+    if (front != 0u && !s->front_page) {
+        rows |= SENSE_LINK_ROW_FRONT_OLD;
+    }
     if (s->map) {
         /* The INA3221's rows are SENSORS', which SENSE_MAP marks. */
         rows &= (uint16_t)~(SENSE_LINK_ROW_I3221 | SENSE_LINK_ROW_I3221_ADDR

@@ -14,7 +14,9 @@
 #include <string.h>
 
 #include "ncore_role.h"
+#include "node_board_vals.h"
 #include "node_bui.h"
+#include "node_bui_int.h"
 #include "node_rface.h"
 #include "render_versions.h"
 
@@ -60,6 +62,7 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     memset(b, 0, sizeof *b);
     memset(&v, 0, sizeof v);
     v.shunt = 125u;
+    v.factor = RCNODE_FACTOR_ONE;
     nb_init(&b->s, &v, role,
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
@@ -161,19 +164,17 @@ static void bs_row(bs_t *b, uint8_t row)
         [NRF_ROW_AXIS] = NB_T_MOUNT, [NRF_ROW_LEN] = NB_T_MOUNT,
         [NRF_ROW_ARC] = NB_T_MOUNT, [NRF_ROW_DIM] = NB_T_SCREEN,
         [NRF_ROW_AUTO_OFF] = NB_T_SCREEN,
+        [NRF_ROW_BOARD] = NB_T_SENSOR, [NRF_ROW_FACTOR] = NB_T_SENSOR,
+        [NRF_ROW_DIR] = NB_T_SENSOR,
     };
     (void)bs_tap(b, (uint16_t)(NB_A_TILE + k_tile_of[row]));
-    switch (row) {
-    case NRF_ROW_NAME: case NRF_ROW_SHUNT: case NRF_ROW_LEN:
-    case NRF_ROW_AUTO_OFF:
-        (void)bs_tap(b, NB_A_ROW + 1u);
-        break;
-    case NRF_ROW_RANGE: case NRF_ROW_ARC:
-        (void)bs_tap(b, NB_A_ROW + 2u);
-        break;
-    default:
-        (void)bs_tap(b, NB_A_ROW + 0u);
-        break;
+    uint8_t rows[NB_ROWS];
+    const unsigned n = nb_tile_rows(k_tile_of[row], rows);
+    for (unsigned i = 0u; i < n; ++i) {
+        if (rows[i] == row) {
+            (void)bs_tap(b, (uint16_t)(NB_A_ROW + i));
+            return;
+        }
     }
 }
 
@@ -231,7 +232,7 @@ static const char *const k_bs_names[] = {
     "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
-    "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
+    "setup-dim", "setup-board", "setup-factor", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
     "setup-battery",
     "cal-step", "cal-moved", "cal-warming", "cal-taken",
@@ -481,7 +482,8 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         { "setup-role", NRF_ROW_ROLE }, { "setup-addr", NRF_ROW_ADDR },
         { "setup-range", NRF_ROW_RANGE }, { "setup-light-pick", NRF_ROW_LIGHT },
         { "setup-axis", NRF_ROW_AXIS }, { "setup-arc", NRF_ROW_ARC },
-        { "setup-dim", NRF_ROW_DIM },
+        { "setup-dim", NRF_ROW_DIM }, { "setup-board", NRF_ROW_BOARD },
+        { "setup-factor", NRF_ROW_FACTOR },
         { "setup-shunt", NRF_ROW_SHUNT },
         { "setup-shunt-refused", NRF_ROW_SHUNT },
         { "setup-length", NRF_ROW_LEN }, { "setup-name", NRF_ROW_NAME },
@@ -491,6 +493,9 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         if (strcmp(name, k_rows[i].n) != 0) {
             continue;
         }
+        if (k_rows[i].row == NRF_ROW_BOARD) {
+            nbv_board_take(&b->s.edit, INA228_BOARD_XT90);
+        }
         if (k_rows[i].row == NRF_ROW_ADDR) {
             b->s.vals.i228 = 0x45u;
             b->s.edit.i228 = 0x45u;
@@ -498,6 +503,8 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         bs_row(b, k_rows[i].row);
         if (strcmp(name, "setup-shunt") == 0) {
             bs_type(b, "125");
+        } else if (strcmp(name, "setup-factor") == 0) {
+            bs_type(b, "4030");
         } else if (strcmp(name, "setup-shunt-refused") == 0) {
             bs_type(b, "20");
             (void)bs_tap(b, NB_A_OK);

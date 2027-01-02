@@ -18,6 +18,7 @@
 
 #include "arming.h"
 #include "bench_loss.h"
+#include "bench_rev.h"
 #include "bench_state.h"
 #include "bind_link.h"
 #include "can_twai.h"
@@ -1125,6 +1126,10 @@ void advance_model_and_log(bool link_up, float emitted,
         dt_s = (float)(uint32_t)(t - s_totals_ms) / 1000.0f;
         bench_totals_count(&s_totals, bench, dt_s, driving);
         s_totals_ms = t;
+        static bench_rev_t rev;     /* the control task's alone */
+        if (bench_rev_step(&rev, bench, driving, t)) {
+            control_alert(TR(ALERT_CURRENT_REV));
+        }
     }
     /*
      * Written over the source's own charge and energy before the screen or

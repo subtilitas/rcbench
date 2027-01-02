@@ -17,8 +17,10 @@
  * connected, INA228 SOURCE NODE, a scan that found one node named
  * XT90 MAIN, bound, its cell at 3.92V, its INA228 found at 0x40 on NODE
  * SHUNT 500uΩ, its address setting AUTO.
- * setup-wireless-pnode-shunt: the same, the list dragged to its end,
- * NODE INA228, INA228 ADDRESS and NODE SHUNT in view.
+ * setup-wireless-pnode-shunt: the same, the list dragged up by a pane:
+ * BOARD on XT90 and NODE SHUNT in view.  setup-wireless-pnode-board: the
+ * same, BOARD tapped, its choices open.  setup-wireless-pnode-adv: the list
+ * at its end, VOLTAGE FACTOR, CURRENT DIRECTION and NODE RANGE.
  * setup-wireless-pnode-name: the same, NODE NAME tapped, the name keyboard
  * open on XT90 MAIN.
  * setup-wireless-bal: WIRELESS on the BALANCE NODE entry, the node on and
@@ -160,7 +162,7 @@ static void pose_dial(bool k518)
 
 /** @brief WIRELESS on the POWER NODE entry: on, connected, NODE chosen,
  *         one node found and bound, its cell at 3.92V, its INA228 at 0x40
- *         on 500uΩ at ADCRANGE 0, 327A full scale. */
+ *         on 500uΩ at ADCRANGE 0, 327A full scale, BOARD XT90. */
 static void pose_pnode(void)
 {
     pnode_view_t p;
@@ -189,6 +191,9 @@ static void pose_pnode(void)
     p.shunt_uohm = 500u;
     p.adcrange = rcnode_adcrange(500u);
     p.fs_ma = rcnode_fs_ma(p.adcrange, 500u);
+    p.front_known = true;
+    p.factor = 4030u;
+    p.reversed = true;
     settings_set(SET_PNODE_EN, 1.0f);
     settings_set(SET_I228_SRC, 1.0f);
     settings_set(SET_PNODE_UOHM, 500.0f);
@@ -442,6 +447,25 @@ void render_imu_pose(const char *view)
     if (strcmp(view, "setup-wireless-pnode-shunt") == 0) {
         pose_pnode();
         drag_list_up();
+        return;
+    }
+    if (strcmp(view, "setup-wireless-pnode-adv") == 0) {
+        pose_pnode();
+        drag_list_up();
+        drag_list_up();
+        return;
+    }
+    if (strcmp(view, "setup-wireless-pnode-board") == 0) {
+        pose_pnode();
+        drag_list_up();
+        wl_row_t rows[WL_ENTRY_ROWS_MAX];
+        const int n = wireless_pane_rows(WL_ENTRY_PNODE, rows,
+                                         WL_ENTRY_ROWS_MAX);
+        for (int i = 0; i < n; ++i) {
+            if (rows[i].custom == &wireless_pane_pnode_board_row) {
+                tap_rect(settings_screen_row_part(i, SETTINGS_ROW_VALUE));
+            }
+        }
         return;
     }
     if (strcmp(view, "setup-wireless-pnode-name") == 0) {

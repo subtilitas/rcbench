@@ -150,15 +150,19 @@ static void run_command(const pnode_cmd_t *cmd, uint32_t now)
         panel_rnode_log_bind(TAG, &s_ctl.core, cmd->arg, ok, s_ctl.cfg.addr,
                              s_ctl.cfg.name);
     } else if (cmd->kind == PNODE_CMD_NAME || cmd->kind == PNODE_CMD_I228
-               || cmd->kind == PNODE_CMD_RANGE) {
+               || cmd->kind == PNODE_CMD_RANGE
+               || cmd->kind == PNODE_CMD_FRONT) {
         const bool armed = atomic_load(&s_live);
         const char *what = cmd->kind == PNODE_CMD_NAME ? "NAME"
                            : cmd->kind == PNODE_CMD_I228 ? "INA228 ADDRESS"
-                           : "NODE RANGE";
+                           : cmd->kind == PNODE_CMD_RANGE ? "NODE RANGE"
+                           : "VOLTAGE FACTOR and CURRENT DIRECTION";
         const ncl_req_t r =
             cmd->kind == PNODE_CMD_NAME ? pnode_ctl_name(&s_ctl, cmd->text, armed)
             : cmd->kind == PNODE_CMD_I228 ? pnode_ctl_i228(&s_ctl, cmd->arg, armed)
-            : pnode_ctl_range(&s_ctl, cmd->arg, armed);
+            : cmd->kind == PNODE_CMD_RANGE
+            ? pnode_ctl_range(&s_ctl, cmd->arg, armed)
+            : pnode_ctl_front(&s_ctl, cmd->num, cmd->arg != 0u, armed);
         if (r != NCL_REQ_OK) {
             ESP_LOGW(TAG, "%s refused: %s", what,
                      r == NCL_REQ_ARMED ? "ARMED" : r == NCL_REQ_BAD

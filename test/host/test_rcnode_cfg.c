@@ -408,6 +408,74 @@ TEST_CASE(range_is_two_bytes_and_config_carries_the_choice_in_its_flags)
     CHECK_EQ(rcnode_cfg_range(NULL), RCNODE_RANGE_AUTO);
 }
 
+/* FRONT: 4 bytes, the factor 1.000 to 10.000 with a direction, or factor 0
+ * alone for a read; the power role's.  The packet answers it. */
+TEST_CASE(front_carries_the_factor_and_the_direction_both_ways)
+{
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof w);
+    w.op = RCNODE_OP_FRONT;
+    w.front_flags = RCNODE_FF_REVERSED;
+    w.factor = 4030u;
+    uint8_t b[RCNODE_CTL_MAX];
+    CHECK_EQ(rcnode_enc_ctl(&w, b, 3u), 0u);
+    CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), 4u);
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_dec_ctl(b, 4u, &d), RCNODE_OK);
+    CHECK_EQ(d.factor, 4030u);
+    CHECK_EQ(d.front_flags, RCNODE_FF_REVERSED);
+    CHECK_EQ(rcnode_dec_ctl(b, 3u, &d), RCNODE_ERR_LEN);
+    CHECK_EQ(rcnode_dec_ctl(b, 5u, &d), RCNODE_ERR_LEN);
+    /* Both ends of the range, one past each, and the read. */
+    static const struct { uint16_t f; uint8_t fl; bool ok; } k[] = {
+        { 999u, 0u, false }, { 1000u, 0u, true }, { 1000u, 1u, true },
+        { 10000u, 1u, true }, { 10001u, 0u, false }, { 65535u, 0u, false },
+        { 0u, 0u, true }, { 0u, 1u, false }, { 4030u, 2u, false },
+        { 4030u, 0x80u, false },
+    };
+    for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        w.factor = k[i].f;
+        w.front_flags = k[i].fl;
+        CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), k[i].ok ? 4u : 0u);
+        b[0] = RCNODE_OP_FRONT;
+        b[1] = k[i].fl;
+        b[2] = (uint8_t)(k[i].f & 0xFFu);
+        b[3] = (uint8_t)(k[i].f >> 8);
+        CHECK_EQ(rcnode_dec_ctl(b, 4u, &d), k[i].ok ? RCNODE_OK
+                                                    : RCNODE_ERR_RANGE);
+    }
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_FRONT));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_BALANCE, RCNODE_OP_FRONT));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_FRONT));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_FRONT));
+
+    rcnode_pwr_front_t p;
+    memset(&p, 0, sizeof p);
+    p.hdr.seq = 7u;
+    p.flags = RCNODE_FF_REVERSED;
+    p.factor = 4030u;
+    uint8_t o[RCNODE_PKT_MAX];
+    CHECK_EQ(rcnode_enc_pwr_front(NULL, o, sizeof o), 0u);
+    CHECK_EQ(rcnode_enc_pwr_front(&p, NULL, sizeof o), 0u);
+    CHECK_EQ(rcnode_enc_pwr_front(&p, o, RCNODE_PWR_FRONT_LEN - 1u), 0u);
+    CHECK_EQ(rcnode_enc_pwr_front(&p, o, sizeof o), RCNODE_PWR_FRONT_LEN);
+    rcnode_pkt_t q;
+    CHECK_EQ(rcnode_decode(o, RCNODE_PWR_FRONT_LEN, &q), RCNODE_OK);
+    CHECK_EQ(q.hdr.type, RCNODE_T_PWR_FRONT);
+    CHECK_EQ(q.u.front.hdr.seq, 7u);
+    CHECK_EQ(q.u.front.factor, 4030u);
+    CHECK_EQ(q.u.front.flags, RCNODE_FF_REVERSED);
+    CHECK_EQ(rcnode_decode(o, RCNODE_PWR_FRONT_LEN + 1u, &q), RCNODE_ERR_LEN);
+    p.factor = RCNODE_FACTOR_NONE;           /* not readable on the node */
+    CHECK_EQ(rcnode_enc_pwr_front(&p, o, sizeof o), RCNODE_PWR_FRONT_LEN);
+    CHECK_EQ(rcnode_decode(o, RCNODE_PWR_FRONT_LEN, &q), RCNODE_OK);
+    p.factor = 999u;
+    CHECK_EQ(rcnode_enc_pwr_front(&p, o, sizeof o), 0u);
+    o[8] = 0x11u;
+    o[9] = 0x27u;                            /* 10,001 */
+    CHECK_EQ(rcnode_decode(o, RCNODE_PWR_FRONT_LEN, &q), RCNODE_ERR_RANGE);
+}
+
 int main(void)
 {
     RUN(a_name_is_16_characters_of_the_name_keyboard_trimmed);
@@ -426,5 +494,6 @@ int main(void)
     RUN(the_full_scale_is_the_range_over_the_shunt_in_ma);
     RUN(each_range_choice_at_125_and_200_uohm_and_coarse_below_82_uohm);
     RUN(range_is_two_bytes_and_config_carries_the_choice_in_its_flags);
+    RUN(front_carries_the_factor_and_the_direction_both_ways);
     return test_summary("rcnode_cfg");
 }

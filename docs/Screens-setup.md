@@ -149,6 +149,7 @@ under a heading 34px tall:
 | --- | --- | --- | --- |
 | PANEL | 11 | ADVANCED | Contrast, One finger pans, Keyboard transparency, Demo mode |
 | WIRELESS, IMU | 13, and Last error while there is one | ADVANCED | Frames, C6 version, IMU rate, IMU algorithm, IMU filter, IMU settling time, IMU precision |
+| WIRELESS, POWER NODE | 11 | ADVANCED | Voltage factor, Current direction, Node range |
 | WIRELESS, ANGLE NODE | 14 | ADVANCED | Node filter, Node settling time, Node precision |
 
 WIRELESS' SERVO NODE has 15 rows and no heading: Safe node acts on the press
@@ -585,7 +586,7 @@ of the 10 x 20px face.
 | Entry | State while on | Rows |
 | --- | --- | --- |
 | SENSOR BUS | `GPIO 16 / 17`, `NO PINS SET`, `NOT ACCEPTED BY THE IOMCU`, on the carrier `GPIO 16 / 17 SOLDERED` | 3, always |
-| INA228 | a state of the table below, or `SAME ADDRESS AS INA3221` | 4 |
+| INA228 | a state of the table below, or `SAME ADDRESS AS INA3221` | 7 |
 | INA3221 0x40 to 0x43 | a state of the table in [SENSORS: the INA3221 parts](#sensors-the-ina3221-parts) | 10 |
 | AS5600 | `ON`, `NOT ACCEPTED BY THE IOMCU` | 2 |
 | PHASE TAP | `ON`, `NOT ACCEPTED BY THE IOMCU` | 7 |
@@ -633,8 +634,11 @@ frame, refused pins or an IOmcu without the SENSE page, and `NO BUS PINS`.
 | Setting | Range | Default | |
 | --- | --- | --- | --- |
 | INA228 | ON, OFF | OFF | the monitor in the ESC's power path |
+| Board | MATEK, XT90, OWN VALUES | MATEK | the board the INA228 sits on ([the board](#the-ina228s-board)) |
 | INA228 address | 0x40 to 0x4F | 0x45 | the MATEK I2C-INA-BM as shipped; its solder bridges give 0x44 or 0x41 |
 | INA228 shunt | 50 to 20000µΩ, 1µΩ steps | 200 | the MATEK's |
+| Voltage factor | 1.000 to 10.000, 0.001 steps | 1.000 | what the INA228's voltage is multiplied by; 4.030 for the XT90 board |
+| Current direction | NORMAL, REVERSED | NORMAL | REVERSED turns the sign of current, charge and energy |
 | INA228 max current | 1.0 to 300.0A, 0.1A steps | 204.8 | the current the range is set for: it chooses the ADC (analog-to-digital converter) range and nothing else. Up to 40.96mV across the shunt it takes ±40.96mV, 78.125nV a step; up to 163.84mV ±163.84mV, 312.5nV a step; past that the IOmcu refuses the pair. 300A is the bench's design maximum; the IOmcu refuses more. Its refusal of a range past 2000A full scale stays, and 300A on the smallest shunt, 50µΩ, does not reach it |
 | Sensor SDA | −1, 0, 4, 6, 14, 16, 18, 20, 26 | 16 | IOmcu GPIO (general-purpose input/output). `-` and `+` step from one of these values to the next and stop at −1 and at 26. −1: the pins are not set, and no part is enabled on the page |
 | Sensor SCL | SDA + 1, or −1 | 17 | the GPIO after Sensor SDA, and −1 with it. The row shows the value and has no keys |
@@ -648,6 +652,41 @@ whole 300.0A. 201µΩ at 204.8A is 41.16mV and takes the wider range; lowering
 the maximum to 203.7A brings it back to the narrower one. A pair past 163.84mV
 is marked on both rows and said on the band: `INA228 shunt x maximum is over
 163.84mV: on 1000uΩ up to 163.8A. Check SENSORS.`.
+
+#### The INA228's board
+
+![The list of boards, XT90 chosen](img/setup-sensors-ina228-board.png)
+
+Board writes three values at once. It is no setting of its own: the row names
+the board whose three values stand, and OWN VALUES for any other three. To
+set values of your own, change the three rows; a tap on OWN VALUES changes
+nothing and says so.
+
+| Board | INA228 shunt | Voltage factor | Current direction |
+| --- | --- | --- | --- |
+| MATEK, the I2C-INA-BM | 200µΩ | 1.000 | NORMAL |
+| XT90, the board BIFRC V1.1 | 500µΩ | 4.030 | REVERSED |
+
+Board leaves INA228 address and INA228 max current as they are. 500µΩ takes
+up to 300.0A (150mV).
+
+- Voltage factor: a board can divide the pack's voltage before the INA228
+  reads it. The IOmcu multiplies voltage, power and energy by the factor.
+  The factor of your board is the pack's voltage on a multimeter divided by
+  the voltage the panel shows at 1.000. The XT90 board gave 4.027 with a 2S
+  pack and 4.026 with a 3S pack. Two resistors of 1% give up to about 1.5%
+  from one board to the next (calculated).
+- The highest pack voltage of the XT90 board is not known. The factor is
+  arithmetic and permits no voltage.
+- Current direction: the INA228 reads a load current as positive when it
+  flows from IN+ to IN-. On the XT90 board it flows the other way round,
+  measured on one board. REVERSED makes it positive.
+- The factor and the direction work with an IOmcu of link protocol 4.63 or
+  newer. With an older one both rows are marked while they are not 1.000
+  and NORMAL, and say `Not in use: update the IOmcu.`. The shunt works
+  with every IOmcu.
+
+![XT90 on an IOmcu older than 4.63](img/setup-sensors-ina228-old.png)
 
 SDA and SCL are one I2C block's pair: SDA's GPIO number mod 4 is 0 or 2, and
 SCL's is 1 or 3 on the same block ((GPIO / 2) mod 2). On the RP2350-CAN, whose
@@ -736,6 +775,7 @@ conditions are both reported. In order:
 | `INA228 does not answer at 0x45. Check its wires and SENSORS.` | enabled, and not answering 2.5s after its set-up was taken, or having stopped answering after it did. `but one does at 0x44. Set that address on SENSORS.` is added when the IOmcu's address scan found something where the part could be |
 | `The device at 0x40 (1408h) is no INA3221 and is not used. Check the address on SENSORS.` | something answers at the part's address with another identity |
 | `More current than the INA228 can show. Raise INA228 max current on SENSORS.` | the INA228 read the end of its range in the last 50ms window or since the switch to ARMED; not said with Range warnings OFF |
+| `The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.` | the INA228 read -0.5A or less for 1s while the motor was driven and the throttle did not fall; said once per ARM ([TABLE](Screens-bench.md#table-and-what-the-esc-says)) |
 | `INA3221 0x40 CH1 shows 1.64A at most, the current is higher. Fit a smaller shunt.` | a channel of the part SERVO_SENSE reads hit the top of its range; the current is its full scale; not said with Range warnings OFF |
 | `The IOmcu cannot save its settings, a restart loses them. Restart it, then tap SAVE.` | STATUS fault bit 6: the IOmcu saves nothing this boot, so the set-up, the bindings and the supply's wiring are lost at its restart; said once per link-up |
 | `The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.` | the INA3221 is on with CH1 and the IOmcu speaks protocol 4.7 to 4.10: it has no window ring, and the PD mini is the servo rail's meter. Said at the link-up, and when the INA3221 is switched on while it answers |
@@ -782,6 +822,7 @@ pitch split, Tap gap and Tap min periods. SENSORS marks its rows by part
 | from an edit | the write is acknowledged: 500ms after the last edit, and for the current monitors only once the bench is SAFE |
 | on a value the IOmcu refused | the value is changed to one it takes; for pins held elsewhere, until the 5s retry is taken |
 | on INA228 or AS5600 at ON while the page has the part off | the cause is gone: a refused frame, Sensor SDA at −1, the INA228 on a fitted INA3221's address, an IOmcu older than the part |
+| on Voltage factor and Current direction with an IOmcu older than 4.63 | the IOmcu is updated, or the rows are at 1.000 and NORMAL |
 | after an IOmcu restart or a link-up, on what its page reads differently | the panel has written it |
 
 Rows are not marked while no IOmcu answers or before the first page read
@@ -1231,7 +1272,7 @@ until the panel restarts.
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
 | SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 15 while on, 16 while a pairing shows its number |
-| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `NODE SETTING UNREADABLE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 11 while on |
+| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `NODE SETTING UNREADABLE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 14 while on, the last 3 under ADVANCED |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
 
@@ -1272,13 +1313,20 @@ ESC's voltage, current, power and totals.
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | a tap opens the name keyboard; OK writes NAME to the node while SAFE ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
 | Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs; a tap lists the roles its image runs while SAFE, a pick writes ROLE and the node restarts in it and moves to that role's entry ([The role](Nodes-setup.md#the-role)) |
 | Node battery | `3.92V`, `LOW 3.41V`, `NO CELL`, `READ FAILED`, `NOT LINKED` | | the cell voltage of the node's last STATUS, sent every 1000ms; `LOW` under 3.5V, `NO CELL` on USB alone |
-| Node INA228 | `0x45, 200uΩ 204A`, `NOT FOUND`, `SHUNT NOT READABLE`, `ADDRESS UNREADABLE`, `NOT READABLE` | | the address, the shunt and the full scale of the part the node reads |
+| Node INA228 | `0x45, 200uΩ 204A`, `NOT FOUND`, `SHUNT NOT READABLE`, `ADDRESS UNREADABLE`, `FACTOR UNREADABLE`, `NOT READABLE` | | the address, the shunt and the full scale of the part the node reads |
 | INA228 address | `AUTO`, `0x40` to `0x4F`, `NOT READABLE`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | `<` and `>` step it; each step writes I228 to the node while SAFE |
+| Board | `MATEK`, `XT90`, `OWN VALUES`, `NOT READABLE`, `ASKING NODE`, `NODE NEEDS UPDATE`, `NOT LINKED` | `MATEK` | the measuring board in the node. A tap opens the list while SAFE; MATEK or XT90 sets Node shunt, Voltage factor and Current direction at once and saves, OWN VALUES changes nothing ([The board](Nodes.md#the-ina228)) |
 | Node shunt | 50 to 10000uΩ | 200uΩ | the shunt of the node's INA228, kept in step with the node's own value ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
+| Voltage factor | 1.000 to 10.000 | 1.000 | the pack's voltage over the INA228's, kept on the node. A tap opens the keypad, OK writes it to the node while SAFE |
+| Current direction | `NORMAL`, `REVERSED` | `NORMAL` | the sign of the current, kept on the node. A tap opens the list while SAFE; choose the other value where a load shows a minus sign |
 | Node range | `AUTO`, `FINE`, `COARSE`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | the INA228's range, FINE 40.96mV or COARSE 163.84mV; `<` and `>` step it while SAFE ([The INA228 range](Nodes-setup.md#the-ina228-range)) |
 
+![Board's choices](img/setup-wireless-pnode-board.png)
+
+![The list at its end: Voltage factor, Current direction and Node range under ADVANCED](img/setup-wireless-pnode-adv.png)
+
 RESET POWER NODE sets Power node back to OFF, INA228 source to WIRED and
-Node shunt to 200uΩ; the bound node stays. The signal strength of a linked node is not shown:
+Node shunt to 200uΩ; the bound node stays, and so do the voltage factor and the current direction on the node. The signal strength of a linked node is not shown:
 its STATUS carries none, and the found list's dBm are the scan's.
 
 With INA228 source on NODE:
@@ -1290,7 +1338,7 @@ With INA228 source on NODE:
   not measured.
 - An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF
   or no reading came in the last 100ms; the band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`
-  When the node cannot read its shunt or its INA228's address, it reads `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
+  When the node cannot read its shunt, its voltage factor or its INA228's address, it reads `No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.`
   and the entry `NODE SETTING UNREADABLE` ([A shunt or address that cannot be
   read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)). SERVO's and OUTPUTS' arms read no INA228 and are not refused.
 - A MOTOR & ESC or ESC STICK run counts on the node. A gap without a

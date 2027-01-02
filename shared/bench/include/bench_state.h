@@ -202,6 +202,49 @@ static inline bool bench_state_rpm_max_over(const bench_state_t *b)
                || b->rpm_max > BENCH_RPM_REG_MAX);
 }
 
+/** @brief The current at and under which it reads backwards, A
+ *         (LINK_BN_REV_CA). */
+#define BENCH_CURRENT_REV_A (-0.5f)
+
+/** @brief What a screen shows for a current BENCH reports as backwards: a
+ *         bound, since the register carries no sign. */
+#define BENCH_CURRENT_REV_TEXT "<-0.5"
+
+/**
+ * @brief Whether the INA228's current flows backwards, -0.5A or less.
+ *
+ * From the IOmcu's BENCH page it is LINK_BN_CURRENT_REV (protocol 4.63), and
+ * then the state holds no current: bench_state_flags_in() takes its valid bit
+ * away.  A power node's reading carries its sign and says it itself.
+ *
+ * @param b The state to test.
+ * @return true when the current is -0.5A or less.
+ */
+static inline bool bench_state_current_rev(const bench_state_t *b)
+{
+    return b != NULL
+           && ((b->flags & (uint16_t)LINK_BN_CURRENT_REV) != 0u
+               || ((b->flags & (uint16_t)LINK_BN_CURRENT_OK) != 0u
+                   && b->current <= BENCH_CURRENT_REV_A));
+}
+
+/**
+ * @brief The flags of a BENCH page as a state holds them.
+ *
+ * LINK_BN_CURRENT_OK is clear while LINK_BN_CURRENT_REV is set, since the 0
+ * in CURRENT_CA is no reading then.  Every reader of the valid bit (a screen,
+ * the log, the totals, the Dial) then has no current.
+ *
+ * @param wire LINK_BN_FLAGS as read.
+ * @return The flags for bench_state_t.
+ */
+static inline uint16_t bench_state_flags_in(uint16_t wire)
+{
+    return ((wire & (uint16_t)LINK_BN_CURRENT_REV) != 0u)
+               ? (uint16_t)(wire & (uint16_t)~(uint16_t)LINK_BN_CURRENT_OK)
+               : wire;
+}
+
 /**
  * @brief Decode a BENCH page into @p b.
  *
@@ -223,7 +266,9 @@ void bench_state_from_regs(bench_state_t *b, const uint16_t *regs,
  * A speed above 65,535rpm goes as LINK_BN_RPM 65535 with LINK_BN_RPM_OK
  * clear (bench_state_rpm_over()); a peak above it as LINK_BN_RPM_MAX 65535
  * with LINK_BN_RPM_MAX_OVER set, and any other peak with the bit clear
- * (bench_state_rpm_max_over()).
+ * (bench_state_rpm_max_over()).  A current of -0.5A or less with its valid bit
+ * goes as CURRENT_CA 0 with LINK_BN_CURRENT_REV set, the valid bit standing;
+ * any other with the bit clear.
  *
  * @param b    The state to encode.
  * @param regs The page to fill, LINK_BN_COUNT registers.

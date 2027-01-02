@@ -160,6 +160,21 @@ void settings_screen_type_name(const char *title, const char *text,
                                void (*done)(const char *name));
 
 /**
+ * @brief A number that is no setting typed over the list
+ *        (ui_setlist_type_number()): a row of WIRELESS' node entries opens
+ *        it; OK hands the value to @p done.
+ * @param title    The keypad's title.
+ * @param value    The value as it is, shown faint.
+ * @param min      The range's lower end.
+ * @param max      Its upper end.
+ * @param decimals The digits it takes after the point, 0 to 3.
+ * @param done     Takes the value typed.
+ */
+void settings_screen_type_number(const char *title, float value, float min,
+                                 float max, int decimals,
+                                 void (*done)(float v));
+
+/**
  * @brief The category whose list is open, or -1 while the hub's tiles show.
  *
  * @return the category

@@ -102,6 +102,13 @@ typedef struct {
     bool        range_known; /**< its CONFIG names a range choice: a node
                                   built before NODE RANGE names none */
     uint8_t     range_set;  /**< its NODE RANGE, RCNODE_RANGE_* */
+    bool        front_known; /**< the node named its voltage factor and
+                                  direction on this link */
+    bool        front_old;  /**< a node built before them: its values are
+                                 uncorrected and it needs the update */
+    uint16_t    factor;     /**< its voltage factor, 0.001 steps;
+                                 RCNODE_FACTOR_NONE when it cannot read it */
+    bool        reversed;   /**< its current direction is reversed */
     uint16_t    adopt_uohm; /**< the node's shunt the panel is to take into
                                  NODE SHUNT, 0 none */
     uint32_t    adopt_seq;  /**< counts the values to take: a change is one
@@ -124,11 +131,16 @@ typedef enum {
     PNODE_CMD_I228 = RNODE_CMD_ROLE,     /**< INA228 ADDRESS: arg to the
                                               linked node */
     PNODE_CMD_RANGE,    /**< NODE RANGE: arg to the linked node */
+    PNODE_CMD_FRONT,    /**< VOLTAGE FACTOR and CURRENT DIRECTION: num and
+                             arg to the linked node */
 } pnode_cmd_kind_t;
 
-/** @brief One command (rnode_view.h): kind a pnode_cmd_kind_t; arg for
+/** @brief One command (rnode_view.h).
+ *
+ *  kind is a pnode_cmd_kind_t; arg for
  *         PNODE_CMD_BIND the index in the found list, for PNODE_CMD_I228
- *         0 AUTO or 0x40 to 0x4F, for PNODE_CMD_RANGE RCNODE_RANGE_*; text
+ *         0 AUTO or 0x40 to 0x4F, for PNODE_CMD_RANGE RCNODE_RANGE_*, for
+ *         PNODE_CMD_FRONT 1 reversed and num the factor, 0.001 steps; text
  *         for PNODE_CMD_NAME the name. */
 typedef rnode_cmd_t pnode_cmd_t;
 

@@ -65,8 +65,9 @@ demselben Akku.
 3. Verbinde das Modul: SETUP > WIRELESS > LEISTUNGSMODUL, die Schritte
    [oben](#ein-modul-mit-dem-panel-verbinden).
 4. Stelle in derselben Liste INA228-Quelle mit `>` auf NODE. Damit nimmt das
-   Panel die Messwerte des Moduls. Hat deine Messplatine XT90-Stecker, stelle
-   Modul-Shunt auf 500. Tippe auf SPEICHERN.
+   Panel die Messwerte des Moduls. Tippe auf SPEICHERN. Hat deine Messplatine
+   XT90-Stecker, tippe weiter unten in der Liste auf Platine und wähle XT90. Das
+   Modul merkt sich die Wahl.
 5. Öffne im Menü MOTOR & ESC. Rechts stehen SPANN., STROM und LEIST.
 6. Halte MOTOR EIN 2s und gib langsam Gas. Strom und Leistung steigen.
 7. Tippe auf MOTOR AUS.
@@ -80,10 +81,11 @@ Messwerte wartet.
 
 ### Extras
 
-- **Andere Messplatine:** Im Modul sitzt eine Messplatine. Stelle Modul-Shunt
-  auf die Zahl, die zu ihr gehört, sonst stimmt der Strom nicht. Ab Werk passt
-  die Einstellung zur Platine von MATEK (200). Die Platine mit XT90-Steckern
-  braucht 500; sie zeigt nur etwa ein Drittel der echten Spannung. Alle Werte:
+- **Andere Messplatine:** Im Modul sitzt eine Messplatine, und Platine sagt, welche.
+  Ab Werk passt die Einstellung zur Platine von MATEK. Mit XT90-Steckern wähle XT90.
+  Zeigt die Spannung nur ein Viertel der echten und der Strom ein Minus, ist die
+  falsche Platine gewählt, oder die Software des Moduls ist älter als diese Wahl.
+  Bei jeder anderen Platine stelle ihren Messwiderstand bei Modul-Shunt ein:
   [Die Teile des Leistungsmoduls](#die-teile-des-leistungsmoduls).
 - **Andere Bauform:** Es gibt das Leistungsmodul auch klein und ohne Bildschirm
   und als [rundes Modul](Nodes-round-de.md). Beide haben einen eigenen kleinen
@@ -164,7 +166,7 @@ enthält den Hinweis des Projekts.
 | Waveshare ESP32-C6-Zero | ESP32-C6FH4 mit 4MB Flash im Gehäuse, USB-C (USB Serial/JTAG), LDO (Low-Dropout-Regler) vom 5V-Pin auf 3,3V: ME6217C33M5G laut Schaltplan von Waveshare, ME6217C33M6G laut Angebot des Händlers; welches Teil auf den gelieferten Boards sitzt, ist nicht bestätigt, RGB-LED WS2812 an GPIO8, Taste BOOT an GPIO9, Taste RESET |
 | Lade- und Boost-Modul GERUI CD42 | lädt die Zelle über VIN (4,5V bis 5V) und erzeugt aus ihr 5V an OUT |
 | eine 1S-LiPo-Zelle | an BAT des CD42 |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1: Aufdruck des Shunts 0m50, MODUL-SHUNT auf 500µΩ stellen, dann stimmt der Strom; am Prüfstand gemessen zeigt dieses Board etwa ein Drittel der echten Spannung; Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, Shunt 200µΩ, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1, Aufdruck des Shunts 0m50: wähle [PLATINE XT90](#der-ina228); die höchste Akkuspannung, die es verträgt, ist nicht bekannt; Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | 2 × 200kΩ, 1 × 100nF | der Akku-Spannungsteiler |
 | 2 × 2,2kΩ | I2C-Pull-ups (Inter-Integrated Circuit) auf 3,3V |
 
@@ -327,6 +329,41 @@ als SHUNT zum Modul. Es hält ihn im NVS (Namespace `pwr`, Schlüssel
 Takt damit ein. Das SETUP des Anzeigemoduls setzt ihn auch; die letzte
 Änderung gewinnt ([Der Shunt im Gleichschritt](Nodes-setup-de.md#der-shunt-im-gleichschritt)). SHUNT_CAL ist 4096 für jeden Shunt. Eine Änderung
 löscht CHARGE und ENERGY und zählt in `epoch`.
+
+**Die Platine.** Eine Platine kann einen Spannungsteiler vor dem INA228 haben
+und ihren Shunt in der anderen Richtung tragen. Das Modul korrigiert beides.
+SPANNUNGSFAKTOR ist die Akkuspannung geteilt durch die am INA228, 1.000 bis
+10.000 in Schritten von 0.001; er multipliziert Spannung, Leistung und Energie.
+STROMRICHTUNG dreht das Vorzeichen von Strom und Ladung. PLATINE schreibt drei
+Werte mit einer Wahl und zeigt die Platine, deren drei Werte gelten; sie wird
+nicht gespeichert:
+
+| PLATINE | Shunt | SPANNUNGSFAKTOR | STROMRICHTUNG |
+| --- | --- | --- | --- |
+| MATEK | 200µΩ | 1.000 | NORMAL |
+| XT90 (Aufdruck BIFRC V1.1) | 500µΩ | 4.030 | UMGEKEHRT |
+| EIGENE WERTE | wie eingestellt | wie eingestellt | wie eingestellt |
+
+Die Werte für XT90 sind an einer Platine gemessen: 7,41V gegen 1,84V am INA228
+sind 4,027, 10,91V gegen 2,71V sind 4,026, ohne festen Versatz, und eine Last
+liest sich vor der Korrektur negativ. Zeigt eine Last an einer anderen Platine
+ein Minus, ändere STROMRICHTUNG. Die höchste Akkuspannung, die die XT90-Platine
+verträgt, ist nicht bekannt.
+
+Mit den Werten von MATEK an einer XT90-Platine zeigt die Spannung ein Viertel
+der echten, und der Strom ist 2,5-mal zu groß und trägt ein Minus. Das Modul hält
+dann einen Akku unter 20,15V für keinen, und ein Modul mit eigener Zelle
+schläft mit dem Akku ein.
+
+Die Fensterpakete, die Extremwerte des Laufs, die Akkumulatoren, der Bildschirm
+des Moduls, seine Zellenzahl, seine Akkuprüfung (5,0V) und die Prüfung beim
+Timer-Wecken nehmen die korrigierten Werte, damit auch das Panel, sein Log und
+der Dial. Das Modul hält Faktor und Richtung im NVS (Namespace `node`, Schlüssel
+`front`), 1.000 und NORMAL, wo nichts gespeichert ist. Der Eintrag
+LEISTUNGSMODUL des Panels und das SETUP des Moduls setzen sie
+([Nodes-setup](Nodes-setup-de.md#die-werte-der-platine-über-die-verbindung)).
+Eine Änderung stellt das Bauteil neu ein, löscht CHARGE und ENERGY und zählt in
+`epoch`.
 
 **Der Bereich.** MESSBEREICH AM MODUL, ab Werk AUTO, wählt ADCRANGE 1
 (±40,96mV) oder 0 (±163,84mV): AUTO nimmt 0, wo 1 keine 500A erreicht, ab
@@ -570,7 +607,7 @@ darauf nicht.
 | Teil | Zweck |
 | --- | --- |
 | LCDWIKI ES3C28P | ESP32-S3R8: 8MB Octal-PSRAM im Gehäuse, 16MB QSPI-Flash; 2,8" IPS 240 × 320, ILI9341V über 4-Draht-SPI; kapazitiver Touch FT6336G an I2C-Adresse 0x38; Audio-Codec ES8311 an 0x18, nicht benutzt; USB-C (USB Serial/JTAG des Chips); 1,25mm-Buchsen für I2C, UART, 4 GPIO, eine 3,7V-Zelle und einen Lautsprecher; BOOT-Taste an IO0; RESET-Taste |
-| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1: Aufdruck des Shunts 0m50, MODUL-SHUNT auf 500µΩ stellen, dann stimmt der Strom; am Prüfstand gemessen zeigt dieses Board etwa ein Drittel der echten Spannung; Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
+| ein INA228-Board | das MATEK I2C-INA-BM: INA228, 200µΩ-Shunt, Adresse 0x45, XT60 ein und aus; das Board mit XT90-Steckern, Aufdruck BIFRC V1.1, Aufdruck des Shunts 0m50: wähle [PLATINE XT90](#der-ina228); die höchste Akkuspannung, die es verträgt, ist nicht bekannt; Versorgung 3,3V an V, nicht 5V; oder ein anderes INA228-Board: Adresse 0x40 bis 0x4F, sein Shunt als MODUL-SHUNT eingestellt, 50 bis 10.000µΩ |
 | ein 5V-Abwärtswandler | aus dem Pack an seinem Stecker gespeist, vor dem Shunt; sein Strom wird nicht gemessen |
 
 ### Pins
@@ -1014,7 +1051,7 @@ oder in den letzten 100ms kein Messwert kam. Das Band zeigt `Geht nicht an: Leis
 Modul seinen Shunt oder die Adresse seines INA228 nicht lesen ([Ein Shunt oder
 eine Adresse, die nicht lesbar
 sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)),
-zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Ablehnungen, mit denen das Panel nicht einschaltet
+zeigt es `Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.` Die Ablehnung steht bei den anderen Ablehnungen, mit denen das Panel nicht einschaltet
 (`cmd_judge()`), jeder Weg, der das Gas einschaltet, trifft auf
 sie. Das Einschalten von SERVO und OUTPUTS liest keinen INA228 und wird für das
 Modul nicht abgelehnt.
@@ -1271,7 +1308,7 @@ starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.
 USB Serial/JTAG an USB-C des Boards. Eine Zeile je Sekunde:
 
 ```text
-I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
+I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, factor 1.000 normal, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
 ```
 
 | Feld | Bedeutung |
@@ -1280,6 +1317,7 @@ I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm 
 | `n` | Samples im letzten Fenster |
 | Volt und Ampere | die Mittelwerte des letzten Fensters |
 | `part` | `online` oder `not answering`; `at` und die Adresse des letzten Funds; der aktive Shunt |
+| `factor` | der geltende Spannungsfaktor und die Stromrichtung, `normal` oder `reversed` (umgekehrt) |
 | `epoch` | Einstellungen des INA228 seit dem Start |
 | `link` | none ohne Verbindung, sonst up und der RSSI (Received Signal Strength Indication) |
 | `sub` | 1, wenn STREAM abonniert ist |

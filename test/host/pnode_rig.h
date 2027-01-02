@@ -77,6 +77,12 @@ typedef struct {
     unsigned    names;    /**< NAME writes */
     unsigned    i228s;    /**< I228 writes */
     unsigned    ranges;   /**< RANGE writes */
+    bool        front_old; /**< built before FRONT: refuses it with 0x13 */
+    bool        front_on;  /**< FRONT was written on this link */
+    unsigned    front_mute; /**< FRONT reads taken and left unanswered first */
+    unsigned    fronts;    /**< FRONT writes, reads among them */
+    unsigned    front_sets; /**< ...with a factor */
+    rcnode_pwr_front_t front; /**< the node's factor and direction */
     bool        range_rule; /**< INFO's ADCRANGE follows a SHUNT write by
                                  rcnode_adcrange(); false: stays as set,
                                  as on a node built before the rule */
@@ -98,6 +104,17 @@ static inline void push_cfg(rig_t *r)
     uint8_t b[RCNODE_PKT_MAX];
     const size_t n = rcnode_enc_config(&r->cfg, b, sizeof b);
     ++r->cfg_sent;
+    notify(r, b, n);
+}
+
+/** @brief The node's RCNODE_T_PWR_FRONT on STREAM, once asked on this link. */
+static inline void push_front(rig_t *r)
+{
+    if (!r->front_on) {
+        return;
+    }
+    uint8_t b[RCNODE_PKT_MAX];
+    const size_t n = rcnode_enc_pwr_front(&r->front, b, sizeof b);
     notify(r, b, n);
 }
 
@@ -274,6 +291,29 @@ static inline void act(rig_t *r, const bleu_act_t *a)
             push_cfg(r);
             break;
         }
+        if (a->len >= 1u && a->data[0] == RCNODE_OP_FRONT) {
+            ++r->fronts;
+            rcnode_ctl_t c;
+            const bool ok = !r->old_node && !r->front_old
+                            && rcnode_dec_ctl(a->data, a->len, &c) == RCNODE_OK;
+            e = ev(BLEU_EV_WRITE_DONE, a->token);
+            e.status = ok ? 0u : 0x113u;
+            pnode_ctl_event(&r->c, &e, r->now);
+            if (!ok) {
+                break;
+            }
+            if (c.factor != RCNODE_FACTOR_NONE) {
+                ++r->front_sets;
+                r->front.factor = c.factor;
+                r->front.flags = c.front_flags;
+            } else if (r->front_mute > 0u) {
+                --r->front_mute;
+                break;
+            }
+            r->front_on = true;
+            push_front(r);
+            break;
+        }
         ++r->writes;
         r->wr_len = a->len < sizeof r->wr ? a->len : (uint8_t)sizeof r->wr;
         memcpy(r->wr, a->data, r->wr_len);
@@ -283,6 +323,7 @@ static inline void act(rig_t *r, const bleu_act_t *a)
     case BLEU_ACT_DISCONNECT:
         ++r->discs;
         r->cfg_on = false;
+        r->front_on = false;
         e = ev(BLEU_EV_DISCONNECT, r->tok_conn);
         e.status = 0x216u;
         pnode_ctl_event(&r->c, &e, r->now);
@@ -392,6 +433,7 @@ static inline void init(rig_t *r, bool src_node)
     r->cfg.shunt_uohm = 200u;
     r->cfg.shunt_agreed = 200u;
     r->cfg.shunt_age_s = RCNODE_AGE_NONE;
+    r->front.factor = RCNODE_FACTOR_ONE;
     pnode_ctl_init(&r->c);
     pnode_cfg_t cfg;
     memset(&cfg, 0, sizeof cfg);

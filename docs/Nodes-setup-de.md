@@ -13,13 +13,16 @@ Modul noch nicht verbunden, beginne hier:
 
 1. Schalte das Modul aus und wieder ein.
 2. Tippe innerhalb von 10s auf SETUP.
-3. Tippe auf eine Zeile und wähle den Wert. SEITE 2 zeigt weitere Zeilen.
+3. Tippe auf eine Zeile und wähle den Wert. SEITE 2, 3 und 4 zeigen weitere Zeilen.
 4. Tippe auf SPEICHERN.
 
 | Zeile | Was du dort einstellst | Musst du das? |
 | --- | --- | --- |
 | NAME | einen eigenen Namen, zum Beispiel für zwei gleiche Module | nein |
-| SHUNT | die Zahl der Messplatine im Modul; nur damit stimmt der Strom | nur mit einer anderen Platine als der von MATEK |
+| PLATINE | welche Messplatine im Modul sitzt: MATEK oder XT90; sie stellt die nächsten drei Zeilen ein | nur mit einer anderen Platine als der von MATEK |
+| SHUNT | die Zahl der Messplatine; nur damit stimmt der Strom | nein, PLATINE stellt sie ein |
+| SPANNUNGSFAKTOR | um wie viel die Platine die Spannung teilt | nein, PLATINE stellt ihn ein |
+| STROMRICHTUNG | ob eine Last als Plus zählt | nur, wenn eine Last ein Minus zeigt |
 | INA228-ADRESSE | an welcher Adresse die Messplatine antwortet | nein, AUTO findet sie |
 | INA228-MESSBEREICH | wie fein das Modul den Strom misst | nein, AUTO passt |
 | ANZEIGE | Zahlen oder eine Kurve | nach Geschmack |
@@ -32,7 +35,7 @@ Diese Seite beschreibt die Bildschirme des Anzeigemoduls: das Messbild (den
 Wertebildschirm oder den Graphbildschirm), den Startbildschirm und das
 eigene SETUP des Moduls. Sie beschreibt auch
 die Einstellungen, die jedes Modul selbst hält (NAME, INA228-ADRESSE,
-SHUNT), wie das Panel sie über die Verbindung schreibt und wie Panel und
+SHUNT, SPANNUNGSFAKTOR, STROMRICHTUNG), wie das Panel sie über die Verbindung schreibt und wie Panel und
 Modul den Shunt gleich halten. Teile, Verdrahtung und Pakete des Moduls
 stehen in [Die Sensormodule](Nodes-de.md).
 
@@ -105,9 +108,9 @@ in beiden gleich.
 
 ![Die Zeilen des SETUP](img/de/node-setup-list.png)
 
-SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat drei Seiten mit
+SETUP nimmt nur Tippen: kein Halten, kein Wischen. Es hat vier Seiten mit
 bis zu drei Zeilen von 48px über einer Fußzeile aus drei Tasten von
-96 × 48px; das Band zeigt die Seite, `1/3` bis `3/3`. Jede Zeile ändert eine
+96 × 48px; das Band zeigt die Seite, `1/4` bis `4/4`. Jede Zeile ändert eine
 Kopie des Werts; vor SPEICHERN erreicht nichts das Bauteil oder den
 Speicher. Alle Seiten ändern dieselbe Kopie. Jeder Bildschirm des SETUP hat
 ZURÜCK als Taste unten links in der Fußzeile, und jedes Bedienelement ist
@@ -118,16 +121,19 @@ ZURÜCK als Taste unten links in der Fußzeile, und jedes Bedienelement ist
 | 1 | NAME | der Name, oder `KEINER` | öffnet die Tastatur |
 | 1 | ANZEIGE | `WERTE` oder `GRAFIK` | öffnet die Auswahlliste |
 | 1 | LICHT | `AUS`, `LEISTUNG` oder `TEMPERATUR` | öffnet die Auswahlliste |
-| 2 | INA228-ADRESSE | `AUTO`, oder die feste Adresse (`0x45`) | öffnet die Auswahl: AUTO und die INA228, die der Scan fand |
-| 2 | INA228-MESSBEREICH | `AUTO`, `FINE` oder `COARSE` | öffnet die Auswahlliste |
+| 2 | PLATINE | `MATEK`, `XT90` oder `EIGENE WERTE` | öffnet die Auswahlliste |
 | 2 | SHUNT | der Shunt, `200uΩ` | öffnet das Ziffernfeld |
-| 3 | I2C-SCAN | `ZUM SCANNEN TIPPEN`, oder `n GEFUNDEN` nach einem Scan | scannt und listet die Antworten |
+| 2 | SPANNUNGSFAKTOR | der Faktor, `1.000` | öffnet das Ziffernfeld |
+| 3 | STROMRICHTUNG | `NORMAL` oder `UMGEKEHRT` | öffnet die Auswahlliste |
+| 3 | INA228-ADRESSE | `AUTO`, oder die feste Adresse (`0x45`) | öffnet die Auswahl: AUTO und die INA228, die der Scan fand |
+| 3 | INA228-MESSBEREICH | `AUTO`, `FINE` oder `COARSE` | öffnet die Auswahlliste |
+| 4 | I2C-SCAN | `ZUM SCANNEN TIPPEN`, oder `n GEFUNDEN` nach einem Scan | scannt und listet die Antworten |
 | alle | ZURÜCK (links) | | verlässt SETUP; nichts wird gespeichert |
-| alle | SEITE 2, SEITE 3, SEITE 1 (Mitte) | | zeigt die nächste Seite |
+| alle | SEITE 2, SEITE 3, SEITE 4, SEITE 1 (Mitte) | | zeigt die nächste Seite |
 | alle | SPEICHERN (rechts) | | speichert die Werte und startet das Messbild neu |
 
-**SPEICHERN.** Jeder geänderte Wert geht ins NVS. Ein neuer Shunt stellt
-das Bauteil neu ein; eine neue Adresseinstellung beendet die Bindung und
+**SPEICHERN.** Jeder geänderte Wert geht ins NVS. Ein neuer Shunt, ein neuer
+Spannungsfaktor oder eine neue Stromrichtung stellt das Bauteil neu ein; eine neue Adresseinstellung beendet die Bindung und
 startet die Suche damit; eine neue Bereichswahl stellt das Bauteil auf
 ihren ADCRANGE neu ein; ein neuer Name geht in die Werbung (Advertising).
 Höchst- und Tiefstwerte beginnen neu. Ein geänderter Shunt startet die Uhr
@@ -158,7 +164,7 @@ alten Namen.
 
 ### I2C-SCAN
 
-![Seite 3 des SETUP](img/de/node-setup-page3.png)
+![Seite 4 des SETUP](img/de/node-setup-page4.png)
 
 ![Die Antworten des I2C-SCAN](img/de/node-setup-scan.png)
 
@@ -201,6 +207,29 @@ der Fußzeile und zeigt die nächste Seite; nach der letzten kommt wieder
 die erste, und jede Adresse bleibt wählbar. Tippen wählt; ERNEUT (unten
 rechts) scannt wieder; ZURÜCK behält die Einstellung.
 
+### PLATINE, SPANNUNGSFAKTOR und STROMRICHTUNG
+
+![Seite 2 des SETUP](img/de/node-setup-page2.png)
+
+![Die Auswahlliste von PLATINE](img/de/node-setup-board.png)
+
+MATEK und XT90 schreiben SHUNT, SPANNUNGSFAKTOR und STROMRICHTUNG mit einer Wahl
+([die Werte](Nodes-de.md#der-ina228)). Die Zeile zeigt die Platine, deren drei
+Werte gelten, und EIGENE WERTE bei allen anderen. EIGENE WERTE ändert nichts:
+Für eine Platine, die nicht in der Liste steht, stellst du die drei Zeilen ein.
+SPEICHERN legt die Werte ab.
+
+![Das Ziffernfeld für SPANNUNGSFAKTOR](img/de/node-setup-factor.png)
+
+Das Ziffernfeld des Faktors setzt den Punkt selbst: Die Ziffern 4030 zeigen
+`4.030`. OK nimmt 1.000 bis 10.000; ein anderer Wert wird abgelehnt, und der
+Bereich wird bernsteinfarben.
+
+![Seite 3 des SETUP](img/de/node-setup-page3.png)
+
+STROMRICHTUNG ist `NORMAL` oder `UMGEKEHRT`, bei jeder Platine: Wähle die andere,
+wenn eine Last ein Minus zeigt.
+
 ### SHUNT
 
 ![Das Ziffernfeld für SHUNT](img/de/node-setup-shunt.png)
@@ -212,17 +241,16 @@ und 3 Zeilen; ZURÜCK behält den alten Shunt.
 
 ### ANZEIGE, LICHT und INA228-MESSBEREICH
 
-![Seite 2 des SETUP](img/de/node-setup-page2.png)
+![Seite 1 des SETUP](img/de/node-setup-list.png)
 
-Seite 1 hält NAME, ANZEIGE und LICHT; Seite 2 hält INA228-ADRESSE,
-INA228-MESSBEREICH und SHUNT. ANZEIGE und LICHT sind eigene Einstellungen des
+ANZEIGE und LICHT sind eigene Einstellungen des
 Anzeigemoduls (Entscheidungen D7, D14): Kein Panel liest oder schreibt
 sie, und sie liegen im NVS unter `screen` und `light` im Namensraum
 `node`. INA228-MESSBEREICH ist MESSBEREICH AM MODUL des Panels
 ([Der INA228-Bereich](#der-ina228-bereich)): derselbe Wert unter dem
 Schlüssel `range`, den auch ein RANGE-Schreiben des Panels ändert. Ein
 gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe, außer bei
-SHUNT und INA228-ADRESSE ([Ein Shunt oder eine Adresse, die nicht lesbar
+SHUNT, SPANNUNGSFAKTOR, STROMRICHTUNG und INA228-ADRESSE ([Ein Shunt oder eine Adresse, die nicht lesbar
 sind](#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)).
 
 | Zeile | Werte | Vorgabe |
@@ -560,7 +588,7 @@ nicht gemessen. An rpn mit dem Streifen an J403:
 ## Die Einstellungen über die Verbindung
 
 Jedes Modul hält seinen NAME selbst; das Leistungsmodul auch INA228-
-ADRESSE und SHUNT. Ein Modul ohne Bildschirm (das Leistungsmodul auf dem
+ADRESSE, SHUNT, SPANNUNGSFAKTOR und STROMRICHTUNG. Ein Modul ohne Bildschirm (das Leistungsmodul auf dem
 C6-Zero und das Auswuchtmodul) bekommt sie vom Panel: SETUP > WIRELESS,
 LEISTUNGSMODUL oder AUSWUCHTMODUL
 ([Bildschirme](Screens-setup-de.md#wireless-das-leistungsmodul)).
@@ -572,7 +600,10 @@ LEISTUNGSMODUL oder AUSWUCHTMODUL
 | Modulname | LEISTUNGSMODUL, AUSWUCHTMODUL | der Name des Moduls; ohne Namen `rcbench-pwr-XXXX`; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | öffnet die Namenstastatur mit dem Namen; OK schreibt NAME, ein leerer Name löscht ihn |
 | Modulrolle | LEISTUNGSMODUL, AUSWUCHTMODUL, WINKELMODUL | die Rolle aus INFO, als Name ihres Eintrags; `NICHT VERBUNDEN`; `ALTE FIRMWARE` | listet die Rollen des Images; eine Wahl schreibt ROLE ([Die Rolle](#die-rolle)) |
 | INA228-Adresse | LEISTUNGSMODUL | `AUTO`, `0x40` bis `0x4F`, `NICHT VERBUNDEN`, `ALTE FIRMWARE` | `<` und `>` schalten AUTO, 0x40 ... 0x4F, AUTO; jeder Schritt schreibt I228, vom zuletzt erbetenen Wert aus, bis CONFIG des Moduls antwortet: Zwei schnelle Schritte gehen zwei Adressen weiter |
+| Platine | LEISTUNGSMODUL | `MATEK`, `XT90`, `EIGENE WERTE`, `WIRD GELESEN`, `NICHT VERBUNDEN`, `MODUL-UPDATE NÖTIG` | öffnet die Auswahlliste; MATEK und XT90 setzen Modul-Shunt, speichern ihn und schreiben FRONT ([unten](#die-werte-der-platine-über-die-verbindung)) |
 | Modul-Shunt | LEISTUNGSMODUL | 50 bis 10.000uΩ | die Einstellung des Panels; der Abgleich unten |
+| Spannungsfaktor | LEISTUNGSMODUL | 1.000 bis 10.000, oder wie Platine, wenn keiner da ist | öffnet das Ziffernfeld; OK schreibt FRONT |
+| Stromrichtung | LEISTUNGSMODUL | `NORMAL`, `UMGEKEHRT`, oder wie Platine, wenn keine da ist | öffnet die Auswahlliste; eine Wahl schreibt FRONT |
 
 ![Die Namenstastatur am Panel](img/de/setup-wireless-pnode-name.png)
 
@@ -593,6 +624,22 @@ SERVO und MOTOR AUS im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so 
 sich auch, solange das Modul fehlt. Ein Modul mit Namen wirbt mit ihm als
 vollständigem Namen, so listet WIRELESS SEARCH es mit Namen (`XT90
 MAIN`), auch auf einem Panel aus der Zeit vor dem Namen.
+
+### Die Werte der Platine über die Verbindung
+
+Platine, Spannungsfaktor und Stromrichtung zeigen die eigenen Werte des Moduls:
+Das Panel speichert keinen davon. Es liest sie mit FRONT nach dem CONFIG des
+Moduls, bei SERVO und MOTOR AUS, und zeigt bis zur Antwort `WIRD GELESEN`. Eine Änderung
+geht sofort zum Modul und braucht kein SPEICHERN. Der Shunt einer gewählten
+Platine ist der Modul-Shunt des Panels: Das Panel speichert ihn mit der Wahl, und
+der Abgleich schreibt ihn zum Modul. Jeder Wert, den das Modul sendet, ist
+korrigiert; das Panel korrigiert keinen.
+
+| Modul | Panel | Was gilt |
+| --- | --- | --- |
+| mit FRONT | mit FRONT | die Werte oben |
+| mit FRONT | älterer Stand | das SETUP des Moduls stellt die Platine ein; das Panel zeigt die korrigierten Werte und hat keine Zeilen dafür |
+| vor FRONT | mit FRONT | die Zeilen zeigen `MODUL-UPDATE NÖTIG`, ein Druck zeigt `MODUL KENNT KEINE PLATINE, WERTE OHNE KORREKTUR: FIRMWARE AKTUALISIEREN`, und die Werte kommen, wie der INA228 sie misst: an einer XT90-Platine ein Viertel der Spannung und ein Minus |
 
 ### Die Rolle
 
@@ -649,6 +696,8 @@ dieselben Rollen):
 | RANGE (0x0B) | 2: Op, 0 AUTO, 1 FINE, 2 COARSE | MESSBEREICH AM MODUL; nur Leistungsrolle |
 | ROLE (0x0C) | 2: Op, 1 POWER, 2 BALANCE, 4 ANGLE | MODULROLLE; das Modul startet in der Rolle neu |
 | SHUNT (0x07) | 3 | der Shunt, und der Wert, auf den sich beide Enden einigen |
+| FRONT (0x28) | 4: Op, Bit 0 umgekehrt, der Faktor in 0,001 (0 liest) | SPANNUNGSFAKTOR und STROMRICHTUNG; nur Leistungsrolle; das Modul sendet danach RCNODE_T_PWR_FRONT sofort und nach jeder Änderung auf dieser Verbindung |
+| RCNODE_T_PWR_FRONT (0x04) | 10 | Bit 0 umgekehrt, der Faktor in 0,001; 0, wenn er nicht lesbar ist |
 | RCNODE_T_CONFIG (0x32) | 30 | Flags (Bit 1: das Modul hält MESSBEREICH AM MODUL, Bits 2-3 seine Wahl), Adresseinstellung, Shunt, vereinbarter Shunt, Alter der eigenen Änderung in s, der Name |
 
 Die Aufbauten stehen in [protocols/rcnode](../protocols/rcnode/README.md).
@@ -657,39 +706,42 @@ Ein gespeicherter Name außerhalb des Bereichs gilt als kein Name.
 ## Ein Shunt oder eine Adresse, die nicht lesbar sind
 
 Mit einem falschen Shunt ist jeder Strom um das Verhältnis der Shunts falsch,
-und AUTO an Stelle einer festen Adresse findet womöglich ein anderes Bauteil.
-Ein gespeicherter SHUNT oder eine INA228-ADRESSE, die das NVS nicht
-zurückgibt oder die außerhalb des Bereichs liegt, hat deshalb keine Vorgabe;
+mit einem falschen Faktor jede Spannung, und AUTO an Stelle einer festen Adresse
+findet womöglich ein anderes Bauteil. Ein gespeicherter SHUNT, eine
+INA228-ADRESSE oder ein SPANNUNGSFAKTOR mit seiner STROMRICHTUNG, die das NVS
+nicht zurückgibt oder die außerhalb des Bereichs liegen, haben deshalb keine Vorgabe;
 die Vorgabe gilt nur, wo nie ein Wert gespeichert wurde. Das NVS verwirft einen
 beschädigten Eintrag und meldet, dass es keinen gibt: Fehlt der Shunt neben
 einem gespeicherten vereinbarten Shunt, gilt er als nicht lesbar. Bei der
-INA228-ADRESSE hält ein zweiter Eintrag fest, dass eine gespeichert wurde. Ist
+INA228-ADRESSE und beim SPANNUNGSFAKTOR hält ein zweiter Eintrag fest, dass
+einer gespeichert wurde. Ist
 das ganze NVS gelöscht oder die Flash-Seite mit den Einträgen verloren, gilt
-der Wert als nie gespeichert: 200µΩ und AUTO wie bei einem neuen Modul. Bis ein
+der Wert als nie gespeichert: 200µΩ, AUTO, 1.000 und NORMAL wie bei einem neuen Modul. Bis ein
 nicht lesbarer Wert neu geschrieben ist, sendet das Leistungsmodul keinen
 Messwert:
 
 - die Fenster tragen kein Sample, keinen Strom, keine Spannung und kein
   `RCNODE_WF_ONLINE`, dazu `RCNODE_WF_NO_ADDR`, solange die Adresse nicht
-  lesbar ist; das Paket der Akkumulatoren trägt kein Flag;
+  lesbar ist, und `RCNODE_WF_NO_FRONT`, solange es der Faktor nicht ist; das Paket der Akkumulatoren trägt kein Flag;
 - STATUS trägt den Sensorzustand `RCNODE_SENSOR_UNPROBED` (1) ohne
   `RCNODE_ST_SENSOR`; ein Akku ab 5V setzt weiter `RCNODE_ST_PACK` und hält
   das Modul wach und in seiner Rolle;
 - CONFIG trägt 0 für den Shunt und den vereinbarten Shunt und AUTO für die
-  Adresse. INFO nennt die 200µΩ, mit denen das Modul misst.
+  Adresse, und RCNODE_T_PWR_FRONT 0 für den Faktor. INFO nennt die 200µΩ, mit denen das Modul misst.
 
-Der Bildschirm des Moduls zeigt Striche mit `SHUNT NICHT LESBAR` oder
-`ADRESSE UNLESBAR`, und die Zeile im SETUP zeigt `NICHT LESBAR`. SPEICHERN ohne
+Der Bildschirm des Moduls zeigt Striche mit `SHUNT NICHT LESBAR`, `ADRESSE UNLESBAR`
+oder `FAKTOR UNLESBAR`, und die Zeile im SETUP zeigt `NICHT LESBAR`. SPEICHERN ohne
 einen neuen Wert für die Zeile lässt sie, wie sie ist.
 
-![Adresse und Shunt sind nicht lesbar](img/de/node-setup-not-readable.png)
+![Shunt und Faktor sind nicht lesbar](img/de/node-setup-not-readable.png)
 
 Ein Panel schreibt seinen eigenen MODUL-SHUNT von selbst zum Modul, sobald SERVO
 und MOTOR AUS sind, wie bei jedem Shunt, der abweicht. Die Adresse wartet auf
 eine Hand: INA228-Adresse des Moduls am Panel, wo der erste Schritt `AUTO`
-gibt, oder das SETUP des Moduls. Das Panel zeigt so lange
+gibt, oder das SETUP des Moduls. Der Faktor wartet auf eine Wahl bei Platine oder
+einen Wert bei Spannungsfaktor. Das Panel zeigt so lange
 `MODULWERT NICHT LESBAR` und lehnt ein Einschalten ab, das BENCH liest; INA228 am
-Modul nennt, was von beiden fehlt, und fehlt allein der Shunt, zeigt und
+Modul nennt, was davon fehlt, und fehlt allein der Shunt, zeigt und
 schaltet die Adresse wie sonst ([Das Einschalten](Nodes-de.md#das-panel)). Ein Panel, das vor diesem
 Text gebaut wurde, zeigt `KEIN INA228 AM MODUL` und keinen Messwert und lehnt
 das Einschalten auch ab. Startet ein Modul in einem Lauf ohne einen solchen Wert neu,
@@ -763,7 +815,7 @@ ADCRANGE des INA228. Das Modul behält ihn (NVS-Namespace `node`,
 Schlüssel `range`) über Neustarts; ein gespeicherter Wert außer 0, 1 und 2
 gilt als AUTO. Das Panel zeigt die Wahl des Moduls aus CONFIG und
 schreibt RANGE bei jedem Schritt, wenn SERVO und MOTOR AUS sind. Das SETUP des Moduls zeigt sie
-als INA228-MESSBEREICH auf Seite 2; SPEICHERN dort speichert sie unter
+als INA228-MESSBEREICH auf Seite 3; SPEICHERN dort speichert sie unter
 demselben Schlüssel, und das nächste CONFIG bringt sie zum Panel.
 
 | Wahl | ADCRANGE | Zweck |

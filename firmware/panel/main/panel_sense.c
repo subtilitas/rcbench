@@ -122,6 +122,9 @@ void publish_sense(void)
         .i228_addr   = i228_addr,
         .i228_uohm   = (uint16_t)settings_get_int(SET_INA228_UOHM),
         .i228_max_da = (uint16_t)lrintf(settings_get(SET_INA228_MAX_A) * 10.0f),
+        .i228_factor = (uint16_t)lrintf(settings_get(SET_INA228_FACTOR)
+                                        * 1000.0f),
+        .i228_reversed = settings_get_int(SET_INA228_DIR) != 0,
         .i3221_addr  = m.one_addr,
         .i3221_dmohm = m.one_dmohm,
         .i3221_ch    = m.one_ch,

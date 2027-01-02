@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- Power node: BOARD sets the measuring board in the node with one pick, MATEK, XT90 or OWN VALUES, on the panel
+  (SETUP > WIRELESS > POWER NODE) and in SETUP on every node with a screen. It writes the shunt, the new VOLTAGE FACTOR (1.000 to
+  10.000) and the new CURRENT DIRECTION. With XT90 (print BIFRC V1.1: 500µΩ, 4.030, REVERSED) the node sends the real voltage
+  and a load as a positive current; without it this board shows a quarter of the voltage and a minus sign. Voltage, current, power,
+  mAh, Wh, the cell count, the pack check and the sleep of the node use the corrected values, so an older panel shows them too.
+  A node built before this reads `NODE NEEDS UPDATE` on the panel: update the node, then choose its board. The protocol has the
+  write FRONT (0x28) and the packet `RCNODE_T_PWR_FRONT` (0x04). SETUP on the ES3C28P has four pages.
 - Documentation: 4 pages for beginners on SERVO, in English and German, each with connect, set up, one example and extensions.
   [Let a servo run on its own](docs/FirstSweep.md) finds a broken tooth and a worn potentiometer with SWEEP and a bottle of
   water. [Check a servo automatically](docs/FirstServoTest.md) says what TEST measures and what PASS and FAIL mean.
@@ -13,6 +20,7 @@ history is in git.
   [Measure how far a control surface moves](docs/FirstRudder.md) reads degrees and millimeters with the angle node. Each page
   has a flow. The screens show a servo on J2-1 of the carrier. `hardware/carrier/servo_pages_pictures.py` and
   `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
+- Panel: on RECEIVER the line beside the pass-through without a mapped output says where to tap: `TAP MAPPING AT THE TOP`.
 - Documentation: the beginner pages give every step where it is done. The servo is plugged in after the voltage is set.
 - Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
   that the angle drifts by up to 0.5° until then.
@@ -85,6 +93,14 @@ history is in git.
   the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
 - Configurator: it describes release 0.24.2-rc4. Its German texts use the words of the German panel: SERVO EIN and MOTOR EIN
   for the 2s hold, SERVO AUS and MOTOR AUS for the press. The English texts keep ARM, DISARM, SAFE and ARMED.
+- SETUP > SENSORS > INA228 has the row Board: MATEK or XT90 sets shunt, Voltage factor and Current direction at once. The
+  factor (1.000 to 10.000) corrects a board that divides the pack's voltage, 4.030 on the XT90 board; REVERSED turns the
+  current of a board whose battery stands on the other side of the shunt. MATEK stays the default, and no reading changes with it.
+  Both new rows need an IOmcu with link protocol 4.63, SENSE register 7; with an older one they are marked and say so
+  ([The INA228's board](docs/Screens-setup.md#the-ina228s-board)).
+- MOTOR & ESC shows `<-0.5A` instead of 0.00A when the INA228's current runs backwards, and no power. After 1s of it with the
+  motor driven the band names Current direction, once per ARM. The CSV file has empty cells there. BENCH flag bit 9 carries
+  the mark (link protocol 4.63).
 
 ## 0.24.2-rc4 - 2027-01-02
 

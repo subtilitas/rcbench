@@ -215,6 +215,9 @@ SCREENS = {
     # The TABLE pane with an INA228 as BENCH's source, the ESC's own
     # telemetry beside it.
     "motor-table": ("motor-table.png", "motor", "dark"),
+    # The same pane while the INA228's current flows backwards, with the
+    # hint on the band.
+    "motor-table-rev": ("motor-table-rev.png", "motor", "dark"),
     # The BALANCE pane with a balance node linked, both runs of the
     # two-run method taken and the correction solved.
     "motor-balance": ("motor-balance.png", "motor", "dark"),
@@ -1119,8 +1122,13 @@ SCREENS = {
     "setup-sensors-limit": ("setup-sensors-limit.png", "setup", "dark"),
     # SENSORS on the rbmod carrier: 0x40 soldered, its rows on the rails.
     "setup-sensors-rbmod": ("setup-sensors-rbmod.png", "setup", "dark"),
-    # SENSORS on the INA228, online with its 4 rows.
+    # SENSORS on the INA228, online with its 7 rows; the list of its boards
+    # open on XT90; and XT90 on an IOmcu without the front end.
     "setup-sensors-ina228": ("setup-sensors-ina228.png", "setup", "dark"),
+    "setup-sensors-ina228-board":
+        ("setup-sensors-ina228-board.png", "setup", "dark"),
+    "setup-sensors-ina228-old":
+        ("setup-sensors-ina228-old.png", "setup", "dark"),
     # The keypad of 0x40 CH1's shunt, 44.4mOhm typed.
     "setup-sensors-keypad": ("setup-sensors-keypad.png", "setup", "dark"),
     # Values inside the range the steps never reach, refused with the
@@ -1394,10 +1402,17 @@ SCREENS = {
     # SOURCE NODE, one node found and bound, named XT90 MAIN, its cell at
     # 3.92V, its INA228 found at 0x40 on NODE SHUNT 500uΩ, its address AUTO.
     "setup-wireless-pnode": ("setup-wireless-pnode.png", "setup", "dark"),
-    # The same, the list dragged to its end: NODE INA228, INA228 ADDRESS and
-    # NODE SHUNT.
+    # The same, the list dragged up by a pane: NODE INA228, INA228 ADDRESS,
+    # BOARD on XT90 and NODE SHUNT.
     "setup-wireless-pnode-shunt": ("setup-wireless-pnode-shunt.png", "setup",
                                    "dark"),
+    # The same, BOARD tapped: its choices MATEK, XT90 and OWN VALUES.
+    "setup-wireless-pnode-board": ("setup-wireless-pnode-board.png", "setup",
+                                   "dark"),
+    # The list at its end: VOLTAGE FACTOR, CURRENT DIRECTION and NODE RANGE
+    # under ADVANCED.
+    "setup-wireless-pnode-adv": ("setup-wireless-pnode-adv.png", "setup",
+                                 "dark"),
     # The same, NODE NAME tapped: the name keyboard on XT90 MAIN.
     "setup-wireless-pnode-name": ("setup-wireless-pnode-name.png", "setup",
                                   "dark"),
@@ -2339,7 +2354,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "overview-alert", "hold-hint-arm", "hold-hint-output",
                  "setup-dim-stored",
                  "setup-folder", "servo-name", "files-new",
-                 "setup-wireless-pnode-name",
+                 "setup-wireless-pnode-name", "setup-wireless-pnode-board",
                  "servo-label-pick", "servo-label-type",
                  "servo-label-refused",
                  "logs-plot-more", "logs-servo-more",
@@ -2347,7 +2362,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
-                 "setup-bus-sensor-choose",
+                 "setup-bus-sensor-choose", "setup-sensors-ina228-board",
                  "plane-new-target", "plane-edit-port", "plane-rbmod-port",
                  "plane-rbmod-port-wide",
                  "plane-edit-saved",

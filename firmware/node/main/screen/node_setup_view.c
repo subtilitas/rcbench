@@ -101,12 +101,15 @@ static void draw_splash(gfx_canvas_t *c, const ns_t *s)
  */
 static void draw_list(gfx_canvas_t *c, const ns_t *s)
 {
-    static const int k_label[7] = { NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR,
-                                    NS_TX_SHUNT, NS_TX_SCREEN, NS_TX_LIGHT,
-                                    NS_TX_INA_RANGE };
+    static const int k_label[NS_ROW_COUNT] = {
+        NS_TX_NAME, NS_TX_SCAN, NS_TX_ADDR, NS_TX_SHUNT, NS_TX_SCREEN,
+        NS_TX_LIGHT, NS_TX_INA_RANGE, NS_TX_BOARD, NS_TX_DIR, NS_TX_FACTOR,
+    };
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
     band(c, ns_text(s->lang, NS_TX_TITLE),
-         s->mode == NS_LIST ? "1/3" : s->mode == NS_LIST2 ? "2/3" : "3/3",
+         s->mode == NS_LIST    ? "1/4"
+         : s->mode == NS_LIST2 ? "2/4"
+         : s->mode == NS_LIST3 ? "3/4" : "4/4",
          C_DIM);
     for (int i = 0; i < 3; ++i) {
         gfx_rect_t r;
@@ -127,7 +130,8 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
     }
     static const int k_btn[3] = { NS_T_LEFT, NS_T_PAGE, NS_T_RIGHT };
     const int next = s->mode == NS_LIST ? NS_TX_PAGE2
-                     : s->mode == NS_LIST2 ? NS_TX_PAGE3 : NS_TX_PAGE1;
+                     : s->mode == NS_LIST2 ? NS_TX_PAGE3
+                     : s->mode == NS_LIST3 ? NS_TX_PAGE4 : NS_TX_PAGE1;
     const char *const label[3] = {
         ns_text(s->lang, NS_TX_BACK),
         ns_text(s->lang, next),
@@ -150,9 +154,7 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
 static void draw_pick(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    band(c, ns_text(s->lang, s->pick == NS_P2_LIGHT   ? NS_TX_LIGHT
-                             : s->pick == NS_P2_RANGE ? NS_TX_INA_RANGE
-                                                      : NS_TX_SCREEN), "", C_TEXT);
+    band(c, ns_pick_title(s), "", C_TEXT);
     for (int i = 0; i < ns_opts(s); ++i) {
         gfx_rect_t r;
         if (ns_box(s, NS_T_OPT0 + i, &r)) {
@@ -196,7 +198,7 @@ static void draw_name(gfx_canvas_t *c, const ns_t *s)
 }
 
 /**
- * @brief SHUNT's keypad: the field with the digits and the range, the
+ * @brief The keypad of SHUNT or VOLTAGE FACTOR: the field with the digits and the range, the
  *        keys.
  * @param c The canvas.  @param s The state.
  */
@@ -205,10 +207,10 @@ static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
     nui_card(c, gfx_rect_make(4, 4, W - 8, 34), C_WELL, C_EDGE);
     char v[16];
-    (void)snprintf(v, sizeof v, "%suΩ", s->num);
+    const char *range = ns_pad_text(s, v, sizeof v);
     (void)gfx_text(c, 12, 9, v, &gfx_font_12x24, C_TEXT, 1);
     gfx_text_in(c, gfx_rect_make(4, 11, W - 16, 20),
-                ns_text(s->lang, NS_TX_RANGE), &gfx_font_10x20,
+                range, &gfx_font_10x20,
                 s->refused ? C_WARN : C_DIM, 1, GFX_ALIGN_RIGHT);
     for (int k = 0; k < NS_KP_KEYS; ++k) {
         gfx_rect_t r;
@@ -333,7 +335,8 @@ int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms)
         case NS_SPLASH: draw_splash(c, s); break;
         case NS_LIST:
         case NS_LIST2:
-        case NS_LIST3:  draw_list(c, s);   break;
+        case NS_LIST3:
+        case NS_LIST4:  draw_list(c, s);   break;
         case NS_PICK:   draw_pick(c, s);   break;
         case NS_NAME:   draw_name(c, s);   break;
         case NS_SHUNT:  draw_shunt(c, s);  break;

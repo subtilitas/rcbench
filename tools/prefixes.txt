@@ -189,6 +189,7 @@ naf: node_aface
 nang: node_ang_policy
 nbd: node_srv_bond
 nbs: node_srv_bscr
+nbv: node_board_vals
 nce: node_srv_card_ev
 ncl: node_cfg_link
 ng: node_graph

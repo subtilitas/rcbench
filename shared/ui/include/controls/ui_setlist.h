@@ -288,6 +288,9 @@ typedef struct ui_setlist {
 
     ui_keypad_t  kp;                    /**< the keypad of a number           */
     setting_id_t kp_id;                 /**< the number it types              */
+    /** @brief A number that is no setting (ui_setlist_type_number()): OK
+     *         hands it over; NULL for kp_id's keypad. */
+    void (*kp_done)(float v);
     bool     drawn_kp;                  /**< it was open as last drawn        */
     uint32_t drawn_kp_rev;              /**< its revision as last drawn       */
 
@@ -397,6 +400,24 @@ void ui_setlist_type_id(ui_setlist_t *sl, const char *title,
  */
 void ui_setlist_type_name(ui_setlist_t *sl, const char *title,
                           const char *text, void (*done)(const char *name));
+
+/**
+ * @brief The keypad of a number that is no setting over the list, for a
+ *        custom row: OK hands the value, inside the range, to @p done; CANCEL
+ *        takes nothing.  A choice list open closes.
+ * @param sl       The list.
+ * @param title    The keypad's title.
+ * @param unit     The value's unit, "" for none.
+ * @param value    The value as it is, shown faint.
+ * @param min      The range's lower end.
+ * @param max      Its upper end.
+ * @param decimals The digits it takes after the point, 0 to 3; the M5Stack
+ *                 Dial's step is the last of them.
+ * @param done     Takes the value typed.
+ */
+void ui_setlist_type_number(ui_setlist_t *sl, const char *title,
+                            const char *unit, float value, float min,
+                            float max, int decimals, void (*done)(float v));
 
 /**
  * @brief Whether something covers the list: the keypad, the keyboard, the
@@ -637,7 +658,8 @@ bool ui_setlist_save_moved(const ui_setlist_t *sl);
 /**
  * @brief The setting the open keypad types.
  * @param sl The list.
- * @return The setting; -1 with the keypad closed.
+ * @return The setting; -1 with the keypad closed or on a number that is no
+ *         setting (ui_setlist_type_number()).
  */
 int ui_setlist_keypad_setting(const ui_setlist_t *sl);
 

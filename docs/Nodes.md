@@ -64,8 +64,8 @@ battery.
 3. Connect the node: SETUP > WIRELESS > POWER NODE, the steps
    [above](#connect-a-node-to-the-panel).
 4. In the same list set INA228 source to NODE with `>`. The panel then takes the
-   node's values. If your measuring board has XT90 plugs, set Node shunt to 500.
-   Tap SAVE.
+   node's values. Tap SAVE. If your measuring board has XT90 plugs, tap Board
+   further down in the list and choose XT90. The node keeps this choice.
 5. Open MOTOR & ESC in the menu. Voltage, current and power are on the right.
 6. Hold ARM (switch on) for 2s and open the throttle slowly. Current and power
    rise.
@@ -79,10 +79,11 @@ motor cannot be switched on, because the panel waits for the values.
 
 ### Extras
 
-- **Another measuring board:** The node holds a measuring board. Set Node shunt to
-  the number that belongs to it, or the current is wrong. The factory setting fits
-  the board from MATEK (200). The board with XT90 plugs needs 500; it shows only
-  about a third of the real voltage. All values:
+- **Another measuring board:** The node holds a measuring board, and Board says which.
+  The factory setting fits the board from MATEK. With XT90 plugs choose XT90.
+  If the voltage reads a quarter of the real one and the current has a minus sign, the
+  choice is wrong, or the node's software is older than the choice. For any
+  other board set its shunt at Node shunt:
   [The power node's parts](#the-power-nodes-parts).
 - **Another version:** The power node also comes small and without a screen, and as
   the [round node](Nodes-round.md). Both have a small battery of their own.
@@ -160,7 +161,7 @@ the project's notice.
 | Waveshare ESP32-C6-Zero | ESP32-C6FH4 with 4MB flash in the package, USB-C (USB Serial/JTAG), LDO (low-dropout regulator) from the 5V pin to 3.3V: ME6217C33M5G on Waveshare's schematic, ME6217C33M6G on the seller's listing; the part on the delivered boards is not confirmed, WS2812 RGB LED on GPIO8, BOOT key on GPIO9, RESET key |
 | GERUI CD42 charge and boost module | charges the cell from VIN (4.5V to 5V) and boosts it to 5V on OUT |
 | a 1S LiPo cell | on the module's BAT |
-| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1: shunt print 0m50, set NODE SHUNT to 500µΩ, the current is then right; measured on the bench, this board shows about a third of the real voltage; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
+| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1, shunt print 0m50: choose [BOARD XT90](#the-ina228); the highest pack voltage it takes is not known; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
 | 2 × 200kΩ, 1 × 100nF | the battery divider |
 | 2 × 2.2kΩ | I2C (Inter-Integrated Circuit) pull-ups to 3.3V |
 
@@ -317,6 +318,37 @@ namespace `pwr`, key `shunt_uohm`), names it in INFO at once and sets the
 part up with it at the next tick. The display node's SETUP sets it too; the
 last change wins ([The shunt in step](Nodes-setup.md#the-shunt-in-step)). SHUNT_CAL is 4096 for every shunt. A change clears
 CHARGE and ENERGY and counts in `epoch`.
+
+**The board.** A board can put a voltage divider before the INA228 and carry
+its shunt in the other direction. The node corrects both. VOLTAGE FACTOR is the
+pack's voltage over the one at the INA228, 1.000 to 10.000 in steps of 0.001;
+it multiplies the voltage, the power and the energy. CURRENT DIRECTION turns
+the sign of the current and the charge. BOARD writes three values with one
+pick and shows the board whose three values stand; it is not stored:
+
+| BOARD | Shunt | VOLTAGE FACTOR | CURRENT DIRECTION |
+| --- | --- | --- | --- |
+| MATEK | 200µΩ | 1.000 | NORMAL |
+| XT90 (print BIFRC V1.1) | 500µΩ | 4.030 | REVERSED |
+| OWN VALUES | as set | as set | as set |
+
+The XT90 values are measured on one board: 7.41V against 1.84V at the INA228 is
+4.027, 10.91V against 2.71V is 4.026, without an offset, and a load reads
+negative before the correction. Where a load shows a minus sign on another
+board, change CURRENT DIRECTION. The highest pack voltage the XT90 board takes is not
+known.
+
+With the values of MATEK on an XT90 board the voltage reads a quarter of the
+real one, the current is 2.5 times too large and has a minus sign. The node then takes a
+pack under 20.15V for none, and a node on its own cell sleeps with the pack on.
+
+The window packets, the run extremes, the accumulators, the node's screen, its
+cell count, its pack check (5.0V) and the timer wake's check all use the
+corrected values, so the panel, its log and the Dial do too. The node keeps
+factor and direction in NVS (namespace `node`, key `front`), 1.000 and NORMAL
+where none was stored. The panel's POWER NODE entry and the node's SETUP set them
+([Nodes-setup](Nodes-setup.md#the-board-values-over-the-link)). A change sets
+the part up again, clears CHARGE and ENERGY and counts in `epoch`.
 
 **The range.** NODE RANGE, AUTO by default, picks ADCRANGE 1 (±40.96mV)
 or 0 (±163.84mV): AUTO takes 0 where 1 cannot reach 500A, from 82µΩ up;
@@ -546,7 +578,7 @@ another design: this image does not run on it.
 | Part | Use |
 | --- | --- |
 | LCDWIKI ES3C28P | ESP32-S3R8: 8MB octal PSRAM in the package, 16MB QSPI flash; 2.8" IPS 240 × 320, ILI9341V over 4-wire SPI; FT6336G capacitive touch at I2C address 0x38; ES8311 audio codec at 0x18, not used; USB-C (the chip's USB Serial/JTAG); 1.25mm sockets for I2C, UART, 4 GPIO, a 3.7V cell and a speaker; BOOT key on IO0; RESET key |
-| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1: shunt print 0m50, set NODE SHUNT to 500µΩ, the current is then right; measured on the bench, this board shows about a third of the real voltage; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
+| an INA228 board | the MATEK I2C-INA-BM: INA228, 200µΩ shunt, address 0x45, XT60 in and out; the module with XT90 plugs, print BIFRC V1.1, shunt print 0m50: choose [BOARD XT90](#the-ina228); the highest pack voltage it takes is not known; supply 3.3V on V, not 5V; or another INA228 board: address 0x40 to 0x4F, its shunt set as NODE SHUNT, 50 to 10,000µΩ |
 | a 5V buck converter | fed from the pack at its connector, before the shunt; its current is not measured |
 
 ### Pins
@@ -961,9 +993,9 @@ from the readings while they are absent.
 **The switch to ARMED.** With NODE, an ARM of MOTOR & ESC or ESC STICK,
 whose runs read BENCH, is refused while POWER NODE is OFF or no reading
 came in the last 100ms. The band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`When the
-node cannot read its shunt or its INA228's address ([A shunt or address that
+node cannot read its shunt, its voltage factor or its INA228's address ([A shunt or address that
 cannot be read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)), it
-reads `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.` The refusal
+reads `No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.` The refusal
 sits with the panel's other arm refusals (`cmd_judge()`), so every
 path that arms the throttle meets it. SERVO's and OUTPUTS' arms read no
 INA228 and are not refused for the node.
@@ -1205,7 +1237,7 @@ and press RESET for the ROM's download mode.
 USB Serial/JTAG on the board's USB-C. A line every second:
 
 ```text
-I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
+I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm ADCRANGE 0, factor 1.000 normal, epoch 1; link up -58dBm, sub 1, bat 3.92V, errors 0, resets 0, dropped 0
 ```
 
 | Field | Meaning |
@@ -1214,6 +1246,7 @@ I (5123) node: pwr 50 win/s, n 18, 22.18V 14.300A, part online at 0x45, 200uOhm 
 | `n` | samples in the last window |
 | the volts and amperes | the last window's means |
 | `part` | `online`, or `not answering`; `at` and the address of the last find; the shunt in force |
+| `factor` | the voltage factor and the current direction in force, `normal` or `reversed` |
 | `epoch` | set-ups of the INA228 since the start |
 | `link` | `none`, `up` and the RSSI (received signal strength indication) |
 | `sub` | 1 when STREAM is subscribed |

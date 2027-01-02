@@ -13,6 +13,9 @@ _Static_assert(RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX,
 _Static_assert((uint64_t)RCNODE_FS_NARROW_NV
                    <= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM,
                "the smallest shunt's full scale fits the driver's limit");
+_Static_assert(RCNODE_FACTOR_ONE == INA228_FACTOR_ONE
+                   && RCNODE_FACTOR_MAX == INA228_FACTOR_MAX,
+               "the radio's factor is the driver's");
 _Static_assert(RCNODE_FS_MAX_MA == INA228_FS_MA_LIMIT,
                "COARSE stops where the driver's limit does");
 _Static_assert(RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA,
@@ -67,6 +70,7 @@ void psens_init(psens_t *s, sense_bus_t *bus, uint16_t uohm)
     memset(s, 0, sizeof *s);
     s->bus = bus;
     s->shunt_uohm = psens_shunt_ok(uohm) ? uohm : RCNODE_SHUNT_DEF_UOHM;
+    s->front.factor_milli = RCNODE_FACTOR_ONE;
     s->state = SENSE_PART_UNPROBED;
     calibrate(s);
 }
@@ -161,7 +165,7 @@ static void bind(psens_t *s, uint8_t addr)
 {
     s->addr = addr;
     s->bound = ina228_init(&s->ina, s->bus, addr, s->shunt_uohm,
-                           psens_full_ma(s), INA228_ADC_BENCH)
+                           psens_full_ma(s), INA228_ADC_BENCH, &s->front)
                == INA228_SETUP_OK;
 }
 
@@ -247,6 +251,30 @@ bool psens_set_range(psens_t *s, uint8_t choice)
     return true;
 }
 
+bool psens_set_front(psens_t *s, uint16_t factor, bool reversed)
+{
+    if (!rcnode_factor_ok(factor)) {
+        return false;
+    }
+    const bool same = s->front.factor_milli == factor
+                      && s->front.reversed == reversed;
+    s->front.factor_milli = factor;
+    s->front.reversed = reversed;
+    if (!same && s->bound) {
+        bind(s, s->addr);
+        s->rearmed = s->bound;
+    }
+    return true;
+}
+
+int32_t psens_wake_uv(uint32_t raw24, uint16_t factor)
+{
+    const ina228_front_t f = {
+        .factor_milli = rcnode_factor_ok(factor) ? factor : RCNODE_FACTOR_ONE,
+    };
+    return ina228_front_vbus_uv(&f, ina228_vbus_uv(ina228_code20(raw24)));
+}
+
 bool psens_set_addr(psens_t *s, uint8_t setting)
 {
     const uint8_t f = (setting >= INA228_ADDR_MIN && setting <= INA228_ADDR_MAX)
@@ -281,13 +309,14 @@ sense_state_t psens_state(const psens_t *s)
     return s->bound ? ina228_state(&s->ina) : s->state;
 }
 
-void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr, bool front,
                     rcnode_pwr_win_t *w)
 {
     if (w != NULL) {
         if (g->doubt) {
             w->flags = (uint8_t)((w->flags & RCNODE_WF_RUN)
-                                 | (g->no_addr ? RCNODE_WF_NO_ADDR : 0u));
+                                 | (g->no_addr ? RCNODE_WF_NO_ADDR : 0u)
+                                 | (g->no_front ? RCNODE_WF_NO_FRONT : 0u));
             w->n = 0u;
             w->i_mean = 0;
             w->i_max = RCNODE_I_NONE;
@@ -296,11 +325,13 @@ void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
         }
         g->doubt = false;
         g->no_addr = false;
+        g->no_front = false;
     }
     /* The sample that closed a window is the next one's first. */
-    g->held = !shunt || !addr;
+    g->held = !shunt || !addr || !front;
     g->doubt = g->doubt || g->held;
     g->no_addr = g->no_addr || !addr;
+    g->no_front = g->no_front || !front;
 }
 
 void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a)

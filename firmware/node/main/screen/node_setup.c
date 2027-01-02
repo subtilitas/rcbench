@@ -8,6 +8,7 @@
  */
 #include "node_setup.h"
 
+#include "node_board_vals.h"
 #include "node_ui.h"
 
 #include <stdio.h>
@@ -46,6 +47,10 @@
 #define OK_W     200   /**< and its width */
 /** @} */
 
+_Static_assert(NS_OPTS == INA228_BOARD_COUNT, "a choice list holds every board");
+_Static_assert(NS_P2_BOARD == NS_ROW_BOARD - NS_ROW_SCREEN
+               && NS_P2_DIR == NS_ROW_DIR - NS_ROW_SCREEN,
+               "a row's choice list is its number");
 _Static_assert(NS_SPLASH_MS == NUI_SPLASH_MS, "the splash lasts as node_ui.h says");
 
 /** @brief The keyboard's 40 characters: the letters in the keyboard's
@@ -73,7 +78,18 @@ void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
         s->edit = *vals;
     } else {
         s->edit.shunt = RCNODE_SHUNT_DEF_UOHM;
+        s->edit.factor = RCNODE_FACTOR_ONE;
     }
+}
+
+/**
+ * @brief Whether the mode is one of SETUP's four list pages.
+ * @param m ns_mode_t.
+ * @return true for NS_LIST to NS_LIST4.
+ */
+static bool is_list(int m)
+{
+    return m == NS_LIST || m == NS_LIST2 || m == NS_LIST3 || m == NS_LIST4;
 }
 
 bool ns_in_setup(const ns_t *s)
@@ -91,7 +107,7 @@ static void go(ns_t *s, int mode)
     if (mode == NS_ADDR) {
         s->apage = 0u;
     }
-    if (mode == NS_LIST || mode == NS_LIST2 || mode == NS_LIST3) {
+    if (is_list(mode)) {
         s->from = (uint8_t)mode;
     }
     ++s->rev;
@@ -304,11 +320,23 @@ int ns_opts(const ns_t *s)
     if (s == NULL) {
         return 0;
     }
-    return s->pick == NS_P2_SCREEN ? (int)NST_SCREEN_N : NS_OPTS;
+    return s->pick == NS_P2_SCREEN ? (int)NST_SCREEN_N
+           : s->pick == NS_P2_DIR  ? (int)NBV_DIRS : NS_OPTS;
 }
 
 /** @brief INA228 RANGE's labels, RCNODE_RANGE_*'s order. */
 static const int k_range[NS_OPTS] = { NS_TX_AUTO, NS_TX_FINE, NS_TX_COARSE };
+
+const char *ns_pick_title(const ns_t *s)
+{
+    static const int k_title[NS_P2_ROWS] = {
+        [NS_P2_SCREEN] = NS_TX_SCREEN, [NS_P2_LIGHT] = NS_TX_LIGHT,
+        [NS_P2_RANGE] = NS_TX_INA_RANGE, [NS_P2_BOARD] = NS_TX_BOARD,
+        [NS_P2_DIR] = NS_TX_DIR,
+    };
+    return s != NULL && s->pick < NS_P2_ROWS
+               ? ns_text(s->lang, k_title[s->pick]) : "";
+}
 
 const char *ns_opt_label(const ns_t *s, int i)
 {
@@ -317,6 +345,12 @@ const char *ns_opt_label(const ns_t *s, int i)
                                               NS_TX_TEMP };
     if (s == NULL || i < 0 || i >= ns_opts(s)) {
         return "";
+    }
+    if (s->pick == NS_P2_BOARD) {
+        return nbv_board_name(s->lang, (unsigned)i);
+    }
+    if (s->pick == NS_P2_DIR) {
+        return nbv_dir_name(s->lang, i == 1);
     }
     return ns_text(s->lang, s->pick == NS_P2_LIGHT   ? k_light[i]
                             : s->pick == NS_P2_RANGE ? k_range[i]
@@ -330,23 +364,16 @@ int ns_opt_now(const ns_t *s)
     }
     return s->pick == NS_P2_LIGHT   ? s->edit.light
            : s->pick == NS_P2_RANGE ? s->edit.range
+           : s->pick == NS_P2_BOARD ? (int)nbv_board(&s->edit)
+           : s->pick == NS_P2_DIR   ? (s->edit.reversed ? 1 : 0)
                                     : s->edit.screen;
 }
 
-/**
- * @brief Whether the mode is one of SETUP's three list pages.
- * @param m ns_mode_t.
- * @return true for NS_LIST, NS_LIST2 and NS_LIST3.
- */
-static bool is_list(int m)
-{
-    return m == NS_LIST || m == NS_LIST2 || m == NS_LIST3;
-}
-
-/** @brief The rows of the three list pages, by slot; -1 for none. */
-static const int8_t k_page_row[3][3] = {
+/** @brief The rows of the four list pages, by slot; -1 for none. */
+static const int8_t k_page_row[4][3] = {
     { 0, NS_ROW_SCREEN, NS_ROW_LIGHT },
-    { 2, NS_ROW_RANGE, 3 },
+    { NS_ROW_BOARD, NS_ROW_SHUNT, NS_ROW_FACTOR },
+    { NS_ROW_DIR, 2, NS_ROW_RANGE },
     { 1, -1, -1 },
 };
 
@@ -355,7 +382,9 @@ int ns_list_row(const ns_t *s, int slot)
     if (s == NULL || !is_list(s->mode) || slot < 0 || slot > 2) {
         return -1;
     }
-    const int page = s->mode == NS_LIST ? 0 : s->mode == NS_LIST2 ? 1 : 2;
+    const int page = s->mode == NS_LIST    ? 0
+                     : s->mode == NS_LIST2 ? 1
+                     : s->mode == NS_LIST3 ? 2 : 3;
     return k_page_row[page][slot];
 }
 
@@ -526,12 +555,22 @@ void ns_row_value(const ns_t *s, int row, char *buf, size_t n)
             (void)snprintf(buf, n, "0x%02X", (unsigned)s->edit.i228);
         }
         break;
-    case 3:
+    case NS_ROW_SHUNT:
         if (s->edit.shunt == NST_SHUNT_UNREAD) {
             (void)snprintf(buf, n, "%s", ns_text(s->lang, NS_TX_NOT_READ));
         } else {
             (void)snprintf(buf, n, "%uuΩ", (unsigned)s->edit.shunt);
         }
+        break;
+    case NS_ROW_BOARD:
+        (void)snprintf(buf, n, "%s", nbv_board_name(s->lang,
+                                                   nbv_board(&s->edit)));
+        break;
+    case NS_ROW_FACTOR:
+        nbv_factor(s->lang, s->edit.factor, buf, n);
+        break;
+    case NS_ROW_DIR:
+        (void)snprintf(buf, n, "%s", nbv_dir_name(s->lang, s->edit.reversed));
         break;
     case NS_ROW_SCREEN:
         (void)snprintf(buf, n, "%s", ns_text(s->lang, s->edit.screen == NST_SCREEN_GRAPH
@@ -596,7 +635,52 @@ static void kb_key(ns_t *s, int k)
 }
 
 /**
- * @brief SHUNT's keypad: a key typed.
+ * @brief A digit string's value.  @param s The state.  @return Its digits'
+ *        number, 99,999 at most.
+ */
+static unsigned pad_value(const ns_t *s)
+{
+    unsigned v = 0u;
+    for (size_t i = 0u; s->num[i] != '\0'; ++i) {
+        v = v * 10u + (unsigned)(s->num[i] - '0');
+    }
+    return v;
+}
+
+/**
+ * @brief The keypad's OK: the value into its row when the row takes it.
+ * @param s The state.
+ * @return false when it is refused.
+ */
+static bool pad_take(ns_t *s)
+{
+    const unsigned v = pad_value(s);
+    if (s->pad == NS_ROW_FACTOR) {
+        if (!rcnode_factor_ok((uint16_t)(v > UINT16_MAX ? 0u : v))) {
+            return false;
+        }
+        s->edit.factor = (uint16_t)v;
+        return true;
+    }
+    if (v < RCNODE_SHUNT_MIN_UOHM || v > RCNODE_SHUNT_MAX_UOHM) {
+        return false;
+    }
+    s->edit.shunt = (uint16_t)v;
+    return true;
+}
+
+const char *ns_pad_text(const ns_t *s, char *buf, size_t n)
+{
+    if (s->pad == NS_ROW_FACTOR) {
+        nbv_typed(s->num, buf, n);
+        return ns_text(s->lang, NS_TX_FACTOR_RANGE);
+    }
+    (void)snprintf(buf, n, "%suΩ", s->num);
+    return ns_text(s->lang, NS_TX_RANGE);
+}
+
+/**
+ * @brief The keypad of SHUNT or VOLTAGE FACTOR: a key typed.
  * @param s The state.  @param k The key.
  */
 static void kp_key(ns_t *s, int k)
@@ -620,12 +704,7 @@ static void kp_key(ns_t *s, int k)
         to_list(s);
         return;
     } else if (k == NS_KP_OK) {
-        unsigned v = 0u;
-        for (size_t i = 0u; s->num[i] != '\0'; ++i) {
-            v = v * 10u + (unsigned)(s->num[i] - '0');
-        }
-        if (len > 0u && v >= RCNODE_SHUNT_MIN_UOHM && v <= RCNODE_SHUNT_MAX_UOHM) {
-            s->edit.shunt = (uint16_t)v;
+        if (len > 0u && pad_take(s)) {
             to_list(s);
             return;
         }
@@ -649,8 +728,9 @@ static ns_act_t list_end(ns_t *s, int t)
         go(s, NS_METER);
         return NS_ACT_SAVE;
     case NS_T_PAGE:
-        go(s, s->mode == NS_LIST ? NS_LIST2
-                                 : s->mode == NS_LIST2 ? NS_LIST3 : NS_LIST);
+        go(s, s->mode == NS_LIST    ? NS_LIST2
+              : s->mode == NS_LIST2 ? NS_LIST3
+              : s->mode == NS_LIST3 ? NS_LIST4 : NS_LIST);
         return NS_ACT_NONE;
     default:
         return NS_ACT_NONE;
@@ -678,17 +758,24 @@ static ns_act_t list_tap(ns_t *s, int t)
     case 2:
         go(s, NS_ADDR);
         return s->scan.done ? NS_ACT_NONE : NS_ACT_SCAN;
-    case 3:
-        s->num[0] = '\0';     /* a shunt that cannot be read: no digits */
-        if (s->edit.shunt != NST_SHUNT_UNREAD) {
-            (void)snprintf(s->num, sizeof s->num, "%u", (unsigned)s->edit.shunt);
+    case NS_ROW_SHUNT:
+    case NS_ROW_FACTOR: {
+        /* A value that cannot be read: no digits. */
+        const unsigned v = row == NS_ROW_SHUNT ? s->edit.shunt : s->edit.factor;
+        s->pad = (uint8_t)row;
+        s->num[0] = '\0';
+        if (v != 0u) {
+            (void)snprintf(s->num, sizeof s->num, "%u", v);
         }
         s->refused = false;
         go(s, NS_SHUNT);
         return NS_ACT_NONE;
+    }
     case NS_ROW_SCREEN:
     case NS_ROW_LIGHT:
     case NS_ROW_RANGE:
+    case NS_ROW_BOARD:
+    case NS_ROW_DIR:
         s->pick = (uint8_t)(row - NS_ROW_SCREEN);
         go(s, NS_PICK);
         return NS_ACT_NONE;
@@ -710,6 +797,10 @@ static void pick_tap(ns_t *s, int t)
             s->edit.light = v;
         } else if (s->pick == NS_P2_RANGE) {
             s->edit.range = v;
+        } else if (s->pick == NS_P2_BOARD) {
+            nbv_board_take(&s->edit, v);
+        } else if (s->pick == NS_P2_DIR) {
+            s->edit.reversed = v == 1u;
         } else {
             s->edit.screen = v;
         }
@@ -740,6 +831,7 @@ ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms)
     case NS_LIST:
     case NS_LIST2:
     case NS_LIST3:
+    case NS_LIST4:
         return list_tap(s, t);
     case NS_PICK:
         pick_tap(s, t);

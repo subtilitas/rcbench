@@ -14,7 +14,8 @@
  * an idle bank and once the set-up has rested; the identity read again
  * after a write is taken; the reads' rates; and the events a read raises --
  * a part not answering, the wrong identity, a stuck bus, a clipped
- * reading -- each once, the second of two after the gap.  What the reads
+ * reading -- each once, the second of two after the gap; the INA228's front
+ * end written from 4.63 and 0 to an older IOmcu, whose rows are named.  What the reads
  * hold, handed to the screens, is test_sense_link_view.c.
  *
  * SPDX-License-Identifier: MIT
@@ -23,6 +24,7 @@
 #include "link_pages_identity.h"
 #include "link_pages_sense.h"
 #include "sense_link_fix.h"
+#include "sense_map_link.h"
 
 /* ---------------------------------------------------------- the version */
 
@@ -1054,6 +1056,107 @@ TEST_CASE(an_event_waits_its_gap_across_the_tick_wrap)
                                   SENSE_LINK_EVENT_GAP_MS / 2u);
 }
 
+/* ------------------------------------------------- the INA228's front end */
+
+/* The XT90 board asked for with the INA228 on. */
+static sense_setup_t xt90(void)
+{
+    sense_setup_t w = setup_default();
+    w.i228 = true;
+    w.i228_uohm = 500u;
+    w.i228_factor = 4030u;
+    w.i228_reversed = true;
+    return w;
+}
+
+TEST_CASE(the_front_end_goes_with_the_ina228s_frame_from_4_63)
+{
+    fresh(SENSE_LINK_FRONT_MINOR);
+    sense_setup_t w = xt90();
+    want(&w);
+    polls(20);
+    CHECK_EQ(pg.sense[LINK_SN_I228_SHUNT_UOHM], 500u);
+    CHECK_EQ(pg.sense[LINK_SN_I228_FRONT], LINK_SN_FRONT_REVERSED | 4030u);
+    CHECK_EQ(pg.sense[LINK_SN_ENABLE], LINK_SN_EN_I228);
+    CHECK_EQ(sense_link_unheld(&sl), 0u);
+    CHECK(sense_link_settled(&sl));
+    /* The direction alone, and the factor alone, name their own row until
+     * the page has them. */
+    w.i228_reversed = false;
+    want(&w);
+    CHECK_EQ(sense_link_unheld(&sl), SENSE_LINK_ROW_I228_DIR);
+    polls(20);
+    CHECK_EQ(pg.sense[LINK_SN_I228_FRONT], 4030u);
+    w.i228_factor = 1000u;
+    want(&w);
+    CHECK_EQ(sense_link_unheld(&sl), SENSE_LINK_ROW_I228_FACTOR);
+    polls(20);
+    /* 1.000 is written as 0, the register of a page never written. */
+    CHECK_EQ(pg.sense[LINK_SN_I228_FRONT], 0u);
+    CHECK_EQ(sense_link_unheld(&sl), 0u);
+    /* A factor the page refuses is no set-up: nothing is written. */
+    const unsigned was = writes;
+    w.i228_factor = 999u;
+    want(&w);
+    polls(20);
+    CHECK_EQ(writes, was);
+}
+
+/* An older IOmcu refuses the whole frame for a register 7 that is not 0: it
+ * gets 0, keeps the shunt, and the two rows are named with the cause. */
+TEST_CASE(an_older_iomcu_gets_0_and_the_rows_are_named)
+{
+    fresh(SENSE_LINK_FRONT_MINOR - 1u);
+    const sense_setup_t w = xt90();
+    want(&w);
+    polls(20);
+    CHECK_EQ(pg.sense[LINK_SN_I228_FRONT], 0u);
+    CHECK_EQ(pg.sense[LINK_SN_I228_SHUNT_UOHM], 500u);
+    CHECK_EQ(pg.sense[LINK_SN_ENABLE], LINK_SN_EN_I228);
+    CHECK_EQ(sense_link_events(&sl) & SENSE_LINK_EV_SETUP, 0u);
+    CHECK(sense_link_settled(&sl));
+    CHECK_EQ(sense_link_unheld(&sl), SENSE_LINK_ROW_I228_FACTOR
+                                     | SENSE_LINK_ROW_I228_DIR
+                                     | SENSE_LINK_ROW_FRONT_OLD);
+    const unsigned was = writes;
+    polls(40);
+    CHECK_EQ(writes, was);                     /* no write is owed */
+    /* Its state is the part's, not a write that never comes. */
+    far_flags(LINK_SN_BUS_OPEN | LINK_SN_I228_ONLINE | LINK_SN_I228_ID_OK);
+    polls(20);
+    CHECK_EQ(sense_map_link_i228(&sl, now), SENS_PART_ONLINE);
+    /* A board with no front end asks the old IOmcu for nothing it lacks. */
+    const sense_setup_t plain = setup_default();
+    want(&plain);
+    polls(20);
+    CHECK_EQ(sense_link_unheld(&sl), 0u);
+    /* Updated, it gets the front end at the next link-up. */
+    want(&w);
+    minor = SENSE_LINK_FRONT_MINOR;
+    sense_link_came_up(&sl, minor, now);
+    CHECK_EQ(sense_link_unheld(&sl), 0u);      /* the page not read yet */
+    poll_once();
+    polls(20);
+    CHECK_EQ(pg.sense[LINK_SN_I228_FRONT], LINK_SN_FRONT_REVERSED | 4030u);
+    CHECK_EQ(sense_link_unheld(&sl), 0u);
+}
+
+/* Until it is written the new front end reads as pending on the left list. */
+TEST_CASE(a_front_end_not_written_yet_is_pending)
+{
+    fresh(SENSE_LINK_FRONT_MINOR);
+    sense_setup_t w = setup_default();
+    w.i228 = true;
+    want(&w);
+    polls(20);
+    far_flags(LINK_SN_BUS_OPEN | LINK_SN_I228_ONLINE | LINK_SN_I228_ID_OK);
+    polls(20);
+    CHECK_EQ(sense_map_link_i228(&sl, now), SENS_PART_ONLINE);
+    w.i228_reversed = true;
+    want(&w);
+    CHECK_EQ(sense_map_link_i228(&sl, now), SENS_PART_PENDING);
+}
+
 int main(void)
 {
     RUN(nothing_is_sent_to_a_4_6_coprocessor);
@@ -1085,5 +1188,8 @@ int main(void)
     RUN(a_waiting_event_says_what_its_read_saw);
     RUN(an_event_that_never_reached_the_band_goes_back);
     RUN(an_event_waits_its_gap_across_the_tick_wrap);
+    RUN(the_front_end_goes_with_the_ina228s_frame_from_4_63);
+    RUN(an_older_iomcu_gets_0_and_the_rows_are_named);
+    RUN(a_front_end_not_written_yet_is_pending);
     return test_summary("sense_link");
 }

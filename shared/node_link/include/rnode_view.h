@@ -84,6 +84,7 @@ typedef struct {
     uint8_t arg;  /**< RNODE_CMD_BIND: the index in the found list; the
                        RNODE_CMD_SETROLE: RCNODE_ROLE_*; the role's
                        commands: their value */
+    uint16_t num; /**< a role's own command: a 16-bit value, else 0 */
     char    text[RCNODE_UNAME_MAX + 1u]; /**< RNODE_CMD_NAME: the name */
 } rnode_cmd_t;
 

@@ -65,6 +65,12 @@
  * ENERGY and the accumulators' epoch counts it.  node_store.h keeps the setting
  * through restarts; a stored value out of range reads as the default.
  *
+ * The front end (ina228.h).  The board's voltage factor and current direction
+ * are settings of the node too (RCNODE_OP_FRONT, node_store.h); the driver
+ * applies them to every reading, and a change sets the part up again, since
+ * CHARGE and ENERGY count in the board's direction and at its voltage from
+ * there on.  Neither touches the calibration.
+ *
  * SPDX-License-Identifier: MIT
  */
 #pragma once
@@ -87,6 +93,7 @@ typedef struct {
     ina228_t      ina;        /**< the driver, set up at addr while bound */
     ina228_cal_t  cal;        /**< the shunt's calibration at its range */
     uint16_t      shunt_uohm; /**< the shunt in force, µΩ */
+    ina228_front_t front;     /**< the board's voltage factor and direction */
     uint8_t       range;      /**< the range choice, RCNODE_RANGE_* */
     uint8_t       addr;       /**< the address of the last find, 0 none */
     uint8_t       next;       /**< the search's next address, 0 none runs */
@@ -94,7 +101,7 @@ typedef struct {
     bool          bound;      /**< the driver is set up at addr */
     bool          searched;   /**< a search has ended or found */
     bool          other_ti;   /**< this search met 5449h with another die */
-    bool          rearmed;    /**< a shunt change asked for the next set-up */
+    bool          rearmed;    /**< a shunt, range or front end change asked for the next set-up */
     sense_state_t state;      /**< the state while not bound */
     uint32_t      search_at;  /**< when the next search starts */
 } psens_t;
@@ -159,6 +166,26 @@ bool psens_step(psens_t *s, uint32_t now_ms);
 bool psens_set_shunt(psens_t *s, uint32_t uohm);
 
 /**
+ * @brief A new voltage factor and current direction: the bound part set up
+ *        again at the next step when either changes.
+ * @param s        The sensor.
+ * @param factor   The factor, 0.001 steps.
+ * @param reversed The board measures a discharge as a negative current.
+ * @return false for a factor rcnode_factor_ok() refuses: nothing changes.
+ */
+bool psens_set_front(psens_t *s, uint16_t factor, bool reversed);
+
+/**
+ * @brief The timer wake's voltage at the board: a raw VBUS register times the
+ *        factor kept through deep sleep.
+ * @param raw24  The three bytes of VBUS as read.
+ * @param factor The factor, 0.001 steps; 0 and one rcnode_factor_ok() refuses
+ *               are 1.000.
+ * @return The voltage, µV.
+ */
+int32_t psens_wake_uv(uint32_t raw24, uint16_t factor);
+
+/**
  * @brief The address setting: AUTO searches 0x40 to 0x4F, a fixed address
  *        asks that one alone.  A change ends the binding; the search
  *        starts at the next step.
@@ -169,10 +196,11 @@ bool psens_set_shunt(psens_t *s, uint32_t uohm);
 bool psens_set_addr(psens_t *s, uint8_t setting);
 
 /**
- * @brief Whether the last set-up was a shunt change's, read once: such a
+ * @brief Whether the last set-up was a setting's change, read once: such a
  *        set-up is no reset of the part.
  * @param s The sensor.
- * @return true once after each shunt change that set a bound part up.
+ * @return true once after each change of the shunt, the ADCRANGE or the front
+ *         end that set a bound part up.
  */
 bool psens_take_rearm(psens_t *s);
 
@@ -219,43 +247,45 @@ uint8_t psens_shut_down(sense_bus_t *bus, uint8_t online_addr, uint8_t kept);
 
 /* ------------------------------------------------ a setting not readable */
 
-/** @brief Whether a window holds a sample from before the shunt and the
- *         address were known.  Zeroed: none does. */
+/** @brief Whether a window holds a sample from before the shunt, the address
+ *         and the front end were known.  Zeroed: none does. */
 typedef struct {
     bool doubt;   /**< the window being filled does */
     bool no_addr; /**< ...from before the address was */
-    bool held;    /**< the last sample was taken without one of the two */
+    bool no_front; /**< ...from before the front end was */
+    bool held;    /**< the last sample was taken without one of the three */
 } psens_gate_t;
 
 /**
  * @brief The gate of the windows, once a sample: a closed window with a sample
- *        whose shunt or address was not known loses its values.  It is then
+ *        whose shunt, address or front end was not known loses its values.  It is then
  *        the window of a part that does not answer: no RCNODE_WF_ONLINE,
  *        n 0, no current and no voltage, which every panel shows as no
  *        reading and refuses a switch to ARMED on.  RCNODE_WF_RUN stays;
- *        RCNODE_WF_NO_ADDR names the address as the reason, the shunt has
- *        CONFIG's 0.
+ *        RCNODE_WF_NO_ADDR names the address as the reason and
+ *        RCNODE_WF_NO_FRONT the front end, the shunt has CONFIG's 0.
  * @param g      The gate.
  * @param shunt  The shunt was known before this sample was taken.
  * @param addr   The address setting was.
+ * @param front  The voltage factor and direction were.
  * @param w      The window that this sample closed; NULL for none.
  */
-void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr, bool front,
                     rcnode_pwr_win_t *w);
 
 /**
- * @brief The accumulators' packet of a part that works without a known shunt
- *        and address: no flag, no charge and no energy.  The last sample
+ * @brief The accumulators' packet of a part that works without a known shunt,
+ *        address or front end: no flag, no charge and no energy.  The last sample
  *        decides, as the part has the settings it was taken with: one written
  *        since then is not in force yet.
  * @param g The gate, after the sample's psens_gate_win().
- * @param a The packet; it stays when both were known.
+ * @param a The packet; it stays when all were known.
  */
 void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a);
 
 /**
  * @brief The part's state in STATUS.
- * @param known The shunt and the address are known.
+ * @param known The shunt, the address and the front end are known.
  * @param st    The driver's state.
  * @return The rcnode_sensor_t: RCNODE_SENSOR_UNPROBED while one is not known.
  */

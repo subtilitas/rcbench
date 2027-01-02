@@ -68,6 +68,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x01 | `RCNODE_T_PWR_WIN` | STREAM | 20 bytes | every 20ms |
 | 0x02 | `RCNODE_T_PWR_ACC` | STREAM | 20 bytes | every 500ms |
 | 0x03 | `RCNODE_T_PWR_RUN` | STREAM | 18 bytes | every 500ms |
+| 0x04 | `RCNODE_T_PWR_FRONT` | STREAM | 10 bytes | after FRONT on the link, at once and after each change |
 | 0x20 | `RCNODE_T_BAL_REPORT` | STREAM | 24 bytes | every 250ms |
 | 0x30 | `RCNODE_T_STATUS` | STATUS, STREAM | 20 bytes | every 1000ms and on a read |
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
@@ -192,6 +193,16 @@ types only.
   length check refuses; a node built before LENGTH refuses the write by its
   operation (ATT error 0x13) and keeps its 30 bytes. The 32-byte form needs
   an ATT MTU of 35 or more.
+
+- **Board values.** What the power node's INA228 board does between the
+  pack and the part: flags (`RCNODE_FF_REVERSED`: the board measures a
+  discharge as a negative current), a byte of 0 and the voltage factor
+  (uint16, 0.001 a step, 1000 to 10000; 0, `RCNODE_FACTOR_NONE`, when the
+  node cannot read its own). A node sends it only after a central wrote
+  FRONT on the link, so a central built before it never receives one. Its
+  `seq` is its own count, as CONFIG's. Windows, accumulators and run
+  extremes carry values the node has corrected: the central applies
+  neither the factor nor the sign.
 
 - **Angle frame.** One frame of the angle node every 20ms: the angles
   of gravity about the board's X and Y axes (int16, 0.01° steps, -18000
@@ -369,6 +380,7 @@ types only.
 | 0x25 | SRV_TRIP | 4 | byte 1: the port, 0 to 8, or `RCNODE_TRIP_REPORT` (0xFF) for the report only; bytes 2 and 3: the INA3221 critical limit, 0 (the default, 4000mA) or 100 to 4000mA (`RCNODE_TRIP_MA_MIN`, `RCNODE_TRIP_MA_MAX`), 0 with 0xFF; every other value refused. Board 4's POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM on this link from then on | servo |
 | 0x26 | SRV_GRANT | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 to 9; bytes 4 and 5: the IOmcu's ARM value, not 0; then `RCNODE_GRANT_MVS` (6) set points of 16 bits, 800 to 8400mV, 0 past the last, one or more. Sent only while the node's frame carries `RCNODE_SF_RUN_FREE` (0x2000) | servo |
 | 0x27 | SRV_WHO | 17 | the panel's name for the node's screen: `RCNODE_UNAME_MAX` (16) characters of 0x21 to 0x7E, 0 past the last, one or more. Once a link, while the node's frame carries `RCNODE_SF_RUN_FREE` | servo |
+| 0x28 | FRONT | 4 | byte 1: `RCNODE_FF_REVERSED` (0x01) or 0; bytes 2 and 3: the voltage factor, 1000 to 10000 in steps of 0.001 (`RCNODE_FACTOR_MIN`, `RCNODE_FACTOR_MAX`, `rcnode_factor_ok()`), or 0 with flags 0 to read only; every other value refused. `RCNODE_T_PWR_FRONT` on this link from then on | power |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -514,6 +526,21 @@ ADCRANGE that INFO names. The central sends RANGE only to a node whose
 CONFIG sets `RCNODE_CF_RANGE`; a node built before RANGE would refuse it
 by its operation (ATT error 0x13) and runs at the range INFO names. A
 central built before RANGE keeps CONFIG's bits 1-3 unread.
+
+A power node keeps FRONT through restarts; 1.000 and not reversed until one
+is written. The MATEK I2C-INA-BM carries the pack's voltage to VBUS and takes
+1.000. The XT90 board with the text BIFRC V1.1 divides it: measured 4.027 on
+2S and 4.026 on 3S, and it measures a discharge as a negative current, so it
+takes 4.030 and reversed, with 500µΩ for SHUNT. The node multiplies VBUS and
+ENERGY by the factor and turns the sign of CURRENT and CHARGE before a value
+leaves it, so `RCNODE_WF_PACK` and the sleep rule judge the pack's real
+voltage. A change sets the part up again and counts an epoch. A node built
+before FRONT refuses it by its operation (ATT error 0x13) and sends
+uncorrected values; the central shows that the node needs the update and
+corrects nothing itself, since a corrected node behind a correcting central
+would be wrong by the factor again. A node whose stored factor and direction
+cannot be read sends no value until FRONT writes them: windows with n 0,
+without `RCNODE_WF_ONLINE` and with `RCNODE_WF_NO_FRONT`.
 
 A power or balance node keeps ROLE through restarts (NVS namespace
 "node", key "role") and restarts in it about 200ms after the write. It

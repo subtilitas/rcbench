@@ -91,6 +91,16 @@ typedef struct {
 bool wln_push(wln_t *f, uint8_t kind, uint8_t arg);
 
 /**
+ * @brief Queue a command with a 16-bit value; a full queue drops it.
+ * @param f    The frame.
+ * @param kind The command.
+ * @param arg  Its argument.
+ * @param num  Its 16-bit value.
+ * @return Whether it was queued.
+ */
+bool wln_push_num(wln_t *f, uint8_t kind, uint8_t arg, uint16_t num);
+
+/**
  * @brief The oldest command, out of the queue.
  * @param f   The frame.
  * @param out Receives it; NULL takes none.

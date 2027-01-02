@@ -154,6 +154,7 @@ enden mit ihren seltenen Zeilen unter einer 34px hohen Überschrift:
 | --- | --- | --- | --- |
 | PANEL | 11 | ERWEITERT | Kontrast, Ein Finger schiebt, Tastaturtransparenz, Demo-Modus |
 | WIRELESS, IMU | 13, dazu Letzter Fehler, solange es einen gibt | ERWEITERT | Frames, C6-Version, IMU-Rate, IMU-Algorithmus, IMU-Filter, IMU-Einschwingzeit, IMU-Genauigkeit |
+| WIRELESS, LEISTUNGSMODUL | 11 | ERWEITERT | Spannungsfaktor, Stromrichtung, Messbereich am Modul |
 | WIRELESS, WINKELMODUL | 14 | ERWEITERT | Modul-Filter, Modul-Einschwingzeit, Modul-Genauigkeit |
 
 SERVO MODUL auf WIRELESS hat 15 Zeilen und keine Überschrift: Signal ausschalten wirkt
@@ -627,7 +628,7 @@ Schrift 10 x 20px.
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
 | SENSORBUS | `GPIO 16 / 17`, `KEINE PINS GESETZT`, `VOM IOMCU ABGELEHNT`, auf dem Carrier `GPIO 16 / 17 VERLÖTET` | 3, immer |
-| INA228 | ein Zustand der Tabelle unten, oder `ADRESSE WIE INA3221` | 4 |
+| INA228 | ein Zustand der Tabelle unten, oder `ADRESSE WIE INA3221` | 7 |
 | INA3221 0x40 bis 0x43 | ein Zustand der Tabelle unter [SENSORS: die INA3221-Bausteine](#sensors-die-ina3221-bausteine) | 10 |
 | AS5600 | `EIN`, `VOM IOMCU ABGELEHNT` | 2 |
 | PHASENABGRIFF | `EIN`, `VOM IOMCU ABGELEHNT` | 7 |
@@ -681,8 +682,11 @@ Adresse hin. Dann wird keiner von beiden ausgelesen.
 | Einstellung | Bereich | Standard | |
 | --- | --- | --- | --- |
 | INA228 | EIN, AUS | AUS | der Monitor im Strompfad des ESC |
+| Platine | MATEK, XT90, EIGENE WERTE | MATEK | die Platine, auf der der INA228 sitzt ([die Platine](#die-platine-des-ina228)) |
 | INA228-Adresse | 0x40 bis 0x4F | 0x45 | der MATEK I2C-INA-BM ab Werk; seine Lötbrücken geben 0x44 oder 0x41 |
 | INA228-Shunt | 50 bis 20000µΩ, Schritte von 1µΩ | 200 | der des MATEK |
+| Spannungsfaktor | 1,000 bis 10,000, Schritte von 0,001 | 1,000 | damit wird die Spannung des INA228 malgenommen; 4,030 für die XT90-Platine |
+| Stromrichtung | NORMAL, UMGEKEHRT | NORMAL | UMGEKEHRT dreht das Vorzeichen von Strom, Ladung und Energie |
 | INA228-Höchststrom | 1,0 bis 300,0A, Schritte von 0,1A | 204,8 | der Strom, für den der Messbereich eingestellt wird: er wählt den ADC-Bereich (ADC: Analog-Digital-Wandler) und sonst nichts. 300A ist das Auslegungsmaximum des Prüfstands; mehr lehnt der IOmcu ab. Seine Ablehnung eines Bereichs über 2000A Vollausschlag bleibt, und 300A am kleinsten Shunt, 50µΩ, erreichen sie nicht. Bis 40,96mV über dem Shunt nimmt er ±40,96mV, 78,125nV je Schritt; bis 163,84mV ±163,84mV, 312,5nV je Schritt; darüber lehnt der IOmcu das Paar ab |
 | Sensor-SDA | −1, 0, 4, 6, 14, 16, 18, 20, 26 | 16 | GPIO des IOmcu (GPIO: General-Purpose Input/Output). `-` und `+` gehen von einem dieser Werte zum nächsten und halten bei −1 und bei 26. −1: die Pins sind nicht gesetzt, und auf der Page ist kein Bauteil eingeschaltet |
 | Sensor-SCL | SDA + 1 oder −1 | 17 | der GPIO nach Sensor-SDA, und −1 mit ihm. Die Zeile zeigt den Wert und hat keine Tasten |
@@ -695,6 +699,41 @@ höchstens 163840. Jeder Shunt nimmt einen Höchststrom von mindestens 8,1A, bei
 20000µΩ; bis 546µΩ nimmt er die vollen 300,0A. 201µΩ bei 204,8A sind 41,16mV
 und nehmen den weiteren Bereich; 203,7A bringen ihn in den engeren zurück. Ein
 Paar über 163,84mV ist auf beiden Zeilen markiert und steht im Band: `INA228 Shunt x Höchststrom über 163.84mV: an 1000uΩ bis 163.8A. Prüfe SENSORS.`.
+
+#### Die Platine des INA228
+
+![Die Liste der Platinen, XT90 gewählt](img/de/setup-sensors-ina228-board.png)
+
+Platine schreibt drei Werte auf einmal. Sie ist keine eigene Einstellung: Die
+Zeile nennt die Platine, deren drei Werte gerade stehen, und bei drei anderen
+EIGENE WERTE. Für eigene Werte änderst du die drei Zeilen; ein Tipp auf EIGENE
+WERTE ändert nichts und sagt das.
+
+| Platine | INA228-Shunt | Spannungsfaktor | Stromrichtung |
+| --- | --- | --- | --- |
+| MATEK, das I2C-INA-BM | 200µΩ | 1,000 | NORMAL |
+| XT90, die Platine BIFRC V1.1 | 500µΩ | 4,030 | UMGEKEHRT |
+
+INA228-Adresse und INA228-Höchststrom bleiben, wie sie sind. 500µΩ nehmen bis
+300,0A (150mV).
+
+- Spannungsfaktor: Eine Platine kann die Akkuspannung teilen, bevor der INA228
+  sie liest. Der IOmcu nimmt Spannung, Leistung und Energie mit dem Faktor mal.
+  Der Faktor deiner Platine ist die Akkuspannung am Multimeter geteilt durch
+  die Spannung, die das Panel bei 1,000 zeigt. Die XT90-Platine ergab 4,027 mit
+  einem 2S-Akku und 4,026 mit einem 3S-Akku. Zwei Widerstände mit 1% geben von
+  Platine zu Platine bis etwa 1,5% Unterschied (gerechnet).
+- Die höchste Akkuspannung der XT90-Platine ist nicht bekannt. Der Faktor ist
+  Rechnung und erlaubt keine Spannung.
+- Stromrichtung: Der INA228 liest einen Laststrom positiv, wenn er von IN+ nach
+  IN- fließt. Auf der XT90-Platine fließt er andersherum, gemessen an einer
+  Platine. UMGEKEHRT macht ihn positiv.
+- Faktor und Richtung wirken mit einem IOmcu ab Link-Protokoll 4.63. Mit einem
+  älteren sind beide Zeilen markiert, solange sie nicht auf 1,000 und NORMAL
+  stehen, und zeigen `Ohne Wirkung: Aktualisiere den IOmcu.`. Der Shunt wirkt
+  mit jedem IOmcu.
+
+![XT90 an einem IOmcu älter als 4.63](img/de/setup-sensors-ina228-old.png)
 
 SDA und SCL sind das Paar eines I2C-Blocks: die GPIO-Nummer von SDA ist
 modulo 4 gleich 0 oder 2, die von SCL 1 oder 3 auf demselben Block
@@ -790,6 +829,7 @@ folgende Reihenfolge:
 | `INA228 antwortet nicht unter 0x45. Prüfe Kabel und SENSORS.` | eingeschaltet, und 2,5s nach Annahme seiner Einstellung keine Antwort, oder keine Antwort mehr, nachdem er geantwortet hat. `eines unter 0x44. Stelle diese Adresse auf SENSORS ein.` wird angefügt, wenn der Adress-Scan des IOmcu dort etwas gefunden hat, wo das Bauteil sein könnte |
 | `Gerät an 0x40 (1408h) ist kein INA3221 und bleibt ungenutzt. Prüfe die Adresse auf SENSORS.` | an der Adresse des Bauteils antwortet etwas mit einer anderen Identität |
 | `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | der INA228 hat im letzten 50ms-Fenster oder seit dem Einschalten das Ende seines Bereichs gelesen; bei Messbereichswarnung AUS nicht gemeldet |
+| `Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.` | der INA228 las 1s lang -0,5A oder weniger, während der Motor lief und das Gas nicht fiel; einmal je Einschalten gesagt ([TABELLE](Screens-bench-de.md#tabelle-und-was-der-esc-meldet)) |
 | `INA3221 0x40 CH1 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.` | ein Kanal des Bausteins, den SERVO_SENSE liest, hat das obere Ende seines Bereichs erreicht; der Strom ist sein Vollausschlag; bei Messbereichswarnung AUS nicht gemeldet |
 | `Der IOmcu kann nicht speichern, ein Neustart verwirft alles. Starte ihn neu, dann SPEICHERN.` | STATUS-Fehlerbit 6: der IOmcu speichert in diesem Boot nichts, die Einstellung, die Bindungen und die Verdrahtung des Netzteils sind bei seinem Neustart verloren; einmal je Link-Aufbau gesagt |
 | `Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.` | der INA3221 ist mit CH1 eingeschaltet, und der IOmcu spricht Protokoll 4.7 bis 4.10: er hat keinen Fenster-Ring, und der PD mini ist das Messgerät der Servoschiene. Gesagt beim Link-Aufbau und wenn der INA3221 eingeschaltet wird, während er antwortet |
@@ -839,6 +879,7 @@ Perioden. SENSORS markiert seine Zeilen je Baustein
 | ab einer Änderung | das Schreiben bestätigt ist: 500ms nach der letzten Änderung, und bei den Strommonitoren erst bei SERVO und MOTOR AUS |
 | auf einem Wert, den der IOmcu abgelehnt hat | der Wert auf einen geändert ist, den er annimmt; bei anderswo belegten Pins, bis der Versuch alle 5s angenommen wird |
 | auf INA228 oder AS5600 auf EIN, während die Page das Bauteil aus hat | die Ursache weg ist: ein abgelehnter Frame, Sensor-SDA auf −1, der INA228 auf der Adresse eines bestückten INA3221, ein IOmcu älter als das Bauteil |
+| auf Spannungsfaktor und Stromrichtung bei einem IOmcu älter als 4.63 | der IOmcu aktualisiert ist oder die Zeilen auf 1,000 und NORMAL stehen |
 | nach einem Neustart des IOmcu oder einem Link-Aufbau auf dem, was seine Page anders liest | das Panel es geschrieben hat |
 
 Ohne antwortenden IOmcu oder vor dem ersten Auslesen der Page nach dem
@@ -1308,7 +1349,7 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
 | SERVO MODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `SIGNAL EIN`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servo Modul](#wireless-das-servo-modul)) | 1 bei AUS; 15 bei EIN, 16, solange ein Koppeln seine Zahl zeigt |
-| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `MODULWERT NICHT LESBAR`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 11 bei EIN |
+| LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `MODULWERT NICHT LESBAR`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 14 bei EIN, die letzten 3 unter ERWEITERT |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
 
@@ -1351,13 +1392,21 @@ Spannung, Strom, Leistung und Summen von MOTOR & ESC liefert.
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | Tippen öffnet die Namenstastatur; OK schreibt NAME bei SERVO und MOTOR AUS zum Modul ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
 | Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft; Tippen listet bei SERVO und MOTOR AUS die Rollen seines Images, eine Wahl schreibt ROLE, das Modul startet in ihr neu und wechselt in den Eintrag dieser Rolle ([Die Rolle](Nodes-setup-de.md#die-rolle)) |
 | Modulakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zellspannung aus dem letzten STATUS des Moduls, alle 1000ms gesendet; `SCHWACH` unter 3.5V, `KEINE ZELLE` an USB allein |
-| INA228 am Modul | `0x45, 200uΩ 204A`, `NICHT GEFUNDEN`, `SHUNT NICHT LESBAR`, `ADRESSE UNLESBAR`, `NICHT LESBAR` | | Adresse, Shunt und Vollausschlag des Bausteins, den das Modul liest |
+| INA228 am Modul | `0x45, 200uΩ 204A`, `NICHT GEFUNDEN`, `SHUNT NICHT LESBAR`, `ADRESSE UNLESBAR`, `FAKTOR UNLESBAR`, `NICHT LESBAR` | | Adresse, Shunt und Vollausschlag des Bausteins, den das Modul liest |
 | INA228-Adresse | `AUTO`, `0x40` bis `0x4F`, `NICHT LESBAR`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | `<` und `>` schalten sie; jeder Schritt schreibt I228 bei SERVO und MOTOR AUS zum Modul |
+| Platine | `MATEK`, `XT90`, `EIGENE WERTE`, `NICHT LESBAR`, `WIRD GELESEN`, `MODUL-UPDATE NÖTIG`, `NICHT VERBUNDEN` | `MATEK` | die Messplatine im Modul. Tippen öffnet bei SERVO und MOTOR AUS die Liste; MATEK oder XT90 setzt Modul-Shunt, Spannungsfaktor und Stromrichtung sofort und speichert, EIGENE WERTE ändert nichts ([Die Platine](Nodes-de.md#der-ina228)) |
 | Modul-Shunt | 50 bis 10000uΩ | 200uΩ | der Shunt des INA228 am Modul, abgeglichen mit dem eigenen Wert des Moduls ([Die eigenen Einstellungen der Module](Nodes-setup-de.md#die-einstellungen-über-die-verbindung)) |
+| Spannungsfaktor | 1.000 bis 10.000 | 1.000 | die Akkuspannung geteilt durch die am INA228, im Modul gespeichert. Tippen öffnet das Ziffernfeld, OK schreibt ihn bei SERVO und MOTOR AUS zum Modul |
+| Stromrichtung | `NORMAL`, `UMGEKEHRT` | `NORMAL` | das Vorzeichen des Stroms, im Modul gespeichert. Tippen öffnet bei SERVO und MOTOR AUS die Liste; wähle den anderen Wert, wenn eine Last ein Minus zeigt |
 | Messbereich am Modul | `AUTO`, `FINE`, `COARSE`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | `AUTO` | der Messbereich des INA228, FINE 40.96mV oder COARSE 163.84mV; `<` und `>` schalten ihn bei SERVO und MOTOR AUS ([Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich)) |
 
+![Die Auswahl von Platine](img/de/setup-wireless-pnode-board.png)
+
+![Die Liste am Ende: Spannungsfaktor, Stromrichtung und Messbereich am Modul unter ERWEITERT](img/de/setup-wireless-pnode-adv.png)
+
 LEISTUNGSMODUL ZURÜCKSETZEN setzt Leistungsmodul auf AUS, INA228-Quelle auf
-WIRED und Modul-Shunt auf 200uΩ zurück; das gebundene Modul bleibt. Die
+WIRED und Modul-Shunt auf 200uΩ zurück; das gebundene Modul bleibt,
+ebenso Spannungsfaktor und Stromrichtung im Modul. Die
 Signalstärke eines verbundenen Moduls wird nicht angezeigt: sein STATUS
 trägt keine, und die dBm der Trefferliste stammen aus der Suche.
 
@@ -1373,9 +1422,9 @@ Mit INA228-Quelle auf NODE:
   Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam; das Band
   zeigt
   `Geht nicht an: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
-  Kann das Modul seinen Shunt oder die Adresse seines INA228 nicht lesen, zeigt
+  Kann das Modul seinen Shunt, seinen Spannungsfaktor oder die Adresse seines INA228 nicht lesen, zeigt
   es
-  `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`
+  `Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.`
   und der Eintrag `MODULWERT NICHT LESBAR` ([Ein Shunt oder eine Adresse, die
   nicht lesbar
   sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)).

@@ -153,6 +153,9 @@ SCL to 3V3 with 2.2kΩ. A module that needs 4 to 9V, as the MATEK
 I2C-INA-BM, needs a supply of its own. What the pad 5V carries
 on USB and on the cell is not measured.
 
+The board in use is set once at SETUP > SENSOR > BOARD, MATEK or XT90, or at
+Board on the panel ([The INA228](Nodes.md#the-ina228)).
+
 ## Power
 
 | Key | Does |
@@ -199,7 +202,7 @@ drawing; every text and target lies inside the outline 3px in from the edge
 (`test_node_bui`, English and German).
 
 The strip holds up to 3 buttons, BACK first. The hub shows 3 tiles a row.
-SHUNT and LENGTH have `-` and `+`; NAME has `<` and `>` for the cursor and
+SHUNT, VOLTAGE FACTOR (0.010 a press) and LENGTH have `-` and `+`; NAME has `<` and `>` for the cursor and
 `-` and `+` for the character under it. A held key acts on the press,
 again after 500ms and then every 150ms. BACK keeps the value before.
 SETUP opens from the boot screen's button only, for 10s after the start
@@ -239,9 +242,11 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![ARC SCALE](img/ws169-setup-arc.png) | ARC SCALE's popup list on 45° |
 | ![SCREEN](img/ws169-setup-screen.png) | DIM AFTER and AUTO OFF |
 | ![DIM AFTER](img/ws169-setup-dim.png) | DIM AFTER's popup list |
-| ![SENSOR](img/ws169-setup-sensor.png) | INA228 ADDRESS and SHUNT; INA228 RANGE on the page PAGE 2 shows |
+| ![SENSOR](img/ws169-setup-sensor.png) | BOARD and INA228 ADDRESS; SHUNT, VOLTAGE FACTOR, CURRENT DIRECTION and INA228 RANGE on the pages PAGE n shows |
+| ![BOARD](img/ws169-setup-board.png) | BOARD's popup list on XT90; OWN VALUES on the page PAGE 2 shows |
 | ![INA228 ADDRESS](img/ws169-setup-addr.png) | INA228 ADDRESS's popup list on 0x45 |
 | ![SHUNT](img/ws169-setup-shunt.png) | SHUNT's `-` and `+` at 125µΩ |
+| ![VOLTAGE FACTOR](img/ws169-setup-factor.png) | VOLTAGE FACTOR's `-` and `+` at 4.030 |
 | ![INA228 RANGE](img/ws169-setup-range.png) | INA228 RANGE's popup list |
 | ![LIGHT](img/ws169-setup-light.png) | LIGHT |
 | ![LIGHT's values](img/ws169-setup-light-pick.png) | LIGHT's popup list |

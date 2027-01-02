@@ -22,7 +22,7 @@ typedef struct {
 
 /** @brief The store. */
 static struct {
-    sf_rec_t r[10];      /**< the records, in the order they came */
+    sf_rec_t r[16];      /**< the records, in the order they came */
     unsigned n;          /**< how many */
     unsigned changes;    /**< writes and erases taken */
     unsigned power;      /**< changes left before the power goes */

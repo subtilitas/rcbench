@@ -58,7 +58,7 @@ static void keypad(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                              gfx_rect_make(x0 + 2, FIELD_Y, x1 - x0 - 4,
                                            FIELD_H), 0u);
     nui_copy(it->sub, sizeof it->sub, nb_row_name(lang, s->row));
-    snprintf(it->text, sizeof it->text, "%s%s", s->buf, nb_pad_unit(s->row));
+    nb_pad_text(s, it->text, sizeof it->text);
     it->font = NUI_FONT_10;
     static const char k_digits[3][3] = { { '7', '8', '9' },
                                          { '4', '5', '6' },
@@ -179,7 +179,7 @@ static void rc_stepper(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     const uint8_t lang = l->lang;
     nui_item_t *it = rc_field(p, nb_row_name(lang, s->row));
-    snprintf(it->text, sizeof it->text, "%s%s", s->buf, nb_pad_unit(s->row));
+    nb_pad_text(s, it->text, sizeof it->text);
     const nui_btn_t k[2] = {
         { "-", NB_A_MINUS, 0u, NUI_F_REPEAT },
         { "+", NB_A_PLUS, 0u, NUI_F_REPEAT },

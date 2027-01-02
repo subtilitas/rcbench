@@ -8692,6 +8692,58 @@
    }
   },
   {
+   "id": "ina228-current-backwards",
+   "number": 109,
+   "section": "supply",
+   "where": [
+    "band",
+    "motor"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_CURRENT_REV",
+     "en": "The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.",
+     "de": "Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-alert-band-says-that-the-ina228s-current-runs-backwards",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-alert-band-says-that-the-ina228-s-current-runs-backwards",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-alarmband-meldet-dass-der-strom-des-ina228-rückwärts-fließt",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-alarmband-meldet-dass-der-strom-des-ina228-rückwärts-fließt",
+   "en": {
+    "title": "The alert band says that the INA228's current runs backwards",
+    "see": "`The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.` in the alert band during a motor run. MOTOR & ESC shows the current as `<-0.5A` with the wired INA228 and with the servo node, and with a minus sign with a power node.",
+    "why": "the motor is driven and the INA228 has read -0.5A or less for 1s. On some boards the battery stands on the side of the shunt where the chip reads the current the other way round. The XT90 board is one of them.",
+    "do": "set the board once. The motor does not have to run for it.",
+    "steps": [
+     "Tap DISARM.",
+     "Wired INA228: open SETUP > SENSORS > INA228. Power node: open SETUP > WIRELESS and tap POWER NODE.",
+     "Set Board to XT90 for the XT90 board. For any other board change Current direction.",
+     "Tap SAVE."
+    ],
+    "check": "the next motor run shows the current without a minus sign.",
+    "limit": "the line comes once per ARM. An ESC that brakes the motor feeds a real current back into the pack; while the throttle falls, the panel says nothing. The INA228 of a servo node has no row Board and no row Current direction.",
+    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)"
+   },
+   "de": {
+    "title": "Das Alarmband meldet, dass der Strom des INA228 rückwärts fließt",
+    "see": "`Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.` im Alarmband während eines Motorlaufs. MOTOR & ESC zeigt den Strom mit dem verdrahteten INA228 und mit dem Servo Modul als `<-0.5A`, mit einem Leistungsmodul mit Minuszeichen.",
+    "why": "der Motor läuft, und der INA228 las 1s lang -0,5A oder weniger. Auf manchen Platinen sitzt der Akku auf der Seite des Shunts, auf der der Chip den Strom andersherum liest. Die XT90-Platine ist eine davon.",
+    "do": "stelle die Platine einmal ein. Der Motor muss dafür nicht laufen.",
+    "steps": [
+     "Tippe auf MOTOR AUS.",
+     "Verdrahteter INA228: Öffne SETUP > SENSORS > INA228. Leistungsmodul: Öffne SETUP > WIRELESS und tippe auf LEISTUNGSMODUL.",
+     "Stelle Platine für die XT90-Platine auf XT90. Ändere bei jeder anderen Platine Stromrichtung.",
+     "Tippe auf SPEICHERN."
+    ],
+    "check": "der nächste Motorlauf zeigt den Strom ohne Minuszeichen.",
+    "limit": "die Zeile kommt einmal je Einschalten. Ein ESC, der den Motor bremst, speist einen echten Strom in den Akku zurück; solange das Gas fällt, meldet das Panel nichts. Der INA228 eines Servo Moduls hat keine Zeile Platine und keine Zeile Stromrichtung.",
+    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
+   }
+  },
+  {
    "id": "iomcu-too-old-for-feature",
    "number": 91,
    "section": "supply",
@@ -8922,34 +8974,34 @@
    "texts": [
     {
      "id": "ALERT_ARM_PNODE_UNREAD",
-     "en": "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
-     "de": "Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu."
+     "en": "No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.",
+     "de": "Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu."
     }
    ],
    "from": null,
    "to": null,
-   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
-   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-seine-ina228-adresse-in-wireless-neu",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-seine-ina228-adresse-in-wireless-neu",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-the-power-node-cannot-read-a-setting-set-its-board-and-ina228-address-in-wireless",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-the-power-node-cannot-read-a-setting-set-its-board-and-ina228-address-in-wireless",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-platine-und-adresse-in-wireless-neu",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#geht-nicht-an-leistungsmodul-liest-nicht-alles-stelle-platine-und-adresse-in-wireless-neu",
    "en": {
-    "title": "`No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`",
+    "title": "`No ARM: the power node cannot read a setting. Set its board and INA228 address in WIRELESS.`",
     "see": "this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.",
-    "why": "the node's memory did not give back its shunt or the address of its INA228. The node sends no value then: a current under a wrong shunt is wrong. The panel sends the shunt by itself, the address needs a choice.",
+    "why": "the node's memory did not give back its shunt, its voltage factor or the address of its INA228. The node sends no value then: under a wrong shunt or factor every value is wrong. The panel sends the shunt by itself, the factor and the address need a choice.",
     "steps": [
-     "Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address.",
-     "If the line comes back at the next start of the node, its memory keeps no value: replace the node's board.",
+     "Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address. If Board reads `NOT READABLE`, tap it and choose the measuring board in the node.",
+     "If the line comes back at the next start of the node, its memory keeps no value: replace the node's ESP32 board.",
      "To run without the node, set INA228 source to WIRED."
     ],
     "more": "[A shunt or address that cannot be read](https://github.com/subtilitas/rcbench/wiki/Nodes-setup#a-shunt-or-address-that-cannot-be-read)"
    },
    "de": {
-    "title": "`Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`",
+    "title": "`Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.`",
     "see": "Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC STICK einschaltest, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.",
-    "why": "Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.",
+    "why": "Der Speicher des Moduls gab seinen Shunt, seinen Spannungsfaktor oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Mit falschem Shunt oder Faktor ist jeder Wert falsch. Den Shunt sendet das Panel von selbst, Faktor und Adresse brauchen eine Wahl.",
     "steps": [
-     "Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.",
-     "Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein Speicher keinen Wert: Tausche die Platine des Moduls.",
+     "Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse. Zeigt Platine `NICHT LESBAR`, tippe darauf und wähle die Messplatine im Modul.",
+     "Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein Speicher keinen Wert: Tausche das ESP32-Board des Moduls.",
      "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED."
     ],
     "more": "[Ein Shunt oder eine Adresse, die nicht lesbar sind](https://github.com/subtilitas/rcbench/wiki/Nodes-setup-de#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)"

@@ -37,6 +37,9 @@ typedef enum {
     NRF_ROW_AUTO_OFF,  /**< AUTO OFF: ANGLE */
     NRF_ROW_DIM,       /**< DIM AFTER: ANGLE */
     NRF_ROW_CAL,       /**< CALIBRATE: ANGLE */
+    NRF_ROW_BOARD,     /**< BOARD: POWER */
+    NRF_ROW_FACTOR,    /**< VOLTAGE FACTOR: POWER */
+    NRF_ROW_DIR,       /**< CURRENT DIRECTION: POWER */
     NRF_ROW_SAVE,      /**< SAVE: every role */
     NRF_ROW_N          /**< the count */
 } nrf_row_t;

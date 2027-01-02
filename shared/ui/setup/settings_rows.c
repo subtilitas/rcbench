@@ -18,6 +18,7 @@
 #include "fmt_screen.h"
 #include "sbk_screen.h"
 #include "scanner_pane.h"
+#include "sensors_i228.h"
 #include "sensors_pane.h"
 #include "settings_screen.h"
 #include "settings_screen_test.h"
@@ -127,6 +128,10 @@ static int entries(setting_cat_t cat, settings_row_t *out, int max)
     for (int i = 0; i < n && i < MAX_ROWS; ++i) {
         if (cat != SET_CAT_APP || !panel_rare(ids[i])) {
             put_id(&l, ids[i]);
+        }
+        /* SENSORS > INA228: the board under the enable row, while on. */
+        if (cat == SET_CAT_SENSORS && ids[i] == SET_INA228_EN && n > 1) {
+            put_custom(&l, &sensors_i228_board_row);
         }
     }
     /* SENSORS > SCANNER: its rows after its two settings. */

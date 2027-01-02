@@ -321,6 +321,7 @@ TEST_CASE(every_popup_place_and_keyboard_page_fits)
 {
     static const uint8_t k_rows[] = {
         NRF_ROW_ROLE, NRF_ROW_ADDR, NRF_ROW_RANGE, NRF_ROW_LIGHT,
+        NRF_ROW_BOARD, NRF_ROW_DIR,
         NRF_ROW_AXIS, NRF_ROW_ARC, NRF_ROW_AUTO_OFF, NRF_ROW_DIM,
     };
     for (unsigned g = 0u; g < 2u * (unsigned)NUI_GEO_N; ++g) {
@@ -329,7 +330,7 @@ TEST_CASE(every_popup_place_and_keyboard_page_fits)
         for (size_t r = 0u; r < sizeof k_rows; ++r) {
             static bs_t b;
             static nui_page_t p;
-            const bool ang = k_rows[r] >= NRF_ROW_AXIS;
+            const bool ang = r >= 6u;    /* from NODE AXIS on */
             bs_start(&b, ang ? RCNODE_ROLE_ANGLE : RCNODE_ROLE_POWER, lang);
             bs_setup(&b);
             bs_row(&b, k_rows[r]);
@@ -418,7 +419,7 @@ TEST_CASE(the_language_switch_reaches_the_pages)
     const nui_item_t *t = nui_find(&pd, NB_A_TILE + NB_T_NODE);
     CHECK(t != NULL && strcmp(t->text, "MODUL") == 0);
     const nui_item_t *m = nui_find(&pd, NB_A_TILE + NB_T_SENSOR);
-    CHECK(m != NULL && strcmp(m->sub, "ADRESSE, SHUNT, BEREICH") == 0);
+    CHECK(m != NULL && strcmp(m->sub, "PLATINE, ADRESSE, SHUNT") == 0);
 }
 
 /** @brief No two of a page's drawn boxes overlap, targets or not.

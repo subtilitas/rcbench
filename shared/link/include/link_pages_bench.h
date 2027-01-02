@@ -18,6 +18,19 @@
 #define LINK_MINOR_RPM_MAX_OVER 40u
 
 /**
+ * @brief The first minor whose BENCH page sets flag bit 9,
+ *        LINK_BN_CURRENT_REV.
+ *
+ * An older IOmcu never sets the bit, and its CURRENT_CA reads 0 for any
+ * current under 0.  An older panel ignores the bit and shows that 0.
+ */
+#define LINK_MINOR_CURRENT_REV 63u
+
+/** @brief The current from which LINK_BN_CURRENT_REV is set, in 10mA: -0.5A
+ *         and less. */
+#define LINK_BN_REV_CA (-50)
+
+/**
  * @brief The numbers, read-only.
  *
  * Fixed-point rather than floats: a register is 16 bits, and the scale is
@@ -99,6 +112,14 @@ typedef enum {
      * never sets it.
      */
     LINK_BN_RPM_MAX_OVER = 1u << 8,
+    /**
+     * @brief The INA228's current flows backwards, -0.5A or less (protocol
+     * 4.63): CURRENT_CA and POWER_W read 0, which is no reading.
+     *
+     * The two registers carry no sign.  CURRENT_OK stays set beside the bit:
+     * the part answers, and what asks whether it does gets a yes.
+     */
+    LINK_BN_CURRENT_REV = 1u << 9,
 } link_bench_flag_t;
 
 #endif /* RCBENCH_LINK_PAGES_BENCH_H */

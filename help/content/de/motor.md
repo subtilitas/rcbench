@@ -129,6 +129,7 @@ TABELLE zeigt Spannung, Strom, Leistung und Drehzahl mit ihren Spitzenwerten. Oh
 
 - Ist der INA228 unter SETUP, SENSORS eingeschaltet und antwortet er, liefert er Spannung, Strom und Leistung. Es sind die Mittelwerte des letzten Messfensters von 50ms im IOmcu, ausgelesen mit 20Hz. Die Überschrift lautet `INA228`.
 - `ÜBERSTEUERT` folgt der Überschrift, wenn ein Strommesswert die Messbereichsgrenze erreicht hat. Strom und Leistung sind dann Grenzwerte, keine gemessenen Werte.
+- `<-0.5A` beim Strom heißt: Er fließt mit 0,5A oder mehr rückwärts durch den INA228; die Leistung zeigt dann `--`. Stelle [Platine oder Stromrichtung](setup-sensors.md#die-platine-des-ina228) einmal ein.
 - `ESC MELDET` zeigt Spannung und Strom aus der ESC-Telemetrie. `Abw.` ist der ESC-Wert minus dem INA228-Wert.
 - Ohne INA228 stammen die Werte aus der ESC-Telemetrie; `ESC MELDET` entfällt.
 - Die Drehzahl stammt aus der bidirektionalen DShot-Telemetrie. Nicht gemessene Größen bleiben leer und werden nicht simuliert.

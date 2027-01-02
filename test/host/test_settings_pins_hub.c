@@ -367,6 +367,8 @@ TEST_CASE(a_row_the_coprocessor_does_not_hold_is_marked)
         { SET_INA228_ADDR,  SENSE_LINK_ROW_I228_ADDR, 0u },
         { SET_INA228_UOHM,  SENSE_LINK_ROW_I228_SHUNT, 0u },
         { SET_INA228_MAX_A, SENSE_LINK_ROW_I228_MAX, 0u },
+        { SET_INA228_FACTOR, SENSE_LINK_ROW_I228_FACTOR, 0u },
+        { SET_INA228_DIR,   SENSE_LINK_ROW_I228_DIR, 0u },
         { SET_SENSE_SDA,    SENSE_LINK_ROW_PINS, 0u },
         { SET_SENSE_SCL,    SENSE_LINK_ROW_PINS, 0u },
         { SET_ENC_EN,       SENSE_LINK_ROW_ENC, 0u },
@@ -418,7 +420,7 @@ TEST_CASE(a_row_the_coprocessor_does_not_hold_is_marked)
     }
     CHECK_EQ(sense_all | SENSE_LINK_ROW_I3221 | SENSE_LINK_ROW_I3221_ADDR
                  | SENSE_LINK_ROW_I3221_SHUNT | SENSE_LINK_ROW_I3221_CH,
-             0x03FFu);
+             0x0FFFu);
     CHECK_EQ(tone_all, TONE_LINK_ROWS_TAP | TONE_LINK_ROWS_BEEP);
 }
 

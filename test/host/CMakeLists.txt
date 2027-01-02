@@ -346,6 +346,7 @@ foreach(suite
     base_sha256
     bench
     bench_loss
+    bench_rev
     bind_link
     bleota
     bleota_dev
@@ -605,6 +606,7 @@ foreach(suite
     imu_pane
     imu_sensor
     ina228
+    ina228_board
     ina3221
     inj_emu
     inj_line_id
@@ -769,6 +771,7 @@ foreach(suite
     node_pwr_sens
     node_scan
     node_setup
+    node_setup_board
     node_srv_policy
     node_srv_poll
     node_store
@@ -1690,6 +1693,7 @@ set(NODE_BUI_SRCS
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_rface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_aface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_board_vals.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c"
@@ -2106,13 +2110,16 @@ target_sources(test_node_store PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c")
 target_sources(test_node_scan PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
-target_sources(test_node_setup PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup_view.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
-foreach(suite node_store node_scan node_setup)
+foreach(suite node_setup node_setup_board)
+    target_sources(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_board_vals.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup_view.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_ui.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
+endforeach()
+foreach(suite node_store node_scan node_setup node_setup_board)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_NODE_MAIN})
 endforeach()

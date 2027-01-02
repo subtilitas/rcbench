@@ -129,6 +129,7 @@ TABLE lists voltage, current, power and rpm, each with its peak. A channel witho
 
 - When the INA228 is enabled on SETUP, SENSORS and responds, it supplies voltage, current and power. These are the means from the IOmcu's last 50ms window, read at 20Hz. The heading reads `INA228`.
 - `CLIPPED` follows the heading when a current reading has reached the sensor's range limit. Current and power then represent bounds, not measured values.
+- `<-0.5A` for the current means that it runs backwards through the INA228, by 0.5A or more; power then shows `--`. Set [Board or Current direction](setup-sensors.md#the-board-of-the-ina228) once.
 - `ESC SAYS` lists voltage and current from the ESC's own telemetry. `diff` is the ESC value minus the INA228 value.
 - Without the INA228, the channels use ESC telemetry and `ESC SAYS` is hidden.
 - rpm comes from bidirectional DShot telemetry. Unmeasured quantities remain empty; they are not modelled.

@@ -14,7 +14,10 @@
  */
 #include "settings_rig.h"
 
+#include "sense_link.h"
+#include "sensors_i228.h"
 #include "sensors_rows.h"
+#include "../../shared/ui/setup/settings_rows_int.h"
 #include "ui_board.h"
 #include "ui_setting_keypad.h"
 
@@ -82,7 +85,7 @@ TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
     fresh_hub();
     setting_id_t ids[96];
     const int n = settings_in_category(SET_CAT_SENSORS, ids, 96);
-    CHECK_EQ(n, 62);
+    CHECK_EQ(n, 64);
     int on_entry = 0;
     for (int i = 0; i < n; ++i) {
         const int e = sensors_pane_entry_of(ids[i]);
@@ -93,7 +96,7 @@ TEST_CASE(every_sensor_row_has_one_entry_and_balance_has_none)
             ++on_entry;
         }
     }
-    CHECK_EQ(on_entry, 59);
+    CHECK_EQ(on_entry, 61);
     CHECK_EQ(sensors_pane_entry_of(SET_HITEC_RX), -1);
     CHECK_STR_EQ(settings_def(SET_VIBE_EN)->key, "vibe_en");
     CHECK_STR_EQ(settings_def(SET_OPTICAL_EN)->key, "optical_en");
@@ -111,6 +114,7 @@ TEST_CASE(a_moved_row_keeps_its_key)
     static const struct { setting_id_t id; const char *key; } k[] = {
         { SET_INA228_EN, "ina228_en" }, { SET_INA228_ADDR, "ina228_adr" },
         { SET_INA228_UOHM, "ina228_uohm" }, { SET_INA228_MAX_A, "ina228_max_a" },
+        { SET_INA228_FACTOR, "ina228_fact" }, { SET_INA228_DIR, "ina228_dir" },
         { SET_SENSE_SDA, "sns_sda" }, { SET_SENSE_SCL, "sns_scl" },
         { SET_ENC_EN, "enc_en" }, { SET_ENC_CENTER, "enc_centre" },
         { SET_TONE_EN, "tone_en" }, { SET_TONE_PIN, "tone_pin" },
@@ -129,7 +133,7 @@ TEST_CASE(a_moved_row_keeps_its_key)
 TEST_CASE(rows_appear_when_a_sensor_is_enabled)
 {
     static const struct { int e; setting_id_t en; int on; int off; } k[] = {
-        { SENS_ENTRY_INA228, SET_INA228_EN, 4, 1 },
+        { SENS_ENTRY_INA228, SET_INA228_EN, 7, 1 },
         { SENS_ENTRY_INA3221_0, SET_INA_FIT_0, 10, 1 },
         { SENS_ENTRY_INA3221_0 + 3, (setting_id_t)(SET_INA_FIT_0 + 3), 10, 1 },
         { SENS_ENTRY_AS5600, SET_ENC_EN, 2, 1 },
@@ -746,6 +750,103 @@ TEST_CASE(the_carrier_holds_its_soldered_rows_on_the_pane)
     CHECK_STR_EQ(state_of(SENS_ENTRY_BUS, &ink), "GPIO 16 / 17");
 }
 
+/* ------------------------------------------------------ the Board row */
+
+/* The Board row's value in the language showing. */
+static const char *board_says(void)
+{
+    static char buf[32];
+    sensors_i228_board_row.value_text(buf, sizeof(buf));
+    return buf;
+}
+
+TEST_CASE(the_board_row_stands_under_the_enable_row_while_on)
+{
+    pane();
+    tap(entry_x(SENS_ENTRY_INA228), entry_y(SENS_ENTRY_INA228));
+    CHECK_EQ(settings_screen_rows(SET_CAT_SENSORS), 1);
+    settings_set(SET_INA228_EN, 1.0f);
+    /* INA228, Board, address, shunt, factor, direction, max current. */
+    CHECK_EQ(settings_screen_rows(SET_CAT_SENSORS), 7);
+    CHECK_EQ(settings_rows_entry(SET_CAT_SENSORS, 0).id, SET_INA228_EN);
+    CHECK(settings_rows_entry(SET_CAT_SENSORS, 1).custom
+          == &sensors_i228_board_row);
+    CHECK_EQ(settings_rows_entry(SET_CAT_SENSORS, 3).id, SET_INA228_UOHM);
+    CHECK_EQ(settings_rows_entry(SET_CAT_SENSORS, 4).id, SET_INA228_FACTOR);
+    CHECK_EQ(settings_rows_entry(SET_CAT_SENSORS, 5).id, SET_INA228_DIR);
+    tap(entry_x(SENS_ENTRY_AS5600), entry_y(SENS_ENTRY_AS5600));
+    settings_set(SET_ENC_EN, 1.0f);
+    CHECK_EQ(settings_screen_rows(SET_CAT_SENSORS), 2);
+}
+
+/* A board writes its three values, and the row reads them back: no value of
+ * its own to contradict them. */
+TEST_CASE(a_board_writes_its_values_and_is_read_from_them)
+{
+    pane();
+    const ui_setlist_custom_t *r = &sensors_i228_board_row;
+    CHECK_EQ(r->choices(), 3);
+    CHECK_STR_EQ(board_says(), "MATEK");
+    CHECK_EQ(r->chosen(), INA228_BOARD_MATEK);
+    r->pick(INA228_BOARD_XT90);
+    CHECK_EQ(settings_get_int(SET_INA228_UOHM), 500);
+    CHECK_NEAR(settings_get(SET_INA228_FACTOR), 4.03f, 1e-6f);
+    CHECK_EQ(settings_get_int(SET_INA228_DIR), 1);
+    CHECK_STR_EQ(board_says(), "XT90");
+    CHECK_STR_EQ(r->choice(1), "XT90");
+    /* A step on any of the three is a board of the operator's own. */
+    settings_adjust(SET_INA228_FACTOR, 1);
+    CHECK_STR_EQ(board_says(), "OWN VALUES");
+    settings_adjust(SET_INA228_FACTOR, -1);
+    CHECK_STR_EQ(board_says(), "XT90");
+    settings_set(SET_INA228_DIR, 0.0f);
+    CHECK_STR_EQ(board_says(), "OWN VALUES");
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(board_says(), "EIGENE WERTE");
+    ui_text_set_language(UI_LANG_EN);
+    r->pick(INA228_BOARD_MATEK);
+    CHECK_EQ(settings_get_int(SET_INA228_UOHM), 200);
+    CHECK_NEAR(settings_get(SET_INA228_FACTOR), 1.0f, 1e-6f);
+    CHECK_EQ(settings_get_int(SET_INA228_DIR), 0);
+    /* RESET of the entry takes the board with its values. */
+    r->pick(INA228_BOARD_XT90);
+    sensors_pane_reset(SENS_ENTRY_INA228);
+    CHECK_STR_EQ(board_says(), "MATEK");
+}
+
+/* OWN VALUES changes nothing and says what does; while the values are no
+ * board's there is nothing to say. */
+TEST_CASE(own_values_sets_nothing)
+{
+    pane();
+    const ui_setlist_custom_t *r = &sensors_i228_board_row;
+    r->pick(INA228_BOARD_OWN);
+    CHECK_STR_EQ(ui_router_alert(), TR(I228_BOARD_OWN_HINT));
+    CHECK_STR_EQ(board_says(), "MATEK");
+    CHECK(!settings_dirty());
+}
+
+/* An IOmcu without the front end: the two rows are marked and say what to
+ * do; a value not written yet says the general line. */
+TEST_CASE(the_front_end_rows_name_an_iomcu_that_is_too_old)
+{
+    pane();
+    const uint16_t both = SENSE_LINK_ROW_I228_FACTOR | SENSE_LINK_ROW_I228_DIR;
+    static const setting_id_t k[2] = { SET_INA228_FACTOR, SET_INA228_DIR };
+    for (int i = 0; i < 2; ++i) {
+        settings_screen_set_unheld(0u, 0u);
+        CHECK(!settings_screen_unheld(k[i]));
+        CHECK_STR_EQ(settings_screen_help(k[i]), ui_setting_help(k[i]));
+        settings_screen_set_unheld(both, 0u);
+        CHECK(settings_screen_unheld(k[i]));
+        CHECK_STR_EQ(settings_screen_help(k[i]), TR(SET_UNHELD));
+        settings_screen_set_unheld((uint16_t)(both | SENSE_LINK_ROW_FRONT_OLD),
+                                   0u);
+        CHECK_STR_EQ(settings_screen_help(k[i]), TR(I228_FRONT_OLD));
+    }
+    settings_screen_set_unheld(0u, 0u);
+}
+
 int main(void)
 {
     RUN(the_list_names_10_entries_in_order);
@@ -772,5 +873,9 @@ int main(void)
     RUN(each_entry_keeps_its_scroll);
     RUN(the_router_reset_selects_the_first_entry);
     RUN(the_carrier_holds_its_soldered_rows_on_the_pane);
+    RUN(the_board_row_stands_under_the_enable_row_while_on);
+    RUN(a_board_writes_its_values_and_is_read_from_them);
+    RUN(own_values_sets_nothing);
+    RUN(the_front_end_rows_name_an_iomcu_that_is_too_old);
     return test_summary("sensors_pane");
 }

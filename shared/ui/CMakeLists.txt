@@ -217,6 +217,7 @@ set(SRCS
     setup/settings_rows.c
     controls/ui_setlist.c
     controls/ui_setlist_draw.c
+    controls/ui_setlist_help.c
     controls/ui_setlist_hold.c
     controls/ui_setlist_save.c
     controls/ui_footer.c
@@ -242,6 +243,7 @@ set(SRCS
     setup/fmt_screen.c
     setup/fmt_draw.c
     setup/settings_panes.c
+    setup/sensors_i228.c
     setup/sensors_rows.c
     setup/sensors_watch.c
     outputs/outputs_screen.c

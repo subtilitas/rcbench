@@ -23,12 +23,18 @@ _Static_assert(RNODE_FOUND_MAX <= WLS_FOUND_MAX, "SEARCH lists every node");
 
 bool wln_push(wln_t *f, uint8_t kind, uint8_t arg)
 {
+    return wln_push_num(f, kind, arg, 0u);
+}
+
+bool wln_push_num(wln_t *f, uint8_t kind, uint8_t arg, uint16_t num)
+{
     if (f == NULL || f->q_n >= WLN_CMD_Q) {
         return false;
     }
     memset(&f->q[f->q_n], 0, sizeof(f->q[0]));
     f->q[f->q_n].kind = kind;
     f->q[f->q_n].arg = arg;
+    f->q[f->q_n].num = num;
     ++f->q_n;
     return true;
 }

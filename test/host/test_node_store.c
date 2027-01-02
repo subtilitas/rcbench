@@ -76,8 +76,12 @@ TEST_CASE(an_empty_store_reads_as_every_default)
     CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
     CHECK_EQ(s.agreed, RCNODE_SHUNT_DEF_UOHM);
     CHECK_EQ(s.lang, RCNODE_LANG_EN);
+    CHECK_EQ(s.v.factor, RCNODE_FACTOR_ONE);
+    CHECK(!s.v.reversed);
+    CHECK_EQ(nst_unread(&s.v), 0u);
     nst_load(&s, NULL, true);
     CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
+    CHECK_EQ(s.v.factor, RCNODE_FACTOR_ONE);
 }
 
 TEST_CASE(a_bad_stored_name_reads_as_the_default_a_bad_address_or_shunt_as_none)
@@ -628,6 +632,128 @@ TEST_CASE(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written)
     CHECK_EQ(nst_unread(&s.v), 0u);
 }
 
+/* FRONT from a panel: the factor and the direction in one record, kept over a
+ * restart; a read changes nothing; a value again is no change. */
+TEST_CASE(a_panels_front_is_stored_in_one_record_and_kept)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, true);
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_FRONT;                          /* a read */
+    CHECK_EQ(nst_panel_op(&s, &io, &c), 0u);
+    CHECK_EQ(f.writes, 0u);
+    c.factor = 4030u;
+    c.front_flags = RCNODE_FF_REVERSED;
+    CHECK_EQ(nst_panel_op(&s, &io, &c), NST_CH_FRONT);
+    CHECK_EQ(f.writes, 1u);
+    CHECK_EQ(nst_panel_op(&s, &io, &c), 0u);
+    CHECK_EQ(f.writes, 1u);
+    nst_t again;
+    nst_load(&again, &io, true);
+    CHECK_EQ(again.v.factor, 4030u);
+    CHECK(again.v.reversed);
+    c.front_flags = 0u;                     /* the direction alone */
+    CHECK_EQ(nst_panel_op(&again, &io, &c), NST_CH_FRONT);
+    nst_load(&again, &io, true);
+    CHECK(!again.v.reversed);
+    c.factor = 999u;
+    CHECK_EQ(nst_panel_op(&again, &io, &c), 0u);
+    CHECK_EQ(again.v.factor, 4030u);
+    /* A role without an INA228 keeps none. */
+    nst_load(&s, &io, false);
+    c.factor = 2000u;
+    CHECK_EQ(nst_panel_op(&s, &io, &c), 0u);
+    nst_front_ask(&s);
+    rcnode_pwr_front_t p;
+    CHECK(!nst_front(&s, &p));
+}
+
+/* The node's own SETUP: stored when it differs, refused out of range with
+ * nothing else taken, and unreadable values left alone. */
+TEST_CASE(setup_saves_the_front_and_refuses_one_out_of_range)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, true);
+    nst_vals_t v = s.v;
+    v.shunt = 500u;
+    v.factor = 4030u;
+    v.reversed = true;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 1000u), NST_CH_SHUNT | NST_CH_FRONT);
+    v.factor = 10001u;
+    v.shunt = 200u;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 1000u), 0u);
+    CHECK_EQ(s.v.shunt, 500u);
+    v = s.v;
+    v.factor = NST_FACTOR_UNREAD;
+    v.reversed = false;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 1000u), 0u);
+    CHECK_EQ(s.v.factor, 4030u);
+    CHECK(s.v.reversed);
+}
+
+/* A record that is damaged or out of range is no factor: every voltage would
+ * be wrong by it, so it is named as not readable until one is written. */
+TEST_CASE(a_front_that_cannot_be_read_waits_for_a_write)
+{
+    static const uint16_t k_bad[] = { 0u, 999u, 10001u, 0x8000u, 0x7FFFu,
+                                      0xFFFFu };
+    fake_t f;
+    nst_t s;
+    for (size_t i = 0u; i <= sizeof k_bad / sizeof k_bad[0]; ++i) {
+        memset(&f, 0, sizeof f);
+        const nst_io_t io = { f_load, f_save, &f };
+        const uint16_t w = i < sizeof k_bad / sizeof k_bad[0] ? k_bad[i] : 4030u;
+        put(&f, NST_K_FRONT, &w, sizeof w);
+        f.broken[NST_K_FRONT] = w == 4030u;
+        nst_load(&s, &io, true);
+        CHECK_EQ(s.v.factor, NST_FACTOR_UNREAD);
+        CHECK_EQ(nst_unread(&s.v), NST_CH_FRONT);
+        nst_front_ask(&s);
+        rcnode_pwr_front_t p;
+        CHECK(nst_front(&s, &p));
+        CHECK_EQ(p.factor, RCNODE_FACTOR_NONE);
+        const rcnode_ctl_t c = { .op = RCNODE_OP_FRONT,
+                                 .factor = RCNODE_FACTOR_ONE };
+        CHECK_EQ(nst_panel_op(&s, &io, &c), NST_CH_FRONT);
+        CHECK_EQ(nst_unread(&s.v), 0u);
+    }
+}
+
+/* RCNODE_T_PWR_FRONT goes out from the FRONT write to the link's end, with a
+ * count of its own. */
+TEST_CASE(the_front_packet_goes_only_to_a_central_that_asked)
+{
+    nst_t s;
+    nst_load(&s, NULL, true);
+    rcnode_pwr_front_t p;
+    CHECK(!nst_front(&s, &p));
+    nst_ask(&s, true);                     /* CONFIG asks no FRONT */
+    CHECK(!nst_front(&s, &p));
+    nst_front_ask(&s);
+    CHECK(nst_front(&s, &p));
+    CHECK_EQ(p.hdr.seq, 0u);
+    CHECK_EQ(p.factor, RCNODE_FACTOR_ONE);
+    CHECK_EQ(p.flags, 0u);
+    s.v.reversed = true;
+    CHECK(nst_front(&s, &p));
+    CHECK_EQ(p.hdr.seq, 1u);
+    CHECK_EQ(p.flags, RCNODE_FF_REVERSED);
+    CHECK(!nst_front(&s, NULL));
+    nst_ask(&s, true);                     /* CONFIG again: still asked */
+    CHECK(nst_front(&s, &p));
+    nst_ask(&s, false);                    /* the link's end */
+    CHECK(!nst_front(&s, &p));
+    nst_front_ask(NULL);
+    CHECK(!nst_front(NULL, &p));
+}
+
 int main(void)
 {
     RUN(an_empty_store_reads_as_every_default);
@@ -648,5 +774,9 @@ int main(void)
     RUN(a_shunt_lost_beside_its_agreed_value_is_not_the_default);
     RUN(a_shunt_set_on_the_node_after_a_loss_wins_over_the_panels);
     RUN(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written);
+    RUN(a_panels_front_is_stored_in_one_record_and_kept);
+    RUN(setup_saves_the_front_and_refuses_one_out_of_range);
+    RUN(a_front_that_cannot_be_read_waits_for_a_write);
+    RUN(the_front_packet_goes_only_to_a_central_that_asked);
     return test_summary("node_store");
 }

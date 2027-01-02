@@ -2120,6 +2120,33 @@ Problem 90
 - **Mehr:** [Screens: SENSORS: die
   Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
 
+### Das Alarmband meldet, dass der Strom des INA228 rückwärts fließt
+
+Problem 109
+
+- **Was du siehst:** `Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung
+  auf SENSORS oder WIRELESS.` im Alarmband während eines Motorlaufs. MOTOR &
+  ESC zeigt den Strom mit dem verdrahteten INA228 und mit dem Servo Modul als
+  `<-0.5A`, mit einem Leistungsmodul mit Minuszeichen.
+- **Warum:** der Motor läuft, und der INA228 las 1s lang -0,5A oder weniger.
+  Auf manchen Platinen sitzt der Akku auf der Seite des Shunts, auf der der
+  Chip den Strom andersherum liest. Die XT90-Platine ist eine davon.
+- **Was du tust:** stelle die Platine einmal ein. Der Motor muss dafür nicht
+  laufen.
+  1. Tippe auf MOTOR AUS.
+  2. Verdrahteter INA228: Öffne SETUP > SENSORS > INA228. Leistungsmodul: Öffne
+     SETUP > WIRELESS und tippe auf LEISTUNGSMODUL.
+  3. Stelle Platine für die XT90-Platine auf XT90. Ändere bei jeder anderen
+     Platine Stromrichtung.
+  4. Tippe auf SPEICHERN.
+- **Prüfung:** der nächste Motorlauf zeigt den Strom ohne Minuszeichen.
+- **Grenze:** die Zeile kommt einmal je Einschalten. Ein ESC, der den Motor
+  bremst, speist einen echten Strom in den Akku zurück; solange das Gas fällt,
+  meldet das Panel nichts. Der INA228 eines Servo Moduls hat keine Zeile
+  Platine und keine Zeile Stromrichtung.
+- **Mehr:** [Screens: SENSORS: die
+  Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
+
 ### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
 
 Problem 91
@@ -2179,22 +2206,24 @@ Problem 93
 - **Mehr:** [Das Leistungsmodul auf
   WIRELESS](Screens-setup-de.md#wireless-das-leistungsmodul)
 
-### `Geht nicht an: Leistungsmodul liest nicht alles. Stelle seine INA228-Adresse in WIRELESS neu.`
+### `Geht nicht an: Leistungsmodul liest nicht alles. Stelle Platine und Adresse in WIRELESS neu.`
 
 Problem 94
 
 - **Was du siehst:** Diese Zeile im Warnband, wenn du auf MOTOR & ESC oder ESC
   STICK einschaltest, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
-- **Warum:** Der Speicher des Moduls gab seinen Shunt oder die Adresse seines
-  INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit
-  falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse
-  braucht eine Wahl.
+- **Warum:** Der Speicher des Moduls gab seinen Shunt, seinen Spannungsfaktor
+  oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen
+  Messwert: Mit falschem Shunt oder Faktor ist jeder Wert falsch. Den Shunt
+  sendet das Panel von selbst, Faktor und Adresse brauchen eine Wahl.
 - **Was du tust:**
   1. Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse
      `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul
      mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.
+     Zeigt Platine `NICHT LESBAR`, tippe darauf und wähle die Messplatine im
+     Modul.
   2. Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein
-     Speicher keinen Wert: Tausche die Platine des Moduls.
+     Speicher keinen Wert: Tausche das ESP32-Board des Moduls.
   3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
 - **Mehr:** [Ein Shunt oder eine Adresse, die nicht lesbar
   sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)
