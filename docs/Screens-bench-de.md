@@ -4606,7 +4606,7 @@ leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der
 Tabelle:
 
 ```text
-dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.2-rc4
+dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.2-rc5
 ```
 
 | Schlüssel | Wert | Dateien |
