@@ -23,27 +23,23 @@ Das Servo ist **im Modell eingebaut**, das Gestänge ist eingehängt. Du brauchs
 - die RCbench mit ihrem Steckernetzteil
 - meist ein Servo-Verlängerungskabel bis zum Modell
 
-![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
-
 1. Ziehe im Modell den Akku ab und das Servokabel vom Empfänger.
-2. Das Servo kommt an den Servo-Port (J2), auf den Platz ganz links. Oben ist der
-   Impuls (orange, gelb oder weiß), in der Mitte +, unten - (braun oder schwarz).
-   LIMIT RUN versorgt es immer mit 5,0V.
-3. Stecke nur dieses eine Servo an den Servo-Port. Alle Servos dort fahren zusammen,
-   und der Strom zählt zusammen.
+2. Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die
+   RCbench. Auf dem Panel erscheint die Startseite.
+
+An der RCbench steckt damit nur das Steckernetzteil. Das Servokabel liegt bereit.
+
+## Einstellen
+
+**Nur beim ersten Mal:** Bereite den Servo-Port (J2) vor, wie es
+[Servo anschließen und testen](FirstServo-de.md#einstellen) zeigt. Die RCbench merkt
+sich das. Die Spannung musst du nicht einstellen: LIMIT RUN versorgt das Servo immer
+mit 5,0V.
 
 **Warum der Servo-Port (J2)?** Dort sucht die RCbench nur und ändert nichts im Servo.
 Das passt für jedes Servo. Am Programmierport (J1) liest sie erst die Einstellungen
 im Servo aus. Den brauchst du nur für die
 [Erweiterung](#erweiterungen).
-
-**Stecke es noch nicht an.** Erst kommt die Einstellung.
-
-## Einstellen
-
-**Nur beim ersten Mal:** Bereite den Servo-Port vor, wie es
-[Servo anschließen und testen](FirstServo-de.md#einstellen) zeigt. Die RCbench merkt
-sich das.
 
 ## Beispiel: das Querruder in einem Modell
 
@@ -55,10 +51,15 @@ sich das.
    **Prüfen:** Bei PORT steht J2-1. Steht dort etwas anderes, tippe darauf und wähle
    J2 SERVOAUSGÄNGE. Steht bei einer Zeile ein rotes Kreuz, tippe auf die Zeile: Das
    Panel nennt den Grund.
-3. Stecke das Servo an. Das Ruder muss sich frei bewegen können. Halte es nicht fest.
-4. Halte unten SERVO EIN + START 2 Sekunden. Das Ruder geht in die Mitte, dann langsam
-   zur einen Seite, zurück und zur anderen. Das dauert etwa eine halbe Minute.
-   Brummt es oder verbiegt sich etwas, drücke sofort STOP.
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Sieh nach, ob sich das Ruder frei bewegen kann. Stecke dann das Servo
+   an den Servo-Port (J2), auf den Platz ganz links. Oben ist der Impuls (orange, gelb
+   oder weiß), in der Mitte +, unten - (braun oder schwarz). Die anderen Plätze dort
+   bleiben leer: Alle Servos dort fahren zusammen, und der Strom zählt zusammen.
+4. Lass das Ruder los. Halte unten SERVO EIN + START 2 Sekunden. Das Ruder geht in die
+   Mitte, dann langsam zur einen Seite, zurück und zur anderen. Das dauert etwa eine
+   halbe Minute. Brummt es oder verbiegt sich etwas, drücke sofort STOP.
 5. ![Das Ergebnis: 1 unteres Ende 1205us, 2 oberes Ende 1845us, 3 ENDLAGEN GEFUNDEN, 4 GRAFIK](img/de/first-limit-found.png)
 
    **Ablesen:** Die zwei großen Zahlen sind die Enden. Danach ist alles wieder aus.
@@ -90,18 +91,19 @@ nur an der echten RCbench. Bei PORT steht dort J2-2.
 
 **Die Grenzen gleich ins Servo schreiben:** Servos von KST, Chaservo und einige von
 Hitec merken sich ihre Enden selbst. Dann stößt es auch mit einem falsch
-eingestellten Sender nicht an. Kurz gesagt:
+eingestellten Sender nicht an.
+
+[Eingebaute mechanische Endlage](Servo-de.md#eingebaute-mechanische-endlage) zeigt,
+welche Servos das können und wie du die alten Werte zurückholst. Steckt eine
+SD-Speicherkarte im Panel, sichert die RCbench die alten Werte dort, bevor sie
+schreibt. Kann dein Servo es, machst du das:
 
 1. Stecke das Servo an den Programmierport (J1), Platz ganz links. Dort hat es immer
    5V.
 2. Tippe bei PORT auf J1-1.
 3. Tippe auf OPTIONEN. Stelle bei SERVO deine Marke ein und MODUS auf SUCHEN +
    PROGRAMMIEREN. Tippe auf SPEICHERN.
-4. Starte wie oben. Die alten Werte schreibt die RCbench vorher auf die
-   SD-Speicherkarte.
-
-Lies vorher [Eingebaute mechanische Endlage](Servo-de.md#eingebaute-mechanische-endlage).
-Dort steht, welche Servos das können und wie du die alten Werte zurückholst.
+4. Starte wie oben in Schritt 4.
 
 Weiter geht es mit dem Ausschlag in Grad und Millimetern:
 [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md).

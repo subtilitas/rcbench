@@ -35,8 +35,8 @@ seine Anleitung zeigt es.
 3. Ziehe die Liste links nach oben und tippe auf BUS-SENSOR.
 4. **Bus-Sensor:** Stelle mit `>` auf EIN.
 5. **Port:** Tippe darauf und wähle J1-1.
-6. **Port-5V:** Halte PROG 5V EIN 2 Sekunden, aber nur, wenn dein Sensor keine
-   eigene Versorgung hat.
+6. **Port-5V:** Hat dein Sensor keine eigene Versorgung, halte PROG 5V EIN
+   2 Sekunden. Sonst lass es aus.
 
 Die RCbench sucht dann von selbst, das dauert unter einer Sekunde. Danach steht links
 der Messwert in Grün. Tippe unten rechts auf SPEICHERN, dann ist alles beim nächsten
@@ -52,6 +52,9 @@ Du willst wissen, ob ein größerer Propeller deinen Motorregler überlastet. Au
 Motorregler steht, wie viel Ampere (A) er aushält. Der Motor ist schon
 [angeschlossen und eingestellt](FirstMotor-de.md).
 
+Der Sensor ist zum Ansehen da. **Er schaltet nichts ab**, wenn der Strom zu hoch
+wird. Darauf achtest du selbst.
+
 1. Stecke den Akku an. Bei BUS-SENSOR steht links seine Spannung, zum Beispiel
    23.28V, und fast kein Strom.
 2. Tippe auf SETUP oben links, bis die Startseite kommt, dann auf MOTOR & ESC.
@@ -61,9 +64,6 @@ Motorregler steht, wie viel Ampere (A) er aushält. Der Motor ist schon
 5. Lies den Strom ab. Steigt er über den Wert auf dem Motorregler, nimm das Gas weg:
    Der Propeller ist zu groß.
 6. Schalte den Motor aus. Unter LOGS findest du die Messung mit dem ganzen Verlauf.
-
-Der Sensor ist zum Ansehen da. **Er schaltet nichts ab**, wenn der Strom zu hoch
-wird. Darauf achtest du selbst.
 
 ## Erweiterungen
 

@@ -27,17 +27,13 @@ You need:
 - a servo with a servo horn. It lies loose on the table.
 - for the water bottle: a strip with holes, a clamp and a full bottle of 1.5 liters
 
-![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
-
-The servo goes into the servo port (J2), the place at the far left. The pulse is on
-top (orange, yellow or white), + in the middle, - at the bottom (brown or black). You
-set the voltage, from 1V to about 14V.
-
-**Do not plug it in yet.** The settings come first.
+Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench. The
+start page appears on the panel. On the RCbench only the charger is plugged in. The servo
+lies ready.
 
 ## Set up
 
-**The first time only:** prepare the servo port as
+**The first time only:** prepare the servo port (J2) as
 [Connect and test a servo](FirstServo.md#set-up) shows. The RCbench remembers it.
 
 ![The way: tap SERVO on the start page, tap SWEEP on the SERVO page](img/first-sweep-way.png)
@@ -45,23 +41,27 @@ set the voltage, from 1V to about 14V.
 1. Tap SERVO on the start page, then SWEEP.
 2. PORT at the top right must read J2-1. If it reads something else, tap it and choose
    J2 SERVO OUTPUTS.
-3. Tap SET V, enter 5.0 and tap OK. 5.0V suits most servos. Never set more than it
-   says on your servo. Each time the RCbench is switched on, it reads 6.0V again.
+3. You set the voltage at the servo port yourself, from 1V to about 14V: tap SET V,
+   enter 5.0 and tap OK. 5.0V suits most servos. Never set more than it says on your
+   servo. Each time the RCbench is switched on, it reads 6.0V again.
 
 ## Example: lift a bottle of water
 
 First the servo runs empty, then with a weight.
 
-![SWEEP, switched on: 1 points at the button SWEEP, 2 at the current, 3 at DISARM](img/first-sweep-run.png)
-
 **Without a weight:**
 
-1. Plug the servo in.
+1. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   Plug the servo into the servo port (J2), the place at the far left. The pulse is on
+   top (orange, yellow or white), + in the middle, - at the bottom (brown or black).
 2. Hold ARM (switch on) at the bottom for 2 seconds. The servo moves to its center.
-3. Tap SWEEP on the right. It starts to run, there and back in a little over
+3. ![SWEEP, switched on: 1 points at the button SWEEP, 2 at the current, 3 at DISARM](img/first-sweep-run.png)
+
+   Tap SWEEP on the right. It starts to run, there and back in a little over
    2 seconds.
-4. Look and listen. Compare it with the picture above: does it wobble, tremble or
-   catch?
+4. Look and listen. Compare it with the first picture of this page: does it wobble,
+   tremble or catch?
 5. Tap DISARM (switch off).
 
 **With the bottle:**

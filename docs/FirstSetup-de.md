@@ -65,11 +65,13 @@ PROTOKOLL SERVO PWM und tippst auf J2-1. Mit Bildern:
 
 ### Neue Software holen: WI-FI und UPDATES
 
+Der Ausgang von SUPPLY ist dabei aus.
+
 1. Tippe auf WI-FI, dann auf HEIMNETZ WÄHLEN. Nach der Suche tippst du auf dein WLAN,
    gibst das Passwort ein und tippst auf OK. Die RCbench merkt es sich.
 2. Tippe links oben auf WI-FI, dann auf UPDATES.
 3. Tippe auf NACH UPDATES SUCHEN. Rechts steht dann, ob es etwas Neues gibt und was du
-   als Nächstes drückst. Der Ausgang von SUPPLY muss dabei aus sein.
+   als Nächstes drückst.
 
 Mehr: [Updates](Screens-setup-de.md#updates).
 

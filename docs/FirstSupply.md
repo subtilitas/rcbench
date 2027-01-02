@@ -13,16 +13,11 @@ The voltage you set is there in two places: at the **servo port (J2)** and at th
 
 ## Connect
 
-![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+You need a servo. It must take 5.0V; that is on the servo or in the data sheet.
 
-You need a servo. It must take 5.0V; that is on the servo or in the data sheet. The
-output is still off, there is no voltage at the servo port.
-
-1. Plug the USB-C charger into the wall socket, then its USB-C cable into the
-   RCbench.
-2. Plug the servo into the servo port, the place at the far left. The signal wire
-   (orange, yellow or white) goes on top. Only on the older carrier V1 is it
-   [the other way round](Carrier.md#connectors-j1-and-j2).
+Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench. The
+start page appears on the panel. On the RCbench only the charger is plugged in. The servo
+lies ready.
 
 ## Set up
 
@@ -45,7 +40,7 @@ RCbench off. After that they are back at 6.0V and 2.0A.
 
 ## Example: feed a servo and read its current
 
-The servo is in the servo port, and SUPPLY is open.
+SUPPLY is open on the panel. From the start page you get there with SUPPLY.
 
 ![SUPPLY before it is switched on: 1 points at the number at VOLTAGE, 2 at the number at CURRENT LIMIT, 3 at the green button OUTPUT ON](img/first-supply-off.png)
 
@@ -54,13 +49,19 @@ The servo is in the servo port, and SUPPLY is open.
 2. **Check the highest current:** CURRENT LIMIT reads 2.00A. That suits a servo. If a
    device wants more, the supply unit allows only this current and lowers the voltage
    for it. That protects in a short circuit.
-3. **Switch on:** hold the green button OUTPUT ON at the bottom for 2 seconds. It
+3. ![A servo sits in the servo port (J2), the left one of the two connectors for servos, on place 1 at the far left. The orange signal wire is on top](img/first-servo-plugged.png)
+
+   **Plug it in:** the output is still off, there is no voltage at the servo port. Plug
+   the servo into the servo port (J2), the place at the far left. The signal wire
+   (orange, yellow or white) goes on top. Only on the older carrier V1 is it
+   [the other way round](Carrier.md#connectors-j1-and-j2).
+4. **Switch on:** hold the green button OUTPUT ON at the bottom for 2 seconds. It
    turns red and reads OUTPUT OFF then.
-4. ![SUPPLY, switched on: 1 points at 5.0V ON in the top bar, 2 at the voltage, 3 at the current, 4 at OUTPUT OFF, 5 at STOP](img/first-supply-on.png)
+5. ![SUPPLY, switched on: 1 points at 5.0V ON in the top bar, 2 at the voltage, 3 at the current, 4 at OUTPUT OFF, 5 at STOP](img/first-supply-on.png)
 
    **Read:** the top reads 5.0V ON in red: the voltage is there. On the right, VOLT
    is the measured voltage, almost exactly 5V. CURR is what the servo needs.
-5. **Switch off:** tap OUTPUT OFF. There is no voltage any more, and you can unplug
+6. **Switch off:** tap OUTPUT OFF. There is no voltage any more, and you can unplug
    the servo.
 
 The servo does not move here: SUPPLY gives it a voltage only, no signal. That is why
@@ -75,7 +76,7 @@ everything off at once. After that hold STOP for 2 seconds to go on.
 **Try it in the browser:** in the
 [RCbench in the browser](https://subtilitas.github.io/rcbench/panel-sim/?lang=en) the
 supply unit is enabled already and an example servo is plugged in. Begin there with
-step 1 of the example.
+step 1 of the example and leave out step 3.
 
 ## Extensions
 
@@ -83,11 +84,12 @@ step 1 of the example.
 
 For example: how much current do the LED lights of your model need?
 
-**Never plug a battery into the XT60 socket.** It is an output only.
+You need a cable with an XT60 plug. Plus and minus must match your device. **Never plug a
+battery into the XT60 socket.** It is an output only.
 
 1. Unplug everything from the servo port (J2). It gets the same voltage, and 12V is
    too much for a servo.
-2. You need a cable with an XT60 plug. Plus and minus must match your device.
+2. Tap SUPPLY on the start page.
 3. At VOLTAGE set what it says on the lights, for example 12.0V, and at CURRENT LIMIT
    1.0A.
 4. Plug the cable in and hold OUTPUT ON for 2 seconds. The LEDs light up, and CURR
@@ -113,8 +115,8 @@ run: [The log](Screens-bench.md#the-log).
 ### Feed the RCbench from a battery
 
 Without a wall socket, for example at the airfield, a 4S LiPo battery feeds the
-RCbench. It goes to the USB-C input, with a cable of its own and a fuse. Read this
-first: [A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input).
+RCbench. For that you make a cable of its own with a fuse for the USB-C input. How is
+shown in [A 4S LiPo as the input](Carrier.md#a-4s-lipo-as-the-input).
 
 ## Something does not work?
 

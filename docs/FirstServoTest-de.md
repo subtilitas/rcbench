@@ -26,36 +26,32 @@ deshalb zuerst SWEEP, dann TEST.
 
 ## Anschließen
 
-![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+Das Servo ist ausgebaut und liegt auf dem Tisch. Am Servohorn hängt nichts, denn TEST
+fährt so schnell, wie das Servo kann.
 
-Das Servo kommt an den Servo-Port (J2), auf den Platz ganz links. Oben ist der
-Impuls (orange, gelb oder weiß), in der Mitte +, unten - (braun oder schwarz).
-
-**Warum dort?** TEST ändert die Spannung selbst. Das geht nur am Servo-Port. Der
-Programmierport (J1) hat immer 5V.
-
-Für den Bericht steckt eine SD-Speicherkarte im Panel. Ohne Karte läuft TEST auch,
+Für den Bericht brauchst du eine SD-Speicherkarte im Panel. Ohne Karte läuft TEST auch,
 dann siehst du nur das Ergebnis.
 
-- Stecke nur dieses eine Servo an den Servo-Port. Sonst misst TEST den Strom von
-  allen zusammen.
-- Das Servo ist ausgebaut und liegt auf dem Tisch. Am Servohorn hängt nichts. TEST
-  fährt so schnell, wie das Servo kann.
-
-**Stecke es noch nicht an.** Erst kommen die Einstellungen.
+Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die RCbench.
+Auf dem Panel erscheint die Startseite. An der RCbench steckt damit nur das
+Steckernetzteil. Das Servo liegt bereit.
 
 ## Einstellen
 
-**Nur beim ersten Mal:** Bereite den Servo-Port vor, wie es
+**Nur beim ersten Mal:** Bereite den Servo-Port (J2) vor, wie es
 [Servo anschließen und testen](FirstServo-de.md#einstellen) zeigt. Die RCbench merkt
 sich das.
+
+**Warum der Servo-Port (J2)?** TEST ändert die Spannung selbst. Das funktioniert nur
+dort. Der Programmierport (J1) hat immer 5V.
 
 **Verträgt dein Servo 6,0V?** Das steht auf dem Servo oder im Datenblatt. TEST nimmt
 ab Werk 4,8V und 6,0V, egal was bei SET V steht. Verträgt es keine 6,0V:
 
-1. Tippe auf TEST auf OPTIONEN.
+1. Tippe auf der Startseite auf SERVO, dann auf TEST und unten auf OPTIONEN.
 2. Stelle Stufe 6.0V auf AUS.
-3. Tippe auf SPEICHERN, dann links oben auf TEST.
+3. Tippe auf SPEICHERN, dann links oben zweimal auf TEST und einmal auf SERVO. Du bist
+   wieder auf der Startseite.
 
 Sonst musst du nichts einstellen.
 
@@ -69,9 +65,14 @@ Sonst musst du nichts einstellen.
    **Prüfen:** Bei PORT steht J2-1. Steht dort etwas anderes, tippe darauf und wähle
    J2 SERVOAUSGÄNGE. Bei BEREICH steht 1100-1900us. Steht dort weniger, hast du den
    Bereich auf SWEEP verstellt: Stelle ihn unter OPTIONEN zurück auf 80.
-3. Stecke das Servo an. Nimm die Finger vom Servo.
-4. Halte unten SERVO EIN + START 2 Sekunden. Das Servo fährt hin und her, mit kurzen
-   Pausen.
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Stecke das Servo an den Servo-Port (J2), auf den Platz ganz links.
+   Oben ist der Impuls (orange, gelb oder weiß), in der Mitte +, unten - (braun oder
+   schwarz). Die anderen Plätze dort bleiben leer: TEST misst den Strom von allen
+   zusammen.
+4. Nimm die Finger vom Servo. Halte unten SERVO EIN + START 2 Sekunden. Das Servo fährt
+   hin und her, mit kurzen Pausen.
 5. ![TEST läuft: 1 zeigt auf STUFE 1 VON 3, 2 auf TEST BEENDEN](img/de/first-test-run.png)
 
    **Warten:** Es dauert etwa 3 Minuten. Zum Schluss sinkt die Spannung Stufe für

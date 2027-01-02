@@ -7,6 +7,11 @@ und siehst, wie viel Strom es zieht und welche Ansteuerzeit (Impulslänge) es
 bekommt. Manche Servos kannst du auch programmieren. Zum Anstecken gibt es zwei
 Ports: J1 und J2.
 
+Weiterhin kannst du die Servos eines kompletten Flugzeugs mit ihren Werten auf einer
+SD-Speicherkarte speichern. Mit Etikettendrucker und Scanner bekommt jedes Servo einen
+QR-Code, und die RCbench findet seine Werte durch Scannen wieder. Das alles sind
+Extras: [Modelle](Planes-de.md).
+
 ![Die geschlossene RCbench von vorn, links der Eingang USB-C für das Steckernetzteil. Rechts die Ports für Servos: zuerst der Servo-Port (J2) zum Bewegen und Prüfen, rechts daneben der Programmierport (J1) zum Ändern der Einstellungen im Servo. Beide vergrößert, die Plätze 1 bis 4 von links](img/de/first-servo-ports.png)
 
 So findest du dich auf dem Panel bei SERVO zurecht. Was im grünen Rahmen
@@ -29,21 +34,15 @@ Du brauchst:
 - die Spannung, die dein Servo verträgt. Sie steht auf dem Servo oder im
   Datenblatt, zum Beispiel "4,8 bis 6V".
 
-![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
-
-1. Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die
-   RCbench. Auf dem Panel erscheint die Startseite.
-2. Das Servo kommt an den Servo-Port, auf den Platz ganz links. Das Signalkabel
-   (orange, gelb oder weiß) ist oben, Minus (braun oder schwarz) unten. Nur beim
-   älteren Carrier V1 ist es [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
-
-**Stecke das Servo noch nicht an.** Erst kommen die Einstellungen.
+Stecke das Steckernetzteil in die 230V-Steckdose, dann das USB-C-Kabel in die RCbench.
+Auf dem Panel erscheint die Startseite. An der RCbench steckt damit nur das
+Steckernetzteil. Das Servo liegt bereit.
 
 ## Einstellen
 
 Das musst du nur beim ersten Mal machen: Der Servo-Port (J2) muss mit Spannung
-versorgt werden. Die RCbench merkt sich die Einstellungen. Es darf noch **kein
-Servo** angesteckt sein.
+versorgt werden. Die RCbench merkt sich die Einstellungen. Der Servo-Port ist dabei
+leer: Steckt dort etwas, zum Beispiel ein Motorregler, ziehe es ab.
 
 1. ![Der Weg in 4 Schritten: SUPPLY auf der Startseite, OPTIONEN, PD mini auf EIN, SPEICHERN](img/de/first-servo-supply.png)
 
@@ -60,13 +59,10 @@ Servo** angesteckt sein.
    bedeuten: [Was du bei PROTOKOLL wählst](Glossary-de.md#was-du-bei-protokoll-wählst).
 
    Fragt das Panel, ob es den Pin verschieben soll? Dann war der Platz für ein
-   anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Ziehe es ab und
-   tippe auf PIN VERSCHIEBEN.
+   anderes Gerät angemeldet, zum Beispiel für einen Motorregler. Tippe auf PIN
+   VERSCHIEBEN.
 4. Tippe links oben auf OUTPUTS, dann auf SETUP. Du bist wieder auf der
    Startseite.
-
-**Bis zu 4 Servos:** Tippe in Schritt 3 genauso auf J2-2, J2-3 und J2-4. Auf LIVE
-bewegen sich dann alle zusammen. Sie bekommen dieselbe Spannung.
 
 ## Beispiel: ein Servo bewegen
 
@@ -80,8 +76,12 @@ Tippe auf SERVO, dann auf LIVE. Auf dieser Seite bewegst du ein Servo manuell.
    anderes, tippe darauf und wähle J2 SERVOAUSGÄNGE.
 2. **Spannung einstellen:** Tippe auf SET V, gib 5,0 ein und tippe auf OK. 5,0V
    passen für die meisten Servos. Stelle nie mehr ein, als auf deinem Servo steht.
-3. **Anstecken:** Stecke das Servo an den Servo-Port, auf den Platz ganz
-   links, das Signalkabel nach oben.
+3. ![Ein Servo steckt im Servo-Port (J2), dem linken Anschluss für Servos, auf Platz 1 ganz links. Das orange Signalkabel ist oben](img/de/first-servo-plugged.png)
+
+   **Anstecken:** Stecke das Servo an den Servo-Port (J2), auf den Platz ganz links.
+   Das Signalkabel (orange, gelb oder weiß) kommt nach oben, Minus (braun oder
+   schwarz) nach unten. Nur beim älteren Carrier V1 ist es
+   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2).
 4. **Servo einschalten:** Oben steht SICHER: Alles ist aus. Steht dort SIGNAL
    AUS, tippe darauf: Der Kasten nennt mögliche Gründe. Nimm die Finger vom
    Servo. Halte dann unten die grüne Taste SERVO EIN 2 Sekunden. Oben steht
@@ -123,6 +123,8 @@ Das alles brauchst du am Anfang nicht:
 | messen, wie weit ein Ruder ausschlägt | mit dem Winkelmodul, einem kleinen Zusatzgerät: [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) |
 | sehen, ob das Servo im Modell seinen Weg nutzt | auch mit dem Winkelmodul: [Passt mein Gestänge?](FirstLinkage-de.md) |
 | die Einstellungen im Servo ändern | am Programmierport (J1), mit einem programmierbaren Servo: [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
+| bis zu 4 Servos zusammen bewegen | Tippe beim Anmelden auf OUTPUTS auch auf J2-2, J2-3 und J2-4. Auf LIVE bewegen sich dann alle zusammen, mit derselben Spannung. |
+| die Servos eines kompletten Flugzeugs mit ihren Werten speichern | MODELL merkt sich auf der SD-Speicherkarte, welches Servo wo sitzt, wie weit sein Ruder ausschlagen soll und was die Messung ergab. Das funktioniert auch ohne Drucker und Scanner: [Modelle](Planes-de.md) |
 | ein Etikett für dein Servo drucken | mit einem Etikettendrucker: [Druckerdateien für Etikettendrucker](Printers-de.md) |
 | 9 weitere Servos anschließen | mit dem Servo Modul, ohne Kabel zur RCbench: [Das Servo Modul](RemoteServo-de.md) |
 

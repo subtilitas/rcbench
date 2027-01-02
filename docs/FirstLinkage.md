@@ -22,22 +22,31 @@ control surface and measures its angle.
 
 ![A servo sits in the programming port (J1), the right one of the two connectors for servos, on the place at the far left. The orange signal wire is on top](img/first-servo-program.png)
 
-1. Plug the servo into the **programming port (J1)**, the place at the far left. The
+1. In the model, unplug the battery and pull the servo cable off the receiver.
+2. Plug the servo into the **programming port (J1)**, the place at the far left. The
    signal wire (orange, yellow or white) is on top. Only on the older carrier V1 is it
    at the bottom.
-2. Switch the angle node on and lay it ready. Do not clip it on yet.
+3. Plug the USB-C charger into the wall socket, then its USB-C cable into the RCbench.
+   The start page appears on the panel.
+
+The angle node lies ready beside the model.
 
 ## Set up
 
-You do this the first time only: the panel has to know your angle node. How to do that
-is shown in [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-panel-once).
+You do this the first time only. The RCbench remembers it.
+
+1. Prepare the angle node: [Prepare it once, on the
+   node](Nodes-angle.md#prepare-it-once-on-the-node).
+2. Make it known to the panel: [Connect it to the panel
+   once](Nodes-angle.md#connect-it-to-the-panel-once).
 
 ## Example: an aileron with 20° deflection
 
 **Bring the servo to its center**
 
-1. Tap SERVO on the start page, then LIVE.
-2. Tap PORT at the top right and choose J1-1.
+1. Switch the angle node on and lay it beside the model again. It warms up for
+   2 minutes.
+2. Tap SERVO on the start page, then LIVE. Tap PORT at the top right and choose J1-1.
 3. Take your fingers off the control surface. Hold ARM (switch on) at the bottom for
    2 seconds. The servo moves to its center.
 4. Clip the angle node flat onto the control surface, one edge parallel to the hinge.
@@ -54,10 +63,11 @@ is shown in [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-pane
    surface is to move each way.
 8. Wait until the angle node has been on for 2 minutes. While it warms up its angle
    drifts by up to 0.5°. Then tap ZERO with the control surface straight.
-9. Hold `HOLD 2s: ARM + START` for 2 seconds. The servo moves the control surface back
-   and forth several times. The RCbench writes the end points into the servo so that the
-   control surface reaches 20°. At the end it switches everything off and the left side
-   reads PASS.
+9. If a row under READY is red, tap it: the panel says what is missing. If no row is
+   red, hold `HOLD 2s: ARM + START` for 2 seconds. The servo moves the control surface
+   back and forth several times. The RCbench writes the end points into the servo so
+   that the control surface reaches 20°. At the end it switches everything off and the
+   left side reads PASS.
 
 **Read the result**
 
@@ -69,7 +79,8 @@ is shown in [Connect it to the panel once](Nodes-angle.md#connect-it-to-the-pane
     distance from the center of the servo arm. Or you take a rudder horn twice as long,
     2.0x. After that the servo uses 98%.
 11. Unplug the servo and change **one** of the two levers, not both.
-12. Start again at step 1. The RCbench measures the new linkage and sets the servo for it.
+12. Plug the servo in again and start at step 1. The RCbench measures the new linkage and
+    sets the servo for it.
 
 ![The flow: let RUDDER AUTO run. Does it say PASS on the left? No: read the reason, remove it and run it again. Yes: 80% to 100% on the right? No: change one lever the way the panel says and let RUDDER AUTO run once more. Yes: the linkage fits](img/first-linkage-flow.png)
 
@@ -82,13 +93,11 @@ they are.
 
 **STOP** switches everything off at once. After that hold STOP for 2 seconds to go on.
 
-Does a row under READY stay red? Tap it: the panel says what is missing.
-
 ## Extensions
 
-- **A servo that cannot be programmed:** plug it into the servo port (J2), open RUDDER
-  and tap ZERO while the control surface stands straight. Hold ARM, tap 1000us, then
-  2000us. Then tap TRAVEL USED. [In detail](Servo.md#travel-used-on-rudder)
+- **A servo that cannot be programmed:** measure the throw at the servo port (J2) as
+  [Measure how far a control surface moves](FirstRudder.md) shows. When both sides stand
+  beside MAX, tap TRAVEL USED. [In detail](Servo.md#travel-used-on-rudder)
 - **All control surfaces of a model:** PLANE goes from one to the next and shows the
   travel used after each: [Planes](Planes.md)
 - **How it is calculated,** and what FULL TRAVEL means: [Travel used](Servo.md#travel-used)

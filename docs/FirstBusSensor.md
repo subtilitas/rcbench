@@ -35,8 +35,8 @@ manual shows how.
 3. Drag the list on the left up and tap BUS SENSOR.
 4. **Bus sensor:** set it to ON with `>`.
 5. **Port:** tap it and choose J1-1.
-6. **Port 5V:** hold PROG 5V ON for 2 seconds, but only if your sensor has no supply
-   of its own.
+6. **Port 5V:** if your sensor has no supply of its own, hold PROG 5V ON for 2 seconds.
+   Otherwise leave it off.
 
 The RCbench then searches by itself in less than a second. After that the reading
 stands on the left in green. Tap SAVE at the bottom right, and all is still there next
@@ -52,6 +52,9 @@ You want to know whether a bigger propeller overloads your ESC. The ESC says how
 amperes (A) it takes. The motor is already
 [connected and set up](FirstMotor.md).
 
+The sensor is there to look at. **It switches nothing off** when the current gets too
+high. You watch that yourself.
+
 1. Plug the battery in. On the left at BUS SENSOR you see its voltage, for example
    23.28V, and almost no current.
 2. Tap SETUP at the top left until the start page comes, then MOTOR & ESC.
@@ -61,9 +64,6 @@ amperes (A) it takes. The motor is already
 5. Read the current. If it rises above the value on the ESC, take the throttle away:
    the propeller is too big.
 6. Switch the motor off. In LOGS you find the measurement with the whole course.
-
-The sensor is there to look at. **It switches nothing off** when the current gets too
-high. You watch that yourself.
 
 ## Extensions
 
