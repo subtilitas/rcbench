@@ -231,13 +231,13 @@ def test_a_forced_module_cannot_also_be_excluded(tmp_path, monkeypatch):
 
 
 def test_touch_and_settings_are_found_by_name():
-    """Touch and settings are found by the name rule; FORCED is empty.
+    """Touch and settings are found by the name rule, not by FORCED.
 
     shared/touch declares cst816_decode() and ft5x06_decode(), and
     shared/settings declares sf_parse(), so the name rule finds both and
     FORCED must not name them again.
     """
-    assert sp.FORCED == {}
+    assert set(sp.FORCED) == {"protocols/pulse_in"}
     assert "shared/touch" in sp.candidates()
     assert "shared/settings" in sp.candidates()
 

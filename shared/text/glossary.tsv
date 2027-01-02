@@ -129,7 +129,7 @@ stall	stall	blockieren
 phases	movement, dwell, settle	Bewegung, Haltezeit, Einschwingzeit
 paused	PAUSED	PAUSIERT	the sweep button of a paused sweep	die Sweep-Taste eines pausierten Sweeps
 speed	speed, speed limit, range	Tempo, Tempogrenze, Bereich	of the servo test and of a programmed servo	des Servotests und eines programmierten Servos
-horn	horn, servo horn, servo arm	Servohorn, Horn	the lever on a servo's output shaft	der Hebel auf der Abtriebswelle eines Servos
+horn	horn, servo horn, servo arm	Servohorn, Horn	the lever on a servo's output shaft	der Hebel auf der Abtriebswelle eines Servos		Ruderhornweg*; Ruderhörner*
 control-horn	control horn, rudder horn	Ruderhorn	the horn glued to a control surface, where the linkage ends	das Horn, das an einem Ruder klebt und an dem das Gestänge endet
 surface	surface	Ruder	an output's role	die Rolle eines Ausgangs
 deflection	deflection, trailing edge, hinge line	Ausschlag, Hinterkante, Scharnierlinie	of a surface	eines Ruders

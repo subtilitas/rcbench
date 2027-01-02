@@ -285,7 +285,7 @@ nicht.
 | movement, dwell, settle | Bewegung, Haltezeit, Einschwingzeit | | |
 | PAUSED | PAUSIERT | die Sweep-Taste eines pausierten Sweeps | |
 | speed, speed limit, range | Tempo, Tempogrenze, Bereich | des Servotests und eines programmierten Servos | |
-| horn, servo horn, servo arm | Servohorn, Horn | der Hebel auf der Abtriebswelle eines Servos | |
+| horn, servo horn, servo arm | Servohorn, Horn | der Hebel auf der Abtriebswelle eines Servos | Ruderhornweg…, Ruderhörner… |
 | control horn, rudder horn | Ruderhorn | das Horn, das an einem Ruder klebt und an dem das Gestänge endet | |
 | surface | Ruder | die Rolle eines Ausgangs | |
 | deflection, trailing edge, hinge line | Ausschlag, Hinterkante, Scharnierlinie | eines Ruders | |

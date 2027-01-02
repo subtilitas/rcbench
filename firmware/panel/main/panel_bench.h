@@ -47,7 +47,10 @@ typedef struct {
     bool     whole;      /**< the limit while balancing does not hold it */
 } throttle_ask_t;
 
-/** @brief The last throttle asked.  Control task, as above. */
+/** @brief The last throttle asked.
+ *
+ * Control task; bring-up before the task starts.
+ */
 extern throttle_ask_t s_throttle_ask;
 
 /**
