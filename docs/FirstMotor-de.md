@@ -127,7 +127,7 @@ bei ZIEL steht J2-1, und MOTOR EIN funktioniert nicht.
   schaltet er selbst alle Ausgänge aus.
 - Beim älteren Carrier V1 steckt der Stecker
   [umgekehrt](Carrier-de.md#die-stecker-j1-und-j2): Signal nach unten.
-- Eine von Hand verdrahtete RCbench hat kein J2. Dort wählst du auf OUTPUTS den Pin.
+- Eine manuell verdrahtete RCbench hat kein J2. Dort wählst du auf OUTPUTS den Pin.
 - Alles über die Seite: [Motor & ESC](Screens-bench-de.md#motor--esc). Wie die
   RCbench anhält: [Sicherheit](Safety-de.md).
 

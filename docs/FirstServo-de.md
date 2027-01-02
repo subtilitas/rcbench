@@ -109,46 +109,8 @@ Bewegt sich nichts:
 Dein Servo braucht mehr als 6,0V:
 [Mehr als 6,0V](Servo-de.md#mehr-als-60v).
 
-### Läuft es ruhig?
-
-![SWEEP, eingeschaltet: 1 zeigt auf die Taste SWEEP, 2 auf den Strom, 3 auf SERVO AUS](img/de/first-servo-sweep.png)
-
-Auf der Seite SWEEP fährt das Servo von allein gleichmäßig hin und her. So siehst
-du, ob es ruhig läuft, zum Beispiel nach einem Getriebetausch. Das Servo steckt
-wieder am Servo-Port, ganz links.
-
-1. Tippe links oben auf LIVE. Du bist wieder auf der Seite SERVO.
-2. Tippe auf SWEEP. Bei PORT steht J2-1, bei SET V deine Spannung. War die
-   RCbench inzwischen aus, steht dort wieder 6,0V: Stelle deine Spannung neu ein.
-3. Halte unten SERVO EIN 2 Sekunden.
-4. Tippe rechts auf SWEEP. Das Servo fährt los.
-5. Schau und hör hin: kein Wackeln, kein Zittern, kein Haken. Springt es immer an
-   derselben Stelle, ist meist das Poti defekt. Das ist ein kleiner Drehwiderstand
-   im Servo. Er meldet der Elektronik, wo das Servohorn gerade steht.
-6. Tippe auf SERVO AUS.
-
-**Tipp:** Wie viel Strom normal ist, ist bei jedem Servo anders. Vergleiche es am
-besten mit einem zweiten vom gleichen Typ.
-
-### Hält es eine Wasserflasche?
-
-![Ein Servo ist mit einer Schraubzwinge am Tisch befestigt. An seinem verlängerten Servohorn hängt eine volle Wasserflasche mit 1,5kg: Loch bei 2cm 3kg·cm, bei 5cm 7,5kg·cm, bei 10cm 15kg·cm](img/de/first-servo-load.png)
-
-Verlängere das Servohorn mit einer gelochten Leiste, hänge eine volle
-1,5-Liter-Flasche ein und lass SWEEP laufen. Rutscht oder springt das Servo nur
-mit der Flasche, ist meist ein Zahn im Getriebe defekt.
-
-Damit nichts kaputtgeht:
-
-- **Loch:** Bleib unter der Stellkraft aus dem Datenblatt. Sie gilt für die
-  Spannung, die daneben steht. Für ein kleines Servo nimmst du weniger Wasser.
-- **Weg:** Stelle auf SWEEP unter OPTIONEN vor dem Einschalten Bereich auf 30%
-  und Tempo auf 0,20Hz. Dann hebt es die Flasche langsam und nicht zu weit.
-  Danach stellst du zurück auf 80% und 0,50Hz.
-- **Reihenfolge:** Erst SERVO EIN halten, dann die Flasche einhängen, dann
-  SWEEP. Zum Schluss auf PAUSE tippen, die Flasche abnehmen, dann SERVO AUS.
-  Ohne Spannung hält das Servo die Flasche nicht.
-- **Füße weg.** Bleibt das Servo stehen, drücke sofort STOP.
+Fährt das Servo auch von allein ruhig, und hält es eine Wasserflasche? Das prüfst du
+als Nächstes: [Servo von allein laufen lassen](FirstSweep-de.md).
 
 ## Erweiterungen
 
@@ -156,7 +118,9 @@ Das alles brauchst du am Anfang nicht:
 
 | Du willst | So geht es |
 | --- | --- |
-| messen, wie weit ein Ruder ausschlägt | mit dem Winkelmodul, einem kleinen Zusatzgerät: [Das Winkelmodul am Panel](Nodes-angle-de.md) |
+| wissen, ob ein gebrauchtes Servo in Ordnung ist | TEST misst es in 3 Minuten: [Servo automatisch prüfen](FirstServoTest-de.md) |
+| wissen, wie weit es im Modell fahren darf | LIMIT RUN: [Finden, wo das Servo anstößt](FirstLimitRun-de.md) |
+| messen, wie weit ein Ruder ausschlägt | mit dem Winkelmodul, einem kleinen Zusatzgerät: [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) |
 | die Einstellungen im Servo ändern | am Programmierport (J1), mit einem programmierbaren Servo: [KST und Chaservo](ServoProgrammer-de.md), [Hitec](HitecProgrammer-de.md) |
 | ein Etikett für dein Servo drucken | mit einem Etikettendrucker: [Druckerdateien für Etikettendrucker](Printers-de.md) |
 | 9 weitere Servos anschließen | mit dem Servo Modul, ohne Kabel zur RCbench: [Das Servo Modul](RemoteServo-de.md) |

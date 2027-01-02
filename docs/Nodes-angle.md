@@ -48,7 +48,7 @@ You need no servo on the RCbench for this. You move the surface by hand.
 2. Open SERVO in the menu, then RUDDER.
 3. Tap the row ANGLE on the right and choose your node.
 4. Set the surface straight and tap ZERO. After it is switched on the node warms
-   up, for 2min at least. Until then the panel refuses ZERO.
+   up, and its angle drifts by up to 0.5°. So wait 2min before you tap ZERO.
 5. Move the surface. DEFLECTION shows the angle in degrees.
 
 If the angle hardly changes though the surface turns, the hinge runs along the
@@ -93,7 +93,7 @@ The panel applies only NODE SIGN.
 | samples | the QMI8658's FIFO, whole 6-byte samples only: the count register is in words of 2 bytes; a count that is not whole samples resets the FIFO; `ang raw` on the node's console prints the next 20 batches ([The bench console](BenchConsole.md#the-angle-nodes-raw-samples-ang-raw)) |
 | noise | 0.034° rms at q 1.00g, 0.069° at 0.50g (arithmetic from the datasheet, not measured) |
 | a surface moving | the angle is wrong while it moves (r x α and r x ω² add to g) and right once it stops; the size is not measured |
-| warm-up | the angle drifts while the board warms after power-up: 0.5° in the first 3min on one node (about 9mg of offset); ZERO waits until the die temperature moves 0.2°C/min or less, at most 10min ([The warm-up](#the-warm-up)) |
+| warm-up | the angle drifts while the board warms after power-up: 0.5° in the first 3min on one node (about 9mg of offset); ZERO on the node, on LIVE and in SETUP waits until the die temperature moves 0.2°C/min or less, at most 10min; RUDDER takes ZERO at once ([The warm-up](#the-warm-up)) |
 
 SETUP > WIRELESS > ANGLE NODE binds it, shows its angles, its cell and its
 calibration, and takes its ZERO ([Screens](Screens-setup.md#wireless-the-angle-node)).

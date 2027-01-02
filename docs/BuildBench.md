@@ -24,7 +24,7 @@ are on the page [Build the carrier](BuildCarrier.md).
 
 The offers that are checked and fit are on the page
 [Parts on Amazon.de](AmazonParts.md), with direct links. Advertising: the
-project's author receives a commission, the price for you is the same.
+project's author receives a commission.
 
 Details: [Parts](BuildCarrier.md#parts), [Tools](BuildCarrier.md#tools)
 

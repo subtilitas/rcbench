@@ -72,6 +72,10 @@ option for tinkerers; the bench configurator draws that way.
 | Task | Page |
 | --- | --- |
 | Plug in and move the first servo, step by step with pictures | [Connect and test a servo](docs/FirstServo.md) |
+| Check a servo for a broken tooth and a worn potentiometer, step by step with pictures | [Let a servo run on its own](docs/FirstSweep.md) |
+| Have a used servo measured, step by step with pictures | [Check a servo automatically](docs/FirstServoTest.md) |
+| Find the servo travel for the transmitter, step by step with pictures | [Find where a servo hits a stop](docs/FirstLimitRun.md) |
+| Measure the throw of a control surface in degrees and millimeters, step by step with pictures | [Measure how far a control surface moves](docs/FirstRudder.md) |
 | Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](docs/FirstSupply.md) |
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](docs/FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](docs/FirstMotor.md) |

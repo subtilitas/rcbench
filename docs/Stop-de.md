@@ -2,11 +2,11 @@
 
 <sub>[English](Stop.md) · **Deutsch**</sub>
 
-Eine Berührung der Taste STOP am Panel stoppt den Prüfstand und setzt STOP.
+Eine Berührung der Taste STOP am Panel stoppt die RCbench und setzt STOP.
 Halte STOP 2s, um das Lösen einzuleiten. STOP ist eine Taste auf dem Glas:
 Sie braucht den Touch-Controller, das Panel und sein Programm. Der rote
 Taster am Gehäuse
-([STOP-Taster am Prüfstand](Safety-de.md#stop-taster-am-prüfstand)) braucht
+([STOP-Taster der RCbench](Safety-de.md#stop-taster-am-prüfstand)) braucht
 nichts davon. [Sicherheit](Safety-de.md) beschreibt die weiteren
 Stoppmechanismen, die Heartbeat-Leitung und die eigene Sperre des IOmcu. Der Code ist
 `shared/safety/stop_latch.c`, `arming_held()` in `shared/safety/arming.c`
@@ -49,7 +49,7 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   Solange ein Finger auf STOP liegt oder STOP gesetzt ist, öffnet keine Frage und kein
   Angebot des Panels eine Seite, wie lange auch ein Finger liegt; sonst hält
   ein Kontakt eine solche Seite höchstens 10s auf
-  ([Bildschirme, die das Panel selbst öffnet](Screens-de.md#bildschirme-die-das-panel-selbst-öffnet)).
+  ([Seiten, die das Panel selbst öffnet](Screens-de.md#bildschirme-die-das-panel-selbst-öffnet)).
 - **Lösen.** Eine Zustandsmaschine in der Control-Task führt das Lösen aus,
   ein Schritt pro Durchlauf:
 
@@ -88,11 +88,11 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   Not-Aus oder eine offene Leitung. Der Hardware-Not-Aus an der
   Heartbeat-Leitung und eine offene Leitung zeigen FEHLER 10, oder HWSTOP
   mit SETUP > PANEL > Hardware-STOP auf EIN
-  ([STOP-Taster am Prüfstand](Safety-de.md#stop-taster-am-prüfstand)).
+  ([STOP-Taster der RCbench](Safety-de.md#stop-taster-am-prüfstand)).
   Die Frist lässt HWSTOP genauso weg: Beides ist dasselbe Bit.
 - **Neustart.** Ein gesetzter STOP wird nicht gespeichert. Nach einem Neustart
   ist STOP gelöst, SERVO und MOTOR sind AUS; alle Ausgänge sind ausgeschaltet.
-- Ein Stopp, den der Prüfstand selbst auslöst, ein bei SERVO EIN oder
+- Ein Stopp, den die RCbench selbst auslöst, ein bei SERVO EIN oder
   MOTOR EIN verlorener Link, ein dabei vom IOmcu abgelehntes Schreiben oder der Watchdog der
   Render-Schleife, ist nicht diese Sperre: Das Band zeigt SIGNAL AUS oder SICHER und jedes
   FEHLER-Bit, auch FEHLER 10, denn die Ursache kann der Not-Aus oder eine

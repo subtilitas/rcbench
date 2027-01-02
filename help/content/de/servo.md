@@ -8,7 +8,7 @@ order: 20
 
 ![Die Seite SERVO mit allen Kacheln](view:servo-hub-rbmod)
 
-Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern.
+Hier bewegst und prüfst du ein Servo oder änderst seine Einstellungen. Zum ersten Mal hier? [Servo anschließen und testen](https://github.com/subtilitas/rcbench/wiki/FirstServo-de) zeigt jeden Schritt mit Bildern. Für SWEEP, TEST, LIMIT RUN und RUDER steht die Seite bei der Kachel.
 
 ## Wohin mit dem Servo
 
@@ -30,10 +30,10 @@ Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbenc
 
 ## Was die Kacheln tun
 
-- **LIVE:** das Servo von Hand bewegen und dabei den Strom sehen. Servo-Port.
-- **SWEEP:** Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Servo-Port.
-- **TEST:** prüft das Servo mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch. Servo-Port.
-- **LIMIT RUN:** findet, wo ein eingebautes Servo anstößt. Servo-Port.
+- **LIVE:** das Servo manuell bewegen und dabei den Strom sehen. Servo-Port.
+- **SWEEP:** Das Servo fährt von allein hin und her. So siehst du, ob es ruhig läuft. Servo-Port. Zum ersten Mal hier? [Servo von allein laufen lassen](https://github.com/subtilitas/rcbench/wiki/FirstSweep-de)
+- **TEST:** misst das Servo mit mehreren Spannungen, zum Beispiel nach einem Getriebetausch. Servo-Port. Zum ersten Mal hier? [Servo automatisch prüfen](https://github.com/subtilitas/rcbench/wiki/FirstServoTest-de)
+- **LIMIT RUN:** findet, wo ein eingebautes Servo anstößt. Servo-Port. Zum ersten Mal hier? [Finden, wo das Servo anstößt](https://github.com/subtilitas/rcbench/wiki/FirstLimitRun-de)
 - **KST** und **HITEC:** Einstellungen im Servo auslesen und ändern. KST gilt auch für Chaservo. Programmierport.
 - **MODELL:** alle Servos eines Modells nacheinander einstellen. Programmierport, dazu eine SD-Speicherkarte.
 
@@ -41,7 +41,7 @@ Den Servo-Port hast du [einmal vorbereitet](https://github.com/subtilitas/rcbenc
 
 Dafür brauchst du ein Zusatzgerät.
 
-- **RUDER:** zeigt, wie weit ein Ruder ausschlägt. Servo-Port und Winkelmodul.
+- **RUDER:** zeigt, wie weit ein Ruder ausschlägt. Servo-Port und Winkelmodul. Zum ersten Mal hier? [Messen, wie weit ein Ruder ausschlägt](https://github.com/subtilitas/rcbench/wiki/FirstRudder-de)
 - **RUDER AUTO:** stellt den gewünschten Ausschlag im Servo ein. Programmierport und Winkelmodul.
 - **SERVO MODUL:** 9 weitere Plätze für Servos, ohne Kabel zur RCbench.
 

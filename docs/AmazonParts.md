@@ -5,7 +5,7 @@
 > **Advertising.** The links to Amazon.de on this page are affiliate links,
 > marked *ad*. As an Amazon Associate I earn from qualifying purchases: the
 > project's author, Julian Wingert, receives a commission from Amazon when you
-> buy through one of them. The price for you is the same.
+> buy through one of them.
 
 Here are the parts for the bench, with links. For each part you see what it does
 and what to look for when you buy it. You can buy everything elsewhere too.

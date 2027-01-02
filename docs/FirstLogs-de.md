@@ -47,7 +47,7 @@ dahinter zählt hoch.
 ## Beispiel: Wie viel Strom zieht mein Servo höchstens?
 
 Du lässt ein Servo etwas heben, zum Beispiel eine
-[volle Wasserflasche](FirstServo-de.md#hält-es-eine-wasserflasche), und liest
+[volle Wasserflasche](FirstSweep-de.md#beispiel-eine-wasserflasche-heben), und liest
 danach den höchsten Strom ab. Wie das Servo an den Servo-Port (J2) kommt, zeigt
 [Servo anschließen und testen](FirstServo-de.md).
 

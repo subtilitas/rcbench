@@ -24,7 +24,7 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
        "first_servo_pictures", "menu_pictures", "start_pictures",
        "supply_setup_pictures", "menu_first_pictures",
-       "menu_plan_pictures")
+       "menu_plan_pictures", "servo_pages_pictures", "flow_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -152,13 +152,55 @@ def test_the_first_servo_has_a_line_for_each_number(gen):
     first = gen.first_servo_pictures
     for table in (first.SOCKETS, first.PORTS, first.PINS,
                   first.PLUGGED_TEXT, first.WAY, first.ONCE,
-                  first.STEPS, first.LOAD):
+                  first.STEPS):
         assert shape(table["en"]) == shape(table["de"])
     assert set(first.MARKS) == set(first.STEPS["en"])
     for what, (name, marks) in first.MARKS.items():
         assert len(marks) == len(first.STEPS["en"][what][1])
         for folder in ("img", "img/de"):
             assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+@pytest.mark.parametrize(("page", "start"), [
+    ("FirstSweep", "first-sweep-"), ("FirstServoTest", "first-test-"),
+    ("FirstLimitRun", "first-limit-"), ("FirstRudder", "first-rudder-")])
+def test_the_servo_pages_show_their_pictures(gen, page, start):
+    """Each page shows its own pictures and the servo on its port."""
+    own = {name for name in gen.PICTURES if name.startswith(start)}
+    assert own == {name for name in (*gen.servo_pages_pictures.PICTURES,
+                                     *gen.flow_pictures.PICTURES)
+                   if name.startswith(start)}
+    for name, folder in ((f"{page}.md", "img/"), (f"{page}-de.md",
+                                                 "img/de/")):
+        text = (ROOT / "docs" / name).read_text("utf-8")
+        shown = re.findall(r"\]\((img/(?:de/)?)([\w-]+)\.png\)", text)
+        assert {part for part, _ in shown} == {folder}
+        assert {n for _, n in shown} == own | {"first-servo-plugged"}
+
+
+def test_the_servo_pages_have_a_line_for_each_number(gen):
+    """Both languages have one shape; each screen is a file."""
+    pages = gen.servo_pages_pictures
+    for table in (pages.WAY, pages.STEPS, pages.FAULTS, pages.LOAD,
+                  pages.STAIRS, pages.STOPS, pages.THROW):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(pages.MARKS) == set(pages.STEPS["en"])
+    for what, (name, marks) in pages.MARKS.items():
+        assert len(marks) == len(pages.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
+
+
+def test_a_flow_has_its_five_signs_and_no_other(gen):
+    """Boxes and questions; a way back goes to an earlier box."""
+    for texts in gen.flow_pictures.FLOWS.values():
+        assert shape(texts["en"]) == shape(texts["de"])
+        for _, steps in texts.values():
+            assert {step[0] for step in steps} == {"do", "ask"}
+            assert steps[0][0] == steps[-1][0] == "do"
+            for at, step in enumerate(steps):
+                if step[0] == "ask" and step[3] is not None:
+                    assert steps[step[3]][0] == "do" and step[3] < at
 
 
 def test_the_supply_and_setup_pages_show_their_pictures(gen):

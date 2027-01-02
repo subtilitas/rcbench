@@ -65,6 +65,7 @@
 #include "render_outputs.h"
 #include "render_rudder.h"
 #include "render_servo_label.h"
+#include "render_servo_pages.h"
 #include "render_upd_wiz.h"
 #include "render_shot.h"
 #include "render_esc_wire.h"
@@ -6531,7 +6532,9 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
              * over the plot carries the MODELLED pill. */
             supply_screen_set_model(true);
         }
-        if (strncmp(view, "servo-limrun", 12) == 0) {
+        if (render_servo_pages_view(view)) {
+            render_servo_pages_pose(view);
+        } else if (strncmp(view, "servo-limrun", 12) == 0) {
             limrun_view(view);
         } else if (strncmp(view, "servo-rudder-auto", 17) == 0
                    && strstr(view, "-rbmod") != NULL) {
@@ -7465,6 +7468,7 @@ int main(int argc, char **argv)
                     && strncmp(view, "motor-settings", 14) != 0)
                    || strcmp(view, "servo-armed") == 0
                    || first_servo_armed(view)
+                   || render_servo_pages_armed(view)
                    || strncmp(view, "analyser-map-full", 17) == 0
                    || strncmp(view, "analyser-pass-disarm", 20) == 0
                    || strncmp(view, "analyser-pass-armed", 19) == 0
@@ -7579,6 +7583,7 @@ int main(int argc, char **argv)
     const bool servo_moving = strcmp(view, "servo-sweep") == 0
                               || strcmp(view, "servo-run") == 0
                               || strcmp(view, "servo-paused") == 0
+                              || render_servo_pages_moving(view)
                               || strncmp(view, "servo-limrun", 12) == 0;
     if (id == SCREEN_MOTOR || id == SCREEN_SUPPLY
         || (servo_screen_owns(id) && !servo_moving)) {

@@ -14,7 +14,8 @@
 /**
  * @brief Whether @p view is one of RUDDER's.
  * @param view the view's name
- * @return true for servo-rudder and servo-rudder-...
+ * @return true for servo-rudder and servo-rudder-..., but the
+ *         servo-rudder-first- views of render_servo_pages.h
  */
 bool render_rudder_view(const char *view);
 

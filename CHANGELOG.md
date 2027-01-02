@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: 4 pages for beginners on SERVO, in English and German, each with connect, set up, one example and extensions.
+  [Let a servo run on its own](docs/FirstSweep.md) finds a broken tooth and a worn potentiometer with SWEEP and a bottle of
+  water. [Check a servo automatically](docs/FirstServoTest.md) says what TEST measures and what PASS and FAIL mean.
+  [Find where a servo hits a stop](docs/FirstLimitRun.md) finds the servo travel with LIMIT RUN.
+  [Measure how far a control surface moves](docs/FirstRudder.md) reads degrees and millimeters with the angle node. Each page
+  has a flow. The screens show a servo on J2-1 of the carrier. `hardware/carrier/servo_pages_pictures.py` and
+  `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
+- Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
+  that the angle drifts by up to 0.5° until then.
 ## 0.24.2-rc4 - 2027-01-02
 
 0.24.2-rc4 is a release candidate of 0.24.2, a testing release: GitHub

@@ -183,7 +183,8 @@ static void graph_pose(void)
 
 bool render_rudder_view(const char *view)
 {
-    return strncmp(view, "servo-rudder", 12) == 0;
+    return strncmp(view, "servo-rudder", 12) == 0
+           && strncmp(view, "servo-rudder-first-", 19) != 0;
 }
 
 bool render_rudder_armed(const char *view)

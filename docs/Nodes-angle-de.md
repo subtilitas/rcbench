@@ -49,7 +49,8 @@ Dafür brauchst du kein Servo an der RCbench. Du bewegst das Ruder von Hand.
 2. Öffne im Menü SERVO, dann RUDER.
 3. Tippe rechts auf die Zeile WINKEL und wähle dein Modul.
 4. Stelle das Ruder gerade und tippe auf NULLPUNKT. Nach dem Einschalten wärmt
-   sich das Modul auf, mindestens 2min. So lange lehnt das Panel NULLPUNKT ab.
+   sich das Modul auf, und sein Winkel verschiebt sich um bis zu 0,5°. Warte
+   deshalb 2min, bevor du NULLPUNKT antippst.
 5. Bewege das Ruder. AUSSCHLAG zeigt den Winkel in Grad.
 
 Bleibt der Winkel fast gleich, obwohl sich das Ruder dreht, liegt das Scharnier
@@ -98,7 +99,7 @@ Das Panel wendet nur das Modul-Vorzeichen an.
 | Messwerte | der FIFO des QMI8658, nur ganze 6-Byte-Messwerte: das Zählregister zählt Wörter zu 2 Byte; eine Zahl, die keine ganzen Messwerte ergibt, setzt den FIFO zurück; `ang raw` auf der Konsole des Moduls gibt die nächsten 20 Stapel aus ([Die Bench-Konsole](BenchConsole-de.md#die-rohwerte-des-winkelmoduls-ang-raw)) |
 | Rauschen | 0,034° rms bei q 1,00g, 0,069° bei 0,50g (gerechnet aus dem Datenblatt, nicht gemessen) |
 | eine bewegte Fläche | der Winkel ist falsch, solange sie sich bewegt (r x α und r x ω² addieren sich zu g), und richtig, sobald sie steht; die Größe ist nicht gemessen |
-| Aufwärmen | der Winkel driftet, während sich die Platine nach dem Einschalten erwärmt: 0.5° in den ersten 3min an einem Modul (etwa 9mg Offset); NULLPUNKT wartet, bis sich die Chiptemperatur um 0.2°C/min oder weniger ändert, höchstens 10min ([Das Aufwärmen](#das-aufwärmen)) |
+| Aufwärmen | der Winkel driftet, während sich die Platine nach dem Einschalten erwärmt: 0.5° in den ersten 3min an einem Modul (etwa 9mg Offset); NULLPUNKT am Modul, auf LIVE und in SETUP wartet, bis sich die Chiptemperatur um 0.2°C/min oder weniger ändert, höchstens 10min; RUDER nimmt NULLPUNKT sofort ([Das Aufwärmen](#das-aufwärmen)) |
 
 SETUP > WIRELESS > WINKELMODUL bindet es, zeigt seine Winkel, seine
 Zelle und seine Kalibrierung und nimmt seinen NULLPUNKT
