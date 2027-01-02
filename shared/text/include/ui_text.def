@@ -18134,7 +18134,7 @@ UI_TEXT(LK_GOOD, 0,
 UI_TEXT(LK_LITTLE, 0,
     "TOO LITTLE",
     "ZU WENIG")
-UI_TEXT(LK_SHORT, 0,
+UI_TEXT(LK_SHORT, 26,
     "TARGET NOT REACHED",
     "SOLL NICHT ERREICHT")
 UI_TEXT(LK_SIDE, 0,
@@ -18143,7 +18143,7 @@ UI_TEXT(LK_SIDE, 0,
 UI_TEXT(LK_FULL, 0,
     "FULL TRAVEL",
     "VOLLER WEG")
-UI_TEXT(LK_AS_READ, 0,
+UI_TEXT(LK_AS_READ, 16,
     "AS READ",
     "WIE GELESEN")
 UI_TEXT(LK_CHANGE, 0,
@@ -18167,22 +18167,22 @@ UI_TEXT(LK_LONGER, 0,
 UI_TEXT(LK_AGAIN, 0,
     "THEN RUN RUDDER AUTO AGAIN",
     "DANN RUDER AUTO NOCH EINMAL")
-UI_TEXT(LK_FIT, 0,
+UI_TEXT(LK_FIT, 34,
     "THE LEVERS FIT",
     "DIE HEBEL PASSEN")
 UI_TEXT(LK_NONE, 30,
     "NO BETTER FACTOR IN 0.1x STEPS",
     "KEIN BESSERER FAKTOR IN 0.1x")
-UI_TEXT(HG_LK_TITLE, 0,
+UI_TEXT(HG_LK_TITLE, 30,
     "SERVO: TRAVEL USED",
     "SERVO: WEG GENUTZT")
-UI_TEXT(HG_LK_CARD, 0,
+UI_TEXT(HG_LK_CARD, 93,
     "GOOD from 80%: how much of the servo's travel the surface uses.",
     "GUT ab 80%: wie viel vom Servoweg das Ruder nutzt.")
-UI_TEXT(HG_LK_FULL, 0,
+UI_TEXT(HG_LK_FULL, 93,
     "The KST end value of the whole travel, 150 from the start. A tap types it.",
     "Der KST-Endwert beim ganzen Weg, zu Beginn 150. Tippen gibt ihn ein.")
-UI_TEXT(HG_LK_READY, 0,
+UI_TEXT(HG_LK_READY, 93,
     "Back to the READY card. TRAVEL beside GRAPH shows this one again.",
     "Zurück zur Karte BEREIT. WEG neben GRAFIK zeigt diese wieder.")
 UI_TEXT(PB_LK_CHANGE, 14,
@@ -18200,22 +18200,22 @@ UI_TEXT(LK_TARGET, 0,
 UI_TEXT(LK_SIDE_R, 0,
     "%c%.1f° OF %.1f°",
     "%c%.1f° VON %.1f°")
-UI_TEXT(LK_DRIVE, 0,
+UI_TEXT(LK_DRIVE, 40,
     "DRIVE 1000us AND 2000us",
     "FAHRE 1000us UND 2000us AN")
 UI_TEXT(LK_AGAIN_R, 0,
     "THEN RESET MAX, DRIVE BOTH ENDS",
     "DANN MAX LÖSCHEN, BEIDE ENDEN ANFAHREN")
-UI_TEXT(HG_LK_TARGETS, 0,
+UI_TEXT(HG_LK_TARGETS, 20,
     "TARGET",
     "SOLL")
-UI_TEXT(HG_LK_RUD_KEY, 0,
+UI_TEXT(HG_LK_RUD_KEY, 93,
     "How much of the servo's travel your deflection uses, and which lever to change.",
     "Wie viel vom Servoweg dein Ausschlag nutzt und welcher Hebel zu ändern ist.")
-UI_TEXT(HG_LK_RUD_TARGET, 0,
+UI_TEXT(HG_LK_RUD_TARGET, 93,
     "The deflection you want each way. RUDDER AUTO takes - for 1000us, + for 2000us.",
     "Der Ausschlag, den du je Seite willst. RUDER AUTO nimmt - für 1000us, + für 2000us.")
-UI_TEXT(HG_LK_RUD_LINES, 0,
+UI_TEXT(HG_LK_RUD_LINES, 93,
     "The travel used from MAX of each side. Drive 1000us and 2000us first.",
     "Der genutzte Weg aus MAX je Seite. Fahre zuerst 1000us und 2000us an.")
 /* AUTO's box on RUDDER (servo_rudder_auto_panel.c): the button that
