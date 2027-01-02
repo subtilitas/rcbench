@@ -83,7 +83,8 @@ static servo_load_cell_t *cell_of(servo_load_curve_t *c, unsigned way,
 static bool broke_loose(servo_load_watch_t *w, uint16_t ma)
 {
     if (w->have && ma > w->last_ma) {
-        w->climb = w->climb < UINT8_MAX ? (uint8_t)(w->climb + 1u) : w->climb;
+        w->climb = w->climb < SERVO_LOAD_CLIMB_N ? (uint8_t)(w->climb + 1u)
+                                                 : w->climb;
     } else {
         if (w->climb >= SERVO_LOAD_CLIMB_N
             && w->last_ma >= SERVO_LOAD_STAND_MA) {

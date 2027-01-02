@@ -654,6 +654,43 @@ TEST_CASE(windows_past_the_rows_still_count_in_the_curve)
     CHECK_EQ(g.run.load.curve.key.mv, 6000);
 }
 
+/* The rail of a row, by the INA3221's steps of 8mV from the first one. */
+TEST_CASE(a_row_holds_the_rail_of_its_window)
+{
+    load_rig(SERVO_LOAD_FREE);
+    CHECK(start() && lrun_to(SERVO_LIMRUN_PH_SWEEP, 1u));
+    static const uint16_t k_mv[] = { 5900u, 5500u, 6900u, 6893u };
+    static const char *const k_v[] = { ";5.90;", ";5.50;", ";6.90;", ";6.89;" };
+    servo_test_win_t w;
+    memset(&w, 0, sizeof(w));
+    w.current = w.voltage = true;
+    w.mean_ma = 10;
+    w.max_ma = 25;
+    w.taken_ms = g.now;
+    for (unsigned i = 0; i < 4u; ++i) {
+        w.mean_mv = k_mv[i];
+        servo_limrun_window(&g.run, &w);
+    }
+    servo_limrun_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
+    for (unsigned i = 0; i < 4u; ++i) {
+        char line[SERVO_TEST_LINE_MAX];
+        CHECK(servo_limrun_csv_line(&g.run, 1u + i, line, sizeof(line)));
+        if (strstr(line, k_v[i]) == NULL) {
+            T_FAIL("row %u: %s", i, line);
+        }
+    }
+    /* The widest the shell lets through, 2.0V apart. */
+    load_rig(SERVO_LOAD_FREE);
+    g.rail_mv = 5000u;
+    CHECK(start() && lrun_to(SERVO_LIMRUN_PH_SWEEP, 1u));
+    w.mean_mv = 4000u;
+    servo_limrun_window(&g.run, &w);
+    w.mean_mv = 6000u;
+    servo_limrun_window(&g.run, &w);
+    CHECK_EQ(g.run.load_rows[1].rail, 128 + 125);
+    servo_limrun_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
+}
+
 TEST_CASE(a_run_across_the_clocks_wrap_reads_the_same)
 {
     static servo_load_curve_t was;
@@ -694,6 +731,7 @@ int main(void)
     RUN(a_read_that_fails_ends_before_the_sweep);
     RUN(what_no_load_run_is_does_not_start);
     RUN(windows_past_the_rows_still_count_in_the_curve);
+    RUN(a_row_holds_the_rail_of_its_window);
     RUN(a_run_across_the_clocks_wrap_reads_the_same);
     RUN(the_sweep_has_its_name_in_both_languages);
     return test_summary("servo_limrun_load");

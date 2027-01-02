@@ -748,8 +748,9 @@ typedef struct {
     uint32_t sign  : 2;     /**< a servo_load_sign_t                      */
     uint32_t ma    : 12;    /**< the mean current, mA                     */
     uint32_t peak  : 12;    /**< the highest 1ms sample, mA               */
-    int32_t  dv    : 8;     /**< the rail from the sweep's first window, in
-                                 steps of SERVO_LIMRUN_LOAD_MV            */
+    uint32_t rail  : 8;     /**< 128 + the rail less that of the sweep's
+                                 first window, in steps of
+                                 SERVO_LIMRUN_LOAD_MV                     */
 } servo_limrun_load_row_t;
 
 /** @brief The rows of a LOAD RUN's CSV at most: they take the memory of

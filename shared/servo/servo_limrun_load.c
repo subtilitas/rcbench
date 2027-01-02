@@ -195,7 +195,7 @@ void limrun_load_window(servo_limrun_t *r, const servo_test_win_t *w)
     /* The shell holds the rail to +/-1000mV of its first window, so to
      * +/-2000mV of this one: 125 steps are kept. */
     const int dv = ((int)w->mean_mv - (int)l->mv0) / SERVO_LIMRUN_LOAD_MV;
-    o->dv = (int8_t)(dv > 125 ? 125 : dv < -125 ? -125 : dv);
+    o->rail = (uint32_t)(128 + (dv > 125 ? 125 : dv < -125 ? -125 : dv)) & 0xFFu;
 }
 
 const servo_load_curve_t *servo_limrun_load(const servo_limrun_t *r)
@@ -243,7 +243,8 @@ bool limrun_load_line(const servo_limrun_t *r, unsigned idx, char *buf,
              (unsigned)w->trip, (w->trip & 1u) != 0u ? "RISING" : "FALLING",
              (unsigned)w->us, (double)w->ma / 1000.0,
              (double)w->peak / 1000.0,
-             (double)((int)l->mv0 + w->dv * SERVO_LIMRUN_LOAD_MV) / 1000.0,
+             (double)((int)l->mv0
+                      + ((int)w->rail - 128) * SERVO_LIMRUN_LOAD_MV) / 1000.0,
              k_sign[w->sign], info);
     return true;
 }

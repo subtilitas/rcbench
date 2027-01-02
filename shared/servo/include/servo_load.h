@@ -173,7 +173,7 @@ typedef enum {
 /** @brief What tells a servo that stands, from window to window.  Zeroed: no
  *         window seen. */
 typedef struct {
-    bool     have;          /**< last_ma and last_bin hold                */
+    bool     have;          /**< last_ma and last hold                    */
     uint8_t  flat;          /**< flat windows in a row                    */
     uint8_t  climb;         /**< rises in a row                           */
     uint8_t  left;          /**< windows in which a fall to half of top_ma
