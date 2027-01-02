@@ -71,6 +71,7 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .bubble p { margin: 0; }
 .bubble p + p { margin-top: 4px; color: var(--muted); }
 .bubble .data, ul.base .data { font-size: 13px; }
+.data:empty { display: none; }
 .bubble .data { border-top: 1px solid var(--hair); padding-top: 4px; }
 .row:has(input:focus-visible) > .bubble, .row[data-open] > .bubble { display: block; }
 @media (hover: hover) {
@@ -87,9 +88,9 @@ details.own { border-top: 2px solid var(--hair); margin-top: 6px; padding-top: 4
 details.own > summary { font-weight: 600; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; cursor: pointer; gap: 6px; }
 details.own > summary::before { content: "+"; display: inline-block; width: 16px; text-align: center; color: var(--muted); }
 details.own[open] > summary::before { content: "\2212"; }
-.nir { margin: 10px 0 0; padding: 8px 10px; background: var(--key); border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; }
-.nir h3 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
-.nir ul { margin: 0; padding-left: 18px; }
+.other { margin: 10px 0 0; padding: 8px 10px; background: var(--key); border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; }
+.other h3 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
+.other ul { margin: 0; padding-left: 18px; }
 
 .sum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
 .sum p { flex: 1 1 200px; margin: 0; }

@@ -11,6 +11,9 @@ history is in git.
   name in everyday words with what it is in brackets. The German page says Steckernetzteil and RCbench throughout. The supply
   text states about 19.3V as the highest voltage with a 20V charger, 0.7V below its input, not 20V. The PDF states the purpose
   under each function of the setup. Links and ticks stay as they are.
+- Configurator: the box "Not in a release" is gone. A new box lists what RCbench can do and the page does not plan: the rotary
+  knob and the receiver, whose page reads S.BUS, SUMD, CRSF, EX Bus and PPM. The technical data of the functions loads after
+  the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

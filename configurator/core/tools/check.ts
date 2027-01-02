@@ -19,7 +19,8 @@ import { ANCHOR_TEXTS, CATALOGUE } from '../catalogue.ts';
 import type { AnchorText } from '../catalogue.ts';
 import { ROW_ID, brought, buyRows } from '../buy.ts';
 import { optionsIn, partsIn, requiresOption } from '../cond.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
+import { FUNCTION_HELP } from '../help_data.ts';
+import { FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
 import { DEFAULT_OPTIONS, OPTION_KEYS, OPTION_VALUES, resolve } from '../resolve.ts';
 import { PICTURE_DIR, checkPictures, pictureFolder } from './pictures.ts';
 import type { PictureFolder } from './pictures.ts';
@@ -118,7 +119,7 @@ export function checkIds(c: Catalogue): Finding[] {
     ['function', c.functions.map((f) => f.id), PART_ID],
     ['rule', c.rules.map((r) => r.id), ITEM_ID],
     ['check', c.checks.map((k) => k.id), ITEM_ID],
-    ['notInRelease', c.notInRelease.map((n) => n.id), ITEM_ID],
+    ['notOnPage', c.notOnPage.map((n) => n.id), ITEM_ID],
   ];
   for (const [kind, ids, pattern] of kinds) {
     for (const id of duplicates(ids)) out.push(err(`${kind}.${id}`, `id is used twice`));
@@ -428,8 +429,8 @@ export function collectAnchors(c: Catalogue): Anchor[] {
   for (const source of c.powerSources) out.push({ id: `power.${source.id}`, src: source.src, pageAllowed: false });
   for (const stage of c.stages) out.push({ id: `stage.${stage.n}`, src: stage.src, pageAllowed: false });
   c.safety.forEach((note, i) => out.push({ id: `safety.${i}`, src: note.src, pageAllowed: false }));
-  for (const item of c.notInRelease) {
-    out.push({ id: `notInRelease.${item.id}`, src: item.src, pageAllowed: false });
+  for (const item of c.notOnPage) {
+    out.push({ id: `notOnPage.${item.id}`, src: item.src, pageAllowed: false });
   }
   for (const pin of c.pinDefaults) {
     out.push({ id: `pin.${pin.signal}`, src: pin.src, pageAllowed: pin.choice === 'proposal' });

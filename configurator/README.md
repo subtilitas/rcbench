@@ -24,8 +24,9 @@ stays on the part.
 - No server and no account. The selection lives in the URL hash. The browser
   keeps the selection and the chosen language in `localStorage`, on the
   visitor's device. See "Stored state".
-- No run-time dependency. The page loads 3 files from its own origin and sends
-  no request to another origin. A picture loads from the same origin when its
+- No run-time dependency. The page loads 3 files from its own origin, and after its first
+  paint a 4th with the technical data of the functions. It sends no request to
+  another origin. A picture loads from the same origin when its
   part card comes near the viewport. A link to a maker page or a web search
   leaves the page on a click only; see "Parts to buy".
 - English and German. The start language follows the browser.
@@ -63,7 +64,7 @@ stays on the part.
 | `src/diagram/picture.ts` | Wiring picture: SVG markup of the page and its legend. |
 | `src/diagram/export.ts` | Wiring picture: SVG markup inside the element subset of the PDF painter. |
 | `src/diagram/view.ts`, `control.ts` | Wiring picture: pan and zoom arithmetic; the listeners of the page. |
-| `src/view/` | Chooser, result document, table, parts list (`buy.ts`: rows, search link, text and CSV), heat calculation of the motor simulator (`sim.ts`). |
+| `src/view/` | Chooser, result document, table, parts list (`buy.ts`: rows, search link, text and CSV), heat calculation of the motor simulator (`sim.ts`), load of the technical data (`data.ts`). |
 | `src/export/` | PDF export of the resolved setup. See "PDF export". |
 | `public/pictures/` | Pictures of the parts: photos as WebP, drawings as SVG. |
 | `drawings/` | Generator and check of the part drawings, anchor table, wire palette, and the panel drawing of the IOmcu board (`panel.json`). See `drawings/README.md`. |
@@ -273,6 +274,10 @@ such a function is never written into the link and never counts as selected by
 the visitor. The removal of a part and of a tick never lists such a function as
 going off.
 
+Below the variants and the parts you own, the box "RCbench can do this too, this
+page does not plan it" lists what the release can do and no function here plans:
+the rotary knob and the receiver. Its entries are `notOnPage` in the data file.
+
 A function is active when the planned setup includes all required parts,
 uses the options it requires, and includes its test object. This state
 describes the plan; it does not detect a physical connection. A row with a
@@ -317,7 +322,12 @@ the function sets it.
 The texts of a function stand in `core/help.ts`. `FUNCTION_PLAIN` says in
 everyday words what the function is good for: `purpose`, one sentence of at most
 110 characters for the row, and `more`, 1 to 4 short sentences behind a tap.
-`FUNCTION_HELP` holds the figures, the pins and the names of the controls.
+`FUNCTION_HELP` in `core/help_data.ts` holds the figures, the pins and the names
+of the controls. It is a chunk of its own of 9.8kB, and the first load is 320.9kB
+without it. The page loads the chunk after the first paint and writes each text
+into a line that is in its bubble or its closed row from the start, so no row
+moves. Once loaded, it needs no network. When the load fails, the line says so,
+and the page loads it again when the browser is online again.
 `PART_PLAIN` names each part beyond the base setup in everyday words, with what
 it is in brackets.
 
@@ -760,7 +770,7 @@ Parts of `src/export/`:
 | `font.ts`, `pdf.ts` | TrueType reader and PDF writer. |
 | `font/` | `Inter-Regular-subset.ttf` (22488 bytes), `Inter-Bold-subset.ttf` (22620 bytes), `OFL.txt`. |
 
-The export chunk is 117.86kB (53.44kB gzip). The first load carries the button,
+The export chunk is 117.90kB (53.44kB gzip). The first load carries the button,
 its strings and the chunk loader: 3.2kB (1.1kB gzip).
 
 The font is Inter 4.001 by The Inter Project Authors under the SIL Open Font
@@ -816,7 +826,7 @@ file names no stage, so the checks follow the stages as one list.
 - The page does not show the pin defaults of the data file (`pinDefaults`).
 - Run in headless Chromium only. Firefox and Safari: not run.
 - Print output: not checked on paper.
-- PDF export: the first use needs the network for the export chunk of 117.86kB. Later uses work offline
+- PDF export: the first use needs the network for the export chunk of 117.90kB. Later uses work offline
   until the page reloads.
 - PDF export: the file has no structure tags (not PDF/UA). A screen reader reads the text in page order
   and does not announce headings or table cells.

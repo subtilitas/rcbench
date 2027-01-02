@@ -1,16 +1,17 @@
 // The chooser: what needs no extra part, the extras grouped by the bench parts
 // they need, what is always included, variants, owned parts, the warning before
-// a part leaves, and the static list of what is in no release. Returns markup; main.ts owns the document.
+// a part leaves, and the static list of what the page does not plan. Returns markup; main.ts owns the document.
 
 import type {
   Catalogue, FunctionId, Lang, OptionKey, Options, Part, PartId, PowerSource, ResolvedFunction, ResolvedPart, Selection,
   Setup, SimSettings, Text,
 } from '../../contract.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
+import { FUNCTION_PLAIN, alwaysOn, groups, removalEffect, removalIsPlain } from '../core.ts';
 import type { Deselect, Group } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import type { Key } from '../i18n.ts';
-import { bubble, functionHelp, needLine, partHelp, plainName } from './help.ts';
+import { dataLine } from './data.ts';
+import { bubble, dataRow, functionHelp, needLine, partHelp, plainName } from './help.ts';
 import type { Help } from './help.ts';
 
 /** The part whose removal waits for an answer, and the list that shows the question. */
@@ -259,11 +260,10 @@ function baseRows(view: View, fixed: ResolvedFunction[]): string {
   const { lang } = view;
   const items = fixed.map(({ fn: { id, name } }) => {
     const plain = FUNCTION_PLAIN[id];
-    const data = FUNCTION_HELP[id];
     return `<li id="b-${esc(id)}"><details data-b="${esc(id)}"><summary id="s-${esc(id)}"><span class="say"><b>${esc(tx(lang, name))}</b>`
       + `${purpose(lang, id, needLine(lang, plain?.needs ? tx(lang, plain.needs) : ''))}</span></summary>`
       + `${plain ? `<p>${esc(tx(lang, plain.more))}</p>` : ''}`
-      + `${data ? `<p class="data">${esc(t(lang, 'hData') + tx(lang, data))}</p>` : ''}</details></li>`;
+      + `${dataRow(id, dataLine(lang, id))}</details></li>`;
   });
   return `<ul class="base">${items.join('')}</ul>`;
 }
@@ -427,8 +427,8 @@ export function chooser(view: View, ownOpen: boolean): string {
   h += `<details class="own" id="own"${ownOpen ? ' open' : ''}><summary id="own-summary">${esc(t(lang, 'own'))} `
     + `<span class="tag">${esc(t(lang, 'ownN', { n: ticked }))}</span></summary>`
     + `<p class="hint">${esc(t(lang, 'ownHint'))}</p>${ownedRows(view)}</details>`;
-  h += `<div class="nir"><h3>${esc(t(lang, 'nir'))}</h3><ul>`
-    + catalogue.notInRelease.map((n) => `<li>${esc(tx(lang, n.text))}</li>`).join('')
+  h += `<div class="other"><h3>${esc(t(lang, 'other'))}</h3><ul>`
+    + catalogue.notOnPage.map((n) => `<li>${esc(tx(lang, n.text))}</li>`).join('')
     + '</ul></div>';
   return h;
 }

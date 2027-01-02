@@ -53,8 +53,8 @@ const S = {
   ],
   ways: ['Two ways to build it', 'Zwei Wege zum Aufbau'],
   waysWhat: [
-    'RCbench is a test bench for the electronics in RC models.',
-    'RCbench ist ein Prüfstand für die Elektronik in RC-Modellen.',
+    'With RCbench you check the electronics in RC models and set them up.',
+    'Mit der RCbench prüfst du die Elektronik in RC-Modellen und stellst sie ein.',
   ],
   waysCarrier: ['With the carrier (recommended).', 'Mit dem Carrier (empfohlen).'],
   waysCarrierText: [
@@ -89,6 +89,7 @@ const S = {
   hNone: ['Needs no further part of RCbench.', 'Braucht kein weiteres Teil der RCbench.'],
   hVar: ['Variant: {x}.', 'Variante: {x}.'],
   hData: ['Technical data: ', 'Technische Daten: '],
+  hDataFail: ['did not load. Load the page again.', 'nicht geladen. Lade die Seite neu.'],
   hWithout: ['not needed with the {x}', 'nicht nötig mit {x}'],
   dsOn: [
     '{f} is no longer in your selection. It stays active.',
@@ -203,6 +204,7 @@ const S = {
   ],
   optLocked: ['Not available: {f} needs the other variant.', 'Nicht wählbar: {f} braucht die andere Variante.'],
   nir: ['Not in a release', 'Nicht in einem Release'],
+  other: ['RCbench can do this too, this page does not plan it', 'Das kann die RCbench auch, diese Seite plant es nicht'],
   modelled: ['Modelled part: no product chosen', 'Modelliertes Teil: kein Produkt gewählt'],
   result: ['Your RCbench', 'Deine RCbench'],
   sum: ['{p} parts, {w} wires, {f} functions.', '{p} Teile, {w} Drähte, {f} Funktionen.'],

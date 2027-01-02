@@ -50,7 +50,7 @@ Build
 
 Use
 
-- [What belongs to the bench](https://subtilitas.github.io/rcbench/help/parts.html)
+- [What belongs to RCbench](https://subtilitas.github.io/rcbench/help/parts.html)
 - [Panel help](https://subtilitas.github.io/rcbench/help/)
 - [Safety](Safety.md)
 - [Screens](Screens.md)
@@ -141,7 +141,7 @@ Aufbauen
 
 Benutzen
 
-- [Was zum Prüfstand gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
+- [Was zur RCbench gehört](https://subtilitas.github.io/rcbench/help/de/parts.html)
 - [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html)
 - [Sicherheit](Safety-de.md)
 - [Bildschirme](Screens-de.md)

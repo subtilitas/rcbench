@@ -5,11 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue, Lang, Options, Selection } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../src/core.ts';
+import { FUNCTION_HELP } from '../core/help_data.ts';
 import { t } from '../src/i18n.ts';
 import { optionsOf } from '../src/names.ts';
 import { ORDER, chooser, variantShort } from '../src/view/chooser.ts';
 import type { View } from '../src/view/chooser.ts';
+import { dataLine, fillData, loadData } from '../src/view/data.ts';
 import { functionHelp, helpId, needLine, partHelp } from '../src/view/help.ts';
 
 const LANGS: Lang[] = ['en', 'de'];
@@ -44,6 +46,30 @@ function added(selection: Pick<Selection, 'functions' | 'owned'>, options: Optio
     objects: parts.filter((r) => r.part.testObject === true).map((r) => r.part.id),
   };
 }
+
+test('a row and a bubble hold an empty line for the technical data until it is loaded, and say so when it does not load', async () => {
+  const lines = (lang: Lang): string[] => [...chooser(view({}, lang), true).matchAll(/<p class="data" data-d="([^"]+)">([^<]*)<\/p>/g)].map((m) => m[2]!);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    for (const lang of LANGS) assert.deepEqual(lines(lang), CATALOGUE.functions.map(() => ''), lang);
+    const broken = (): Promise<never> => Promise.reject(new Error('offline'));
+    assert.equal(await loadData(broken), false);
+    for (const lang of LANGS) assert.deepEqual([...new Set(lines(lang))], [t(lang, 'hData') + t(lang, 'hDataFail')], lang);
+    // A table without the function gives no line. The page writes the lines into what it has drawn.
+    assert.equal(await loadData(async () => ({ servo: { en: 'a <b>', de: 'b' } })), true);
+    assert.equal(dataLine('en', 'esc'), '');
+    const drawn = ['servo', 'esc'].map((d) => ({ dataset: { d }, textContent: 'old' }));
+    fillData({ querySelectorAll: (selector: string) => (selector === '[data-d]' ? drawn : []) } as unknown as ParentNode, 'en');
+    assert.deepEqual(drawn.map((line) => line.textContent), ['Technical data: a <b>', '']);
+    // The real data, as the page loads it. A later failure leaves it in place.
+    assert.equal(await loadData(), true);
+    assert.equal(await loadData(broken), false);
+    assert.equal(dataLine('de', 'servo'), t('de', 'hData') + FUNCTION_HELP.servo!.de);
+  } finally {
+    console.warn = warn;
+  }
+});
 
 test('every function with a tick and every part under "Parts you own" has a bubble in English and German', () => {
   assert.equal(TICKED.length, 13);

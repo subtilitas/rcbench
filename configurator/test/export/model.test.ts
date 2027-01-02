@@ -46,7 +46,7 @@ test('every setup of the sweep gives the sections in order, every part, every wi
       const say = (what: string): void => {
         findings.push(`${describe(sample.selection)} ${lang}: ${what}`);
       };
-      const want = SECTION_ORDER.filter((id) => id !== 'nir' || CATALOGUE.notInRelease.length > 0);
+      const want = SECTION_ORDER.filter((id) => id !== 'other' || CATALOGUE.notOnPage.length > 0);
       if (doc.sections.map((s) => s.id).join() !== want.join()) say(`sections ${doc.sections.map((s) => s.id).join()}`);
 
       const first = blocks(doc, 'title');
@@ -326,12 +326,12 @@ test('the DC supply of the Osoyoo breakout board carries the mark of a modelled 
   }
 });
 
-test('the section of items in no release repeats the catalogue list and goes when the list is empty', () => {
+test('the section of what the page does not plan repeats the catalogue list and goes when the list is empty', () => {
   for (const lang of LANGS) {
-    const items = lists(model(lang), 'nir')[0]?.items ?? [];
-    assert.deepEqual(items.map((i) => i.runs[0]?.text), CATALOGUE.notInRelease.map((n) => tx(lang, n.text)));
-    const none = model(lang, LARGEST, { ...CATALOGUE, notInRelease: [] });
-    assert.deepEqual(none.sections.map((s) => s.id), SECTION_ORDER.filter((id) => id !== 'nir'));
+    const items = lists(model(lang), 'other')[0]?.items ?? [];
+    assert.deepEqual(items.map((i) => i.runs[0]?.text), CATALOGUE.notOnPage.map((n) => tx(lang, n.text)));
+    const none = model(lang, LARGEST, { ...CATALOGUE, notOnPage: [] });
+    assert.deepEqual(none.sections.map((s) => s.id), SECTION_ORDER.filter((id) => id !== 'other'));
   }
 });
 

@@ -8,7 +8,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE } from '../catalogue.ts';
 import { alwaysOn } from '../groups.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
+import { FUNCTION_HELP } from '../help_data.ts';
+import { FUNCTION_PLAIN, PART_PLAIN } from '../help.ts';
 import { RELEASE_TAG, checkAll, checkHelp, checkPartPlain, gitTree } from '../tools/check.ts';
 
 const TICKED = CATALOGUE.functions.filter((fn) => !alwaysOn(CATALOGUE, fn)).map((fn) => fn.id);

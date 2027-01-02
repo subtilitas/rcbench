@@ -1,10 +1,10 @@
 ---
 screen: none
-title: What belongs to the bench
+title: What belongs to RCbench
 order: 1
 ---
 
-# What belongs to the bench
+# What belongs to RCbench
 
 rcbench is a test bench for motors, ESCs (electronic speed controllers) and servos. It needs two boards; every other part adds a function. The [configurator](https://subtilitas.github.io/rcbench/) turns the functions you choose into a parts list and a wiring diagram.
 

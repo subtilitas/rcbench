@@ -2362,7 +2362,7 @@ const checks: Check[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Stages, safety notes, the list of items in no release. Build guide wording.
+// Stages, safety notes, the list of what this page does not plan. Build guide wording.
 // ---------------------------------------------------------------------------
 
 const stages: Stage[] = [
@@ -2428,33 +2428,22 @@ const safety: Catalogue['safety'] = [
   },
 ];
 
-const notInRelease: Catalogue['notInRelease'] = [
+const notOnPage: Catalogue['notOnPage'] = [
   {
     id: 'knob',
     text: t(
-      'Rotary knob on the panel: not in this data. Its pins are IO30 (SDA) and IO31 (SCL) on the 12-pin header P3, with 3V3 and GND from the same header.',
-      'Drehknopf am Panel: nicht in diesen Daten. Seine Pins sind IO30 (SDA) und IO31 (SCL) an der 12-poligen Buchse P3, dazu 3V3 und GND von derselben Buchse.',
+      'Rotary knob on the panel: the panel reads an MT6701 angle sensor on IO30 (SDA) and IO31 (SCL) of the 12-pin header P3, with 3V3 and GND from the same header.',
+      'Drehknopf am Panel: Das Panel liest einen Winkelsensor MT6701 an IO30 (SDA) und IO31 (SCL) der 12-poligen Buchse P3, dazu 3V3 und GND von derselben Buchse.',
     ),
-    release: 'planned',
-    src: owner('2026-10-21'),
-  },
-  {
-    id: 'mt6701',
-    text: t(
-      `MT6701 magnetic encoder board: not read by ${VERSION}.`,
-      `MT6701-Magnetencoder-Platine: wird von ${VERSION} nicht gelesen.`,
-    ),
-    release: 'planned',
-    src: guide('parts'),
+    src: repo('STATUS.md', 139, 'Rotary knob MT6701'),
   },
   {
     id: 'receivers',
     text: t(
-      'Receiver buses (S.BUS, CRSF and others): no receiver is read.',
-      'Empfängerbusse (S.BUS, CRSF und andere): Es wird kein Empfänger gelesen.',
+      'Receiver: the RECEIVER page of the panel shows the channels of S.BUS, SUMD, CRSF, EX Bus and PPM. Of iBUS and SRXL2 it shows the raw data alone.',
+      'Empfänger: Die Seite RECEIVER am Panel zeigt die Kanäle von S.BUS, SUMD, CRSF, EX Bus und PPM. Von iBUS und SRXL2 zeigt sie nur die Rohdaten.',
     ),
-    release: 'planned',
-    src: guide('stage-5'),
+    src: repo('STATUS.md', 117, '[RECEIVER](docs/Receivers.md): S.BUS, SUMD, PPM'),
   },
 ];
 
@@ -2689,7 +2678,7 @@ export const CATALOGUE: Catalogue = deepFreeze({
   checks,
   stages,
   safety,
-  notInRelease,
+  notOnPage,
   // The heading of the functions that need no part.
   baseFunction: t(
     'No further hardware: panel and IOmcu alone',

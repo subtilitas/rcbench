@@ -3,7 +3,7 @@
 // from the catalogue and the setup; chrome strings come from the string tables.
 //
 // Section order: title, safety, parts, tested, buy, power, functions, wiring,
-// order, nir.
+// order, other.
 
 import type { Check, Lang, OptionKey, SignalClass } from '../../contract.ts';
 import { formatHash } from '../hash.ts';
@@ -62,7 +62,7 @@ export type Block =
   | { kind: 'table'; caption: string; head: string[]; noteLabel: string; rows: Row[] };
 
 /** The id of a section of the document. */
-export type SectionId = 'title' | 'safety' | 'parts' | 'tested' | 'buy' | 'power' | 'functions' | 'wiring' | 'order' | 'nir';
+export type SectionId = 'title' | 'safety' | 'parts' | 'tested' | 'buy' | 'power' | 'functions' | 'wiring' | 'order' | 'other';
 /** A section of the document: its id and its blocks. */
 export type Section = { id: SectionId; blocks: Block[] };
 /**
@@ -81,7 +81,7 @@ export type Doc = {
 
 /** The sections in the order they stand in the document. */
 export const SECTION_ORDER: readonly SectionId[] = [
-  'title', 'safety', 'parts', 'tested', 'buy', 'power', 'functions', 'wiring', 'order', 'nir',
+  'title', 'safety', 'parts', 'tested', 'buy', 'power', 'functions', 'wiring', 'order', 'other',
 ];
 
 const KIND: Record<Check['kind'], Key> = { measure: 'kM', unknown: 'kU', note: 'kN' };
@@ -352,12 +352,12 @@ export function documentModel(view: View, url: string, now: Date, diagram: Diagr
     wiringSection(view, diagram),
     orderSection(view),
   ];
-  if (catalogue.notInRelease.length > 0) {
+  if (catalogue.notOnPage.length > 0) {
     sections.push({
-      id: 'nir',
+      id: 'other',
       blocks: [
-        heading(t(lang, 'nir')),
-        { kind: 'list', items: catalogue.notInRelease.map((n) => ({ runs: [{ text: tx(lang, n.text) }], tags: [], lines: [] })), bullet: true },
+        heading(t(lang, 'other')),
+        { kind: 'list', items: catalogue.notOnPage.map((n) => ({ runs: [{ text: tx(lang, n.text) }], tags: [], lines: [] })), bullet: true },
       ],
     });
   }

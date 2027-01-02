@@ -3,7 +3,7 @@
 
 Eight pages lie on one site: the configurator, the panel in the browser, the
 web flasher, the log viewer, the inlay creator, the panel help, the models from
-users and "What belongs to the bench", a page of the help. PAGES names them
+users and "What belongs to RCbench", a page of the help. PAGES names them
 once. Every page carries the list under its header: open on a wide screen,
 behind "All rcbench pages" on a narrow one. It needs no script.
 
@@ -49,7 +49,7 @@ PAGES = (
     ("models", ("contributions/index.html", "contributions/de/index.html"),
      ("Models from users", "Modelle von Nutzern")),
     ("parts", ("help/parts.html", "help/de/parts.html"),
-     ("What belongs to the bench", "Was zum Prüfstand gehört")),
+     ("What belongs to RCbench", "Was zur RCbench gehört")),
 )
 SUMMARY = ("All rcbench pages", "Alle rcbench-Seiten")
 

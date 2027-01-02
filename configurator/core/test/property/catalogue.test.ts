@@ -219,7 +219,7 @@ function referenceProblems(c: Catalogue): string[] {
     if (d.allowed !== 'catalogue' && !d.allowed.includes(d.gpio)) out.push(`pin default ${d.signal} is outside its allowed GPIOs`);
   }
   const taken = new Set([...c.parts.map((p) => p.id), ...c.functions.map((f) => f.id)]);
-  for (const n of c.notInRelease) if (taken.has(n.id)) out.push(`"${n.id}" is in no release and is a part or a function`);
+  for (const n of c.notOnPage) if (taken.has(n.id)) out.push(`"${n.id}" is not on this page and is a part or a function`);
   return out;
 }
 
@@ -239,7 +239,7 @@ function idProblems(c: Catalogue): string[] {
   report('rule', c.rules.map((r) => r.id));
   report('check', c.checks.map((x) => x.id));
   report('stage', c.stages.map((s) => s.n));
-  report('"not in a release" item', c.notInRelease.map((n) => n.id));
+  report('"not on this page" item', c.notOnPage.map((n) => n.id));
   report('pin default', c.pinDefaults.map((d) => d.signal));
   return out;
 }
@@ -253,7 +253,7 @@ test('1: every id is unique in its collection', () => {
 test('1: the ids the URL carries fit the hash codec', () => {
   for (const fn of CATALOGUE.functions) assert.match(fn.id, HASH_ID, `function ${fn.id}`);
   for (const part of CATALOGUE.parts) assert.match(part.id, HASH_ID, `part ${part.id}`);
-  for (const n of CATALOGUE.notInRelease) assert.match(n.id, HASH_ID, `"not in a release" item ${n.id}`);
+  for (const n of CATALOGUE.notOnPage) assert.match(n.id, HASH_ID, `"not on this page" item ${n.id}`);
   for (const key of OPTION_KEYS) {
     for (const value of OPTION_VALUES[key]) assert.match(value, HASH_ID, `${key} = ${value}`);
   }
@@ -305,7 +305,7 @@ test('5: every record names a source, and every source anchor is well-formed', (
   const records = CATALOGUE.parts.length + CATALOGUE.parts.reduce((n, p) => n + p.pins.length, 0)
     + CATALOGUE.pads.length + CATALOGUE.wires.length + CATALOGUE.functions.length + CATALOGUE.rules.length
     + CATALOGUE.checks.length + CATALOGUE.stages.length + CATALOGUE.safety.length
-    + CATALOGUE.notInRelease.length + CATALOGUE.pinDefaults.length + CATALOGUE.powerSources.length;
+    + CATALOGUE.notOnPage.length + CATALOGUE.pinDefaults.length + CATALOGUE.powerSources.length;
   assert.equal(found.length, records, 'a record has no source, or a source sits where no record is');
 });
 
@@ -331,9 +331,9 @@ test('the rules report a catalogue that breaks them', () => {
   assert.deepEqual(referenceProblems({ ...CATALOGUE, wires: [{ ...wire, a: 'panel.NOPIN' }] }), [`wire ${wire.n}: "panel.NOPIN" names no pin`]);
   assert.deepEqual(referenceProblems({ ...CATALOGUE, wires: [{ ...wire, a: 'nopart.X' }] }), [`wire ${wire.n}: "nopart.X" names no part`]);
   assert.deepEqual(referenceProblems({ ...CATALOGUE, wires: [{ ...wire, a: 'can.X' }] }), [`wire ${wire.n}: "can.X" is no CAN terminal`]);
-  const first = CATALOGUE.notInRelease[0];
+  const first = CATALOGUE.notOnPage[0];
   assert.ok(first);
-  assert.deepEqual(referenceProblems({ ...CATALOGUE, notInRelease: [{ ...first, id: part.id }] }), [`"${part.id}" is in no release and is a part or a function`]);
+  assert.deepEqual(referenceProblems({ ...CATALOGUE, notOnPage: [{ ...first, id: part.id }] }), [`"${part.id}" is not on this page and is a part or a function`]);
 
   assert.deepEqual(textProblems({ en: 'A wire', de: 'Ein Draht' }), []);
   assert.deepEqual(textProblems({ en: 'A wire' }), ['has the keys en', 'de is no string']);

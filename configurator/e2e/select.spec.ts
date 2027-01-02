@@ -6,7 +6,8 @@ import { expect, test } from '@playwright/test';
 import { pageOrigin } from './lib/watch.ts';
 import type { Page } from '@playwright/test';
 import type { FunctionId, Lang } from '../contract.ts';
-import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, groups, resolve, alwaysOn } from '../src/core.ts';
+import { CATALOGUE, DEFAULT_OPTIONS, FUNCTION_PLAIN, PART_PLAIN, groups, resolve, alwaysOn } from '../src/core.ts';
+import { FUNCTION_HELP } from '../core/help_data.ts';
 import { STRINGS, t } from '../src/i18n.ts';
 import { ORDER } from '../src/view/chooser.ts';
 import { needLine } from '../src/view/help.ts';
@@ -176,10 +177,10 @@ for (const size of SIZES) {
           await expect(page.getByRole('checkbox', { name: fnName(id, lang), exact: true })).toHaveCount(1);
         }
         expect(PLAIN.filter((id) => CATALOGUE.functions.find((f) => f.id === id)!.forces !== undefined)).toEqual(['servoprog']);
-        // What is in no release keeps its own greyed list.
-        await expect(page.locator('.nir h3')).toHaveText(STRINGS.nir[col(lang)]);
-        await expect(page.locator('.nir li')).toHaveCount(CATALOGUE.notInRelease.length);
-        await expect(page.locator('.nir input')).toHaveCount(0);
+        // What the page does not plan has its own greyed list.
+        await expect(page.locator('.other h3')).toHaveText(STRINGS.other[col(lang)]);
+        await expect(page.locator('.other li')).toHaveCount(CATALOGUE.notOnPage.length);
+        await expect(page.locator('.other input')).toHaveCount(0);
         await fits(page);
       }
       // The full selection in German carries the longest texts.

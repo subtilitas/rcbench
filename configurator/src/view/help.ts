@@ -11,18 +11,19 @@
 // parts is written twice.
 
 import type { Cond, FunctionId, Lang, OptionKey, PartId, ResolvedPart, Selection, Setup } from '../../contract.ts';
-import { FUNCTION_HELP, FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../core.ts';
+import { FUNCTION_PLAIN, PART_PLAIN, alwaysOn, resolve } from '../core.ts';
 import { esc, t, tx } from '../i18n.ts';
 import { endName, splitRef } from '../names.ts';
 import { variantShort } from './chooser.ts';
+import { dataLine } from './data.ts';
 import type { View } from './chooser.ts';
 
 /**
  * A bubble in words: its first line says more about the item, then come the lines of `needs`. `data` is the
- * technical data of a function, the last line; null for a part, whose role holds it. `need` is the
+ * markup of the technical data of a function, the last line; empty for a part, whose role holds it. `need` is the
  * line "You need" of the row of a function; null for a part, whose bubble says what it needs.
  */
-export type Help = { id: string; does: string; needs: string[]; data: string | null; need: string | null };
+export type Help = { id: string; does: string; needs: string[]; data: string; need: string | null };
 
 /** The id of the bubble of the function or the part `id`. */
 export const helpId = (kind: 'f' | 'p', id: string): string => `hb-${kind}-${id}`;
@@ -118,6 +119,9 @@ function supplyLines(view: View, setup: Setup, id: PartId): string[] {
   return out;
 }
 
+/** The line of technical data of function `id`. `data.ts` fills it when the data loads after the page is drawn. */
+export const dataRow = (id: FunctionId, text: string): string => `<p class="data" data-d="${esc(id)}">${esc(text)}</p>`;
+
 /** The bubble of a function with a tick. Null for a function every setup runs and for an unknown id. */
 export function functionHelp(view: View, id: FunctionId): Help | null {
   const fn = view.catalogue.functions.find((f) => f.id === id);
@@ -126,13 +130,12 @@ export function functionHelp(view: View, id: FunctionId): Help | null {
   const setup = setupOf(view, { functions: [id], owned: [] });
   if (!plain || !setup) return null;
   const { lang } = view;
-  const data = FUNCTION_HELP[id];
   const variants = Object.entries(fn.forces ?? {}).map(([key, value]) => variantShort(lang, key as OptionKey, value));
   return {
     id: helpId('f', id),
     does: tx(lang, plain.more),
     needs: variants.length > 0 ? [t(lang, 'hVar', { x: variants.join(', ') })] : [],
-    data: data ? t(lang, 'hData') + tx(lang, data) : null,
+    data: dataRow(id, dataLine(lang, id)),
     need: needLine(lang, neededParts(view, setup, null)),
   };
 }
@@ -146,13 +149,13 @@ export function partHelp(view: View, id: PartId): Help | null {
   const does = part.role ? tx(view.lang, part.role) : tx(view.lang, part.name);
   const parts = neededParts(view, setup, id);
   const first = parts ? `${t(view.lang, 'gNeeds')}${parts}.` : t(view.lang, 'hNone');
-  return { id: helpId('p', id), does, needs: [first, ...supplyLines(view, setup, id)], data: null, need: null };
+  return { id: helpId('p', id), does, needs: [first, ...supplyLines(view, setup, id)], data: '', need: null };
 }
 
 /** The bubble as markup. Hidden until its tick has the keyboard focus, or its mark the pointer or a tap. */
 export function bubble(help: Help): string {
   return `<div class="bubble" id="${esc(help.id)}" role="tooltip">`
     + [help.does, ...help.needs].map((line) => `<p>${esc(line)}</p>`).join('')
-    + (help.data === null ? '' : `<p class="data">${esc(help.data)}</p>`)
+    + help.data
     + '</div>';
 }
