@@ -1,6 +1,6 @@
 ---
 screen: none
-title: Settings backup
+title: Settings backup and card format
 order: 61
 ---
 
@@ -10,7 +10,7 @@ The panel keeps its settings in NVS (non-volatile storage) on its own flash. A f
 
 ## Save settings and Load settings
 
-The last two rows of [SETUP > SD CARD](setup.md#sd-card):
+Two rows at the end of [SETUP > SD CARD](setup.md#sd-card):
 
 ![SD CARD at the end of its list](view:setup-card-backup)
 
@@ -72,6 +72,27 @@ The Wi-Fi home network and its password, HOTSPOT PASSWORD and ACCESS CODE stay o
 | `end` | the last line |
 
 One line a setting, `<key> = <value>`; `#` starts a comment. A number as written, a switch `ON` or `OFF`, a choice the English text of its option, a string in double quotes. Keep the last line, `end`.
+
+## Format card
+
+The last row of [SETUP > SD CARD](setup.md#sd-card) erases the card and gives it a new file system: FAT32 on a card up to 32GB, exFAT from 64GB. A card up to 2GB becomes FAT16.
+
+![FORMAT CARD with what is on the card](view:setup-format)
+
+1. Read what is on the card. A card the panel cannot read shows no numbers.
+2. To keep the files, tap WI-FI: DOWNLOAD FIRST and download the whole card as one ZIP file.
+3. Hold HOLD 2s TO FORMAT for 2s. A release before 2s erases nothing.
+4. Leave the card in and the panel switched on until `Formatted:` shows.
+
+The line over the buttons says why the hold takes no press: ARMED, a supply on, a run being logged, an open programmer, an update, a file being written, or an open download.
+
+![The hold shut by a download](view:setup-format-held)
+
+The panel's settings and the count of the servo labels stay. SETUP > UPDATES fetches the printer files again. The old files are not overwritten: a recovery program may still find them.
+
+![A write failed](view:setup-format-failed)
+
+After `Stopped:` the card is erased and not formatted. Insert it, tap RESCAN and format it again. If the same message returns, use another card.
 
 ## Related pages
 

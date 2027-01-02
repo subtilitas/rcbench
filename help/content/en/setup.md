@@ -210,7 +210,7 @@ An invalid folder leaves the keyboard open and the setting unchanged. The line b
 | a Windows device name: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
 | `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/PRINTER`, `BENCH/BALANCE`, `BENCH/SETUP` or `BENCH/LA`, the bench's own files | `BENCH/KST`; `BENCH/KSTX` is taken | `Reserved for the bench's files` |
 
-The last two rows, Save settings and Load settings, keep the panel's settings on the card and load them back. See [Settings backup](setup-backup.md).
+Save settings and Load settings keep the panel's settings on the card and load them back. See [Settings backup](setup-backup.md). The last row, Format card, [erases and formats the card](setup-backup.md#format-card).
 
 ## SENSORS
 

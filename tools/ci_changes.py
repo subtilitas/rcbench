@@ -82,10 +82,11 @@ PERFORMANCE = ("docs/Performance.md", "docs/Performance-de.md")
 READS = {
     "iomcu-images": PERFORMANCE + (
         "hardware/docs/ioboard-pinmap-draft.json",),
-    # panel.yml builds one host suite, on the FatFs of the ESP-IDF there.
+    # panel.yml builds two host suites, on the FatFs of the ESP-IDF there.
     "panel-images": PERFORMANCE + (
         "test/host/fatfs/", "test/host/plane_fat_rig.h",
-        "test/host/test_plane_store_fat.c"),
+        "test/host/test_plane_store_fat.c", "test/host/storage_fat_rig.h",
+        "test/host/test_storage_mkfs_fat.c"),
     # The C6 image is esp_hosted's, from the panel's managed component.
     "c6": ("firmware/panel/components/wifi_access/idf_component.yml",
            "firmware/panel/dependencies.lock",

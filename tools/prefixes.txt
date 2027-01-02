@@ -90,7 +90,7 @@ shared/clock: wall
 shared/devupd: devimg devupd
 shared/dial: dial dk518 nui
 shared/esc: esc
-shared/files: fm png shot text
+shared/files: card fm png shot text
 shared/fwupdate: fw
 shared/gfx: gfx
 shared/la_sr: la
@@ -126,7 +126,7 @@ shared/ui/receiver: analyser help rx
 shared/ui/servo: servo
 shared/ui/servo_node: help prog servo srv srvn
 shared/ui/servo_run: ready servo
-shared/ui/setup: about help sbk scan scanner sensors settings wifi
+shared/ui/setup: about fmt help sbk scan scanner sensors settings wifi
 shared/ui/supply: band nobodys off on pack prog prog5v supply
 shared/ui/update: board carrier coproc help iomcu upd update
 shared/ui/wireless: ang bal balance dial imu nb node pnode wireless wl

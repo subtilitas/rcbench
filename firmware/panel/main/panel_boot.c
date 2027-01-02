@@ -34,6 +34,7 @@
 #include "panel_card.h"
 #include "panel_cu_images.h"
 #include "panel_files.h"
+#include "panel_fmt.h"
 #include "panel_frame.h"
 #include "panel_link.h"
 #include "panel_perf.h"
@@ -294,6 +295,8 @@ bool bring_up(void)
     /* FILES reaches the card through its own task, started at its first
      * request. */
     files_screen_set_io(&k_files_io);
+    /* FORMAT CARD through the same task. */
+    fmt_screen_set_io(&k_fmt_io);
     /* The SERVO lists' SERVO LABEL rows read the card's ids and ask NEW
      * ID through the labelled servos' walk (panel_servo.c). */
     servo_label_set_io(&k_label_io);

@@ -442,7 +442,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.656 | 496 |
 | `control` | `control_task` | 6.144 | 4.256 | 848 |
-| `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
+| `runlog` | `log_task` | 6.656 | 4.368 | 1.248 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
 | `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und der Module aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Bluetooth-Geräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
@@ -456,8 +456,8 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `cardjob` | `files_task`, die Kartenoperationen von FILES (`panel_files.c`) | 6.656 | 2.432 | 3.184 |
 | `c6upd` | `c6_task`, das Update des C6-Funks, ein Schritt nach dem anderen (`panel_c6.c`) | 4.096 | 1.280 | 1.776 |
 | `devimg` | `devimg_task`, das Lesen eines Geräte-Images von der SD-Karte, seine Prüfungen und seine Release-Signatur, danach beendet (`panel_devimg.c`) | 8.192 | 3.936 | 3.216 |
-| `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8.192 | 2.656 | 4.496 |
-| `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7.168 | 2.432 | 3.696 |
+| `prnfetch` | `prnfetch_task`, die Prüfungen des Pakets der Druckerdateien und seine Schreibvorgänge auf der Karte, danach beendet (`panel_prnfetch.c`) | 8.192 | 2.624 | 4.528 |
+| `shot` | `shot_task`, ein Screenshot-Auftrag, dann weg (`panel_shot.c`) | 7.168 | 2.400 | 3.728 |
 | `lasave` | `la_save_task`, ein Capture des Logic Analysers auf die Karte, dann weg (`panel_la.c`) | 8.192 | 4.640 | 2.512 |
 
 Der HTTP-Server (Hypertext Transfer Protocol) der Seite läuft in einem Task
@@ -552,7 +552,7 @@ oben ist deshalb eine Untergrenze:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  527
+  534
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion

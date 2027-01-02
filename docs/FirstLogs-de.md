@@ -13,7 +13,9 @@ kannst du, was aufgezeichnet wird und in welchen Ordner.
 
 Hier wird nichts angesteckt. Du brauchst nur eine **microSD-Karte** im Panel. Eine
 neue Karte passt so, wie sie aus der Packung kommt, von 4GB bis 2TB. Eine kleine
-reicht: Eine Minute Messung braucht weniger als 0,2MB.
+reicht: Eine Minute Messung braucht weniger als 0,2MB. Liest das Panel eine
+Karte nicht, kann es sie formatieren:
+[Die Karte lesbar machen](FirstSetup-de.md#die-sd-karte-leeren-oder-lesbar-machen-sd-card).
 
 ![Die Rückseite des Panels, der Schlitz TF Card ist vergrößert](img/de/first-logs-card.png)
 
@@ -165,6 +167,6 @@ auf `screenshots`, einmal auf dein Bild, dann auf HERUNTERLADEN.
 
 - Die Liste ist leer: [Ein Lauf wird nicht aufgezeichnet](Problems-de.md#ein-lauf-wird-nicht-aufgezeichnet).
 - Das Panel nimmt die Karte nicht:
-  [Karte ohne FAT32 oder exFAT](Problems-de.md#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer).
+  [Karte ohne FAT32 oder exFAT](Problems-de.md#karte-ohne-fat32exfat-setup--sd-card--karte-formatieren).
 - Das WLAN lässt sich nicht einschalten:
   [Die Tasten auf WI-FI sind grau](Problems-de.md#die-tasten-auf-wi-fi-sind-grau).

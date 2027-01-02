@@ -99,6 +99,8 @@ SOURCES = [
     # The settings backup: its files on a folder in memory, the driver's
     # requests run between frames.
     "test/host/render_sbk.c",
+    # FORMAT CARD: a card in memory behind its host card task.
+    "test/host/render_fmt.c",
     # PLANE: its card in memory, every pose taps.
     "test/host/render_plane.c",
     "test/host/render_plane_batch.c",
@@ -1417,6 +1419,15 @@ SCREENS = {
     "setup-backup": ("setup-backup.png", "set-load", "dark"),
     "setup-backup-offer": ("setup-backup-offer.png", "set-load", "dark"),
     "setup-backup-loaded": ("setup-backup-loaded.png", "set-load", "dark"),
+    # FORMAT CARD: what is on the card; a browser's download that keeps the
+    # hold shut; a card the panel cannot read; the bar; the new card; a write
+    # that failed.
+    "setup-format": ("setup-format.png", "set-fmt", "dark"),
+    "setup-format-held": ("setup-format-held.png", "set-fmt", "dark"),
+    "setup-format-unknown": ("setup-format-unknown.png", "set-fmt", "dark"),
+    "setup-format-running": ("setup-format-running.png", "set-fmt", "dark"),
+    "setup-format-done": ("setup-format-done.png", "set-fmt", "dark"),
+    "setup-format-failed": ("setup-format-failed.png", "set-fmt", "dark"),
     # RUDDER AUTO: SAFE on the bench's outputs, READY's PORT row red; its
     # SETTINGS list; on the rbmod carrier SAFE with the hold offered, the
     # ARM + START sequence waiting for the PROG 5V, and its read-back

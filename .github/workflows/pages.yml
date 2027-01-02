@@ -148,6 +148,7 @@ on:
       - 'tools/module_sources.py'
       - 'test/host/fm_fake.c'
       - 'test/host/fm_fake.h'
+      - 'test/host/fmt_host_io.h'
       - 'test/host/files_host_io.c'
       - 'test/host/files_host_io.h'
       - 'test/host/sbk_card_rig.h'

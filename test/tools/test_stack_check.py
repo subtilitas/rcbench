@@ -654,10 +654,13 @@ def test_servo_store_calls_name_every_card_function(panel, name, unused):
 def test_card_calls_name_every_folder_maker_handed_to_card_make_dirs():
     """Every function a caller hands card_make_dirs(), and no other.
 
-    The callers are in shared/ and in the panel.
+    The callers are in shared/logfile, shared/files and the panel; the one in
+    shared/la_sr is in the logic analyser's image alone.
     """
     handed = set()
-    for path in [*LOGFILE.rglob("*.c"), *PANEL_MAIN.rglob("*.c")]:
+    for path in [*LOGFILE.rglob("*.c"),
+                 *(LOGFILE.parent / "files").rglob("*.c"),
+                 *PANEL_MAIN.rglob("*.c")]:
         text = path.read_text(encoding="utf-8")
         handed |= set(re.findall(
             r"\bcard_make_dirs\((?!const )[^,()]+,\s*(\w+)\s*,", text))

@@ -1845,6 +1845,105 @@ end
 | 7 | the file is over 32,768 bytes |
 | 8 | a request the folder does not take |
 
+### SD CARD: FORMAT CARD
+
+Format card, the last row of SETUP > SD CARD, erases the card and gives it a
+new file system. It is for a card the panel does not read and for a card to
+be emptied.
+
+![FORMAT CARD: what is on the card, and the hold](img/setup-format.png)
+
+On opening, the panel looks at the slot and counts what is on the card:
+
+| Line | Counts |
+| --- | --- |
+| Labelled servos | folders in `Servos` with a servo id |
+| Saved planes | folders in `Planes` |
+| Logs | `.CSV` files outside `Planes` |
+| Backups of servos and ESCs | files in the folders of the servo and ESC programmers |
+| Printer files | files in `BENCH/PRINTER/CONF` |
+| All files | every file, and their size |
+
+A folder that does not read adds a line: there is more on the card than the
+numbers say. A card the panel does not mount has no counts:
+
+![FORMAT CARD on a card the panel does not read](img/setup-format-unknown.png)
+
+- WI-FI: DOWNLOAD FIRST opens WI-FI, whose page downloads the whole card as
+  one ZIP file. The time named is counted at 700kB/s. WI-FI's home tag
+  returns here, and the card is counted again.
+- HOLD 2s TO FORMAT starts the format. A release before 2s shows
+  `Hold 2s to erase and format the card.` and writes nothing.
+- BACK or the home tag returns to SD CARD.
+
+**What keeps the hold shut.** The reason stands over the buttons. One that
+comes up during the hold ends the hold:
+
+![FORMAT CARD while a browser downloads a file](img/setup-format-held.png)
+
+- ARMED, or an ARM that waits or is queued; a servo node that is on or does
+  not answer;
+- a supply that is on or switching;
+- a run whose log is open;
+- an open servo or ESC programmer;
+- an update of any device;
+- a job that writes to the card: FILES, a screenshot, a settings backup, a
+  plane, a label;
+- any open file of the card, as a download in the browser.
+
+After the hold the panel checks all of it again. It also checks that the card
+is the one that was shown, by its serial number and its size. Nothing is
+written before every check has passed.
+
+**While it formats**, a bar counts the sectors written:
+
+![FORMAT CARD running](img/setup-format-running.png)
+
+Nothing leaves the screen then, and no file of the card opens. STOP and the
+control of the outputs go on. A format cannot be cancelled. The first write
+clears the card's first sector, so a card taken out or a power cut in the
+middle leaves a card that reads as not formatted, never as half a file
+system. Insert it and format it again. The time it takes is not measured.
+
+| Card | New format | Written |
+| --- | --- | --- |
+| 32MB to 2GB | FAT16 | under 0.3MB |
+| 4GB to 32GB | FAT32 | 7.8MB on a 32GB card |
+| 64GB to 2TB | exFAT | 2.2MB on a 64GB card, 8.2MB on a 256GB card |
+
+The card has an MBR partition table with one partition, which starts at 4MiB
+on a card of 4GB or more and at 64KiB on a smaller one. The panel does not
+overwrite the rest of the card: a recovery program may still find old files
+until new ones take their place.
+
+**After it**, the card is mounted and holds the two log folders and the
+panel's settings (`BENCH/SETUP/AUTO1.TXT`), and has the name it had:
+
+![FORMAT CARD done](img/setup-format-done.png)
+
+The servo labels go on counting: the panel makes the folder of the highest
+servo id again, empty. On a card the panel does not read it knows that id only
+if it read the card before and was not switched off since. The printer files
+come back through SETUP > UPDATES.
+
+A format that did not end well names the reason and a code. RESCAN counts the
+card again:
+
+![FORMAT CARD after a write failed](img/setup-format-failed.png)
+
+| Code | What happened | Card |
+| --- | --- | --- |
+| 1 | a file of the card was open | unchanged |
+| 2 | the bench was in use | unchanged |
+| 3 | no card answers | unchanged |
+| 4 | another card than the one shown | unchanged |
+| 5 | smaller than 32MB or larger than 2TB | unchanged |
+| 6 | no memory | unchanged |
+| 7 | the card takes no writes | unchanged |
+| 8 | a write failed, or the card was taken out | erased, not formatted |
+| 9 | the new file system does not mount | erased |
+| 10 | the new file system takes no folder | formatted |
+
 ### Keeping the values
 
 A changed value takes effect at once and is not written to flash until SAVE is

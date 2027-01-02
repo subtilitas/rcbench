@@ -17,6 +17,7 @@
  */
 
 #include "storage.h"
+#include "storage_format.h"
 #include "storage_priv.h"
 
 #include <errno.h>
@@ -83,8 +84,9 @@ static struct {
     bool mounted;  /**< Whether a volume is mounted; under s.lock. */
     /** @brief Found gone while held: unmounted at the last release. */
     bool lost;
-    /** @brief Holds taken by storage_hold() and not yet released. */
-    unsigned holds;
+    /** @brief Holds taken by storage_hold() and not yet released; changed
+     *         under s.lock, read by storage_held() without it. */
+    atomic_uint holds;
     SemaphoreHandle_t lock;  /**< Guards the volume's state. */
     atomic_bool usable;                 /**< mounted && !lost */
     atomic_int state_now;               /**< card_state_t while not usable */
@@ -96,6 +98,16 @@ static struct {
     char name[40];
     /** @brief The FatFs drive of the mounted card, "0:", for f_readdir(). */
     char drive[8];
+    /** @brief The volume label as the mount read it, without the product
+     *         name in its place; "" for none. */
+    char label[STORAGE_LABEL_SIZE];
+    /** @brief A format has the card (storage_format_begin()): no hold, no
+     *         look and no mount until storage_format_end(); under s.lock. */
+    bool formatting;
+    /** @brief The card as its last start found it: storage_card_key(). */
+    atomic_uint key;
+    atomic_uint sectors;                /**< its 512 byte sectors */
+    atomic_uint fs_type;                /**< the mounted volume's FS_* */
     char status[48];  /**< The text storage_status() returns. */
 } s;  /**< The volume's state. */
 
@@ -160,6 +172,18 @@ static void name_set(const char *name)
 }
 
 /**
+ * @brief Keep which card the slot started and its size, for
+ *        storage_card_key() and storage_card_sectors().
+ * @param card the started card; NULL for none
+ */
+static void note_card(const sdmmc_card_t *card)
+{
+    atomic_store(&s.sectors,
+                 (card != NULL) ? (unsigned)card->csd.capacity : 0u);
+    atomic_store(&s.key, (card != NULL) ? storage_key_of(card) : 0u);
+}
+
+/**
  * @brief The card's name: its volume label, e.g. "UNITEST", or the product
  *        name in its CID (card identification register), e.g. "SC16G", when
  *        the volume has no label or it does not read.
@@ -173,26 +197,25 @@ static void name_set(const char *name)
 static void read_name(void)
 {
     name_set(s.card->cid.name);
+    s.label[0] = '\0';
     if (s.drive[0] == '\0') {
         return;
     }
-    /* FatFs asks for 34 bytes for a label in UTF-8 (ff.c, f_getlabel). */
-    char label[34];
-    label[0] = '\0';
-    const FRESULT fr = f_getlabel(s.drive, label, NULL);
+    const FRESULT fr = f_getlabel(s.drive, s.label, NULL);
     if (fr != FR_OK) {
+        s.label[0] = '\0';
         ESP_LOGW(TAG, "volume label did not read: %d", (int)fr);
         return;
     }
-    label[sizeof(label) - 1u] = '\0';
-    if (label[0] != '\0') {
-        name_set(label);
+    s.label[sizeof(s.label) - 1u] = '\0';
+    if (s.label[0] != '\0') {
+        name_set(s.label);
     }
 }
 
 /**
- * @brief The mounted volume's format, for the mount's log line: FAT12, FAT16,
- *        FAT32 or exFAT.  After the mount's fat_usage(), whose f_getfree()
+ * @brief The mounted volume's format, kept for storage_fs_type() and named for
+ *        the mount's log line: FAT12, FAT16, FAT32 or exFAT.  After the mount's fat_usage(), whose f_getfree()
  *        counts a FAT32 volume's free clusters once per mount when the volume
  *        does not say; this call then reads the count FatFs keeps.
  * @return the format's name, or "format unread" when FatFs gives no volume or
@@ -202,10 +225,12 @@ static const char *volume_format(void)
 {
     DWORD free_clusters = 0u;
     FATFS *fs = NULL;
+    atomic_store(&s.fs_type, 0u);
     if (s.drive[0] == '\0'
         || f_getfree(s.drive, &free_clusters, &fs) != FR_OK || fs == NULL) {
         return "format unread";
     }
+    atomic_store(&s.fs_type, fs->fs_type);
     switch (fs->fs_type) {
     case FS_FAT12: return "FAT12";
     case FS_FAT16: return "FAT16";
@@ -213,6 +238,21 @@ static const char *volume_format(void)
     case FS_EXFAT: return "exFAT";
     default:       return "format unread";
     }
+}
+
+/**
+ * @brief Start slot 0 on the host that is up, outside ESP-IDF's mount.
+ *
+ * No slot deinit after a slot that did not start: it has no handle to stop.
+ * @param host the host, SDMMC slot 0
+ * @param slot the slot's pins and width
+ * @return ESP_OK, or ESP-IDF's code with nothing started
+ */
+static esp_err_t slot_up(const sdmmc_host_t *host,
+                         const sdmmc_slot_config_t *slot)
+{
+    const esp_err_t err = (*host->init)();
+    return (err == ESP_OK) ? sdmmc_host_init_slot(host->slot, slot) : err;
 }
 
 /**
@@ -241,13 +281,7 @@ static const char *volume_format(void)
 static int probe_fatfs(const sdmmc_host_t *host,
                        const sdmmc_slot_config_t *slot, esp_err_t *why)
 {
-    /* No slot deinit after a slot that did not start: it has no handle to
-     * stop.  The mount stopped slot 0 before this look, so the slot starts
-     * again here. */
-    esp_err_t err = (*host->init)();
-    if (err == ESP_OK) {
-        err = sdmmc_host_init_slot(host->slot, slot);
-    }
+    esp_err_t err = slot_up(host, slot);
     if (err != ESP_OK) {
         *why = err;
         return -1;
@@ -260,6 +294,7 @@ static int probe_fatfs(const sdmmc_host_t *host,
         err = ESP_ERR_NO_MEM;
     } else if ((err = sdmmc_card_init(host, card)) == ESP_OK
                && (err = ff_diskio_get_drive(&pdrv)) == ESP_OK) {
+        note_card(card);
         ff_diskio_register_sdmmc(pdrv, card);
         const char drv[3] = { (char)('0' + pdrv), ':', '\0' };
         fr = (int)f_mount(fs, drv, 1);
@@ -326,49 +361,73 @@ static bool fat_usage(uint64_t *total, uint64_t *freebytes)
 }
 
 /**
+ * @brief The card's supply on: made once, so a retry after "no card" finds
+ *        it on.
+ * @return ESP_OK, or the code of a supply that did not come up, with
+ *         storage_status() saying so
+ */
+static esp_err_t supply_up(void)
+{
+    if (s.pwr != NULL) {
+        return ESP_OK;
+    }
+    const sd_pwr_ctrl_ldo_config_t ldo = {
+        .ldo_chan_id = BOARD_SD_LDO_CHAN,
+    };
+    const esp_err_t err = sd_pwr_ctrl_new_on_chip_ldo(&ldo, &s.pwr);
+    if (err != ESP_OK) {
+        s.pwr = NULL;
+        set_state(CARD_STATE_UNREADABLE);
+        snprintf(s.status, sizeof(s.status), "LDO %s", esp_err_to_name(err));
+        ESP_LOGW(TAG, "card supply failed: %s", s.status);
+    }
+    return err;
+}
+
+/**
+ * @brief SDMMC slot 0, 4-bit, on its IO MUX pins (board_pins.h).
+ * @param host takes the host, with the card's supply
+ * @param slot takes the slot's pins and width
+ */
+static void slot_config(sdmmc_host_t *host, sdmmc_slot_config_t *slot)
+{
+    *host = (sdmmc_host_t)SDMMC_HOST_DEFAULT();
+    host->slot = BOARD_SD_SLOT;
+    host->max_freq_khz = BOARD_SD_FREQ_KHZ;
+    host->pwr_ctrl_handle = s.pwr;
+
+    *slot = (sdmmc_slot_config_t)SDMMC_SLOT_CONFIG_DEFAULT();
+    slot->width = BOARD_SD_WIDTH;
+    slot->clk = BOARD_SD_PIN_CLK;
+    slot->cmd = BOARD_SD_PIN_CMD;
+    slot->d0 = BOARD_SD_PIN_D0;
+    slot->d1 = BOARD_SD_PIN_D1;
+    slot->d2 = BOARD_SD_PIN_D2;
+    slot->d3 = BOARD_SD_PIN_D3;
+    slot->flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
+}
+
+/**
  * @brief Mount whatever the slot holds, under s.lock, with nothing mounted.
  * @return As storage_init().
  */
 static esp_err_t mount_locked(void)
 {
     s.status[0] = '\0';
+    s.label[0] = '\0';
+    note_card(NULL);
 
-    /* The card's supply once: a retry after "no card" finds it on. */
-    esp_err_t err = ESP_OK;
-    if (s.pwr == NULL) {
-        const sd_pwr_ctrl_ldo_config_t ldo = {
-            .ldo_chan_id = BOARD_SD_LDO_CHAN,
-        };
-        err = sd_pwr_ctrl_new_on_chip_ldo(&ldo, &s.pwr);
-        if (err != ESP_OK) {
-            s.pwr = NULL;
-            set_state(CARD_STATE_UNREADABLE);
-            snprintf(s.status, sizeof(s.status), "LDO %s",
-                     esp_err_to_name(err));
-            ESP_LOGW(TAG, "card supply failed: %s", s.status);
-            return err;
-        }
+    esp_err_t err = supply_up();
+    if (err != ESP_OK) {
+        return err;
     }
-
-    /* SDMMC slot 0, 4-bit, on its IO MUX pins (board_pins.h). */
-    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-    host.slot = BOARD_SD_SLOT;
-    host.max_freq_khz = BOARD_SD_FREQ_KHZ;
-    host.pwr_ctrl_handle = s.pwr;
-
-    sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
-    slot.width = BOARD_SD_WIDTH;
-    slot.clk = BOARD_SD_PIN_CLK;
-    slot.cmd = BOARD_SD_PIN_CMD;
-    slot.d0 = BOARD_SD_PIN_D0;
-    slot.d1 = BOARD_SD_PIN_D1;
-    slot.d2 = BOARD_SD_PIN_D2;
-    slot.d3 = BOARD_SD_PIN_D3;
-    slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
+    sdmmc_host_t host;
+    sdmmc_slot_config_t slot;
+    slot_config(&host, &slot);
 
     esp_vfs_fat_sdmmc_mount_config_t mount = {
-        /* Never format on the bench: a card that will not mount is a card to
-         * look at on a computer, not one to wipe. */
+        /* A mount never formats: only storage_format() erases a card, after
+         * its own checks. */
         .format_if_mount_failed = false,
         .max_files = 4,
         .allocation_unit_size = 16 * 1024,
@@ -408,6 +467,7 @@ static esp_err_t mount_locked(void)
         return err;
     }
 
+    note_card(s.card);
     s.mounted = true;
     s.lost = false;
     set_state(CARD_STATE_MOUNTED);
@@ -487,6 +547,7 @@ static void lose_locked(int fr, const char *how)
         ESP_LOGI(TAG, "card gone (%s: FatFs %d)", how, fr);
     }
     snprintf(s.status, sizeof(s.status), "no card");
+    note_card(NULL);
     drop_locked(CARD_STATE_NONE);
 }
 
@@ -549,7 +610,9 @@ esp_err_t storage_init(void)
         unmount_locked();
     }
     esp_err_t err = ESP_OK;
-    if (s.mounted) {
+    if (s.formatting) {
+        err = ESP_ERR_INVALID_STATE;
+    } else if (s.mounted) {
         err = s.lost ? ESP_ERR_INVALID_STATE : ESP_OK;
     } else {
         err = mount_locked();
@@ -583,7 +646,7 @@ static card_state_t look(bool mount)
     if (s.mounted && s.lost && s.holds == 0u) {
         unmount_locked();
     }
-    if (mount && !s.mounted) {
+    if (mount && !s.mounted && !s.formatting) {
         (void)mount_locked();
     }
     unlock();
@@ -689,6 +752,10 @@ void storage_deinit(void)
 {
     if (s.lock != NULL) {
         lock();
+        if (s.formatting) {         /* its card is not let go under it */
+            unlock();
+            return;
+        }
     }
     /* The end: nothing may still be open, so no hold is waited for. */
     s.holds = 0u;
@@ -699,6 +766,7 @@ void storage_deinit(void)
     }
     /* Nothing is known of the slot until the next storage_init(). */
     set_state(CARD_STATE_NONE);
+    note_card(NULL);
     s.status[0] = '\0';
     if (s.lock != NULL) {
         unlock();
@@ -708,6 +776,16 @@ void storage_deinit(void)
 unsigned storage_mount_count(void)
 {
     return atomic_load(&s.mounts);
+}
+
+bool storage_held(void)
+{
+    return atomic_load(&s.holds) != 0u;
+}
+
+uint8_t storage_fs_type(void)
+{
+    return atomic_load(&s.usable) ? (uint8_t)atomic_load(&s.fs_type) : 0u;
 }
 
 bool storage_mounted(void)
@@ -734,6 +812,16 @@ card_state_t storage_card_state(void)
 {
     return atomic_load(&s.usable) ? CARD_STATE_MOUNTED
                                   : (card_state_t)atomic_load(&s.state_now);
+}
+
+uint32_t storage_card_key(void)
+{
+    return atomic_load(&s.key);
+}
+
+uint32_t storage_card_sectors(void)
+{
+    return atomic_load(&s.sectors);
 }
 
 uint64_t storage_total_bytes(void)
@@ -816,4 +904,105 @@ bool storage_read_end(int fr, const char *how, bool may_mount)
     }
     unlock();
     return mounted_again;
+}
+
+/* -------------------------------------------------- the card for a format */
+
+card_fmt_code_t storage_format_begin(void)
+{
+    if (!lock_ready()) {
+        return CARD_FMT_MEMORY;
+    }
+    lock();
+    card_fmt_code_t r = CARD_FMT_OK;
+    if (s.formatting || s.holds != 0u) {
+        r = CARD_FMT_IN_USE;
+    } else {
+        /* Holds and mounts refuse from here on; the lock itself is given
+         * back, so no frame waits for the format. */
+        s.formatting = true;
+        unmount_locked();
+        set_state(CARD_STATE_NONE);
+    }
+    unlock();
+    return r;
+}
+
+esp_err_t storage_format_card_up(sdmmc_card_t *card)
+{
+    esp_err_t err = supply_up();
+    if (err != ESP_OK) {
+        return err;
+    }
+    sdmmc_host_t host;
+    sdmmc_slot_config_t slot;
+    slot_config(&host, &slot);
+    err = slot_up(&host, &slot);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = sdmmc_card_init(&host, card);
+    if (err != ESP_OK) {
+        (void)(*host.deinit_p)(host.slot);
+    }
+    return err;
+}
+
+void storage_format_card_down(void)
+{
+    (void)sdmmc_host_deinit_slot(BOARD_SD_SLOT);
+}
+
+void storage_format_label(char out[STORAGE_LABEL_SIZE])
+{
+    lock();
+    memcpy(out, s.label, STORAGE_LABEL_SIZE);
+    unlock();
+}
+
+/**
+ * @brief Name the volume: @p label, or STORAGE_LABEL_NEW where FatFs does
+ *        not take it, as a FAT label takes fewer characters than an exFAT
+ *        one.
+ * @param label the label, UTF-8; "" for STORAGE_LABEL_NEW
+ * @return FatFs's answer
+ */
+static FRESULT set_label(const char *label)
+{
+    char name[sizeof(s.drive) + STORAGE_LABEL_SIZE];
+    FRESULT fr = FR_INVALID_NAME;
+    if (label[0] != '\0') {
+        snprintf(name, sizeof(name), "%s%s", s.drive, label);
+        fr = f_setlabel(name);
+    }
+    if (fr == FR_INVALID_NAME) {
+        snprintf(name, sizeof(name), "%s%s", s.drive, STORAGE_LABEL_NEW);
+        fr = f_setlabel(name);
+    }
+    return fr;
+}
+
+esp_err_t storage_format_end(const char *label, storage_fmt_info_t *out)
+{
+    lock();
+    s.formatting = false;
+    esp_err_t err = mount_locked();
+    if (err == ESP_OK && label != NULL) {
+        const FRESULT fr = set_label(label);
+        DWORD free_clusters = 0u;
+        FATFS *fs = NULL;
+        if (fr != FR_OK || f_getfree(s.drive, &free_clusters, &fs) != FR_OK
+            || fs == NULL) {
+            ESP_LOGW(TAG, "the new volume does not take its label: FatFs %d",
+                     (int)fr);
+            err = ESP_FAIL;
+        } else {
+            out->fs_type = fs->fs_type;
+            out->cluster_kb = (uint16_t)(fs->csize / 2u);
+            out->sectors = (uint32_t)s.card->csd.capacity;
+        }
+        read_name();
+    }
+    unlock();
+    return err;
 }

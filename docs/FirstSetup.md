@@ -78,6 +78,26 @@ nothing for them. If you tap Save settings at the bottom of the list, the RCbenc
 copy of your settings on the card. More:
 [SD CARD](Screens-setup.md#sd-card-the-settings-backup).
 
+### Empty the SD card or make it readable: SD CARD
+
+![The way in 4 steps: SETUP on the start page, SD CARD, the row Format card, the button HOLD 2s TO FORMAT](img/first-setup-format.png)
+
+The panel does not read your card, or you want it empty? Then format it here. This
+erases **everything** on it: your measurements, planes and servo backups. Your settings
+stay in the RCbench.
+
+1. Tap SETUP on the start page, then SD CARD.
+2. Push the list up and tap Format card, the last row. You see what is on the card.
+3. Do you need something from it? Then download it first:
+
+   ![Do you still need files from the card? Yes: WI-FI: DOWNLOAD FIRST, then format. No: format at once](img/first-setup-format-way.png)
+4. Hold HOLD 2s TO FORMAT for 2 seconds. The button turns red meanwhile. A short tap
+   does nothing.
+5. Leave the card in until `Formatted` shows. Then it is ready.
+
+If the button is grey, the line above it says what you have to switch off or close.
+More: [FORMAT CARD](Screens-setup.md#sd-card-format-card).
+
 ### Connect an add-on device: WIRELESS
 
 An add-on device without a cable, for example the angle node for control surfaces, is

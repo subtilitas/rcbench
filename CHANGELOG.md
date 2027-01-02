@@ -38,6 +38,13 @@ history is in git.
 - Panel: TEST's result box names why a run failed: the first limit passed, with the reading and the limit, such as
   `HOLD 0.122A OVER 0.100A`, or the count of moves that did not finish. The report lists every limit.
 - Panel, in German: LIMIT RUN says `MANUELL PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT`.
+- Panel: SETUP > SD CARD > Format card erases the SD card and formats it: FAT16 up to 2GB, FAT32 from 4GB to 32GB, exFAT from
+  64GB to 2TB. It takes a card the panel does not read, too. The screen counts what is on the card and leads to the download of
+  the whole card first. The format is a 2s hold. ARMED, a supply on, a run being logged, an open programmer, an update, a job on
+  the card and an open file keep it shut, and it erases only the card that was shown. A power cut in the middle leaves a card
+  that reads as not formatted. The card's name, the panel's settings and the count of the servo labels stay.
+- Panel: the messages for a card without FAT32 or exFAT name `SETUP > SD CARD > Format card` instead of a computer.
+
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

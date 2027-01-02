@@ -219,7 +219,8 @@ def test_the_supply_and_setup_pages_show_their_pictures(gen):
 def test_the_supply_and_setup_pictures_have_a_line_for_each_number(gen):
     """Each number has its line, in both languages, on a real screen."""
     own = gen.supply_setup_pictures
-    for table in (own.PORTS, own.TILES, own.STEPS, own.PANEL):
+    for table in (own.PORTS, own.TILES, own.STEPS, own.PANEL,
+                  own.FORMAT, own.FORMAT_WAY):
         assert shape(table["en"]) == shape(table["de"])
     assert len(own.PLACES) == len(own.PORTS["en"][1])
     assert set(own.MARKS) == set(own.STEPS["en"])

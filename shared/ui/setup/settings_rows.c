@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief SETUP's list rows: a category's settings in schema order and the
- * category's strings after its settings; SD CARD's last two rows are SAVE
- * SETTINGS and LOAD SETTINGS (sbk_screen.h), PANEL's last ones About rcbench
+ * category's strings after its settings; SD CARD's last three rows are SAVE
+ * SETTINGS, LOAD SETTINGS (sbk_screen.h) and FORMAT CARD (fmt_screen.h), PANEL's last ones About rcbench
  * (about_screen.h) and the settings under ADVANCED.
  * SENSORS and WIRELESS list the rows of the left list's selected entry and
  * nothing else (sensors_pane.h, wireless_pane.h); a WIRELESS row may be a
@@ -14,6 +14,7 @@
 #include "settings_rows_int.h"
 
 #include "about_screen.h"
+#include "fmt_screen.h"
 #include "sbk_screen.h"
 #include "scanner_pane.h"
 #include "sensors_pane.h"
@@ -27,10 +28,10 @@
 #define MAX_ROWS 65
 
 /** @brief The most rows a list has: its settings, its strings and SD
- *         CARD's rows of the settings backup, SCANNER's, and PANEL's About
+ *         CARD's rows of the settings backup and the format, SCANNER's, and PANEL's About
  *         rcbench and heading. */
 #define MAX_ENTRIES (MAX_ROWS + SETTING_TEXT_COUNT + SBK_SETUP_ROWS \
-                     + SCANNER_ROWS_MAX + 2)
+                     + 1 + SCANNER_ROWS_MAX + 2)
 
 /** @brief PANEL's settings few benches change, under ADVANCED at the end of
  *         its list, in schema order. */
@@ -139,9 +140,12 @@ static int entries(setting_cat_t cat, settings_row_t *out, int max)
     for (int i = 0; i < nt && i < SETTING_TEXT_COUNT; ++i) {
         put(&l, (settings_row_t){ (setting_id_t)0, (int8_t)texts[i], NULL });
     }
-    /* SD CARD ends on SAVE SETTINGS and LOAD SETTINGS. */
+    /* SD CARD ends on SAVE SETTINGS, LOAD SETTINGS and FORMAT CARD. */
     for (int i = 0; cat == SET_CAT_CARD && i < SBK_SETUP_ROWS; ++i) {
         put_custom(&l, sbk_setup_row(i));
+    }
+    if (cat == SET_CAT_CARD) {
+        put_custom(&l, fmt_setup_row());
     }
     /* PANEL: About rcbench, then ADVANCED and its rows. */
     if (cat == SET_CAT_APP) {

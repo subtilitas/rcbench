@@ -62,7 +62,8 @@ typedef struct {
 /**
  * @brief Switch the card's supply on and mount the card at /sdcard.
  *
- * Never formats.  A card that starts and does not mount is looked at once
+ * Never formats: storage_format() (storage_format.h) is the one call that
+ * does.  A card that starts and does not mount is looked at once
  * more, so storage_card_state() can tell a card with no FAT (File
  * Allocation Table) volume from one that fails another way.  The first
  * call makes the lock every other call takes: the start-up's, on
@@ -73,7 +74,7 @@ typedef struct {
  *         the bench runs without a card.  ESP_FAIL for a card FatFs does not
  *         mount, ESP-IDF's code for a card that does not start or a supply
  *         that does not come up.  ESP_ERR_INVALID_STATE while a card found
- *         gone is still held (storage_hold()).
+ *         gone is still held (storage_hold()), and while a format runs.
  */
 esp_err_t storage_init(void);
 
@@ -118,8 +119,8 @@ card_state_t storage_confirm(void);
  *        long as a file or folder stays open.  Counted; every true is matched
  *        by one storage_release().
  *
- * @return false with nothing mounted, or with a card found gone: the
- *         caller makes no card call.
+ * @return false with nothing mounted, with a card found gone, or while a
+ *         format runs: the caller makes no card call.
  */
 bool storage_hold(void);
 
@@ -225,6 +226,34 @@ const char *storage_status(void);
  * @return the slot's state
  */
 card_state_t storage_card_state(void);
+
+/**
+ * @brief Whether a hold is out (storage_hold()): a file or a folder of the
+ *        card is open, or a call is under way.  Lock-free.
+ * @return true while one is
+ */
+bool storage_held(void);
+
+/**
+ * @brief The mounted volume's format.  Lock-free.
+ * @return FatFs's FS_FAT12 (1), FS_FAT16 (2), FS_FAT32 (3) or FS_EXFAT (4);
+ *         0 with nothing mounted and for a format that did not read
+ */
+uint8_t storage_fs_type(void);
+
+/**
+ * @brief Which card the slot started last, mounted or not: a hash of its CID
+ *        (card identification register) and its size.  Lock-free.
+ * @return the hash; 0 for no card and for one that did not start
+ */
+uint32_t storage_card_key(void);
+
+/**
+ * @brief The size of the card storage_card_key() names.  Lock-free.
+ * @return its sectors of 512 bytes; 0 for no card and for one that did not
+ *         start
+ */
+uint32_t storage_card_sectors(void);
 
 /**
  * @brief Called once per matching entry, in the order the volume holds them.

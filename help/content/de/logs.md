@@ -28,7 +28,7 @@ AKTUALISIEREN liest die Karte erneut. Die Reiter funktionieren auch ohne Karte; 
 
 ![LOGS mit einer Karte ohne FAT-Volume](view:logs-nofat)
 
-Eine Karte mit NTFS (New Technology File System), GPT (GUID-Partitionstabelle) oder ohne Dateisystem zeigt `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.` Bei anderen Einbindefehlern erscheint `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` [Kartenformate](#kartenformate) beschreibt die unterstützten Formate und das Formatieren. Formatieren löscht die Karte. Setze sie anschließend wieder ein und tippe auf AKTUALISIEREN.
+Eine Karte mit NTFS (New Technology File System), GPT (GUID-Partitionstabelle) oder ohne Dateisystem zeigt `Karte ohne FAT32/exFAT: SETUP > SD CARD > Karte formatieren.` Bei anderen Einbindefehlern erscheint `Karte nicht lesbar. Prüfe sie am PC, dann tippe AKTUALISIEREN.` [Kartenformate](#kartenformate) beschreibt die unterstützten Formate und das Formatieren. Formatieren löscht die Karte. Setze sie anschließend wieder ein und tippe auf AKTUALISIEREN.
 
 ## Die Dateiliste
 
@@ -353,8 +353,8 @@ LÖSCHEN fragt nach und nennt Dateiname und Größe. Drücke und löse LÖSCHEN 
 
 Das Panel liest FAT12, FAT16, FAT32 und exFAT (extended File Allocation Table). Es unterstützt das Dateisystem auf der ganzen Karte oder die erste der 4 MBR-Partitionen (Master Boot Record) mit einem dieser Formate. SDHC-Karten von 4GB bis 32GB sind ab Werk mit FAT32, SDXC-Karten von 64GB bis 2TB mit exFAT formatiert. Beide lassen sich im Auslieferungszustand einbinden.
 
-- Nicht unterstützt werden GPT-Partitionierung (GUID Partition Table; GUID: Globally Unique Identifier), Volumes über 2TiB sowie NTFS, ext4, HFS+ und APFS. Solche Karten lassen sich nicht einbinden. Das Panel formatiert keine Karten.
-- Verwende zum Formatieren den SD Memory Card Formatter der SD Association oder formatiere am Computer mit FAT32 oder exFAT auf MBR. Unter macOS heißt das Schema `Master Boot Record`.
+- Nicht unterstützt werden GPT-Partitionierung (GUID Partition Table; GUID: Globally Unique Identifier), Volumes über 2TiB sowie NTFS, ext4, HFS+ und APFS. Solche Karten lassen sich nicht einbinden. [SETUP > SD CARD > Karte formatieren](setup-backup.md#karte-formatieren) gibt ihnen ein Format, das das Panel liest.
+- Verwende zum Formatieren am Computer den SD Memory Card Formatter der SD Association oder formatiere mit FAT32 oder exFAT auf MBR. Unter macOS heißt das Schema `Master Boot Record`.
 - Dateien ab 4GiB auf exFAT erscheinen mit ihrer Größe, etwa `8.00GB`. ÖFFNEN liest bis zu 2GiB minus 1 Byte. Größere Dateien bleiben in der Liste, mit der Meldung `BENCH001.CSV hat 2GB oder mehr: Nimm einen PC.` Das Panel schreibt kB, MB und GB für Vielfache von 1.024: `2GB` sind 2GiB. Über [WLAN](wifi.md) lassen sie sich herunterladen.
 
 ## Verwandte Seiten

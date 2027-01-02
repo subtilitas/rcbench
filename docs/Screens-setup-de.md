@@ -1989,6 +1989,110 @@ end
 | 7 | die Datei hat mehr als 32.768 Bytes |
 | 8 | eine Anfrage, die der Ordner nicht nimmt |
 
+### SD CARD: KARTE FORMATIEREN
+
+Karte formatieren, die letzte Zeile von SETUP > SD CARD, löscht die Karte und
+gibt ihr ein neues Dateisystem. Sie ist für eine Karte, die das Panel nicht
+liest, und für eine Karte, die leer werden soll.
+
+![KARTE FORMATIEREN: was auf der Karte ist, und die Taste zum Halten](img/de/setup-format.png)
+
+Beim Öffnen prüft das Panel den Steckplatz und zählt, was auf der Karte ist:
+
+| Zeile | Zählt |
+| --- | --- |
+| Servos mit Etikett | Ordner in `Servos` mit einer Servo-ID |
+| Gespeicherte Modelle | Ordner in `Planes` |
+| Logs | `.CSV`-Dateien außerhalb von `Planes` |
+| Backups von Servos und ESCs | Dateien in den Ordnern der Servo- und ESC-Programmierung |
+| Druckerdateien | Dateien in `BENCH/PRINTER/CONF` |
+| Alle Dateien | jede Datei und ihre Größe |
+
+Ein Ordner, der sich nicht lesen lässt, ergänzt eine Zeile: Auf der Karte ist
+mehr, als die Zahlen sagen. Eine Karte, die das Panel nicht einbindet, hat
+keine Zahlen:
+
+![KARTE FORMATIEREN bei einer Karte, die das Panel nicht liest](img/de/setup-format-unknown.png)
+
+- WI-FI: ERST HERUNTERLADEN öffnet WI-FI, dessen Seite die ganze Karte als
+  eine ZIP-Datei herunterlädt. Die genannte Zeit ist mit 700kB/s gerechnet.
+  Das Home-Tag von WI-FI führt hierher zurück, und die Karte wird neu
+  gezählt.
+- 2s HALTEN ZUM FORMATIEREN startet das Formatieren. Loslassen vor 2s zeigt
+  `Halte 2s, um die Karte zu löschen und zu formatieren.` und schreibt
+  nichts.
+- ZURÜCK oder das Home-Tag führt zurück zu SD CARD.
+
+**Was die Taste sperrt.** Der Grund steht über den Tasten. Einer, der während
+des Haltens dazukommt, beendet das Halten:
+
+![KARTE FORMATIEREN, während ein Browser eine Datei lädt](img/de/setup-format-held.png)
+
+- SERVO oder MOTOR EIN, oder ein Einschalten, das wartet oder eingereiht
+  ist; ein Servo Modul, das eingeschaltet ist oder nicht antwortet;
+- ein Netzteil, das eingeschaltet ist oder gerade schaltet;
+- ein Lauf, dessen Aufzeichnung offen ist;
+- eine offene Servo- oder ESC-Programmierung;
+- ein Update eines Geräts;
+- ein Auftrag, der auf die Karte schreibt: FILES, ein Bildschirmfoto, eine
+  Sicherung der Einstellungen, ein Modell, ein Etikett;
+- jede offene Datei der Karte, etwa ein Download im Browser.
+
+Nach dem Halten prüft das Panel alles noch einmal. Es prüft auch, ob die Karte
+die gezeigte ist, an Seriennummer und Größe. Bevor alle Prüfungen bestanden
+sind, wird nichts geschrieben.
+
+**Beim Formatieren** zählt ein Balken die geschriebenen Sektoren:
+
+![KARTE FORMATIEREN läuft](img/de/setup-format-running.png)
+
+Solange lässt sich die Seite nicht verlassen, und keine Datei der Karte wird
+geöffnet. STOP und die Steuerung der Ausgänge laufen weiter. Ein Formatieren
+lässt sich nicht abbrechen. Der erste Schreibzugriff löscht den ersten Sektor
+der Karte. Wird sie mittendrin gezogen oder fällt die Spannung aus, gilt sie
+deshalb als nicht formatiert, nie als halbes Dateisystem. Stecke sie ein und
+formatiere sie noch einmal. Die Dauer ist nicht gemessen.
+
+| Karte | Neues Format | Geschrieben |
+| --- | --- | --- |
+| 32MB bis 2GB | FAT16 | unter 0,3MB |
+| 4GB bis 32GB | FAT32 | 7,8MB auf einer Karte mit 32GB |
+| 64GB bis 2TB | exFAT | 2,2MB auf einer Karte mit 64GB, 8,2MB auf einer mit 256GB |
+
+Die Karte hat eine MBR-Partitionstabelle mit einer Partition. Sie beginnt bei
+4MiB, auf einer Karte bis 2GB bei 64KiB. Den Rest der Karte überschreibt das
+Panel nicht: Ein Programm zur Wiederherstellung findet alte Dateien
+vielleicht noch, bis neue ihren Platz einnehmen.
+
+**Danach** ist die Karte eingebunden. Darauf sind die beiden
+Aufzeichnungsordner und die Einstellungen des Panels
+(`BENCH/SETUP/AUTO1.TXT`), und sie heißt wie vorher:
+
+![KARTE FORMATIEREN fertig](img/de/setup-format-done.png)
+
+Die Servo-Etiketten zählen weiter: Das Panel legt den Ordner der höchsten
+Servo-ID leer wieder an. Bei einer Karte, die das Panel nicht liest, kennt es
+diese ID nur, wenn es die Karte vorher gelesen hat und seitdem nicht
+ausgeschaltet war. Die Druckerdateien holt SETUP > UPDATES wieder.
+
+Ein Formatieren, das nicht gelang, nennt den Grund und einen Code.
+AKTUALISIEREN zählt die Karte neu:
+
+![KARTE FORMATIEREN nach einem Schreibfehler](img/de/setup-format-failed.png)
+
+| Code | Was geschah | Karte |
+| --- | --- | --- |
+| 1 | eine Datei der Karte war offen | unverändert |
+| 2 | der Prüfstand war in Betrieb | unverändert |
+| 3 | keine Karte antwortet | unverändert |
+| 4 | eine andere Karte als die gezeigte | unverändert |
+| 5 | kleiner als 32MB oder größer als 2TB | unverändert |
+| 6 | kein Speicher | unverändert |
+| 7 | die Karte nimmt nichts mehr an | unverändert |
+| 8 | ein Schreibzugriff schlug fehl, oder die Karte wurde gezogen | gelöscht, nicht formatiert |
+| 9 | das neue Dateisystem lässt sich nicht einbinden | gelöscht |
+| 10 | das neue Dateisystem nimmt keinen Ordner an | formatiert |
+
 ### Werte behalten
 
 Ein geänderter Wert wirkt sofort und wird erst in den Flash geschrieben, wenn

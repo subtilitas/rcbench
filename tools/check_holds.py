@@ -129,6 +129,8 @@ OWN_FILL = {
         "restore, red for read, leave, release, delete",
         callers=("esc_wire_draw.c:draw_page",
                  "yge_panel_draw.c:draw_page")),
+    ("fmt_draw.c", "draw_side", "hold"): Own(
+        "erases and formats the SD card, SAFE; to the danger's red"),
     ("iomcu_screen.c", "draw_install", "hold"): Own(
         "installs an image"),
     ("iomcu_screen.c", "draw_controls", "hold"): Own(

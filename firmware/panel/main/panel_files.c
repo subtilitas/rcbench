@@ -32,6 +32,9 @@
  * a browser's save never runs between a FILES job's steps or the other way
  * round.  The page waits for it at most 2000ms and answers PANEL_BUSY.
  *
+ * FORMAT CARD's requests run on the same task, one at a time with FILES'
+ * (panel_files_run(), panel_fmt.c).
+ *
  * Each copy logs its bytes, its time and its rate, and the stack cardjob
  * left unused: the card's rate on this board is not measured.
  *
@@ -542,6 +545,11 @@ static const fm_io_t k_io = {
 /** @brief The request handed over, cardjob's from the count up to its
  *         answer. */
 static fm_req_t *s_req;
+/** @brief The job handed over in its place (panel_files_run()); NULL for a
+ *         request.  Written before s_sent counts it, as s_req. */
+static panel_files_job_t s_job;
+/** @brief Its context. */
+static void *s_job_ctx;
 /** @brief Requests handed over: equal to s_done while none is under way. */
 static atomic_uint s_sent;
 /** @brief Requests answered. */
@@ -734,6 +742,12 @@ static void files_task(void *arg)
         }
         fm_req_t *req = s_req;
         (void)xSemaphoreTake(s_job_lock, portMAX_DELAY);
+        if (s_job != NULL) {
+            s_job(s_chunk, FM_CHUNK, s_job_ctx);
+            (void)xSemaphoreGive(s_job_lock);
+            atomic_store(&s_done, sent);
+            continue;
+        }
         const int64_t t0 = esp_timer_get_time();
         (void)fm_req_run(req, &run);
         log_copy(req, esp_timer_get_time() - t0);
@@ -795,8 +809,21 @@ static bool fio_submit(fm_req_t *req, void *ctx)
         return false;
     }
     s_req = req;
+    s_job = NULL;
     atomic_store(&s_cancel, false);
     job_progress(0u, 0u, NULL);
+    atomic_fetch_add(&s_sent, 1u);
+    xTaskNotifyGive(s_task);
+    return true;
+}
+
+bool panel_files_run(panel_files_job_t job, void *ctx)
+{
+    if (atomic_load(&s_sent) != atomic_load(&s_done) || !start_task()) {
+        return false;
+    }
+    s_job = job;
+    s_job_ctx = ctx;
     atomic_fetch_add(&s_sent, 1u);
     xTaskNotifyGive(s_task);
     return true;

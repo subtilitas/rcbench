@@ -455,7 +455,7 @@ do = "find the line in the table and do what it says. Then hold WRITE n VALUES a
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`No card, nothing written to the servo. Insert a card.`", "No card is in the slot. Insert a card."],
-  ["`The card is not FAT32 or exFAT, nothing written to the servo. Use another card.`", "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer."],
+  ["`The card is not FAT32 or exFAT, nothing written to the servo. Use another card.`", "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on SETUP > SD CARD. That erases it."],
   ["`The card does not read, nothing written to the servo. Insert it again.`", "The card cannot be read. Insert it again."],
   ["`The card is full, nothing written to the servo. Delete files on it.`", "The card is full, or `KST001` to `KST999` are all taken at the backup before a write. Delete files on the card."],
   ["`The card did not take the file, nothing written to the servo. Insert it again.`", "The card failed the write of the file, or did not answer within 5s. Insert it again."],
@@ -479,7 +479,7 @@ do = "suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach erneut n
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.`", "Es steckt keine Karte im Schacht. Lege eine Karte ein."],
-  ["`Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.`", "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer."],
+  ["`Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.`", "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie auf SETUP > SD CARD. Das löscht sie."],
   ["`Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.`", "Die Karte lässt sich nicht lesen. Lege sie neu ein."],
   ["`Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.`", "Die Karte ist voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben. Lösche Dateien auf der Karte."],
   ["`Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.`", "Die Karte schlug beim Schreiben der Datei fehl oder antwortete nicht innerhalb von 5s. Lege sie neu ein."],
