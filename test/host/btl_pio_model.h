@@ -85,7 +85,7 @@ static long bm_encode(char **tok, unsigned n, const bm_label_t *lab,
 static bool bm_assemble(const char *path)
 {
     static char text[BM_PROG_MAX][80];
-    bm_label_t lab[8];
+    bm_label_t lab[8] = { 0 };
     unsigned n_lab = 0u, lines = 0u;
     char buf[200];
     FILE *f = fopen(path, "r");
