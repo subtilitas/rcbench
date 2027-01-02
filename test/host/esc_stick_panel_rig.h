@@ -277,6 +277,8 @@ static inline void rig_step(rig_t *r)
             r->pct = 0.0f;
             r->disarms++;
         } else if (mc.kind == MOTOR_CMD_THROTTLE) {
+            /* The limit while balancing holds no stick position. */
+            CHECK(mc.whole);
             r->pct = mc.value;
         }
     }

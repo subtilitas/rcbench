@@ -15,6 +15,15 @@ history is in git.
   `flow_pictures.py` draw the pictures. The panel help links each page at its tile.
 - Documentation: [the angle node on the panel](docs/Nodes-angle.md) says that ZERO on RUDDER works while the node warms up and
   that the angle drifts by up to 0.5° until then.
+- Panel: a limit while balancing. Once BASELINE (BARE with 3 RUNS) is taken on MOTOR & ESC > BALANCE, the runs after it get no
+  more throttle than it had, wherever the bar stands. An orange mark on the bar shows the limit, the large figure is the throttle
+  sent, and the line under the bar names limit, slider and output. The step line says `THROTTLE TO LIMIT`, and a trial refused
+  for its rpm says whether the throttle, the pack or the limit is the cause. CLEAR while ARMED leaves the limit until the bench is
+  SAFE, so the motor does not jump. `Limit in BALANCE` in OPTIONS switches it, ON by default. STOP, DISARM and every error act as
+  before. A BASELINE run fails once its throttle moves by more than 1 point.
+- Panel: `BALANCE.CSV` has four more columns at its end, `run0_throttle` to `run3_throttle`, the throttle sent in each run in %.
+  The log's `throttle` column and the Dial show the throttle sent too.
+
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A
@@ -23,8 +32,11 @@ history is in git.
 - Panel, in German: the status band says SICHER only while everything is off as read: the link up, no fault, every supply off,
   no programming port held, the rail and the ports of the servo node off. With a supply on or not answering, without a link or
   with a servo node that does not answer it says SIGNAL AUS. A PD mini that has not answered yet, a rail on its way or still at
-  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. The servo node's screen follows the same
-  rule, the Dial says SIGNAL AUS. The English band says SAFE in both cases. No hold, STOP or output changes.
+  500mV or more, and a STOP, a fault or a trip on the servo node give SIGNAL AUS too. A servo node with board 3 tells the panel
+  that its PD mini is read as off, bit 14 of the two bytes with PORT_ON; until the node has this release, the band stays at SIGNAL
+  AUS with it. Board 4 has no PD mini and needs no update for it. Bit 15 says on both boards that the node has not read STATUS or
+  POWER of its IOmcu: the band says SIGNAL AUS meanwhile. The servo node's screen follows the same rule, the Dial says SIGNAL AUS.
+  The English band says SAFE in both cases. No hold, STOP or output changes.
 - Documentation and panel help, in German: the pages, the problem list and the pictures use the words of the German panel. The
   [glossary](docs/Glossary-de.md) and the help page of the status band hold a table of the old and the new words. MOTOR AUS
   leaves the ESC's battery and the supply on, which the pages on motors say.

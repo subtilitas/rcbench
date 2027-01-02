@@ -82,6 +82,8 @@ typedef enum {
     SET_PACK_MOHM,            /**< the whole pack's resistance, milliohm */
     SET_MOTOR_POLES,          /**< magnets: eRPM / (poles / 2) is RPM */
     SET_MOTOR_KV,             /**< rated rpm/V; 0 not known */
+    SET_BAL_LIMIT,            /**< BASELINE's throttle is the limit of the
+                                   trial runs (rpm_limit.h) */
     SET_OUT_MIN_US,           /**< the pulse at 0% throttle, us */
     SET_OUT_MAX_US,           /**< the pulse at 100% throttle, us */
     SET_OUT_RAMP,             /**< slew of the modelled bench, %/s */

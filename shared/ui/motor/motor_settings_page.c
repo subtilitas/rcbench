@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief MOTOR & ESC's SETTINGS list (ui_setlist.h): the ESC / BENCH category's
- * 8 rows (SET_CAT_ESC) under PACK, MOTOR and THROTTLE OUTPUT, opened by the
+ * 9 rows (SET_CAT_ESC) under PACK, MOTOR and THROTTLE OUTPUT, opened by the
  * footer's SETTINGS.  The rows are the settings SETUP listed before they
  * moved here: one home each, the same label, help and value text.
  *
@@ -9,7 +9,7 @@
  * the keypad on a tap on a number's value, and the strip [MOTOR & ESC]
  * [RESET MOTOR & ESC] [SAVE] at the footer's place.  The line under the
  * name says what the throttle drives.  SAVE asks for a write of the whole
- * store, as on SETUP; RESET MOTOR & ESC sets these 8 rows to their
+ * store, as on SETUP; RESET MOTOR & ESC sets these 9 rows to their
  * defaults and no other.  The home tag closes the list, through the leave
  * warning while something is unsaved and no save is asked for.
  *
@@ -43,6 +43,7 @@ static const ui_setlist_row_t k_rows[] = {
     UI_SL_ROW_HEADING(TX_MO_SET_MOTOR, NULL),
     UI_SL_ROW_SETTING(SET_MOTOR_POLES),
     UI_SL_ROW_SETTING(SET_MOTOR_KV),
+    UI_SL_ROW_SETTING(SET_BAL_LIMIT),
     UI_SL_ROW_HEADING(TX_MO_SET_THROTTLE, NULL),
     UI_SL_ROW_SETTING(SET_OUT_MIN_US),
     UI_SL_ROW_SETTING(SET_OUT_MAX_US),

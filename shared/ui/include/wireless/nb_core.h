@@ -27,7 +27,10 @@
  * NB_RPM_DRIFT_PCT from the capture's first report.  A trial whose mean
  * rpm lies more than NB_RPM_DRIFT_PCT from the baseline's fails too, when
  * it ends or when the baseline is taken again: shared/vibe solves runs of
- * one rpm only.  The two-run method takes the baseline and the trial mass
+ * one rpm only.  The baseline also fails once the throttle the bench sends
+ * (nb_output()) lies more than NB_OUT_MOVE from where TAKE found it, and
+ * keeps the one it ended at: the limit of the trials (nb_reference(),
+ * rpm_limit.h).  The two-run method takes the baseline and the trial mass
  * in line with blade 1 (0°); the four-run method the baseline and the
  * trial mass at 0°, 120° and 240°; the three-run method (two blades, no
  * index) the bare rotor, a strip on blade A and the same strip on blade
@@ -60,7 +63,8 @@ extern "C" {
 #define NB_RPM_DRIFT_PCT 5u    /**< the most a capture's rpm may move, % */
 #define NB_RPM_DRIFT3_PCT 2u   /**< three runs: the most a run's mean rpm may lie from the bare run's, % */
 #define NB_TARGET_G    0.03f   /**< three runs: a bare rotor at or under this 1x, g, needs no correction */
-#define NB_CSV_MAX     160u    /**< a CSV row with its newline and NUL */
+#define NB_OUT_MOVE   100u     /**< the most the throttle sent may move in the baseline, 0.01%: 1 point */
+#define NB_CSV_MAX     200u    /**< a CSV row with its newline and NUL */
 #define NB_STALE_MS   1000u    /**< a report this old is stale: 4 periods */
 /** @} */
 
@@ -125,7 +129,8 @@ typedef enum {
     NB_FAIL_STALE,    /**< no report for NB_STALE_MS, or the node went */
     NB_FAIL_NO_REV,   /**< a report without a counted revolution */
     NB_FAIL_NO_PHASE, /**< two runs: a report without the index */
-    NB_FAIL_RPM,      /**< the rpm moved more than NB_RPM_DRIFT_PCT */
+    NB_FAIL_RPM,      /**< the rpm moved more than NB_RPM_DRIFT_PCT, or in
+                           the baseline the throttle more than NB_OUT_MOVE */
     NB_FAIL_RPM_BASE, /**< a trial's mean rpm more than NB_RPM_DRIFT_PCT
                            from the baseline's */
     NB_FAIL_SENSOR,   /**< RCNODE_BF_DC_OK clear: the sensor's DC level is
@@ -170,6 +175,8 @@ typedef struct {
     float        mag_se;  /**< done: its standard error, the spread of the
                                reports over the root of their count */
     float        rpm;     /**< done: the mean rpm */
+    uint16_t     out0;    /**< the throttle sent as it began, 0.01% */
+    uint16_t     out;     /**< done: the throttle sent as it ended, 0.01% */
 } nb_cap_t;
 
 /** @brief The captures of one balance. */
@@ -181,6 +188,8 @@ typedef struct {
     uint8_t  last_seq;        /**< the last report seen */
     uint32_t last_t;          /**< its t_node */
     uint32_t rev;             /**< counts every change */
+    uint16_t out;             /**< the throttle sent now, 0.01%; 0 none */
+    uint32_t base_seq;        /**< the baselines that ended DONE, counted */
 } nb_session_t;
 
 /**
@@ -238,6 +247,24 @@ void nb_feed(nb_session_t *s, bool present, const rcnode_bal_report_t *r,
              uint32_t age_ms);
 
 /**
+ * @brief The throttle the bench sends now, each frame before nb_feed() and
+ *        before a TAKE of the frame.
+ * @param s   The session.
+ * @param out 0.01%; 0 while the bench drives no motor.
+ */
+void nb_output(nb_session_t *s, uint16_t out);
+
+/**
+ * @brief The baseline that stands, for the limit of the trials.
+ * @param s        The session.
+ * @param throttle Receives the throttle sent as it ended, 0.01%.
+ * @param rpm      Receives its mean rpm.
+ * @return Its number, from 1; 0 with no baseline DONE, both values 0 then.
+ */
+uint32_t nb_reference(const nb_session_t *s, uint16_t *throttle,
+                      uint16_t *rpm);
+
+/**
  * @brief Whether every run of the method is DONE, every trial within
  *        NB_RPM_DRIFT_PCT of the baseline's mean rpm (NB_RPM_DRIFT3_PCT
  *        for three runs).
@@ -284,10 +311,12 @@ void nb_nearest_blades(float angle, int blades, int *lo, int *hi);
 const char *nb_csv_header(void);
 
 /**
- * @brief One CSV row of a solved balance, with its newline: method, trial
- *        mass, each run's magnitude, angle and rpm, the unit, the status,
- *        the correction's mass and angle, the blade count and the two
- *        blades it falls between.
+ * @brief One CSV row of a solved balance, with its newline.
+ *
+ * Its cells: method, trial mass, each run's magnitude, angle and rpm, the
+ * unit, the status, the correction's mass and angle, the blade count and the
+ * two blades it falls between, then the throttle sent in each run, %.
+ *
  * @param s       The session, nb_ready().
  * @param trial_g The trial mass, g.
  * @param sol     Its solution.

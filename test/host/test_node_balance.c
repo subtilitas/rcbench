@@ -649,7 +649,7 @@ TEST_CASE(the_csv_row_matches_its_header)
     for (const char *c = row; *c; ++c) {
         commas_r += *c == ',';
     }
-    CHECK_EQ(commas_h, 18);
+    CHECK_EQ(commas_h, 22);
     CHECK_EQ(commas_r, commas_h);
     CHECK(strncmp(row, "two,0.50,g,0.420,265.0,8000,0.300,196.0,8000,",
                   45) == 0);

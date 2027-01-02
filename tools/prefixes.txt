@@ -82,7 +82,7 @@ protocols/tps55285/rp2350: tps55285
 protocols/witmotion: witmotion
 shared/artwork: art
 shared/base: base order
-shared/bench: acc bench endpoints esc far hinge hitec imu knob kst log page panel pass perf prog report rx rxbus sense servo start status supply telemetry tone yge
+shared/bench: acc bench endpoints esc far hinge hitec imu knob kst log page panel pass perf prog report rpm rx rxbus sense servo start status supply telemetry tone yge
 shared/can: can mcp2515
 shared/clock: wall
 shared/devupd: devimg devupd

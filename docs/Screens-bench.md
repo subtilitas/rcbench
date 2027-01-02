@@ -350,6 +350,22 @@ The throttle changes only while the bench is ARMED. What each control does:
 | RESET PEAKS | resets the peaks | resets the peaks |
 | PLOT, TABLE | switch LIVE's view | switch LIVE's view |
 
+**The limit while balancing.** A finished BASELINE run (BARE with 3 RUNS) sets
+the limit of the runs after it: the throttle that was sent as the run ended.
+What is sent is the smaller of the bar and the limit. The card shows it while
+the limit is in force:
+
+![The bar at 76%, the limit at 64%: the figure is the output](img/motor-balance-limit.png)
+
+- an orange mark on the track at the limit;
+- the line below the track: `LIMIT 64.0% (BASELINE, 11706rpm)  SLIDER 76.0%
+  OUTPUT 64.0%`;
+- with the bar over the mark the large figure is the output and orange. The bar
+  stays where it was set.
+
+The option `Limit in BALANCE` switches it, ON by default
+([Balancing](Balance.md#the-limit-of-the-trial-runs)).
+
 While SAFE, the line below the track reads `ARM FIRST`. Throttle controls
 remain locked until the bench reports ARMED, including the interval after
 the ARM hold completes. They also lock as soon as DISARM is requested
@@ -514,7 +530,8 @@ written to 0.1%. It is the same figure for PWM and DShot outputs:
 
 - On a `measured` row it is the THROTTLE in force at the IOmcu when the
   panel read the sample, in 0.01% steps: the last one the IOmcu
-  acknowledged. The IOmcu drives it without Ramp limit. A throttle the
+  acknowledged. While the limit of a balance holds the bar, it is the limit, not
+  the bar. The IOmcu drives it without Ramp limit. A throttle the
   panel writes after that read, in the same poll, is on the next row. A
   write the IOmcu refuses or does not answer changes nothing. A write of
   ARM = 0, such as after STOP, puts 0 in force. The delay from the write
@@ -785,7 +802,8 @@ action that comes next. The pane under the tabs is 600 x 150px, top down:
   [Balancing](Balance.md#measuring-with-the-balance-node)), `RPM NEEDED`
   (no rpm written and two peaks are each other's harmonic),
   `NO REVOLUTION`, `NO INDEX` (two runs need the index), `RPM MOVED`
-  (more than 5% from the run's first report) or, under a trial,
+  (more than 5% from the run's first report, or in the baseline the throttle
+  moved by more than 1 point) or, under a trial,
   `NOT BASELINE RPM` (its mean rpm more than 5% from the baseline's).
   While Balance node is OFF or no node is bound, BALANCE NODE takes this
   row, 600 x 48px: on a SAFE bench it opens SETUP > WIRELESS on the
@@ -826,8 +844,18 @@ The step line, first that holds, with the trial mass at 0.50g:
 | 2 RUNS on reports without the index | `NO INDEX IN THE REPORTS: 2 RUNS NEED THE MARK, PICK 4 RUNS` | 4 RUNS |
 | nothing taken, no revolution counted | `1 SET BLADES AND PROPELLER OR EDF, RUN THE MOTOR AT ONE THROTTLE` | none |
 | the baseline (step 2) | `2 HOLD THE THROTTLE STEADY, PRESS BASELINE` (`BARE` with 3 RUNS) | BASELINE |
-| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON THE HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
+| the trial at 0° (step 3) | `3 STOP, TAPE 0.50g ON BLADE 1, SAME THROTTLE, PRESS TRIAL 0°`; EDF: `... ON HUB AT BLADE 1 ...`; 3 RUNS: `3 STOP, STRIP ON EITHER BLADE (= A), SAME THROTTLE, PRESS STRIP ON A` | TRIAL 0° |
 | the trials at 120° and 240° (steps 4 and 5) | `4 STOP, MASS TO 120° FROM BLADE 1, SAME THROTTLE, PRESS TRIAL 120°`; EDF: `4 STOP, HUB MASS TO 120° ...`; 3 RUNS: `4 STOP, SAME STRIP TO BLADE B, SAME THROTTLE, PRESS STRIP ON B` | that trial |
+
+With the limit in force (`Limit in BALANCE` ON and the first run taken with the
+bench's throttle) steps 3 to 5 read `THROTTLE TO LIMIT` in place of `SAME
+THROTTLE`, and a trial refused for its rpm says what helps:
+
+| The trial's rpm | Step line |
+| --- | --- |
+| under the first run's, its throttle more than 1 point under the limit | `NOT THE RPM OF BASELINE: THROTTLE TO LIMIT, PRESS TRIAL 0° AGAIN` |
+| under it, the throttle at the limit | `RPM UNDER BASELINE: FULL PACK OR LIMIT OFF IN OPTIONS, PRESS TRIAL 0°` |
+| over it | `RPM OVER BASELINE: LESS THROTTLE, PRESS TRIAL 0° AGAIN` |
 
 Runs an unbind kept keep their correction on the step line. The other
 abort reasons read `NO REPORT: KEEP THE NODE IN REACH`,
@@ -925,14 +953,14 @@ Tap RENAME LOG again to change or remove the label.
 
 ![OPTIONS](img/motor-settings.png)
 
-The footer's OPTIONS opens the 8 motor, pack and throttle-output settings
+The footer's OPTIONS opens the 9 motor, pack and throttle-output settings
 (`SET_CAT_ESC`) as a settings list, in schema order under three headings
 ([The footer and the settings list](Screens.md#the-footer-and-the-settings-list)):
 
 | Heading | Settings |
 | --- | --- |
 | PACK | Cells, Capacity, Internal R |
-| MOTOR | Motor poles, Rated kV |
+| MOTOR | Motor poles, Rated kV, Limit in BALANCE |
 | THROTTLE OUTPUT | Idle pulse, Full pulse, Ramp limit |
 
 The list opens on a SAFE bench with ARM not held, and closes when the bench

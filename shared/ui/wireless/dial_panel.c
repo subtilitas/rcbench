@@ -154,7 +154,7 @@ static int32_t round_in(float v, int32_t lo, int32_t hi)
  */
 static void motor_live(const dial_model_in_t *in, dk_live_motor_t *m)
 {
-    const float thr = motor_screen_throttle();
+    const float thr = motor_screen_output();
     memset(m, 0, sizeof(*m));
     m->flags = (uint8_t)((in->motor_armed ? DK_LIVE_ARMED : 0u)
                          | (in->motor_armed && thr > 0.0f ? DK_LIVE_DRIVING

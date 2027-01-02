@@ -32,6 +32,7 @@
 #include "panel_blec.h"
 #include "panel_log.h"
 #include "panel_rnode.h"
+#include "panel_throttle.h"
 #include "panel_time.h"
 #include "settings.h"
 #include "storage.h"
@@ -361,6 +362,10 @@ void panel_bal_frame(bool armed, int blades, uint32_t rpm)
     node_balance_context(&ctx);
     node_balance_feed(s_seen.present,
                       s_seen.linked && s_seen.have ? &s_seen.rep : NULL, age);
+    /* The BASELINE run as it stands, to the limit of the runs after it. */
+    rpm_limit_ref_t ref;
+    node_balance_reference(&ref);
+    throttle_limit_reference(&ref);
     const uint32_t done = atomic_load(&s_csv_done);
     if (done != s_csv_seen) {
         s_csv_seen = done;

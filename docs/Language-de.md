@@ -134,12 +134,17 @@ Register, die Konsole, die Log-Spalten und die Dateinamen.
 | HOLD 2s: ARM | 2s HALTEN: SERVO EIN, 2s HALTEN: MOTOR EIN | die Taste |
 | DISARM | SERVO AUS, MOTOR AUS | die Taste |
 | ARMED SERVO, ARMED MOTOR | SERVO EIN, MOTOR EIN | das Statusband; SIGNAL EIN bei beiden Rollen zugleich |
-| SAFE | SICHER | das Statusband, solange die Verbindung steht, jede Versorgung als aus gelesen ist, kein Fehler ansteht, kein Programmierport belegt ist und am Servo Modul Schiene und Ports aus sind, die Schiene unter 500mV liegt und weder STOP noch Fehler ansteht (`ui_band_all_off()`) |
+| SAFE | SICHER | das Statusband, solange die Verbindung steht, jede Versorgung als aus gelesen ist, kein Fehler ansteht, kein Programmierport belegt ist und am Servo Modul Schiene und Ports aus sind, die Schiene unter 500mV liegt, der PD mini eines Moduls mit Board 3 als aus gelesen ist und weder STOP noch Fehler ansteht (`ui_band_all_off()`) |
 | SAFE | SIGNAL AUS | das Statusband in jedem anderen Zustand ohne Pulse: eine Versorgung ist an, oder etwas wurde nicht gelesen |
 
-Der Bildschirm des Servo Moduls folgt derselben Regel für die eigene Schiene
-und die eigenen Ports (`nss_all_off()`). Das Dial kennt keine Versorgung und
-sagt SIGNAL AUS. Die Wörter ändern kein Halten, kein STOP und keinen Ausgang.
+Ein Servo Modul mit Board 3 sagt in seinem Frame, dass sein PD mini als aus
+gelesen ist ([Module](Nodes-servo-de.md)); mit einem älteren Stand des Moduls
+bleibt das Statusband bei SIGNAL AUS. Board 4 hat keinen PD mini. Bei
+beiden Boards sagt der Frame auch, wenn STATUS oder POWER nicht gelesen ist;
+so lange bleibt das Statusband bei SIGNAL AUS. Der Bildschirm des Servo
+Moduls folgt derselben Regel für die eigene Schiene und die eigenen Ports
+(`nss_all_off()`). Das Dial kennt keine Versorgung und sagt SIGNAL AUS. Die
+Wörter ändern kein Halten, kein STOP und keinen Ausgang.
 
 `tools/check_literals.py` findet eines der englischen Wörter in einem
 C-Literal, das ein Bildschirm zeichnet, `tools/check_texts.py` eines in einem

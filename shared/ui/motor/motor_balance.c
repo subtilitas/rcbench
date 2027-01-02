@@ -91,11 +91,40 @@ static struct {
     uint32_t drawn[2];  /**< node_balance_rev() + keys last painted */
     uint32_t keys;      /**< the keys' own revision */
     bool     drawn_any[2]; /**< drawn holds a paint */
+    bool     limit;     /**< the limit of the runs after the first holds */
     int      next;      /**< the key the step line names, -1 none */
     bool     value_down;   /**< a press came down on the blade count */
     uint8_t  value_id;     /**< its contact */
     ui_keypad_t kp;     /**< the blade count's keypad */
 } s_mb = { .next = -1, .kp = { .pressed = -1 } }; /**< the pane's state */
+
+void mbal_set_limit(bool on)
+{
+    if (s_mb.limit != on) {
+        s_mb.limit = on;
+        ++s_mb.keys;
+    }
+}
+
+/**
+ * @brief What kept run @p slot from the first run's rpm while the limit is
+ *        in force.
+ * @param ses The runs.  @param slot The run, -1 none.
+ * @return mbg_rpm_t.
+ */
+static uint8_t rpm_why(const nb_session_t *ses, int slot)
+{
+    if (!s_mb.limit || slot < 1 || slot >= (int)NB_SLOTS) {
+        return MBG_RPM_PLAIN;
+    }
+    const nb_cap_t *c = &ses->cap[slot];
+    const nb_cap_t *base = &ses->cap[0];
+    if (c->rpm > base->rpm) {
+        return MBG_RPM_OVER;
+    }
+    return (unsigned)c->out + NB_OUT_MOVE < (unsigned)base->out
+               ? MBG_RPM_SHORT : MBG_RPM_PACK;
+}
 
 void mbal_forget(void)
 {
@@ -416,6 +445,8 @@ static void draw_step(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses,
         .trial_g = settings_get(SET_BAL_TRIAL),
         .taken = (st.slot >= 0 && st.slot < (int)NB_SLOTS)
                      ? ses->cap[st.slot].n : 0u,
+        .limit = s_mb.limit,
+        .rpm = rpm_why(ses, st.slot),
         .sol = solved ? &sol : NULL,
         .three = solved ? &three : NULL,
     };

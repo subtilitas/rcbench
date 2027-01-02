@@ -100,6 +100,46 @@ TEST_CASE(a_servo_frame_has_its_bytes_and_comes_back)
     CHECK_EQ(p.u.srv.events, RCNODE_SEV_ARMED);
 }
 
+/* sup_off and unread ride in bits 14 and 15 of bytes 18 and 19 alone; the
+ * other bits above port 8 go out as 0 and are dropped on the way in. */
+TEST_CASE(the_off_and_unread_bits_ride_above_port_on)
+{
+    rcnode_srv_t f = frame();
+    uint8_t clear[RCNODE_SRV_LEN];
+    uint8_t set[RCNODE_SRV_LEN];
+    rcnode_pkt_t p;
+    f.board = 3u;
+    CHECK_EQ(rcnode_enc_srv(&f, clear, sizeof clear), RCNODE_SRV_LEN);
+    CHECK_EQ(rcnode_decode(clear, sizeof clear, &p), RCNODE_OK);
+    CHECK(!p.u.srv.sup_off);            /* as an older node sends it */
+    f.sup_off = true;
+    CHECK_EQ(rcnode_enc_srv(&f, set, sizeof set), RCNODE_SRV_LEN);
+    CHECK_EQ(set[19], 0x40u);
+    CHECK_EQ(rcnode_decode(set, sizeof set, &p), RCNODE_OK);
+    CHECK(p.u.srv.sup_off);
+    CHECK_EQ(p.u.srv.port_on, 0x0005u);
+    set[19] = clear[19];
+    CHECK(same_bytes(set, clear, sizeof set));
+    f.sup_off = false;
+    f.port_on = 0xFFFFu;
+    CHECK_EQ(rcnode_enc_srv(&f, set, sizeof set), RCNODE_SRV_LEN);
+    CHECK_EQ(set[18], 0xFFu);
+    CHECK_EQ(set[19], 0x01u);
+    set[19] = 0xBFu;
+    CHECK_EQ(rcnode_decode(set, sizeof set, &p), RCNODE_OK);
+    CHECK_EQ(p.u.srv.port_on, RCNODE_SPT_PORTS);
+    CHECK(!p.u.srv.sup_off);
+    CHECK(p.u.srv.unread);
+    f.port_on = 0x0005u;
+    f.unread = true;
+    CHECK_EQ(rcnode_enc_srv(&f, set, sizeof set), RCNODE_SRV_LEN);
+    CHECK_EQ(set[19], 0x80u);
+    set[19] = clear[19];                /* as an older node sends it */
+    CHECK(same_bytes(set, clear, sizeof set));
+    CHECK_EQ(rcnode_decode(set, sizeof set, &p), RCNODE_OK);
+    CHECK(!p.u.srv.unread);
+}
+
 TEST_CASE(the_frame_is_26_bytes_and_needs_an_mtu_of_29)
 {
     CHECK_EQ(rcnode_len(RCNODE_T_SRV), 26u);
@@ -825,6 +865,7 @@ int main(void)
     RUN(the_rail_packet_is_24_bytes_and_refuses_states_past_fault);
     RUN(srv_power_is_four_bytes_with_one_target);
     RUN(a_servo_frame_has_its_bytes_and_comes_back);
+    RUN(the_off_and_unread_bits_ride_above_port_on);
     RUN(the_frame_is_26_bytes_and_needs_an_mtu_of_29);
     RUN(a_panel_or_arm_state_past_the_last_is_refused);
     RUN(the_decoder_keeps_unknown_flags);

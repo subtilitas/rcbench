@@ -44,6 +44,8 @@ typedef struct {
                                 IOmcu that answers renders the raw command:
                                 outbind_to_chan_cfg() writes no
                                 LINK_CC_SLEW (docs/Safety.md)            */
+    bool     bal_limit;    /**< SET_BAL_LIMIT: BASELINE's throttle is the
+                                trial runs' limit (rpm_limit.h)          */
 } control_settings_t;
 
 /**

@@ -380,6 +380,22 @@ Das Gas lässt sich nur bei MOTOR EIN ändern:
 | SPITZENWERTE ZURÜCKSETZEN | setzt die Spitzen zurück | setzt die Spitzen zurück |
 | GRAFIK, TABELLE | wechseln die Ansicht von LIVE | wechseln die Ansicht von LIVE |
 
+**Die Grenze beim Wuchten.** Ein fertiger REFERENZ-Lauf (OHNE bei 3 LÄUFE) setzt
+die Grenze der Läufe danach: das Gas, das am Ende des Laufs gesendet wurde.
+Gesendet wird der kleinere Wert aus Balken und Grenze. Solange die Grenze gilt,
+zeigt das die Karte:
+
+![Der Balken bei 76%, die Grenze bei 64%: die Zahl ist der Ausgang](img/de/motor-balance-limit.png)
+
+- eine orange Marke auf der Bahn an der Grenze;
+- die Zeile unter der Bahn: `GRENZE 64.0% (REFERENZ, 11706rpm)  BALKEN 76.0%
+  AUSGANG 64.0%`;
+- steht der Balken über der Marke, ist die große Zahl der Ausgang und
+  orange. Der Balken bleibt, wo er eingestellt ist.
+
+Die Option `Grenze beim WUCHTEN` schaltet sie, ab Werk EIN
+([Auswuchten](Balance-de.md#die-grenze-der-testläufe)).
+
 Bei MOTOR AUS steht unter der Reglerbahn `ZUERST EINSCHALTEN`. Die Gasbedienung
 bleibt gesperrt, bis der Prüfstand MOTOR EIN meldet, auch zwischen dem Ende der
 Haltegeste und dieser Meldung. Die Sperre beginnt ebenfalls sofort, wenn die
@@ -558,7 +574,8 @@ es derselbe Wert:
 
 - In einer `measured`-Zeile ist es das THROTTLE, das beim IOmcu gilt,
   als das Panel die Abtastung liest, in Schritten von 0,01%: das letzte,
-  das der IOmcu bestätigt hat. Der IOmcu gibt es ohne Rampengrenze aus.
+  das der IOmcu bestätigt hat. Hält die Grenze beim Wuchten den Balken, ist es
+  die Grenze, nicht der Balken. Der IOmcu gibt es ohne Rampengrenze aus.
   Ein Gas, das das Panel nach diesem Lesen in derselben Abfrage schreibt,
   steht in der nächsten Zeile. Ein Schreiben, das der IOmcu ablehnt oder
   nicht beantwortet, ändert nichts. Ein Schreiben von `ARM = 0`, etwa nach
@@ -854,7 +871,8 @@ misst 600 x 150px, von oben nach unten:
   [Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)), `DREHZAHL NÖTIG`
   (keine Drehzahl geschrieben, und zwei Spitzen sind die Harmonische der jeweils
   anderen), `KEINE UMDREHUNG`, `KEIN INDEX` (zwei Läufe brauchen den Index),
-  `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten Bericht des Laufs) oder, unter
+  `DREHZAHL GEÄNDERT` (mehr als 5% vom ersten Bericht des Laufs, oder im
+  Referenzlauf das Gas um mehr als 1 Punkt bewegt) oder, unter
   einem Testlauf, `ANDERE DREHZAHL` (seine mittlere Drehzahl mehr als 5% von der
   der Referenz). Bei Auswuchtmodul AUS oder ohne gebundenes Modul nimmt
   AUSWUCHTMODUL diese Reihe ein, 600 x 48px: bei MOTOR AUS öffnet es SETUP >
@@ -897,6 +915,16 @@ Die Schrittzeile, das Erste, was zutrifft, bei einer Testmasse von 0.50g:
 | die Referenz (Schritt 2) | `2 GAS RUHIG HALTEN, REFERENZ DRÜCKEN` (`OHNE` bei 3 LÄUFE) | REFERENZ |
 | der Test bei 0° (Schritt 3) | `3 STOP, 0.50g AUF BLATT 1 KLEBEN, GLEICHES GAS, TEST 0° DRÜCKEN`; EDF: `... AUF DIE NABE BEI BLATT 1 ...`; 3 LÄUFE: `3 STOP, STREIFEN AUF EIN BLATT (= A), GLEICHES GAS, STREIFEN A DRÜCKEN` | TEST 0° |
 | die Tests bei 120° und 240° (Schritte 4 und 5) | `4 STOP, MASSE AUF 120° AB BLATT 1, GLEICHES GAS, TEST 120° DRÜCKEN`; EDF: `4 STOP, NABENMASSE AUF 120° ...`; 3 LÄUFE: `4 STOP, STREIFEN AUF BLATT B, GLEICHES GAS, STREIFEN B DRÜCKEN` | dieser Test |
+
+Gilt die Grenze (`Grenze beim WUCHTEN` EIN und der erste Lauf mit dem Gas des
+Prüfstands gefahren), steht in den Schritten 3 bis 5 `GAS BIS GRENZE` statt
+`GLEICHES GAS`, und ein wegen seiner Drehzahl abgelehnter Test sagt, was hilft:
+
+| Drehzahl des Tests | Schrittzeile |
+| --- | --- |
+| unter der des ersten Laufs, das Gas mehr als 1 Punkt unter der Grenze | `ANDERE DREHZAHL ALS BEI REFERENZ: GAS BIS GRENZE, TEST 0° DRÜCKEN` |
+| darunter, das Gas an der Grenze | `WENIGER RPM ALS BEI REFERENZ: AKKU LADEN ODER GRENZE AUS, TEST 0° DRÜCKEN` |
+| darüber | `MEHR RPM ALS BEI REFERENZ: WENIGER GAS, TEST 0° NOCHMAL DRÜCKEN` |
 
 Läufe, die ein Entbinden behielt, behalten ihre Korrektur in der
 Schrittzeile. Die übrigen Abbruchgründe lauten
@@ -997,7 +1025,7 @@ Ein weiterer Tipp auf LOG UMBENENNEN ändert oder entfernt das Label.
 
 ![OPTIONEN](img/de/motor-settings.png)
 
-OPTIONEN in der Fußleiste öffnet die 8 Einstellungen für Akku, Motor und
+OPTIONEN in der Fußleiste öffnet die 9 Einstellungen für Akku, Motor und
 Gasausgang (`SET_CAT_ESC`) als Optionsliste, in Schemareihenfolge unter
 drei Überschriften
 ([Die Fußleiste und die Optionsliste](Screens-de.md#die-fußleiste-und-die-optionsliste)):
@@ -1005,7 +1033,7 @@ drei Überschriften
 | Überschrift | Einstellungen |
 | --- | --- |
 | AKKU | Zellen, Kapazität, Innenwiderstand |
-| MOTOR | Motorpole, Nenn-kV |
+| MOTOR | Motorpole, Nenn-kV, Grenze beim WUCHTEN |
 | GASAUSGANG | Leerlaufpuls, Vollgaspuls, Rampengrenze |
 
 Die Liste öffnet bei MOTOR AUS ohne gehaltenes MOTOR EIN und schließt, sobald

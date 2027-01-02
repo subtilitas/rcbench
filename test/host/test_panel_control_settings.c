@@ -54,6 +54,7 @@ TEST_CASE(every_setting_of_the_set_arrives)
     ARRIVES(SET_SBUS_ID, 3.0f, sbus_id, 3u);
     ARRIVES(SET_SERVO_TARGET, 2.0f, servo_target, 2);
     ARRIVES(SET_OUT_RAMP, 200.0f, ramp, 2u * OUT_SPAN);
+    ARRIVES(SET_BAL_LIMIT, 0.0f, bal_limit, false);
 #undef ARRIVES
 }
 

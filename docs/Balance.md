@@ -57,8 +57,9 @@ the ESC.
    note the value.
 4. Tap BASELINE and wait 2s. Then tap DISARM (switch off).
 5. Tape the trial weight to blade 1.
-6. Hold ARM for 2s, give the same throttle as before and tap TRIAL 0°. Wait 2s and
-   tap DISARM.
+6. Hold ARM for 2s, open the throttle up to the orange mark on the THROTTLE bar
+   and tap TRIAL 0°. The mark is the throttle of BASELINE, and the motor gets no
+   more than that, even with the bar beyond it. Wait 2s and tap DISARM.
 7. The line at the top gives the result, for example `DONE: REMOVE THE TRIAL, ADD
    0.35g BETWEEN 1 AND 2`. Take the trial weight off and stick the balance weight to
    that place.
@@ -304,7 +305,11 @@ and a profile change keeps the runs.
 one row each time the runs are solved: the method, the trial mass, the unit
 (`g` or `counts`), each run's magnitude, angle (two runs) and rpm, the
 solver's status (`OK`, `WEAK`, `NO_EFFECT`, `INCONSISTENT`, `BAD_INPUT`), the
-mass to add, its angle, the blade count and the two blades it falls between.
+mass to add, its angle, the blade count and the two blades it falls between, and
+in `run0_throttle` to `run3_throttle` the throttle sent as each run ended, in %:
+under a limit the limit, not the bar; 0.0 for a motor the bench does not drive.
+A file whose header ends with `blade_hi` keeps that header, and its new rows
+carry the four values without a name.
 A row without a card is dropped with a console line, and the line under
 ADD says `Row NOT written`. A file whose last byte is no line end, a row
 cut by a power loss or a pulled card, gets a line end before the next
@@ -319,6 +324,34 @@ characteristic stays for a phone, and the panel does not read it. CONTROL
 writes (BLADES, RPM) go 250ms apart at the least, so the link leaves room
 for a Dial on the same radio. The setup, the blade arithmetic and both
 placement guides work without the node.
+
+## The limit of the trial runs
+
+A trial turns the rotor with no more throttle than the first run did. The panel
+takes the throttle it sends as the BASELINE run (BARE with 3 RUNS) ends, and
+sends the smaller of the bar and that limit from then on. The limit only lowers
+what is sent: it arms nothing and delays no STOP, and the bar keeps its value.
+
+- **On:** with the first run done. The motor keeps its throttle at that moment.
+  A throttle moved by more than 1 point during that run ends it with `RPM
+  MOVED`. A run taken with no throttle from the bench, a motor driven by a
+  receiver for example, sets no limit.
+- **Shown:** an orange mark on the THROTTLE bar, and the line under it with the
+  limit, the bar and the output
+  ([MOTOR & ESC](Screens-bench.md#motor--esc)). The Dial shows the output.
+- **Off:** CLEAR, another method, BLADES, the rotor or a BASELINE run that
+  fails takes the run away. While ARMED the limit then stays as it was, so the
+  motor does not jump up to the bar. It is gone with the next SAFE.
+- **Another BASELINE run** while ARMED can only lower the limit. For one with
+  more throttle: CLEAR, DISARM, ARM.
+- **The option:** MOTOR & ESC > OPTIONS > `Limit in BALANCE`, ON by default. ESC
+  STICK's stick positions are never held.
+
+The limit holds the throttle, not the rpm. A pack with less charge than in the
+first run turns the rotor slower at the same throttle. Once the rpm lies more
+than 5% under the first run's (2% with 3 RUNS), the trial fails and the step line
+reads `RPM UNDER BASELINE: FULL PACK OR LIMIT OFF IN OPTIONS`. A fuller pack turns
+it faster: take less throttle.
 
 ## Three runs without an index
 
@@ -388,6 +421,9 @@ most such strips.
   MOTOR & ESC > BALANCE alone.
 - With a two-blade propeller, 2 RUNS and 4 RUNS can place the mass between the
   blades, where there is only the hub. 3 RUNS names one blade.
+- The limit of the trial runs does not hold the rpm up: it never sends more than
+  the first run's throttle. Trials on a pack that sags fail with `NOT BASELINE
+  RPM` until the pack is charged or `Limit in BALANCE` is OFF.
 - FILES does not see `BALANCE.CSV` as busy while a row is appended. The
   file rules (`shared/files/fm_rules.c`) mark only the log being written
   and the fault log busy. A delete or a move of the file in the few ms of

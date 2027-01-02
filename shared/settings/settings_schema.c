@@ -41,6 +41,9 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_MOTOR_KV] = {
         "motor_kv", "rpm/V",
         SET_CAT_ESC, SET_TYPE_INT, 0, 10000, 10, 0, NULL, 0 },
+    [SET_BAL_LIMIT] = {
+        "bal_limit", "",
+        SET_CAT_ESC, SET_TYPE_BOOL, 0, 1, 1, 1, NULL, 0 },
     [SET_OUT_MIN_US] = {
         "out_min_us", "us",
         SET_CAT_ESC, SET_TYPE_INT, 800, 1600, 10, 1000, NULL, 0 },
