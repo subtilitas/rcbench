@@ -215,6 +215,9 @@ SCREENS = {
     # The TABLE pane with an INA228 as BENCH's source, the ESC's own
     # telemetry beside it.
     "motor-table": ("motor-table.png", "motor", "dark"),
+    # The same pane while the INA228's current flows backwards, with the
+    # hint on the band.
+    "motor-table-rev": ("motor-table-rev.png", "motor", "dark"),
     # The BALANCE pane with a balance node linked, both runs of the
     # two-run method taken and the correction solved.
     "motor-balance": ("motor-balance.png", "motor", "dark"),

@@ -346,6 +346,7 @@ foreach(suite
     base_sha256
     bench
     bench_loss
+    bench_rev
     bind_link
     bleota
     bleota_dev

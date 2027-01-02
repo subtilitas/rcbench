@@ -263,6 +263,20 @@ static void rpm_over_text(char *now, size_t now_n, char *peak, size_t peak_n)
 }
 
 /**
+ * @brief The current's text while BENCH reports it as backwards without its
+ *        value: BENCH_CURRENT_REV_TEXT in place of the live value.
+ * @param now   the live value's text, replaced then
+ * @param now_n its size
+ */
+static void current_rev_text(char *now, size_t now_n)
+{
+    if (s.bench.valid && (s.bench.flags & LINK_BN_CURRENT_OK) == 0u
+        && bench_state_current_rev(&s.bench)) {
+        snprintf(now, now_n, "%s", BENCH_CURRENT_REV_TEXT);
+    }
+}
+
+/**
  * @brief What the ESC says beside what the INA228 measures, while the INA228 is
  *        BENCH's source: the ESC's own telemetry voltage and current from the
  *        SENSE page, and how far each is from the INA228's, the ESC's less the
@@ -381,6 +395,8 @@ static void draw_table(gfx_canvas_t *c)
                mo_series[i].decimals);
         if (i == S_RPM) {
             rpm_over_text(v, sizeof(v), p, sizeof(p));
+        } else if (i == S_CURR) {
+            current_rev_text(v, sizeof(v));
         }
         gfx_text(c, PLOT_X, y, ui_tr(rows[i]), MO_FONT_LABEL,
                  s.plot.series[i].color, 1);
@@ -416,8 +432,9 @@ static int num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
     const gfx_font_t *f = MO_FONT_NUM;
     int tw = gfx_text_width(f, t, 1);
     int dy = 0;
-    /* The numeral face has no '>': a bound goes in the full face. */
-    if (tw > w || strchr(t, '>') != NULL) {
+    /* The numeral face has no '>' and no '<': a bound goes in the full
+     * face. */
+    if (tw > w || strpbrk(t, "<>") != NULL) {
         f = MO_FONT_HEAD;
         tw = gfx_text_width(f, t, 1);
         dy = 4;
@@ -435,12 +452,13 @@ static int num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
  * @param def the channel's name, unit, colour and decimals
  * @param value the live value, NAN for none
  * @param peak the extreme, NAN for none
- * @param rpm true for the speed's card, which shows a speed above the
- *        register's ceiling as BENCH_RPM_OVER_TEXT
+ * @param channel S_RPM for the speed's card, which shows a speed above the
+ *        register's ceiling as BENCH_RPM_OVER_TEXT; S_CURR for the current's,
+ *        which shows one backwards as BENCH_CURRENT_REV_TEXT
  */
 static void draw_rail_card(gfx_canvas_t *c, gfx_rect_t r,
                            const ui_hero_def_t *def, float value, float peak,
-                           bool rpm)
+                           int channel)
 {
     ui_card(c, r, ui_theme_color(UI_C_PANEL));
     gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD, def->color);
@@ -457,8 +475,10 @@ static void draw_rail_card(gfx_canvas_t *c, gfx_rect_t r,
     } else {
         snprintf(number, sizeof(number), "---");
     }
-    if (rpm) {
+    if (channel == S_RPM) {
         rpm_over_text(number, sizeof(number), pk, sizeof(pk));
+    } else if (channel == S_CURR) {
+        current_rev_text(number, sizeof(number));
     }
     if (isfinite(peak)) {
         char line[32];
@@ -501,7 +521,7 @@ static void draw_heroes(gfx_canvas_t *c)
         const bool ok = s.bench.valid
                         && (s.bench.flags & mo_ok[i]) == mo_ok[i];
         draw_rail_card(c, r, &def, ok ? now[i] : NAN,
-                       s.pk_ok[i] ? pk[i] : NAN, i == S_RPM);
+                       s.pk_ok[i] ? pk[i] : NAN, i);
     }
 }
 

@@ -8692,6 +8692,58 @@
    }
   },
   {
+   "id": "ina228-current-backwards",
+   "number": 109,
+   "section": "supply",
+   "where": [
+    "band",
+    "motor"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_CURRENT_REV",
+     "en": "The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.",
+     "de": "Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-alert-band-says-that-the-ina228s-current-runs-backwards",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-alert-band-says-that-the-ina228-s-current-runs-backwards",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-alarmband-meldet-dass-der-strom-des-ina228-rückwärts-fließt",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-alarmband-meldet-dass-der-strom-des-ina228-rückwärts-fließt",
+   "en": {
+    "title": "The alert band says that the INA228's current runs backwards",
+    "see": "`The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.` in the alert band during a motor run. MOTOR & ESC shows the current as `<-0.5A` with the wired INA228 and with the servo node, and with a minus sign with a power node.",
+    "why": "the motor is driven and the INA228 has read -0.5A or less for 1s. On some boards the battery stands on the side of the shunt where the chip reads the current the other way round. The XT90 board is one of them.",
+    "do": "set the board once. The motor does not have to run for it.",
+    "steps": [
+     "Tap DISARM.",
+     "Wired INA228: open SETUP > SENSORS > INA228. Power node: open SETUP > WIRELESS and tap POWER NODE.",
+     "Set Board to XT90 for the XT90 board. For any other board change Current direction.",
+     "Tap SAVE."
+    ],
+    "check": "the next motor run shows the current without a minus sign.",
+    "limit": "the line comes once per ARM. An ESC that brakes the motor feeds a real current back into the pack; while the throttle falls, the panel says nothing. The INA228 of a servo node has no row Board and no row Current direction.",
+    "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)"
+   },
+   "de": {
+    "title": "Das Alarmband meldet, dass der Strom des INA228 rückwärts fließt",
+    "see": "`Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.` im Alarmband während eines Motorlaufs. MOTOR & ESC zeigt den Strom mit dem verdrahteten INA228 und mit dem Servo Modul als `<-0.5A`, mit einem Leistungsmodul mit Minuszeichen.",
+    "why": "der Motor läuft, und der INA228 las 1s lang -0,5A oder weniger. Auf manchen Platinen sitzt der Akku auf der Seite des Shunts, auf der der Chip den Strom andersherum liest. Die XT90-Platine ist eine davon.",
+    "do": "stelle die Platine einmal ein. Der Motor muss dafür nicht laufen.",
+    "steps": [
+     "Tippe auf MOTOR AUS.",
+     "Verdrahteter INA228: Öffne SETUP > SENSORS > INA228. Leistungsmodul: Öffne SETUP > WIRELESS und tippe auf LEISTUNGSMODUL.",
+     "Stelle Platine für die XT90-Platine auf XT90. Ändere bei jeder anderen Platine Stromrichtung.",
+     "Tippe auf SPEICHERN."
+    ],
+    "check": "der nächste Motorlauf zeigt den Strom ohne Minuszeichen.",
+    "limit": "die Zeile kommt einmal je Einschalten. Ein ESC, der den Motor bremst, speist einen echten Strom in den Akku zurück; solange das Gas fällt, meldet das Panel nichts. Der INA228 eines Servo Moduls hat keine Zeile Platine und keine Zeile Stromrichtung.",
+    "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)"
+   }
+  },
+  {
    "id": "iomcu-too-old-for-feature",
    "number": 91,
    "section": "supply",
