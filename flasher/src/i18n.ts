@@ -121,7 +121,7 @@ const S = {
   ],
   'nx_iomcu-rsn9-console': [
     'Next: open the carrier\'s USB serial port in a terminal; rsn9 status prints the rail controller\'s state. Any program on that port writes every link page, ARM included, under the page\'s rules: keep the servos clear of anything they could hit.',
-    'Weiter: Öffne den USB-Serial-Port des Trägers in einem Terminal; rsn9 status zeigt den Zustand des Schienen-Controllers. Jedes Programm an diesem Port schreibt jede Link-Page, ARM eingeschlossen, unter den Regeln der Page: Halte die Servos frei von allem, was sie treffen könnten.',
+    'Weiter: Öffne den USB-Serial-Port des Trägers in einem Terminal; rsn9 status zeigt den Zustand des Schienen-Controllers. Jedes Programm an diesem Port schreibt jede Link-Page, das Einschalten der Ausgänge eingeschlossen, unter den Regeln der Page: Halte die Servos frei von allem, was sie treffen könnten.',
   ],
   'nx_iomcu-rsn9': [
     'Next: plug in the servo node(9x)\'s display (ES3C28P with the servo node firmware). Its rail strip shows the rail\'s state and VIN.',

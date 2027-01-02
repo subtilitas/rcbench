@@ -25,7 +25,7 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
   ),
   interlock: t(
     'ARM is a 2s hold, DISARM acts on the press. The IOmcu switches its outputs off after 150ms without a heartbeat edge or 200ms without a message on the CAN link.',
-    'ARM hältst du 2s, DISARM wirkt beim Druck. Der IOmcu schaltet seine Ausgänge nach 150ms ohne Heartbeat-Flanke oder 200ms ohne Nachricht auf der CAN-Verbindung ab.',
+    `${DE.BAND_ARMED_SERVO} und ${DE.BAND_ARMED_MOTOR} hältst du 2s, ${DE.SV_DISARM} und ${DE.MO_DISARM} wirken beim Druck. Der IOmcu schaltet seine Ausgänge nach 150ms ohne Heartbeat-Flanke oder 200ms ohne Nachricht auf der CAN-Verbindung ab.`,
   ),
   stop: t(
     'STOP acts when the finger lands. The panel stops the heartbeat and sends a STOP command over the CAN link.',
@@ -113,10 +113,10 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
   ),
   logs: t(
     'Records runs on the microSD card in BENCH/LOGS while RCbench is ARMED, or SAFE with the supply output on. Automatic servo tests and limit runs use USER/LOGS. The SD CARD tile in SETUP lets you disable each destination or choose another folder. The panel log viewer opens these files.',
-    'Zeichnet Läufe auf der microSD-Karte in BENCH/LOGS auf, solange die RCbench ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist. Automatische Servotests und Endlagenläufe verwenden USER/LOGS. Unter SETUP → SD CARD kannst du jedes Ziel abschalten oder einen anderen Ordner wählen. Die Aufzeichnungsansicht des Panels öffnet diese Dateien.',
+    'Zeichnet Läufe auf der microSD-Karte in BENCH/LOGS auf, solange Servo oder Motor eingeschaltet sind oder der Netzteilausgang eingeschaltet ist. Automatische Servotests und Endlagenläufe verwenden USER/LOGS. Unter SETUP → SD CARD kannst du jedes Ziel abschalten oder einen anderen Ordner wählen. Die Aufzeichnungsansicht des Panels öffnet diese Dateien.',
   ),
   estop: t(
     'A latching button in the heartbeat wire. Pressing it opens the normally closed (NC) contact. After 150ms without a heartbeat edge, the IOmcu switches RCbench to SAFE and turns off its outputs and the PD mini output. The button does not interrupt power: an ESC battery or separate servo supply stays connected.',
-    'Ein rastender Taster in der Heartbeat-Leitung. Beim Drücken öffnet sein Öffnerkontakt (NC). Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu die RCbench auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab. Der Taster unterbricht keine Versorgung: Ein ESC-Akku oder eine separate Servoversorgung bleibt angeschlossen.',
+    'Ein rastender Taster in der Heartbeat-Leitung. Beim Drücken öffnet sein Öffnerkontakt (NC). Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu seine Ausgänge sowie den Ausgang des PD mini ab. Der Taster unterbricht keine Versorgung: Ein ESC-Akku oder eine separate Servoversorgung bleibt angeschlossen.',
   ),
 });

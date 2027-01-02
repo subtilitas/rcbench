@@ -14,6 +14,9 @@ history is in git.
 - Configurator: the box "Not in a release" is gone. A new box lists what RCbench can do and the page does not plan: the rotary
   knob and the receiver, whose page reads S.BUS, SUMD, CRSF, EX Bus and PPM. The technical data of the functions loads after
   the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
+- Configurator: it describes release 0.24.2-rc4. Its German texts use the words of the German panel: SERVO EIN and MOTOR EIN
+  for the 2s hold, SERVO AUS and MOTOR AUS for the press. The English texts keep ARM, DISARM, SAFE and ARMED.
+
 ## 0.24.2-rc4 - 2027-01-02
 
 0.24.2-rc4 is a release candidate of 0.24.2, a testing release: GitHub

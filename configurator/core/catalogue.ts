@@ -780,7 +780,7 @@ const parts: Part[] = [
     short: t('Emergency stop', 'Not-Aus-Taster'),
     role: t(
       'Its NC (normally closed) contact opens the heartbeat wire. It breaks no power line; the IOmcu switches the bench to SAFE and the output of the PD mini off.',
-      'Sein Öffner (NC) unterbricht den Heartbeat-Draht. Er trennt keine Versorgungsleitung; der IOmcu schaltet die RCbench auf SAFE und den Ausgang des PD mini aus.',
+      'Sein Öffner (NC) unterbricht den Heartbeat-Draht. Er trennt keine Versorgungsleitung; der IOmcu schaltet seine Ausgänge und den Ausgang des PD mini aus.',
     ),
     locked: false,
     selectable: true,
@@ -1107,7 +1107,7 @@ const wires: Wire[] = [
   {
     n: 4, kind: 'wire', a: 'panel.HB', b: 'pad.5', net: 'hb', cls: 'hb',
     signal: HB,
-    note: t('Heartbeat interlock. Without it, the IOmcu refuses to enter ARMED.', 'Heartbeat-Verriegelung. Ohne sie schaltet der IOmcu nicht auf ARMED.'),
+    note: t('Heartbeat interlock. Without it, the IOmcu refuses to enter ARMED.', 'Heartbeat-Verriegelung. Ohne sie lassen sich Servo und Motor nicht einschalten.'),
     when: { not: { has: 'estop' } }, stage: 1, route: { kind: 'L', lane: 3 }, pin: 'fixed',
     src: guide('wires'),
   },
@@ -1278,14 +1278,14 @@ const wires: Wire[] = [
     signal: SDA,
     note: t('One bus for all sensors, 400kHz. No output on GPIO 16 or GPIO 17.', 'Ein Bus für alle Sensoren, 400kHz. Kein Ausgang auf GPIO 16 oder GPIO 17.'),
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 7 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 724, '| SDA | GPIO 16 (pad 21) |'),
+    src: repo('docs/FirstRun.md', 728, '| SDA | GPIO 16 (pad 21) |'),
   },
   {
     n: 27, kind: 'wire', a: 'pad.22', b: 'ina3221.SCL', net: 'scl', cls: 'scl',
     signal: SCL,
     note: null,
     when: { has: 'ina3221' }, stage: 3, route: { kind: 'R', lane: 8 }, pin: 'default',
-    src: repo('docs/FirstRun.md', 725, '| SCL | GPIO 17 (pad 22) |'),
+    src: repo('docs/FirstRun.md', 729, '| SCL | GPIO 17 (pad 22) |'),
   },
   {
     n: 28, kind: 'wire', a: 'pdmini.OP', b: 'ina3221.C1A', net: 'pd_out', cls: 'power',
@@ -1641,7 +1641,7 @@ const functions: Fn[] = [
   {
     id: 'stop', group: 'bench',
     name: t('Stop with the STOP key', 'Mit der STOP-Taste anhalten'),
-    needs: [], src: repo('README.md', 136, 'receives a STOP command'),
+    needs: [], src: repo('README.md', 142, 'receives a STOP command'),
   },
   {
     id: 'bind', group: 'bench',
@@ -1702,7 +1702,7 @@ const functions: Fn[] = [
     id: 'servotest', group: 'servo',
     name: t('Test a servo automatically', 'Servo automatisch testen'),
     // The test reads the current of the PD mini (docs/Servo.md, line 606).
-    needs: ['pdmini'], drives: 'servo', src: repo('docs/Servo.md', 1109, 'the supply feeding the servo: the PD mini'),
+    needs: ['pdmini'], drives: 'servo', src: repo('docs/Servo.md', 1114, 'the supply feeding the servo: the PD mini'),
   },
   {
     id: 'servocur', group: 'servo',
@@ -1796,7 +1796,7 @@ const rules: Rule[] = [
     when: { all: [{ has: 'ina228' }, { opt: 'inaSource', is: 'node' }] },
     adds: 'pnode',
     because: t(`${EN.SET_I228_SRC} NODE`, `${DE.SET_I228_SRC} NODE`),
-    src: repo('docs/Screens-setup.md', 1215, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
+    src: repo('docs/Screens-setup.md', 1218, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
   },
   {
     id: 'pd-charger',
@@ -1898,7 +1898,7 @@ const checks: Check[] = [
   {
     id: 'ina3221-pullups', kind: 'unknown',
     text: t('Pull-ups with the INA3221 on the bus: the sources disagree. The build guide lists none, because the INA3221 board carries 10kΩ pull-ups. docs/FirstRun.md lists 2.2kΩ from SDA and from SCL to 3V3 (pad 36) as well. The drawing follows the build guide. No measurement of the bus at 400kHz is stated.', 'Pull-ups mit dem INA3221 am Bus: Die Quellen widersprechen sich. Die Bauanleitung nennt keine, weil die INA3221-Platine 10-kΩ-Pull-ups trägt. docs/FirstRun.md nennt zusätzlich je 2,2kΩ von SDA und SCL nach 3V3 (Pad 36). Die Zeichnung folgt der Bauanleitung. Eine Messung des Busses bei 400kHz ist nicht angegeben.'),
-    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 726, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
+    when: { has: 'ina3221' }, src: repo('docs/FirstRun.md', 730, '| Pull-ups | 2.2kΩ from SDA and from SCL | 3V3 (pad 36) |'),
   },
   {
     id: 'matek-pullup', kind: 'measure',
@@ -2123,7 +2123,7 @@ const checks: Check[] = [
     id: 'node-measure', kind: 'note',
     text: t(
       `The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With ${EN.SET_I228_SRC} NODE, a run of MOTOR & ESC or ESC STICK ends on the node's dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.`,
-      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung der RCbench liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet die RCbench auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.`,
+      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung der RCbench liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ${DE.BAND_ARMED_MOTOR}, solange in den letzten 100ms kein Messwert kam.`,
     ),
     when: PNODE, src: repo('docs/Nodes.md', 109, 'The power node is a measurement'),
   },
@@ -2131,9 +2131,9 @@ const checks: Check[] = [
     id: 'node-bind', kind: 'note',
     text: t(
       `On the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}. Set ${EN.SET_PNODE_EN} to ${EN.ON} and ${EN.SET_I228_SRC} to NODE, tap ${EN.PNODE_ROW_SCAN} (10s), tap the node and answer ${EN.WLS_BIND}. ${EN.SET_I228_SRC} changes on a SAFE bench only.`,
-      `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur, wenn die RCbench in SAFE ist.`,
+      `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur, wenn Servo und Motor ausgeschaltet sind.`,
     ),
-    when: PNODE, src: repo('docs/Screens-setup.md', 1215, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
+    when: PNODE, src: repo('docs/Screens-setup.md', 1218, 'INA228 source | WIRED, NODE, SERVO NODE | WIRED'),
   },
   {
     id: 'node-matek-shunt', kind: 'note',
@@ -2408,21 +2408,21 @@ const safety: Catalogue['safety'] = [
   {
     text: t(
       '<b>STOP</b> switches the bench to SAFE and every output off, the PD mini output and the carrier\'s 5V for the programming ports included, and latches. A 2s hold on STOP resets it; ARM then takes its own 2s hold. A restart of the panel clears the latch. Leaving MOTOR & ESC or SERVO also switches to SAFE.',
-      '<b>STOP</b> schaltet auf SAFE und jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; ARM braucht danach sein eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet ebenfalls auf SAFE.',
+      `<b>STOP</b> schaltet jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; ${DE.BAND_ARMED_SERVO} und ${DE.BAND_ARMED_MOTOR} brauchen danach ihr eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet Motor und Servo ebenfalls aus.`,
     ),
     src: repo('docs/Stop.md', 24, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
   },
   {
     text: t(
       '<b>The heartbeat wire is the interlock.</b> Without an edge from the panel for 150ms the IOmcu switches to SAFE. If the IOmcu itself hangs, its watchdog resets it after 500ms. Until then PWM outputs repeat their last pulse, and the PD mini output can stay on for up to 3.5s after the reset when its wiring is saved. No hardware monostable backs this on the bench boards.',
-      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Bleibt die Flanke vom Panel 150ms aus, schaltet der IOmcu auf SAFE. Hängt der IOmcu, setzt ihn sein Watchdog nach 500ms zurück. Bis dahin wiederholen PWM-Ausgänge ihren letzten Puls; der PD-mini-Ausgang kann danach bis zu 3,5s an bleiben, wenn seine Anschlüsse gespeichert sind. An der RCbench sichert das kein Monoflop ab.',
+      '<b>Der Heartbeat-Draht ist die Verriegelung.</b> Bleibt die Flanke vom Panel 150ms aus, schaltet der IOmcu alle Ausgänge ab. Hängt der IOmcu, setzt ihn sein Watchdog nach 500ms zurück. Bis dahin wiederholen PWM-Ausgänge ihren letzten Puls; der PD-mini-Ausgang kann danach bis zu 3,5s an bleiben, wenn seine Anschlüsse gespeichert sind. An der RCbench sichert das kein Monoflop ab.',
     ),
     src: repo('docs/Safety.md', 648, 'The monostable is on the carriers of the servo node'),
   },
   {
     text: t(
       '<b>ARM drives the outputs of its screen:</b> MOTOR & ESC the throttle outputs, SERVO the servo outputs. Every pin of an armed role is driven, also without a command. A pin on SERVO PWM rests at 1500µs, which an ESC can take as about half throttle. Assign an ESC only to MOTOR PWM or DShot.',
-      '<b>ARM treibt die Ausgänge seines Bildschirms:</b> MOTOR & ESC die Gas-Ausgänge, SERVO die Servo-Ausgänge. Jeder Pin einer Rolle in ARMED wird getrieben, auch ohne Kommando. Ein Pin mit SERVO PWM ruht bei 1500µs; ein ESC kann das als Halbgas deuten. Ordne einem ESC nur MOTOR PWM oder DShot zu.',
+      `<b>${DE.BAND_ARMED_MOTOR} und ${DE.BAND_ARMED_SERVO} treiben die Ausgänge ihrer Seite:</b> MOTOR & ESC die Gas-Ausgänge, SERVO die Servo-Ausgänge. Jeder Pin einer eingeschalteten Rolle wird getrieben, auch ohne Kommando. Ein Pin mit SERVO PWM ruht bei 1500µs; ein ESC kann das als Halbgas deuten. Ordne einem ESC nur MOTOR PWM oder DShot zu.`,
     ),
     src: repo('docs/Safety.md', 1527, 'A bench in ARMED drives every bound pin of the roles it armed'),
   },

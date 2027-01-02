@@ -151,7 +151,7 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   // The two states of the bench carry the names of the status band of the panel, SAFE and ARMED, in both
   // languages; no text names them in prose.
   assert.match(help('logs').en, /while RCbench is ARMED, or SAFE with the supply output on\./);
-  assert.match(help('logs').de, /, solange die RCbench ARMED ist oder bei SAFE der Netzteilausgang eingeschaltet ist\./);
+  assert.match(help('logs').de, /, solange Servo oder Motor eingeschaltet sind oder der Netzteilausgang eingeschaltet ist\./);
   // A state word in prose, any case but the band's ARMED; the German words of the glossary and their forms.
   const stateEn = /\b(?:un|dis)?armed\b|\bArmed\b|\bdisarm\w*|\bDisarm\w*|\bDISARM\w*/;
   const stateDe = /scharf|schärf|gesichert|entschärf|\bDISARM\w*|NICHT ARMED|\bnach ARM\b/i;
@@ -192,9 +192,9 @@ test('the wording of the texts: no pad, the German labels of the panel, SAFE and
   }
   // Both name the bench switching to SAFE, not the PD mini alone.
   assert.match(estopPart.role!.en, /the IOmcu switches the bench to SAFE and the output of the PD mini off\./);
-  assert.match(estopPart.role!.de, /der IOmcu schaltet die RCbench auf SAFE und den Ausgang des PD mini aus\./);
+  assert.match(estopPart.role!.de, /der IOmcu schaltet seine Ausgänge und den Ausgang des PD mini aus\./);
   assert.match(help('estop').en, /the IOmcu switches RCbench to SAFE and turns off its outputs and the PD mini output\./);
-  assert.match(help('estop').de, /schaltet der IOmcu die RCbench auf SAFE und schaltet seine Ausgänge sowie den Ausgang des PD mini ab\./);
+  assert.match(help('estop').de, /schaltet der IOmcu seine Ausgänge sowie den Ausgang des PD mini ab\./);
   assert.match(help('estop').en, /an ESC battery or separate servo supply stays connected/);
 });
 
