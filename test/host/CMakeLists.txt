@@ -1055,6 +1055,9 @@ foreach(suite
     servo_link_moved
     servo_link_restart
     servo_link_sbus
+    servo_linkage
+    servo_linkage_card
+    servo_linkage_rudder
     servo_list_guards
     servo_lists_rows
     servo_live_zero
@@ -2202,7 +2205,7 @@ endforeach()
 # GRAPH key's suite poses the three servo runs' results in the screen's
 # state (servo_screen_int.h), LIMIT RUN's card suite ends too near.
 foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_layout keypad_rows_servo
-        servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
+        servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap servo_linkage_card servo_linkage_rudder
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
         servo_ready_line servo_ready_tags servo_order_at servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view

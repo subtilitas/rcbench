@@ -29,16 +29,18 @@ Fang oben an. Jede Seite beginnt mit einem Bild.
    fahren darf.
 7. [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md): nur mit dem
    Winkelmodul, einem Zusatzgerät.
-8. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
+8. [Passt mein Gestänge?](FirstLinkage-de.md) Nur mit dem Winkelmodul, einem
+   Zusatzgerät.
+9. [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md): das eingebaute
    Netzteil benutzen.
-9. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
-   Computer holen.
-10. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
+10. [Gespeicherte Messungen ansehen](FirstLogs-de.md): eine Kurve lesen und auf den
+    Computer holen.
+11. [Empfänger anschließen und prüfen](FirstReceiver-de.md): einen Knüppel bewegen und
     seinen Kanal sehen.
-11. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
-12. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
+12. [Die RCbench einstellen](FirstSetup-de.md): Sprache, Helligkeit und was wo steht.
+13. [Motor anschließen und testen](FirstMotor-de.md): einen Motor mit seinem
     Motorregler laufen lassen.
-13. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
+14. [Propeller auswuchten](FirstBalance-de.md): nur mit dem Auswuchtmodul, einem
     Zusatzgerät.
 
 - **Etwas klappt nicht?** [Probleme und Lösungen](Problems-de.md) beginnt mit den
@@ -117,6 +119,7 @@ Konfigurator.
 | Ein gebrauchtes Servo durchmessen lassen, Schritt für Schritt mit Bildern | [Servo automatisch prüfen](FirstServoTest-de.md) |
 | Den Servoweg für den Sender finden, Schritt für Schritt mit Bildern | [Finden, wo das Servo anstößt](FirstLimitRun-de.md) |
 | Den Ausschlag eines Ruders in Grad und Millimetern messen, Schritt für Schritt mit Bildern | [Messen, wie weit ein Ruder ausschlägt](FirstRudder-de.md) |
+| Sehen, ob das Servo seinen Weg nutzt und welcher Hebel zu ändern ist, Schritt für Schritt mit Bildern | [Passt mein Gestänge?](FirstLinkage-de.md) |
 | Ein Gerät aus dem eingebauten Netzteil versorgen und seinen Strom ablesen | [Spannung einstellen und ein Gerät versorgen](FirstSupply-de.md) |
 | Sprache und Helligkeit ändern und die richtige Kachel von SETUP finden | [Die RCbench einstellen](FirstSetup-de.md) |
 | Einen Motor laufen lassen, Schritt für Schritt mit Bildern | [Motor anschließen und testen](FirstMotor-de.md) |

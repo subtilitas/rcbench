@@ -268,6 +268,7 @@
 #include "servo_gap.h"
 #include "servo_limit.h"
 #include "servo_limrun.h"
+#include "servo_linkage.h"
 #include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_settle.h"
@@ -377,6 +378,8 @@ typedef struct {
                                    from the axis source names; "" about the
                                    axis itself */
     char     firmware[16];    /**< the bench's version */
+    uint16_t full_travel;     /**< FULL TRAVEL (servo_rauto_linkage()); 0 the
+                                   travel as read */
     /** @brief The `info` cell of RUDDRnnn.CSV's first row (log_info.h), ""
      *         for an empty one. */
     char     info[SERVO_RUN_INFO_MAX];
@@ -1065,6 +1068,25 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
  *         servo_test_abort_error() calls an error.
  */
 bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why);
+/**
+ * @brief The linkage check (servo_linkage.h) of a run: each side's target and
+ *        its first measure, taken before the run's first write, at the end
+ *        value the servo was read with.
+ *
+ * A side whose register the run did not find counts with the larger value of
+ * the two, as in servo_rauto_reach(): the travel used is then rather given
+ * too large than too small.
+ *
+ * @param r    Run state.
+ * @param full The full end value of a KST or Chaservo servo.  0, and any value
+ *             on a Hitec servo, whose end points are in units of their own:
+ *             the travel as read is the full one.
+ * @param out  Receives the result; not known while the run is not DONE, before
+ *             both first measures, and for two end pulses that moved the
+ *             surface to one side.
+ */
+void servo_rauto_linkage(const servo_rauto_t *r, uint16_t full,
+                         servo_linkage_t *out);
 /** @brief The lowest and the highest pulse a command may carry, us: the
  *         link's LINK_CC_FLOOR_US and LINK_CC_CEILING_US (link_pages_outputs.h). */
 #define SERVO_RAUTO_CMD_FLOOR_US    400u

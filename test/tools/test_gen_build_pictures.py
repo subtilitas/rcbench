@@ -24,7 +24,8 @@ FAKE = ("matplotlib", "matplotlib.figure", "matplotlib.patches",
 OWN = ("gen_build_pictures", "build_canvas", "gen_pad_maps",
        "first_servo_pictures", "menu_pictures", "start_pictures",
        "supply_setup_pictures", "menu_first_pictures",
-       "menu_plan_pictures", "servo_pages_pictures", "flow_pictures")
+       "menu_plan_pictures", "servo_pages_pictures", "flow_pictures",
+       "first_linkage_pictures")
 
 
 @pytest.fixture(name="gen", scope="module")
@@ -248,6 +249,23 @@ def test_the_menu_pages_show_their_pictures(gen):
                 rf"\]\({folder}({start}[\w-]+)\.png\)",
                 (ROOT / "docs" / f"{page}{end}").read_text("utf-8"))}
             assert shown == {n for n in own if n.startswith(start)}
+
+
+def test_the_linkage_page_shows_its_pictures(gen):
+    """Each picture stands on the page, and each number has its line."""
+    own = gen.first_linkage_pictures
+    for page, folder in (("FirstLinkage.md", "img/"),
+                         ("FirstLinkage-de.md", "img/de/")):
+        shown = set(re.findall(rf"\]\({folder}(first-linkage-[\w-]+)\.png\)",
+                               (ROOT / "docs" / page).read_text("utf-8")))
+        assert shown == set(own.PICTURES)
+    for table in (own.LEVERS, own.STEPS, own.FLOW):
+        assert shape(table["en"]) == shape(table["de"])
+    assert set(own.MARKS) == set(own.STEPS["en"])
+    for what, (name, marks) in own.MARKS.items():
+        assert len(marks) == len(own.STEPS["en"][what][1])
+        for folder in ("img", "img/de"):
+            assert (ROOT / "docs" / folder / f"{name}.png").is_file()
 
 
 def test_the_menu_pictures_have_a_line_for_each_number(gen):

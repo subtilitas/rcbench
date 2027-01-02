@@ -159,6 +159,16 @@ static void page_limrun(ui_help_page_t *p)
  *  @param p The page. */
 static void page_rudder(ui_help_page_t *p)
 {
+    if (lkr_viewed()) {
+        task_page(p, TX_HG_LK_TITLE);
+        (void)ui_help_add(p, TR(HG_LK_TARGETS), TX_HG_LK_RUD_TARGET,
+                          gfx_rect_union(lkr_rect(2), lkr_rect(3)));
+        (void)ui_help_add(p, TR(LK_TITLE), TX_HG_LK_RUD_LINES,
+                          lkr_lines_rect());
+        (void)ui_help_add(p, TR(RUD_RESET_MAX), TX_HG_SV_RUD_RESET,
+                          rudder_rect(RUD_C_RESET));
+        return;
+    }
     task_page(p, TX_HG_SV_TITLE_RUDDER);
     (void)ui_help_add(p, TR(RUD_LENGTH), TX_HG_SV_RUD_LEN,
                       rudder_len_value_rect());
@@ -192,9 +202,11 @@ static void page_rudder_read(ui_help_page_t *p)
                          (gfx_rect_t){ (int16_t)(ro.x + half), ro.y,
                                        (int16_t)(ro.w - half), ro.h },
                          UI_HELP_AT_RIGHT);
-    if (!rauto_viewed()) {
+    if (!rauto_viewed() && !lkr_viewed()) {
         (void)ui_help_add_at(p, TR(HG_SV_ANGLE_NAME), TX_HG_SV_RUD_STATE,
                              rudder_state_rect(), UI_HELP_AT_RIGHT);
+        (void)ui_help_add_at(p, TR(LK_TITLE), TX_HG_LK_RUD_KEY, lkr_rect(1),
+                             UI_HELP_AT_RIGHT);
     }
 }
 
@@ -234,6 +246,21 @@ static void page_ready(ui_help_page_t *p)
                       ready_hold_rect());
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                       ui_footer_rect(UI_FOOTER_SETTINGS));
+}
+
+/** @brief TRAVEL USED in the READY card's place.  @param p The page. */
+static void page_linkage(ui_help_page_t *p)
+{
+    p->title = TX_HG_LK_TITLE;
+    p->side = UI_HELP_DOCK_LEFT;
+    p->armed_ok = false;
+    p->must_show = port_rect();
+    gfx_rect_t used = ready_row_rect(0);
+    used.h = READY_ROW_H + 8;
+    (void)ui_help_add(p, TR(LK_TITLE), TX_HG_LK_CARD, used);
+    (void)ui_help_add(p, TR(LK_FULL), TX_HG_LK_FULL, lk_full_rect());
+    (void)ui_help_add(p, TR(RDY_TITLE), TX_HG_LK_READY, lk_ready_rect());
+    (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_RDY_RAIL, ready_rail_rect());
 }
 
 /** @brief KST's and HITEC's READY card, its rail line, the footer's
@@ -701,7 +728,7 @@ static int pages_now(guide_fn out[GUIDE_MAX])
                 out[n++] = page_auto;
                 out[n++] = page_rudder_read;
             }
-            out[n++] = page_ready;
+            out[n++] = lk_shown() ? page_linkage : page_ready;
         }
         return n;
     }

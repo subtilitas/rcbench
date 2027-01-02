@@ -147,7 +147,10 @@ way it went. Answer as seen from behind.
 The result says PASS, or what happened and what to check. Where an error of the
 RCbench is behind it, a line between them names its site, `ERROR LINK`; the
 batch's file keeps the number of the reason alone. Then the card names the
-surface the node goes to next. STOP switches every output off at once, whenever it is
+surface the node goes to next. Below it TRAVEL USED says how much of the servo's travel
+the angles of this surface use. Under 80% it gives two ways out: a shorter servo arm or
+a longer rudder horn, each with its factor. Change one of them, then tap REPEAT
+([Travel used](Servo.md#travel-used)). STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
 so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old ones back.
 
@@ -689,6 +692,10 @@ One figure has a verdict: a throw is red when it is more than the TOLERANCE of i
 [group](#angles-per-group) off the angle asked. The tolerance is the one the run was
 made with. No limit is set for the rest, so a difference is shown without color.
 
+The page of a pair, opened by a tap on its row, adds TRAVEL USED and CHANGE for
+RUDDER AUTO: the share of the side that uses more of the servo's travel, and the factor of
+the servo arm or the rudder horn.
+
 A difference needs a finished run on both sides, of the servo and with the angles the
 plane holds. In place of a difference the row says why there is none:
 
@@ -821,17 +828,17 @@ folder.
 The results are on the card after every servo: `plane.csv` holds the batch's
 number and each position's result, `batch_NNN.csv` beside it a line per servo
 with the goals, the throws, the ends, the currents, the servo as the run left it
-and the name of the run's own file. At most 6,144 bytes, with a checksum. The
+and the name of the run's own file. At most 8,192 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
 the run under way. The bench writes no automatic log beside the runs of a batch, CENTER
 included ([Servo](Servo.md#labelled-servos-filing)).
 
-`batch_NNN.csv` is format 4; the panel reads formats 1 to 3 as well. A row of format 3 ends
-after `neutral_was_dus`, one of format 2
+`batch_NNN.csv` is format 5; the panel reads formats 1 to 4 as well. A row of format 4 ends
+after `angles`, one of format 3 after `neutral_was_dus`, one of format 2
 after `restore_2`; one of format 1 has no
 travel time, no holding current and no current beside the ends. The line `plane` holds
 the type, the wiring and the counts of the plane,
-`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 4 has:
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 5 has:
 
 | Column | Value |
 | --- | --- |
@@ -846,6 +853,8 @@ the type, the wiring and the counts of the plane,
 | `center` | the center set by hand: `straight` as it was, `set` with a new one written; empty while nobody has said that the surface stands straight |
 | `neutral_was_dus` | the servo's NEUTRAL before the first new center, 0.1us; empty for none |
 | `angles` | LIMIT RUN, AUTOMATIC TEST: `none` for a run whose angle source was switched on and did not answer at the start; else empty |
+| `used_1000us_pct`, `used_2000us_pct` | RUDDER AUTO: the share of the servo's whole travel each angle uses, 1 to 999%; empty for none |
+| `arm_x`, `horn_x` | RUDDER AUTO: the factor of the servo arm, or in its stead of the rudder horn, that makes the travel fit, 0.1 to 9.9; empty for no advice |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

@@ -152,7 +152,10 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Steht
 ein Fehler der RCbench dahinter, nennt eine Zeile dazwischen seinen Ort,
 `ERROR LINK`; die Datei der Serie behält nur die Kennzahl des Grundes. Dann nennt
-die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
+die Karte das Ruder, auf das das Modul als Nächstes kommt. Darunter sagt WEG GENUTZT, wie viel vom Servoweg
+die Winkel dieses Ruders nutzen. Unter 80% nennt die Karte zwei Auswege: ein kürzeres
+Servohorn oder ein längeres Ruderhorn, jedes mit seinem Faktor. Ändere eins davon und
+tippe dann auf WIEDERHOLEN ([Weg genutzt](Servo-de.md#weg-genutzt)). STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
 lässt andere Werte im Servo: Die Karte sagt es. ZURÜCKSPIELEN unter SERVO > KST, bei einem
 Hitec-Servo unter SERVO > HITEC, bringt die alten zurück.
@@ -729,6 +732,10 @@ Ein Wert wird bewertet: Ein Ausschlag ist rot, wenn er um mehr als die TOLERANZ 
 Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Unterschied ohne
 Farbe da.
 
+Die Seite eines Paars, die ein Tippen auf seine Zeile öffnet, ergänzt bei RUDER AUTO WEG
+GENUTZT und ÄNDERN: den Anteil der Seite, die mehr vom Servoweg nutzt, und den
+Faktor für das Servohorn oder das Ruderhorn.
+
 Ein Unterschied braucht auf beiden Seiten einen fertigen Lauf, mit dem Servo und den
 Winkeln, die beim Modell stehen. Statt eines Unterschieds sagt die Zeile, warum keiner
 da ist:
@@ -872,17 +879,17 @@ zeigt die Datei in seinem Ordner.
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
-der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
+der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 8.192
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
 der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf. Neben den
 Läufen einer Serie, ZUR MITTE eingeschlossen, schreibt der Prüfstand keine
 Auto-Aufzeichnung ([Servo](Servo-de.md#gelabelte-servos-ablage)).
 
-`batch_NNN.csv` hat Format 4; das Panel liest auch Format 1 bis 3. Eine Zeile von Format 3 endet
-nach `neutral_was_dus`, eine von Format 2 nach `restore_2`; eine von Format 1 hat keine
+`batch_NNN.csv` hat Format 5; das Panel liest auch Format 1 bis 4. Eine Zeile von Format 4 endet
+nach `angles`, eine von Format 3 nach `neutral_was_dus`, eine von Format 2 nach `restore_2`; eine von Format 1 hat keine
 Stellzeit, keinen Haltestrom und keinen Strom neben den Enden. Die Zeile `plane` hält
 Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
-Nach `run` hat eine Zeile von Format 4:
+Nach `run` hat eine Zeile von Format 5:
 
 | Spalte | Wert |
 | --- | --- |
@@ -897,6 +904,8 @@ Nach `run` hat eine Zeile von Format 4:
 | `center` | die von Hand eingestellte Mitte: `straight` wie sie war, `set` mit einer neu geschriebenen; leer, solange niemand gesagt hat, dass das Ruder gerade steht |
 | `neutral_was_dus` | NEUTRAL des Servos vor der ersten neuen Mitte, 0.1us; leer für keine |
 | `angles` | LIMIT RUN, AUTOMATISCHER TEST: das Wort none für einen Lauf, dessen Winkelquelle eingeschaltet war und beim Start nicht antwortete; sonst leer |
+| `used_1000us_pct`, `used_2000us_pct` | RUDER AUTO: der Anteil am ganzen Servoweg, den jeder Winkel nutzt, 1 bis 999%; leer für keinen |
+| `arm_x`, `horn_x` | RUDER AUTO: der Faktor für das Servohorn oder statt dessen für das Ruderhorn, mit dem der Weg passt, 0.1 bis 9.9; leer für keinen Rat |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

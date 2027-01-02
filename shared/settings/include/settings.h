@@ -260,6 +260,8 @@ typedef enum {
     SET_RUDDER_MARGIN,        /**< KST: pulse range past 1000us and 2000us,
                                    % */
     SET_RUDDER_TOL,           /**< measured against wanted, degrees */
+    SET_RUDDER_FULL,          /**< KST: the end value of the whole travel
+                                   (servo_linkage.h) */
     /* --- RUDDER's saved zero --------------------------------------------- */
     SET_RUDDER_ZERO_DEG,      /**< the angle ZERO took, degrees */
     SET_RUDDER_ZERO_KEY,      /**< 1 a zero saved on the AS5600, 0 none */

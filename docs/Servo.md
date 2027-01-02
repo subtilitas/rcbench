@@ -2230,6 +2230,27 @@ the screen is `shared/ui/servo_run/servo_rudder_panel.c`.
 | DEFLECTION | AS5600: 0.1° shown, 4096 counts a turn, 0.088°; IMU: 0.01° shown, the degrees as read | AS5600: -180.0 to +179.9°; IMU: -180.00 to +180.00° |
 | TRAILING EDGE | 0.1mm shown | -500.0 to +500.0mm |
 
+### Travel used on RUDDER
+
+TRAVEL USED under the state lines tells how much of the servo's travel
+the deflection wanted uses. It is for a servo that is not programmed: the
+travel is the one from 1000us to 2000us, as it is. Nothing is written.
+
+![TRAVEL USED on RUDDER: the surface goes 45° both ways and 20° are wanted, 44%](img/servo-rudder-travel.png)
+
+1. Tap ZERO with the surface at neutral.
+2. Hold ARM, tap 1000us, then 2000us. MAX takes both ends.
+3. Tap TRAVEL USED. TARGET - and TARGET + take LENGTH's row: the deflection
+   wanted each way, 0.5 to 90.0°. A tap opens the keypad. They are RUDDER
+   AUTO's targets too, `rud_defl_lo` for - and `rud_defl_hi` for +.
+4. Change one lever as shown, tap RESET MAX and drive both ends again.
+
+The figures are those of [Travel used](#travel-used), with MAX as the
+angle of the full travel and a MARGIN of 0%. 1000us, CENTER, 2000us, ZERO and
+RESET MAX stay; BACK, right of RESET MAX, closes the view. Before ZERO the
+view reads `NO ZERO SET: TAP ZERO AT CENTER`, before both ends are driven `DRIVE 1000us AND
+2000us`.
+
 ### Limits
 
 - The AS5600 measures the servo output shaft. A linkage between horn and
@@ -2803,6 +2824,57 @@ D series servo 8192 - LEFT END and RIGHT END - 8192); one function,
 holds it equal to the write path's `hitec_run_to_reg()`. LIMIT RUN's
 report still names a D series end point by its distance from NEUTRAL.
 
+### Travel used
+
+After a run the card TRAVEL USED stands in the READY card's place. It tells
+how much of the servo's whole travel the surface uses, and which lever to
+change when it is too little. A servo that turns only 44% of its way for the
+largest deflection gives away torque, and the play of its gears shows as a
+larger angle at the surface.
+
+![TRAVEL USED after a run: 44%, too little; a servo arm 0.5x as long or a rudder horn 2.0x as long uses 98%](img/servo-rudder-auto-travel-rbmod.png)
+
+| Part | Shows |
+| --- | --- |
+| `44% TOO LITTLE` | the share of the side that uses more. 80% to 100% is GOOD, less TOO LITTLE. Above 100% the target is out of reach: TARGET NOT REACHED |
+| `1000us 20.0° OF 45.0°` | the target, and the angle the surface reaches with the servo's whole travel; on the right that side's share |
+| SERVO ARM, RUDDER HORN | each lever's factor alone, and the share the surface uses after it. Change one of them, not both |
+| FULL TRAVEL | the KST or Chaservo end value that stands for the whole travel, 50 to 255, 150 from the start (setting `rud_full`). A tap opens the keypad. A Hitec servo's travel counts AS READ |
+| READY | back to the READY card. TRAVEL, over GRAPH, shows TRAVEL USED again |
+
+The card shows nothing that switches, and it goes at the next start and
+while the bench is ARMED. The figures come from the run's two first
+measurements, before its first write:
+
+```text
+share of a side = TARGET x value read / (angle measured x FULL TRAVEL)
+k = sin(TARGET x (1 + MARGIN)) / sin(full angle x (1 + MARGIN))
+servo arm   = k, rounded up to 0.1
+rudder horn = 1 / k, rounded down to 0.1
+```
+
+The side with the larger k decides, so neither side loses its target.
+MARGIN cancels in the share: it widens the target and the travel alike.
+A value read above FULL TRAVEL counts as the whole travel. A lever whose
+factor rounds to 1.0, or a servo arm above 9.9x, gives no advice.
+
+| Target | Full angle | Used | Servo arm | Then | Rudder horn | Then |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20° | 45° | 44% | 0.5x | 98% | 2.0x | 98% |
+| 20° | 30° | 67% | 0.7x | 98% | 1.4x | 96% |
+| 12° | 45° | 27% | 0.4x | 75% | 3.3x | 99% |
+| 20° | 18° | 111% | 1.2x | 92% | 0.9x | 100% |
+
+After the change run RUDDER AUTO again: it measures the new linkage and
+writes the end points that fit it.
+
+The report holds the same figures under `LINKAGE`, and the CSV's `info`
+cell on the first row the key `linkage`, for example
+`linkage=44% arm 0.5x horn 2.0x full 150`, where it fits into the cell's 208
+bytes. A run that ended before both sides were measured, at a stop before
+the target or with both ends on one side of the zero, has neither card nor
+lines. A run that failed later has both.
+
 ### Limits
 
 - The model is linear: the deflection at an end pulse is taken as
@@ -2813,6 +2885,10 @@ report still names a D series end point by its distance from NEUTRAL.
   linear map from the end, not by a measure at 1000us: the run never
   drives past the found end. A servo that is not linear between the end
   and the end pulse reaches another angle at 1000us.
+- TRAVEL USED assumes a pushrod square to both levers at neutral. With
+  another rest angle the factor is an estimate; the next run measures. The
+  angle a KST servo reaches at the end value 150, and whether it still grows
+  above it, is not measured.
 - The search's thresholds, 1.8 x the free current and 0.15A, are LIMIT
   RUN's. A stop that the servo meets with less current than that is not
   found.

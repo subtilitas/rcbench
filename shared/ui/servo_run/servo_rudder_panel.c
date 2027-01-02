@@ -56,7 +56,7 @@
 #define RUD_STEP_X (RUD_X + 2 * (RUD_ZERO_W + RUD_GAP))
 #define RUD_STEP_W 75                     /**< -10us or +10us, px. */
 #define RUD_ST_Y   (CARD_Y + 292)         /**< The first state line. */
-#define RUD_ST_P   24                     /**< The state lines' pitch. */
+#define RUD_ST_P   20                     /**< The state lines' pitch. */
 #define RUD_LEN_VAL_W 200                 /**< LENGTH's value, px. */
 #define RUD_FLAP_AX (RUD_X + RUD_SIDE_W + 10) /**< The side view's left. */
 #define RUD_FLAP_AY (CARD_Y + 284)        /**< Its top: under ZERO's row. */
@@ -303,13 +303,7 @@ bool rudder_defl(float *deg)
     return true;
 }
 
-/**
- * @brief The MAX of the side shown as @p k, in the commanded direction.
- * @param k 0 the negative side as shown, 1 the positive
- * @param mag its magnitude, degrees
- * @return false while that side has none
- */
-static bool max_shown(int k, float *mag)
+bool rudder_max(int k, float *mag)
 {
     const int side = s.reverse ? 1 - k : k;
     if (!s_rud.geo.have[side]) {
@@ -333,9 +327,9 @@ static float len_now(void)
 
 bool rudder_steps_shown(void)
 {
-    /* AUTO's view has its plot in the slot; a knob that answers moves the
-     * horn by itself. */
-    return !rauto_viewed()
+    /* AUTO's view has its plot in the slot, the linkage check's its BACK; a
+     * knob that answers moves the horn by itself. */
+    return !rauto_viewed() && !lkr_viewed()
            && !(settings_get_bool(SET_KNOB_EN) && svs_told()->knob_answers);
 }
 
@@ -345,7 +339,8 @@ gfx_rect_t rudder_rect(rudder_ctl_t k)
     if (rauto_viewed() && k >= RUD_C_LENGTH && k <= RUD_C_2000) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
-    if ((k == RUD_C_MINUS || k == RUD_C_PLUS) && !rudder_steps_shown()) {
+    if (((k == RUD_C_MINUS || k == RUD_C_PLUS) && !rudder_steps_shown())
+        || (k == RUD_C_LENGTH && lkr_viewed())) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
     switch (k) {
@@ -550,7 +545,8 @@ void rudder_down(const touch_event_t *evt)
         && evt->point.id == s_rud.press_id) {
         step_end();
     }
-    if (!rudder_shown() || svs_gk_rauto_down(evt) || rauto_down(evt)) {
+    if (!rudder_shown() || svs_gk_rauto_down(evt) || lk_key_down(evt)
+        || lkr_down(evt) || rauto_down(evt)) {
         return;
     }
     for (int k = RUD_C_LENGTH; k < RUD_C_COUNT; ++k) {
@@ -614,6 +610,7 @@ bool rudder_rest(const touch_event_t *evt)
 
 void rudder_cancel(void)
 {
+    lkr_cancel();
     if (s_rud.pressed != RUD_C_NONE) {
         s_rud.pressed = RUD_C_NONE;
         ++s.ctrl_rev;
@@ -655,7 +652,7 @@ static const char *max_line(char *buf, size_t n, bool mm)
     char side[2][20];
     for (int k = 0; k < 2; ++k) {
         float mag = 0.0f;
-        if (!max_shown(k, &mag)) {
+        if (!rudder_max(k, &mag)) {
             snprintf(side[k], sizeof(side[k]), "---");
             continue;
         }
@@ -798,6 +795,11 @@ static void draw_readout(gfx_canvas_t *c)
  */
 static void draw_state(gfx_canvas_t *c)
 {
+    if (lkr_viewed()) {
+        lkr_draw_lines(c);
+        return;
+    }
+    lkr_draw_key(c);
     const gfx_rect_t r = rudder_state_rect();
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_PANEL));
     int y = RUD_ST_Y;
@@ -903,7 +905,7 @@ static void flap_view(rudder_flap_view_t *v)
     v->defl_deg = v->live ? flap_tenths(d) : 0.0f;
     for (int k = 0; k < 2; ++k) {
         float m = 0.0f;
-        v->have_max[k] = max_shown(k, &m);
+        v->have_max[k] = rudder_max(k, &m);
         v->max_deg[k] = v->have_max[k] ? flap_tenths(m) : 0.0f;
     }
     if (rauto_viewed() && rauto_targets(v->target_deg)) {
@@ -925,7 +927,7 @@ static uint32_t card_sig(void)
     const uint32_t v[] = { value_live() ? 1u : 0u, enc_shown() ? 1u : 0u,
                            (uint32_t)lroundf(len_now()), s_rud.pressed,
                            rauto_viewed() ? rauto_sig() : 0u,
-                           rudder_steps_shown() ? 1u : 0u };
+                           rudder_steps_shown() ? 1u : 0u, lkr_sig() };
     return gfx_key_words(GFX_KEY_SEED, v, sizeof(v) / sizeof(v[0]));
 }
 
@@ -940,7 +942,7 @@ static uint32_t read_sig(void)
     float defl = 0.0f;
     const bool have = rudder_defl(&defl);
     float m0 = 0.0f, m1 = 0.0f;
-    const bool h0 = max_shown(0, &m0), h1 = max_shown(1, &m1);
+    const bool h0 = rudder_max(0, &m0), h1 = rudder_max(1, &m1);
     const float len = len_now();
     const uint32_t v[] = {
         have ? 1u : 0u,
@@ -1040,6 +1042,8 @@ void rudder_render(gfx_canvas_t *c, int buf)
     draw_buttons(c);
     if (rauto_viewed()) {
         rauto_render(c);
+    } else if (lkr_viewed()) {
+        lkr_render(c);
     } else {
         draw_length(c);
         draw_state(c);
@@ -1086,7 +1090,10 @@ void rudder_render_part(gfx_canvas_t *c, int buf)
     if (s_rud.drawn_read[b] != sig) {
         clipped_to(c, rudder_readout_rect(), draw_readout);
         if (!rauto_viewed()) {
-            clipped_to(c, rudder_state_rect(), draw_state);
+            clipped_to(c, lkr_viewed() ? lkr_lines_rect()
+                                       : gfx_rect_union(rudder_state_rect(),
+                                                        lkr_rect(1)),
+                       draw_state);
         }
         s_rud.drawn_read[b] = sig;
     }

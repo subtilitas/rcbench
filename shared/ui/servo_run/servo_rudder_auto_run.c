@@ -164,6 +164,7 @@ static void ra_cfg(servo_rauto_cfg_t *c)
     c->margin_pct    = rauto_margin_now();
     c->tol_ddeg = (uint16_t)lroundf(settings_get(SET_RUDDER_TOL) * 10.0f);
     c->family    = svs_family_of(SERVO_FN_RAUTO);
+    c->full_travel = (uint16_t)settings_get_int(SET_RUDDER_FULL);
     svs_run_asks(svs_run_cfg(), &c->ask);
     c->center_us = s.center_us;
     c->min_us    = s.min_us;
@@ -466,6 +467,7 @@ static void ra_ended(void)
     if (s_ra.run.verdict == SERVO_RAUTO_ABORTED) {
         prog_run_stopped();
     }
+    lk_run_ended();
     test_tell();
     ++s.ctrl_rev;
 }
@@ -581,6 +583,7 @@ void rauto_supply(const servo_test_reading_t *r)
 void rauto_begin(void)
 {
     rauto_hold_spend();                 /* its flash runs on */
+    lk_close();                         /* READY shows the steps */
     s_ra.note = NULL;
     ++s.ctrl_rev;
     ++s.arm_rev;

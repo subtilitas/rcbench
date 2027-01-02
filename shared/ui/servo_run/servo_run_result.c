@@ -295,6 +295,7 @@ static void rauto_values(servo_run_values_t *v)
     const servo_rauto_t *r = svs_rauto();
     v->throws = r->have_first[0] && r->have_first[1];
     v->ends   = r->searched;
+    servo_rauto_linkage(r, r->cfg.full_travel, &v->linkage);
     for (unsigned k = 0; k < 2u; ++k) {
         if (v->throws) {
             /* The verify pass measures 1000us, then 2000us, last. */

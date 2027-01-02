@@ -17,6 +17,7 @@ The pictures of docs/FirstServo.md are in first_servo_pictures.py, those of
 docs/FirstSweep.md, FirstServoTest.md, FirstLimitRun.md and FirstRudder.md in
 servo_pages_pictures.py with their flows in flow_pictures.py, those of
 docs/FirstBalance.md in first_balance_pictures.py, those of
+docs/FirstLinkage.md in first_linkage_pictures.py, those of
 docs/FirstMotor.md and of the menu pages in menu_pictures.py, those of
 docs/FirstSupply.md and docs/FirstSetup.md in supply_setup_pictures.py, those
 of docs/FirstLogs.md and docs/FirstReceiver.md in menu_first_pictures.py, those
@@ -36,6 +37,7 @@ import pathlib
 import sys
 
 import first_balance_pictures
+import first_linkage_pictures
 import first_servo_pictures
 import flow_pictures
 import gen_pad_maps as maps
@@ -1073,7 +1075,7 @@ PICTURES = {
     "gehaeuse-offen": case_open, "gehaeuse-teile": case_parts,
     **first_servo_pictures.PICTURES, **menu_pictures.PICTURES,
     **start_pictures.PICTURES, **supply_setup_pictures.PICTURES,
-    **first_balance_pictures.PICTURES,
+    **first_balance_pictures.PICTURES, **first_linkage_pictures.PICTURES,
     **menu_first_pictures.PICTURES, **menu_plan_pictures.PICTURES,
     **servo_pages_pictures.PICTURES, **flow_pictures.PICTURES,
 }

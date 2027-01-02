@@ -47,7 +47,7 @@ SERVO = {
                 ("HITEC", "Servos von Hitec", "j1"))),
             ("Mit Zusatzgerät", (
                 ("RUDER", "Ausschlag messen, mit Winkelmodul", "j2"),
-                ("RUDER AUTO", "Ausschlag einstellen lassen, mit Winkelmodul",
+                ("RUDER AUTO", "Ausschlag und Gestänge einstellen, mit Winkelmodul",
                  "j1"),
                 ("SERVO MODUL", "9 weitere Servos, ohne Kabel", "node"))),
             ("Die Taste unten rechts", (
@@ -83,7 +83,7 @@ SERVO = {
             ("With an extra device", (
                 ("RUDDER", "measure the deflection, with the angle node",
                  "j2"),
-                ("RUDDER AUTO", "have the deflection set, with the angle node",
+                ("RUDDER AUTO", "set deflection and linkage, with the angle node",
                  "j1"),
                 ("SERVO NODE", "9 more servos, without a cable", "node"))),
             ("The button at the bottom right", (

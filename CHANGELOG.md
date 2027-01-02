@@ -45,6 +45,14 @@ history is in git.
   that reads as not formatted. The card's name, the panel's settings and the count of the servo labels stay.
 - Panel: the messages for a card without FAT32 or exFAT name `SETUP > SD CARD > Format card` instead of a computer.
 
+- Panel: RUDDER AUTO tells after a run how much of the servo's travel the control surface uses. The card TRAVEL USED reads GOOD
+  from 80% to 100% and else gives two ways to get there: a factor for the servo arm and one for the rudder horn, each with the
+  share used after it. FULL TRAVEL on the card is the KST end value of the whole travel, 150 from the start (setting `rud_full`).
+  The report holds the figures under LINKAGE, the CSV's `info` cell the key `linkage`. No drive, hold or STOP changes.
+  In PLANE the card after RUDDER AUTO and the page of a pair in SUMMARY show the same share and the two factors, and so does the
+  batch's page in the browser. `batch_NNN.csv` is format 5 with the columns `used_1000us_pct`, `used_2000us_pct`, `arm_x` and
+  `horn_x`; formats 1 to 4 are read as before, and a panel before this release refuses format 5 as newer.
+  On RUDDER the key TRAVEL USED gives the share for a servo that is not programmed, from ZERO and the MAX of both ends.
 - Panel, servo node and Dial, in German: EIN and AUS behind the name of what is switched replace ARM, DISARM and ARMED. The
   buttons read `2s HALTEN: MOTOR EIN` and `MOTOR AUS` on MOTOR & ESC, `SERVO EIN` and `SERVO AUS` on SERVO and RECEIVER, and
   `MODULSIGNAL EIN` and `MODULSIGNAL AUS` for the servo node. The button on SUPPLY reads `NETZTEIL EIN` and `NETZTEIL AUS`. A

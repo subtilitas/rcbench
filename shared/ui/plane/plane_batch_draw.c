@@ -701,6 +701,9 @@ static void found_text(const plane_row_t *r, char *buf, size_t n)
     (void)snprintf(buf, n, TR(PB_BINDS_AT), at);
 }
 
+/** @brief Where the result card's text ends, over its button, px. */
+#define RESULT_FLOOR (PL_Y + PL_CH - 56)
+
 /**
  * @brief The figures of a position's last run. @return The y under them.
  * @param c The canvas.
@@ -709,6 +712,9 @@ static void found_text(const plane_row_t *r, char *buf, size_t n)
 static int draw_figures(gfx_canvas_t *c, int y)
 {
     const plane_row_t *r = &plane_ctl_batch()->row[pb.b.key];
+    const bool high = r->idle && r->idle_ma > PB_IDLE_MA;
+    /* The warnings keep their place; a plain line without room is left out. */
+    const int floor = RESULT_FLOOR - (r->no_angles ? 24 : 0) - (high ? 44 : 0);
     char buf[64];
     if (r->throws) {
         /* What was reached, and by which pulse: the surface itself shows
@@ -717,7 +723,7 @@ static int draw_figures(gfx_canvas_t *c, int y)
         throws_text(pb.b.key, buf, sizeof(buf));
         pb_line(c, CX, y + 22, CW, buf, UI_FONT_BAND, UI_TEXT);
         y += 46;
-        if (pb_way_now()->known) {
+        if (pb_way_now()->known && y + 22 <= floor) {
             const unsigned low = pb_way_now()->at_1000us;
             char a[32], b[32];
             (void)snprintf(buf, sizeof(buf), TR(PB_ENDS_GO),
@@ -734,7 +740,7 @@ static int draw_figures(gfx_canvas_t *c, int y)
     if (r->state == (uint8_t)PLANE_BINDS && r->bound > 1u) {
         found_text(r, buf, sizeof(buf));
         y = pb_para(c, CX, y, CW, 2, buf, UI_TEXT) + 2;
-    } else if (r->ends) {
+    } else if (r->ends && y + 22 <= floor) {
         (void)snprintf(buf, sizeof(buf), TR(PB_ENDS), (unsigned)r->end_us[0],
                        (unsigned)r->end_us[1]);
         pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT);
@@ -744,11 +750,11 @@ static int draw_figures(gfx_canvas_t *c, int y)
         pb_line(c, CX, y, CW, TR(PB_NO_ANGLES), UI_FONT_BAND, UI_WARN);
         y += 24;
     }
-    if (r->idle && r->idle_ma > PB_IDLE_MA) {
+    if (high) {
         (void)snprintf(buf, sizeof(buf), TR(PB_IDLE_HIGH),
                        (unsigned)r->idle_ma);
         y = pb_para(c, CX, y, CW, 2, buf, UI_WARN);
-    } else if (r->idle) {
+    } else if (r->idle && y + 22 <= floor) {
         (void)snprintf(buf, sizeof(buf), TR(PB_IDLE), (unsigned)r->idle_ma);
         pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
         y += 24;
@@ -783,7 +789,7 @@ static int draw_node(gfx_canvas_t *c, int y)
  *  @param c the canvas  @param y from  @param code the reason */
 static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
 {
-    const int floor = PL_Y + PL_CH - 56;
+    const int floor = RESULT_FLOOR;
     char buf[96];
     y = pb_para(c, CX, y, CW, 2, pb_why_row(pb_row_now(), buf, sizeof(buf)),
                 UI_TEXT);
@@ -803,6 +809,33 @@ static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
     if (y + 22 * para_lines(CW, check) <= floor) {
         (void)pb_para(c, CX, y, CW, 3, check, UI_TEXT_DIM);
     }
+}
+
+/**
+ * @brief TRAVEL USED's lines on the result card: the share and what it is,
+ *        then the two levers, one of which to change.
+ * @param c The canvas.
+ * @param y Top of the first, px.
+ * @return The y under the last; @p y without a check, or without room for all
+ *         of it: SUMMARY has it too.
+ */
+static int draw_linkage(gfx_canvas_t *c, int y)
+{
+    char buf[64];
+    int ink = (int)UI_C_TEXT;
+    if (!pb_linkage_text(pb_row_now(), buf, sizeof(buf), &ink)
+        || y + 22 * para_lines(CW, buf)
+                   + 24 * pb_lever_text(pb_row_now(), -1, NULL, 0u)
+               > RESULT_FLOOR) {
+        return y;
+    }
+    y = pb_para(c, CX, y, CW, 2, buf, ui_theme_color((ui_color_id_t)ink)) + 2;
+    for (int i = 0; i < pb_lever_text(pb_row_now(), i, buf, sizeof(buf));
+         ++i) {
+        pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT);
+        y += 24;
+    }
+    return y;
 }
 
 /**
@@ -854,7 +887,7 @@ static void draw_result(gfx_canvas_t *c)
         y = pb_para(c, CX, y, CW, 3, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
     }
     if (!pb.have || !pb.res.held.on) {
-        y = draw_node(c, y);
+        y = draw_linkage(c, draw_node(c, y));
         (void)draw_figures(c, y);
     }
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);

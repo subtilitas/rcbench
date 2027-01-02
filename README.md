@@ -76,6 +76,7 @@ option for tinkerers; the bench configurator draws that way.
 | Have a used servo measured, step by step with pictures | [Check a servo automatically](docs/FirstServoTest.md) |
 | Find the servo travel for the transmitter, step by step with pictures | [Find where a servo hits a stop](docs/FirstLimitRun.md) |
 | Measure the throw of a control surface in degrees and millimeters, step by step with pictures | [Measure how far a control surface moves](docs/FirstRudder.md) |
+| See whether the servo uses its travel and which lever to change, step by step with pictures | [Does my linkage fit?](docs/FirstLinkage.md) |
 | Feed a device from the built-in supply unit and read its current | [Set a voltage and feed a device](docs/FirstSupply.md) |
 | Change the language and the brightness, and find the right tile of SETUP | [Set up the RCbench](docs/FirstSetup.md) |
 | Run a motor, step by step with pictures | [Connect and test a motor](docs/FirstMotor.md) |

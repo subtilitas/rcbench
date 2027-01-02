@@ -652,6 +652,98 @@ static bool verify_lines(const servo_rauto_t *r, cur_t *c)
     return false;
 }
 
+/**
+ * @brief A lever's line, where there is a factor for it.
+ * @param c      Cursor.
+ * @param arm    The servo arm's, else the rudder horn's.
+ * @param l      The lever.
+ * @param longer It is to be longer, else shorter.
+ * @return true when it is the line asked for.
+ */
+static bool lever_line(cur_t *c, bool arm, const servo_linkage_lever_t *l,
+                       bool longer)
+{
+    if (l->x10 == 0u || !here(c)) {
+        return false;
+    }
+    snprintf(c->buf, c->n, arm ? LS(LK_R_ARM) : LS(LK_R_HORN),
+             (unsigned)l->x10 / 10u, (unsigned)l->x10 % 10u,
+             longer ? LS(LK_R_LONGER) : LS(LK_R_SHORTER),
+             (unsigned)l->then_pct);
+    return true;
+}
+
+/**
+ * @brief The linkage check: the travel used, the full value it is held
+ *        against, and the factor on a lever; nothing for a run without both
+ *        first measures.
+ * @param r Run state.
+ * @param c Cursor.
+ * @return true when the line asked for is in it.
+ */
+static bool linkage_lines(const servo_rauto_t *r, cur_t *c)
+{
+    servo_linkage_t l;
+    servo_rauto_linkage(r, r->cfg.full_travel, &l);
+    if (!l.known) {
+        return false;
+    }
+    if (blank(c) || text_line(c, SERVO_STR_LK_R_HEAD)) {
+        return true;
+    }
+    if (here(c)) {
+        snprintf(c->buf, c->n, LS(LK_R_USED), (unsigned)l.used_pct,
+                 (double)l.target_deg[0], (double)l.full_deg[0],
+                 (unsigned)l.side_pct[0], (double)l.target_deg[1],
+                 (double)l.full_deg[1], (unsigned)l.side_pct[1]);
+        return true;
+    }
+    if (here(c)) {
+        if (l.full != 0u) {
+            snprintf(c->buf, c->n, LS(LK_R_FULL), (unsigned)l.full);
+        } else {
+            snprintf(c->buf, c->n, "%s", LS(LK_R_FULL_READ));
+        }
+        return true;
+    }
+    if (l.verdict == (uint8_t)SERVO_LINKAGE_GOOD) {
+        if (here(c)) {
+            snprintf(c->buf, c->n, LS(LK_R_FIT),
+                     (unsigned)SERVO_LINKAGE_GOOD_PCT);
+            return true;
+        }
+        return false;
+    }
+    if (l.arm.x10 == 0u && l.horn.x10 == 0u) {
+        return text_line(c, SERVO_STR_LK_R_NONE);
+    }
+    const bool more = l.verdict == (uint8_t)SERVO_LINKAGE_SHORT;
+    return lever_line(c, true, &l.arm, more)
+           || lever_line(c, false, &l.horn, !more);
+}
+
+/**
+ * @brief The linkage check as a pair of its own (servo_linkage_word()) after
+ *        what the `info` cell holds.  Left out where the cell then passes
+ *        SERVO_RUN_INFO_MAX, which no reader takes; the report says it all the
+ *        same.
+ * @param r    Run state.
+ * @param cell The cell so far, terminated, SERVO_RUN_INFO_MAX bytes.
+ */
+static void linkage_pair(const servo_rauto_t *r, char *cell)
+{
+    servo_linkage_t l;
+    char word[SERVO_LINKAGE_WORD_SIZE];
+    servo_rauto_linkage(r, r->cfg.full_travel, &l);
+    servo_linkage_word(&l, word, sizeof(word));
+    const size_t used = strlen(cell);
+    if (word[0] != '\0'
+        && used + strlen(word) + sizeof("&") <= SERVO_RUN_INFO_MAX) {
+        snprintf(&cell[used], SERVO_RUN_INFO_MAX - used, "%s%s",
+                 used != 0u ? "&" : "", word);
+    }
+}
+
 bool servo_rauto_report_line(const servo_rauto_t *r, unsigned idx, char *buf,
                              size_t n)
 {
@@ -661,7 +753,8 @@ bool servo_rauto_report_line(const servo_rauto_t *r, unsigned idx, char *buf,
     }
     cur_t c = { idx, 0u, buf, n, r->cfg.text };
     return head_lines(r, &c) || prog_lines(r, &c) || search_lines(r, &c)
-        || step_lines(r, &c) || verify_lines(r, &c) || blank(&c)
+        || step_lines(r, &c) || verify_lines(r, &c) || linkage_lines(r, &c)
+        || blank(&c)
         || text_line(&c, SERVO_STR_RA_R_MODEL);
 }
 
@@ -745,6 +838,9 @@ static bool csv_line(const servo_rauto_t *r, unsigned idx, char *buf,
         const size_t used = strlen(buf);
         char info[SERVO_RUN_INFO_MAX];
         snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+        if (idx == 1u) {
+            linkage_pair(r, info);
+        }
         if (idx == (unsigned)(r->step_n + r->vn + r->srow_n)
             && (r->verdict == SERVO_RAUTO_ABORTED || r->return_cut)) {
             servo_run_end_word(info, sizeof(info),

@@ -223,6 +223,12 @@ TEST_CASE(rudder_auto_in_words)
     row_has(0, "0.0°");
     row_has(6, "L 20.0°");
     row_has(6, "R 12.0°");
+    g_d.row[PLANE_K_AILERON_L1].used_pct[0] = 40u;
+    g_d.row[PLANE_K_AILERON_L1].used_pct[1] = 44u;
+    g_d.row[PLANE_K_AILERON_L1].arm_x10 = 5u;
+    g_d.row[PLANE_K_AILERON_L1].horn_x10 = 20u;
+    g_d.row[PLANE_K_AILERON_R1].used_pct[0] = 88u;
+    g_d.row[PLANE_K_AILERON_R1].used_pct[1] = 80u;
     /* Off the tolerance, about another line, skipped, open. */
     g_d.row[PLANE_K_AILERON_R1].throw_ddeg[0] = 190;
     g_d.row[PLANE_K_AILERON_R1].state = PLANE_FAILED;
@@ -251,7 +257,12 @@ TEST_CASE(rudder_auto_in_words)
     card_has(0, "1100us / 1880us");
     card_has(0, "1000us: UP");
     card_has(0, "50mA, ALL SERVOS");
+    card_has(0, "44% TOO LITTLE");
+    card_has(0, "CHANGE");
+    card_has(0, "SERVO ARM 0.5x, SHORTER");
+    card_has(0, "OR RUDDER HORN 2.0x, ");
     card_has(1, "FAILED");
+    card_has(1, "88% GOOD");
     page_of(1);
     HAS(PL_Y, 40, "NOT COMPARED: ONE ANGLE I");
     card_has(0, "NODE AXIS");
@@ -261,6 +272,68 @@ TEST_CASE(rudder_auto_in_words)
     page_of(6);
     card_has(0, "OPEN");
     bp_down();
+}
+
+/* A row's share and levers as the result card and the page of a pair say
+ * them, in both languages. */
+TEST_CASE(the_linkage_check_in_words)
+{
+    static const struct {
+        uint16_t    used[2];
+        uint8_t     arm, horn;
+        bool        good;
+        const char *share[2], *lever[2], *other[2];
+    } k[] = {
+        { { 44u, 40u }, 5u, 20u, false,
+          { "TRAVEL USED 44% TOO LITTLE", "WEG GENUTZT 44% ZU WENIG" },
+          { "SERVO ARM 0.5x, SHORTER", "SERVOHORN 0.5x, KÜRZER" },
+          { "OR RUDDER HORN 2.0x, LONGER", "ODER RUDERHORN 2.0x, LÄNGER" } },
+        { { 1u, 79u }, 0u, 12u, false,
+          { "TRAVEL USED 79% TOO LITTLE", "WEG GENUTZT 79% ZU WENIG" },
+          { "RUDDER HORN 1.2x, LONGER", "RUDERHORN 1.2x, LÄNGER" }, { NULL, NULL } },
+        { { 1u, 79u }, 9u, 0u, false,
+          { "TRAVEL USED 79% TOO LITTLE", "WEG GENUTZT 79% ZU WENIG" },
+          { "SERVO ARM 0.9x, SHORTER", "SERVOHORN 0.9x, KÜRZER" }, { NULL, NULL } },
+        { { 80u, 100u }, 0u, 0u, true,
+          { "TRAVEL USED 100% GOOD", "WEG GENUTZT 100% GUT" },
+          { NULL, NULL }, { NULL, NULL } },
+        { { 101u, 1u }, 11u, 0u, false,
+          { "TRAVEL USED 101% TARGET NOT REACHED",
+            "WEG GENUTZT 101% SOLL NICHT ERREICHT" },
+          { "SERVO ARM 1.1x, LONGER", "SERVOHORN 1.1x, LÄNGER" }, { NULL, NULL } },
+        { { 999u, 1u }, 0u, 9u, false,
+          { "TRAVEL USED 999% TARGET NOT REACHED",
+            "WEG GENUTZT 999% SOLL NICHT ERREICHT" },
+          { "RUDDER HORN 0.9x, SHORTER", "RUDERHORN 0.9x, KÜRZER" }, { NULL, NULL } },
+    };
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+            const plane_row_t r = { .used_pct = { k[i].used[0], k[i].used[1] },
+                                    .arm_x10 = k[i].arm,
+                                    .horn_x10 = k[i].horn };
+            char b[64];
+            int ink = -1;
+            CHECK(pb_linkage_text(&r, b, sizeof(b), &ink));
+            CHECK_STR_EQ(b, k[i].share[lang]);
+            CHECK_EQ(ink, k[i].good ? (int)UI_C_OK : (int)UI_C_WARN);
+            const int lines = (k[i].lever[lang] != NULL ? 1 : 0)
+                              + (k[i].other[lang] != NULL ? 1 : 0);
+            CHECK_EQ(pb_lever_text(&r, -1, b, sizeof(b)), lines);
+            for (int n = 0; n < lines; ++n) {
+                (void)pb_lever_text(&r, n, b, sizeof(b));
+                CHECK_STR_EQ(b, n == 0 ? k[i].lever[lang] : k[i].other[lang]);
+                CHECK(gfx_text_width(UI_FONT_BAND, b, 1) <= PL_RW - 20);
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    const plane_row_t none = { .arm_x10 = 5u };
+    char b[64];
+    int ink = 0;
+    CHECK(!pb_used_text(&none, b, sizeof(b), &ink));
+    CHECK(!pb_linkage_text(&none, b, sizeof(b), &ink));
+    CHECK_EQ(pb_lever_text(&none, 0, b, sizeof(b)), 0);
 }
 
 /* The plane as it is now marks the rows: another servo, none, other angles. */
@@ -667,6 +740,7 @@ TEST_CASE(the_small_drawing_keeps_its_dots_apart)
 int main(void)
 {
     RUN(rudder_auto_in_words);
+    RUN(the_linkage_check_in_words);
     RUN(a_plane_changed_since_in_words);
     RUN(limit_run_in_words);
     RUN(a_test_in_words);

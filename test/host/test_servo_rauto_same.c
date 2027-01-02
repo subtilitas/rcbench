@@ -77,6 +77,20 @@ static void disturb(uint32_t kind)
     }
 }
 
+/** @brief The report without its section LINKAGE, a blank line and the lines
+ *         up to the next one: the digests are from before it.
+ *  @return the report, cut in place */
+static const char *report_then(void)
+{
+    char *at = strstr(g.report, "\n\nLINKAGE (");
+    if (at != NULL) {
+        const char *end = strstr(at + 2, "\n\n");
+        CHECK(end != NULL);
+        memmove(at, end, strlen(end) + 1u);
+    }
+    return g.report;
+}
+
 /** @brief Run @p i to its end.  @return its digest */
 static uint32_t one(uint32_t i)
 {
@@ -105,7 +119,7 @@ static uint32_t one(uint32_t i)
                           | ((uint32_t)g.run.test_why << 16));
     h = digest_add(h, (uint32_t)g.v[0] | ((uint32_t)g.v[1] << 16));
     h = digest_csv(h, g.csv);
-    return digest_text(h, g.report);
+    return digest_text(h, report_then());
 }
 
 TEST_CASE(a_run_that_asks_nothing_gives_the_outputs_it_gave)

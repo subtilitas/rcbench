@@ -195,6 +195,12 @@ static void fill_row(void)
         row->left_pct[k] = r->values.left_pct[k];
     }
     row->no_angles = r->values.no_angles;
+    if (r->values.linkage.known) {
+        row->used_pct[0] = r->values.linkage.side_pct[0];
+        row->used_pct[1] = r->values.linkage.side_pct[1];
+        row->arm_x10 = (uint8_t)r->values.linkage.arm.x10;
+        row->horn_x10 = (uint8_t)r->values.linkage.horn.x10;
+    }
     if (p->run == (uint8_t)PLANE_RUN_TEST) {
         row->travel_ms = r->values.travel_ms;
         row->hold_ma = r->values.hold_ma;
