@@ -124,8 +124,8 @@ TEST_CASE(zero_and_both_ends_give_the_share_and_the_levers)
     CHECK(!lkr_now(&l));            /* from the sensor's center, not a zero */
     (void)lkr_line(0, left, right);
     CHECK_STR_EQ(left, TR(RUD_NOT_ZEROED));
-    char key[32];
-    CHECK_STR_EQ(lkr_key_text(key, sizeof(key)), "TRAVEL USED");
+    char key_text[32];
+    CHECK_STR_EQ(lkr_key_text(key_text, sizeof(key_text)), "TRAVEL USED");
     reading(0);
     tap_on(rudder_rect(RUD_C_ZERO));
     reading(512);
@@ -140,7 +140,7 @@ TEST_CASE(zero_and_both_ends_give_the_share_and_the_levers)
     CHECK_EQ(l.side_pct[0], 44u);
     CHECK_EQ(l.side_pct[1], 40u);
     CHECK_EQ(l.full, 0u);
-    CHECK_STR_EQ(lkr_key_text(key, sizeof(key)), "TRAVEL USED 44%");
+    CHECK_STR_EQ(lkr_key_text(key_text, sizeof(key_text)), "TRAVEL USED 44%");
     static const struct { const char *left, *right; } k_line[] = {
         { "44% TOO LITTLE", "" },
         { "-20.0° OF 45.0°", "44%" },
@@ -274,8 +274,9 @@ TEST_CASE(every_text_fits_in_both_languages)
                 (void)lkr_line(i, left, right);
                 CHECK(gfx_text_cells(left) + gfx_text_cells(right) <= 39);
             }
-            char key[32];
-            CHECK(gfx_text_cells(lkr_key_text(key, sizeof(key))) <= 39);
+            char key_text[32];
+            CHECK(gfx_text_cells(lkr_key_text(key_text, sizeof(key_text)))
+                  <= 39);
         }
         CHECK(gfx_text_cells(TR(LK_DRIVE)) <= 40);
         ui_help_page_t p;

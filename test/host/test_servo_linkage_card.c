@@ -93,8 +93,7 @@ TEST_CASE(full_travel_is_typed_on_the_card)
     ran();
     tap_on(lk_full_rect());
     CHECK(servo_screen_keypad()->open);
-    /* NOLINTNEXTLINE(performance-no-int-to-ptr): drops const to read the keypad's range */
-    ui_keypad_t *kp = (ui_keypad_t *)(uintptr_t)servo_screen_keypad();
+    const ui_keypad_t *kp = servo_screen_keypad();
     CHECK_NEAR(kp->min, 50.0f, 0.01f);
     CHECK_NEAR(kp->max, 255.0f, 0.01f);
     go(SERVO_FN_RAUTO);             /* the keypad closes unused */

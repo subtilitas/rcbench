@@ -99,8 +99,8 @@ static void fill(plane_run_t run)
             r->throw_ddeg[0] = (int16_t)(mirror ? down : up);
             r->throw_ddeg[1] = (int16_t)(mirror ? up : down);
             /* The outer ailerons' levers are off, the others fit. */
-            const bool off = plane_group(keys[i]) == PLANE_G_AILERONS
-                             && i < 4u;
+            const bool off = i < 4u
+                             && plane_group(keys[i]) == PLANE_G_AILERONS;
             r->used_pct[0] = (uint16_t)(off ? 44u : 88u);
             r->used_pct[1] = (uint16_t)(off ? 40u : 84u);
             r->arm_x10 = (uint8_t)(off ? 5u : 0u);

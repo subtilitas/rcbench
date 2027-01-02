@@ -317,10 +317,10 @@ TEST_CASE(the_linkage_check_in_words)
             CHECK(pb_linkage_text(&r, b, sizeof(b), &ink));
             CHECK_STR_EQ(b, k[i].share[lang]);
             CHECK_EQ(ink, k[i].good ? (int)UI_C_OK : (int)UI_C_WARN);
-            const int lines = (k[i].lever[lang] != NULL ? 1 : 0)
-                              + (k[i].other[lang] != NULL ? 1 : 0);
-            CHECK_EQ(pb_lever_text(&r, -1, b, sizeof(b)), lines);
-            for (int n = 0; n < lines; ++n) {
+            const int levers = (k[i].lever[lang] != NULL ? 1 : 0)
+                               + (k[i].other[lang] != NULL ? 1 : 0);
+            CHECK_EQ(pb_lever_text(&r, -1, b, sizeof(b)), levers);
+            for (int n = 0; n < levers; ++n) {
                 (void)pb_lever_text(&r, n, b, sizeof(b));
                 CHECK_STR_EQ(b, n == 0 ? k[i].lever[lang] : k[i].other[lang]);
                 CHECK(gfx_text_width(UI_FONT_BAND, b, 1) <= PL_RW - 20);

@@ -205,9 +205,9 @@ static void draw_running(gfx_canvas_t *c)
 static void draw_result(gfx_canvas_t *c)
 {
     char buf[160];
-    char size[16];
     const card_fmt_code_t code = fmt_v.req.code;
     if (code == CARD_FMT_OK) {
+        char size[16];
         files_size_text(size, sizeof(size), (uint64_t)fmt_v.req.sectors * 512u);
         (void)snprintf(buf, sizeof(buf), TR(FMT_DONE),
                        card_fmt_name(fmt_v.req.fs_type), size);
@@ -237,12 +237,12 @@ static void draw_result(gfx_canvas_t *c)
  */
 static void draw_side(gfx_canvas_t *c)
 {
-    char buf[40];
-    char size[16];
     const fmt_now_t *card = (fmt_v.at == FMT_RESULT) ? &fmt_v.now
                                                      : &fmt_v.shown;
     const bool running = fmt_v.at == FMT_RUNNING;
     if (fmt_v.at != FMT_COUNTING && card->key != 0u) {
+        char buf[40];
+        char size[16];
         line(c, FMT_SX, FMT_NAME_Y, FMT_SW, card->name, F_HEAD, UI_ACCENT,
              GFX_ALIGN_LEFT);
         files_size_text(size, sizeof(size), (uint64_t)card->sectors * 512u);
