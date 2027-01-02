@@ -38,7 +38,7 @@ manual shows how.
 6. **Port 5V:** hold PROG 5V ON for 2 seconds, but only if your sensor has no supply
    of its own.
 
-The RCbench now searches by itself, which takes less than a second. The reading then
+The RCbench then searches by itself in less than a second. After that the reading
 stands on the left in green. Tap SAVE at the bottom right, and all is still there next
 time.
 

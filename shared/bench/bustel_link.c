@@ -176,10 +176,12 @@ static bool exchange(bustel_link_t *l, const rx_link_xfer_t *x, uint16_t *regs,
 
     if (r != RX_LINK_NO_ANSWER) {
         l->tries = 0u;
-    } else if (l->tries < BUSTEL_LINK_RETRIES
-               && ++l->tries == BUSTEL_LINK_RETRIES) {
-        l->known = false;
-        l->have = false;
+    } else if (l->tries < BUSTEL_LINK_RETRIES) {
+        ++l->tries;
+        if (l->tries == BUSTEL_LINK_RETRIES) {
+            l->known = false;
+            l->have = false;
+        }
     }
     return r == RX_LINK_ACK;
 }

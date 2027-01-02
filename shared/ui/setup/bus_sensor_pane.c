@@ -151,7 +151,7 @@ static const char *refused(uint8_t ref)
 
 const char *bus_sensor_pane_state(char *buf, size_t n, gfx_color_t *ink)
 {
-    const char *word = "";
+    const char *word;
 
     if (buf == NULL || n == 0u || ink == NULL) {
         return "";

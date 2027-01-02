@@ -38,7 +38,7 @@ seine Anleitung zeigt es.
 6. **Port-5V:** Halte PROG 5V EIN 2 Sekunden, aber nur, wenn dein Sensor keine
    eigene Versorgung hat.
 
-Die RCbench sucht jetzt von selbst, das dauert unter einer Sekunde. Links steht dann
+Die RCbench sucht dann von selbst, das dauert unter einer Sekunde. Danach steht links
 der Messwert in Grün. Tippe unten rechts auf SPEICHERN, dann ist alles beim nächsten
 Mal noch da.
 
