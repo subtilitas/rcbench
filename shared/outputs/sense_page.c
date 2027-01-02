@@ -33,6 +33,10 @@ _Static_assert(LINK_SW_RING == SENSE_WIN_RING,
 _Static_assert(LINK_SW_ENTRIES + LINK_SW_RING * LINK_SW_E_STRIDE
                == LINK_SW_COUNT, "SERVO_WIN is its header and its entries");
 
+_Static_assert(LINK_SN_I228_FACTOR_ONE == INA228_FACTOR_ONE
+               && LINK_SN_I228_FACTOR_MAX == INA228_FACTOR_MAX,
+               "the page takes the voltage factors the driver does");
+
 void sense_page_defaults(uint16_t *cfg)
 {
     if (cfg == NULL) {
@@ -185,7 +189,9 @@ static bool values_ok(const uint16_t *c)
 {
     if (c[LINK_SN_ENABLE] > LINK_SN_EN_ALL
         || c[LINK_SN_KHZ] != LINK_SN_KHZ_BUS
-        || c[LINK_SN_RESERVED_7] != 0u || c[LINK_SN_RESERVED_11] != 0u) {
+        || !link_sn_i228_factor_ok(c[LINK_SN_I228_FRONT]
+                                   & LINK_SN_FRONT_FACTOR)
+        || c[LINK_SN_RESERVED_11] != 0u) {
         return false;
     }
     if (c[LINK_SN_I228_ADDR] < LINK_SN_I228_ADDR_MIN
@@ -576,6 +582,11 @@ void sense_page_cmd(const sense_page_t *p, sense_cmd_t *cmd)
     cmd->parts.ina228_addr        = (uint8_t)c[LINK_SN_I228_ADDR];
     cmd->parts.ina228_shunt_uohm  = c[LINK_SN_I228_SHUNT_UOHM];
     cmd->parts.ina228_max_ma      = (uint32_t)c[LINK_SN_I228_MAX_DA] * 100u;
+    cmd->parts.ina228_front       = (ina228_front_t){
+        .factor_milli = (uint16_t)(c[LINK_SN_I228_FRONT]
+                                   & LINK_SN_FRONT_FACTOR),
+        .reversed = (c[LINK_SN_I228_FRONT] & LINK_SN_FRONT_REVERSED) != 0u,
+    };
     /* The map in force, or SENSE's one INA3221: the part at its address,
      * each channel it reads on its shunt, FAST its CH1. */
     if (p->map_set) {

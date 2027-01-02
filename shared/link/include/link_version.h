@@ -160,6 +160,12 @@
  * poll a telemetry sensor on a programming port and hold its current and
  * voltage; IDENTITY reports LINK_CAP_BUSTEL.  An older IOmcu refuses both
  * with LINK_NACK_BAD_PAGE; the panel does not ask it.
+ * From 4.63 SENSE register 7 is the INA228's front end, a voltage factor and
+ * a current direction (LINK_MINOR_I228_FRONT, link_pages_sense.h), and BENCH
+ * sets flag bit 9 (LINK_BN_CURRENT_REV) while the INA228's current is -0.5A
+ * or less.  An older IOmcu refuses a register 7 other than 0 with
+ * LINK_NACK_BAD_VALUE; the panel sends it 0 and marks the two rows.  An
+ * older panel writes 0, factor 1.000 and no turn, and ignores the flag.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -172,8 +178,9 @@
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 63, with the telemetry sensor
- *         (LINK_MINOR_BUSTEL) after the carrier's version
+/** @brief The minor this build speaks: 63, with the INA228's front end
+ *         (LINK_MINOR_I228_FRONT) after the telemetry sensor
+ *         (LINK_MINOR_BUSTEL, 62), the carrier's version
  *         (LINK_MINOR_BOARD_REV, 61), CRSF in RX_PASS
  *         (LINK_MINOR_RX_PASS_CRSF, 60), the frames decoded on the IOmcu
  *         (LINK_MINOR_RX_FRAMES, 59), the PPM bus in RX_PASS
@@ -181,7 +188,7 @@
  *         (LINK_MINOR_RX_PPM, 57), the S.BUS scale (LINK_MINOR_SBUS_SCALE,
  *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
  *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 62u
+#define LINK_PROTOCOL_MINOR 63u
 
 /**
  * @brief The first minor that answers LINK_OP_READ_HELD.

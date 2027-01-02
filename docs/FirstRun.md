@@ -291,7 +291,7 @@ simulation ([Bringing up the link](Bringup.md#the-bus-fault-screen)).
 
 An IOmcu on 0.19.0 or later carries the partition table from its USB load
 and takes the image the panel carries over CAN. The panel's link protocol
-is 4.62, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
+is 4.63, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
 4, is the same, so the two boards link before and after the update.
 
 1. Power both boards with the link wired. At link-up the panel compares
@@ -714,7 +714,9 @@ supply.
 **Set it up on the panel.** SETUP > SENSORS: `INA228` ON; SETUP >
 SENSORS: `0x40 fitted` ON. The other sensor settings default to the modules
 above: INA228 at 0x45 with 200µΩ, the INA3221 at 0x40 with 0.1Ω on each
-channel and CH1 watching OUT 1, SDA on GPIO 16 and SCL on GPIO 17. Without a panel, the build option `IOMCU_SENSE_BRINGUP=ON` enables both
+channel and CH1 watching OUT 1, SDA on GPIO 16 and SCL on GPIO 17. With the XT90
+board in place of the MATEK set `Board` to XT90
+([The INA228's board](Screens-setup.md#the-ina228s-board)). Without a panel, the build option `IOMCU_SENSE_BRINGUP=ON` enables both
 parts at the page's defaults while no set-up is stored in flash:
 
 ```bash

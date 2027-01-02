@@ -407,7 +407,7 @@ bool pnode_reading_bench(const pnode_reading_t *was,
                             b->current, false);
     }
     const uint16_t ok = (uint16_t)(LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_OK
-                                   | LINK_BN_TOTALS_OK);
+                                   | LINK_BN_CURRENT_REV | LINK_BN_TOTALS_OK);
     b->flags = (uint16_t)((b->flags & (uint16_t)~ok) | LINK_BN_SENSED);
     b->from_node = true;
     b->voltage = 0.0f;

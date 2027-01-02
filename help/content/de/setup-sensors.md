@@ -36,9 +36,31 @@ Der IOmcu liest einen TI INA228 im Strompfad des ESC und bis zu vier TI INA3221 
 | Einstellung | Bereich | Vorgabe | Was sie tut |
 |---|---|---|---|
 | INA228 | EIN, AUS | AUS | der Monitor im Strompfad des ESC |
+| Platine | MATEK, XT90, EIGENE WERTE | MATEK | die Platine, auf der der INA228 sitzt |
 | INA228-Adresse | 0x40 bis 0x4F | 0x45 | das MATEK I2C-INA-BM ab Werk |
 | INA228-Shunt | 50 bis 20000uΩ | 200 | der Shunt, über dem er misst |
+| Spannungsfaktor | 1,000 bis 10,000 | 1,000 | damit wird die Spannung des INA228 malgenommen |
+| Stromrichtung | NORMAL, UMGEKEHRT | NORMAL | UMGEKEHRT dreht das Vorzeichen des Stroms |
 | INA228-Höchststrom | 1,0 bis 300,0A, Schritte von 0,1A | 204,8 | der Strom, für den der Messbereich gesetzt ist |
+
+### Die Platine des INA228
+
+![Die Liste der Platinen](view:setup-sensors-ina228-board)
+
+Tippe auf Platine und wähle deine. Das stellt drei Zeilen auf einmal:
+
+| Platine | INA228-Shunt | Spannungsfaktor | Stromrichtung |
+|---|---|---|---|
+| MATEK | 200uΩ | 1,000 | NORMAL |
+| XT90 | 500uΩ | 4,030 | UMGEKEHRT |
+
+- Für eine andere Platine änderst du die drei Zeilen. Platine zeigt dann EIGENE WERTE.
+- Spannungsfaktor: die Akkuspannung am Multimeter geteilt durch die Spannung, die das Panel bei 1,000 zeigt.
+- Stromrichtung: UMGEKEHRT, wenn ein laufender Motor `<-0.5A` zeigt.
+- Die höchste Akkuspannung der XT90-Platine ist nicht bekannt.
+- `Ohne Wirkung: Aktualisiere den IOmcu.` in einer Zeile: Der IOmcu ist älter als Link-Protokoll 4.63. Aktualisiere ihn über [UPDATES](updates.md).
+
+### Grenzen von Shunt und Strom
 
 Shuntwiderstand in uΩ mal Höchststrom in A darf 163840 nicht überschreiten. Das entspricht 163,84mV über dem Shunt. Jede Zeile nennt die zur anderen Einstellung passende Grenze, etwa `Bis 300.0A an 200uΩ (163.84mV)`. Für jeden zulässigen Shunt gibt es einen gültigen Strombereich: bis 546uΩ die vollen 300,0A, bei 1000uΩ 163,8A, bei 20000uΩ 8,1A. Bis 40,96mV beträgt die Auflösung 78,125nV, darüber 312,5nV.
 

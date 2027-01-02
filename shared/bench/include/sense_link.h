@@ -108,6 +108,9 @@ extern "C" {
 #define SENSE_LINK_ENC_MINOR 9u
 /** @brief The protocol minor that has SERVO_WIN and SENSE's RESETS. */
 #define SENSE_LINK_WIN_MINOR LINK_MINOR_SERVO_WIN
+/** @brief The protocol minor that has the INA228's front end, SENSE register
+ *         7: a voltage factor and a current direction. */
+#define SENSE_LINK_FRONT_MINOR LINK_MINOR_I228_FRONT
 
 /**
  * @brief How long a set-up rests after its last edit before it is written: a
@@ -208,6 +211,8 @@ typedef struct {
     uint8_t  i228_addr;       /**< 0x40 to 0x4F                         */
     uint16_t i228_uohm;       /**< shunt, uOhm                          */
     uint16_t i228_max_da;     /**< the current its range is set for, 0.1A */
+    uint16_t i228_factor;     /**< voltage factor, 0.001; 0 is 1.000    */
+    bool     i228_reversed;   /**< load current flows from IN- to IN+   */
     uint8_t  i3221_addr;      /**< 0x40 to 0x43                         */
     uint16_t i3221_dmohm;     /**< shunt, 0.1mOhm                       */
     uint8_t  i3221_ch;        /**< bits 0..2 for CH1 to CH3             */
@@ -419,6 +424,7 @@ typedef struct {
     bool     page;            /**< the IOmcu has SENSE (4.7)     */
     bool     enc_page;        /**< and the encoder (4.9)               */
     bool     win_page;        /**< and SERVO_WIN and RESETS (4.11)     */
+    bool     front_page;      /**< and the INA228's front end (4.63)   */
     /**
      * @brief The INA3221 parts go by SENSE_MAP (4.25, sense_map_link.h):
      *        SENSE's  ENABLE bit 1 and registers 8 to 11 mirror the map and are
@@ -695,6 +701,12 @@ enum {
     SENSE_LINK_ROW_I3221_ADDR  = 0x0080,  /**< INA3221 address */
     SENSE_LINK_ROW_I3221_SHUNT = 0x0100,  /**< INA3221 shunt */
     SENSE_LINK_ROW_I3221_CH    = 0x0200,  /**< INA3221 channels */
+    SENSE_LINK_ROW_I228_FACTOR = 0x0400,  /**< voltage factor           */
+    SENSE_LINK_ROW_I228_DIR    = 0x0800,  /**< current direction        */
+    /** @brief No row: the IOmcu answering has no front end
+     *         (SENSE_LINK_FRONT_MINOR), which is why the two above are
+     *         named. */
+    SENSE_LINK_ROW_FRONT_OLD   = 0x1000,
 };
 
 /**

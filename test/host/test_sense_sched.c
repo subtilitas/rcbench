@@ -1936,6 +1936,46 @@ TEST_CASE(every_tick_of_the_rotation_fits_a_millisecond)
     CHECK_EQ(fb.bad_width, 0u);
 }
 
+/* ------------------------------------------------------- the front end */
+
+/* The XT90 board: 16.8V at the board is 4.169V at VBUS, a load reads negative
+ * at the part.  The window, the peaks and the totals are the circuit's. */
+TEST_CASE(the_front_end_reaches_the_window_the_peaks_and_the_totals)
+{
+    rig(1u, true);
+    const sense_sched_io_t io = { { timed_read, timed_write, &fb }, now_us,
+                                  recover, NULL, NULL };
+    sense_sched_cfg_t cfg = s.cfg;
+    cfg.ina228_shunt_uohm = 200u;
+    cfg.ina228_front = (ina228_front_t){ 4030u, true };
+    sense_sched_init(&s, &io, &cfg);
+    i228->volts[0] = 16.8 / 4.03;
+    i228->amps[0]  = -20.0;
+    ticks(10u);
+    sense_sched_arm(&s);
+    tick();
+    i228->energy = 1000u;
+    i228->charge = 0xFFFFFFFC18u;               /* -1000 steps */
+    ticks(120u);
+    sense_window_t w;
+    CHECK(sense_sched_window(&s, SENSE_SRC_INA228, &w));
+    CHECK_NEAR((double)w.v_mean_uv, 16.8e6, 2000.0);
+    CHECK_NEAR((double)w.i_mean_ua, 20.0e6, 400.0);
+    CHECK_NEAR((double)s.run.i_max_ua, 20.0e6, 400.0);
+    CHECK_NEAR((double)s.run.v_min_uv, 16.8e6, 2000.0);
+    CHECK_NEAR((double)s.run.p_max_uw, 336.0e6, 50000.0);
+    CHECK_EQ(s.run.charge_uc, 390625);
+    CHECK_EQ(s.run.energy_mj, 80600u);          /* 20mJ x 4.030 a step */
+    /* The end of the range at the part's negative side is the top here. */
+    i228->amps[0] = -300.0;
+    ticks(60u);
+    CHECK(s.run.i_clipped);
+    ticks(50u);
+    CHECK(sense_sched_window(&s, SENSE_SRC_INA228, &w));
+    CHECK(w.clip_hi);
+    CHECK(!w.clip_lo);
+}
+
 int main(void)
 {
     RUN(each_register_is_read_at_its_rate);
@@ -1980,5 +2020,6 @@ int main(void)
     RUN(a_reset_ina228_is_found_and_set_up_again);
     RUN(a_reset_ina3221_repeats_its_samples_until_it_is_found);
     RUN(every_tick_of_the_rotation_fits_a_millisecond);
+    RUN(the_front_end_reaches_the_window_the_peaks_and_the_totals);
     return test_summary("sense_sched");
 }

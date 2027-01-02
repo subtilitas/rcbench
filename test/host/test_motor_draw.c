@@ -13,6 +13,7 @@
  * - an_unanswered_bench_does_not_show_numbers
  * - a_speed_above_the_ceiling_does_not_read_as_65535
  * - a_peak_of_exactly_65535rpm_reads_as_a_reading
+ * - a_current_backwards_does_not_read_as_0
  * - the_plot_records_one_run
  * - leaving_the_screen_does_not_erase_the_run
  * - a_cancelled_gesture_does_not_arm
@@ -824,6 +825,49 @@ TEST_CASE(the_table_shows_the_bus_sensor_and_marks_an_unknown_value)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/*
+ * A current backwards on BENCH shows as the bound it is: not the reading 0.00
+ * and not the placeholder of a current nothing measured, on both panes.
+ */
+TEST_CASE(a_current_backwards_does_not_read_as_0)
+{
+    for (int pane = 0; pane < 2; ++pane) {
+        gfx_color_t *shot[3] = { NULL, NULL, NULL };
+        static const uint16_t k_flags[3] = {
+            LINK_BN_CURRENT_OK, LINK_BN_CURRENT_OK | LINK_BN_CURRENT_REV, 0u,
+        };
+        for (int k = 0; k < 3; ++k) {
+            fresh();
+            if (pane == 1) {
+                tap(MO_TABLE_TAB_X, MO_PANE_Y);
+            }
+            uint16_t regs[LINK_BN_COUNT];
+            memset(regs, 0, sizeof(regs));
+            regs[LINK_BN_VOLTAGE_CV] = 1110u;
+            regs[LINK_BN_FLAGS] = (uint16_t)(k_flags[k] | LINK_BN_VOLTAGE_OK);
+            bench_state_t b;
+            memset(&b, 0, sizeof(b));
+            bench_state_from_regs(&b, regs, 0, LINK_BN_COUNT);
+            motor_screen_push(&b);
+            scr->render(&cv, 0);
+            shot[k] = malloc((size_t)W * H * sizeof(gfx_color_t));
+            REQUIRE_ALLOC(shot[k]);
+            memcpy(shot[k], fb, (size_t)W * H * sizeof(gfx_color_t));
+        }
+        int from_reading = 0;
+        int from_none = 0;
+        for (int i = 0; i < W * H; ++i) {
+            if (shot[1][i] != shot[0][i]) { ++from_reading; }
+            if (shot[1][i] != shot[2][i]) { ++from_none; }
+        }
+        CHECK(from_reading > 100);
+        CHECK(from_none > 100);
+        for (int k = 0; k < 3; ++k) {
+            free(shot[k]);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(the_tabs_switch_panes_and_both_render);
@@ -847,5 +891,6 @@ int main(void)
     RUN(the_rated_kv_follows_the_setting);
     RUN(the_open_list_follows_what_the_throttle_drives);
     RUN(the_table_shows_the_bus_sensor_and_marks_an_unknown_value);
+    RUN(a_current_backwards_does_not_read_as_0);
     return test_summary("motor_draw");
 }

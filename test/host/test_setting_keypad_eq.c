@@ -148,8 +148,9 @@ TEST_CASE(every_stepped_value_typed_is_the_stepped_value)
      * precision's 0.05 to 1.00° in 0.05° steps 20.  The trial mass's 0.01
      * to 20.00g in 0.01g steps are 2,000.  NODE SHUNT's 50 to 10000uΩ in
      * 1uΩ steps are 9,951.  The angle node's FILTER, SETTLING TIME and
-     * PRECISION are the IMU's three again: 90. */
-    CHECK_EQ(checked, 200991);
+     * PRECISION are the IMU's three again: 90.  The voltage factor's 1.000
+     * to 10.000 in 0.001 steps are 9,001. */
+    CHECK_EQ(checked, 209992);
     CHECK_EQ(bad, 0);
 }
 

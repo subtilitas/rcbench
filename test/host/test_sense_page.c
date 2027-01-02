@@ -106,7 +106,7 @@ TEST_CASE(a_page_starts_with_both_parts_off_at_the_modules_defaults)
     CHECK_EQ(reg(LINK_SN_I228_ADDR), 0x45u);
     CHECK_EQ(reg(LINK_SN_I228_SHUNT_UOHM), 200u);
     CHECK_EQ(reg(LINK_SN_I228_MAX_DA), 2048u);
-    CHECK_EQ(reg(LINK_SN_RESERVED_7), 0u);
+    CHECK_EQ(reg(LINK_SN_I228_FRONT), 0u);
     CHECK_EQ(reg(LINK_SN_I3221_ADDR), 0x40u);
     CHECK_EQ(reg(LINK_SN_I3221_SHUNT_DMOHM), 1000u);
     CHECK_EQ(reg(LINK_SN_I3221_CHANNELS), 1u);
@@ -1743,6 +1743,57 @@ TEST_CASE(a_new_set_up_clears_servo_win)
     CHECK_EQ(wreg(LINK_SW_ENTRY(3u, LINK_SW_E_MEAN_MA)), 103u);
 }
 
+/* Register 7 from protocol 4.63: the factor 0 or 1.000 to 10.000 and the
+ * direction bit, as written into core 1's order. */
+TEST_CASE(the_front_end_is_held_to_its_range_and_reaches_core_1)
+{
+    fresh();
+    static const struct { uint16_t reg; bool ok; } k[] = {
+        { 0u, true }, { 1u, false }, { 999u, false }, { 1000u, true },
+        { 4030u, true }, { 10000u, true }, { 10001u, false },
+        { 0x7FFFu, false }, { 0x8000u, true }, { 0x8000u | 4030u, true },
+        { 0x8000u | 999u, false }, { 0xFFFFu, false },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        fresh();
+        CHECK_EQ(i228(0x45u, 500u, 2048u, k[i].reg),
+                 k[i].ok ? 0u : LINK_NACK_BAD_VALUE);
+        CHECK_EQ(reg(LINK_SN_I228_FRONT), k[i].ok ? k[i].reg : 0u);
+        if (k[i].ok) {
+            sense_cmd_t cmd;
+            sense_page_cmd(&pg, &cmd);
+            CHECK_EQ(cmd.parts.ina228_front.factor_milli, k[i].reg & 0x7FFFu);
+            CHECK_EQ(cmd.parts.ina228_front.reversed,
+                     (k[i].reg & 0x8000u) != 0u);
+        }
+    }
+    CHECK_EQ(link_sn_i228_front(1000u, false), 0u);
+    CHECK_EQ(link_sn_i228_front(0u, true), 0x8000u);
+    CHECK_EQ(link_sn_i228_front(4030u, true), 0x8000u | 4030u);
+}
+
+/* A current backwards: BENCH's register has no sign, and its 0 is marked. */
+TEST_CASE(bench_marks_a_current_backwards)
+{
+    fresh();
+    CHECK_EQ(i228(0x45u, 200u, 2048u, 0u), 0u);
+    CHECK_EQ(bus(1u, 16u, 17u, 400u, 0u), 0u);
+    static const struct { int32_t ua; bool rev; } k[] = {
+        { -499000, false }, { -500000, true }, { -12000000, true }, { 0, false },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        sense_snap_t s = snapshot();
+        s.win[SENSE_SRC_INA228].i_mean_ua = k[i].ua;
+        bench_state_t b = esc_bench();
+        sense_page_bench(&pg, &s, 3u, false, &b);
+        uint16_t regs[LINK_BN_COUNT];
+        bench_state_to_regs(&b, regs);
+        CHECK_EQ(regs[LINK_BN_CURRENT_CA], 0u);
+        CHECK_EQ((regs[LINK_BN_FLAGS] & LINK_BN_CURRENT_REV) != 0u, k[i].rev);
+        CHECK((regs[LINK_BN_FLAGS] & LINK_BN_CURRENT_OK) != 0u);
+    }
+}
+
 int main(void)
 {
     RUN(the_encoder_is_bit_2_of_the_bus_frame);
@@ -1787,5 +1838,7 @@ int main(void)
     RUN(a_snapshot_fills_servo_win);
     RUN(servo_win_shows_the_capture_as_servo_sense_does);
     RUN(a_new_set_up_clears_servo_win);
+    RUN(the_front_end_is_held_to_its_range_and_reaches_core_1);
+    RUN(bench_marks_a_current_backwards);
     return test_summary("sense_page");
 }

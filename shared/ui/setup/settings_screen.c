@@ -133,6 +133,10 @@ const char *settings_screen_help(setting_id_t id)
     if (settings_sensors_row(id)) {
         return sensors_rows_why(id);
     }
+    if ((id == SET_INA228_FACTOR || id == SET_INA228_DIR)
+        && (s.sense_unheld & SENSE_LINK_ROW_FRONT_OLD) != 0u) {
+        return TR(I228_FRONT_OLD);
+    }
     return TR(SET_UNHELD);
 }
 
@@ -148,6 +152,8 @@ bool settings_screen_unheld(setting_id_t id)
     case SET_INA228_ADDR:  sense = SENSE_LINK_ROW_I228_ADDR;   break;
     case SET_INA228_UOHM:  sense = SENSE_LINK_ROW_I228_SHUNT;  break;
     case SET_INA228_MAX_A: sense = SENSE_LINK_ROW_I228_MAX;    break;
+    case SET_INA228_FACTOR: sense = SENSE_LINK_ROW_I228_FACTOR; break;
+    case SET_INA228_DIR:   sense = SENSE_LINK_ROW_I228_DIR;    break;
     case SET_SENSE_SDA:
     case SET_SENSE_SCL:    sense = SENSE_LINK_ROW_PINS;        break;
     case SET_ENC_EN:       sense = SENSE_LINK_ROW_ENC;         break;

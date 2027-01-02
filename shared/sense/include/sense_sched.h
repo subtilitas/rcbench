@@ -303,6 +303,8 @@ typedef struct {
     uint8_t  ina228_addr;  /**< the INA228's 7-bit address, 0x40 to 0x4F */
     uint32_t ina228_shunt_uohm;  /**< the INA228's shunt, µΩ */
     uint32_t ina228_max_ma;  /**< the INA228's maximum current, mA */
+    ina228_front_t ina228_front;  /**< the INA228's voltage factor and
+                                       current direction */
     sense_i3221_cfg_t i3221;  /**< the INA3221 parts */
     bool     as5600_en;            /**< the output encoder, at 0x36      */
 } sense_sched_cfg_t;

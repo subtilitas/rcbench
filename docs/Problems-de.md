@@ -2120,6 +2120,33 @@ Problem 90
 - **Mehr:** [Screens: SENSORS: die
   Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
 
+### Das Alarmband meldet, dass der Strom des INA228 rückwärts fließt
+
+Problem 109
+
+- **Was du siehst:** `Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung
+  auf SENSORS oder WIRELESS.` im Alarmband während eines Motorlaufs. MOTOR &
+  ESC zeigt den Strom mit dem verdrahteten INA228 und mit dem Servo Modul als
+  `<-0.5A`, mit einem Leistungsmodul mit Minuszeichen.
+- **Warum:** der Motor läuft, und der INA228 las 1s lang -0,5A oder weniger.
+  Auf manchen Platinen sitzt der Akku auf der Seite des Shunts, auf der der
+  Chip den Strom andersherum liest. Die XT90-Platine ist eine davon.
+- **Was du tust:** stelle die Platine einmal ein. Der Motor muss dafür nicht
+  laufen.
+  1. Tippe auf MOTOR AUS.
+  2. Verdrahteter INA228: Öffne SETUP > SENSORS > INA228. Leistungsmodul: Öffne
+     SETUP > WIRELESS und tippe auf LEISTUNGSMODUL.
+  3. Stelle Platine für die XT90-Platine auf XT90. Ändere bei jeder anderen
+     Platine Stromrichtung.
+  4. Tippe auf SPEICHERN.
+- **Prüfung:** der nächste Motorlauf zeigt den Strom ohne Minuszeichen.
+- **Grenze:** die Zeile kommt einmal je Einschalten. Ein ESC, der den Motor
+  bremst, speist einen echten Strom in den Akku zurück; solange das Gas fällt,
+  meldet das Panel nichts. Der INA228 eines Servo Moduls hat keine Zeile
+  Platine und keine Zeile Stromrichtung.
+- **Mehr:** [Screens: SENSORS: die
+  Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
+
 ### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
 
 Problem 91

@@ -92,6 +92,14 @@ history is in git.
   the first paint: the first load is 320.9kB. The web pages and the help call the page of the parts "What belongs to RCbench".
 - Configurator: it describes release 0.24.2-rc4. Its German texts use the words of the German panel: SERVO EIN and MOTOR EIN
   for the 2s hold, SERVO AUS and MOTOR AUS for the press. The English texts keep ARM, DISARM, SAFE and ARMED.
+- SETUP > SENSORS > INA228 has the row Board: MATEK or XT90 sets shunt, Voltage factor and Current direction at once. The
+  factor (1.000 to 10.000) corrects a board that divides the pack's voltage, 4.030 on the XT90 board; REVERSED turns the
+  current of a board whose battery stands on the other side of the shunt. MATEK stays the default, and no reading changes with it.
+  Both new rows need an IOmcu with link protocol 4.63, SENSE register 7; with an older one they are marked and say so
+  ([The INA228's board](docs/Screens-setup.md#the-ina228s-board)).
+- MOTOR & ESC shows `<-0.5A` instead of 0.00A when the INA228's current runs backwards, and no power. After 1s of it with the
+  motor driven the band names Current direction, once per ARM. The CSV file has empty cells there. BENCH flag bit 9 carries
+  the mark (link protocol 4.63).
 
 ## 0.24.2-rc4 - 2027-01-02
 

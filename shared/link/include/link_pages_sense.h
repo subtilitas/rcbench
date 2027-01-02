@@ -20,6 +20,15 @@
  */
 #define LINK_MINOR_SERVO_WIN 11u
 
+/**
+ * @brief The first minor whose SENSE register 7 is the INA228's front end
+ *        (LINK_SN_I228_FRONT).
+ *
+ * An older IOmcu holds the register to 0 and refuses the whole frame with any
+ * other value.
+ */
+#define LINK_MINOR_I228_FRONT 63u
+
 /* --- the SENSE page (protocol 4.7): two I2C (Inter-Integrated Circuit)
  *     current monitors on one bus the IOmcu runs on two of its pins,
  *     a TI INA228 in the ESC's power path and a TI INA3221 on the servo
@@ -53,9 +62,18 @@
  *     the shunt: 1.638A at the DAOKAI module's 0.1Ohm, 32.76A at 5mOhm,
  *     which is the most SERVO_SENSE's signed mA carry.
  *
- *     Registers 7 and 11 are reserved: they read 0, and a write of anything
- *     else is refused with BAD_VALUE.  They keep each part's frame four
- *     registers long for a later minor to give them a meaning.
+ *     Register 7 is the INA228's front end (protocol 4.63), what its board
+ *     puts before the part: bits 0 to 14 the voltage factor in 0.001, 0 for
+ *     1.000, else 1000 to 10000; bit 15 set where the load current flows from
+ *     IN- to IN+.  The IOmcu multiplies the voltage, the power and the energy
+ *     by the factor and turns the sign of the current and the charge
+ *     (ina228_front_t in shared/sense), so every reading on BENCH and SENSE is
+ *     the circuit's.  Before 4.63 the register is reserved: it reads 0, and a
+ *     write of anything else is refused with BAD_VALUE.
+ *
+ *     Register 11 is reserved: it reads 0, and a write of anything else is
+ *     refused with BAD_VALUE.  It keeps the INA3221's frame four registers
+ *     long for a later minor to give it a meaning.
  *
  *     Refused with BAD_VALUE: a value out of its range, SDA and SCL not one
  *     I2C block's pair (link_sn_pins_pair()) whatever ENABLE holds, and
@@ -126,7 +144,8 @@ enum {
     LINK_SN_I228_SHUNT_UOHM = 5, /**< microohm, 50 to 20000 */
     LINK_SN_I228_MAX_DA     = 6,   /**< the range's current, 0.1A, 10 to
                                         3000 */
-    LINK_SN_RESERVED_7      = 7,   /**< reads 0; written 0                  */
+    LINK_SN_I228_FRONT      = 7,   /**< protocol 4.63: LINK_SN_FRONT_FACTOR
+                                        and LINK_SN_FRONT_REVERSED */
     LINK_SN_I3221_ADDR      = 8,   /**< 0x40 to 0x43 */
     LINK_SN_I3221_SHUNT_DMOHM = 9, /**< 0.1 milliohm, 50 to 10000 */
     LINK_SN_I3221_CHANNELS  = 10,  /**< bits 0..2: CH1 to CH3 read */
@@ -181,6 +200,11 @@ enum {
 #define LINK_SN_I228_DA_MIN        10u
 /** @brief INA228 maximum current, 0.1A, highest. */
 #define LINK_SN_I228_DA_MAX      3000u
+/** @brief I228_FRONT's voltage factor, 0.001 steps; 0 is 1.000. */
+#define LINK_SN_FRONT_FACTOR   0x7FFFu
+#define LINK_SN_FRONT_REVERSED 0x8000u  /**< I228_FRONT: load current IN- to IN+ */
+#define LINK_SN_I228_FACTOR_ONE  1000u  /**< a voltage factor of 1.000, the lowest */
+#define LINK_SN_I228_FACTOR_MAX 10000u  /**< the highest voltage factor, 0.001 */
 #define LINK_SN_I3221_ADDR_MIN   0x40u  /**< INA3221 address, lowest */
 #define LINK_SN_I3221_ADDR_MAX   0x43u  /**< INA3221 address, highest */
 #define LINK_SN_I3221_DMOHM_MIN    50u  /**< INA3221 shunt, 0.1mOhm, lowest */
@@ -224,6 +248,31 @@ static inline bool link_sn_pins_pair(unsigned sda, unsigned scl)
     return sda < LINK_SN_I2C_GPIOS && scl < LINK_SN_I2C_GPIOS
            && (sda & 1u) == 0u && (scl & 1u) == 1u
            && link_sn_i2c_block(sda) == link_sn_i2c_block(scl);
+}
+
+/**
+ * @brief I228_FRONT from a voltage factor and a direction.
+ * @param milli    the factor, 0.001; LINK_SN_I228_FACTOR_ONE gives 0, so a
+ *                 board with no front end reads as a register never written
+ * @param reversed the load current flows from IN- to IN+
+ * @return the register
+ */
+static inline uint16_t link_sn_i228_front(unsigned milli, bool reversed)
+{
+    const unsigned f = (milli == LINK_SN_I228_FACTOR_ONE)
+                           ? 0u : (milli & LINK_SN_FRONT_FACTOR);
+    return (uint16_t)(f | (reversed ? LINK_SN_FRONT_REVERSED : 0u));
+}
+
+/**
+ * @brief Whether a voltage factor is one I228_FRONT takes.
+ * @param milli the factor, 0.001
+ * @return true for 0 and LINK_SN_I228_FACTOR_ONE to LINK_SN_I228_FACTOR_MAX
+ */
+static inline bool link_sn_i228_factor_ok(unsigned milli)
+{
+    return milli == 0u || (milli >= LINK_SN_I228_FACTOR_ONE
+                           && milli <= LINK_SN_I228_FACTOR_MAX);
 }
 
 /**

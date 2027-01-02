@@ -79,6 +79,7 @@
 #include "wireless_srv.h"
 #include "sense_limit_link.h"
 #include "sensors_pane.h"
+#include "sensors_i228.h"
 #include "sensors_rows.h"
 #include "settings_sensors.h"
 #include "settings_screen.h"
@@ -4428,6 +4429,12 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             bench_totals_show(&totals, &bench);
             motor_screen_push(&bench);
         }
+        if (strcmp(view, "motor-table-rev") == 0) {
+            /* BENCH's mark of a current backwards, as its page decodes. */
+            bench.flags = bench_state_flags_in(
+                (uint16_t)(bench.flags | LINK_BN_CURRENT_REV));
+            motor_screen_push(&bench);
+        }
         s_motor_rpm = bench.rpm;
         motor_screen_set_throttle(stopped ? 0.0f : 64.0f);
         /* Two pins bound as motors, as the panel reads them from the
@@ -6797,6 +6804,9 @@ static void pose_shown_views(const char *view)
     }
     if (strncmp(view, "motor-table", 11) == 0) {
         tap(18 + 150, UI_BAND_H + 82 + 20);             /* TABLE */
+        if (strcmp(view, "motor-table-rev") == 0) {
+            ui_router_set_alert(TR(ALERT_CURRENT_REV));
+        }
     }
     if (strncmp(view, "motor-balance", 13) == 0) {
         pose_motor_balance(view);
@@ -6933,10 +6943,24 @@ static void pose_shown_setup(ui_screen_id_t id, const char *view)
     }
     /* SENSORS' other entries: the INA228 online, the bus's pins refused, and
      * the tap on with its rows. */
-    if (strcmp(view, "setup-sensors-ina228") == 0) {
+    if (strncmp(view, "setup-sensors-ina228", 20) == 0) {
         sensors_rows_set_i228(SENS_PART_ONLINE);
         setup_tile(SET_CAT_SENSORS);
         setup_entry(SENS_ENTRY_INA228);
+        if (strcmp(view, "setup-sensors-ina228") != 0) {
+            sensors_i228_board_row.pick(INA228_BOARD_XT90);
+        }
+        if (strcmp(view, "setup-sensors-ina228-board") == 0) {
+            /* The Board row tapped: its list. */
+            setup_row_value(1);
+        }
+        if (strcmp(view, "setup-sensors-ina228-old") == 0) {
+            /* The XT90 board on an IOmcu without the front end. */
+            settings_screen_set_unheld(SENSE_LINK_ROW_I228_FACTOR
+                                           | SENSE_LINK_ROW_I228_DIR
+                                           | SENSE_LINK_ROW_FRONT_OLD, 0u);
+            setup_scroll_rows(1);
+        }
     }
     if (strcmp(view, "setup-unheld") == 0) {
         setup_tile(SET_CAT_SENSORS);
@@ -6962,7 +6986,7 @@ static void pose_shown_setup(ui_screen_id_t id, const char *view)
      * the carrier (setup-sensors-rbmod) 0x40 is the board's.
      */
     if (strncmp(view, "setup-sensors", 13) == 0
-        && strcmp(view, "setup-sensors-ina228") != 0) {
+        && strncmp(view, "setup-sensors-ina228", 20) != 0) {
         settings_set(SET_INA_FIT(1), 1.0f);
         settings_set(SET_INA_W(4), (float)SENS_W_PORT_1);
         settings_set(SET_INA_LIM(4), 800.0f);

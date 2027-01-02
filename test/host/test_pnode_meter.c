@@ -757,6 +757,27 @@ TEST_CASE(a_node_at_adcrange_1_reads_327_a_and_clips_500_a_at_327_68_a)
     CHECK(b.clipped);
 }
 
+/* The wired INA228's mark is not the node's: with SOURCE NODE the node's own
+ * sign says it. */
+TEST_CASE(the_wired_parts_mark_of_a_current_backwards_goes)
+{
+    pnode_meter_t m;
+    meter(&m);
+    good(&m, 1000u);
+    pnode_reading_t r;
+    pnode_meter_reading(&m, &r);
+    bench_state_t b;
+    memset(&b, 0, sizeof b);
+    b.flags = LINK_BN_SENSED | LINK_BN_VOLTAGE_OK | LINK_BN_CURRENT_REV;
+    (void)pnode_reading_bench(NULL, &r, 1001u, &b);
+    CHECK((b.flags & LINK_BN_CURRENT_REV) == 0u);
+    CHECK(!bench_state_current_rev(&b));
+    r.last_i_ua = -r.last_i_ua;
+    (void)pnode_reading_bench(NULL, &r, 1001u, &b);
+    CHECK(b.current < 0.0f);
+    CHECK(bench_state_current_rev(&b));
+}
+
 int main(void)
 {
     RUN(windows_become_the_mean_of_the_windows_since_the_last_take);
@@ -778,5 +799,6 @@ int main(void)
     RUN(benchs_own_figures_move_to_the_escs);
     RUN(a_node_at_adcrange_0_reads_499_500_and_501_a_and_clips_at_1310_a);
     RUN(a_node_at_adcrange_1_reads_327_a_and_clips_500_a_at_327_68_a);
+    RUN(the_wired_parts_mark_of_a_current_backwards_goes);
     return test_summary("pnode_meter");
 }

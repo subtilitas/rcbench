@@ -1796,6 +1796,27 @@ Problem 90
 
 **More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
+### The alert band says that the INA228's current runs backwards
+
+Problem 109
+
+**What you see:** `The INA228 current runs backwards. Check Current direction on SENSORS or WIRELESS.` in the alert band during a motor run. MOTOR & ESC shows the current as `<-0.5A` with the wired INA228 and with the servo node, and with a minus sign with a power node.
+
+**Why:** the motor is driven and the INA228 has read -0.5A or less for 1s. On some boards the battery stands on the side of the shunt where the chip reads the current the other way round. The XT90 board is one of them.
+
+**What to do:** set the board once. The motor does not have to run for it.
+
+1. Tap DISARM.
+2. Wired INA228: open SETUP > SENSORS > INA228. Power node: open SETUP > WIRELESS and tap POWER NODE.
+3. Set Board to XT90 for the XT90 board. For any other board change Current direction.
+4. Tap SAVE.
+
+**Check:** the next motor run shows the current without a minus sign.
+
+**Limit:** the line comes once per ARM. An ESC that brakes the motor feeds a real current back into the pack; while the throttle falls, the panel says nothing. The INA228 of a servo node has no row Board and no row Current direction.
+
+**More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
+
 ### The alert band says that the IOmcu cannot read a device yet
 
 Problem 91

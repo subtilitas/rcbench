@@ -507,6 +507,22 @@ letzten Fenster oder seit dem Einschalten das Ende des Messbereichs erreicht hat
 Strom und Leistung beziehungsweise ihre Spitzen sind dann Grenzwerte,
 keine genauen Messwerte.
 
+![TABELLE, während der Strom rückwärts fließt](img/de/motor-table-rev.png)
+
+Ein Strom von -0,5A oder weniger des verdrahteten INA228 oder dessen am Servo
+Modul steht als `<-0.5A` da (BENCH-Flag Bit 9, seit Link-Protokoll 4.63). Die
+Leistung hat dann keinen Messwert, die Zellen `current` und `power` der CSV-Datei des Laufs
+bleiben leer, und beides zählt nicht in mAh und Wh, die das Panel selbst summiert. Spitzen sind die eines
+Stroms vorwärts: Ein Lauf, dessen Strom nur rückwärts floss, hat die Spitze
+0.00A. Zwischen -0,5A und 0A steht 0.00A. Läuft der Motor, fällt das Gas
+nicht und bleibt der Strom 1s lang bei -0,5A oder weniger, sagt das Band
+einmal je Einschalten: `Der INA228-Strom fließt rückwärts. Prüfe Stromrichtung auf SENSORS oder WIRELESS.`.
+Der Motor läuft weiter. Ein Motor, den das Servo Modul antreibt, zeigt `<-0.5A`,
+und das Band sagt nichts. Mit einem IOmcu älter als 4.63 steht ein solcher Strom
+als 0.00A da, und das Band schweigt. Die Ursache ist die Seite des Shunts, auf
+der der Akku sitzt; [Platine und Stromrichtung](Screens-setup-de.md#die-platine-des-ina228)
+stellen es für den verdrahteten INA228 richtig.
+
 Unter den Kanälen zeigt `ESC MELDET` Telemetriespannung und -strom des ESC
 aus der SENSE-Page. `Abw.` ist der ESC-Wert minus INA228-Wert. Meldet ein
 ESC einen Strom, den er nicht misst, kann die Abweichung so groß wie der

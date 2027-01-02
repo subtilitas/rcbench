@@ -9,6 +9,7 @@
 # DShot telemetry in the units of protocols/dshot (bench_state_from_telem()).
 set(SRCS
     bench_state.c
+    bench_rev.c
     telemetry_sim.c
     log_writer.c
     log_cols.c

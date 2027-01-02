@@ -469,6 +469,21 @@ The heading names `INA228` and adds `CLIPPED` if current reached the end of
 the part's range in the latest window or at any time since ARM. Current
 and power, or their peaks, then represent bounds rather than exact values.
 
+![TABLE while the current runs backwards](img/motor-table-rev.png)
+
+A current of -0.5A or less of the wired INA228 or of the servo node's shows as
+`<-0.5A` (BENCH flag bit 9, since link protocol 4.63). Power has no reading then, the
+`current` and `power` cells of the run's CSV file are empty, and neither counts
+into mAh and Wh the panel adds up itself. Peaks are those of a forward current: a run whose
+current only ran backwards has a peak of 0.00A. Between -0.5A and 0A the
+current shows 0.00A. When the motor is driven, the throttle does not fall and the
+current stays at -0.5A or less for 1s, the band says once per ARM: `The INA228
+current runs backwards. Check Current direction on SENSORS or WIRELESS.`. The
+motor keeps running. A motor driven by the servo node shows `<-0.5A` and gives no
+line in the band. With an IOmcu older than 4.63 such a current shows
+0.00A and the band stays silent. The cause is the side of the shunt the battery stands on; [Board and
+Current direction](Screens-setup.md#the-ina228s-board) set it right for the wired INA228.
+
 Below the channels, `ESC SAYS` shows the ESC's own telemetry voltage and
 current from the SENSE page. `diff` is the ESC value minus the INA228 value.
 An ESC reporting current that it does not measure can show a difference
