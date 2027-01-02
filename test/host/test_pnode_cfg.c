@@ -701,7 +701,8 @@ TEST_CASE(a_node_without_a_readable_factor_reads_as_a_setting_not_readable)
     w.i_max = RCNODE_I_NONE;
     w.v_min = RCNODE_V_NONE;
     uint8_t b[RCNODE_PKT_MAX];
-    notify(&r, b, rcnode_enc_pwr_win(&w, b, sizeof b));
+    const size_t len = rcnode_enc_pwr_win(&w, b, sizeof b);
+    notify(&r, b, len);
     CHECK_EQ(view(&r).link, PNODE_LINK_UNREAD);
     CHECK(view(&r).front_known);
     CHECK_EQ(view(&r).factor, RCNODE_FACTOR_NONE);

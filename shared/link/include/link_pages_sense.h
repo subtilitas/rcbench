@@ -259,9 +259,9 @@ static inline bool link_sn_pins_pair(unsigned sda, unsigned scl)
  */
 static inline uint16_t link_sn_i228_front(unsigned milli, bool reversed)
 {
-    const unsigned f = (milli == LINK_SN_I228_FACTOR_ONE)
-                           ? 0u : (milli & LINK_SN_FRONT_FACTOR);
-    return (uint16_t)(f | (reversed ? LINK_SN_FRONT_REVERSED : 0u));
+    const unsigned factor = (milli == LINK_SN_I228_FACTOR_ONE)
+                                ? 0u : (milli & LINK_SN_FRONT_FACTOR);
+    return (uint16_t)(factor | (reversed ? LINK_SN_FRONT_REVERSED : 0u));
 }
 
 /**
