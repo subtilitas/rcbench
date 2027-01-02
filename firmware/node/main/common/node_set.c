@@ -2,8 +2,10 @@
  * @file
  * @brief The node's own settings on the node (node_store.h over NVS): the
  *        name, the INA228's address setting, the shunt and its agreed
- *        value, the range choice, the last panel's language; the writes from the panel and
- *        from the display node's SETUP; RCNODE_T_CONFIG on STREAM.
+ *        value, the range choice, the voltage factor with the current
+ *        direction, the last panel's language; the writes from the panel and
+ *        from the display node's SETUP; RCNODE_T_CONFIG and
+ *        RCNODE_T_PWR_FRONT on STREAM.
  *
  * Where each one lives in NVS (non-volatile storage) is node_recs.h's.  A
  * mutex guards the settings: the `node`
@@ -15,7 +17,8 @@
  * central built before CONFIG never receives one.  Once the central wrote
  * RCNODE_OP_LENGTH on the link, CONFIG takes its 32-byte form with the
  * angle role's own LENGTH (node_set_own_len()); a central built before
- * LENGTH never writes it and keeps receiving 30 bytes.
+ * LENGTH never writes it and keeps receiving 30 bytes.  RCNODE_T_PWR_FRONT
+ * goes on STREAM the same way, from RCNODE_OP_FRONT on.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -72,16 +75,19 @@ void node_set_start(bool power)
     s_mx = xSemaphoreCreateMutex();
     nst_load(&s_st, &k_io, power);
     ESP_LOGI(NODE_TAG, "set: name \"%s\", INA228 %s 0x%02X, shunt %uuOhm, "
-             "agreed %uuOhm, range %u", s_st.v.name,
+             "agreed %uuOhm, range %u, factor %u.%03u%s", s_st.v.name,
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
-             (unsigned)s_st.agreed, (unsigned)s_st.v.range);
+             (unsigned)s_st.agreed, (unsigned)s_st.v.range,
+             (unsigned)s_st.v.factor / 1000u, (unsigned)s_st.v.factor % 1000u,
+             s_st.v.reversed ? " reversed" : "");
     const unsigned no = nst_unread(&s_st.v);
     if (no != 0u) {
-        ESP_LOGE(NODE_TAG, "set:%s%s cannot be read: no value goes out until "
+        ESP_LOGE(NODE_TAG, "set:%s%s%s cannot be read: no value goes out until "
                  "it is written",
                  (no & NST_CH_SHUNT) != 0u ? " SHUNT" : "",
-                 (no & NST_CH_I228) != 0u ? " INA228 ADDRESS" : "");
+                 (no & NST_CH_I228) != 0u ? " INA228 ADDRESS" : "",
+                 (no & NST_CH_FRONT) != 0u ? " VOLTAGE FACTOR" : "");
     }
 }
 
@@ -149,6 +155,24 @@ static void push_config(void)
     }
 }
 
+/** @brief RCNODE_T_PWR_FRONT on STREAM, when a central asked for it. */
+static void push_front(void)
+{
+    rcnode_pwr_front_t f;
+    lock();
+    const bool due = nst_front(&s_st, &f);
+    unlock();
+    if (!due) {
+        return;
+    }
+    f.hdr.t_node = (uint32_t)node_us();
+    uint8_t b[RCNODE_PWR_FRONT_LEN];
+    const size_t n = rcnode_enc_pwr_front(&f, b, sizeof b);
+    if (n != 0u) {
+        node_ble_stream(b, n);
+    }
+}
+
 /**
  * @brief What a change touched, applied: the part's set-up and the
  *        advertised name.
@@ -165,8 +189,11 @@ static void apply(unsigned ch)
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_I228) != 0u) {
         node_pwr_set_addr(v.i228);
     }
+    if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_FRONT) != 0u) {
+        node_pwr_set_front(v.factor, v.reversed);
+    }
     if (node_role->role == RCNODE_ROLE_POWER) {
-        node_pwr_set_unread(nst_unread(&v));   /* after the two above */
+        node_pwr_set_unread(nst_unread(&v));   /* after the three above */
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_RANGE) != 0u) {
         node_pwr_set_range(node_set_range());
@@ -175,8 +202,11 @@ static void apply(unsigned ch)
     if ((ch & NST_CH_NAME) != 0u) {
         node_ble_rename();
     }
-    if (ch != 0u) {
+    if ((ch & ~NST_CH_FRONT) != 0u) {
         push_config();
+    }
+    if ((ch & NST_CH_FRONT) != 0u) {
+        push_front();
     }
 }
 
@@ -229,9 +259,15 @@ void node_set_control(const rcnode_ctl_t *c)
         return;
     }
     lock();
+    if (c->op == RCNODE_OP_FRONT) {
+        nst_front_ask(&s_st);
+    }
     const unsigned ch = nst_panel_op(&s_st, &k_io, c);
     unlock();
     apply(ch);
+    if (ch == 0u && c->op == RCNODE_OP_FRONT) {
+        push_front();       /* a read, or the values in force again */
+    }
     if (ch == 0u && c->op == RCNODE_OP_SHUNT) {
         push_config();      /* the same shunt again: the answer still owed */
     }

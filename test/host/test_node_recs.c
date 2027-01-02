@@ -60,6 +60,26 @@ TEST_CASE(an_address_that_is_lost_is_not_auto)
     CHECK_EQ(load(NULL, NST_K_I228, &a, 1u), NCORE_READ_ERROR);
 }
 
+/* The factor's record has a mark of its own: a lost one is no 1.000. */
+TEST_CASE(a_voltage_factor_that_is_lost_is_not_1_000)
+{
+    const nst_io_t io = { load, save, NULL };
+    uint16_t w = 0u;
+    sf_reset();
+    CHECK_EQ(load(NULL, NST_K_FRONT, &w, 2u), NCORE_READ_NONE);
+    w = (uint16_t)(4030u | NST_FRONT_REV);
+    CHECK(save(NULL, NST_K_FRONT, &w, 2u));
+    nst_t st;
+    nst_load(&st, &io, true);
+    CHECK_EQ(st.v.factor, 4030u);
+    CHECK(st.v.reversed);
+    CHECK_EQ(nst_unread(&st.v), 0u);
+    sf("node", "front")->got = NCORE_READ_NONE;
+    nst_load(&st, &io, true);
+    CHECK_EQ(st.v.factor, NST_FACTOR_UNREAD);
+    CHECK_EQ(nst_unread(&st.v), NST_CH_FRONT);
+}
+
 TEST_CASE(every_other_key_has_its_record_and_no_mark)
 {
     static const struct {
@@ -94,6 +114,7 @@ TEST_CASE(every_other_key_has_its_record_and_no_mark)
 int main(void)
 {
     RUN(an_address_that_is_lost_is_not_auto);
+    RUN(a_voltage_factor_that_is_lost_is_not_1_000);
     RUN(every_other_key_has_its_record_and_no_mark);
     return test_summary("node_recs");
 }

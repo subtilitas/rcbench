@@ -321,7 +321,7 @@ static void node_loop(void)
                 (void)node_role_set(c.role);
             } else if (c.op == RCNODE_OP_CONFIG || c.op == RCNODE_OP_NAME
                        || c.op == RCNODE_OP_I228 || c.op == RCNODE_OP_SHUNT
-                       || c.op == RCNODE_OP_RANGE) {
+                       || c.op == RCNODE_OP_RANGE || c.op == RCNODE_OP_FRONT) {
                 node_set_control(&c);
             } else {
                 if (c.op == RCNODE_OP_LANG || c.op == RCNODE_OP_LENGTH) {

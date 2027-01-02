@@ -299,6 +299,55 @@ TEST_CASE(a_shunt_change_sets_the_part_up_again_and_rescales_the_same_code)
     CHECK_NEAR((double)after.value, before.value * 200.0 / 500.0, 1.0);
 }
 
+/* The XT90 board as measured: 10.91V at the pack is 2.71V at VBUS, a discharge
+ * of 3.8A reads negative.  Its values make both true, and the change sets the
+ * part up again, so the accumulators begin anew. */
+TEST_CASE(the_xt90_boards_factor_and_direction_make_true_values)
+{
+    fake_part_t *p = online_on(500u, -3.8, 2.707);
+    sense_value_t ua;
+    int32_t uv = 0;
+    CHECK_EQ(ina228_read_current(&s.ina, &ua), SENSE_OK);
+    CHECK_NEAR((double)ua.value, -3800000.0, 700.0);
+    const unsigned set_ups = p->writes[INA228_CONFIG];
+    CHECK(psens_set_front(&s, 4030u, true));
+    CHECK(psens_step(&s, 100u));
+    CHECK(psens_take_rearm(&s));
+    // cppcheck-suppress knownConditionTrueFalse
+    CHECK(p->writes[INA228_CONFIG] > set_ups);
+    CHECK_EQ(ina228_read_current(&s.ina, &ua), SENSE_OK);
+    CHECK_NEAR((double)ua.value, 3800000.0, 700.0);
+    CHECK_EQ(ina228_read_vbus(&s.ina, &uv), SENSE_OK);
+    CHECK_NEAR((double)uv, 10909000.0, 1000.0);
+    /* The same values again change nothing; a bad factor is refused. */
+    CHECK(psens_set_front(&s, 4030u, true));
+    CHECK(psens_step(&s, 101u));
+    CHECK(!psens_take_rearm(&s));
+    CHECK(!psens_set_front(&s, 999u, false));
+    CHECK(!psens_set_front(&s, 10001u, false));
+    CHECK_EQ(s.front.factor_milli, 4030u);
+    CHECK(s.front.reversed);
+    /* A part found again keeps the board's values. */
+    CHECK(psens_set_addr(&s, 0x40u));
+    uint32_t now = 200u;
+    CHECK(step_online(&now, 20u) <= 20u);
+    CHECK_EQ(ina228_read_vbus(&s.ina, &uv), SENSE_OK);
+    CHECK_NEAR((double)uv, 10909000.0, 1000.0);
+}
+
+/* The timer wake judges a pack by 5.0V at the pack: 1.24V at VBUS of the XT90
+ * board.  Without a factor kept (a power-on) the voltage is VBUS's own. */
+TEST_CASE(the_wake_check_reads_the_packs_voltage_by_the_kept_factor)
+{
+    /* VBUS: 195.3125µV a step in bits 23 to 4. */
+    const uint32_t raw = (uint32_t)(1245000.0 / 195.3125) << 4;
+    CHECK_NEAR((double)psens_wake_uv(raw, 4030u), 5017350.0, 1000.0);
+    CHECK(psens_wake_uv(raw, 4030u) >= RCNODE_PACK_UV);
+    CHECK_NEAR((double)psens_wake_uv(raw, 0u), 1245000.0, 200.0);
+    CHECK_EQ(psens_wake_uv(raw, 1000u), psens_wake_uv(raw, 0u));
+    CHECK_EQ(psens_wake_uv(raw, 10001u), psens_wake_uv(raw, 0u));
+}
+
 TEST_CASE(a_shunt_out_of_range_is_refused_and_changes_nothing)
 {
     (void)online_on(200u, 1.0, 12.0);
@@ -720,14 +769,14 @@ TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
     };
     psens_gate_t g = { 0 };
     rcnode_pwr_win_t w = full;
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
     CHECK(memcmp(&w, &full, sizeof w) == 0);
     /* One sample without them, the rest with: that window's values go. */
-    psens_gate_win(&g, false, true, NULL);
+    psens_gate_win(&g, false, true, true, NULL);
     for (int k = 0; k < 17; ++k) {
-        psens_gate_win(&g, true, true, NULL);
+        psens_gate_win(&g, true, true, true, NULL);
     }
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
     CHECK_EQ(w.flags, RCNODE_WF_RUN);
     CHECK_EQ(w.n, 0u);
     CHECK_EQ(w.i_mean, 0);
@@ -739,51 +788,61 @@ TEST_CASE(no_value_goes_out_before_the_shunt_and_the_address_are_known)
     CHECK(rcnode_enc_pwr_win(&w, b, sizeof b) != 0u);
     /* The next window holds known samples alone. */
     w = full;
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
     CHECK_EQ(w.n, 18u);
     /* The sample that closes a window is the next one's: known at the close
      * says nothing for the window it opens. */
-    psens_gate_win(&g, false, true, &w);
+    psens_gate_win(&g, false, true, true, &w);
     CHECK_EQ(w.n, 18u);
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
     CHECK_EQ(w.n, 0u);
 
     /* The address names itself on each window that holds such a sample. */
-    psens_gate_win(&g, true, false, &w);
+    psens_gate_win(&g, true, false, true, &w);
     CHECK_EQ(w.flags, RCNODE_WF_RUN);
     for (int k = 0; k < 2; ++k) {
         w = full;
-        psens_gate_win(&g, true, k == 0, k == 0 ? NULL : &w);
+        psens_gate_win(&g, true, k == 0, true, k == 0 ? NULL : &w);
     }
     CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
     CHECK_EQ(w.n, 0u);
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
     CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_ADDR);
     w = full;
-    psens_gate_win(&g, true, true, &w);
+    psens_gate_win(&g, true, true, true, &w);
+    CHECK_EQ(w.flags, full.flags);
+
+    /* The front end names itself the same way. */
+    psens_gate_win(&g, true, true, false, NULL);
+    w = full;
+    psens_gate_win(&g, true, true, true, &w);
+    CHECK_EQ(w.flags, RCNODE_WF_RUN | RCNODE_WF_NO_FRONT);
+    CHECK_EQ(w.n, 0u);
+    w = full;
+    psens_gate_win(&g, true, true, true, &w);
     CHECK_EQ(w.flags, full.flags);
 
     rcnode_pwr_acc_t a = { .flags = RCNODE_AF_ONLINE | RCNODE_AF_CHARGE_OK
                                     | RCNODE_AF_ENERGY_OK,
                            .charge = 7u, .energy = 9u, .epoch = 3u };
-    psens_gate_win(&g, true, true, NULL);
+    psens_gate_win(&g, true, true, true, NULL);
     psens_gate_acc(&g, &a);
     CHECK_EQ(a.charge, 7u);
     /* The part's settings are those of the last sample: the shunt or the
      * address known before the next one changes nothing yet. */
     const rcnode_pwr_acc_t was = a;
-    psens_gate_win(&g, true, false, NULL);
+    psens_gate_win(&g, true, false, true, NULL);
     psens_gate_acc(&g, &a);
     CHECK_EQ(a.flags, 0u);
     a = was;
-    psens_gate_win(&g, false, true, NULL);
+    psens_gate_win(&g, false, true, true, NULL);
     psens_gate_acc(&g, &a);
     CHECK_EQ(a.flags, 0u);
     CHECK_EQ(a.charge, 0u);
     CHECK_EQ(a.energy, 0u);
     CHECK_EQ(a.epoch, 3u);
     a = was;
-    psens_gate_win(&g, true, true, NULL);
+    psens_gate_win(&g, true, true, true, NULL);
     psens_gate_acc(&g, &a);
     CHECK_EQ(a.charge, 7u);
 
@@ -813,6 +872,8 @@ int main(void)
     RUN(a_stuck_bus_holds_the_search_on_its_address_until_the_recovery);
     RUN(the_shunt_scales_current_and_power_by_the_datasheet_equations);
     RUN(a_shunt_change_sets_the_part_up_again_and_rescales_the_same_code);
+    RUN(the_xt90_boards_factor_and_direction_make_true_values);
+    RUN(the_wake_check_reads_the_packs_voltage_by_the_kept_factor);
     RUN(a_shunt_out_of_range_is_refused_and_changes_nothing);
     RUN(the_matek_on_the_default_shunt_gives_byte_identical_frames);
     RUN(rpn2s_125_uohm_reads_499_500_and_501_a_unclipped_at_adcrange_0);

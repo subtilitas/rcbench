@@ -64,6 +64,14 @@ static bool i228_sound(const void *buf)
     return rcnode_i228_ok(*(const uint8_t *)buf);
 }
 
+/** @brief look()'s judge of NST_K_FRONT.  @param buf It.
+ *  @return Whether its factor is one the node takes. */
+static bool front_sound(const void *buf)
+{
+    return rcnode_factor_ok((uint16_t)(*(const uint16_t *)buf
+                                       & ~NST_FRONT_REV));
+}
+
 /**
  * @brief Store a value; a failed write is counted.
  * @param s The settings.  @param io The store.  @param k The key.
@@ -83,6 +91,7 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     s->power = power;
     s->v.i228 = RCNODE_I228_AUTO;
     s->v.shunt = RCNODE_SHUNT_DEF_UOHM;
+    s->v.factor = RCNODE_FACTOR_ONE;
     s->lang = RCNODE_LANG_EN;
     char name[RCNODE_UNAME_MAX + 1u];
     memset(name, 0, sizeof name);
@@ -114,6 +123,13 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
         s->v.range = b;
     }
     uint16_t u = 0u;
+    const ncore_read_t f = look(io, NST_K_FRONT, &u, sizeof u, front_sound);
+    if (f == NCORE_READ_OK) {
+        s->v.factor = (uint16_t)(u & ~NST_FRONT_REV);
+        s->v.reversed = (u & NST_FRONT_REV) != 0u;
+    } else if (f == NCORE_READ_ERROR) {
+        s->v.factor = NST_FACTOR_UNREAD;
+    }
     const ncore_read_t h = look(io, NST_K_SHUNT, &u, sizeof u, shunt_sound);
     uint16_t g = 0u;
     const ncore_read_t ag = look(io, NST_K_AGREED, &g, sizeof g, shunt_sound);
@@ -140,7 +156,8 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
 unsigned nst_unread(const nst_vals_t *v)
 {
     return (v->shunt == NST_SHUNT_UNREAD ? NST_CH_SHUNT : 0u)
-           | (v->i228 == NST_I228_UNREAD ? NST_CH_I228 : 0u);
+           | (v->i228 == NST_I228_UNREAD ? NST_CH_I228 : 0u)
+           | (v->factor == NST_FACTOR_UNREAD ? NST_CH_FRONT : 0u);
 }
 
 /**
@@ -193,6 +210,26 @@ static unsigned set_i228(nst_t *s, const nst_io_t *io, uint8_t a)
     return NST_CH_I228;
 }
 
+/**
+ * @brief A new voltage factor and direction, stored in one record when either
+ *        differs.
+ * @param s The settings.  @param io The store.  @param factor The factor, one
+ *        rcnode_factor_ok() takes.  @param reversed The direction.
+ * @return NST_CH_FRONT when it changed, else 0.
+ */
+static unsigned set_front(nst_t *s, const nst_io_t *io, uint16_t factor,
+                          bool reversed)
+{
+    if (s->v.factor == factor && s->v.reversed == reversed) {
+        return 0u;
+    }
+    s->v.factor = factor;
+    s->v.reversed = reversed;
+    const uint16_t w = (uint16_t)(factor | (reversed ? NST_FRONT_REV : 0u));
+    save(s, io, NST_K_FRONT, &w, sizeof w);
+    return NST_CH_FRONT;
+}
+
 unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
                         uint32_t now_ms)
 {
@@ -206,6 +243,7 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
         || (s->power
             && (((no & NST_CH_I228) == 0u && !rcnode_i228_ok(v->i228))
                 || ((no & NST_CH_SHUNT) == 0u && !shunt_ok(v->shunt))
+                || ((no & NST_CH_FRONT) == 0u && !rcnode_factor_ok(v->factor))
                 || !rcnode_range_ok(v->range)))) {
         return 0u;
     }
@@ -219,6 +257,9 @@ unsigned nst_setup_save(nst_t *s, const nst_io_t *io, const nst_vals_t *v,
         ch |= set_i228(s, io, v->i228);
     }
     ch |= set_byte(s, io, NST_K_RANGE, &s->v.range, v->range, NST_CH_RANGE);
+    if ((no & NST_CH_FRONT) == 0u) {
+        ch |= set_front(s, io, v->factor, v->reversed);
+    }
     if ((no & NST_CH_SHUNT) == 0u && v->shunt != s->v.shunt) {
         s->v.shunt = v->shunt;
         save(s, io, NST_K_SHUNT, &s->v.shunt, sizeof s->v.shunt);
@@ -256,6 +297,12 @@ unsigned nst_panel_op(nst_t *s, const nst_io_t *io, const rcnode_ctl_t *c)
         save(s, io, NST_K_RANGE, &s->v.range, sizeof s->v.range);
         return NST_CH_RANGE;
     }
+    if (c->op == RCNODE_OP_FRONT) {
+        return rcnode_factor_ok(c->factor)
+               ? set_front(s, io, c->factor,
+                           (c->front_flags & RCNODE_FF_REVERSED) != 0u)
+               : 0u;       /* RCNODE_FACTOR_NONE: a read */
+    }
     if (c->op != RCNODE_OP_SHUNT || !shunt_ok(c->shunt_uohm)) {
         return 0u;
     }
@@ -289,12 +336,33 @@ void nst_ask(nst_t *s, bool on)
 {
     if (s != NULL) {
         s->asked = on;
+        s->front_asked = s->front_asked && on;
     }
 }
 
 bool nst_sends_config(const nst_t *s)
 {
     return s != NULL && s->asked;
+}
+
+void nst_front_ask(nst_t *s)
+{
+    if (s != NULL && s->power) {
+        s->front_asked = true;
+    }
+}
+
+bool nst_front(nst_t *s, rcnode_pwr_front_t *out)
+{
+    if (s == NULL || out == NULL || !s->front_asked) {
+        return false;
+    }
+    memset(out, 0, sizeof *out);
+    out->hdr.seq = s->front_seq;
+    s->front_seq = (uint8_t)(s->front_seq + 1u);
+    out->flags = s->v.reversed ? RCNODE_FF_REVERSED : 0u;
+    out->factor = s->v.factor;
+    return true;
 }
 
 void nst_config(nst_t *s, uint32_t now_ms, rcnode_config_t *out)

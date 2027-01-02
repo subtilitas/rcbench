@@ -261,7 +261,7 @@ typedef struct {
 
 /** @brief Flags of RCNODE_OP_FRONT and RCNODE_T_PWR_FRONT. @{ */
 #define RCNODE_FF_REVERSED 0x01u  /**< the board measures a discharge as a negative current: the node turns the sign */
-#define RCNODE_FF_ALL      0x01u  /**< the defined bits */
+#define RCNODE_FF_ALL      0x01u  /**< every flag a FRONT may carry */
 /** @} */
 
 /**

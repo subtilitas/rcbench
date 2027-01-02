@@ -14,13 +14,18 @@
  *
  * The shunt and the address setting are the node's own settings
  * (node_set.c, NVS (non-volatile storage) namespace "pwr", key
- * "shunt_uohm", and namespace "node", key "i228").  A change from a SHUNT
- * or I228 write (protocols/rcnode) or from the display node's SETUP goes
+ * "shunt_uohm", and namespace "node", key "i228"), and so are the board's
+ * voltage factor and current direction (key "front").  A change from a SHUNT,
+ * I228 or FRONT write (protocols/rcnode) or from the display node's SETUP goes
  * into INFO at once and reaches `pwr` at its next tick
  * (node_pwr_set_shunt(), node_pwr_set_addr()), which sets the part up
- * again or searches again.  The address found, and a fixed address, are
- * kept in RTC (real-time clock) memory through deep sleep for the timer
- * wake's check.
+ * again or searches again.  The address found, a fixed address and the
+ * voltage factor are kept in RTC (real-time clock) memory through deep sleep
+ * for the timer wake's check.
+ *
+ * Every value that leaves here is the pack's: the driver corrects CURRENT and
+ * VBUS, and CHARGE and ENERGY go out raw after ina228_front_charge_raw() and
+ * ina228_front_energy_raw().
  *
  * node_pwr_scan() is the display node's I2C SCAN on this bus: an
  * address-only probe of 0x08 to 0x77 and the INA228 check's two register
@@ -99,6 +104,9 @@ RTC_DATA_ATTR static uint8_t s_rtc_addr;
 /** @brief The fixed address setting, kept through deep sleep for the
  *  timer wake, which runs before NVS is read; 0 AUTO. */
 RTC_DATA_ATTR static uint8_t s_rtc_fixed;
+/** @brief The voltage factor in force, 0.001 steps, kept through deep sleep
+ *  for the timer wake; 0 after a power-on, which reads as 1.000. */
+RTC_DATA_ATTR static uint16_t s_rtc_factor;
 /** @brief The scan's own device handle, NULL before the first scan. */
 static i2c_master_dev_handle_t s_scan_dev;
 static TaskHandle_t s_task;             /**< `pwr` */
@@ -113,9 +121,10 @@ static uint8_t  s_diag_of;              /**< RCNODE_AF_*_OF since the last packe
 
 static atomic_int  s_run_tag = -1;      /**< a RUN tag to take, 1 to 255; -1 none */
 static atomic_bool s_online;            /**< the part is online */
-static atomic_uint s_unread;            /**< nst_unread(): the shunt or the
-                                             address setting is not known; for
-                                             `pwr`, before a sample alone */
+static atomic_uint s_unread;            /**< nst_unread(): the shunt, the
+                                             address setting or the front end is
+                                             not known; for `pwr`, before a
+                                             sample alone */
 static atomic_uint s_held;              /**< s_unread as the last sample had it:
                                              what the part works with, for all
                                              that goes out */
@@ -132,6 +141,19 @@ static atomic_uint s_shunt;             /**< for INFO: the shunt in µΩ, bits
                                              bits 16-17, in one word so the
                                              two never tear */
 static atomic_int  s_range_req = -1;    /**< a range choice for `pwr`; -1 none */
+static atomic_uint s_front_req;         /**< a front end for `pwr`: the factor in
+                                             bits 0-15, bit 16 reversed; 0 none */
+static atomic_uint s_front;             /**< the one in force, for the console */
+
+/** @brief s_front_req's and s_front's bit of a reversed direction. */
+#define FRONT_REV 0x10000u
+
+/** @brief A front end in one word.  @param factor The factor, 0.001 steps.
+ *  @param reversed The direction.  @return The word, never 0. */
+static unsigned front_word(uint16_t factor, bool reversed)
+{
+    return factor | (reversed ? FRONT_REV : 0u);
+}
 
 /**
  * @brief One half of s_shunt replaced, the other kept.
@@ -327,11 +349,11 @@ static void slow_step(uint64_t t_us)
             }
         } else {
             if (charge_ok) {
-                s_acc.charge = charge;
+                s_acc.charge = ina228_front_charge_raw(&s_sns.front, charge);
                 s_acc.flags |= RCNODE_AF_CHARGE_OK;
             }
             if (energy_ok) {
-                s_acc.energy = energy;
+                s_acc.energy = ina228_front_energy_raw(&s_sns.front, energy);
                 s_acc.flags |= RCNODE_AF_ENERGY_OK;
             }
         }
@@ -391,6 +413,12 @@ static void sample_step(uint32_t now_ms, rcnode_sample_t *s)
     if (rreq >= 0) {
         (void)psens_set_range(&s_sns, (uint8_t)rreq);
     }
+    const unsigned freq = atomic_exchange(&s_front_req, 0u);
+    if (freq != 0u
+        && psens_set_front(&s_sns, (uint16_t)(freq & 0xFFFFu),
+                           (freq & FRONT_REV) != 0u)) {
+        s_rtc_factor = s_sns.front.factor_milli;
+    }
     const int areq = atomic_exchange(&s_addr_req, -1);
     if (areq >= 0 && psens_set_addr(&s_sns, (uint8_t)areq)) {
         /* Another part, or the same one found again: its set-up is the
@@ -403,7 +431,7 @@ static void sample_step(uint32_t now_ms, rcnode_sample_t *s)
     const bool rearm = now && psens_take_rearm(&s_sns);
     if ((now && !was) || rearm) {
         /* Each set-up writes RSTACC: the accumulators restart from 0.  A
-         * shunt change's set-up is no reset of the part. */
+         * setting's set-up is no reset of the part. */
         if (s_set_up_once && !rearm) {
             atomic_fetch_add(&s_resets, 1u);
         }
@@ -467,7 +495,8 @@ static void pwr_task(void *arg)
             atomic_store(&s_pack, (w.flags & RCNODE_WF_PACK) != 0u);
         }
         psens_gate_win(&s_gate, (no & NST_CH_SHUNT) == 0u,
-                       (no & NST_CH_I228) == 0u, closed ? &w : NULL);
+                       (no & NST_CH_I228) == 0u, (no & NST_CH_FRONT) == 0u,
+                       closed ? &w : NULL);
         /* The closed window first, then the marker: the window is from
          * before the RUN write. */
         rcnode_run_step(&s_run, closed ? &w : NULL, tag);
@@ -534,6 +563,10 @@ static void pwr_start(void)
     node_set_vals(&v);
     psens_init(&s_sns, &s_sbus, v.shunt);
     (void)psens_set_range(&s_sns, node_set_range());
+    (void)psens_set_front(&s_sns, v.factor, v.reversed);
+    s_rtc_factor = s_sns.front.factor_milli;
+    atomic_store(&s_front, front_word(s_sns.front.factor_milli,
+                                      s_sns.front.reversed));
     (void)psens_set_addr(&s_sns, v.i228);
     s_rtc_fixed = s_sns.fixed;
     atomic_store(&s_unread, nst_unread(&v));
@@ -542,6 +575,9 @@ static void pwr_start(void)
     ESP_LOGI(NODE_TAG, "pwr: shunt %uuOhm, range %u, ADCRANGE %u, full scale "
              "%umA", (unsigned)s_sns.shunt_uohm, (unsigned)s_sns.range,
              (unsigned)s_sns.cal.adcrange, (unsigned)psens_full_ma(&s_sns));
+    ESP_LOGI(NODE_TAG, "pwr: voltage factor %u.%03u, current %s",
+             s_sns.front.factor_milli / 1000u, s_sns.front.factor_milli % 1000u,
+             s_sns.front.reversed ? "reversed" : "normal");
     if (s_sns.fixed != 0u) {
         ESP_LOGI(NODE_TAG, "pwr: INA228 asked at 0x%02X alone",
                  (unsigned)s_sns.fixed);
@@ -585,6 +621,14 @@ void node_pwr_set_range(uint8_t choice)
 void node_pwr_set_addr(uint8_t setting)
 {
     atomic_store(&s_addr_req, (int)setting);
+}
+
+void node_pwr_set_front(uint16_t factor, bool reversed)
+{
+    if (rcnode_factor_ok(factor)) {
+        atomic_store(&s_front, front_word(factor, reversed));
+        atomic_store(&s_front_req, front_word(factor, reversed));
+    }
 }
 
 void node_pwr_set_unread(unsigned no)
@@ -720,14 +764,17 @@ static void pwr_line(char *buf, size_t n)
     }
     const unsigned word = atomic_load(&s_shunt);
     const unsigned shunt = word & 0xFFFFu;
+    const unsigned front = atomic_load(&s_front);
     snprintf(buf, n, "%u win/s, n %u, %d.%02dV %s%d.%03dA, part %s%s, "
-             "%uuOhm ADCRANGE %u, epoch %u",
+             "%uuOhm ADCRANGE %u, factor %u.%03u %s, epoch %u",
              w - s_prev, atomic_load(&s_last_n), v / 500, (v % 500) / 5,
              i_ua < 0 ? "-" : "", (i_ma < 0 ? -i_ma : i_ma) / 1000,
              (i_ma < 0 ? -i_ma : i_ma) % 1000,
              atomic_load(&s_held) != 0u ? "with a setting not readable"
              : atomic_load(&s_online) ? "online" : "not answering", at,
              shunt, (unsigned)rcnode_adcrange_for((uint8_t)(word >> 16), shunt),
+             (front & 0xFFFFu) / 1000u, (front & 0xFFFFu) % 1000u,
+             (front & FRONT_REV) != 0u ? "reversed" : "normal",
              (unsigned)s_acc.epoch);
     s_prev = w;
 }
@@ -782,7 +829,8 @@ static uint8_t wake_addr(void)
  * @brief The timer wake's check: one triggered bus voltage conversion
  *        (mode 1h, 540µs), the read, the part back to shutdown.
  *
- * @param vbus_uv Receives the bus voltage, µV.
+ * @param vbus_uv Receives the pack's voltage, µV: the bus voltage times the
+ *                factor kept in s_rtc_factor.
  * @return true when the INA228 answered.
  */
 static bool pwr_wake(int32_t *vbus_uv)
@@ -799,7 +847,7 @@ static bool pwr_wake(int32_t *vbus_uv)
             esp_rom_delay_us(1500);
             if (sense_bus_read(&s_sbus, a, INA228_VBUS, b, sizeof b) == SENSE_OK) {
                 answered = true;
-                *vbus_uv = ina228_vbus_uv(ina228_code20(sense_be24(b)));
+                *vbus_uv = psens_wake_uv(sense_be24(b), s_rtc_factor);
             }
         }
         pwr_sleep();

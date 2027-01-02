@@ -509,13 +509,14 @@ uint8_t node_set_lang(void);
 unsigned node_set_setup_save(const nst_vals_t *v);
 
 /**
- * @brief A panel's write the settings own: CONFIG, NAME, I228, SHUNT, and
+ * @brief A panel's write the settings own: CONFIG, NAME, I228, SHUNT, FRONT, and
  *        LANG, whose language is kept.  From the `node` task.
  * @param c The write.
  */
 void node_set_control(const rcnode_ctl_t *c);
 
-/** @brief The link ended: CONFIG is no longer sent, nor its LENGTH. */
+/** @brief The link ended: CONFIG is no longer sent, nor its LENGTH, nor
+ *  RCNODE_T_PWR_FRONT. */
 void node_set_link_end(void);
 
 /**
@@ -553,10 +554,20 @@ void node_pwr_set_shunt(uint16_t uohm);
 void node_pwr_set_addr(uint8_t setting);
 
 /**
- * @brief Which of the shunt and the address setting is not known.  While one is
+ * @brief A new voltage factor and current direction for `pwr`: the part set
+ *        up again at its next tick.
+ * @param factor   The factor, 0.001 steps; one rcnode_factor_ok() refuses
+ *                 changes nothing.
+ * @param reversed The board measures a discharge as a negative current.
+ */
+void node_pwr_set_front(uint16_t factor, bool reversed);
+
+/**
+ * @brief Which of the shunt, the address setting and the voltage factor is not
+ *        known.  While one is
  *        not, `pwr` measures and sends no value.  Called after the setter of
  *        what became known.
- * @param no nst_unread()'s NST_CH_*, 0 for both known.
+ * @param no nst_unread()'s NST_CH_*, 0 for all known.
  */
 void node_pwr_set_unread(unsigned no);
 
