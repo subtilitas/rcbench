@@ -191,3 +191,9 @@ help/content/de/setup-wireless.md: word: EVENT
 # The makers and the connector types in the trade names of parts.
 docs/AmazonParts-de.md: word: RUNCCI-YUN XT60E-F
 docs/AmazonParts-de.md: word: RUNCCI-YUN XT60E-M
+
+# The table of the words an older German or an English panel shows.
+help/content/de/band.md: word: ARM
+help/content/de/band.md: word: DISARM
+help/content/de/band.md: word: ARMED
+help/content/de/band.md: word: SAFE

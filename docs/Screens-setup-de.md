@@ -1196,8 +1196,8 @@ die Liste von Aktives Servo bietet nur KEINES.
 BUS-SENSOR liest den Strom- und Spannungssensor eines Modells über seine
 FrSky-S.Port-Leitung an einem Programmierport. Zum ersten Mal hier:
 [Mit einem Sensor aus dem Modell messen](FirstBusSensor-de.md). Die Werte sind
-zum Ansehen und für den Log. Keiner davon geht in einen Grenzwert, ein ARM oder
-einen Fehler ein. Sie stehen hier, in
+zum Ansehen und für den Log. Keiner davon geht in einen Grenzwert, das
+Einschalten oder einen Fehler ein. Sie stehen hier, in
 [TABELLE](Screens-bench-de.md#tabelle-und-was-der-esc-meldet) auf MOTOR & ESC
 und in der
 [Laufdatei](Screens-bench-de.md#spalten-des-bus-sensors-in-einer-laufdatei).

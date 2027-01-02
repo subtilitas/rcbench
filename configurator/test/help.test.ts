@@ -155,7 +155,7 @@ test('the needs of a function are the parts the resolver adds to the base setup 
   }
   // The words, once in full.
   const en = (id: string, options: Options = DEFAULT_OPTIONS): string => functionHelp(view({ options }), id)!.need!;
-  assert.equal(en('servotest'), 'You need: your servo, PD mini (the power supply), PD charger (USB-C, 20V is best), T-plug (between charger and PD mini).');
+  assert.equal(en('servotest'), 'You need: your servo, PD mini (the supply unit), PD charger (USB-C, 20V is best), T-plug (between charger and PD mini).');
   assert.equal(en('servo'), 'You need: your servo, servo supply (to suit the servo, a 2S LiPo battery for example; not needed with the PD mini).');
   assert.equal(en('servo', { ...DEFAULT_OPTIONS, servoPower: 'bench' }), 'You need: your servo.');
   assert.equal(en('logs'), 'You need: microSD card (goes into the panel).');

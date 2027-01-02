@@ -50,7 +50,7 @@ Du willst wissen, ob ein größerer Propeller deinen Motorregler überlastet. Au
 Motorregler steht, wie viel Ampere (A) er aushält. Der Motor ist schon
 [angeschlossen und eingestellt](FirstMotor-de.md).
 
-1. Stecke den Akku an. Links bei BUS-SENSOR steht seine Spannung, zum Beispiel
+1. Stecke den Akku an. Bei BUS-SENSOR steht links seine Spannung, zum Beispiel
    23.28V, und fast kein Strom.
 2. Tippe auf SETUP oben links, bis die Startseite kommt, dann auf MOTOR & ESC.
 3. Tippe auf TABELLE. Rechts unten steht BUS-SENSOR mit Spannung und Strom.
@@ -85,7 +85,7 @@ In der CSV-Datei stehen Spannung und Strom in eigenen Spalten:
 
 - **Die 5V sind nach STOP aus.** Halte STOP 2 Sekunden und schalte PROG 5V wieder
   ein. Ein Sensor mit eigener Versorgung meldet sich dann von selbst.
-- **Links steht `PORTS BELEGT`.** RECEIVER oder eine Seite, die Servos einstellt,
+- **Auf der Seite steht links `PORTS BELEGT`.** RECEIVER oder eine Seite, die Servos einstellt,
   benutzt die Programmierports. Verlasse diese Seite.
 
 Alle Einzelheiten: [SENSORS: der Bus-Sensor](Screens-setup-de.md#sensors-der-bus-sensor).

@@ -1107,7 +1107,7 @@ const wires: Wire[] = [
   {
     n: 4, kind: 'wire', a: 'panel.HB', b: 'pad.5', net: 'hb', cls: 'hb',
     signal: HB,
-    note: t('Heartbeat interlock. Without it, the IOmcu refuses to enter ARMED.', 'Heartbeat-Verriegelung. Ohne sie lassen sich Servo und Motor nicht einschalten.'),
+    note: t('Heartbeat interlock. Without it, the IOmcu refuses to enter ARMED.', 'Heartbeat-Verriegelung. Ohne sie lässt der IOmcu Servo und Motor nicht einschalten.'),
     when: { not: { has: 'estop' } }, stage: 1, route: { kind: 'L', lane: 3 }, pin: 'fixed',
     src: guide('wires'),
   },
@@ -2408,7 +2408,8 @@ const safety: Catalogue['safety'] = [
   {
     text: t(
       '<b>STOP</b> switches the bench to SAFE and every output off, the PD mini output and the carrier\'s 5V for the programming ports included, and latches. A 2s hold on STOP resets it; ARM then takes its own 2s hold. A restart of the panel clears the latch. Leaving MOTOR & ESC or SERVO also switches to SAFE.',
-      `<b>STOP</b> schaltet jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; ${DE.BAND_ARMED_SERVO} und ${DE.BAND_ARMED_MOTOR} brauchen danach ihr eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet Motor und Servo ebenfalls aus.`,
+      '<b>STOP</b> schaltet jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; '
+      + `${DE.BAND_ARMED_SERVO} und ${DE.BAND_ARMED_MOTOR} brauchen danach ihr eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet Motor und Servo ebenfalls aus.`,
     ),
     src: repo('docs/Stop.md', 24, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
   },

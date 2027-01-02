@@ -67,7 +67,7 @@ export const FUNCTION_PLAIN: Readonly<Partial<Record<FunctionId, Plain>>> = Obje
   bind: {
     purpose: t(
       'You tell RCbench which port has a servo and which has a speed controller.',
-      'Du sagst der RCbench, an welchem Anschluss ein Servo steckt und an welchem ein Motorregler.',
+      'Du stellst ein, an welchem Anschluss ein Servo steckt und an welchem ein Motorregler.',
     ),
     more: t(
       'You do this once. RCbench remembers it after you switch it off.',
@@ -280,7 +280,7 @@ export const PART_PLAIN: Readonly<Partial<Record<PartId, Text>>> = Object.freeze
   dcsup: t('Osoyoo DC supply (7 to 12V for the Osoyoo board)', 'Osoyoo-DC-Versorgung (7 bis 12V für die Osoyoo-Platine)'),
   esc: t('your speed controller (ESC) with motor', 'deinen Motorregler (ESC) mit Motor'),
   batt: t('ESC battery (for the speed controller)', 'ESC-Akku (für den Motorregler)'),
-  pdmini: t('PD mini (the power supply)', 'PD mini (das Netzteil)'),
+  pdmini: t('PD mini (the supply unit)', 'PD mini (das Netzteil)'),
   charger: t('PD charger (USB-C, 20V is best)', 'USB-C-Steckernetzteil (am besten eines mit 20V)'),
   ina3221: t('INA3221 add-on board (measures how much current flows)', 'Erweiterungsplatine INA3221 (misst, wie viel Strom fließt)'),
   as5600: t('AS5600 add-on board (measures the angle of the servo horn, with a magnet)', 'Erweiterungsplatine AS5600 (misst den Winkel des Servohorns, mit einem Magneten)'),

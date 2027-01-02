@@ -24,8 +24,8 @@ sie nicht.
 Bus 0 ist FrSky S.Port: eine Leitung, 57.600 Baud, invertiert. Einen anderen Bus
 gibt es nicht.
 
-Die Pages messen. Sie halten weder ARM noch die Page SUPPLY und schalten keine
-Versorgung. Kein Wert von ihnen speist eine Grenze, eine Abschaltung oder einen
+Die Pages messen. Sie halten weder das Einschalten noch die Page SUPPLY auf und
+schalten keine Versorgung. Kein Wert von ihnen speist eine Grenze, eine Abschaltung oder einen
 Fehler.
 
 ## Der Weg hinein und zurück
@@ -45,7 +45,7 @@ Fehler.
   gemeinsam.
 - Solange die Page einen Port hält, wird ein Schreiben der Page PROG, das PIN
   oder FUNC dieses Ports ändert, mit `BUSY` abgelehnt.
-- OPEN und ARM schließen sich nicht aus.
+- OPEN und eingeschaltete Ausgänge schließen sich nicht aus.
 - Die Leitung braucht 12 PIO-Wörter, 1 State Machine und 2 DMA-Kanäle. Neben dem
   PD mini fehlen sie bei 5 bidirektionalen DShot-Ausgängen und bei 3 davon mit
   dem Phase Tap. Das Ergebnis ist dann `NO_ROOM`, der Pin geht zurück, und kein
@@ -53,7 +53,7 @@ Fehler.
 
 ## Stopps
 
-STOP, ein verlorener Heartbeat, ein stummer Link (200ms), ein Firmware-Update
+STOP, ein verlorener Heartbeat, eine stumme Verbindung (200ms), ein Firmware-Update
 und der Stopp der Bank beenden das Abfragen in dem Durchlauf, der sie sieht. Der
 Pin ist ein Eingang, bevor der Durchlauf weitergeht. Die Page steht auf
 `STOPPED`, hält den Port, und jeder Wert ist unbekannt. Von selbst beginnt
@@ -133,7 +133,7 @@ mit `BAD_VALUE` abgelehnt.
 SETUP > SENSORS > BUS-SENSOR stellt Port und Sensor ein
 ([die Seite](Screens-setup-de.md#sensors-der-bus-sensor)). Das Panel liest den
 Zustand alle 200ms und die Werte alle 50ms, höchstens ein Austausch je Durchlauf
-von 5ms. Zum Alter zählt es die Zeit seit dem Lesen: auch ohne Link ist ein Wert
+von 5ms. Zum Alter zählt es die Zeit seit dem Lesen: auch ohne Verbindung ist ein Wert
 nach 300ms unbekannt. Ein Stopp am Panel schreibt STOP; ist kein Stopp mehr
 wirksam, schreibt das Panel RESUME. Eine Ablehnung und NO ROOM werden alle 1000ms
 neu versucht. Ein IOmcu ohne das Fähigkeitsbit wird nichts gefragt.
