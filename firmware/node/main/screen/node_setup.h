@@ -13,13 +13,16 @@
  * links during the 10s changes nothing: SETUP stays on offer for the whole
  * 10s, and an open SETUP stays open while a panel or a phone connects.
  *
- * SETUP.  Three pages of up to three rows of 48px over a foot row of three
+ * SETUP.  Four pages of up to three rows of 48px over a foot row of three
  * buttons of 96 x 48px: BACK (slot 0, always the bottom left), PAGE n+1
  * (slot 1) and SAVE (slot 2).  Page 1: NAME (the name keyboard), SCREEN
- * (VALUES or GRAPH), LIGHT (OFF, POWER or TEMPERATURE).  Page 2: INA228
- * ADDRESS (AUTO or a fixed address picked from the scan's INA228s),
- * INA228 RANGE (AUTO, FINE or COARSE, the panel's NODE RANGE), SHUNT (the
- * keypad, 50 to 10,000µΩ).  Page 3: I2C SCAN (the bus's answering
+ * (VALUES or GRAPH), LIGHT (OFF, POWER or TEMPERATURE).  Page 2: BOARD
+ * (MATEK, XT90 or OWN VALUES, node_board_vals.h: a pick writes the next two
+ * and CURRENT DIRECTION), SHUNT (the keypad, 50 to 10,000µΩ), VOLTAGE FACTOR
+ * (the keypad, 1.000 to 10.000).  Page 3: CURRENT DIRECTION (NORMAL or
+ * REVERSED), INA228 ADDRESS (AUTO or a fixed address picked from the scan's
+ * INA228s), INA228 RANGE (AUTO, FINE or COARSE, the panel's NODE RANGE).
+ * Page 4: I2C SCAN (the bus's answering
  * addresses, node_scan.h).  A choice row opens a list of its values.  The
  * rows of every page edit one copy; SAVE on any page hands it to the
  * caller (NS_ACT_SAVE), BACK on any page drops it (NS_ACT_LEAVE).  Both go
@@ -33,8 +36,9 @@
  * rcnode_uname_ok() takes, 16 at most; OK drops the spaces at either end.
  * An empty name is no name.  The keypad's keys are 76 x 48px, 4 columns of
  * 3 rows, with BACK and OK in the foot row; it types up to 5 digits; OK
- * refuses a shunt outside 50 to 10,000µΩ and shows the range in the
- * warning colour.
+ * refuses a shunt outside 50 to 10,000µΩ, or a factor outside 1.000 to
+ * 10.000, and shows the range in the warning colour.  The factor's point
+ * stands three digits from the right: 4030 is 4.030.
  *
  * Texts: English, or German when the last panel linked wrote LANG German
  * (node_store.h); "JuWi made" is the same in both.
@@ -69,17 +73,21 @@ typedef enum {
     NS_NAME,        /**< NAME's keyboard */
     NS_SCAN,        /**< I2C SCAN's result */
     NS_ADDR,        /**< INA228 ADDRESS's choice */
-    NS_SHUNT,       /**< SHUNT's keypad */
-    NS_LIST2,       /**< SETUP's page 2: INA228 ADDRESS, INA228 RANGE, SHUNT */
-    NS_PICK,        /**< a row's choice list: SCREEN, LIGHT or INA228 RANGE */
-    NS_LIST3,       /**< SETUP's page 3: I2C SCAN */
+    NS_SHUNT,       /**< the keypad of SHUNT or VOLTAGE FACTOR (ns_t's pad) */
+    NS_LIST2,       /**< SETUP's page 2: BOARD, SHUNT, VOLTAGE FACTOR */
+    NS_PICK,        /**< a row's choice list (NS_P2_*) */
+    NS_LIST3,       /**< SETUP's page 3: CURRENT DIRECTION, INA228 ADDRESS,
+                         INA228 RANGE */
+    NS_LIST4,       /**< SETUP's page 4: I2C SCAN */
 } ns_mode_t;
 
 /** @brief The rows with a choice list, ns_t's pick. @{ */
 #define NS_P2_SCREEN 0  /**< SCREEN */
 #define NS_P2_LIGHT  1  /**< LIGHT */
 #define NS_P2_RANGE  2  /**< INA228 RANGE: RCNODE_RANGE_*, the panel's NODE RANGE */
-#define NS_P2_ROWS   3  /**< the count */
+#define NS_P2_BOARD  3  /**< BOARD: ina228_board_t */
+#define NS_P2_DIR    4  /**< CURRENT DIRECTION: 0 NORMAL, 1 REVERSED */
+#define NS_P2_ROWS   5  /**< the count */
 /** @} */
 /** @brief The most values a choice list holds. */
 #define NS_OPTS 3
@@ -140,7 +148,7 @@ typedef enum {
 /** @brief The splash's, and SETUP's, state. */
 typedef struct {
     uint8_t    mode;         /**< ns_mode_t */
-    uint8_t    from;         /**< the list page a screen under it goes back to: NS_LIST, NS_LIST2 or NS_LIST3 */
+    uint8_t    from;         /**< the list page a screen under it goes back to: NS_LIST to NS_LIST4 */
     uint8_t    kpage;        /**< the keyboard's page: 0 ABC, 1 123 */
     uint8_t    lang;         /**< RCNODE_LANG_* */
     uint8_t    fw[4];        /**< the firmware, MAJOR, MINOR, PATCH, RC
@@ -152,6 +160,7 @@ typedef struct {
     char       text[RCNODE_UNAME_MAX + 1u]; /**< the keyboard's text */
     char       num[6];       /**< the keypad's digits */
     bool       refused;      /**< the keypad's OK refused the value */
+    uint8_t    pad;          /**< the keypad's row: NS_ROW_SHUNT or NS_ROW_FACTOR */
     uint8_t    pick;         /**< the choice list's row, NS_P2_* */
     uint8_t    apage;        /**< the address choice's chip page, 0 first */
     uint16_t   rev;          /**< counts changes the drawing shows */
@@ -214,8 +223,9 @@ uint32_t ns_splash_left(const ns_t *s, uint32_t now_ms);
  * @param s    The state; the mode picks the page.
  * @param slot 0 to 2.
  * @return A row of ns_row_value(): 0 NAME, 1 I2C SCAN, 2 INA228 ADDRESS,
- *         3 SHUNT, NS_ROW_SCREEN, NS_ROW_LIGHT, NS_ROW_RANGE; -1 for no
- *         row, or when no list shows.
+ *         NS_ROW_SHUNT, NS_ROW_SCREEN, NS_ROW_LIGHT, NS_ROW_RANGE,
+ *         NS_ROW_BOARD, NS_ROW_DIR, NS_ROW_FACTOR; -1 for no row, or when no
+ *         list shows.
  */
 int ns_list_row(const ns_t *s, int slot);
 
@@ -285,25 +295,30 @@ const char *ns_kp_label(const ns_t *s, int key);
 
 /**
  * @brief A row's value as SETUP's list shows it: the name or NONE, the
- *        scan's count or TAP TO SCAN, AUTO or the address, the shunt; on
- *        page 2 SCREEN's, LIGHT's and INA228 RANGE's values.
+ *        scan's count or TAP TO SCAN, AUTO or the address, the shunt, and
+ *        the values of the rows named NS_ROW_*.
  * @param s   The state.
- * @param row 0 to 3 for page 1; NS_ROW_SCREEN, NS_ROW_LIGHT, NS_ROW_RANGE
- *            for page 2.
+ * @param row 0 to 2, or NS_ROW_*.
  * @param buf Receives the text.
  * @param n   Its size.
  */
 void ns_row_value(const ns_t *s, int row, char *buf, size_t n);
 
-/** @brief ns_row_value()'s rows of page 2. @{ */
+/** @brief ns_row_value()'s rows past 0 NAME, 1 I2C SCAN and 2 INA228
+ *  ADDRESS. @{ */
+#define NS_ROW_SHUNT  3  /**< SHUNT */
 #define NS_ROW_SCREEN 4  /**< SCREEN */
 #define NS_ROW_LIGHT  5  /**< LIGHT */
 #define NS_ROW_RANGE  6  /**< INA228 RANGE */
+#define NS_ROW_BOARD  7  /**< BOARD */
+#define NS_ROW_DIR    8  /**< CURRENT DIRECTION */
+#define NS_ROW_FACTOR 9  /**< VOLTAGE FACTOR */
+#define NS_ROW_COUNT 10  /**< how many rows there are */
 /** @} */
 
 /**
- * @brief The values the choice list offers: 2 for SCREEN, 3 for LIGHT and
- *        for INA228 RANGE.
+ * @brief The values the choice list offers: 2 for SCREEN and CURRENT
+ *        DIRECTION, 3 for LIGHT, INA228 RANGE and BOARD.
  * @param s The state.
  * @return The count; 0 for NULL.
  */
@@ -311,7 +326,8 @@ int ns_opts(const ns_t *s);
 
 /**
  * @brief A choice list's value's label, the stored value's order
- *        (NST_SCREEN_*, NST_LIGHT_*, RCNODE_RANGE_*).
+ *        (NST_SCREEN_*, NST_LIGHT_*, RCNODE_RANGE_*, ina228_board_t, NORMAL
+ *        before REVERSED).
  * @param s The state.  @param i 0 to ns_opts() - 1.
  * @return The label; "" out of range.
  */
@@ -320,9 +336,27 @@ const char *ns_opt_label(const ns_t *s, int i);
 /**
  * @brief The value in force of the choice list's row.
  * @param s The state.
- * @return NST_SCREEN_*, NST_LIGHT_* or RCNODE_RANGE_*; 0 for NULL.
+ * @return NST_SCREEN_*, NST_LIGHT_*, RCNODE_RANGE_*, nbv_board()'s or 1 for
+ *         REVERSED; 0 for NULL.
  */
 int ns_opt_now(const ns_t *s);
+
+/**
+ * @brief The choice list's title: its row's name.
+ * @param s The state.
+ * @return The text in the state's language; "" for NULL.
+ */
+const char *ns_pick_title(const ns_t *s);
+
+/**
+ * @brief The keypad's field and range: the digits with SHUNT's unit, or as
+ *        VOLTAGE FACTOR's number.
+ * @param s     The state.
+ * @param buf   Receives the field's text.
+ * @param n     Its size.
+ * @return The range's text.
+ */
+const char *ns_pad_text(const ns_t *s, char *buf, size_t n);
 
 #ifdef __cplusplus
 }

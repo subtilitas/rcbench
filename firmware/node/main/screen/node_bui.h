@@ -108,7 +108,8 @@ typedef enum {
 /** @brief The hub's tiles. */
 typedef enum {
     NB_T_NODE = 0, /**< ROLE, NAME */
-    NB_T_SENSOR,   /**< INA228 ADDRESS, SHUNT, INA228 RANGE */
+    NB_T_SENSOR,   /**< BOARD, INA228 ADDRESS, SHUNT, VOLTAGE FACTOR,
+                        CURRENT DIRECTION, INA228 RANGE */
     NB_T_LIGHT,    /**< LIGHT */
     NB_T_SCAN,     /**< I2C SCAN */
     NB_T_MOUNT,    /**< NODE AXIS, LENGTH, ARC SCALE */
@@ -164,7 +165,7 @@ typedef enum {
 #define NB_KPAGES 3u
 
 /** @brief The most rows a category holds. */
-#define NB_ROWS 4u
+#define NB_ROWS 6u
 
 /** @brief The node's readings and state the pages show. */
 typedef nrf_live_t nb_live_t;

@@ -33,5 +33,6 @@ const char *ns_text_unread(uint8_t lang, unsigned unread)
 {
     return (unread & NST_CH_SHUNT) != 0u  ? ns_text(lang, NS_TX_NO_SHUNT)
            : (unread & NST_CH_I228) != 0u ? ns_text(lang, NS_TX_NO_ADDR)
-                                          : NULL;
+           : (unread & NST_CH_FRONT) != 0u ? ns_text(lang, NS_TX_NO_FACTOR)
+                                           : NULL;
 }

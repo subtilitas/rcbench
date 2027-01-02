@@ -282,7 +282,7 @@ TEST_CASE(a_popup_takes_its_choice_and_back_keeps)
     CHECK_EQ(b.s.edit.i228, 0x4Fu);
     /* The popup opens on the page of the value in force; PAGE n goes round
      * to the first page. */
-    (void)tap_on(&b, NB_A_ROW + 0u);
+    (void)tap_on(&b, NB_A_ROW + 1u);
     const unsigned per = nb_page_rows(&b.s, 17u, NULL);
     CHECK_EQ(b.s.ptop, 16u / per * per);
     for (int k = 0; k < 8 && b.s.ptop != 0u; ++k) {
@@ -400,7 +400,8 @@ TEST_CASE(save_stores_and_reads_saved)
     bs_row(&b, NRF_ROW_RANGE);
     (void)tap_on(&b, NB_A_BACK);   /* the popup: nothing taken */
     CHECK_EQ(b.s.edit.range, RCNODE_RANGE_AUTO);
-    (void)tap_on(&b, NB_A_ROW + 2u);
+    (void)tap_on(&b, NB_A_BACK);
+    bs_row(&b, NRF_ROW_RANGE);
     (void)tap_on(&b, NB_A_OPT + 2u);
     CHECK(!shows_off(&b, NB_A_SAVE));
     CHECK_EQ(tap_on(&b, NB_A_SAVE), NRF_ACT_SAVE);
@@ -927,6 +928,108 @@ TEST_CASE(battery_shows_the_cell_in_mv_on_the_169_alone)
     CHECK(!nb_on_batt(NULL));
 }
 
+/** @brief BOARD on both glasses: XT90 writes shunt, factor and direction, the
+ *  rows and the changes show them, OWN VALUES changes nothing, SAVE hands them
+ *  over. */
+TEST_CASE(the_board_sets_three_values_with_one_pick)
+{
+    static bs_t b;
+    static const uint8_t k_geo[2] = { NUI_GEO_ROUND, NUI_GEO_RECT };
+    for (unsigned g = 0u; g < 2u; ++g) {
+        g_bs_geo = k_geo[g];
+        char v[NUI_TXT];
+        bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+        bs_setup(&b);
+        nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_BOARD, v, sizeof v);
+        CHECK_STR_EQ(v, "OWN VALUES");        /* 125uOhm is no board's */
+        bs_row(&b, NRF_ROW_BOARD);
+        CHECK_EQ(b.s.scr, NB_PICK);
+        CHECK_EQ(nb_opt_now(&b.s, NRF_ROW_BOARD), INA228_BOARD_OWN);
+        (void)bs_tap(&b, NB_A_OPT + INA228_BOARD_XT90);
+        CHECK_EQ(b.s.scr, NB_LIST);
+        CHECK_EQ(b.s.edit.shunt, 500u);
+        CHECK_EQ(b.s.edit.factor, 4030u);
+        CHECK(b.s.edit.reversed);
+        nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_BOARD, v, sizeof v);
+        CHECK_STR_EQ(v, "XT90");
+        nb_row_value(&b.s, RCNODE_LANG_DE, NRF_ROW_DIR, v, sizeof v);
+        CHECK_STR_EQ(v, "UMGEKEHRT");
+        nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_FACTOR, v, sizeof v);
+        CHECK_STR_EQ(v, "4.030");
+        uint8_t rows[NRF_ROW_N];
+        CHECK_EQ(nb_changed(&b.s, rows), 4u);
+        CHECK_EQ(rows[0], NRF_ROW_BOARD);
+        (void)bs_tap(&b, NB_A_BACK);
+        bs_row(&b, NRF_ROW_BOARD);
+        (void)bs_tap(&b, NB_A_OPT + INA228_BOARD_OWN);
+        CHECK_EQ(b.s.edit.factor, 4030u);
+        (void)bs_tap(&b, NB_A_BACK);
+        bs_row(&b, NRF_ROW_DIR);
+        CHECK_EQ(nb_opt_now(&b.s, NRF_ROW_DIR), 1u);
+        (void)bs_tap(&b, NB_A_OPT);
+        CHECK(!b.s.edit.reversed);
+        nb_row_value(&b.s, RCNODE_LANG_DE, NRF_ROW_BOARD, v, sizeof v);
+        CHECK_STR_EQ(v, "EIGENE WERTE");
+        CHECK_EQ(bs_tap(&b, NB_A_SAVE), NRF_ACT_SAVE);
+        CHECK_EQ(b.s.vals.factor, 4030u);
+        /* A factor that cannot be read: said on the row and on no board. */
+        b.s.edit.factor = NST_FACTOR_UNREAD;
+        nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_FACTOR, v, sizeof v);
+        CHECK_STR_EQ(v, "NOT READABLE");
+        nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_BOARD, v, sizeof v);
+        CHECK_STR_EQ(v, "NOT READABLE");
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
+/** @brief VOLTAGE FACTOR: typed on the round glass with the point three
+ *  digits from the right, stepped by 0.010 on the 1.69, 1.000 to 10.000. */
+TEST_CASE(the_factor_is_typed_or_stepped_inside_its_range)
+{
+    static bs_t b;
+    char v[NUI_TXT];
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    bs_row(&b, NRF_ROW_FACTOR);
+    CHECK_EQ(b.s.scr, NB_PAD);
+    nb_pad_text(&b.s, v, sizeof v);
+    CHECK_STR_EQ(v, "");
+    nb_pad_range(RCNODE_LANG_EN, NRF_ROW_FACTOR, v, sizeof v);
+    CHECK(strstr(v, "1.000") != NULL && strstr(v, "10.000") != NULL);
+    static const char *const k_no[] = { "999", "10001", "0" };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        bs_type(&b, k_no[i]);
+        (void)bs_tap(&b, NB_A_OK);
+        CHECK(b.s.bad);
+        (void)bs_tap(&b, NB_A_CLR);
+    }
+    bs_type(&b, "4030");
+    nb_pad_text(&b.s, v, sizeof v);
+    CHECK_STR_EQ(v, "4.030");
+    (void)bs_tap(&b, NB_A_OK);
+    CHECK_EQ(b.s.scr, NB_LIST);
+    CHECK_EQ(b.s.edit.factor, 4030u);
+    CHECK_EQ(b.s.edit.shunt, 125u);
+    g_bs_geo = NUI_GEO_RECT;
+    bs_start(&b, RCNODE_ROLE_POWER, RCNODE_LANG_EN);
+    bs_setup(&b);
+    b.s.edit.factor = NST_FACTOR_UNREAD;
+    bs_row(&b, NRF_ROW_FACTOR);
+    CHECK_STR_EQ(b.s.buf, "1000");            /* unreadable: from 1.000 */
+    (void)bs_tap(&b, NB_A_MINUS);
+    CHECK_STR_EQ(b.s.buf, "1000");
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "1010");
+    snprintf(b.s.buf, sizeof b.s.buf, "%u", 9995u);
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_PLUS);
+    CHECK_STR_EQ(b.s.buf, "10000");
+    (void)bs_tap(&b, NB_A_OK);
+    CHECK_EQ(b.s.edit.factor, 10000u);
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(boot_goes_home_at_10s_and_a_link_changes_nothing);
@@ -949,5 +1052,7 @@ int main(void)
     RUN(rect_name_shows_every_length_and_cursor);
     RUN(rect_shunt_stays_in_its_range_at_both_ends);
     RUN(battery_shows_the_cell_in_mv_on_the_169_alone);
+    RUN(the_board_sets_three_values_with_one_pick);
+    RUN(the_factor_is_typed_or_stepped_inside_its_range);
     return test_summary("node_bui_nav");
 }

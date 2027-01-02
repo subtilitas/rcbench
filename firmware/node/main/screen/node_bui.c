@@ -238,11 +238,7 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
         /* The 1.69 steps the value in force; the round glass types a new
          * one. */
         if (s->geo != NUI_GEO_ROUND) {
-            snprintf(s->buf, sizeof s->buf, "%u",
-                     s->row != NRF_ROW_SHUNT ? (unsigned)s->aedit.len_mm
-                     : s->edit.shunt == NST_SHUNT_UNREAD
-                         ? (unsigned)RCNODE_SHUNT_DEF_UOHM
-                         : (unsigned)s->edit.shunt);
+            snprintf(s->buf, sizeof s->buf, "%u", nb_pad_now(s));
         }
         s->scr = NB_PAD;
         break;

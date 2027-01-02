@@ -74,6 +74,7 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
     list(APPEND SRCS screen/node_bui.c screen/node_bui_set.c screen/node_bui_page.c
                      screen/node_bui_ang.c screen/node_bui_keys.c screen/node_rface.c
                      screen/node_aface.c screen/node_rdisp.c screen/node_setup.c
+                     screen/node_board_vals.c
                      screen/node_text.c screen/node_vmodel.c screen/node_vals.c
                      screen/node_graph.c sensor/node_temp.c board/node_light.c
                      board/node_strip.c board/node_strip_rmt.c)
@@ -85,6 +86,7 @@ if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     list(APPEND SRCS screen/node_vmodel.c screen/node_vals.c screen/node_view.c
                      screen/node_graph.c screen/node_gview.c sensor/node_temp.c
                      board/node_lcd.c screen/node_disp.c screen/node_setup.c
+                     screen/node_board_vals.c
                      screen/node_text.c screen/node_setup_view.c screen/node_ui.c
                      board/node_light.c board/node_strip.c board/node_strip_rmt.c)
 endif()

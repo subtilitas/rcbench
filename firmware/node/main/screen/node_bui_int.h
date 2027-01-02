@@ -162,11 +162,21 @@ unsigned nb_changed(const nb_t *s, uint8_t *out);
 void nb_pad_range(uint8_t lang, uint8_t row, char *buf, size_t n);
 
 /**
- * @brief The keypad's unit.
- * @param row nrf_row_t
- * @return "µΩ" or "mm"
+ * @brief The keypad's field: the digits with the unit, "500µΩ", or VOLTAGE
+ *        FACTOR's number, "4.030" of the digits 4030.
+ * @param s   the state: the row and the digits
+ * @param buf receives it
+ * @param n   its size
  */
-const char *nb_pad_unit(uint8_t row);
+void nb_pad_text(const nb_t *s, char *buf, size_t n);
+
+/**
+ * @brief The number the 1.69's stepper starts from: the row's value, or its
+ *        default while it cannot be read.
+ * @param s the state: the row and SETUP's copy
+ * @return the number, as the keypad's digits name it
+ */
+unsigned nb_pad_now(const nb_t *s);
 
 /**
  * @brief Take the keypad's number into SETUP's copy.

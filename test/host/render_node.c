@@ -9,8 +9,9 @@
  *     render_node <out.ppm> <scene> <en|de>
  *
  * Scenes: values, no-sensor (node_view.c); splash, setup-list,
- * setup-page2, setup-page3, setup-name, setup-digits, setup-scan,
- * setup-addr, setup-shunt, setup-screen, setup-light, setup-range
+ * setup-page2, setup-page3, setup-page4, setup-name, setup-digits,
+ * setup-scan, setup-addr, setup-board, setup-shunt, setup-factor,
+ * setup-screen, setup-light, setup-range
  * (node_setup_view.c); graph-idle, graph-run,
  * graph-peak, graph-temps, graph-light, graph-light-temp (node_gview.c,
  * the F5B replay of f5b_replay.c on a 125µΩ shunt; the LIGHT chip from
@@ -145,9 +146,12 @@ static int setup_scene(const char *scene, uint8_t lang)
     strcpy(v.name, "XT90 MAIN");
     v.i228 = 0x45u;
     v.shunt = 500u;
+    v.factor = 4030u;
+    v.reversed = true;
     if (strcmp(scene, "setup-not-readable") == 0) {
         v.i228 = NST_I228_UNREAD;
         v.shunt = NST_SHUNT_UNREAD;
+        v.factor = NST_FACTOR_UNREAD;
     }
     const uint8_t fw[4] = { RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
                             RCBENCH_VERSION_PATCH, 0u };
@@ -175,16 +179,27 @@ static int setup_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "setup-page3") == 0) {
         tap(&s, NS_T_PAGE, now);
         tap(&s, NS_T_PAGE, now);
-    } else if (strcmp(scene, "setup-scan") == 0) {
+    } else if (strcmp(scene, "setup-page4") == 0
+               || strcmp(scene, "setup-scan") == 0) {
         tap(&s, NS_T_PAGE, now);
         tap(&s, NS_T_PAGE, now);
-        tap(&s, NS_T_ROW0, now);
+        tap(&s, NS_T_PAGE, now);
+        if (strcmp(scene, "setup-scan") == 0) {
+            tap(&s, NS_T_ROW0, now);
+        }
     } else if (strcmp(scene, "setup-addr") == 0) {
         tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0 + 1, now);
+    } else if (strcmp(scene, "setup-board") == 0) {
+        tap(&s, NS_T_PAGE, now);
         tap(&s, NS_T_ROW0, now);
-    } else if (strcmp(scene, "setup-shunt") == 0) {
+    } else if (strcmp(scene, "setup-factor") == 0) {
         tap(&s, NS_T_PAGE, now);
         tap(&s, NS_T_ROW2, now);
+    } else if (strcmp(scene, "setup-shunt") == 0) {
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW0 + 1, now);
         tap(&s, NS_T_KEY0 + NS_KP_CLR, now);
         tap(&s, NS_T_KEY0 + 2, now);
         tap(&s, NS_T_KEY0 + 0, now);
@@ -195,7 +210,8 @@ static int setup_scene(const char *scene, uint8_t lang)
         tap(&s, NS_T_ROW2, now);
     } else if (strcmp(scene, "setup-range") == 0) {
         tap(&s, NS_T_PAGE, now);
-        tap(&s, NS_T_ROW0 + 1, now);
+        tap(&s, NS_T_PAGE, now);
+        tap(&s, NS_T_ROW2, now);
     } else if (strcmp(scene, "setup-list") != 0
                && strcmp(scene, "splash") != 0) {
         return 1;
