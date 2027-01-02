@@ -67,7 +67,7 @@ static void start(bustel_state_t state)
 /* The row labelled @p id now, NULL for none. */
 static const ui_setlist_custom_t *row(ui_text_id_t id)
 {
-    const ui_setlist_custom_t *r[BUS_SENSOR_ROWS_MAX];
+    const ui_setlist_custom_t *r[BUS_SENSOR_ROWS_MAX] = { NULL };
     const int n = bus_sensor_pane_rows(r, BUS_SENSOR_ROWS_MAX);
     for (int i = 0; i < n; ++i) {
         if (r[i]->label == id) {
