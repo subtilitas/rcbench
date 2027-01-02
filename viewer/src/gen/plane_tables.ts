@@ -287,6 +287,7 @@ export const WHY: Readonly<Record<number, readonly [Words, number]>> = {
   322: [['An end not written: your choice', 'Ein Ende nicht geschrieben'], 21],
   323: [['The surface is too steep', 'Das Ruder steht zu steil'], 22],
   325: [['Center is out of its range', 'Mitte außerhalb des Bereichs'], 23],
+  326: [['Under 200us between the ends', 'Unter 200us zwischen den Enden'], 14],
   400: [['It could not start', 'Start nicht möglich'], 24],
   401: [['No pulse at the port', 'Kein Puls am Port'], 25],
   402: [['The 5V did not come on', 'Die 5V gingen nicht an'], 3],
